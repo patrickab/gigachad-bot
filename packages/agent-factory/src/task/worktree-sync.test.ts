@@ -9,7 +9,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runCommand } from "../base/run.ts";
 import { restoreEnv } from "./core-test-kit.ts";
-import { syncWorktree } from "./worktree-sync.ts";
+import { stackCommit } from "./launch.ts";
+import { boundarySync, type SyncFacts, syncWorktree } from "./worktree-sync.ts";
 
 const savedEnv = { ...process.env };
 process.env.GIT_CONFIG_GLOBAL = "/dev/null";
@@ -101,4 +102,27 @@ test("a HEAD that conflicts with the synced commit is left as it is: no commit h
   expect(sync).toBeNull();
   expect(gitIn(worktree, "rev-parse", "HEAD")).toBe(head);
   expect(readFileSync(join(worktree, "README.md"), "utf8")).toBe("task readme\n");
+});
+
+test("a task on a stack commit is not synced when its predecessor lands: the landed form of what it edits is no conflict", async () => {
+  const facts: SyncFacts = {
+    targetGate: async () => ({ state: "green" }),
+    changedFiles: async () => [],
+    touchedFiles: async () => [],
+    affectedFiles: async () => [],
+    syncMessage: async ({ conflicts }) => `conflicts: ${conflicts.join(", ")}`,
+  };
+  const base = gitIn(repo, "rev-parse", "main");
+  const landed = commitOnMain("other.txt", "predecessor\n");
+  gitIn(repo, "reset", "--quiet", "--hard", base);
+  const baseSha = (await stackCommit(runCommand, repo, "main", [{ base, tree: `${landed}^{tree}` }])) ?? "";
+  gitIn(worktree, "reset", "--quiet", "--hard", baseSha);
+  writeFileSync(join(worktree, "other.txt"), "edited by the task\n");
+  gitIn(repo, "reset", "--quiet", "--hard", landed);
+
+  const notice = await boundarySync(runCommand, worktree, { ...TASK, baseSha }, { wave: "w", repo, origin: null }, facts);
+
+  expect(notice).toBeNull();
+  expect(readFileSync(join(worktree, "other.txt"), "utf8")).toBe("edited by the task\n");
+  expect(gitIn(worktree, "rev-parse", "HEAD")).toBe(baseSha);
 });

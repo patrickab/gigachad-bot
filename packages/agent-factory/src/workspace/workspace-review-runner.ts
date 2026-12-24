@@ -29,6 +29,7 @@ import { saveDeadTaskWork } from "../task/merge.ts";
 import { runReviewer, verdictEnding, type ReviewerRun } from "../task/reviewer.ts";
 import { approvedFrom } from "../task/state.ts";
 import { dropReviewSnapshot, reviewDir, reviewJob, reviewSnapshotRef } from "./workspace-review.ts";
+import { catchUp } from "./workspace-sync.ts";
 import { findWorkspace, restingState, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
 
 type ReviewOutcome = { verdict: "approve" | "changes"; findings: string[]; usd: number };
@@ -56,6 +57,8 @@ async function endReview({ id, repo }: WorkspaceRecord, outcome: ReviewOutcome):
     costs: [...current.costs, reviewerCost(outcome.usd)],
   }));
   await dropReviewSnapshot(repo, id);
+  // No sync touches a workspace under review: a move of its target meanwhile passed it by.
+  await catchUp(id, process.env).catch((error: unknown) => console.error(`workspace ${id}: catching up with its target failed: ${errorText(error)}`));
 }
 
 /** What the reviewer is told of the user's intent: the outside agent's brief, or that there is none. */

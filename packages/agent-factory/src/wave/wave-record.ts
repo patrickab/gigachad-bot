@@ -19,9 +19,10 @@ import { outputTail } from "../base/util.ts";
  * A task spec as the `tasks` event stores it, its body (`TaskBody`) flat on it. `key` unique in the wave,
  * `[A-Za-z0-9._-]+`; `after` = keys of the same wave; `model`: which tier this task's coder runs on, absent: the last
  * of the wave's `roles.coder`, resolved against the wave's stored settings when the task starts. `id`: the task's id,
- * given when it is declared and taken by its launch.
+ * given when it is declared and taken by its launch. `review`: the wave's reviewer judges this task before it merges;
+ * absent: only the wave's final review sees its change.
  */
-export type WaveTaskEntry = { key: string; title: string; after: string[]; model?: Tier; role?: TaskRole; files?: string[]; id: string } & TaskBody;
+export type WaveTaskEntry = { key: string; title: string; after: string[]; model?: Tier; role?: TaskRole; files?: string[]; review?: boolean; id: string } & TaskBody;
 
 /**
  * One row per stage: `rests`: no runner drives it (`queued` too: a merge of a wave it waits for pokes it,
@@ -91,6 +92,8 @@ export const DEFAULT_THINKING: ThinkingLevel = "medium";
  * `base`: a later round with the same change takes an approval over unreviewed.
  */
 export type WaveTaskReview = WaveReview & { key: string; taskId: string; tree: string; base: string; change: string; contracts: string | null };
+/** A passed `round` of a task without a review of its own: `tree` on `base` goes on to its merge as it is, and tasks stack on it. */
+export type WaveTaskPass = { at: string; key: string; taskId: string; round: number; tree: string; base: string };
 /**
  * A rebase onto the target that conflicted (`wave-review.ts`): the wave builds again with the task `key`,
  * whose worktree holds the wave's branch `head` merged onto the target's tip `onto` with the markers left
@@ -126,6 +129,7 @@ export type WaveEvent =
   | { at: string; kind: "gate"; phase: WaveGate["phase"]; steps: GateStep[]; commit?: string }
   | ({ kind: "review" } & WaveReview)
   | ({ kind: "task_review" } & WaveTaskReview)
+  | ({ kind: "task_pass" } & WaveTaskPass)
   | ({ kind: "merge" } & WaveMerge)
   /** The counts of the wave's points, written with its merge once they are on the plan's list. */
   | ({ at: string; kind: "points" } & PointsSummary)
@@ -142,7 +146,7 @@ export type WaveEvent =
    * `message` (with `key`): a `tasks.message` to the pending task, its sender line in, queued until it starts;
    * `delivered` (with `key`): its first that many queued messages were handed to its session (`startWaveTasks`).
    */
-  | ({ at: string; kind: "update"; key?: string; title?: string; request?: string; goal?: string; specifications?: string[]; after?: string[]; model?: Tier; message?: string; delivered?: number } & Partial<StructuredBody>)
+  | ({ at: string; kind: "update"; key?: string; title?: string; request?: string; goal?: string; specifications?: string[]; after?: string[]; model?: Tier; review?: boolean; message?: string; delivered?: number } & Partial<StructuredBody>)
   /** The supervisor's word to the wave's orchestrator (`waves.message`): an answer to its question, or unasked. */
   | { at: string; kind: "message"; text: string }
   /**
@@ -223,6 +227,8 @@ export type FoldedTask = {
   role?: TaskRole;
   /** Paths it declared it changes; a directory ends in `/`. */
   files?: string[];
+  /** The wave's reviewer judges it before it merges. */
+  review?: boolean;
   started: boolean;
   sessionId: string | null;
   /** The id declared with its spec: the started task's id too. */
@@ -256,6 +262,8 @@ export interface WaveFold extends WaveDeclaration {
   conflicts: WaveConflict[];
   /** The `task_review` events, oldest first. */
   taskReviews: WaveTaskReview[];
+  /** The `task_pass` events, oldest first. */
+  taskPasses: WaveTaskPass[];
   /** How many fix tasks the factory added from the wave's fit findings (`reviewerFixEvents`). */
   fixes: number;
   /** The minors tasks the plan added (`tasks` events `by: "plan"`), oldest first. */
@@ -305,7 +313,7 @@ export function initialFold(declaration: WaveDeclaration): WaveFold {
   const after = declaration.after ?? [];
   const queued = after.length > 0;
   const stage: WaveStage = queued ? "queued" : firstStage(declaration);
-  return { ...declaration, after: [...after], started: !queued, stage, reason: null, detail: null, tasks: [], reviews: [], gates: [], merge: null, points: null, updates: [], conflicts: [], taskReviews: [], fixes: 0, minorsTasks: [], orchestration: null, reviewBegan: false, gatedCommit: null, spent: { since: declaration.createdAt, ms: {} }, timeouts: [] };
+  return { ...declaration, after: [...after], started: !queued, stage, reason: null, detail: null, tasks: [], reviews: [], gates: [], merge: null, points: null, updates: [], conflicts: [], taskReviews: [], taskPasses: [], fixes: 0, minorsTasks: [], orchestration: null, reviewBegan: false, gatedCommit: null, spent: { since: declaration.createdAt, ms: {} }, timeouts: [] };
 }
 
 /** The stage a wave starts in: `orchestrating` when declared with a goal. */
@@ -345,8 +353,8 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
       for (const spec of event.tasks) {
         // Validation keeps keys unique; a repeated key in a hand-edited log keeps its first declaration.
         if (fold.tasks.some((task) => task.key === spec.key)) continue;
-        const { key, title, after, model, role, files, id, ...body } = spec;
-        fold.tasks.push({ key, title, ...body, after: [...after], ...(model === undefined ? {} : { model }), ...(role === undefined ? {} : { role }), ...(files === undefined ? {} : { files }), started: false, sessionId: null, id });
+        const { key, title, after, model, role, files, review, id, ...body } = spec;
+        fold.tasks.push({ key, title, ...body, after: [...after], ...(model === undefined ? {} : { model }), ...(role === undefined ? {} : { role }), ...(files === undefined ? {} : { files }), ...(review === undefined ? {} : { review }), started: false, sessionId: null, id });
         added.push(key);
       }
       if (event.by === "reviewer") fold.fixes += event.tasks.length;
@@ -440,6 +448,11 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
     case "task_review": {
       const { kind: _kind, ...review } = event;
       fold.taskReviews.push({ ...review, findings: review.findings.map((finding) => ({ ...finding })) });
+      break;
+    }
+    case "task_pass": {
+      const { kind: _kind, ...pass } = event;
+      fold.taskPasses.push(pass);
       break;
     }
     case "kept": {
@@ -582,6 +595,10 @@ function foldUpdate(fold: WaveFold, event: Extract<WaveEvent, { kind: "update" }
     if (event.model !== undefined) {
       task.model = event.model;
       fields.push("model");
+    }
+    if (event.review !== undefined) {
+      task.review = event.review;
+      fields.push("review");
     }
   }
   fold.updates.push({ at: event.at, key: event.key ?? null, fields });

@@ -32,7 +32,7 @@ What the tests that run the factory's processes share: real git repos in a temp 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`git`](#interface-git) | function | ×2 | ×19 |  | `packages/agent-factory/src/task/core-test-kit.ts:517-519` |
+| [`git`](#interface-git) | function | ×2 | ×21 |  | `packages/agent-factory/src/task/core-test-kit.ts:517-519` |
 | [`removeHome`](#interface-removeHome) | function | ×2 | ×2 | Stops every process whose command line holds `home` (a unique temporary directory), then removes it. | `packages/agent-factory/src/task/core-test-kit.ts:484-509` |
 | [`stopPiSlotHosts`](#interface-stopPiSlotHosts) | function | ×2 | ×2 | Stops the host of every pi-slot of the test's home: a host keeps the environment of the case that started it. | `packages/agent-factory/src/task/core-test-kit.ts:451-459` |
 | [`GIT_ENV`](#interface-GIT_ENV) | constant | ×1 | ×1 | The git identity and config every fixture runs git with. | `packages/agent-factory/src/task/core-test-kit.ts:389-396` |
@@ -87,7 +87,7 @@ What the tests that run the factory's processes share: real git repos in a temp 
 
 <a id="interface-git"></a>
 
-**`git`** · `packages/agent-factory/src/task/core-test-kit.ts:517-519` · function · ×2 files · ×19 uses
+**`git`** · `packages/agent-factory/src/task/core-test-kit.ts:517-519` · function · ×2 files · ×21 uses
 
 ```ts
 export function git(cwd: string, ...args: string[]): string

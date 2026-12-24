@@ -57,7 +57,7 @@ const started = (key: string, wave: string, done = false) =>
   new FactoryError("refused", `task ${key} of wave ${short(wave)} has started: ${done ? "" : "only its body can change, "}add a task with waves.add`);
 
 /** A task's change: the task by `id` or by `wave` and `key`, the fields that replace its own whole. */
-export type TaskUpdate = TaskName & BodyFields & { title?: string; after?: string[]; model?: Tier };
+export type TaskUpdate = TaskName & BodyFields & { title?: string; after?: string[]; model?: Tier; review?: boolean };
 
 /** What `tasks.update` answers: `told` when a coder was sent the change, `request` the task's markdown after a body change. */
 export interface TaskUpdated {
@@ -84,8 +84,8 @@ export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<T
   if (request !== undefined) givenBody.request = request;
   const isBodyGiven = Object.keys(givenBody).length > 0;
   const after = update.after === undefined ? undefined : [...new Set(update.after)];
-  const model = update.model;
-  if (title === undefined && !isBodyGiven && after === undefined && model === undefined) throw new FactoryError("invalid", "tasks.update needs title, after, model or a body field (request, change, contracts, tests)");
+  const { model, review } = update;
+  if (title === undefined && !isBodyGiven && after === undefined && model === undefined && review === undefined) throw new FactoryError("invalid", "tasks.update needs title, after, model, review or a body field (request, change, contracts, tests)");
 
   // A pending task lives only in its wave's log; a started one has its record.
   const named = !isNamedById && waveWanted !== undefined && nameInWave !== undefined ? await findWaveTask(waveWanted, nameInWave) : undefined;
@@ -93,7 +93,7 @@ export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<T
   if (found !== undefined && !isPending(found)) {
     const record = found;
     if (record.wave === null) throw new FactoryError("refused", `task ${short(record.id)} belongs to no wave; send it a message with tasks.message`);
-    const isOnlyBody = isBodyGiven && title === undefined && after === undefined && model === undefined;
+    const isOnlyBody = isBodyGiven && title === undefined && after === undefined && model === undefined && review === undefined;
     if (!isOnlyBody) {
       const key = (await readWave(record.wave)).fold.tasks.find((task) => task.id === record.id)?.key ?? short(record.id);
       throw started(key, record.wave, (await taskView(record)).state === "done");
@@ -124,6 +124,7 @@ export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<T
     if (Object.keys(bodyChanges).length > 0) changedRequest = taskMarkdown({ ...task, ...bodyChanges });
     if (after !== undefined && after.join("\0") !== task.after.join("\0")) event.after = after;
     if (model !== undefined && model !== task.model) event.model = model;
+    if (review !== undefined && review !== (task.review ?? false)) event.review = review;
     return Object.keys(event).length > 2 ? [event] : null;
   });
   // A new `after` may let it start now; a failed poke is left to the next one.

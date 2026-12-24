@@ -67,6 +67,7 @@ Small helpers every factory module shares: the error clients see, error text, re
 - [`packages/agent-factory/src/pi/supervisor-session.ts`](../pi/supervisor-session.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/pi/tool.ts`](../pi/tool.ts.md)
+- [`packages/agent-factory/src/pi/workspace-session.ts`](../pi/workspace-session.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm-graph.ts`](../plan/brainstorm-graph.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
@@ -101,6 +102,7 @@ Small helpers every factory module shares: the error clients see, error text, re
 - [`packages/agent-factory/src/task/reviewer.ts`](../task/reviewer.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/task/session-inbox.ts`](../task/session-inbox.ts.md)
+- [`packages/agent-factory/src/task/target-moved.ts`](../task/target-moved.ts.md)
 - [`packages/agent-factory/src/task/task-shape.ts`](../task/task-shape.ts.md)
 - [`packages/agent-factory/src/task/task-steps.ts`](../task/task-steps.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
@@ -146,11 +148,14 @@ Small helpers every factory module shares: the error clients see, error text, re
 - [`packages/agent-factory/src/wave/wave-update.ts`](../wave/wave-update.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](../wave/wave-views.ts.md)
 - [`packages/agent-factory/src/wave/wave-wait.ts`](../wave/wave-wait.ts.md)
+- [`packages/agent-factory/src/workspace/sync-dependents.ts`](../workspace/sync-dependents.ts.md)
+- [`packages/agent-factory/src/workspace/target-moved-runner.ts`](../workspace/target-moved-runner.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-full-run.ts`](../workspace/workspace-full-run.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](../workspace/workspace-review-runner.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review.ts`](../workspace/workspace-review.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-sync.ts`](../workspace/workspace-sync.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-turns.ts`](../workspace/workspace-turns.ts.md)
 - [`packages/agent-factory/src/workspace/workspaces.ts`](../workspace/workspaces.ts.md)
 
 ## Interfaces
@@ -158,10 +163,10 @@ Small helpers every factory module shares: the error clients see, error text, re
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](#interface-FactoryError) | class | ×83 | ×297 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×55 | ×126 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`short`](#interface-short) | function | ×36 | ×167 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:96-98` |
+| [`errorText`](#interface-errorText) | function | ×60 | ×134 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`short`](#interface-short) | function | ×37 | ×168 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:96-98` |
+| [`ifMissing`](#interface-ifMissing) | re-export | ×25 | ×49 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×25 | ×31 |  | `packages/agent-factory/src/base/util.ts:14` |
-| [`ifMissing`](#interface-ifMissing) | re-export | ×23 | ×47 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`isRecord`](#interface-isRecord) | function | ×22 | ×60 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`oneLine`](#interface-oneLine) | function | ×15 | ×29 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:78-80` |
 | [`nonEmpty`](#interface-nonEmpty) | function | ×13 | ×23 |  | `packages/agent-factory/src/base/util.ts:152-154` |
@@ -200,7 +205,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×55 files · ×126 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×60 files · ×134 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -208,7 +213,7 @@ export function errorText(error: unknown): string
 
 <a id="interface-short"></a>
 
-**`short`** · `packages/agent-factory/src/base/util.ts:96-98` · function · ×36 files · ×167 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:96-98` · function · ×37 files · ×168 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -216,13 +221,13 @@ export function short(id: string | null | undefined): string
 
 An id as the views show it: its first 8 characters.
 
+<a id="interface-ifMissing"></a>
+
+**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×25 files · ×49 uses
+
 <a id="interface-writeAtomic"></a>
 
 **`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×25 files · ×31 uses
-
-<a id="interface-ifMissing"></a>
-
-**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×23 files · ×47 uses
 
 <a id="interface-isRecord"></a>
 

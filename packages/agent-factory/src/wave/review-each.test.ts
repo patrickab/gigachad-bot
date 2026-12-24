@@ -19,7 +19,7 @@ import { pokeWave, waveReviewsDir, appendWaveEvent, readWave } from "./wave-stor
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { reviewEachDeps } from "./wave-process.ts";
 import { runWave } from "./wave-runner.ts";
-import { BRANCH, branchFolder, caseDir, commit, eachWave, sessionPath, setState, taskId, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
+import { BRANCH, branchFolder, caseDir, commit, eachWave, sessionPath, setState, taskId, useWaveFixture, WAVE, waveCommit, waveRepo } from "./wave-test-kit.ts";
 import { type TaskStates } from "./wave-tasks.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { loadSettings, resolveSettings } from "../base/settings.ts";
@@ -234,8 +234,9 @@ describe("the UI check is the final review's", () => {
    * The final review of a wave whose tasks a and b are done (b.txt user-visible), each with a `ui` test and a's
    * earlier verdict with a minor finding; `startTail` ends the preview's start.
    */
-  async function finalReview(startTail: string) {
+  async function finalReview(startTail: string, isACancelled = false) {
     const repo = await waveRepo(previewConfig("b.txt", startTail));
+    if (isACancelled) setState("a", "cancelled");
     fakeAgentBrowser();
     const a = (await tasksById()).get(taskId(1))!;
     const nit = { file: "a.txt", line: 1, severity: "minor" as const, text: "EARLIER-NIT" };
@@ -257,6 +258,12 @@ describe("the UI check is the final review's", () => {
     expect([prompt.includes(server.url.href), ...uiTestNames.map((name) => prompt.includes(name))]).toEqual([true, true, true]);
     expect([prompt.includes("Task a, round 1: approved"), prompt.includes("EARLIER-NIT"), prompt.includes("above")]).toEqual([true, true, false]);
     expect(run?.uiChecks?.map((check) => check.result)).toEqual(["not_checked"]);
+  });
+
+  test("the final review is not asked for a started task that was cancelled, nor for its ui test", async () => {
+    const { prompt } = await finalReview(`echo ${server.url.href}`, true);
+    expect([prompt.includes("### a:"), prompt.includes(uiTestNames[0]!)]).toEqual([false, false]);
+    expect([prompt.includes("### b:"), prompt.includes(uiTestNames[1]!)]).toEqual([true, true]);
   });
 
   test("a final review whose preview did not come up records each ui test of the wave as not checked", async () => {
@@ -300,6 +307,40 @@ describe("read_diff", () => {
     await until(async () => (await readWave(WAVE())).fold.stage === "merged", 20_000);
     expect(handed().map((command) => command.review.approved)).toEqual([true]);
     expect(taskCalls()).toEqual([]);
+  }, 40_000);
+});
+
+describe("tasks without a review of their own", () => {
+  test("they merge with no reviewer; the wave's final review gets their text and judges them in full", async () => {
+    waveCommit(await eachWave(["a", "b"]), "b.txt", "b\n", "feat: add b");
+    await appendWaveEvent(WAVE(), { kind: "update", key: "a", review: false });
+    expect(await runWave(WAVE())).toBe(0);
+    const { fold } = await readWave(WAVE());
+    expect([fold.stage, fold.taskReviews.map((review) => review.key), fold.taskPasses.map((pass) => pass.key)]).toEqual(["merged", ["b"], ["a"]]);
+    expect(taskCalls().map((call) => call.key)).toEqual(["b"]);
+    const final = noted<Call>("reviewed").find((call) => call.key === "wave")!.prompt;
+    expect([final.includes("(not reviewed)\n\ndo a"), final.includes("Task b (reviewed)"), final.includes("Judge it in full")]).toEqual([true, true, true]);
+  }, 40_000);
+
+  test("a wave of one such task still gets a final review", async () => {
+    waveCommit(await eachWave(["a"]), "b.txt", "b\n", "feat: add b");
+    await appendWaveEvent(WAVE(), { kind: "update", key: "a", review: false });
+    expect(await runWave(WAVE())).toBe(0);
+    const { fold } = await readWave(WAVE());
+    expect([fold.stage, fold.taskReviews.length, fold.reviews.map((review) => review.verdict)]).toEqual(["merged", 0, ["approved"]]);
+  }, 40_000);
+
+  test("one stacked on a task not merged is held until its stack merged", async () => {
+    await eachWave(["a", "b"]);
+    await appendWaveEvent(WAVE(), { kind: "update", key: "b", after: ["a"], review: false });
+    const deps = { ...reviewEachDeps, delivered: new Map(), env: process.env, log: () => undefined };
+    const fold = async () => (await readWave(WAVE())).fold;
+    const unmerged: TaskStates = new Map([["a", "merging"], ["b", "reviewing"]]);
+    expect(await reviewNext(await fold(), unmerged, deps)).toBe(true);
+    expect([await handOverVerdicts(await fold(), unmerged, deps), prompts()]).toEqual([false, []]);
+    expect(await handOverVerdicts(await fold(), new Map([["a", "done"], ["b", "reviewing"]]), deps)).toBe(true);
+    await until(async () => lastState("b") !== "reviewing", 20_000);
+    expect([prompts(), taskCalls()]).toEqual([[`/factory reviewed {"round":1,"review":null}`], []]);
   }, 40_000);
 });
 

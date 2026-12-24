@@ -54,6 +54,28 @@ async def send(
     # Next: once the message is on its way, the merge must not start any more.
     is_merge_called_off = await thread_workspaces.note_user_message(pool, thread_id)
     workspace = await thread_workspaces.workspace_for_turn(pool, thread_id)
+    if workspace is None:
+        return await _send_in_folder(
+            pool, thread_id, text, images, mode, None, skill_block=skill_block, is_merge_called_off=is_merge_called_off
+        )
+    async with thread_workspaces.awaited_folder_lock(pool, workspace.id):
+        return await _send_in_folder(
+            pool, thread_id, text, images, mode, workspace, skill_block=skill_block, is_merge_called_off=is_merge_called_off
+        )
+
+
+async def _send_in_folder(
+    pool: ConnectionPool,
+    thread_id: str,
+    text: str,
+    images: Iterable[engine.ImageRef],
+    mode: engine.SendMode,
+    workspace: ThreadWorkspace | None,
+    *,
+    skill_block: str | None,
+    is_merge_called_off: bool,
+) -> str:
+    """Sync the thread's workspace, if any, and send; under the folder's lock no other sync starts before the turn does."""
     is_moved = workspace is not None and await thread_workspaces.is_continuation_untold(pool, thread_id, workspace)
     conflict = None if workspace is None else await _conflict_to_tell(pool, thread_id, workspace)
     ui_parts = ThreadUiParts(pool)
@@ -73,7 +95,7 @@ async def send(
         taken_call_ids = [part.call_id for part in shell_context]
         await asyncio.to_thread(ui_parts.restore_pending_context, thread_id, taken_call_ids)
         if conflict is not None:
-            await thread_workspaces.untell_conflict(pool, thread_id, conflict)
+            await thread_workspaces.untell_conflict(pool, thread_id)
         raise
     if is_merge_called_off:
         await thread_workspaces.mark_merge_call_off_told(pool, thread_id)

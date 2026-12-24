@@ -9,6 +9,7 @@
 import { bool, opt, str } from "@earendil-works/pi-schema";
 import { ANSWER_VERSIONS, type WorkspacesListAnswer } from "../answers.ts";
 import { short } from "../base/util.ts";
+import { pokeDependents } from "../task/target-moved.ts";
 import { COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS } from "../task/commitmsg.ts";
 import { workspaceCard, workspaceSyncCard, workspacesCard } from "../views/cards.ts";
 import { resumeWorkspaceJob, startLand } from "../workspace/workspace-land.ts";
@@ -100,7 +101,7 @@ export const WORKSPACES = namespace({
     "workspaces.sync": action({
       summary: "Merge the target's green commits into the workspace's worktree",
       help: [
-        "- Call it at the agent's turn boundary, never while its tool runs: the factory never touches the worktree on its own",
+        "- Call it at the agent's turn boundary, never while its tool runs. A session with the factory's Pi extension is also synced without it: at its steps, and at rest once the target moved",
         "- A merge, never a rebase; uncommitted work kept; a file both sides changed holds conflict markers, listed in `conflict` (state conflict)",
         "- Answers `{merged, base, conflict, reinstalled}`: reinstalled, the package directories whose lockfile changed",
         "- Refused for a released or landing workspace",
@@ -109,6 +110,21 @@ export const WORKSPACES = namespace({
       mutates: true,
       run: async (params, { env }) => syncWorkspace((await touchWorkspace(params.id)).id, env ?? process.env),
       view: (sync, params) => workspaceSyncCard(sync, params.id),
+    }),
+    "workspaces.targetMoved": action({
+      summary: "Bring every worktree that lands on a branch up to it",
+      help: [
+        "- For a branch moved by anyone but the factory (a commit, a pull): its own landings and passed proofs do this by themselves",
+        "- Runs in the background: plans, waves and resting workspaces get the green tip merged in; a tip without a proof gets one, whose passing end syncs them",
+        "- Answers `{repo, target}`",
+      ].join("\n"),
+      params: { repo: REPO, target: str({ description: "The branch that moved" }) },
+      mutates: true,
+      run: async (params, { cwd, env }) => {
+        const repo = await primaryOf(params.repo, cwd);
+        await pokeDependents(repo, params.target, env);
+        return { repo, target: params.target };
+      },
     }),
     "workspaces.land": action({
       summary: "Land the workspace's work on its target: gates for their repairs, commit, sync, blocking gates, one fast-forward, after_land, then release",

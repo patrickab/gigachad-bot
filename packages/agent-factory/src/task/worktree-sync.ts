@@ -12,12 +12,13 @@
  *   Pi task session (`pi/task-session.ts`) and a thread coder's run end (`thread-task.ts`). Outside a wave the
  *   mainBranch is the repository's target and only a green tip (`targetGate`) merges. The coder is told only of a
  *   conflict, or, outside a wave, of an affected sync: a wave's orchestrator hears of the rest from the wave's sync record
+ * - A task on a stack commit is not synced: its merge, which starts once the stack landed, brings the mainBranch in
  * - `worktreeRefusal`: the one check that a file-writing tool call stays inside the task's worktree, for both paths
  */
 import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { assertCheckoutReady, git, isAncestor, mergeTrees, primaryCheckout, snapshotCommit } from "../base/git.ts";
+import { assertCheckoutReady, git, isAncestor, mergeTrees, primaryCheckout, snapshotCommit, stackBase } from "../base/git.ts";
 import type { Exec } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText } from "../base/util.ts";
@@ -71,7 +72,7 @@ export async function syncWorktree(exec: Exec, root: string, task: Pick<Task, "b
  * Merges the mainBranch's tip into the worktree `cwd` of a running coder's `task`; the text the coder must read of it,
  * null when none. A failure is logged and leaves the coder's turn as it is.
  */
-export async function boundarySync(exec: Exec, cwd: string, task: Pick<Task, "branch" | "mainBranch">, record: Pick<TaskRecord, "wave" | "repo" | "origin"> | undefined, facts: SyncFacts): Promise<string | null> {
+export async function boundarySync(exec: Exec, cwd: string, task: Pick<Task, "branch" | "mainBranch" | "baseSha">, record: Pick<TaskRecord, "wave" | "repo" | "origin"> | undefined, facts: SyncFacts): Promise<string | null> {
   try {
     return await syncNotice(exec, cwd, task, record, facts);
   } catch (error) {
@@ -80,7 +81,10 @@ export async function boundarySync(exec: Exec, cwd: string, task: Pick<Task, "br
   }
 }
 
-async function syncNotice(exec: Exec, cwd: string, task: Pick<Task, "branch" | "mainBranch">, record: Pick<TaskRecord, "wave" | "repo" | "origin"> | undefined, facts: SyncFacts): Promise<string | null> {
+async function syncNotice(exec: Exec, cwd: string, task: Pick<Task, "branch" | "mainBranch" | "baseSha">, record: Pick<TaskRecord, "wave" | "repo" | "origin"> | undefined, facts: SyncFacts): Promise<string | null> {
+  // Its merge alone takes a task off its stack commit: until then a predecessor's landed commit would conflict with the
+  // same change in the stack, and the task's diff would hold what else landed.
+  if ((await stackBase(exec, cwd, task)) !== null) return null;
   // Outside a wave the mainBranch is the repository's target: no orchestrator decides, and only a green tip merges.
   const isLone = record?.wave == null;
   const tip = await git(exec, cwd, ["rev-parse", `refs/heads/${task.mainBranch}`]);

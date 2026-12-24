@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
@@ -8,6 +8,7 @@ import { stopJob } from "../base/job.ts";
 import { registerRepo } from "../base/settings.ts";
 import { caseDir, git, makeRepo, noted, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { reviewJob } from "./workspace-review.ts";
+import { announceSession } from "./workspace-turns.ts";
 import { findWorkspace, updateWorkspace } from "./workspaces.ts";
 
 useCoreFixture();
@@ -61,6 +62,23 @@ test.each([
     expect(view.cost).toBeCloseTo(FAKE_REVIEW_COST);
     expect(worktreeState(workspace.path!)).toBe(before);
     expect(noted<{ diff: string }>("reviewed")[0].diff).toContain("new.txt");
+  },
+  REVIEW_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a target that moved during the review reaches the workspace once the review ended",
+  async () => {
+    process.env.FAKE_VERDICT_wave = "approve";
+    const workspace = await workspaceWithOpenWork();
+    await announceSession(await findWorkspace(workspace.id));
+    await callAction("workspaces.review", { id: workspace.id });
+    writeFileSync(join(workspace.repo, "moved.txt"), "moved\n");
+    git(workspace.repo, "add", "moved.txt");
+    git(workspace.repo, "commit", "--quiet", "-m", "move main");
+
+    await until(() => existsSync(join(workspace.path!, "moved.txt")), REVIEW_TEST_TIMEOUT_MS);
+    expect((await findWorkspace(workspace.id)).state).toBe("open");
   },
   REVIEW_TEST_TIMEOUT_MS,
 );

@@ -20,6 +20,7 @@ The detached process that drives one wave to rest: `bun wave-runner.ts <wave id>
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/plan/target-sync.ts`](../plan/target-sync.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
+- [`packages/agent-factory/src/task/target-moved.ts`](../task/target-moved.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-cancel.ts`](wave-cancel.ts.md)
@@ -34,11 +35,11 @@ The detached process that drives one wave to rest: `bun wave-runner.ts <wave id>
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:211-245` |
+| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:216-250` |
 
 <a id="interface-runWave"></a>
 
-**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:211-245` · function · ×0 files · ×0 uses
+**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:216-250` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runWave(id: string): Promise<number>

@@ -1,0 +1,78 @@
+/**
+ * A session working in a workspace (`pi/index.ts` runs its hooks beside the supervisor's): its worktree follows the
+ * branch it lands on while a turn runs, and the factory may sync it while none does (contract target-sync).
+ * - Its turn lock is held from a run's start until Pi settled: no sync from outside changes files under its tools
+ * - At the end of a step, when no tool runs, it syncs itself (`syncAtStep`). A conflict carries the run on, so the agent
+ *   resolves it; changed files its work touches are told with the next step
+ * - Once it rests it catches up on what the turn missed (`catchUp`): an aborted step syncs nothing, nor does one beside
+ *   another session's turn. The sync is a detached runner's, so settling does not wait for it
+ * - A failure is logged and leaves the turn as it is
+ */
+import { realpathSync } from "node:fs";
+import type { ExtensionContext, TurnEndEvent, TurnEndEventResult } from "@earendil-works/pi-coding-agent";
+import { errorText } from "../base/util.ts";
+import { SYNC_MESSAGE_TYPE } from "../task/worktree-sync.ts";
+import { catchUp, syncAtStep } from "../workspace/workspace-sync.ts";
+import { announceSession, beginTurn, endTurn, workspaceOfRoot } from "../workspace/workspace-turns.ts";
+
+export interface WorkspaceSession {
+  sessionStart(ctx: ExtensionContext): Promise<void>;
+  agentStart(ctx: ExtensionContext): Promise<void>;
+  turnEnd(event: TurnEndEvent, ctx: ExtensionContext): Promise<TurnEndEventResult | undefined>;
+  /** The run settled or the session goes. */
+  rest(): Promise<void>;
+}
+
+export function createWorkspaceSession(): WorkspaceSession {
+  /** The turn whose lock this session holds. */
+  let turn: { workspace: string; session: string } | undefined;
+
+  const quietly = async <T>(act: () => Promise<T>): Promise<T | undefined> => {
+    try {
+      return await act();
+    } catch (error) {
+      console.error(`factory: keeping the workspace up to its target failed: ${errorText(error)}`);
+    }
+  };
+
+  return {
+    async sessionStart(ctx) {
+      await quietly(async () => {
+        const workspace = await workspaceOfRoot(realpathSync(ctx.cwd));
+        if (workspace !== undefined) await announceSession(workspace);
+      });
+    },
+
+    async agentStart(ctx) {
+      if (turn !== undefined) return;
+      await quietly(async () => {
+        const workspace = await workspaceOfRoot(realpathSync(ctx.cwd));
+        if (workspace === undefined) return;
+        const session = ctx.sessionManager.getSessionId();
+        await beginTurn(workspace.id, session);
+        turn = { workspace: workspace.id, session };
+        await announceSession(workspace);
+      });
+    },
+
+    async turnEnd(event, _ctx) {
+      const current = turn;
+      if (current === undefined || event.outcome !== "completed") return;
+      const sync = await quietly(() => syncAtStep(current.workspace, current.session, process.env));
+      if (sync === undefined || sync === null) return;
+      const entry = { type: "custom_message" as const, customType: SYNC_MESSAGE_TYPE, content: sync.text, display: true };
+      const goesOn = sync.isConflict || event.toolResults.length > 0;
+      return { entries: [...event.entries, entry], ...(goesOn ? { continue: true } : {}) };
+    },
+
+    async rest() {
+      const ended = turn;
+      turn = undefined;
+      if (ended === undefined) return;
+      await quietly(async () => {
+        await endTurn(ended.workspace, ended.session);
+        await catchUp(ended.workspace, process.env);
+      });
+    },
+  };
+}

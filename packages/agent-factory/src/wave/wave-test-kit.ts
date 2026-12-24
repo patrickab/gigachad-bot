@@ -71,7 +71,7 @@ export function taskRecord(repo: string, key: string, n: number): TaskRecord {
   return { id: taskId(n), repo, branch, title: `feat: Task ${key}`, sessionId: `session-${RUN}-${caseSerial()}-${key}`, sessionDir: join(caseDir, "sessions"), createdAt: `2026-01-01T00:00:0${n}.000Z`, tag: TAG, plan: null, wave: WAVE(), origin: null, start: "" };
 }
 
-/** A repo on `main` with `factory.yaml` (`config`) and the wave's branch off it; `onBranch` commits there before the wave is declared with `specs`, the `n`th with id `taskId(n)`. */
+/** Every task of the wave has a review of its own. A repo on `main` with `factory.yaml` (`config`) and the wave's branch off it; `onBranch` commits there before the wave is declared with `specs`, the `n`th with id `taskId(n)`. */
 async function declareWave(config: string, specs: { key: string; after: string[] }[], overrides: Overrides, onBranch: (work: string) => void = () => {}, plan: string | null = null, goal?: string): Promise<string> {
   const repo = join(caseDir, "repo");
   mkdirSync(repo);
@@ -85,7 +85,7 @@ async function declareWave(config: string, specs: { key: string; after: string[]
   onBranch(work);
   git(repo, "worktree", "remove", work);
   await createWave({ id: WAVE(), repo, tag: TAG, plan, title: "feat: Wave one", request: "Check b and c.\nKeep it small.", branch: BRANCH, target: "main", base, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides, ...(goal === undefined ? {} : { goal }) });
-  await appendWaveEvent(WAVE(), { kind: "tasks", tasks: specs.map(({ key, after }, index) => ({ key, title: `feat: Task ${key}`, request: `do ${key}`, after, id: taskId(index + 1) })) });
+  await appendWaveEvent(WAVE(), { kind: "tasks", tasks: specs.map(({ key, after }, index) => ({ key, title: `feat: Task ${key}`, request: `do ${key}`, after, review: true, id: taskId(index + 1) })) });
   // An orchestrated wave's orchestrator declared these tasks: it builds.
   if (goal !== undefined) await appendWaveEvent(WAVE(), { kind: "stage", stage: "building", reason: null });
   return repo;
@@ -145,6 +145,14 @@ export async function eachWave(keys: string[], state = "reviewing", plan: string
     await addTask(record, key, state);
   }
   return repo;
+}
+
+/** A commit on the wave's branch, made in a worktree of its own. */
+export function waveCommit(repo: string, file: string, text: string, message: string): void {
+  const work = join(caseDir, "work-extra");
+  git(repo, "worktree", "add", "--quiet", work, BRANCH);
+  commit(work, file, text, message);
+  git(repo, "worktree", "remove", work);
 }
 
 /** The session file of the wave's task `key`. */

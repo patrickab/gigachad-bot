@@ -40,6 +40,7 @@ import {
   taskGit,
   treeDiff,
 } from "../base/git.ts";
+import { pokeDependents } from "./target-moved.ts";
 import { pushLanded, startLandHook } from "./land-hook.ts";
 import { confirmCarriedNotes, mapGaps } from "./map-gaps.ts";
 import { mergeTask, prepareTaskBranch, rebaseWorktree, type MergeRecord } from "./merge.ts";
@@ -271,17 +272,20 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
         if (!session.disposed) record(deps, "factory-merge-intent", data);
       };
       const message = session.snapshot?.commitMessage ?? commitMessageFallback(task.title);
-      // Every task merges on the repository's `task_gates` (the tests its change reaches): a wave runs the suites once,
-      // before its reviewer. `gates` (the type check) too, unless `gates_at_task_merge: false` drops them for a wave's
+      // Every task merges on the repository's `task_gates`: the tests its change reaches, for a wave's task only the
+      // test files it changed (`ownTests`), as the wave runs the suites once, before its reviewer. `gates` (the type check) too, unless `gates_at_task_merge: false` drops them for a wave's
       // task: its rounds ran them and the wave's `merge_gates` catch what integration breaks. A task outside a wave
       // lands on its target, so it keeps them. A fast-lane task's rounds ran no gates, so none of them is skipped.
       const isGatesAtMerge = wave === null || config.gates_at_task_merge;
       const mergeGates = isGatesAtMerge ? [...config.gates, ...config.task_gates] : config.task_gates;
       const roundGates = task.settings.lane === "fast" ? { roundGates: [] } : {};
-      const gates = { gates: mergeGates, baseEnv: true, ...roundGates };
+      const gates = { gates: mergeGates, baseEnv: true, ownTests: wave !== null, ...roundGates };
       const recordAs: MergeRecord = { ...(await scope()), kind: "merge" };
       const render = wave === null && renderFailed ? { renderFailed } : {};
-      return mergeTask({ recordAs, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, intent, status: mergeStatus, message, stop: () => runner.cancelled, ...gates, ...render });
+      const outcome = await mergeTask({ recordAs, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, intent, status: mergeStatus, message, stop: () => runner.cancelled, ...gates, ...render });
+      // No worktree but the wave's own lands on a wave branch.
+      if (wave === null && outcome.result.kind === "merged") await pokeDependents(root, task.mainBranch);
+      return outcome;
     },
     mainCheckoutChanges: async () => {
       const atStart = new Set(task.mainCheckoutStatus);
@@ -536,7 +540,8 @@ export function startTask(deps: OpsDeps, json: string): Promise<OpResult> {
  * The wave reviewer's verdict on this task (`/factory reviewed {round, review}`, `review-each.ts`): applied only while
  * the task rests `reviewing` in that round, so a verdict delivered twice changes nothing. Approved: the merge starts
  * (`task_gates`, commit, merge into the wave's branch); a blocker or major finding: the next round, its feedback
- * starts the coder; out of rounds or no verdict: `blocked` (`reviewedDrafts`).
+ * starts the coder; out of rounds or no verdict: `blocked` (`reviewedDrafts`). `review` null: the task gets no review
+ * and merges.
  */
 export async function applyReviewed(deps: OpsDeps, current: Snapshot, json: string): Promise<OpResult> {
   let payload: { round?: unknown; review?: unknown };
@@ -545,8 +550,8 @@ export async function applyReviewed(deps: OpsDeps, current: Snapshot, json: stri
   } catch (error) {
     return { ok: false, error: `reviewed: ${errorText(error)}` };
   }
-  const review = payload.review as ReviewData | undefined;
-  if (typeof payload.round !== "number" || typeof review !== "object" || review === null || !Array.isArray(review.findings)) return { ok: false, error: "reviewed needs {round, review}" };
+  const review = payload.review as ReviewData | null | undefined;
+  if (typeof payload.round !== "number" || typeof review !== "object" || (review !== null && !Array.isArray(review.findings))) return { ok: false, error: "reviewed needs {round, review}" };
   if (current.state !== "reviewing" || current.round !== payload.round) return { ok: false, error: `the task is not reviewing round ${payload.round}` };
   if (!deps.isIdle()) return { ok: false, error: "the session is busy" };
   return guarded(async () => {

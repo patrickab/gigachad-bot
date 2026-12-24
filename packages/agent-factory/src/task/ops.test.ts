@@ -163,14 +163,14 @@ describe("the merge step", () => {
   });
 
   /**
-   * A repo whose gates log their list, `FACTORY_BASE` and the lines of `FACTORY_CHANGED` to a file outside it, a task
+   * A repo whose gates log their list, `FACTORY_BASE` and the lines of `FACTORY_CHANGED` to a file outside it, `own` with `FACTORY_OWN_TESTS`; a task
    * with work, and `main` moved on after the task branched. Runs one round and the merge; returns what each ran, the
    * commit the task branched from, `main` before the merge and the merge's outcome.
    */
   async function gatedMerge(wave: string | null, factoryYamlExtra = "") {
     const log = join(scratch, `gates-${counter}.log`);
     const changed = `\$(tr "\\n" , < \${FACTORY_CHANGED:-/dev/null})`;
-    const line = (name: string) => `  - [sh, -c, 'echo "${name} \${FACTORY_BASE:-unset} ${changed}" >> ${log}']\n`;
+    const line = (name: string) => `  - [sh, -c, 'echo "${name} \${FACTORY_BASE:-unset} ${changed}\${FACTORY_OWN_TESTS:+ own}" >> ${log}']\n`;
     writeFileSync(join(repo, "factory.yaml"), `gates:\n${line("gates")}task_gates:\n${line("task_gates")}merge_gates:\n${line("merge_gates")}${factoryYamlExtra}`);
     gitIn(repo, "commit", "--quiet", "-am", "logging gates");
     const branchPoint = gitIn(repo, "rev-parse", "main");
@@ -193,13 +193,13 @@ describe("the merge step", () => {
   }
 
   test.each([
-    ["a wave's task", "30000000-0000-4000-8000-000000000001"],
-    ["a task outside a wave", null],
-  ])("%s: its round runs gates and its merge gates and task_gates, each with FACTORY_BASE and FACTORY_CHANGED; merge_gates not", async (_name, wave) => {
+    ["a wave's task", "30000000-0000-4000-8000-000000000001", " own"],
+    ["a task outside a wave", null, ""],
+  ])("%s: its round runs gates and its merge gates and task_gates, each with FACTORY_BASE and FACTORY_CHANGED, a wave's asked for its own tests; merge_gates not", async (_name, wave, own) => {
     const { ranInRound, ranAtMerge, branchPoint, main, outcome } = await gatedMerge(wave);
     expect(ranInRound).toEqual([`gates ${branchPoint} task.txt,`]);
     expect(outcome.result.kind).toBe("merged");
-    expect(ranAtMerge).toEqual([`gates ${main} task.txt,`, `task_gates ${main} task.txt,`]);
+    expect(ranAtMerge).toEqual([`gates ${main} task.txt,${own}`, `task_gates ${main} task.txt,${own}`]);
     expect(outcome.gates.map((gate) => gate.phase)).toEqual(["merge_gates", "merge_gates"]);
   });
 
@@ -210,7 +210,7 @@ describe("the merge step", () => {
     const { ranInRound, ranAtMerge, branchPoint, main, outcome } = await gatedMerge(wave, "gates_at_task_merge: false\n");
     expect(ranInRound).toEqual([`gates ${branchPoint} task.txt,`]);
     expect(outcome.result.kind).toBe("merged");
-    expect(ranAtMerge).toEqual(mergeGates.map((name) => `${name} ${main} task.txt,`));
+    expect(ranAtMerge).toEqual(mergeGates.map((name) => `${name} ${main} task.txt,${wave === null ? "" : " own"}`));
   });
 });
 

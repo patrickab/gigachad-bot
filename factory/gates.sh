@@ -6,6 +6,7 @@
 #   factory/gates.sh --changed [STEP...]  only the steps (and frontend tests) the change since the target branch reaches,
 #                                         desktop included when no step is named
 #   factory/gates.sh --affected           the type checks, openapi and only the tests the change affects: what blocks a merge
+#                                         (of a wave's task, FACTORY_OWN_TESTS=1: only the test files it changed)
 #   factory/gates.sh TEST...              only these tests, paths from the repository root: `tests/*.py` or a pytest node
 #                                         id in one (with the throwaway database), `src/frontend/**` (vitest),
 #                                         `genai-host/**` and `packages/**` (bun test). Prints each step's full output
@@ -84,6 +85,7 @@ if [[ -z ${GIGACHAD_CHECK_CLEAN:-} ]]; then
         TMPDIR="${TMPDIR:-/tmp}" PATH="$PATH" \
         ${FACTORY_SLOT_HELD:+FACTORY_SLOT_HELD="$FACTORY_SLOT_HELD"} \
         ${FACTORY_TEST_JOBS:+FACTORY_TEST_JOBS="$FACTORY_TEST_JOBS"} \
+        ${FACTORY_OWN_TESTS:+FACTORY_OWN_TESTS="$FACTORY_OWN_TESTS" FACTORY_CHANGED="${FACTORY_CHANGED:-}"} \
         ${POSTGRES_TEST_DATABASE_URL:+POSTGRES_TEST_DATABASE_URL="$POSTGRES_TEST_DATABASE_URL"} \
         bash "${BASH_SOURCE[0]}" "$@"
 fi
@@ -103,6 +105,27 @@ while [[ ${1:-} == --* ]]; do
     esac
     shift
 done
+
+# A wave's task merges on the test files it changed alone (FACTORY_CHANGED lists its paths): the wave runs every step
+# before it lands. From here on they are named tests, and no test sees the variables.
+if [[ $affected_mode -eq 1 && ${FACTORY_OWN_TESTS:-} == 1 && -f ${FACTORY_CHANGED:-} ]]; then
+    own_tests=()
+    while IFS= read -r path; do
+        case "$path" in
+            # The end-to-end scenarios are the release's check, no gate runs them (`run_package_tests`).
+            packages/agent-factory/src/scenarios/*) ;;
+            tests/test_*.py|tests/*/test_*.py|src/frontend/*.test.*|genai-host/*.test.*|packages/*.test.*)
+                [[ ! -f $path ]] || own_tests+=("$path") ;;
+        esac
+    done <"$FACTORY_CHANGED"
+    if [[ ${#own_tests[@]} -eq 0 ]]; then
+        printf 'the change holds no test of its own\n'
+        exit 0
+    fi
+    changed_mode=0 affected_mode=0
+    set -- "${own_tests[@]}"
+fi
+unset FACTORY_OWN_TESTS FACTORY_CHANGED
 
 # The step that runs argument $1: a step's name, a test, or a package's script. Fails when none does.
 step_of() {

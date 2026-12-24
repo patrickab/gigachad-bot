@@ -79,7 +79,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 
 ## Agent factory
 
-The factory (`packages/agent-factory`) runs tasks without you: a coder, the repository's checks and a reviewer, in rounds, until one passes and is merged. GigaChad shows and steers it. Details: [agent factory](agent-factory.md).
+The factory (`packages/agent-factory`) runs tasks without you: a coder and the repository's checks, in rounds, until one passes and is merged. A single task lands on the checks alone. A reviewer judges a wave as a whole before it lands, and one of its tasks on its own only on request. GigaChad shows and steers it. Details: [agent factory](agent-factory.md).
 
 1. Open a repository's factory board. Without a `factory.yaml` it offers a draft to save.
 2. Create a task, or let a supervisor thread brainstorm, plan and start a wave.

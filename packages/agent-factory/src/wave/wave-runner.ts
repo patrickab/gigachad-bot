@@ -22,6 +22,7 @@ import { awaitsWaveRuling, waveRests, waveFinal, waveTasksMerged, type WaveFold 
 import { clearPoke, lockWave, waveLockPath, wavePokePath, appendWaveEvents, readWave } from "./wave-store.ts";
 import { unlockFile } from "../base/lock.ts";
 import type { WaveStage } from "../answers.ts";
+import { pokeDependents } from "../task/target-moved.ts";
 import { MARKER_POLL_MS, type Next, runner, stopping, stopRunner, log, choice, moveStage, releaseReviewSlot, isJobRunning, settleJobs } from "./wave-process.ts";
 import { build, findingLine, rule } from "./wave-build.ts";
 import { suiteRulingDetail, review, merge } from "./wave-review.ts";
@@ -117,7 +118,11 @@ async function step(id: string): Promise<Next> {
   if (fold.stage === "orchestrating" || fold.stage === "building") return build(fold, (planned) => wavePlanDocument(planned, callFactoryTool), recordClosing);
   const choose = fold.stage === "reviewing" ? await whileAt(id, "reviewing", () => review(fold, closingMinorsTask)) : await merge(fold, recordWavePoints);
   const chosen = await moveStage(fold, fold.stage, choose);
-  if (chosen?.to === "merged") await rewritePlanReport(id);
+  if (chosen?.to === "merged") {
+    await rewritePlanReport(id);
+    // After its `merge` event: that is what makes the landed commit green without a proof.
+    await pokeDependents(fold.repo, fold.target);
+  }
   // The review folder is released unless the wave goes on to merge, also when the runner is stopping.
   if (chosen?.to !== "merging") await releaseReviewSlot();
   return "again";

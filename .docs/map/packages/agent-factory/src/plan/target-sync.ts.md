@@ -26,16 +26,17 @@ Keeps every branch the factory forked below a repository's target up to date wit
 ## Imported by
 
 - [`packages/agent-factory/src/wave/wave-runner.ts`](../wave/wave-runner.ts.md)
+- [`packages/agent-factory/src/workspace/sync-dependents.ts`](../workspace/sync-dependents.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`syncTarget`](#interface-syncTarget) | function | ×1 | ×1 | Brings every branch of `repo` forked from `target` up to date, recursively: the green target tip into open plan… | `packages/agent-factory/src/plan/target-sync.ts:39-55` |
+| [`syncTarget`](#interface-syncTarget) | function | ×2 | ×2 | Brings every branch of `repo` forked from `target` up to date, recursively: the green target tip into open plan… | `packages/agent-factory/src/plan/target-sync.ts:39-55` |
 
 <a id="interface-syncTarget"></a>
 
-**`syncTarget`** · `packages/agent-factory/src/plan/target-sync.ts:39-55` · function · ×1 files · ×1 uses
+**`syncTarget`** · `packages/agent-factory/src/plan/target-sync.ts:39-55` · function · ×2 files · ×2 uses
 
 ```ts
 export async function syncTarget(repo: string, target: string, fallbackOrigin: string | null, env: RunnerEnv): Promise<void>

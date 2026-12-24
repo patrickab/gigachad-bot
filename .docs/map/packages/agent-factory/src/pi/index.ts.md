@@ -15,6 +15,7 @@ Agent factory's Pi extension: chooses the session's kind and runs the hooks of t
 - [`packages/agent-factory/src/pi/supervisor-session.ts`](supervisor-session.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](task-session.ts.md)
 - [`packages/agent-factory/src/pi/tool.ts`](tool.ts.md)
+- [`packages/agent-factory/src/pi/workspace-session.ts`](workspace-session.ts.md)
 
 ## Imported by
 
@@ -24,11 +25,11 @@ Agent factory's Pi extension: chooses the session's kind and runs the hooks of t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/index.ts:25-86` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/index.ts:27-94` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/agent-factory/src/pi/index.ts:25-86` · function · ×0 files · ×0 uses
+**`default`** · `packages/agent-factory/src/pi/index.ts:27-94` · function · ×0 files · ×0 uses
 
 ```ts
 export default function (pi: ExtensionAPI)

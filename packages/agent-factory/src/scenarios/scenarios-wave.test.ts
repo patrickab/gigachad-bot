@@ -44,7 +44,7 @@ scenario(
   writesNamed,
   async (c) => {
     await c.act("repos.add");
-    const { wave } = await c.act("waves.start", { tag: "s20", title: "feat: wave", request: "review", tasks: [{ key: "x", title: "feat: add b", request: "WRITE b.txt" }] });
+    const { wave } = await c.act("waves.start", { tag: "s20", title: "feat: wave", request: "review", tasks: [{ key: "x", title: "feat: add b", request: "WRITE b.txt", review: true }] });
     const waited = await c.wait({ wave: wave.id });
     expect([waited.timedOut, waited.attention]).toEqual([false, []]);
     const facts = await readRunFacts({ wave: wave.id });
@@ -80,7 +80,7 @@ scenario(
       request: "review",
       tasks: [
         { key: "x", title: "feat: add b", request: "WRITE b.txt" },
-        { key: "y", title: "feat: edit b", request: "EDIT b.txt", after: ["x"] },
+        { key: "y", title: "feat: edit b", request: "EDIT b.txt", after: ["x"], review: true },
       ],
     });
     const taskOf = async (key: string) => (await c.act("waves.get", { id: wave.id })).wave.tasks.find((task: { key: string }) => task.key === key);
@@ -117,7 +117,7 @@ scenario(
 );
 
 /** The fit pass's prompt; a task review's may name the fit too (a fix task's title). */
-const FIT = "Review how the tasks of the wave";
+const FIT = "Review the wave";
 
 scenario(
   "S5 a rejecting fit review adds a fix task, the wave builds again and merges",
@@ -178,8 +178,8 @@ scenario(
       title: "feat: wave",
       request: "review",
       tasks: [
-        { key: "x", title: "feat: add b", request: "WRITE b.txt" },
-        { key: "y", title: "feat: add c", request: "WRITE c.txt" },
+        { key: "x", title: "feat: add b", request: "WRITE b.txt", review: true },
+        { key: "y", title: "feat: add c", request: "WRITE c.txt", review: true },
       ],
     });
     const waited = await c.wait({ wave: wave.id });
@@ -208,8 +208,8 @@ scenario(
       title: "feat: wave",
       request: "review",
       tasks: [
-        { key: "x", title: "feat: b is x", request: "PUT b.txt x" },
-        { key: "y", title: "feat: b is y", request: "PUT b.txt y" },
+        { key: "x", title: "feat: b is x", request: "PUT b.txt x", review: true },
+        { key: "y", title: "feat: b is y", request: "PUT b.txt y", review: true },
       ],
     });
     const waited = await c.wait({ wave: wave.id });

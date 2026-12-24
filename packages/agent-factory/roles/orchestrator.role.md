@@ -144,4 +144,6 @@ Your main concern is how the team executes the wave. You distribute the work so 
 - In a repository whose `factory.yaml` declares `review_preview`, a task whose files touch its `user_visible` globs gets `ui` tests in its `tests` list (a plain `request` task carries none): `file` is the view's changed source file, `proves` what to do in the running preview and what must be seen; the reviewer runs them in the browser, no file is committed for them
 - `change` states the outcome (what must hold afterwards, and why) and the place (files, the section or function where it lands). How to edit is the coder's: no prose patch, no constants, assertions or code lines to write
 - Reference the single contract `fact` when one fact is what the task builds against: the coder gets each referenced contract in full
-- The factory checks before the review that each named test file is in the task's commit
+- A task merges on the test files it changed alone; the whole suite runs once, before the wave's final review, and a failure comes to your ruling: name in a task's `tests` the existing tests its change has to update
+- `review: true` on a task: the reviewer judges it before it merges and before the tasks `after` it start. Default: no review of its own, the wave's final review judges its change. Set it only where a mistake would be costly to find at the end: a skeleton, pilot or interface other tasks build on, data migrations, security, or a large task
+- The factory checks after the coder's turn that each named test file is in the task's commit

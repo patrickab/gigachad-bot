@@ -155,7 +155,8 @@ function minorsTask(fold: Pick<WaveFold, "tasks">, madeFor: string, title: strin
   const key = `minors-${madeFor.slice(0, ID_LENGTH)}`;
   if (fold.tasks.some((task) => task.key === key)) return null;
   const request = `The plan's reviews kept these minor findings. Fix the valid ones. For each one you do not fix, call \`factory_note\` with \`kind: "left"\`, its id (in brackets) as \`point\` and why as \`text\`.\n\n${points.map(pointLine).join("\n")}`;
-  const tasks = validateTaskSpecs([{ key, title, request, model: "small" }], fold.tasks);
+  // No final review follows the closing one: it gets a review of its own.
+  const tasks = validateTaskSpecs([{ key, title, request, model: "small", ...(closing ? { review: true } : {}) }], fold.tasks);
   const event: NewWaveEvent = { kind: "tasks", tasks, by: "plan", points: points.map((point) => point.id), ...(closing ? { closing: true as const } : {}) };
   return { key, events: [event] };
 }

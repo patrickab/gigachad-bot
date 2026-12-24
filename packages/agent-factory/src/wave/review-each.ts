@@ -1,10 +1,13 @@
 /**
- * Review per task: the wave's runner has the wave's reviewer judge each task resting `reviewing` (`dueReviews`, one
- * background review per task, reviews of different tasks at the same time), and hands each recorded verdict to its
- * task (`/factory reviewed`, `handOverVerdicts`, at every look of the runner, independent of reviews still running).
+ * The reviews of a wave: of each task that asks for one (`review: true`), and the final one of the whole wave. The
+ * wave's runner has the wave's reviewer judge each such task resting `reviewing` (`dueReviews`, one background review
+ * per task, reviews of different tasks at the same time), and hands each recorded verdict to its task (`/factory
+ * reviewed`, `handOverVerdicts`, at every look of the runner, independent of reviews still running).
+ * - A task without a review of its own rests `reviewing` only until its `task_pass` event is recorded and handed over
+ *   the same way: tasks stack on it and it merges in order. The final review judges its change in full
  * - The `task_review` event is recorded before the hand-over, so a runner that died after it hands it over again; the
  *   task applies a verdict only while it rests `reviewing` in that round, so a second hand-over changes nothing
- * - An approval is held until every task it is stacked on merged: a stacked task's merge rebases its own commits
+ * - An approval or pass is held until every task it is stacked on merged: a stacked task's merge rebases its own commits
  *   without its stack commit, so it must never land before them
  * - On Pi one reviewer session per task (session id = the task's id, in the wave's reviews dir; the fit pass's id is
  *   the wave's): model, prompt and tools stay the same at every resume, so the cached prefix holds; earlier tool
@@ -32,6 +35,7 @@ import { loadTaskFiles } from "../base/config.ts";
 import { readFile } from "node:fs/promises";
 import { contractsByStability, readContract, stampOf, type ContractFacts } from "./contracts.ts";
 import { proofView } from "./gates-prove.ts";
+import { waveTaskViews } from "./wave-views.ts";
 import { changeId, git, taskBase, treeDiff, type TaskDiff } from "../base/git.ts";
 import { liveRunners, messageTask, type RunnerEnv } from "../task/launch.ts";
 import { composedPrompt, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
@@ -47,7 +51,7 @@ import { tasksById, taskLogPath, type TaskRecord } from "../task/tasks.ts";
 import { errorText, isBusy, NO_USAGE, oneLine } from "../base/util.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
 import { loadSettings, resolveSettings, roleTier } from "../base/settings.ts";
-import type { NewWaveEvent, WaveFold, WaveTaskReview } from "./wave-record.ts";
+import type { NewWaveEvent, WaveFold, WaveTaskPass, WaveTaskReview } from "./wave-record.ts";
 import { waveReviewsDir, appendWaveEvents, waveSlotDependencies } from "./wave-store.ts";
 import { stackOf, type TaskStates } from "./wave-tasks.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
@@ -171,19 +175,27 @@ async function reviewerPrompt(role: "reviewer" | "reviewer-fit", fold: WaveFold,
   return composedPrompt(context);
 }
 
+/** The task's session entries and its change: `tree` of its branch's `commit`, on `base`. */
+async function taskChange(fold: WaveFold, record: TaskRecord, exec: Exec) {
+  const entries = (await sessionEntries(await sessionFile({ dir: record.sessionDir, id: record.sessionId }))) as { type: string; customType?: string; data?: GateData }[];
+  const taskEntry = entries.find((entry) => entry.customType === "factory-task")?.data as Pick<Task, "baseSha"> | undefined;
+  const commit = await git(exec, fold.repo, ["rev-parse", `refs/heads/${record.branch}`]);
+  const base = await taskBase(exec, fold.repo, { mainBranch: fold.branch, baseSha: taskEntry?.baseSha ?? "" }, commit);
+  const tree = await git(exec, fold.repo, ["rev-parse", `${commit}^{tree}`]);
+  return { entries, commit, base, tree };
+}
+
 /**
- * Runs the reviewer on the task `key` in its `round` and answers the `task_review` event; null when cut short. A
+ * Runs the reviewer on the task `key` in its `round` and answers the `task_review` event; null when cut short. A task
+ * without a review of its own answers its `task_pass` event, no reviewer runs. A
  * change an earlier round's review approved (same patch id, e.g. only rebased) is approved again without a reviewer.
  */
 async function reviewTask(fold: WaveFold, key: string, record: TaskRecord, round: number, deps: ReviewEachDeps): Promise<NewWaveEvent | null> {
   const spec = fold.tasks.find((task) => task.key === key);
   if (spec === undefined) return null;
   const { exec } = deps;
-  const entries = (await sessionEntries(await sessionFile({ dir: record.sessionDir, id: record.sessionId }))) as { type: string; customType?: string; data?: GateData }[];
-  const taskEntry = entries.find((entry) => entry.customType === "factory-task")?.data as Pick<Task, "baseSha"> | undefined;
-  const commit = await git(exec, fold.repo, ["rev-parse", `refs/heads/${record.branch}`]);
-  const base = await taskBase(exec, fold.repo, { mainBranch: fold.branch, baseSha: taskEntry?.baseSha ?? "" }, commit);
-  const tree = await git(exec, fold.repo, ["rev-parse", `${commit}^{tree}`]);
+  const { entries, commit, base, tree } = await taskChange(fold, record, exec);
+  if (!spec.review) return { kind: "task_pass", key, taskId: record.id, round, tree, base };
   const change = await changeId(exec, fold.repo, base, tree);
   const reviews = fold.taskReviews.filter((review) => review.taskId === record.id && review.round < round);
   const approved = reviews.find((review) => review.verdict === "approved" && review.change === change);
@@ -229,9 +241,9 @@ async function reviewTask(fold: WaveFold, key: string, record: TaskRecord, round
   return { kind: "task_review", key, taskId: record.id, round, tree, base, change, contracts: contracts.hash, sessionId, agent, verdict, status, findings, usage, wallMs };
 }
 
-/** The wave's UI checks: each `ui` test of its started tasks, named with its task key and file. */
-function waveUiChecks(fold: WaveFold): string[] {
-  return fold.tasks.filter((task) => task.started).flatMap((task) => {
+/** The UI checks of `tasks`: each `ui` test, named with its task key and file. */
+function waveUiChecks(tasks: WaveFold["tasks"]): string[] {
+  return tasks.flatMap((task) => {
     const tests = "tests" in task ? task.tests : [];
     return tests.filter((test) => test.kind === "ui").map((test) => `task ${task.key}, ${test.file}: ${test.proves}`);
   });
@@ -241,7 +253,8 @@ function waveUiChecks(fold: WaveFold): string[] {
 export type FinalReviewRun = Omit<WaveReviewerRun, "uiChecks"> & { uiChecks: UiCheck[] | undefined };
 
 /**
- * The end of a wave's review: one pass of the wave's reviewer on how its tasks fit together, the wave's whole change
+ * The wave's final review: one pass of the wave's reviewer on the tasks that had no review of their own, in full, and
+ * on how all tasks fit together, the wave's whole change
  * (`diff`, against the target) behind `read_diff`; with the preview of the wave branch and the wave's UI checks when
  * its change is user-visible. Null when cut short.
  */
@@ -250,20 +263,31 @@ export async function reviewFit(fold: WaveFold, input: { root: string; round: nu
   // Its session holds no task review: the contracts in full.
   const contracts = await contractsSection(fold, null);
   const text = (lines: string[]): string => lines.join("\n").trim();
-  const uiChecks = waveUiChecks(fold);
-  const earlier = ["You judged each task on its own in reviews before this one; their last verdicts and the earlier wave review rounds follow.", ...earlierVerdictLines(fitHistory(fold))];
+  // A cancelled task's request is not part of the wave any more: nobody may demand it.
+  const { states } = await waveTaskViews(fold);
+  const done = fold.tasks.filter((task) => states.get(task.key) === "done");
+  const uiChecks = waveUiChecks(done);
+  const isEveryTaskReviewed = done.every((task) => task.review);
+  const history = earlierVerdictLines(fitHistory(fold));
+  const earlier = history.length === 0 ? [] : ["The last verdicts on the tasks that had a review of their own and the earlier wave review rounds follow.", ...history];
+  const judged = isEveryTaskReviewed
+    ? ["Every task had a review of its own. Judge now only what lies between the tasks: interfaces that do not match, the same thing built twice, one task undoing another, a piece of the goal or request no task covered."]
+    : [
+        "The tasks marked `not reviewed` had no review: this is the only one their change gets before it lands. Judge it in full, against the task's text below and your standing rules.",
+        "Judge also what lies between all tasks: interfaces that do not match, the same thing built twice, one task undoing another, a piece of the goal or request no task covered.",
+      ];
   const prompt = async (folder: string, preview: PreviewState | null) => reviewerPrompt("reviewer-fit", fold, folder, input.diff.paths, {
     contracts: text(contracts.lines),
     goal: fold.goal,
     request: fold.request,
-    tasks: fold.tasks.filter((task) => task.started).map((task) => `- ${task.key}: ${task.title}`).join("\n"),
+    tasks: done.map((task) => (task.review ? `### ${task.key}: ${task.title} (reviewed)` : `### ${task.key}: ${task.title} (not reviewed)\n\n${taskMarkdown(task)}`)).join("\n\n"),
     gates: text(gatesSection(input.gates)),
     flaky: text(await proofFlakySection(fold)),
     instruction: text([
-      `Review how the tasks of the wave "${fold.title}" fit together (wave review round ${input.round}): every task is done and merged into ${fold.branch}, the wave is rebased onto ${fold.target} and its merge_gates passed.`,
+      `Review the wave "${fold.title}" (wave review round ${input.round}): every task is done and merged into ${fold.branch}, the wave is rebased onto ${fold.target} and its merge_gates passed.`,
       `Its review folder is ${folder}: read its files there by absolute path. read_diff shows the wave's whole change against ${fold.target}; it is the only diff you get.`,
       ...earlier,
-      `Judge now only what lies between the tasks: interfaces that do not match, the same thing built twice, one task undoing another, a piece of the goal or request no task covered.`,
+      ...judged,
       ...previewInstruction(preview, uiChecks),
       `Only blocker and major findings count; the factory turns them into one fix: task of the wave. Finish with ${verdictEnding(isThread)}.`,
     ]),
@@ -282,13 +306,14 @@ export async function reviewFit(fold: WaveFold, input: { root: string; round: nu
 /** The `fix:` task of a fit pass's blocker and major findings. */
 export function fitFix(round: number, findings: readonly Finding[]): { title: string; request: string } {
   return {
-    title: `fix: how the wave's tasks fit together (wave review round ${round})`,
-    request: [`The wave's reviewer, judging how the wave's tasks fit together, found:`, "", rejectingLines(findings), "", "Fix them on the wave's branch; your change is reviewed like every task's."].join("\n"),
+    title: `fix: findings of the wave's review round ${round}`,
+    request: ["The wave's final review found:", "", rejectingLines(findings), "", "Fix them on the wave's branch; the wave is reviewed again afterwards."].join("\n"),
   };
 }
 
-/** The `/factory reviewed` command of a recorded review. */
-export function reviewedCommand(review: WaveTaskReview, sessionFilePath: string | null): string {
+/** The `/factory reviewed` command of a recorded review, or of a pass without one. */
+export function reviewedCommand(review: WaveTaskReview | WaveTaskPass, sessionFilePath: string | null): string {
+  if (!("verdict" in review)) return `/factory reviewed ${JSON.stringify({ round: review.round, review: null })}`;
   const data: ReviewData = {
     round: review.round,
     status: review.status as ReviewStatus,
@@ -325,7 +350,9 @@ async function restingTasks(fold: WaveFold, states: TaskStates): Promise<Resting
   return resting;
 }
 
-const recordedReview = (fold: Pick<WaveFold, "taskReviews">, { record, round }: RestingTask) => fold.taskReviews.find((review) => review.taskId === record.id && review.round === round);
+/** The verdict on the task's round, or its pass without a review. */
+const recordedReview = (fold: Pick<WaveFold, "taskReviews" | "taskPasses">, { record, round }: RestingTask): WaveTaskReview | WaveTaskPass | undefined =>
+  [...fold.taskReviews, ...fold.taskPasses].find((review) => review.taskId === record.id && review.round === round);
 
 /** A task's review waiting to run: `run` records its verdict and answers true, false when cut short. */
 export type DueReview = { taskId: string; run: () => Promise<boolean> };
@@ -336,10 +363,13 @@ export async function dueReviews(fold: WaveFold, states: TaskStates, deps: Revie
   return due.map((task) => ({ taskId: task.record.id, run: () => runDueReview(fold, task, deps) }));
 }
 
-/** Reviews `due` after recording its `review_wait` span; records the verdict unless one was recorded meanwhile. */
+/** Reviews `due` after recording its `review_wait` span (none without a review of its own); records the verdict or pass unless one was recorded meanwhile. */
 async function runDueReview(fold: WaveFold, due: RestingTask, deps: ReviewEachDeps): Promise<boolean> {
   const coder = `${due.record.role ?? "coder"}:${due.record.id}`;
-  await recordRunFact({ fact: "span", wave: fold.id, kind: "review_wait", agent: coder, startedAt: due.since, endedAt: new Date().toISOString() });
+  const isReviewed = fold.tasks.find((task) => task.key === due.key)?.review === true;
+  if (isReviewed) {
+    await recordRunFact({ fact: "span", wave: fold.id, kind: "review_wait", agent: coder, startedAt: due.since, endedAt: new Date().toISOString() });
+  }
   const event = await reviewTask(fold, due.key, due.record, due.round, deps);
   if (event === null) return false;
   await appendWaveEvents(fold.id, (now) => (recordedReview(now, due) === undefined ? [event] : null));
@@ -364,10 +394,11 @@ export async function handOverVerdicts(fold: WaveFold, states: TaskStates, deps:
 }
 
 /** One hand-over of `review` to its task, unless held for its stack: whether it tried, or the detail that blocks the wave. */
-async function handOver(fold: WaveFold, states: TaskStates, { key, record, round }: RestingTask, review: WaveTaskReview, deps: ReviewEachDeps): Promise<boolean | string> {
-  const stack = review.verdict === "approved" ? stackOf(fold, key, states) : [];
+async function handOver(fold: WaveFold, states: TaskStates, { key, record, round }: RestingTask, review: WaveTaskReview | WaveTaskPass, deps: ReviewEachDeps): Promise<boolean | string> {
+  const verdict = "verdict" in review ? review.verdict : "passed";
+  const stack = verdict === "approved" || verdict === "passed" ? stackOf(fold, key, states) : [];
   if (stack.length > 0) {
-    deps.log(`task ${key} round ${round}: approved, held until ${stack.join(", ")} merged`);
+    deps.log(`task ${key} round ${round}: ${verdict}, held until ${stack.join(", ")} merged`);
     return false;
   }
   const handled = `${record.id}:${round}`;
@@ -376,7 +407,7 @@ async function handOver(fold: WaveFold, states: TaskStates, { key, record, round
     const why = sent.why ?? (await readFile(taskLogPath(record.id), "utf8").catch(() => "")).trim().split("\n").at(-1) ?? "";
     return `the verdict for task ${key} (round ${round}) could not be handed over after ${DELIVERIES} tries (${oneLine(why) || "no reason"}); waves.retry tries again`;
   }
-  const file = review.sessionId === null ? null : await sessionFile({ dir: waveReviewsDir(fold.id), id: review.sessionId });
+  const file = !("verdict" in review) || review.sessionId === null ? null : await sessionFile({ dir: waveReviewsDir(fold.id), id: review.sessionId });
   // `busy`: the task's last runner has not released its lock yet; no try used up. A runner that started and ended
   // with the task still reviewing is one, found at the next look.
   let why: string | null = null;
@@ -388,6 +419,6 @@ async function handOver(fold: WaveFold, states: TaskStates, { key, record, round
   });
   if (busy) await Bun.sleep(BUSY_WAIT_MS);
   else deps.delivered.set(handled, { tries: sent.tries + 1, why });
-  deps.log(`task ${key} round ${round}: ${review.verdict}`);
+  deps.log(`task ${key} round ${round}: ${verdict}`);
   return true;
 }

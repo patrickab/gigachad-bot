@@ -175,7 +175,7 @@ export async function lookWave(id: string, all?: readonly WaveFile[], read: List
   const held = runners.length > 0 || (await lockHeld(waveLockPath(id)));
   const file = await readWave(id);
   const full = file.fold;
-  const { overrides: _overrides, base: _base, contracts: _contracts, conflicts: _conflicts, taskReviews: _taskReviews, fixes: _fixes, reviewBegan: _began, gatedCommit: _gated, started: _started, spent: _spent, kept: _kept, ...fold } = full;
+  const { overrides: _overrides, base: _base, contracts: _contracts, conflicts: _conflicts, taskReviews: _taskReviews, taskPasses: _taskPasses, fixes: _fixes, reviewBegan: _began, gatedCommit: _gated, started: _started, spent: _spent, kept: _kept, ...fold } = full;
   const { states, looks, views, spents, missing } = await waveTaskViews(full, read);
   const running = runners.length > 0;
   const isWaitingForPiSlot = (await lookPiSlots()).waiting.some((owner) => owner.kind === "wave" && owner.id === id);
@@ -332,7 +332,8 @@ function scoutRow({ view, usage, context }: ScoutRead): ScoutRow {
 
 // A recorded verdict (held for a stacked task, or on its way to it) is no reviewer at work.
 function isAwaitingReviewer(fold: WaveFold, task: TaskView): boolean {
-  return task.state === "reviewing" && !fold.taskReviews.some((review) => review.taskId === task.id && review.round === task.round);
+  const isReviewed = fold.tasks.find((candidate) => candidate.id === task.id)?.review === true;
+  return isReviewed && task.state === "reviewing" && !fold.taskReviews.some((review) => review.taskId === task.id && review.round === task.round);
 }
 
 /** A review is under way: the wave reviews, or builds with a task awaiting its reviewer. */

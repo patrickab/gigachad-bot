@@ -9,7 +9,7 @@
  * - A `repo` param is a path inside the repository, relative to the caller's `cwd`; `primaryOf` is its primary checkout
  */
 import { isAbsolute, resolve } from "node:path";
-import { arr, obj, oneOf, opt, type Properties, type StaticObject, str } from "@earendil-works/pi-schema";
+import { arr, bool, obj, oneOf, opt, type Properties, type StaticObject, str } from "@earendil-works/pi-schema";
 import { TASK_ROLES } from "../answers.ts";
 import type { FactoryCard } from "../base/card.ts";
 import type { ActionName } from "./namespaces.ts";
@@ -137,6 +137,8 @@ export const PARAM_DESCRIPTIONS: Readonly<Record<string, string>> = {
 export const REPO = str({ description: "A path inside the git repository. Default: the current directory" });
 export const ID = str({ description: "The task id or a unique prefix of it" });
 export const WAVE_ID = str({ description: "The wave id, a unique prefix of it, or its tag (the newest wave with it that is not cancelled)" });
+/** What a wave task's `review` says, wherever one is written or changed. */
+export const TASK_REVIEW = "true: the reviewer judges this task before it merges and other tasks build on it. Default false: only the wave's final review sees it";
 /** The fields of a wave task besides its body. */
 const WAVE_TASK_FIELDS = {
   key: str({ description: "Unique in the wave (A-Z a-z 0-9 . _ -)" }),
@@ -149,6 +151,7 @@ const WAVE_TASK_FIELDS = {
       description: "Repository paths it changes, a directory ending in /. Refused: overlapping files with a task of the wave where neither waits for the other (after)",
     }),
   ),
+  review: opt(bool({ description: TASK_REVIEW })),
   replaces: opt(str({ description: "waves.add only: the key of a task of the wave not done that this one takes the place of in every after; cancel that task next" })),
 };
 /** One task of `waves.start` / `waves.add`. */

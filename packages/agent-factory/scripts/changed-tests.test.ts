@@ -18,7 +18,7 @@ describe("the gate selects what repo-map answers for $FACTORY_CHANGED", () => {
   /** A test file that logs its run, and whether it saw a factory gate variable, to `ran.log`. */
   const loggingTest = (file: string, body: string) =>
     `import { expect, test } from "bun:test";\nimport { appendFileSync } from "node:fs";\n${body}\n` +
-    `test("logs", () => { appendFileSync("ran.log", "${file}" + ("FACTORY_BASE" in process.env || "FACTORY_CHANGED" in process.env ? " saw a gate variable" : "") + "\\n"); });\n`;
+    `test("logs", () => { appendFileSync("ran.log", "${file}" + ("FACTORY_BASE" in process.env || "FACTORY_CHANGED" in process.env || "FACTORY_OWN_TESTS" in process.env ? " saw a gate variable" : "") + "\\n"); });\n`;
   const TREE: Record<string, string> = {
     ".gitignore": "ran.log\n",
     "README.md": "# fixture\n",
@@ -44,10 +44,12 @@ describe("the gate selects what repo-map answers for $FACTORY_CHANGED", () => {
     { name: "an empty answer", changed: ["README.md"], ran: [], selection: "factory-tests: 0/3", exitCode: 0 },
     { name: "a failing affected test", changed: ["src/bad.ts"], ran: ["src/bad.test.ts"], selection: "factory-tests: 1/3", exitCode: 1 },
     { name: "repo-map answers all", changed: ["src/untracked.ts"], ran: ["src/a.test.ts", "src/bad.test.ts", "src/other.test.ts"], selection: "factory-tests: all ", exitCode: 1 },
+    { name: "a wave task's change without a test of its own", changed: ["src/a.ts"], own: true, ran: [], selection: "factory-tests: 0/3", exitCode: 0 },
+    { name: "a wave task's own test", changed: ["src/bad.ts", "src/a.test.ts"], own: true, ran: ["src/a.test.ts"], selection: "factory-tests: 1/3", exitCode: 0 },
     { name: "the variables unset", changed: null, ran: ["src/a.test.ts", "src/bad.test.ts", "src/other.test.ts"], selection: "factory-tests: all ", exitCode: 1 },
-  ])("$name", ({ changed, ran, selection, exitCode }) => {
+  ])("$name", ({ changed, own, ran, selection, exitCode }) => {
     rmSync(join(root, "ran.log"), { force: true });
-    const env: Record<string, string | undefined> = { ...process.env, FACTORY_BASE: undefined, FACTORY_CHANGED: undefined };
+    const env: Record<string, string | undefined> = { ...process.env, FACTORY_BASE: undefined, FACTORY_CHANGED: undefined, FACTORY_OWN_TESTS: own ? "1" : undefined };
     if (changed !== null) {
       writeFileSync(changedList, changed.map((path) => `${path}\n`).join(""));
       Object.assign(env, { FACTORY_BASE: base, FACTORY_CHANGED: changedList });

@@ -135,7 +135,8 @@ export async function waveReport({ declaration, fold }: WaveFile, all: readonly 
   const rejectedWaveReviews = fold.reviews.filter((review) => review.verdict === "rejected").map((review) => cited(review, null));
   const tasks = view.tasks.map(({ key, state, taskId }): TaskReport => {
     const task = views.get(key);
-    const approvedAt = fold.taskReviews.findLast((review) => review.taskId === taskId && review.verdict === "approved")?.at;
+    const approvedAt = fold.taskReviews.findLast((review) => review.taskId === taskId && review.verdict === "approved")?.at
+      ?? fold.taskPasses.findLast((pass) => pass.taskId === taskId)?.at;
     const approvalToMergeMs = task?.state === "done" && task.at !== null && approvedAt !== undefined ? millisBetween(approvedAt, task.at) : null;
     const taskCostOf = (id: string) => taskCost(runs, fold.taskReviews.filter((review) => review.taskId === id), id);
     return { key, state, cost: taskId === null ? null : taskCostOf(taskId), rounds: task?.round ?? null, timeMs: spents.get(key) ?? {}, timeouts: task?.timeouts?.length ?? 0, flaky: task?.flaky ?? [], testSelection: task?.testSelection ?? null, agents: task?.agents ?? null, approvalToMergeMs };

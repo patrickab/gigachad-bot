@@ -58,7 +58,7 @@ The factory's own list of tasks, kept outside any Pi session: one JSON file per 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskRecord`](#interface-TaskRecord) | interface | ×21 | ×70 |  | `packages/agent-factory/src/task/tasks.ts:14-50` |
+| [`TaskRecord`](#interface-TaskRecord) | interface | ×21 | ×71 |  | `packages/agent-factory/src/task/tasks.ts:14-50` |
 | [`listTasks`](#interface-listTasks) | function | ×12 | ×16 | Every task, oldest first; only those of `repo` when given. Files that are no valid task record are skipped. | `packages/agent-factory/src/task/tasks.ts:113-121` |
 | [`tasksById`](#interface-tasksById) | function | ×11 | ×12 | Every task record by its id. | `packages/agent-factory/src/task/tasks.ts:124-126` |
 | [`readTask`](#interface-readTask) | function | ×8 | ×11 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:100-110` |
@@ -76,7 +76,7 @@ The factory's own list of tasks, kept outside any Pi session: one JSON file per 
 
 <a id="interface-TaskRecord"></a>
 
-**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:14-50` · interface · ×21 files · ×70 uses
+**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:14-50` · interface · ×21 files · ×71 uses
 
 ```ts
 export interface TaskRecord

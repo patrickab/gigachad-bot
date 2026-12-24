@@ -118,6 +118,8 @@ export interface MergeInput {
   roundGates?: string[][];
   /** Run the gates as task gates: `FACTORY_BASE` = the commit the rebased branch sits on, and `FACTORY_CHANGED` (contract task-gate-env). */
   baseEnv?: boolean;
+  /** With `baseEnv`: the steps are asked for the change's own tests only (`GateTree.ownTests`). */
+  ownTests?: boolean;
   /** A commit these gates already passed on (a wave's review): they are skipped when the rebased HEAD is that commit. */
   gated?: string | null;
   /** Move the target at once, whichever merge has its turn: for a merge without gates, which must not wait for theirs. */
@@ -513,7 +515,7 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
         root,
         exec,
         cleanup,
-        ...(input.baseEnv ? { base: async () => onto } : {}),
+        ...(input.baseEnv ? { base: async () => onto, ownTests: input.ownTests } : {}),
         recordAs: { kind: input.recordAs.kind, wave: input.recordAs.wave, plan: input.recordAs.plan, task: input.recordAs.task },
         // A type check of `gates` must not queue behind test runs: it takes the gates queue, every other command a test slot.
         gatesQueue: config.gates,

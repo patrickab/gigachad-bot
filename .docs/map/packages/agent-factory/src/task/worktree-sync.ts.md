@@ -18,6 +18,7 @@ Brings a running coder's worktree up to a commit of its mainBranch (contract tar
 ## Imported by
 
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
+- [`packages/agent-factory/src/pi/workspace-session.ts`](../pi/workspace-session.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](thread-task.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-sync.ts`](../workspace/workspace-sync.ts.md)
 
@@ -25,16 +26,16 @@ Brings a running coder's worktree up to a commit of its mainBranch (contract tar
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SYNC_MESSAGE_TYPE`](#interface-SYNC_MESSAGE_TYPE) | constant | ×2 | ×2 | Custom type of the message that tells the coder of a sync of its worktree. | `packages/agent-factory/src/task/worktree-sync.ts:28` |
-| [`boundarySync`](#interface-boundarySync) | function | ×2 | ×2 | Merges the mainBranch's tip into the worktree `cwd` of a running coder's `task`; the text the coder must read of it,… | `packages/agent-factory/src/task/worktree-sync.ts:74-81` |
-| [`worktreeRefusal`](#interface-worktreeRefusal) | function | ×2 | ×2 | Why the call of `tool` writing `paths` must not run: one lies outside the worktree `cwd`; null when it may. | `packages/agent-factory/src/task/worktree-sync.ts:119-124` |
-| [`SyncFacts`](#interface-SyncFacts) | interface | ×1 | ×1 | The plan's sync facts (`plan/sync-facts.ts`), handed in by the caller: this tier may not import them. | `packages/agent-factory/src/task/worktree-sync.ts:31-37` |
-| [`WorktreeSync`](#interface-WorktreeSync) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/worktree-sync.ts:39-46` |
-| [`syncWorktree`](#interface-syncWorktree) | function | ×1 | ×1 | Merges `commit` into the worktree `root` of `task`; null when HEAD holds it already, conflicts with it or a git… | `packages/agent-factory/src/task/worktree-sync.ts:49-68` |
+| [`SYNC_MESSAGE_TYPE`](#interface-SYNC_MESSAGE_TYPE) | constant | ×3 | ×3 | Custom type of the message that tells the coder of a sync of its worktree. | `packages/agent-factory/src/task/worktree-sync.ts:29` |
+| [`boundarySync`](#interface-boundarySync) | function | ×2 | ×2 | Merges the mainBranch's tip into the worktree `cwd` of a running coder's `task`; the text the coder must read of it,… | `packages/agent-factory/src/task/worktree-sync.ts:75-82` |
+| [`worktreeRefusal`](#interface-worktreeRefusal) | function | ×2 | ×2 | Why the call of `tool` writing `paths` must not run: one lies outside the worktree `cwd`; null when it may. | `packages/agent-factory/src/task/worktree-sync.ts:123-128` |
+| [`SyncFacts`](#interface-SyncFacts) | interface | ×1 | ×1 | The plan's sync facts (`plan/sync-facts.ts`), handed in by the caller: this tier may not import them. | `packages/agent-factory/src/task/worktree-sync.ts:32-38` |
+| [`WorktreeSync`](#interface-WorktreeSync) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/worktree-sync.ts:40-47` |
+| [`syncWorktree`](#interface-syncWorktree) | function | ×1 | ×1 | Merges `commit` into the worktree `root` of `task`; null when HEAD holds it already, conflicts with it or a git… | `packages/agent-factory/src/task/worktree-sync.ts:50-69` |
 
 <a id="interface-SYNC_MESSAGE_TYPE"></a>
 
-**`SYNC_MESSAGE_TYPE`** · `packages/agent-factory/src/task/worktree-sync.ts:28` · constant · ×2 files · ×2 uses
+**`SYNC_MESSAGE_TYPE`** · `packages/agent-factory/src/task/worktree-sync.ts:29` · constant · ×3 files · ×3 uses
 
 ```ts
 export const SYNC_MESSAGE_TYPE
@@ -44,10 +45,10 @@ Custom type of the message that tells the coder of a sync of its worktree.
 
 <a id="interface-boundarySync"></a>
 
-**`boundarySync`** · `packages/agent-factory/src/task/worktree-sync.ts:74-81` · function · ×2 files · ×2 uses
+**`boundarySync`** · `packages/agent-factory/src/task/worktree-sync.ts:75-82` · function · ×2 files · ×2 uses
 
 ```ts
-export async function boundarySync(exec: Exec, cwd: string, task: Pick<Task, "branch" | "mainBranch">, record: Pick<TaskRecord, "wave" | "repo" | "origin"> | undefined, facts: SyncFacts): Promise<string | null>
+export async function boundarySync(exec: Exec, cwd: string, task: Pick<Task, "branch" | "mainBranch" | "baseSha">, record: Pick<TaskRecord, "wave" | "repo" | "origin"> | undefined, facts: SyncFacts): Promise<string | null>
 ```
 
 Merges the mainBranch's tip into the worktree `cwd` of a running coder's `task`; the text the coder must read of it,
@@ -55,7 +56,7 @@ null when none. A failure is logged and leaves the coder's turn as it is.
 
 <a id="interface-worktreeRefusal"></a>
 
-**`worktreeRefusal`** · `packages/agent-factory/src/task/worktree-sync.ts:119-124` · function · ×2 files · ×2 uses
+**`worktreeRefusal`** · `packages/agent-factory/src/task/worktree-sync.ts:123-128` · function · ×2 files · ×2 uses
 
 ```ts
 export function worktreeRefusal(tool: string, paths: readonly string[], cwd: string): string | null
@@ -65,7 +66,7 @@ Why the call of `tool` writing `paths` must not run: one lies outside the worktr
 
 <a id="interface-SyncFacts"></a>
 
-**`SyncFacts`** · `packages/agent-factory/src/task/worktree-sync.ts:31-37` · interface · ×1 files · ×1 uses
+**`SyncFacts`** · `packages/agent-factory/src/task/worktree-sync.ts:32-38` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SyncFacts
@@ -75,7 +76,7 @@ The plan's sync facts (`plan/sync-facts.ts`), handed in by the caller: this tier
 
 <a id="interface-WorktreeSync"></a>
 
-**`WorktreeSync`** · `packages/agent-factory/src/task/worktree-sync.ts:39-46` · interface · ×1 files · ×2 uses
+**`WorktreeSync`** · `packages/agent-factory/src/task/worktree-sync.ts:40-47` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface WorktreeSync
@@ -83,7 +84,7 @@ export interface WorktreeSync
 
 <a id="interface-syncWorktree"></a>
 
-**`syncWorktree`** · `packages/agent-factory/src/task/worktree-sync.ts:49-68` · function · ×1 files · ×1 uses
+**`syncWorktree`** · `packages/agent-factory/src/task/worktree-sync.ts:50-69` · function · ×1 files · ×1 uses
 
 ```ts
 export async function syncWorktree(exec: Exec, root: string, task: Pick<Task, "branch" | "mainBranch">, commit: string): Promise<WorktreeSync | null>

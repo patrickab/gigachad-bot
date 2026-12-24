@@ -2,6 +2,7 @@
  * Agent factory's Pi extension: chooses the session's kind and runs the hooks of that kind only.
  * - Task (`task-session.ts`): a factory pi, a session whose branch holds a task, or one `/factory start` gave a task
  * - Supervisor (`supervisor-session.ts`): every other session; it ends for good once `/factory start` gives it a task
+ * - Workspace (`workspace-session.ts`): beside the supervisor, while the session works in a workspace's worktree
  * - Each Pi event is registered once here and runs the current kind's handler; `/factory` goes by its verb
  * - What serves both kinds stays here: the card renderers and the `factory` tool with the scout tracker
  * - A supervisor session hides the `factory` tool and its own `map_read` until the user asks for the factory with
@@ -16,6 +17,7 @@ import { registerSupervisorMapRead } from "./map-tools.ts";
 import { createSupervisorSession, SUPERVISOR_VERBS } from "./supervisor-session.ts";
 import { createTaskSession } from "./task-session.ts";
 import { isTaskSession, registerFactoryTool } from "./tool.ts";
+import { createWorkspaceSession } from "./workspace-session.ts";
 
 type SessionKind = "task" | "supervisor";
 
@@ -36,6 +38,7 @@ export default function (pi: ExtensionAPI) {
   // A factory pi or a runner's Pi serves a task from the start; every other session hides the tool until asked.
   registerFactoryTool(pi, task.scouts, cards, isFactoryPi() || isTaskSession([]) ? "direct" : "hidden");
   const supervisor = createSupervisorSession(pi, task.scouts);
+  const workspace = createWorkspaceSession();
   task.registerTools();
   // The holder of an app is its agent's pi-slot folder, which only a factory pi has.
   if (isFactoryPi()) registerAgentTools(pi, ["app", "browser"]);
@@ -57,16 +60,21 @@ export default function (pi: ExtensionAPI) {
     if (kind === "task") registerFactoryTool(pi, task.scouts, cards);
     // Pi may switch sessions in process: the other kind's notifier and widget go, the task follows the new branch.
     if (kind === "task") supervisor.end();
-    else await supervisor.sessionStart(ctx);
+    else {
+      await supervisor.sessionStart(ctx);
+      await workspace.sessionStart(ctx);
+    }
     await task.sessionStart(ctx);
   });
-  pi.on("session_shutdown", () => {
+  pi.on("session_shutdown", async () => {
+    await workspace.rest();
     if (kind === "task") task.shutdown();
     else supervisor.shutdown();
   });
   pi.on("turn_end", async (event, ctx) => {
     if (kind === "task") return task.turnEnd(event, ctx);
     await supervisor.turnEnd(ctx);
+    return workspace.turnEnd(event, ctx);
   });
   pi.on("tool_call", (event, ctx) => (kind === "task" ? task.toolCall(event, ctx) : undefined));
   pi.on("before_agent_start", (event, ctx) => (kind === "task" ? task.beforeAgentStart(event, ctx) : supervisor.beforeAgentStart(event, ctx)));
@@ -80,7 +88,7 @@ export default function (pi: ExtensionAPI) {
     registerFactoryTool(pi, task.scouts, cards);
     registerSupervisorMapRead(pi);
   });
-  pi.on("agent_start", (_event, ctx) => (kind === "task" ? task.agentStart(ctx) : undefined));
+  pi.on("agent_start", (_event, ctx) => (kind === "task" ? task.agentStart(ctx) : workspace.agentStart(ctx)));
   pi.on("agent_before_settle", (event, ctx) => (kind === "task" ? task.beforeSettle(event, ctx) : undefined));
-  pi.on("agent_settled", (event, ctx) => (kind === "task" ? task.settled(event, ctx) : undefined));
+  pi.on("agent_settled", (event, ctx) => (kind === "task" ? task.settled(event, ctx) : workspace.rest()));
 }

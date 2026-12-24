@@ -8,7 +8,7 @@
  * - A session file is parsed again only when it changed (`sessionSummary`)
  */
 import { arr, bool, int, oneOf, opt, str } from "@earendil-works/pi-schema";
-import { action, ID, namespace, primaryOf, REPO, TAG, TAG_FILTER, tagParam, WAIT_TIMEOUT_MS } from "./action.ts";
+import { action, ID, namespace, primaryOf, REPO, TAG, TAG_FILTER, tagParam, TASK_REVIEW, WAIT_TIMEOUT_MS } from "./action.ts";
 import { TASK_ROLES, THINKING_LEVELS, TIERS } from "../answers.ts";
 import { decision, proofCard, taskCard, taskState, waveCard, waveState } from "../views/cards.ts";
 import { card } from "../base/card.ts";
@@ -287,16 +287,16 @@ export const TASKS = namespace({
       },
     }),
     "tasks.update": action({
-      summary: "Change a task of a wave: a pending one's title, after, model or body, a started one's body",
+      summary: "Change a task of a wave: a pending one's title, after, model, review or body, a started one's body",
       help: [
         "- Name the task by `id` (waves.get shows it) or by `wave` and `key`, exactly one way",
-        "- Give at least one of title, after, model or a body field; each given field replaces that field whole",
+        "- Give at least one of title, after, model, review or a body field; each given field replaces that field whole",
         "- Body: `request` for a text task; `change`, `contracts`, `tests` for a structured one; a field of the other kind is invalid",
         "- `after`: keys of the same wave; a cycle is invalid. `model`: a tier, checked against the wave's overrides",
         "- Pending task: one `update` event, the wave runner poked (a new `after` may let it start)",
         "- Started task: only body fields, while its wave is orchestrating or building and the task is not done, cancelled or merging; its coder is sent the changed parts of its text, old and new. The orchestrator is not told",
         "- Answers `{wave, key, changed, told, request?}`: `told` when a coder was sent the change; `request` is the task's markdown after the change, when its body changed",
-        "- Refused: the wave is merged or cancelled; the task was dropped; title, after or model of a started task (add a task with waves.add); a task of no wave (use tasks.message); a started task in another wave stage or task state",
+        "- Refused: the wave is merged or cancelled; the task was dropped; title, after, model or review of a started task (add a task with waves.add); a task of no wave (use tasks.message); a started task in another wave stage or task state",
       ].join("\n"),
       params: {
         id: opt({ ...ID, description: "The task, pending ones too; or name it by wave and key" }),
@@ -305,6 +305,7 @@ export const TASKS = namespace({
         ...TASK_BODY_PROPERTIES,
         after: opt(arr(str(), { description: "Keys of the same wave" })),
         model: opt(oneOf(WAVE_TIERS, { description: "The tier a task's coder runs on" })),
+        review: opt(bool({ description: TASK_REVIEW })),
       },
       mutates: true,
       repair: true,
@@ -315,6 +316,7 @@ export const TASKS = namespace({
           ...(params.title !== undefined ? [{ label: "title", text: params.title }] : []),
           ...(params.after !== undefined ? [{ label: "after", text: params.after.join(", ") || "none" }] : []),
           ...(params.model !== undefined ? [{ label: "model", text: params.model }] : []),
+          ...(params.review !== undefined ? [{ label: "review", text: params.review ? "before it merges" : "none of its own" }] : []),
           ...(result.told ? [{ label: "coder", text: "told the changed parts" }] : []),
         ];
         return decision(waveCard(result.wave, ""), `updated task ${result.key} of wave ${result.wave.tag}`, result.request, rows);

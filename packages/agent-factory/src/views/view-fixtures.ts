@@ -153,6 +153,7 @@ export function waveFold(over: Partial<EndedFold> = {}): EndedFold {
     updates: [],
     conflicts: [],
     taskReviews: [],
+    taskPasses: [],
     fixes: 0,
     minorsTasks: [],
     orchestration: null,
