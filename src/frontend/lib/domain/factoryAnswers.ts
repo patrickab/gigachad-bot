@@ -14,12 +14,12 @@
 import {
   CONTEXT_PART_KINDS, GATE_KINDS, MODEL_ROLES, PROVIDER_EVENT_KINDS, RUNTIME_PARTS, TASK_ROLES, type AgentLaunch, type AgentRow,
   type AgentType, type ArchitectView, type MapAgentView, type BrainstormItem as FactoryBrainstormItem, type FiveNumbers, type Insights,
+  type MachineInsight, type MachineUsage, type Spread, type TaskTime, type UsageSum,
   type OrchestratorView, type PlanView, type RoleContext, type RoleInsight, type RuntimeBreakdown, type SpecificationOutcome,
-  type TreeRow, type TypeTotal, type Unknown, type Usage, type WaveView,
+  type TreeRow, type TypeTotal, type Unknown, type Usage, type WaveView, type WorkGraph,
 } from "agent-factory/answers"
 import type { Brainstorm, BrainstormGraphNode } from "./brainstorm"
 import type { FactoryPlan, FactoryPromotion, FactoryReleaseStatus, FactoryTaskList, FactoryWaveList } from "./factory"
-import type { WorkGraph } from "./workGraph"
 
 export type FactoryAnswerAction =
   | "waves.list" | "brainstorm.get" | "plans.get" | "insights" | "release.status" | "tasks.list" | "map.agentView"
@@ -122,7 +122,7 @@ const WAVE: Spec<WaveView> = {
     reviews: {
       array: {
         fields: {
-          round: "number", at: "string", sessionId: { nullable: "string" }, agent: AGENT_LAUNCH, verdict: "string", status: "string",
+          round: "number", commit: { optional: "string" }, at: "string", sessionId: { nullable: "string" }, agent: AGENT_LAUNCH, verdict: "string", status: "string",
           findings: { array: { fields: { ...FINDING_FIELDS, severity: "string", unchanged: { optional: "boolean" } } } },
           uiChecks: {
             optional: {
@@ -265,6 +265,7 @@ const GRAPH_NODE: Spec<BrainstormGraphNode> = {
   },
 }
 
+const WORK_LINKS = { array: { fields: { id: "string", reason: { nullable: "string" }, fulfilled: "boolean" } } } as const
 const WORK_GRAPH: Spec<WorkGraph> = {
   fields: {
     nodes: {
@@ -272,7 +273,7 @@ const WORK_GRAPH: Spec<WorkGraph> = {
         fields: {
           kind: "string", id: "string", title: "string", state: "string", why: { nullable: "string" },
           progress: { nullable: { fields: { done: "number", total: "number" } } }, parent: { nullable: "string" },
-          after: { array: { fields: { id: "string", reason: { nullable: "string" }, fulfilled: "boolean" } } }, actions: STRINGS,
+          after: WORK_LINKS, actions: STRINGS,
         },
       },
     },
@@ -392,6 +393,7 @@ const PLAN: Spec<FactoryPlan> = {
   fields: {
     version: VERSION,
     plan: "string",
+    standing: { fields: { state: "string", why: { nullable: "string" }, after: WORK_LINKS } },
     specifications: {
       array: {
         fields: {
@@ -490,6 +492,64 @@ const SPECIFICATION_OUTCOME: Spec<SpecificationOutcome> = {
       },
     },
     waves: "number", tasks: "number", rounds: "number", cost: NULLABLE_NUMBER, durationMs: NULLABLE_NUMBER,
+  },
+}
+
+const MACHINE_USAGE: Spec<MachineUsage> = {
+  fields: {
+    cpuUserMs: NULLABLE_NUMBER, cpuSystemMs: NULLABLE_NUMBER, cpuStalledMs: NULLABLE_NUMBER, memoryPeakBytes: NULLABLE_NUMBER,
+    pidsPeak: NULLABLE_NUMBER,
+  },
+}
+const USAGE_SUM: Spec<UsageSum> = { fields: { count: "number", unmeasured: "number", usage: MACHINE_USAGE } }
+const SPREAD: Spec<Spread> = { fields: { median: NULLABLE_NUMBER, p95: NULLABLE_NUMBER } }
+const MACHINE_INSIGHT: Spec<MachineInsight> = {
+  fields: {
+    machine: { nullable: "string" },
+    commands: {
+      array: {
+        fields: {
+          use: { nullable: "string" }, command: "string", runs: "number", unmeasured: "number", runsPerHour: NULLABLE_NUMBER,
+          cpuUserMs: NULLABLE_NUMBER, cpuSystemMs: NULLABLE_NUMBER, cpuStalledMs: NULLABLE_NUMBER, coresUsed: SPREAD,
+          memoryPeakBytes: NULLABLE_NUMBER, pidsPeak: NULLABLE_NUMBER, coreWaitMs: SPREAD,
+        },
+      },
+    },
+    roles: { fields: keyedFields(AGENT_TYPES, { optional: USAGE_SUM }) },
+    tasks: {
+      array: {
+        fields: { wave: { nullable: "string" }, task: "string", key: { nullable: "string" }, agents: USAGE_SUM, commands: USAGE_SUM },
+      },
+    },
+    waves: { array: { fields: { wave: "string", tag: { nullable: "string" }, agents: USAGE_SUM, commands: USAGE_SUM } } },
+    stalled: { fields: { cpu: NULLABLE_NUMBER, heavyCpu: NULLABLE_NUMBER, agentsCpu: NULLABLE_NUMBER, memory: NULLABLE_NUMBER } },
+    pressure: {
+      array: {
+        fields: {
+          at: "string", cpuStalledShare: NULLABLE_NUMBER, heavyCpuStalledShare: NULLABLE_NUMBER, agentsCpuStalledShare: NULLABLE_NUMBER,
+          memoryStalledShare: NULLABLE_NUMBER, memoryAvailableBytes: NULLABLE_NUMBER, agentsRunning: NULLABLE_NUMBER,
+          heavyCommands: NULLABLE_NUMBER,
+        },
+      },
+    },
+    samples: "number", recorderCpuMs: NULLABLE_NUMBER,
+  },
+}
+const TASK_TIME: Spec<TaskTime> = {
+  fields: {
+    wave: "string", key: "string", queuedMs: NULLABLE_NUMBER, modelMs: NULLABLE_NUMBER, toolsMs: NULLABLE_NUMBER,
+    testsMs: NULLABLE_NUMBER, reviewMs: NULLABLE_NUMBER,
+    rounds: {
+      array: {
+        fields: {
+          round: "number", cause: "string", startedAt: { nullable: "string" }, endedAt: { nullable: "string" },
+          agentCpuMs: NULLABLE_NUMBER, commandCpuMs: NULLABLE_NUMBER, cost: NULLABLE_NUMBER, discarded: "boolean",
+        },
+      },
+    },
+    discarded: {
+      fields: { rounds: "number", agentCpuMs: NULLABLE_NUMBER, commandCpuMs: NULLABLE_NUMBER, cost: NULLABLE_NUMBER },
+    },
   },
 }
 
@@ -593,6 +653,17 @@ const INSIGHTS: Spec<Insights> = {
         },
       },
     },
+    folderWaits: {
+      fields: keyedFields(AGENT_TYPES, {
+        optional: {
+          fields: {
+            waits: "number", totalMs: "number", medianMs: "number", longestMs: "number", peakInUse: NULLABLE_NUMBER, cap: NULLABLE_NUMBER,
+          },
+        },
+      } as const),
+    },
+    machine: { fields: { from: "string", to: "string", machines: { array: MACHINE_INSIGHT } } },
+    taskTimes: { array: TASK_TIME },
     specifications: { nullable: { array: SPECIFICATION_OUTCOME } },
   },
 }

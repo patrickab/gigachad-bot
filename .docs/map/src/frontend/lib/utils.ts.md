@@ -234,7 +234,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×112 | ×297 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`cn`](#interface-cn) | function | ×112 | ×302 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](#interface-errorMessage) | function | ×53 | ×75 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
 | [`describeError`](#interface-describeError) | function | ×29 | ×39 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
 | [`isRecord`](#interface-isRecord) | function | ×17 | ×67 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:61-63` |
@@ -248,7 +248,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×112 files · ×297 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×112 files · ×302 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])

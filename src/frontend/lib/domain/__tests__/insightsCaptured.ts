@@ -4,12 +4,19 @@
 //   overhead.firstTask.waves, parallelism.waves and specifications; the first 5 outliers per role
 // - `facts.covered` is empty in this capture, so runtime and errors are null: the views show "not recorded"
 // - `probes` was added by hand to both answers (0 per role, null per tool): the factory did not count them yet
+// - `folderWaits`, `machine` and `taskTimes` are the sample's in both answers: the factory added them after the capture
 //
 // Also: the real `insights` answer of wave structure/specification-60, as captured from the running factory (agent-factory 052051f)
 // on 2026-12-15, untrimmed:
 //   factory insights '{"wave":"388bddf9-0911-41f4-8015-9d23edcb7424"}' --json
 
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
+
+const { folderWaits, machine, taskTimes } = ANSWER_SAMPLES.insights
+const LATER_FIELDS = { folderWaits, machine, taskTimes }
+
 export const CAPTURED_INSIGHTS_ALL: unknown = {
+ ...LATER_FIELDS,
  "version": 1,
  "scope": {
   "kind": "all"
@@ -2751,6 +2758,7 @@ export const CAPTURED_INSIGHTS_ALL: unknown = {
 }
 
 export const CAPTURED_INSIGHTS_WAVE: unknown = {
+ ...LATER_FIELDS,
  "version": 1,
  "scope": {
   "kind": "wave",

@@ -19,15 +19,19 @@ import { IconButton } from "@/components/ui/IconButton"
 import { useElementSize } from "@/hooks/useElementSize"
 import type { Point } from "@/lib/domain/edgeRouting"
 import type { ViewportSize } from "@/lib/domain/viewport"
-import type { WorkGraph } from "@/lib/domain/workGraph"
-import { CardActionsContext, PlanGraphCard, type CardActions, type PlanGraphCardNode } from "./PlanGraphCard"
+import type { WorkGraph } from "agent-factory/answers"
+import { CardActionsContext, CardFactsContext, PlanGraphCard, type CardActions, type PlanGraphCardNode } from "./PlanGraphCard"
 import { PlanGraphConnection, type PlanGraphConnectionEdge } from "./PlanGraphConnection"
 import { CARD_SIZE, FRAME_PADDING, layoutPlanGraph, type PlacedCard } from "./planGraphLayout"
-import { chainOf, visibleGraph, type GraphChain, type VisibleGraph } from "./planGraphModel"
+import { chainOf, planCounts, visibleGraph, type GraphChain, type NodeFacts, type PlanCount, type VisibleGraph } from "./planGraphModel"
+import { StateDot } from "./StateDot"
 
 interface PlanGraphSurfaceProps {
   work: WorkGraph
   shownPlanIds: ReadonlySet<string>
+  /** Must stay the same object while its content does, as `shownPlanIds`. */
+  factsById: ReadonlyMap<string, NodeFacts>
+  nowMs: number
   /** An id without a card on the surface lights and dims nothing. */
   selectedId: string | null
   onSelect: (id: string | null) => void
@@ -46,10 +50,10 @@ const MIN_READABLE_ZOOM = 0.8
 const CAMERA_GLIDE_MS = 180
 
 /** The plans of `shownPlanIds` as a graph; fills its parent's box. */
-export function PlanGraphSurface({ work, shownPlanIds, selectedId, onSelect }: PlanGraphSurfaceProps): ReactElement {
+export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selectedId, onSelect }: PlanGraphSurfaceProps): ReactElement {
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set())
   const [areEndedShown, setAreEndedShown] = useState(false)
-  const graph = useMemo(() => visibleGraph(work, { shownPlanIds, openIds, areEndedShown }), [work, shownPlanIds, openIds, areEndedShown])
+  const graph = useMemo(() => visibleGraph(work, { shownPlanIds, openIds, areEndedShown, factsById }), [work, shownPlanIds, openIds, areEndedShown, factsById])
   const placedCards = useMemo(() => layoutPlanGraph(graph.cards, graph.connections), [graph])
   const routes = useFrameRoutes(placedCards, graph.connections, FRAME_PADDING)
   const chain = useMemo(() => selectedId === null ? null : chainOf(graph, selectedId), [graph, selectedId])
@@ -72,6 +76,10 @@ export function PlanGraphSurface({ work, shownPlanIds, selectedId, onSelect }: P
     onReach: reveal,
   }), [onSelect, holdCard, reveal])
 
+  const cardFacts = useMemo(() => ({ factsById, nodeById: new Map(work.nodes.map((node) => [node.id, node])), nowMs }), [factsById, work, nowMs])
+  const counts = useMemo(() => planCounts(work, shownPlanIds), [work, shownPlanIds])
+  const agentCount = [...shownPlanIds].reduce((count, id) => count + (factsById.get(id)?.agentCount ?? 0), 0)
+
   const toggleEnded = () => {
     holdCard(selectedId)
     setAreEndedShown((current) => !current)
@@ -86,7 +94,9 @@ export function PlanGraphSurface({ work, shownPlanIds, selectedId, onSelect }: P
   return (
     // Focusable, so Escape arrives here too after a press on the empty surface or in a browser that does not focus pressed buttons
     <div role="group" aria-label="Plan graph" tabIndex={-1} onKeyDown={handleKeyDown} className="flex h-full min-h-0 w-full min-w-0 flex-col outline-none">
-      <div className="flex h-8 shrink-0 items-center gap-1 px-1 text-xs">
+      <div className="flex min-h-8 shrink-0 flex-wrap items-center gap-x-1 px-1 text-xs">
+        {counts.map((count) => <CountButton key={count.tone} count={count} selectedId={selectedId} onSelect={onSelect} />)}
+        {agentCount > 0 && <span className="px-2 tabular-nums text-ink-subtle">{agentCount} {agentCount === 1 ? "agent" : "agents"}</span>}
         {graph.endedPlanCount > 0 && (
           <button type="button" onClick={toggleEnded}
             className="h-7 min-w-0 truncate rounded-md px-2 text-ink-subtle transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
@@ -97,7 +107,7 @@ export function PlanGraphSurface({ work, shownPlanIds, selectedId, onSelect }: P
       </div>
       <div ref={boxRef} className="relative min-h-0 flex-1">
         {firstViewport && (
-          <CardActionsContext.Provider value={cardActions}>
+          <CardActionsContext.Provider value={cardActions}><CardFactsContext.Provider value={cardFacts}>
             <ReactFlow<PlanGraphCardNode, PlanGraphConnectionEdge>
               nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes}
               onInit={setFlow} defaultViewport={firstViewport} minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM}
@@ -106,10 +116,25 @@ export function PlanGraphSurface({ work, shownPlanIds, selectedId, onSelect }: P
               nodesDraggable={false} nodesConnectable={false} nodesFocusable={false} edgesFocusable={false} elementsSelectable={false}
               disableKeyboardA11y deleteKeyCode={null} zoomOnDoubleClick={false} proOptions={{ hideAttribution: true }}
             />
-          </CardActionsContext.Provider>
+          </CardFactsContext.Provider></CardActionsContext.Provider>
         )}
       </div>
     </div>
+  )
+}
+
+/** How many plans are in one state; pressing it walks through them. */
+function CountButton({ count: { tone, label, planIds }, selectedId, onSelect }: {
+  count: PlanCount; selectedId: string | null; onSelect: (id: string) => void
+}) {
+  // -1 for a selection elsewhere, so the walk starts at the first plan
+  const nextId = planIds[(planIds.indexOf(selectedId ?? "") + 1) % planIds.length]
+  return (
+    <button type="button" onClick={() => onSelect(nextId)}
+      className="flex h-7 items-center gap-1.5 rounded-md px-2 text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+      <StateDot tone={tone} />
+      <span className="tabular-nums">{planIds.length} {label}</span>
+    </button>
   )
 }
 

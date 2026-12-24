@@ -19,10 +19,10 @@ interface SiblingLinks { before: Map<string, string[]>; after: Map<string, strin
 /** A card in its layer, or (`cardId` null) the lane a connection takes through a layer it skips. */
 interface LayerItem { cardId: string | null; order: number; before: LayerItem[]; after: LayerItem[] }
 
-/** A closed card, the same for plans, waves and tasks: a title of up to three lines above a line with state and progress. */
-export const CARD_SIZE: Size = { width: 184, height: 88 }
-/** An open card keeps its card face in this strip, its children sit below. */
-export const FRAME_HEADER_HEIGHT = CARD_SIZE.height
+/** A closed card, the same for plans, waves and tasks: a title of up to two lines above a line with its state and one with its figures. */
+export const CARD_SIZE: Size = { width: 208, height: 92 }
+/** An open card keeps its title and one line with state and figures in this strip, its children sit below. */
+export const FRAME_HEADER_HEIGHT = 56
 
 /** Free on all four sides of an open card's children, also below its header: connections around the outer cards run here. */
 export const FRAME_PADDING = 24

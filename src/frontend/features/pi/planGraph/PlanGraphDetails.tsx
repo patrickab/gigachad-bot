@@ -16,7 +16,7 @@ import { CommandPicker, type PickerGroup } from "@/components/ui/CommandPicker"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
 import { usePillPopover, type PillPopoverState } from "@/components/ui/PillPopover"
-import type { WorkGraph, WorkKind, WorkLink, WorkNode } from "@/lib/domain/workGraph"
+import type { WorkGraph, WorkKind, WorkLink, WorkNode } from "agent-factory/answers"
 import { cn, describeError } from "@/lib/utils"
 import { linkCandidates, linkLines, relationsOf, stateLook, type GraphRelation } from "./planGraphModel"
 import { StateDot } from "./StateDot"
@@ -26,6 +26,8 @@ export interface PlanChanges { approved?: "yes" | "no"; after?: string[] }
 interface PlanGraphDetailsProps {
   work: WorkGraph
   node: WorkNode
+  /** Agents at work, time and cost, as far as known. */
+  figures: string[]
   onSelect: (id: string) => void
   onClose: () => void
   /** Settles after the re-read; rejects with the factory's refusal, which the details show as given. */
@@ -43,7 +45,7 @@ const BUTTON_CLASS = cn("h-7 shrink-0 rounded-md px-2 text-ink-muted ring-1 ring
 const READABLE_TEXT_CLASS = "max-w-[90ch] whitespace-pre-wrap break-words"
 
 /** The selected node's strip. */
-export function PlanGraphDetails({ work, node, onSelect, onClose, changePlan, openDetails }: PlanGraphDetailsProps): ReactElement {
+export function PlanGraphDetails({ work, node, figures, onSelect, onClose, changePlan, openDetails }: PlanGraphDetailsProps): ReactElement {
   const [isChanging, setIsChanging] = useState(false)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [newLinkId, setNewLinkId] = useState<string | null>(null)
@@ -97,7 +99,7 @@ export function PlanGraphDetails({ work, node, onSelect, onClose, changePlan, op
       className="@container flex max-h-full min-w-0 flex-col gap-2 overflow-y-auto p-2 text-xs text-ink-muted outline-none">
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex min-w-0 items-start gap-1">
-          <NodeFacts node={node} />
+          <NodeFacts node={node} figures={figures} />
           <IconButton icon={X} label="Close" onClick={onClose} />
         </div>
         <h3 className={cn(READABLE_TEXT_CLASS, "font-medium text-ink")}>{node.title}</h3>
@@ -136,8 +138,8 @@ function revealOnMount(element: HTMLElement | null) {
   element?.scrollIntoView?.({ block: "nearest" })
 }
 
-/** The node's kind, state and progress in words. */
-function NodeFacts({ node }: { node: WorkNode }) {
+/** The node's kind, state, progress and figures in words. */
+function NodeFacts({ node, figures }: { node: WorkNode; figures: string[] }) {
   const { label, tone } = stateLook(node.state)
   return (
     <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 py-1.5">
@@ -149,6 +151,7 @@ function NodeFacts({ node }: { node: WorkNode }) {
       {node.progress && (
         <span className="tabular-nums text-ink-subtle">{node.progress.done} of {node.progress.total} {PART_LABELS[node.kind]}</span>
       )}
+      {figures.length > 0 && <span className="tabular-nums text-ink-subtle">{figures.join(" · ")}</span>}
     </div>
   )
 }

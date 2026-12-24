@@ -29,6 +29,7 @@ Facts:
 - [`src/frontend/features/pi/planGraph/StateDot.tsx`](StateDot.tsx.md)
 - [`src/frontend/features/pi/planGraph/planGraphLayout.ts`](planGraphLayout.ts.md)
 - [`src/frontend/features/pi/planGraph/planGraphModel.ts`](planGraphModel.ts.md)
+- [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -39,14 +40,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CardActions`](#interface-CardActions) | interface | ×1 | ×1 |  | `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:19-24` |
-| [`CardActionsContext`](#interface-CardActionsContext) | constant | ×1 | ×2 | What a card's buttons do, provided by the surface. | `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:27` |
-| [`PlanGraphCard`](#interface-PlanGraphCard) | constant | ×1 | ×1 |  | `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:45-85` |
-| [`PlanGraphCardNode`](#interface-PlanGraphCardNode) | type | ×1 | ×3 | `isDimmed`: another card is selected and this one is not in its chain. | `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:17` |
+| [`CardActions`](#interface-CardActions) | interface | ×1 | ×1 |  | `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:21-26` |
+| [`CardActionsContext`](#interface-CardActionsContext) | constant | ×1 | ×2 | What a card's buttons do, provided by the surface. | `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:29` |
+| [`CardFactsContext`](#interface-CardFactsContext) | constant | ×1 | ×2 | The figures the cards show beside `work`; apart from the node data, so that the clock does not lay the graph out again. | `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:32-34` |
+| [`PlanGraphCard`](#interface-PlanGraphCard) | constant | ×1 | ×1 |  | `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:52-104` |
+| [`PlanGraphCardNode`](#interface-PlanGraphCardNode) | type | ×1 | ×3 | `isDimmed`: another card is selected and this one is not in its chain. | `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:19` |
 
 <a id="interface-CardActions"></a>
 
-**`CardActions`** · `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:19-24` · interface · ×1 files · ×1 uses
+**`CardActions`** · `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:21-26` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface CardActions
@@ -54,7 +56,7 @@ export interface CardActions
 
 <a id="interface-CardActionsContext"></a>
 
-**`CardActionsContext`** · `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:27` · constant · ×1 files · ×2 uses
+**`CardActionsContext`** · `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:29` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const CardActionsContext
@@ -62,9 +64,19 @@ export const CardActionsContext
 
 What a card's buttons do, provided by the surface.
 
+<a id="interface-CardFactsContext"></a>
+
+**`CardFactsContext`** · `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:32-34` · constant · ×1 files · ×2 uses
+
+```tsx
+export const CardFactsContext
+```
+
+The figures the cards show beside `work`; apart from the node data, so that the clock does not lay the graph out again.
+
 <a id="interface-PlanGraphCard"></a>
 
-**`PlanGraphCard`** · `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:45-85` · constant · ×1 files · ×1 uses
+**`PlanGraphCard`** · `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:52-104` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const PlanGraphCard
@@ -72,7 +84,7 @@ export const PlanGraphCard
 
 <a id="interface-PlanGraphCardNode"></a>
 
-**`PlanGraphCardNode`** · `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:17` · type · ×1 files · ×3 uses
+**`PlanGraphCardNode`** · `src/frontend/features/pi/planGraph/PlanGraphCard.tsx:19` · type · ×1 files · ×3 uses
 
 ```tsx
 export type PlanGraphCardNode

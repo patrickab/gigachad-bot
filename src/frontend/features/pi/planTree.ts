@@ -82,9 +82,11 @@ export interface PlanTree {
   landing: GraphCommit | null
 }
 
-/** The indexed brainstorm graph; both maps in graph order. */
+/** The indexed brainstorm graph; every map in graph order. */
 export interface PlanTreeGraph {
   nodeById: ReadonlyMap<string, BrainstormGraphNode>
+  /** Each node's place in graph order. */
+  positionById: ReadonlyMap<string, number>
   /** The nodes whose `from` names the key. */
   childrenById: ReadonlyMap<string, readonly BrainstormGraphNode[]>
 }
@@ -160,10 +162,16 @@ function treeAgent(node: BrainstormGraphNode): PlanTreeAgent[] {
   }]
 }
 
+/** The nodes of `ids` in graph order; never walks the whole graph, which every row of every plan would repeat. */
+export function nodesInGraphOrder(ids: ReadonlySet<string>, graph: Pick<PlanTreeGraph, "nodeById" | "positionById">): BrainstormGraphNode[] {
+  const positionOf = (node: BrainstormGraphNode) => graph.positionById.get(node.id) ?? 0
+  return [...ids].flatMap((id) => graph.nodeById.get(id) ?? []).sort((first, second) => positionOf(first) - positionOf(second))
+}
+
 /** The nodes of `kind` whose `from` names one of `parents`, graph order, each once. */
 function childrenOfKind(parents: readonly BrainstormGraphNode[], kind: string, graph: PlanTreeGraph): BrainstormGraphNode[] {
-  const childIds = new Set(parents.flatMap((parent) => graph.childrenById.get(parent.id) ?? []).filter((child) => child.kind === kind).map((child) => child.id))
-  return [...graph.nodeById.values()].filter((node) => childIds.has(node.id))
+  const children = parents.flatMap((parent) => graph.childrenById.get(parent.id) ?? [])
+  return nodesInGraphOrder(new Set(children.filter((child) => child.kind === kind).map((child) => child.id)), graph)
 }
 
 function treeTask(task: BrainstormGraphNode, graph: PlanTreeGraph): PlanTreeTask {

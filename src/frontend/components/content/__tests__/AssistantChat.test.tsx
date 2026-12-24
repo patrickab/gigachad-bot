@@ -73,3 +73,32 @@ it("shows the text that arrived and the error of a failed reply", async () => {
   await waitFor(() => expect(container.textContent).toContain("model gone"))
   expect(container.textContent).toContain("half an answer")
 })
+
+it("keeps a model's reasoning out of the shown reply, of its actions and of the next request", async () => {
+  const { container } = render(<Chat />)
+  const first = fakeReply()
+  ask()
+  await act(async () => first.token("<thought>\nsecret plan"))
+  await act(async () => first.token("\n</thought>\n\nthe answer"))
+  await waitFor(() => expect(container.textContent).toContain("the answer"))
+  await act(async () => first.done())
+  fireEvent.click(await screen.findByRole("button", { name: "Apply" }))
+  expect(container.textContent).not.toContain("secret plan")
+  expect(apply).toHaveBeenCalledWith("the answer")
+
+  fakeReply()
+  ask()
+  expect(createChatStream.mock.lastCall?.[0].messages).toEqual([
+    { role: "user", content: "question" }, { role: "assistant", content: "the answer" },
+  ])
+})
+
+it("shows the error of a reply that failed while the model was still reasoning", async () => {
+  const { container } = render(<Chat />)
+  const reply = fakeReply()
+  ask()
+  await act(async () => reply.token("<thought>\nsecret plan"))
+  await act(async () => reply.fail("model gone"))
+  await waitFor(() => expect(container.textContent).toContain("model gone"))
+  expect(container.textContent).not.toContain("secret plan")
+})

@@ -3,7 +3,7 @@
 Small DOM helpers of the explorer page, among them the one place where HTML is inserted into it.
 
 Consumes:
-- The page template, which guarantees that looked-up elements exist
+- Looked-up elements that already exist: from the page template, from markup a panel inserted, or created by client.ts
 
 Provides:
 - Element lookup, HTML insertion and error-to-text conversion for the page's browser modules

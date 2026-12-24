@@ -117,3 +117,16 @@ it("updates nothing after an unmount", async () => {
   expect(stream.abort).toHaveBeenCalled()
   expect(shown).toEqual(shownBefore)
 })
+
+it("leaves a model's reasoning out of the text, also while its tags arrive in pieces", async () => {
+  const stream = fakeStream()
+  const { result, shown } = renderOcr()
+  for (const token of ["<thou", "ght>\nsecret", " plan\n</thou", "ght>\n\nx^2"]) {
+    stream.token(token)
+    await passTime(PAST_THE_INTERVAL_MS)
+  }
+  stream.done()
+  await passTime(0)
+  expect(result.current).toMatchObject({ output: "x^2", streaming: false })
+  expect(new Set(shown)).toEqual(new Set(["", "x^2"]))
+})

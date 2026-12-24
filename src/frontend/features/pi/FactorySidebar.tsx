@@ -51,7 +51,7 @@ import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { PinnedPanel, usePanelTabShown } from "@/features/editor/FilePanel"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
-import type { WorkNode } from "@/lib/domain/workGraph"
+import type { WorkNode } from "agent-factory/answers"
 import { listOpenAsks } from "@/lib/client"
 import type { Ask } from "@/lib/domain/decisions"
 import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
@@ -574,7 +574,7 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
         // The surface needs a definite height, which a box grown inside a scrolling column only gives to positioned content
         <div hidden={!isGraphShown} className={cn("relative mt-1 min-h-96 grow", !isGraphShown && "hidden")}>
           <div className="absolute inset-0">
-            <LazyPlanGraph work={work} shownPlanIds={shownPlanIds} changePlan={changePlan} detailsOpenerOf={detailsOpenerOf} />
+            <LazyPlanGraph work={work} graphNodes={answer?.graph.nodes ?? []} shownPlanIds={shownPlanIds} changePlan={changePlan} detailsOpenerOf={detailsOpenerOf} />
           </div>
         </div>
       )}

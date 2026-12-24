@@ -1,7 +1,10 @@
 // The plan graph's model over a `work` of the contract's shape: visibility, folding, chains, relations and links.
 import { describe, expect, it } from "vitest"
-import type { WorkGraph, WorkLink, WorkNode } from "@/lib/domain/workGraph"
-import { chainOf, type GraphView, linkCandidates, linkLines, relationsOf, stateLook, visibleGraph } from "../planGraphModel"
+import type { WorkGraph, WorkLink, WorkNode } from "agent-factory/answers"
+import type { BrainstormGraphNode } from "@/lib/domain/brainstorm"
+import {
+  chainOf, figuresOf, type GraphView, linkCandidates, linkLines, nodeFacts, planCounts, relationsOf, shortTitle, stateLook, visibleGraph, waitLabel,
+} from "../planGraphModel"
 
 const link = (id: string, fulfilled = false, reason: string | null = null): WorkLink => ({ id, reason, fulfilled })
 const plan = (id: string, state: WorkNode["state"], after: WorkLink[] = []): WorkNode =>
@@ -44,7 +47,7 @@ describe("visibleGraph", () => {
     ["an open plan's waves", view(["left"]), ["base", "left", "w1", "w2", "right", "join", "last"]],
     ["an open wave's tasks", view(["left", "w1"]), ["base", "left", "w1", "t1", "t2", "t3", "t4", "w2", "right", "join", "last"]],
     ["an open wave in a closed plan", view(["w1"]), ["base", "left", "right", "join", "last"]],
-    ["ended plans too", view([], { areEndedShown: true }), PLAN_IDS],
+    ["ended plans too, behind the others", view([], { areEndedShown: true }), ["base", "left", "right", "join", "last", "oldest", "dropped"]],
     ["only the plans in scope", view(["left"], { shownPlanIds: new Set(["left", "join"]) }), ["left", "w1", "w2", "join"]],
   ])("shows %s", (_name, graphView, expected) => {
     expect(cardIds(graphView)).toEqual(expected)
@@ -166,4 +169,68 @@ describe("linkLines", () => {
     ]
     expect(linkLines(links)).toEqual(["plan-1", "plan-2: needs its types", "plan-3"])
   })
+})
+
+describe("nodeFacts", () => {
+  const graphNode = (kind: "plan" | "wave" | "task" | "agent", id: string, extra: Partial<BrainstormGraphNode> = {}): BrainstormGraphNode =>
+    ({ kind, id, title: id, state: null, status: "building", cost: null, tokens: null, from: [], missing: [], needsOwner: false, ...extra })
+  const at = (minute: number) => new Date(minute * 60_000).toISOString()
+  const progress = (done: number, total: number) => ({ progress: { done, total } })
+  const work: WorkGraph = {
+    nodes: [
+      { ...plan("running", "running"), ...progress(1, 4) },
+      { ...wave("merged", "running", "done"), ...progress(2, 2) },
+      { ...wave("active", "running", "running"), ...progress(1, 2) },
+      task("busy", "active", "running"),
+    ],
+  }
+  const facts = nodeFacts(work, [
+    graphNode("plan", "running", { cost: 12.5 }),
+    graphNode("wave", "merged", { span: { start: at(1), end: at(5) } }),
+    graphNode("wave", "active", { state: "reviewing", span: { start: at(3), end: null } }),
+    graphNode("agent", "coder", { from: ["busy"], span: { start: at(4), end: null } }),
+    graphNode("agent", "architect", { from: ["active", "merged"], span: { start: at(4), end: null } }),
+    graphNode("agent", "finished", { from: ["busy"], span: { start: at(3), end: at(4) } }),
+  ])
+
+  it("counts only the agents at work, also below the node", () => {
+    expect(["running", "active", "busy", "merged"].map((id) => facts.get(id)?.agentCount)).toEqual([2, 2, 1, 0])
+  })
+  it("takes a plan's time from its waves and leaves it open while it runs", () => {
+    expect(facts.get("running")).toMatchObject({ startedAtMs: 60_000, endedAtMs: null })
+    expect(figuresOf(facts.get("running"), 66 * 60_000)).toEqual(["2 agents", "1h05m", "$12.50"])
+  })
+  it("counts the tasks of a running wave into its plan's share", () => {
+    expect(facts.get("running")?.doneShare).toBeCloseTo(1.5 / 4)
+  })
+  it("names the phase of a running wave only", () => {
+    expect([facts.get("active")?.phase, facts.get("merged")?.phase]).toEqual(["In review", null])
+  })
+})
+
+it("orders shown ended plans by their end, the latest first, behind all others", () => {
+  const work: WorkGraph = { nodes: [plan("old", "done"), plan("new", "done"), plan("current", "running")] }
+  const span = (minute: number) => ({ phase: null, agentCount: 0, startedAtMs: 0, endedAtMs: minute, cost: null, doneShare: null })
+  const factsById = new Map([["old", span(1)], ["new", span(2)]])
+  expect(cardIds({ shownPlanIds: new Set(["old", "new", "current"]), openIds: new Set(), areEndedShown: true, factsById }, work))
+    .toEqual(["current", "new", "old"])
+})
+
+it.each([
+  ["wave", "machine-settings/specification-183: feat(settings): one file describes the machine", "One file describes the machine"],
+  ["task", "fix: findings of review 1: the budget", "Findings of review 1: the budget"],
+  ["task", "Write the docs", "Write the docs"],
+  ["plan", "machine-settings", "machine-settings"],
+] as const)("shortens the title of a %s: %s", (kind, title, expected) => {
+  expect(shortTitle({ kind, title })).toBe(expected)
+})
+
+it("names what a waiting node still waits for", () => {
+  const nodeById = new Map(WORK.nodes.map((node) => [node.id, node]))
+  expect(["join", "w2", "right", "left"].map((id) => waitLabel(nodeById.get(id)!, nodeById))).toEqual(["After left +1", "After W1", null, null])
+})
+
+it("counts the plans in scope by what they need, the owner's first", () => {
+  expect(planCounts(WORK, new Set(PLAN_IDS)).map(({ label, planIds }) => [label, planIds]))
+    .toEqual([["needs you", ["last"]], ["running", ["left"]], ["waiting", ["right", "join"]]])
 })

@@ -73,7 +73,15 @@ export function segmentsHead(segments: readonly AnswerSegment[]): AnswerSegment[
   return head
 }
 
-/** The answer without its reasoning. */
-export function answerText(content: string): string {
-  return splitAnswer(content).filter((segment) => segment.kind === "text").map((segment) => segment.text).join("\n\n")
+/** The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too. */
+export function answerText(content: string, isStreaming = false): string {
+  return splitAnswer(content, isStreaming).filter((segment) => segment.kind === "text").map((segment) => segment.text).join("\n\n")
+}
+
+/** `content` followed by `line` as answer text: reasoning that was cut off ends first, else the line would count as reasoning. */
+export function appendAnswerLine(content: string, line: string): string {
+  // By the tags, not by the segments: a block without text yet has no segment
+  const start = content.lastIndexOf(REASONING_START)
+  const isReasoningOpen = start !== -1 && content.indexOf(REASONING_END, start + REASONING_START.length) === -1
+  return `${content}${isReasoningOpen ? REASONING_END : ""}\n\n${line}`
 }

@@ -24,16 +24,17 @@ Facts:
 
 - [`src/frontend/features/pi/planGraph/PlanGraphCard.tsx`](PlanGraphCard.tsx.md)
 - [`src/frontend/features/pi/planGraph/PlanGraphDetails.tsx`](PlanGraphDetails.tsx.md)
+- [`src/frontend/features/pi/planGraph/PlanGraphSurface.tsx`](PlanGraphSurface.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StateDot`](#interface-StateDot) | function | ×2 | ×2 |  | `src/frontend/features/pi/planGraph/StateDot.tsx:13-15` |
+| [`StateDot`](#interface-StateDot) | function | ×3 | ×3 |  | `src/frontend/features/pi/planGraph/StateDot.tsx:13-15` |
 
 <a id="interface-StateDot"></a>
 
-**`StateDot`** · `src/frontend/features/pi/planGraph/StateDot.tsx:13-15` · function · ×2 files · ×2 uses
+**`StateDot`** · `src/frontend/features/pi/planGraph/StateDot.tsx:13-15` · function · ×3 files · ×3 uses
 
 ```tsx
 export function StateDot({ tone }: { tone: StateTone })

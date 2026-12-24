@@ -24,16 +24,17 @@ Facts:
 - [`src/frontend/features/pi/PlanTree.tsx`](../features/pi/PlanTree.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../features/pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/SubagentRoster.tsx`](../features/pi/SubagentRoster.tsx.md)
+- [`src/frontend/features/pi/planGraph/PlanGraph.tsx`](../features/pi/planGraph/PlanGraph.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useNowMs`](#interface-useNowMs) | function | ×10 | ×10 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
+| [`useNowMs`](#interface-useNowMs) | function | ×11 | ×11 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 
 <a id="interface-useNowMs"></a>
 
-**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×10 files · ×10 uses
+**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×11 files · ×11 uses
 
 ```ts
 export function useNowMs(intervalMs = 60_000, active = true): number

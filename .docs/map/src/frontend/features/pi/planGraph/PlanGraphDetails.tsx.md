@@ -38,7 +38,7 @@ Facts:
 - [`src/frontend/components/ui/PillPopover.tsx`](../../../components/ui/PillPopover.tsx.md)
 - [`src/frontend/features/pi/planGraph/StateDot.tsx`](StateDot.tsx.md)
 - [`src/frontend/features/pi/planGraph/planGraphModel.ts`](planGraphModel.ts.md)
-- [`src/frontend/lib/domain/workGraph.ts`](../../../lib/domain/workGraph.ts.md)
+- [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -51,7 +51,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PlanChanges`](#interface-PlanChanges) | interface | ×2 | ×3 |  | `src/frontend/features/pi/planGraph/PlanGraphDetails.tsx:24` |
-| [`PlanGraphDetails`](#interface-PlanGraphDetails) | function | ×1 | ×1 | The selected node's strip. | `src/frontend/features/pi/planGraph/PlanGraphDetails.tsx:46-132` |
+| [`PlanGraphDetails`](#interface-PlanGraphDetails) | function | ×1 | ×1 | The selected node's strip. | `src/frontend/features/pi/planGraph/PlanGraphDetails.tsx:48-134` |
 
 <a id="interface-PlanChanges"></a>
 
@@ -63,10 +63,10 @@ export interface PlanChanges
 
 <a id="interface-PlanGraphDetails"></a>
 
-**`PlanGraphDetails`** · `src/frontend/features/pi/planGraph/PlanGraphDetails.tsx:46-132` · function · ×1 files · ×1 uses
+**`PlanGraphDetails`** · `src/frontend/features/pi/planGraph/PlanGraphDetails.tsx:48-134` · function · ×1 files · ×1 uses
 
 ```tsx
-export function PlanGraphDetails({ work, node, onSelect, onClose, changePlan, openDetails }: PlanGraphDetailsProps): ReactElement
+export function PlanGraphDetails({ work, node, figures, onSelect, onClose, changePlan, openDetails }: PlanGraphDetailsProps): ReactElement
 ```
 
 The selected node's strip.

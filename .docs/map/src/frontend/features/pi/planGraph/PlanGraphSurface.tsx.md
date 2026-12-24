@@ -41,12 +41,13 @@ Facts:
 - [`src/frontend/components/ui/IconButton.tsx`](../../../components/ui/IconButton.tsx.md)
 - [`src/frontend/features/pi/planGraph/PlanGraphCard.tsx`](PlanGraphCard.tsx.md)
 - [`src/frontend/features/pi/planGraph/PlanGraphConnection.tsx`](PlanGraphConnection.tsx.md)
+- [`src/frontend/features/pi/planGraph/StateDot.tsx`](StateDot.tsx.md)
 - [`src/frontend/features/pi/planGraph/planGraphLayout.ts`](planGraphLayout.ts.md)
 - [`src/frontend/features/pi/planGraph/planGraphModel.ts`](planGraphModel.ts.md)
 - [`src/frontend/hooks/useElementSize.ts`](../../../hooks/useElementSize.ts.md)
 - [`src/frontend/lib/domain/edgeRouting.ts`](../../../lib/domain/edgeRouting.ts.md)
 - [`src/frontend/lib/domain/viewport.ts`](../../../lib/domain/viewport.ts.md)
-- [`src/frontend/lib/domain/workGraph.ts`](../../../lib/domain/workGraph.ts.md)
+- [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
 
 ## Imported by
 
@@ -56,14 +57,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanGraphSurface`](#interface-PlanGraphSurface) | function | ×1 | ×1 | The plans of `shownPlanIds` as a graph; fills its parent's box. | `src/frontend/features/pi/planGraph/PlanGraphSurface.tsx:49-114` |
+| [`PlanGraphSurface`](#interface-PlanGraphSurface) | function | ×1 | ×1 | The plans of `shownPlanIds` as a graph; fills its parent's box. | `src/frontend/features/pi/planGraph/PlanGraphSurface.tsx:53-124` |
 
 <a id="interface-PlanGraphSurface"></a>
 
-**`PlanGraphSurface`** · `src/frontend/features/pi/planGraph/PlanGraphSurface.tsx:49-114` · function · ×1 files · ×1 uses
+**`PlanGraphSurface`** · `src/frontend/features/pi/planGraph/PlanGraphSurface.tsx:53-124` · function · ×1 files · ×1 uses
 
 ```tsx
-export function PlanGraphSurface({ work, shownPlanIds, selectedId, onSelect }: PlanGraphSurfaceProps): ReactElement
+export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selectedId, onSelect }: PlanGraphSurfaceProps): ReactElement
 ```
 
 The plans of `shownPlanIds` as a graph; fills its parent's box.

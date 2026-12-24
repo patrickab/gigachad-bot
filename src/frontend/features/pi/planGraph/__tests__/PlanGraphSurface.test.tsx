@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { PlanGraphSurface } from "@/features/pi/planGraph/PlanGraphSurface"
-import type { WorkGraph, WorkNode } from "@/lib/domain/workGraph"
+import type { WorkGraph, WorkNode } from "agent-factory/answers"
 
 // No WebAssembly here: connections stay unrouted, as before libavoid loads.
 vi.mock("@/lib/domain/edgeRouting", async (importOriginal) => ({
@@ -25,7 +25,7 @@ const WORK: WorkGraph = {
 const PLAN_IDS = new Set(["ended", "current"])
 
 const surface = (work: WorkGraph, selectedId: string | null = null) =>
-  <PlanGraphSurface work={work} shownPlanIds={PLAN_IDS} selectedId={selectedId} onSelect={() => {}} />
+  <PlanGraphSurface work={work} shownPlanIds={PLAN_IDS} factsById={new Map()} nowMs={0} selectedId={selectedId} onSelect={() => {}} />
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
 const hasCard = (id: string) => screen.queryByText(`Title of ${id}`) !== null
 
@@ -69,8 +69,8 @@ it("frames the next plan after hiding the ended plans emptied the surface", () =
 
   expect(hasCard("current")).toBe(true)
   const viewport = container.querySelector<HTMLElement>(".react-flow__viewport")
-  // One card of 184 px, centred in 800 px at full size
-  expect(viewport?.style.transform).toBe("translate(308px,16px) scale(1)")
+  // One card of 208 px, centred in 800 px at full size
+  expect(viewport?.style.transform).toBe("translate(296px,16px) scale(1)")
 })
 
 it("drops a card that vanished from work, also when it was open and selected", () => {

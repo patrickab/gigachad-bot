@@ -72,12 +72,12 @@ describe("the published brainstorm.get sample", () => {
     expect(Object.keys(sampleItem(record as EditableRecordKind))).toEqual(expect.arrayContaining(Object.keys(fields)))
   })
 
-  it("derives its overview: the answered idea, the building plan and its specification on its wave", () => {
+  it("derives its overview: the plan awaiting approval, the answered idea, the building plan and its specification on its wave", () => {
     const sampleSections = brainstormOverview(SAMPLE)
     const sampleCards = sampleSections.flatMap((section) => section.cards)
     expect(sampleSections.map((section) => [section.key, section.cards.map((candidate) => candidate.id)]))
-      .toEqual([["building", ["plan-1"]], ["ideas", ["idea-1"]]])
-    const [ideaOfSample, planOfSample] = [sampleCards[1] as IdeaCard, sampleCards[0] as PlanCard]
+      .toEqual([["needsYou", ["plan-2"]], ["building", ["plan-1"]], ["ideas", ["idea-1"]]])
+    const [ideaOfSample, planOfSample] = [sampleCards[2] as IdeaCard, sampleCards[1] as PlanCard]
     expect(ideaOfSample.answeredQuestions.map((line) => [line.question.id, line.answers.map((answer) => answer.id)]))
       .toEqual([["question-1", ["decision-1"]]])
     expect(planOfSample.ideas.map((reference) => reference.id)).toEqual(["idea-1"])

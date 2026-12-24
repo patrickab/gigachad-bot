@@ -12,7 +12,7 @@ import {
   type Brainstorm, type BrainstormFields, type BrainstormItem, type BrainstormRef,
   type EditableRecordKind,
 } from "@/lib/domain/brainstorm"
-import type { WorkGraph } from "@/lib/domain/workGraph"
+import type { WorkGraph } from "agent-factory/answers"
 import { createStore } from "@/lib/store"
 
 export interface BrainstormData {
@@ -31,6 +31,9 @@ export interface BrainstormData {
 /** An item hidden from every answer; its repo tells it apart, as two repos' brainstorms number their items alike. */
 interface PurgedItem { repo: string; id: string }
 
+/** The least time between two reads that notices cause: the answer is megabytes, and a running factory notices all the time. */
+const NOTICE_REST_MS = 10_000
+
 const NO_PURGED_ITEMS: readonly PurgedItem[] = []
 const purgedItems = createStore(NO_PURGED_ITEMS)
 onResourcesReset(() => purgedItems.set(NO_PURGED_ITEMS))
@@ -39,6 +42,7 @@ onResourcesReset(() => purgedItems.set(NO_PURGED_ITEMS))
  * The brainstorm of `brainstormRef`; null until the first answer and for a null ref.
  *
  * - Kept current only while `isShown`, the app tab is in front and the page is visible; else the last answer stays
+ * - The factory's own changes show within `NOTICE_REST_MS`, an edit made here at once
  * - A failed read keeps the last answer and sets `readError`
  * - Every add, edit and purge runs as the session `origin`: the core refuses one without it
  * - Every add and edit re-reads after it settles, then rejects with the call's error if it failed
@@ -47,7 +51,7 @@ onResourcesReset(() => purgedItems.set(NO_PURGED_ITEMS))
  */
 export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: string | null, isShown = true): BrainstormData {
   const repo = brainstormRef?.repo ?? null
-  const { answer, error: readError, refresh } = useFactoryRead("brainstorm.get", repo === null ? null : { repo }, { isShown })
+  const { answer, error: readError, refresh } = useFactoryRead("brainstorm.get", repo === null ? null : { repo }, { isShown, restMs: NOTICE_REST_MS })
   const purged = useStore(purgedItems)
   const brainstorm = useMemo(() => {
     if (answer === undefined) return null

@@ -5,7 +5,7 @@ The map explorer page's central store: shown repository, selection, theme, URL n
 The explorer is the browser page that shows a repository's map. Its panels (sidebar, canvas, page panel, search) never call each other: they ask this store for a change and react to the events it sends. It also keeps a served page up to date by fetching the graph again and again while a repository is shown.
 
 Consumes:
-- The URL fragment, parsed and written by client-lib.ts: the only source of the shown repository and the selected node
+- The URL fragment, parsed and written by client-lib.ts: the source of the shown repository and the selected node; without a fragment, a static copy's `openRepository` names the repository
 - Repository list and graph document from data.ts, either embedded in a static copy or fetched from the server
 - localStorage key `repo-map-theme`; without a stored value the system's colour preference decides
 
@@ -21,13 +21,13 @@ Invariants:
 - The state change itself stays in the pure `transition`, which is tested without a browser
 
 State:
-- The explorer state, the id-to-node index and the view generation live in the closure of the one created app; only the theme persists
+- The explorer state, the id-to-node index and the view generation live in the closure of the one created app; the theme is kept in localStorage, and after a page reload the URL fragment restores repository and selection
 
 Facts:
 - The browser's own handling of the history keys and buttons is prevented, else one press would take two steps
-- The reload loop pauses for the longer of 10 s and ten times the last fetch's duration; a static copy loads once and never loops
+- The reload loop pauses for the longer of 10 s and ten times the last round's duration, which covers the fetch and applying its answer; a static copy loads once and never loops
 - A reload counts as changed when the document's JSON text differs, so a different key or list order also triggers a `graph` event
-- A fragment that does not start with `#/` is an in-page anchor and is ignored
+- A non-empty fragment that does not start with `#/` is ignored as an in-page anchor while the page is open; at page load it leads to the start view
 - The selected id may name no node of the graph; consumers must handle a missing node
 - A failed repository list load is reported only on the start view; in a repository view it is swallowed
 

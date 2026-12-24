@@ -1,7 +1,7 @@
 // Tests of the selected card's strip: which controls a node's `actions` bring, the link list a change sends, and a refused change.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import type { WorkAction, WorkGraph, WorkNode, WorkState } from "@/lib/domain/workGraph"
+import type { WorkAction, WorkGraph, WorkNode, WorkState } from "agent-factory/answers"
 import { PlanGraphDetails, type PlanChanges } from "../PlanGraphDetails"
 
 const plan = (id: string, fields: Partial<WorkNode> = {}): WorkNode => ({
@@ -18,7 +18,7 @@ type ChangePlan = (planId: string, changes: PlanChanges) => Promise<void>
 function renderDetails(node: WorkNode, changePlan: ChangePlan = vi.fn(async () => {})) {
   const work = { nodes: WORK.nodes.map((other) => (other.id === node.id ? node : other)) }
   const callbacks = { onSelect: vi.fn(), onClose: vi.fn() }
-  render(<PlanGraphDetails work={work} node={node} changePlan={changePlan} openDetails={null} {...callbacks} />)
+  render(<PlanGraphDetails work={work} node={node} figures={[]} changePlan={changePlan} openDetails={null} {...callbacks} />)
   return { changePlan, ...callbacks }
 }
 

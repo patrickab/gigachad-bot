@@ -11,7 +11,7 @@ Consumes:
 Provides:
 - Repository list and graph document in either form
 - The static document itself, whose absence tells other modules that the page is served
-- A generic GET for the served page that rejects with the server's own message
+- A generic GET for the served page that, on an error status, rejects with the response's text, or with the status line when that is empty
 
 Invariants:
 - Request URLs stay relative, so the page works behind a proxy that mounts it under a path prefix
