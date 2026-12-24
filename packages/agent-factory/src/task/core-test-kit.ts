@@ -6,17 +6,19 @@
  *   stand-ins, a fresh case dir (`caseDir`) and environment per test, every runner stopped after each, the scratch dir
  *   removed after the file
  * - The helpers read the fixture of the file running (`caseDir`, `$FAKE_PI_LOG`): call them only inside its tests
+ * - `makeCurrentRelease`: a release of the case's own factory home with the package's real code, for tests of which
+ *   release a start runs from
  * - `fakePiEngine`: the Pi engine of the tests that run agents as engine threads; its service is stopped by the test
  * - `caseTests`: a `test` whose body runs in a scope of its own, so an id built from `caseSerial()` stays the test's
  *   even when the body outlives its timeout and the next test has started
  */
 import type { TaskAgents } from "./state.ts";
-import { factoryHome, loadDefaults } from "../base/settings.ts";
+import { factoryHome, loadDefaults, ownFactoryRoot, releasesDir } from "../base/settings.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomBytes } from "node:crypto";
 import { afterAll, afterEach, beforeEach, expect, test as bunTest } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { callAction, FactoryError, type TaskView } from "../core.ts";
@@ -446,6 +448,24 @@ export function useCoreFixture(): void {
   });
 
   afterAll(() => removeHome(scratch));
+}
+
+/** The factory's package inside a release, as in the monorepo. */
+const RELEASE_PACKAGE_DIR = join("packages", "agent-factory");
+
+/**
+ * Makes the release `commit` (40 hex) in the case's factory home and points `current` at it; answers its factory root.
+ * Its package is a copy, free to be broken by a test; the packages it depends on are the checkout's own.
+ */
+export function makeCurrentRelease(commit: string): string {
+  const release = join(releasesDir(), commit);
+  const root = join(release, RELEASE_PACKAGE_DIR);
+  cpSync(ownFactoryRoot, root, { recursive: true, filter: (path) => !path.endsWith(".test.ts") });
+  symlinkSync(resolve(ownFactoryRoot, "..", "..", "node_modules"), join(release, "node_modules"));
+  const current = join(releasesDir(), "current");
+  rmSync(current, { force: true });
+  symlinkSync(join(commit, RELEASE_PACKAGE_DIR), current);
+  return root;
 }
 
 /** Stops the host of every pi-slot of the test's home: a host keeps the environment of the case that started it. */

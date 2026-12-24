@@ -16,8 +16,9 @@
  *   renaming a fresh symlink over it, so a reader sees the old or the new release, never a mix
  * - One-time scripts the range adds run once ever (`one-time-scripts.done`, appended before the run) before the check
  *   and the switch. A failed check leaves `current` where it was, with the scripts run: the error says so
- * - A release other than `current` and `previous` is removed unless a process still runs from it. The whole
- *   promotion or rollback holds `publish.lock`
+ * - A promotion removes a release other than `current` and `previous` once it is older than `RELEASE_KEPT_MS`, unless a
+ *   living process names it in its command line or loaded the plugin from it (its mark, `base/release-users.ts`). The
+ *   whole promotion or rollback holds `publish.lock`
  * - Pi loads the plugin when a session starts: an open session runs the release it started with until `/reload`
  */
 import { appendFile, mkdir, mkdtemp, readdir, readFile, readlink, rename, rm, stat, symlink } from "node:fs/promises";
@@ -25,6 +26,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { factoryPackageDir, git, isAncestor, nulList, packagePathspec } from "./base/git.ts";
 import { withLock } from "./base/lock.ts";
+import { RELEASE_NAME, removeReleaseMarks, sweepReleaseUsers } from "./base/release-users.ts";
 import { runCommand } from "./base/run.ts";
 import { linkedCommit, linkTarget, releasesDir } from "./base/settings.ts";
 import { errorText, ifMissing, outputTail } from "./base/util.ts";
@@ -151,24 +153,24 @@ async function readsLiveState(release: string): Promise<void> {
 
 const RELEASE_CHECKS: ReleaseChecks = { sound: passesScenarios, readsLiveState };
 
-/** How long a release stays after it was built: an open Pi session loads its plugin files from the release it started with. */
+/** How long a release stays after it was built, used or not. */
 const RELEASE_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
 
 /**
- * Removes every release older than `RELEASE_KEPT_MS` but `current` and `previous` that no process runs from; answers
- * the removed commits. Age, not use, decides: a Pi session that loaded the plugin does not name the release in its
- * command line, so no process listing finds it.
+ * Removes every release older than `RELEASE_KEPT_MS` but `current` and `previous` that no process uses; answers the
+ * removed commits. A runner names its release in its command line, a Pi session that loaded the plugin marked it.
  */
 async function pruneReleases(): Promise<string[]> {
-  const kept = new Set([await linkedCommit("current"), await linkedCommit("previous")]);
+  const kept = new Set([await linkedCommit("current"), await linkedCommit("previous"), ...(await sweepReleaseUsers())]);
   const removed: string[] = [];
   for (const name of await readdir(releasesDir())) {
-    if (!/^[0-9a-f]{40}$/.test(name) || kept.has(name)) continue;
+    if (!RELEASE_NAME.test(name) || kept.has(name)) continue;
     const release = join(releasesDir(), name);
     if (Date.now() - (await stat(release)).mtimeMs < RELEASE_KEPT_MS) continue;
     const users = await runCommand(["pgrep", "-f", `${release}/`], { cwd: releasesDir() });
     if (users.exitCode === 0) continue;
     await rm(release, { recursive: true, force: true });
+    await removeReleaseMarks(name);
     removed.push(name);
   }
   return removed;

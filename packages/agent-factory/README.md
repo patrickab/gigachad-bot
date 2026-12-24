@@ -17,7 +17,7 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | **map** | The repository's directory overviews and per-file notes, written by scouts, coders and documenters, read with `map_read` |
 | **scout** | A read-only agent answering a concern from the map and code |
 | **card** | The readable form of an event (`VIEWS.md`) |
-| **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous |
+| **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous. Which one a chat, wave or task runs on: "Releases in use" |
 | **workspace** | A long-lived worktree an outside agent edits itself (below) |
 | **thread** | An agent run in the Pi engine: a read-only role child, or a coder or documenter |
 
@@ -44,6 +44,20 @@ Background coding for agents. A **task** is one request in its own git worktree 
 | coder, documenter | the change; ask and note |
 | reviewer | approves or rejects; blocker and major findings start a round or a `fix:` task |
 | factory | everything state decides: starts, merges, landings, where a notice goes |
+
+### Releases in use
+
+| Runs | On which release |
+|---|---|
+| Pi session (chat) | the one it loaded, until `/reload`; its reads and other actions too |
+| wave runner | the current one when it starts; kept until the wave rests, so a later poke or retry can move the wave to a newer one |
+| task runner | that of its wave's live runner, whoever starts it; without one the current |
+| start from a chat (`waves.start`, `waves.retry`, `tasks.start`, `tasks.retry`, an approved plan) | the one its runner will run on, not the chat's: an old chat refuses a `factory.yaml` with a key it does not know |
+
+- A promotion or rollback never stops or moves a live runner or chat
+- **Failed start**: a release that cannot run it fails the action, naming the release's commit and the error; there is no fallback to another release
+- Nobody waits for the runner of a queued wave, a message or a sync: if it dies at once, the wave or task shows as interrupted
+- **Deletion**: only a promotion deletes releases, those built over 30 days ago. It keeps the current, the previous, any that a live runner runs on and any that a Pi session loaded, also before a `/reload`, until that session's process ends
 
 ## Target sync
 
@@ -125,7 +139,7 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 | `<home>/tool-server/` | the tool server's state |
 | `<home>/agents/<caller>.jsonl` | per agent launch, per task, wave, workspace, plan store or session |
 | `<home>/agents.yaml` | per-machine `agents` override |
-| `<home>/repos/`, `releases/` | registered repositories; releases (`current`, previous) |
+| `<home>/repos/`, `releases/` | registered repositories; releases (`current`, previous; `users/<commit>/<pid>` marks a process that loaded the plugin from one) |
 | `<root>/<repo>/` (map store) | its map; per plan `owner-notes.md` (appended once per wave at landing) and `run/` (`plan.jsonl`, `plan.fold`, `contract/`, `report.md`) |
 | `<root>/<repo>/<plan>/run/waves/<tag>/<id 8>/` | a wave's home: `wave.jsonl`, `.fold`, `orchestrator/`, `reviews/`, `sessions/` |
 | repository git dir | `factory-merge.lock` (a branch's move), `factory-after-merge.lock` (an `after_merge` hook), `factory-merge-pool/targets/<url-encoded branch>/` (a merge queue per target branch); refs `refs/factory/...` |

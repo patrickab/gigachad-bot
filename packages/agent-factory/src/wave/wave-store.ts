@@ -15,7 +15,10 @@
  *   own lock, never under the log's
  * - Every append rewrites the empty marker `wavesDir()/<id>.changed` (`waveChangedPath`): the notifier watches
  *   `wavesDir()`, while the log lies in the wave's home
- * - `pokeWave` writes the poke marker first: a live runner that holds the lock sees it and looks again before it ends
+ * - `pokeWave` writes the poke marker first: a live runner that holds the lock sees it and looks again before it ends.
+ *   A new runner starts from the current release (`currentFactoryRoot`), whichever release this process runs
+ * - The runner clears the marker when it looks at the wave: one that ended with the marker still there did not start,
+ *   which only `pokeWaveRunner` waits for and reports
  * - A wave's syncs (`WaveSync`, contract target-sync) lie in `syncs.jsonl` in its home, never as wave
  *   events: an older release's fold throws on an unknown kind. One `appendFile` per sync; a line cut short is skipped
  */
@@ -26,26 +29,22 @@ import { Log, record, type Fold } from "memory-store";
 import type { DecisionAsk, WaveDeclaration, WaveDependency } from "../answers.ts";
 import type { FactoryCard } from "../base/card.ts";
 import type { SlotDependencies } from "../pool/pi-slots-folder.ts";
-import { factoryHome } from "../base/settings.ts";
-import { lockFile, lockRunner, startRunner, withLock } from "../base/lock.ts";
+import { currentFactoryRoot, factoryHome, WAVE_RUNNER_ENTRY, waveLockPath, wavesDir } from "../base/settings.ts";
+import { lockFile, lockHeld, lockRunner, withLock } from "../base/lock.ts";
 import { stopProcesses, type RunnerEnv } from "../base/spawn.ts";
 import { memoryStoreRoot } from "../base/store.ts";
+import { RUNNER_START_WAIT_MS, runnerStartFailure, startLoggedRunner } from "../task/launch.ts";
 import { listTasks, tagInGroup, type TaskRecord } from "../task/tasks.ts";
 import { byId, errorText, FactoryError, ifMissing, isBusy, oneLine, readJsonl, short, writeAtomic } from "../base/util.ts";
 import { applyWaveEvent, initialFold, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 
-// `import.meta.dirname`, not Bun's `import.meta.dir`: inside Pi the latter is not this directory.
-export const WAVE_RUNNER_PATH = join(import.meta.dirname, "wave-runner.ts");
+export { waveLockPath, wavesDir };
 
 /** Wave ids have the shape of task ids (`crypto.randomUUID`): never a path separator. */
 const WAVE_ID = /^[0-9a-f-]{36}$/;
 
 export function isWaveId(id: string): boolean {
   return WAVE_ID.test(id);
-}
-
-export function wavesDir(): string {
-  return join(factoryHome(), "waves");
 }
 
 /** A new wave's home: `<store>/run/waves/<tag>/<id 8>` when its plan's store exists, else `<factory home>/homes/<tag>/<id 8>`. */
@@ -67,11 +66,6 @@ export function wavePath(id: string): string {
 /** Where the detached runner of a wave writes its stdout and stderr. */
 export function waveLogPath(id: string): string {
   return join(wavesDir(), `${id}.log`);
-}
-
-/** The wave runner's lock: whoever holds it is the wave's one runner. */
-export function waveLockPath(id: string): string {
-  return join(wavesDir(), `${id}.lock`);
 }
 
 /** Rewritten empty after every append to the wave's log (`appendWaveEvents`): a watch of `wavesDir()` hears it. */
@@ -98,7 +92,12 @@ export async function lockWave(id: string): Promise<void> {
  * Makes the wave's runner look at the wave: the marker, then a new runner with `env` (default `process.env`) unless a
  * live one holds the wave's lock. Resolves with true when it started a runner.
  */
-export async function pokeWave(id: string, env: RunnerEnv = process.env): Promise<boolean> {
+export async function pokeWave(id: string, env?: RunnerEnv): Promise<boolean> {
+  return (await pokeFrom(await currentFactoryRoot(), id, env)) === "started";
+}
+
+/** `pokeWave` with a new runner starting from the factory root `root`; `live`: a runner holds the wave already. */
+async function pokeFrom(root: string, id: string, env: RunnerEnv = process.env): Promise<"started" | "live"> {
   if (!isWaveId(id)) throw new Error(`${id} is not a wave id`);
   await mkdir(wavesDir(), { recursive: true });
   // The marker first: a runner that holds the lock now looks for it after it let the lock go.
@@ -106,20 +105,34 @@ export async function pokeWave(id: string, env: RunnerEnv = process.env): Promis
   try {
     await lockWave(id);
   } catch (error) {
-    if (isBusy(error)) return false;
+    if (isBusy(error)) return "live";
     throw error;
   }
-  await startRunner({ lock: waveLockPath(id), argv: [WAVE_RUNNER_PATH, id], env, log: waveLogPath(id), cwd: import.meta.dirname });
-  return true;
+  const entry = join(root, WAVE_RUNNER_ENTRY);
+  await startLoggedRunner({ lock: waveLockPath(id), argv: [entry, id], env, log: waveLogPath(id), cwd: dirname(entry) });
+  return "started";
 }
 
-/** Pokes the wave's runner; a runner that cannot start is `failed`. */
+/** Pokes the wave's runner and waits until a new one looked at the wave; one that cannot start or ends before that is `failed`, naming its release. */
 export async function pokeWaveRunner(id: string, env?: RunnerEnv): Promise<void> {
-  try {
-    await pokeWave(id, env);
-  } catch (error) {
-    throw new FactoryError("failed", `wave ${short(id)}: its runner did not start (${oneLine(errorText(error))}); a later poke tries again`);
+  const root = await currentFactoryRoot();
+  const poked = await pokeFrom(root, id, env).catch(async (error: unknown) => {
+    throw await runnerStartFailure(`wave ${short(id)}`, root, waveLogPath(id), oneLine(errorText(error)));
+  });
+  if (poked === "live") return;
+  if (!(await runnerLooked(id))) throw await runnerStartFailure(`wave ${short(id)}`, root, waveLogPath(id));
+}
+
+/** Whether the wave's new runner cleared the poke marker, or still lives after `RUNNER_START_WAIT_MS`. */
+async function runnerLooked(id: string): Promise<boolean> {
+  const isPokePending = () => existsSync(wavePokePath(id));
+  const deadline = Date.now() + RUNNER_START_WAIT_MS;
+  while (isPokePending() && Date.now() < deadline) {
+    // The marker again after the lock: the runner may have looked and ended in between.
+    if (!(await lockHeld(waveLockPath(id)))) return !isPokePending();
+    await Bun.sleep(RUNNER_POLL_MS);
   }
+  return true;
 }
 
 /** The wave's live runner: the holder of its lock (`lockRunner`), named by the wave id; as a list. */
@@ -136,6 +149,8 @@ export function stopWaveRunners(id: string): Promise<void> {
 export async function clearPoke(id: string): Promise<void> {
   await rm(wavePokePath(id), { force: true });
 }
+
+const RUNNER_POLL_MS = 20;
 
 /** How long an index update waits for the index lock before the index counts as busy. */
 const INDEX_LOCK_WAIT_MS = 10_000;

@@ -62,6 +62,9 @@ The factory's own rules are in its `AGENTS.md` (`packages/agent-factory`). What 
   `~/.local/bin/factory` and `factory-mcp` follow `current` and the backend finds `factory` on its PATH
   (`AGENT_FACTORY_CLI` is optional; production: `.docs/deployment.md`, "Provision the agent factory"). Pi loads
   the extension from the same release (`factory/releases/current` in Pi's packages).
+  - An open Pi session keeps the release it loaded until `/reload`; the waves and tasks it starts or retries run on the
+    current one (a task of a running wave on that wave's), so a promotion needs no reload for them
+  - Which release runs what, failed starts and deletion: `packages/agent-factory/README.md`, "Releases in use"
 - **Factory tasks of this repo cannot change the factory.** A factory change is a commit in `agent-factory` (its
   tests: `bun run test`, `bun run types`). A change to the contract between the two needs a commit in both.
 - **Contract with gigachad**: the core's actions (`ACTIONS`, `callAction`, the view shapes, see the package's README),

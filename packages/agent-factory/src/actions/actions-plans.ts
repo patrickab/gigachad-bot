@@ -1,9 +1,12 @@
 /**
- * The plans namespace: `plans.finish`, `plans.get`, `plans.report` and `points.close` over the plan's domain
- * (`plan-landing.ts`, `plan-answer.ts`, `plan-report.ts`, `plan-points.ts`), and the notice of an ended landing's push and hook.
+ * The plans namespace: `plans.start`, `plans.finish`, `plans.get`, `plans.report` and `points.close` over the plan's domain
+ * (`plan-approval.ts`, `plan-landing.ts`, `plan-answer.ts`, `plan-report.ts`, `plan-points.ts`), and the notice of an
+ * ended landing's push and hook.
+ * - `plans.start` is how another release's process has an approved plan started here (`startApprovedPlan`, contract
+ *   release-starts); without a view it is offered to no agent
  */
 import { arr, bool, opt, str } from "@earendil-works/pi-schema";
-import { action, namespace } from "./action.ts";
+import { action, namespace, primaryOf, REPO } from "./action.ts";
 import { MODEL_ROLES, type ModelRole, type PlanAnswer, type PlanSpecification, type SpecificationState, type WaveStage, type WaveState, type WaveTaskState } from "../answers.ts";
 import { lineNotice, notice } from "../views/cards.ts";
 import { card, type CardRow } from "../base/card.ts";
@@ -12,6 +15,7 @@ import type { MapReport } from "../agents/map-use.ts";
 import type { Notice } from "../notify/notify.ts";
 import { closePoints, type Point } from "../plan/plan-points.ts";
 import { coldResumeText, planReport, toolFailureText, writePlanReport } from "../stats/plan-report.ts";
+import { startApprovedPlan } from "../plan/plan-approval.ts";
 import { specificationMarkdown } from "../plan/plan-store.ts";
 import { finishPlan, PLAN_FIX_WAVES } from "../plan/plan-landing.ts";
 import { planAnswer, planStageText } from "../views/plan-answer.ts";
@@ -88,6 +92,17 @@ function pointRow(point: Point): CardRow {
 export const PLANS = namespace({
   name: "plans",
   actions: {
+    "plans.start": action({
+      summary: "Start an approved plan of a brainstorm: its plan stores and a wave per specification that may start",
+      help: [
+        "- Runs by itself after each write of a plan or specification, an architect's end, a wave's and a plan's landing; safe to repeat",
+        "- Answers {declared, updated, waiting}: the tags of the waves declared and of those whose goal changed, the ids of the specifications without a wave; all empty when the plan is not approved",
+        "- Refused when the approved plan cannot start; brainstorm.call lists why",
+      ].join("\n"),
+      params: { repo: { ...REPO, description: "A path inside the brainstorm's repository. Default: the current directory" }, plan: str({ description: "The plan's name (`plan_name`), not its store" }) },
+      mutates: true,
+      run: async (params, { cwd, env, origin }) => startApprovedPlan(await primaryOf(params.repo, cwd), params.plan, { env, origin }),
+    }),
     "plans.finish": action({
       summary: "Land a finished plan's central branch on its target, after merging the target into it",
       help: [

@@ -8,8 +8,12 @@
  * - A supervisor session hides the `factory` tool and its own `map_read` until the user asks for the factory with
  *   `/skill:factory` (or `/skill:brainstorm`, whose approved plans land in the factory); from then on they stay.
  *   gigachad sends such a call already expanded, as a text opening with `<skill name="factory" ...>`: it counts too
+ * - Loading it marks the release it was loaded from as used by this process (`base/release-users.ts`), so no promotion
+ *   deletes it; a mark that cannot be written is shown at the session's start and stops nothing
  */
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { markReleaseUse } from "../base/release-users.ts";
+import { errorText } from "../base/util.ts";
 import { registerCardRenderers } from "./cards-tui.ts";
 import { registerAgentTools } from "./agent-tools.ts";
 import { isFactoryPi } from "./agent-values.ts";
@@ -24,7 +28,14 @@ type SessionKind = "task" | "supervisor";
 /** A message calling a skill that needs the factory: as typed, or expanded to the skill's block by the sender. */
 const FACTORY_SKILL_CALL = /^(?:\/skill:(?:factory|brainstorm)(?=\s|$)|<skill name="(?:factory|brainstorm)")/;
 
+/** Shows a problem to the user, on stderr in a session without a UI. */
+function warn(ctx: ExtensionContext, text: string): void {
+  if (ctx.hasUI) ctx.ui.notify(text, "warning");
+  else console.error(text);
+}
+
 export default function (pi: ExtensionAPI) {
+  const releaseMarkError: Promise<string | null> = markReleaseUse(import.meta.dirname).then(() => null, errorText);
   let kind: SessionKind = isFactoryPi() ? "task" : "supervisor";
   let factorySkillSeen = false;
   const task = createTaskSession(pi, () => {
@@ -53,6 +64,8 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.on("session_start", async (_event, ctx) => {
+    const markError = await releaseMarkError;
+    if (markError !== null) warn(ctx, `factory: a promotion may delete the release this session runs, marking it failed: ${markError}`);
     // A runner's Pi is a task's own session from the start.
     kind = isFactoryPi() || isTaskSession(ctx.sessionManager.getBranch()) ? "task" : "supervisor";
     // A factory pi serves the next agent (the tool's schema follows the assigned role); a session holding a task

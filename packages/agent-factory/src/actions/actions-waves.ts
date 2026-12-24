@@ -4,6 +4,7 @@
  * - `waves.start` parses the tag and the primary repo; it and `waves.update` hand the wave steps the plan's (`WAVE_PLAN_STEPS`)
  * - `waves.retry` hands `retryWave` the plan's step of its base (`waveRetryBase`): a plan's wave syncs the plan's target
  *   into its central branch before anything else, and a conflict blocks the wave
+ * - Both do their work in the current release (`startInRelease`, contract release-starts): this process may run an older one
  */
 import { arr, bool, oneOf, opt, str } from "@earendil-works/pi-schema";
 import { action, namespace, primaryOf, REPO, TAG, tagParam, WAVE_ID, WAVE_TASK_ITEM } from "./action.ts";
@@ -12,7 +13,8 @@ import { decision, waveCard, waveState, waveTableCard } from "../views/cards.ts"
 import { card } from "../base/card.ts";
 import { orchestratorQuestionCause, waveCause } from "../notify/decisions.ts";
 import { WAVE_PLAN_STEPS, waveRetryBase } from "../plan/plan-store.ts";
-import { settingsSchema } from "../base/settings.ts";
+import { startInRelease } from "../base/release-call.ts";
+import { currentFactoryRoot, settingsSchema } from "../base/settings.ts";
 import { FactoryError, nonEmpty, plural, short } from "../base/util.ts";
 import { waveFinal } from "../wave/wave-record.ts";
 import { addWaveTasks, declareWave } from "../wave/wave-declare.ts";
@@ -46,11 +48,13 @@ export const WAVES = namespace({
         overrides: opt(settingsSchema("wave")),
       },
       mutates: true,
-      run: async (params, { cwd, env, origin }) => {
-        tagParam("waves.start", params.tag);
-        const repo = await primaryOf(params.repo, cwd);
-        return declareWave({ ...params, repo }, { cwd, env, origin }, WAVE_PLAN_STEPS);
-      },
+      run: async (params, context) =>
+        startInRelease(await currentFactoryRoot(), "waves.start", params, context, async () => {
+          const { cwd, env, origin } = context;
+          tagParam("waves.start", params.tag);
+          const repo = await primaryOf(params.repo, cwd);
+          return declareWave({ ...params, repo }, { cwd, env, origin }, WAVE_PLAN_STEPS);
+        }),
       view: (result) => waveCard(result.wave, `${result.wave.stage === "queued" ? "declared" : "started"} wave ${result.wave.tag}`),
     }),
     "waves.add": action({
@@ -123,7 +127,7 @@ export const WAVES = namespace({
       help: "- A plan's wave: the plan's target is brought into its central branch first (fast-forward or one merge commit); a conflict blocks the wave (conflict) until merged by hand in the plan's worktree, and nothing more of the retry runs\n- Blocked with tasks not started or not finished: builds again; blocked otherwise: review and merge again from the rebase; blocked before its start: queued again; an orchestrator that ended without orchestration: its turn runs again\n- Blocked by a failed or interrupted gate proof: its branch moves to the target's tip, that tip is proven again, then it builds\n- Interrupted: resumes from its log\n- Also retries each interrupted task of the wave; a task's refusal keeps no other from its retry\n- Answers `{wave, commit, retried: task ids, refused: {id, why}[]}`; commit: the tip of the wave's target it works from\n- Refused: the wave is neither blocked nor interrupted",
       params: { id: WAVE_ID },
       mutates: true,
-      run: (params, { env }) => retryWave(params.id, env, waveRetryBase),
+      run: async (params, context) => startInRelease(await currentFactoryRoot(), "waves.retry", params, context, () => retryWave(params.id, context.env, waveRetryBase)),
       view: (result) => {
         const lines = [`- from ${result.wave.target} at ${short(result.commit)}`, ...result.retried.map((id) => `- retried task ${short(id)}`), ...result.refused.map((task) => `- refused task ${short(task.id)}: ${task.why}`)];
         return decision(waveCard(result.wave, ""), `retried wave ${result.wave.tag}`, lines.join("\n"));

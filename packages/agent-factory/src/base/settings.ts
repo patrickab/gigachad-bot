@@ -12,16 +12,20 @@
  *   engine, the harness per tier of its threads), the `agents` key
  *   of `defaults.yaml` with each key `<factoryHome>/agents.yaml` sets replaced whole; read on every call, so a test's
  *   agent dir and a changed file reach the next launch. A wrong key fails naming the file and the key
+ * - A factory root is the absolute folder of the factory's package in one release (contract release-starts): a new
+ *   runner starts from `currentFactoryRoot`, a runner of a wave's task from the live wave runner's (`taskFactoryRoot`),
+ *   read from that process's command line. `wavesDir` and `waveLockPath` live here because of it: task/ may not import wave/
  * - `factoryExtensions` resolves and checks the configured extensions: a missing one fails the launch, never pi's install
  */
 import { existsSync, readFileSync, realpathSync } from "node:fs";
-import { readdir, readlink } from "node:fs/promises";
+import { readdir, readFile, readlink, realpath } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { arr, bool, compile, int, obj, oneOf, opt, type Schema, str, type Validator } from "@earendil-works/pi-schema";
 import { MODEL_ROLES, type ModelRole, type Roles, type SettingsSource, type StoredSettings, type TaskRole, type Tier, type TierModels, TIERS } from "../answers.ts";
 import { defaultBranch, piAgentDir, readCommittedFile } from "harness-bridge";
 import { parseFactoryConfig } from "./config.ts";
+import { lockRunner } from "./lock.ts";
 import { checked, errorText, FactoryError, ifMissing, isRecord, writeAtomic } from "./util.ts";
 
 // DECISION GATE: Rounds limit: user settings `maxRounds` (default 2, at most MAX_ROUNDS_LIMIT)
@@ -264,6 +268,46 @@ export const linkTarget = (name: string): Promise<string | null> => ifMissing(re
 /** The commit the link `name` (`current`, `previous`) points at, null without one. */
 export async function linkedCommit(name: string): Promise<string | null> {
   return (await linkTarget(name))?.split("/")[0] ?? null;
+}
+
+/** The factory root of the running code. */
+export const ownFactoryRoot: string = realpathSync(join(import.meta.dirname, "..", ".."));
+
+/** The factory root of the current release, also when its folder is gone (the start then fails naming it); without a `current` link the running code's. */
+export async function currentFactoryRoot(): Promise<string> {
+  const target = await linkTarget("current");
+  if (target === null) return ownFactoryRoot;
+  const root = resolve(releasesDir(), target);
+  return ifMissing(realpath(root), root);
+}
+
+/** The factory root a runner of a task of `wave` starts from: the live wave runner's, else the current release's. */
+export async function taskFactoryRoot(wave: string | null): Promise<string> {
+  const waveRoot = wave === null ? null : await liveWaveRoot(wave);
+  return waveRoot ?? (await currentFactoryRoot());
+}
+
+/** The entry of a wave's runner below its factory root. */
+export const WAVE_RUNNER_ENTRY = "src/wave/wave-runner.ts";
+
+/** The factory root the wave's live runner was started from, by its command line; null without one. */
+async function liveWaveRoot(wave: string): Promise<string | null> {
+  const pid = await lockRunner(waveLockPath(wave), wave);
+  if (pid === null) return null;
+  const commandLine = await readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "");
+  const entrySuffix = `/${WAVE_RUNNER_ENTRY}`;
+  const entry = commandLine.split("\0").find((argument) => argument.endsWith(entrySuffix));
+  return entry?.slice(0, -entrySuffix.length) ?? null;
+}
+
+/** What runs of every wave: the links to the waves' homes, their runners' logs and locks, their markers. */
+export function wavesDir(): string {
+  return join(factoryHome(), "waves");
+}
+
+/** The wave runner's lock: whoever holds it is the wave's one runner. */
+export function waveLockPath(id: string): string {
+  return join(wavesDir(), `${id}.lock`);
 }
 
 /** Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. */

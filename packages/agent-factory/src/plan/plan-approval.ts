@@ -5,6 +5,8 @@
  * - Run after each brainstorm write of a plan or specification (`brainstorm.call` through `performUserCall`, the
  *   brainstorm session), after an architect's done turn (`architect-runner.ts`), after a landing (`plan-landing.ts`) and
  *   after every final plan wave (the wave runner's plan stage, `landFinishedPlan` in `plan-stage.ts`)
+ * - It runs whole in the current release, as `plans.start` there when this process runs another one (`startInRelease`,
+ *   contract release-starts): the waves it declares keep the dependencies `waves.start` has no param for
  * - A store whose architect is pending gets no wave yet: its architect starts and runs the approval again
  * - A specification building on one of another repository starts once that wave merged into its plan branch; its wave
  *   gets that repository's commit as a dependency (`waveDependencies`, contract dependency-checkouts), fixed at declaration
@@ -26,7 +28,8 @@ import { withLock } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import type { MapCoverage } from "../answers.ts";
 import { appendToolFailure, recordRunFact } from "../base/run-facts.ts";
-import { factoryHome } from "../base/settings.ts";
+import { startInRelease } from "../base/release-call.ts";
+import { currentFactoryRoot, factoryHome } from "../base/settings.ts";
 import { loadTaskFiles } from "../base/config.ts";
 import { ls } from "../base/store.ts";
 import { errorText, FactoryError, ifMissing, writeAtomic } from "../base/util.ts";
@@ -401,12 +404,20 @@ async function updateSpecificationGoals(planName: string, specifications: Approv
   return updated;
 }
 
+/** What a start of an approved plan did: the tags of the waves `declared` and of those whose goal changed (`updated`), the specifications still without a wave (`waiting`). */
+type PlanStart = { declared: string[]; updated: string[]; waiting: string[] };
+
 /**
- * Starts the approved plan `planName` of `brainstormRepo`'s brainstorm: its plan stores, the waves its specifications
- * may have now, and their changed goals on the waves they have. Idempotent; `updated`: the tags of the waves whose goal
- * changed; `waiting`: the specifications still without a wave.
+ * Starts the approved plan `planName` of `brainstormRepo`'s brainstorm in the current release: its plan stores, the
+ * waves its specifications may have now, and their changed goals on the waves they have. Idempotent.
  */
-export async function startApprovedPlan(brainstormRepo: string, planName: string, context: { origin?: string; env?: RunnerEnv }): Promise<{ declared: string[]; updated: string[]; waiting: string[] }> {
+export async function startApprovedPlan(brainstormRepo: string, planName: string, context: { origin?: string; env?: RunnerEnv }): Promise<PlanStart> {
+  const params = { repo: brainstormRepo, plan: planName };
+  return startInRelease(await currentFactoryRoot(), "plans.start", params, context, () => startPlanHere(brainstormRepo, planName, context));
+}
+
+/** `startApprovedPlan` in this process's release. */
+async function startPlanHere(brainstormRepo: string, planName: string, context: { origin?: string; env?: RunnerEnv }): Promise<PlanStart> {
   const lock = join(factoryHome(), "locks", `approval-${basename(brainstormRepo)}-${planName}`);
   return withLock(lock, `the plan ${planName} is being started`, Infinity, async () => {
     const brainstorm = findBrainstorm(brainstormRepo);

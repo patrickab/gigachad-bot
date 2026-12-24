@@ -4,7 +4,8 @@
  * owner notes (`owner-notes.ts`), notes its card and runs the approval again (`plan-approval.ts`).
  * - A landing stop (conflict, worktree changes that do not apply, red proof or merge gate) declares the plan's fix wave
  *   `<plan name>/fix-<n>` instead of failing (`declareFixWave`, its fix text and markers commit from `targetConflictFix`,
- *   `worktreeConflictFix`, `gateFailureFix`); past `PLAN_FIX_WAVES` it fails
+ *   `worktreeConflictFix`, `gateFailureFix`); past `PLAN_FIX_WAVES` it fails. The wave starts in the current release
+ *   (`startInRelease`, contract release-starts), the landing itself runs in the caller's
  * - A landing whose move collides with uncommitted files of the target's checkout (the owner's) waits: nothing moved,
  *   nothing recorded, the files told once per central tip (`waitOnCheckout`); the ended wave's runner tries again
  * - The report and the card lie above plan: the caller hands them down (`LandingCaller`)
@@ -24,7 +25,8 @@ import { loadTaskFiles } from "../base/config.ts";
 import { git, isAncestor, mergeTrees, nulList } from "../base/git.ts";
 import { withLock } from "../base/lock.ts";
 import { runCommand, type CommandResult } from "../base/run.ts";
-import { factoryHome } from "../base/settings.ts";
+import { startInRelease } from "../base/release-call.ts";
+import { currentFactoryRoot, factoryHome } from "../base/settings.ts";
 import { errorText, FactoryError, outputTail } from "../base/util.ts";
 import type { PlanState } from "../answers.ts";
 import type { RunnerEnv } from "../task/launch.ts";
@@ -283,7 +285,8 @@ async function declareFixWave(plan: PlanState, slot: FixSlot, fix: LandingFix, {
     after: [slot.after],
     tasks: [{ key: "fix", title, request: fix.request }],
   };
-  const declared = await declareWave(params, { cwd: undefined, env: env ?? process.env, origin }, WAVE_PLAN_STEPS);
+  const context = { cwd: undefined, env: env ?? process.env, origin };
+  const declared = await startInRelease(await currentFactoryRoot(), "waves.start", params, context, () => declareWave(params, context, WAVE_PLAN_STEPS));
   const reason = `plans.finish: ${branch} did not land on ${target}: ${fix.stop}; its fix wave ${slot.tag} owns it, the plan lands again once it is final`;
   await appendPlanEvent(plan.plan, { kind: "landing_failed", reason });
   return { plan: plan.plan, branch, target, commit: fix.markers ?? central, fixWave: { id: declared.wave.id, tag: slot.tag } };

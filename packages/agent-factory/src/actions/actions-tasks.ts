@@ -5,6 +5,8 @@
  * - `tasks.message` to a wave's pending task is queued until it starts (`queueMessage`)
  * - `tasks.message` and `tasks.retry`'s message go as the call's sender (`ActionContext.sender`)
  * - `tasks.start` checks its params here; `startLoneTask` checks its models and target and launches it
+ * - `tasks.start` and `tasks.retry` do their work in the release the task's runner starts from (`startInRelease`, contract
+ *   release-starts); a retry's message goes from here, since the other release's CLI would send it as the supervisor's
  * - A session file is parsed again only when it changed (`sessionSummary`)
  */
 import { arr, bool, int, oneOf, opt, str } from "@earendil-works/pi-schema";
@@ -15,7 +17,8 @@ import { card } from "../base/card.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { requireConventionalTitle } from "../task/commitmsg.ts";
 import { taskCause, waveCause } from "../notify/decisions.ts";
-import { settingsSchema, TASK_TIERS, WAVE_TIERS } from "../base/settings.ts";
+import { startInRelease } from "../base/release-call.ts";
+import { currentFactoryRoot, settingsSchema, TASK_TIERS, taskFactoryRoot, WAVE_TIERS } from "../base/settings.ts";
 import { isFinal } from "../task/state.ts";
 import { TASK_BODY_PROPERTIES } from "../task/task-shape.ts";
 import { taskDiff } from "../task/task-steps.ts";
@@ -142,33 +145,42 @@ export const TASKS = namespace({
         thinking: opt(oneOf(THINKING_LEVELS, { description: "Default medium" })),
       },
       mutates: true,
-      run: async (params, { cwd, signal, env, origin }) => {
-        const title = requiredText("tasks.start", "title", params.title);
-        requireConventionalTitle("tasks.start: title", title);
-        const request = requiredText("tasks.start", "request", params.request);
-        const { role, tier, thinking } = params;
-        const tag = tagParam("tasks.start", params.tag);
-        const overrides = params.overrides ?? {};
-        const repo = await primaryOf(params.repo, cwd);
-        const from = await fromParam(repo, params.from, origin ?? null);
-        return startLoneTask({ repo, title, request, overrides, cwd, role, from, tier, thinking, tag, origin: origin ?? null, signal, env });
-      },
+      run: async (params, context) =>
+        startInRelease(await currentFactoryRoot(), "tasks.start", params, context, async () => {
+          const { cwd, signal, env, origin } = context;
+          const title = requiredText("tasks.start", "title", params.title);
+          requireConventionalTitle("tasks.start: title", title);
+          const request = requiredText("tasks.start", "request", params.request);
+          const { role, tier, thinking } = params;
+          const tag = tagParam("tasks.start", params.tag);
+          const overrides = params.overrides ?? {};
+          const repo = await primaryOf(params.repo, cwd);
+          const from = await fromParam(repo, params.from, origin ?? null);
+          return startLoneTask({ repo, title, request, overrides, cwd, role, from, tier, thinking, tag, origin: origin ?? null, signal, env });
+        }),
       view: (result) => taskCard(result, `started task ${short(result.id)}`),
     }),
     "tasks.retry": action({
       summary: "Run another round of a blocked, cancelled or interrupted task",
       help: [
-        "- Answers the task's TaskView",
+        "- Answers the task's TaskView once its runner runs",
         "- Name the task by `id` or by `wave` and `key`, exactly one way",
         "- message: sent to the task after the retry, as tasks.message sends it",
         "- Refused in any other state, or when its wave has left building; busy while its runner is still ending",
+        "- Failed when its runner does not start; the error names the release and the cause",
       ].join("\n"),
       params: { id: opt(ID), ...TASK_BY_KEY, message: opt(str({ description: "Sent to the task after the retry" })) },
       mutates: true,
-      run: async (params, { env, sender }) => {
+      run: async (params, context) => {
+        const { env, sender } = context;
         const record = await findTask(await namedTaskId(params, "tasks.retry"));
         const message = params.message === undefined ? undefined : requiredText("tasks.retry", "message", params.message);
-        await retryTask(record, message, env, sender);
+        const retried = await startInRelease(await taskFactoryRoot(record.wave), "tasks.retry", { id: record.id }, context, async () => {
+          await retryTask(record, env);
+          return taskView(record);
+        });
+        if (message === undefined) return retried;
+        await messageTask(record, message, env, sender);
         return taskView(record);
       },
       view: (result) => decision(taskCard(result, ""), `retried task ${short(result.id)}`),
