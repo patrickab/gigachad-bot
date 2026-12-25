@@ -142,9 +142,9 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`ComposerEditorHandle`](components/ui/ComposerEditor.tsx.md#interface-ComposerEditorHandle) | interface | ×2 | ×2 | What owners of the editor reach through its ref. | `src/frontend/components/ui/ComposerEditor.tsx:77-82` |
 | [`ComposerMicButton`](components/ui/Composer.tsx.md#interface-ComposerMicButton) | function | ×2 | ×2 | Dictation toggle that writes into `value`. | `src/frontend/components/ui/Composer.tsx:95-125` |
 | [`ConnectionStatus`](components/ui/ConnectionStatus.tsx.md#interface-ConnectionStatus) | function | ×2 | ×2 | The connection state as a small status line: dot and word, nothing while the backend is reachable. | `src/frontend/components/ui/ConnectionStatus.tsx:16-25` |
-| [`DiagramCard`](components/diagram/DiagramCard.tsx.md#interface-DiagramCard) | function | ×2 | ×4 |  | `src/frontend/components/diagram/DiagramCard.tsx:22-39` |
+| [`DiagramCard`](components/diagram/DiagramCard.tsx.md#interface-DiagramCard) | function | ×2 | ×4 |  | `src/frontend/components/diagram/DiagramCard.tsx:25-42` |
 | [`DiagramDetails`](components/diagram/DiagramDetails.tsx.md#interface-DiagramDetails) | function | ×2 | ×4 | Lays a diagram out with the details of what is selected; fills its parent's box. | `src/frontend/components/diagram/DiagramDetails.tsx:93-136` |
-| [`DiagramLine`](components/diagram/DiagramLine.tsx.md#interface-DiagramLine) | function | ×2 | ×3 |  | `src/frontend/components/diagram/DiagramLine.tsx:64-99` |
+| [`DiagramLine`](components/diagram/DiagramLine.tsx.md#interface-DiagramLine) | function | ×2 | ×3 |  | `src/frontend/components/diagram/DiagramLine.tsx:65-102` |
 | [`DiagramSurface`](components/diagram/DiagramSurface.tsx.md#interface-DiagramSurface) | function | ×2 | ×3 | A diagram on a canvas to pan and zoom; fills its parent's box. | `src/frontend/components/diagram/DiagramSurface.tsx:64-118` |
 | [`DiagramSurfaceHandle`](components/diagram/DiagramSurface.tsx.md#interface-DiagramSurfaceHandle) | interface | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramSurface.tsx:20-32` |
 | [`ElevationProvider`](components/ui/ElevatedContainer.tsx.md#interface-ElevationProvider) | function | ×2 | ×4 | Reset the nesting level for the outermost `ElevatedContainer`s below: to zero (--paper), or to `base`. | `src/frontend/components/ui/ElevatedContainer.tsx:13-15` |
@@ -228,9 +228,9 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`followAnchorLink`](components/content/markdown/anchors.ts.md#interface-followAnchorLink) | function | ×1 | ×1 | Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the… | `src/frontend/components/content/markdown/anchors.ts:55-63` |
 | [`readPageAspects`](components/content/pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×1 | ×1 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:13-22` |
 | [`reconcile`](components/diagram/nestedNodes.ts.md#interface-reconcile) | function | ×1 | ×2 | Rebuild flow items from the graph, carrying over only what React Flow owns. A blind replace clears selection and drops… | `src/frontend/components/diagram/nestedNodes.ts:77-88` |
-| [`useConnectionRoutes`](components/diagram/useConnectionRoutes.ts.md#interface-useConnectionRoutes) | function | ×1 | ×1 | Where the connections between the live flow nodes run. The arguments may be new objects on every render. | `src/frontend/components/diagram/useConnectionRoutes.ts:224-248` |
+| [`useConnectionRoutes`](components/diagram/useConnectionRoutes.ts.md#interface-useConnectionRoutes) | function | ×1 | ×1 | Where the connections between the live flow nodes run. The arguments may be new objects on every render. | `src/frontend/components/diagram/useConnectionRoutes.ts:226-250` |
 | [`useContentAreaRef`](components/ui/ContentArea.tsx.md#interface-useContentAreaRef) | function | ×1 | ×1 | Ref callback that registers its element as a content area. | `src/frontend/components/ui/ContentArea.tsx:35-38` |
-| [`useFrameRoutes`](components/diagram/useConnectionRoutes.ts.md#interface-useFrameRoutes) | function | ×1 | ×1 | Routes for connections from left to right between cards of the same frame, by connection id in absolute coordinates. | `src/frontend/components/diagram/useConnectionRoutes.ts:325-358` |
+| [`useFrameRoutes`](components/diagram/useConnectionRoutes.ts.md#interface-useFrameRoutes) | function | ×1 | ×1 | Routes for connections from left to right between cards of the same frame, by connection id in absolute coordinates. | `src/frontend/components/diagram/useConnectionRoutes.ts:326-359` |
 | [`useMenuPopover`](components/ui/MenuPopover.tsx.md#interface-useMenuPopover) | function | ×1 | ×1 | Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape. | `src/frontend/components/ui/MenuPopover.tsx:34-45` |
 | [`useUnchangedItems`](components/diagram/useUnchangedItems.ts.md#interface-useUnchangedItems) | function | ×1 | ×2 | The given items, as the objects of the render before where their content is the same; the list itself too. | `src/frontend/components/diagram/useUnchangedItems.ts:48-51` |
 
@@ -814,7 +814,7 @@ export function ConnectionStatus({ className }: { className?: string })
 
 The connection state as a small status line: dot and word, nothing while the backend is reachable.
 
-**`DiagramCard`** · `src/frontend/components/diagram/DiagramCard.tsx:22-39` · function · ×2 files · ×4 uses
+**`DiagramCard`** · `src/frontend/components/diagram/DiagramCard.tsx:25-42` · function · ×2 files · ×4 uses
 
 ```tsx
 export function DiagramCard({ kind, header, selected = false, emphasis = "normal", className, children, ...domProps }: DiagramCardProps)
@@ -828,7 +828,7 @@ export function DiagramDetails({ children, details, title, actions, onClose, lab
 
 Lays a diagram out with the details of what is selected; fills its parent's box.
 
-**`DiagramLine`** · `src/frontend/components/diagram/DiagramLine.tsx:64-99` · function · ×2 files · ×3 uses
+**`DiagramLine`** · `src/frontend/components/diagram/DiagramLine.tsx:65-102` · function · ×2 files · ×3 uses
 
 ```tsx
 export function DiagramLine({ points, shape = "elbow", emphasis = "normal", selected = false, pattern = "solid", isActive = false, color, arrow = true, label, labelAbove, isLabelEdited = false, children }: DiagramLineProps)
@@ -1621,7 +1621,7 @@ edges jump and handles fade mid-interaction. Merging the other way round is
 just as wrong: it would keep keys the rebuilt item deliberately omits, e.g. a
 stale `parentId` after a node is dropped out of its frame.
 
-**`useConnectionRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:224-248` · function · ×1 files · ×1 uses
+**`useConnectionRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:226-250` · function · ×1 files · ×1 uses
 
 ```ts
 export function useConnectionRoutes(nodes: readonly RoutableNode[], connections: readonly DiagramConnection[]): ConnectionRoutes
@@ -1639,7 +1639,7 @@ export function useContentAreaRef(): ((area: HTMLElement | null) => (() => void)
 
 Ref callback that registers its element as a content area.
 
-**`useFrameRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:325-358` · function · ×1 files · ×1 uses
+**`useFrameRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:326-359` · function · ×1 files · ×1 uses
 
 ```ts
 export function useFrameRoutes(cards: readonly NestableCard[], connections: readonly DiagramConnection[], framePadding: number): Routes
@@ -1650,7 +1650,8 @@ Routes for connections from left to right between cards of the same frame, by co
 - An open frame is an obstacle like any card for its siblings; its contents are routed apart
 - Routes are kept relative to their frame, so a frame that moves as a whole is not routed again
 - `framePadding`: the free space above and below a frame's contents, which its routes may use but not leave
-- Until its first route arrives, a connection runs straight to its cards
+- Connections to one card end in a shared trunk that branches to their sources
+- Until a route past the cards arrives, a connection steps around them
 
 **`useMenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:34-45` · function · ×1 files · ×1 uses
 

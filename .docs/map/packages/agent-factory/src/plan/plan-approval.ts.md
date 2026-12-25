@@ -18,7 +18,7 @@ Provides:
 - What an approved plan waits for, when its links hold it back
 - The refusal of an edit to a specification whose wave is reviewing, merging or merged, and of moving one with a wave to another plan name; a cancelled wave refuses neither
 - The refusal to delete a started plan that is running or stuck
-- The refusal of changes to another brainstorm session's records, except parking, unparking or purging ideas
+- The refusal of changes to another brainstorm session's records, except parking or unparking an idea or a plan and purging an idea
 - One note to the supervisor per stuck state, when specifications can get no wave and nothing of the plan runs; none while the plan has no wave or an architect is pending
 
 Invariants:
@@ -91,7 +91,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`startApprovedPlan`](#interface-startApprovedPlan) | function | ×6 | ×7 | Starts the approved plan `planName` of `brainstormRepo`'s brainstorm in the current release: its plan stores, the waves… | `packages/agent-factory/src/plan/plan-approval.ts:425-428` |
 | [`approvalPlanName`](#interface-approvalPlanName) | function | ×1 | ×1 | The plan name a written plan or specification item belongs to; undefined for any other record or a purge. | `packages/agent-factory/src/plan/plan-approval.ts:487-490` |
-| [`performUserCall`](#interface-performUserCall) | function | ×1 | ×1 | `brainstorm.call`: one op of the user's schema on `record`, then the approval of a written plan or specification. | `packages/agent-factory/src/plan/plan-approval.ts:526-557` |
+| [`performUserCall`](#interface-performUserCall) | function | ×1 | ×1 | `brainstorm.call`: one op of the user's schema on `record`, then the approval of a written plan or specification. | `packages/agent-factory/src/plan/plan-approval.ts:528-559` |
 | [`requireSpecificationEditable`](#interface-requireSpecificationEditable) | function | ×1 | ×1 | Throws `refused` when `changes` may not be written to the specification `id`: its wave takes no new goal any more… | `packages/agent-factory/src/plan/plan-approval.ts:188-200` |
 
 <a id="interface-startApprovedPlan"></a>
@@ -118,7 +118,7 @@ The plan name a written plan or specification item belongs to; undefined for any
 
 <a id="interface-performUserCall"></a>
 
-**`performUserCall`** · `packages/agent-factory/src/plan/plan-approval.ts:526-557` · function · ×1 files · ×1 uses
+**`performUserCall`** · `packages/agent-factory/src/plan/plan-approval.ts:528-559` · function · ×1 files · ×1 uses
 
 ```ts
 export async function performUserCall(
@@ -131,8 +131,9 @@ export async function performUserCall(
 
 `brainstorm.call`: one op of the user's schema on `record`, then the approval of a written plan or specification.
 - `brainstorm` writes as the calling session `context.origin`: an add belongs to it, an edit adopts a record without owner
-- An edit or purge of a record of another brainstorm session is refused before the write, except parking, unparking or
-  purging an idea (`isIdeaHousekeeping`): the owner clears ideas from any session, and the idea keeps its session
+- An edit or purge of a record of another brainstorm session is refused before the write, except parking or unparking
+  an idea or a plan and purging an idea (`isOwnerHousekeeping`): the owner clears them from any session, and the
+  record keeps its session
 - An edit of a specification its wave does not allow (`requireSpecificationEditable`) and the purge of a plan that is
   still being built (`purgePlan`) are refused before the write
 - `started` is null for a plan its links hold back: it stays approved and starts once they are fulfilled

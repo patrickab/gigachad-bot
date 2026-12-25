@@ -7,7 +7,8 @@ A brainstorm is the log of ideas, questions, decisions, plans and specifications
 Consumes:
 - The brainstorm's logs: plan records claim plan stores, and those stores decide which waves belong
 - Each plan's status and standing, decided in `plan/plan-standing.ts`
-- Wave looks, task records and plan looks for state, time spans and each agent's last recorded fact
+- Wave looks, task records and plan looks for state, slot waits, time spans and each agent's last recorded fact
+- The gate proof of a wave's base, read only for a wave that may start tasks
 - Git, for the titles of merged commits
 
 Provides:
@@ -18,6 +19,7 @@ Invariants:
 - The waves of the plan stores are listed once per answer and shared by the status, the standings and both graphs
 - A standalone task joins only the relation graph, and only when it is of the brainstorm's repository, belongs to no wave and names records it comes from
 - A change of the kept wave input's shape, or of how a wave's look computes it, raises `WAVE_INPUT_VERSION`; a raised `SNAPSHOT_VERSION` of the session summaries renews the kept inputs by itself
+- Building the answer starts no gate proof
 
 State:
 - `<factory home>/cache/brainstorm-waves/<wave id>.json`: what the answer takes from a final wave, with its key (version, size and mtime of the wave's log, started tasks without a record); deleting it only costs the next answer time
@@ -54,8 +56,10 @@ Facts:
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 - [`packages/agent-factory/src/views/plan-answer.ts`](plan-answer.ts.md)
 - [`packages/agent-factory/src/views/tree-input.ts`](tree-input.ts.md)
+- [`packages/agent-factory/src/wave/wave-proof-gate.ts`](../wave/wave-proof-gate.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
+- [`packages/agent-factory/src/wave/wave-tasks.ts`](../wave/wave-tasks.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](../wave/wave-views.ts.md)
 
 ## Imported by
@@ -67,11 +71,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`brainstormAnswer`](#interface-brainstormAnswer) | function | ×2 | ×2 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:118-162` |
+| [`brainstormAnswer`](#interface-brainstormAnswer) | function | ×2 | ×2 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:122-166` |
 
 <a id="interface-brainstormAnswer"></a>
 
-**`brainstormAnswer`** · `packages/agent-factory/src/views/brainstorm-answer.ts:118-162` · function · ×2 files · ×2 uses
+**`brainstormAnswer`** · `packages/agent-factory/src/views/brainstorm-answer.ts:122-166` · function · ×2 files · ×2 uses
 
 ```ts
 export async function brainstormAnswer(look: BrainstormLook): Promise<BrainstormAnswer>

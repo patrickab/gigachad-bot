@@ -39,6 +39,7 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
+- [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](wave-declare.ts.md)
 - [`packages/agent-factory/src/wave/wave-retry.ts`](wave-retry.ts.md)
@@ -48,10 +49,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`proofGate`](#interface-proofGate) | function | ×3 | ×3 | Whether the wave's tasks may start: its gate proof (none, passed or flaky) passed, still runs, or failed. | `packages/agent-factory/src/wave/wave-proof-gate.ts:23-32` |
 | [`isWaveMerge`](#interface-isWaveMerge) | function | ×2 | ×2 | Whether a wave's merge, however old, produced `commit`: its gates ran on that tree, so the commit is green without a… | `packages/agent-factory/src/wave/wave-proof-gate.ts:18-20` |
-| [`proofGate`](#interface-proofGate) | function | ×2 | ×2 | Whether the wave's tasks may start: its gate proof (none, passed or flaky) passed, still runs, or failed. | `packages/agent-factory/src/wave/wave-proof-gate.ts:23-32` |
 | [`reproveWave`](#interface-reproveWave) | function | ×1 | ×1 | `waves.retry` on a wave whose gate proof failed or was interrupted: its still empty branch moves to the target's tip,… | `packages/agent-factory/src/wave/wave-proof-gate.ts:38-50` |
 | [`ProofGate`](#interface-ProofGate) | type | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-proof-gate.ts:15` |
+
+<a id="interface-proofGate"></a>
+
+**`proofGate`** · `packages/agent-factory/src/wave/wave-proof-gate.ts:23-32` · function · ×3 files · ×3 uses
+
+```ts
+export async function proofGate(fold: Pick<WaveFold, "proof" | "target">): Promise<ProofGate>
+```
+
+Whether the wave's tasks may start: its gate proof (none, passed or flaky) passed, still runs, or failed.
 
 <a id="interface-isWaveMerge"></a>
 
@@ -62,16 +73,6 @@ export async function isWaveMerge(repo: string, commit: string): Promise<boolean
 ```
 
 Whether a wave's merge, however old, produced `commit`: its gates ran on that tree, so the commit is green without a proof.
-
-<a id="interface-proofGate"></a>
-
-**`proofGate`** · `packages/agent-factory/src/wave/wave-proof-gate.ts:23-32` · function · ×2 files · ×2 uses
-
-```ts
-export async function proofGate(fold: Pick<WaveFold, "proof" | "target">): Promise<ProofGate>
-```
-
-Whether the wave's tasks may start: its gate proof (none, passed or flaky) passed, still runs, or failed.
 
 <a id="interface-reproveWave"></a>
 

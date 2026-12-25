@@ -12,7 +12,7 @@ Consumes:
 - The window host for agents; without one the agents are not listed
 
 Provides:
-- Approval, withdrawal and links of a plan as changes for the caller to run
+- Approval, withdrawal, parking, unparking and links of a plan as changes for the caller to run; parking is an edit of `parked` alone
 - Navigation to linked nodes, running parts and causes of a hold-up, also when their card is not drawn
 - An agent's window from its row
 
@@ -68,7 +68,7 @@ Facts:
 | [`KIND_LABELS`](#interface-KIND_LABELS) | constant | ×1 | ×1 |  | `src/frontend/features/pi/planGraph/PlanGraphDetails.tsx:49` |
 | [`PlanActions`](#interface-PlanActions) | function | ×1 | ×1 | What can be done with the selected node as a whole; its links are changed where they are listed. | `src/frontend/features/pi/planGraph/PlanGraphDetails.tsx:75-84` |
 | [`PlanChangeState`](#interface-PlanChangeState) | interface | ×1 | ×3 | Where the changes of one plan stand. | `src/frontend/features/pi/planGraph/PlanGraphDetails.tsx:41-47` |
-| [`PlanGraphDetails`](#interface-PlanGraphDetails) | function | ×1 | ×1 | The selected node's details, most pressing first. | `src/frontend/features/pi/planGraph/PlanGraphDetails.tsx:117-156` |
+| [`PlanGraphDetails`](#interface-PlanGraphDetails) | function | ×1 | ×1 | The selected node's details, most pressing first. | `src/frontend/features/pi/planGraph/PlanGraphDetails.tsx:127-166` |
 | [`NewLinkDraft`](#interface-NewLinkDraft) | interface | ×0 | ×0 | A plan picked to be linked, not sent yet. | `src/frontend/features/pi/planGraph/PlanGraphDetails.tsx:38` |
 
 <a id="interface-PlanChanges"></a>
@@ -109,7 +109,7 @@ Where the changes of one plan stand.
 
 <a id="interface-PlanGraphDetails"></a>
 
-**`PlanGraphDetails`** · `src/frontend/features/pi/planGraph/PlanGraphDetails.tsx:117-156` · function · ×1 files · ×1 uses
+**`PlanGraphDetails`** · `src/frontend/features/pi/planGraph/PlanGraphDetails.tsx:127-166` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PlanGraphDetails({
