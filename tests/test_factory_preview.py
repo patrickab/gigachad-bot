@@ -732,6 +732,8 @@ def test_a_preview_whose_backend_does_not_use_the_stand_in_keeps_nothing_it_was_
     monkeypatch.setenv("PATH", f"{commands}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setenv("PI_CODING_AGENT_DIR", str(owner.agent_dir))
     monkeypatch.setenv("MEMORY_STORE_ROOT", str(owner.stores))
+    # The stand-in `bun` cannot read this machine's settings, which hold the gate's address.
+    monkeypatch.setenv("GIGACHAD_PREVIEW_URL", "https://previews.example")
     # Two plain file servers: the backend answers the check with an error of its own.
     processes = [
         {"name": name, "argv": [sys.executable, "-m", "http.server", f"{{port.{name}}}", "--bind", "127.0.0.1"],
