@@ -53,13 +53,14 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`BackendError`](#interface-BackendError) | class | ×5 | ×8 | A backend answer other than success; `status` tells the cases of the contract apart. | `genai-host/src/tools/backend.ts:33-40` |
-| [`createBackendClient`](#interface-createBackendClient) | function | ×2 | ×2 |  | `genai-host/src/tools/backend.ts:73-167` |
-| [`BackendClient`](#interface-BackendClient) | type | ×1 | ×3 |  | `genai-host/src/tools/backend.ts:50-71` |
-| [`SecretValues`](#interface-SecretValues) | class | ×1 | ×2 | Secrets answered by value, pushed by the backend, held in memory by request id. | `genai-host/src/tools/backend.ts:177-197` |
-| [`ThreadUiPart`](#interface-ThreadUiPart) | type | ×1 | ×1 | A UI-only part of a thread as the backend stores it (the kit's `UiOnlyPart`). | `genai-host/src/tools/backend.ts:45` |
+| [`createBackendClient`](#interface-createBackendClient) | function | ×2 | ×2 |  | `genai-host/src/tools/backend.ts:78-172` |
+| [`BackendClient`](#interface-BackendClient) | type | ×1 | ×3 |  | `genai-host/src/tools/backend.ts:55-76` |
+| [`SecretValues`](#interface-SecretValues) | class | ×1 | ×2 | Secrets answered by value, pushed by the backend, held in memory by request id. | `genai-host/src/tools/backend.ts:182-202` |
+| [`ThreadUiPart`](#interface-ThreadUiPart) | type | ×1 | ×1 | A UI-only part of a thread as the backend stores it (the kit's `UiOnlyPart`). | `genai-host/src/tools/backend.ts:50` |
+| [`isConnectionRefused`](#interface-isConnectionRefused) | function | ×1 | ×1 | Whether a call failed because nothing listens at the backend's address, as during its restart: it got no request. | `genai-host/src/tools/backend.ts:43-45` |
 | [`BACKEND_URL`](#interface-BACKEND_URL) | constant | ×0 | ×0 |  | `genai-host/src/tools/backend.ts:23` |
-| [`SecretRequestOutcome`](#interface-SecretRequestOutcome) | type | ×0 | ×0 |  | `genai-host/src/tools/backend.ts:42` |
-| [`ThreadItem`](#interface-ThreadItem) | type | ×0 | ×0 | A status line or notice a tool set or raised in a thread (the kit's `ThreadItemPart` without its session). | `genai-host/src/tools/backend.ts:48` |
+| [`SecretRequestOutcome`](#interface-SecretRequestOutcome) | type | ×0 | ×0 |  | `genai-host/src/tools/backend.ts:47` |
+| [`ThreadItem`](#interface-ThreadItem) | type | ×0 | ×0 | A status line or notice a tool set or raised in a thread (the kit's `ThreadItemPart` without its session). | `genai-host/src/tools/backend.ts:53` |
 
 <a id="interface-BackendError"></a>
 
@@ -73,7 +74,7 @@ A backend answer other than success; `status` tells the cases of the contract ap
 
 <a id="interface-createBackendClient"></a>
 
-**`createBackendClient`** · `genai-host/src/tools/backend.ts:73-167` · function · ×2 files · ×2 uses
+**`createBackendClient`** · `genai-host/src/tools/backend.ts:78-172` · function · ×2 files · ×2 uses
 
 ```ts
 export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient
@@ -81,7 +82,7 @@ export function createBackendClient(token: string, baseUrl: string = BACKEND_URL
 
 <a id="interface-BackendClient"></a>
 
-**`BackendClient`** · `genai-host/src/tools/backend.ts:50-71` · type · ×1 files · ×3 uses
+**`BackendClient`** · `genai-host/src/tools/backend.ts:55-76` · type · ×1 files · ×3 uses
 
 ```ts
 export type BackendClient
@@ -89,7 +90,7 @@ export type BackendClient
 
 <a id="interface-SecretValues"></a>
 
-**`SecretValues`** · `genai-host/src/tools/backend.ts:177-197` · class · ×1 files · ×2 uses
+**`SecretValues`** · `genai-host/src/tools/backend.ts:182-202` · class · ×1 files · ×2 uses
 
 ```ts
 export class SecretValues
@@ -99,13 +100,23 @@ Secrets answered by value, pushed by the backend, held in memory by request id.
 
 <a id="interface-ThreadUiPart"></a>
 
-**`ThreadUiPart`** · `genai-host/src/tools/backend.ts:45` · type · ×1 files · ×1 uses
+**`ThreadUiPart`** · `genai-host/src/tools/backend.ts:50` · type · ×1 files · ×1 uses
 
 ```ts
 export type ThreadUiPart
 ```
 
 A UI-only part of a thread as the backend stores it (the kit's `UiOnlyPart`).
+
+<a id="interface-isConnectionRefused"></a>
+
+**`isConnectionRefused`** · `genai-host/src/tools/backend.ts:43-45` · function · ×1 files · ×1 uses
+
+```ts
+export function isConnectionRefused(error: unknown): boolean
+```
+
+Whether a call failed because nothing listens at the backend's address, as during its restart: it got no request.
 
 <a id="interface-BACKEND_URL"></a>
 
@@ -117,7 +128,7 @@ export const BACKEND_URL
 
 <a id="interface-SecretRequestOutcome"></a>
 
-**`SecretRequestOutcome`** · `genai-host/src/tools/backend.ts:42` · type · ×0 files · ×0 uses
+**`SecretRequestOutcome`** · `genai-host/src/tools/backend.ts:47` · type · ×0 files · ×0 uses
 
 ```ts
 export type SecretRequestOutcome
@@ -125,7 +136,7 @@ export type SecretRequestOutcome
 
 <a id="interface-ThreadItem"></a>
 
-**`ThreadItem`** · `genai-host/src/tools/backend.ts:48` · type · ×0 files · ×0 uses
+**`ThreadItem`** · `genai-host/src/tools/backend.ts:53` · type · ×0 files · ×0 uses
 
 ```ts
 export type ThreadItem

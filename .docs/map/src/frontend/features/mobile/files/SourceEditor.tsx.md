@@ -25,11 +25,11 @@ A text file edited in place at phone width: a plain text field with line wrappin
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SourceEditor`](#interface-SourceEditor) | function | ×2 | ×2 |  | `src/frontend/features/mobile/files/SourceEditor.tsx:38-127` |
+| [`SourceEditor`](#interface-SourceEditor) | function | ×2 | ×2 |  | `src/frontend/features/mobile/files/SourceEditor.tsx:40-132` |
 
 <a id="interface-SourceEditor"></a>
 
-**`SourceEditor`** · `src/frontend/features/mobile/files/SourceEditor.tsx:38-127` · function · ×2 files · ×2 uses
+**`SourceEditor`** · `src/frontend/features/mobile/files/SourceEditor.tsx:40-132` · function · ×2 files · ×2 uses
 
 ```tsx
 export function SourceEditor({ path }: { path: string })

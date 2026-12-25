@@ -5,10 +5,12 @@ Shared HTTP helpers of the backend: error mapping, event streams, image decoding
 Routes use it to turn library errors into HTTP answers and to stream model output to the browser. Its middleware wraps the whole app, so that JSON and text answers are compressed and revalidated without each route doing it.
 
 Consumes:
-- Model output from the completion library, read in a thread
+- Model output streamed by the completion library
+- sse-starlette closing the body generator when the client leaves
 
 Provides:
 - Completion and tool event streams that end with `done`, or with `error` when the turn failed; long-lived change streams send neither
+- A client that leaves a completion or tool stream ends the model call and the tool behind it
 - Middleware that inflates gzip request bodies, gzips whole JSON and text answers from 1 KB for clients that accept it, and adds ETag and 304 to those that answer a GET
 - The one sandbox policy for user files served on the API origin, used by the file viewer, asset and share-link routes
 
@@ -32,7 +34,6 @@ Facts:
 
 ## Imports
 
-- [`src/lib/async_utils.py`](../lib/async_utils.py.md)
 - [`src/lib/completions.py`](../lib/completions.py.md)
 
 ## Imported by
@@ -70,21 +71,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`http_errors`](#interface-http_errors) | function | ×24 | ×120 | Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`. | `src/backend/http_plumbing.py:29-37` |
-| [`content_policy`](#interface-content_policy) | function | ×2 | ×3 | User bytes render on the API origin, so they are sandboxed: HTML or SVG among them cannot run script there. | `src/backend/http_plumbing.py:125-130` |
-| [`live_stream`](#interface-live_stream) | function | ×2 | ×2 | Serve long-lived SSE events, pinging idle connections so proxies keep them open. | `src/backend/http_plumbing.py:94-96` |
-| [`stream_completion`](#interface-stream_completion) | function | ×2 | ×2 | Stream a completion as SSE: text becomes `token` events, the usage dict a `usage` event, a failure an `error` event. | `src/backend/http_plumbing.py:74-81` |
-| [`REVALIDATE`](#interface-REVALIDATE) | constant | ×1 | ×2 |  | `src/backend/http_plumbing.py:100` |
-| [`TransferMiddleware`](#interface-TransferMiddleware) | class | ×1 | ×1 | Inflate gzip request bodies, validate and gzip whole JSON/text responses. | `src/backend/http_plumbing.py:184-244` |
-| [`decode_image`](#interface-decode_image) | function | ×1 | ×1 | Decode a raw or `data:image/...;base64,` string to bytes. | `src/backend/http_plumbing.py:40-47` |
-| [`not_modified`](#interface-not_modified) | function | ×1 | ×2 | A 304 carrying *etag* and *cache_control* when `If-None-Match` lists *etag* (weak comparison), else None. | `src/backend/http_plumbing.py:118-122` |
-| [`sse_tool_event_stream`](#interface-sse_tool_event_stream) | function | ×1 | ×1 | Forward a tool-loop event stream. `token` data stays raw text, everything else is JSON. | `src/backend/http_plumbing.py:84-91` |
-| [`Rule`](#interface-Rule) | constant | ×0 | ×0 |  | `src/backend/http_plumbing.py:23` |
-| [`etag_matches`](#interface-etag_matches) | function | ×0 | ×0 | Whether an ``If-None-Match`` header lists *etag* (weak comparison). | `src/backend/http_plumbing.py:110-115` |
+| [`http_errors`](#interface-http_errors) | function | ×24 | ×120 | Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`. | `src/backend/http_plumbing.py:28-36` |
+| [`content_policy`](#interface-content_policy) | function | ×2 | ×3 | User bytes render on the API origin, so they are sandboxed: HTML or SVG among them cannot run script there. | `src/backend/http_plumbing.py:130-135` |
+| [`live_stream`](#interface-live_stream) | function | ×2 | ×2 | Serve long-lived SSE events, pinging idle connections so proxies keep them open. | `src/backend/http_plumbing.py:99-101` |
+| [`stream_completion`](#interface-stream_completion) | function | ×2 | ×2 | Stream a completion as SSE: text becomes `token` events, the usage dict a `usage` event, a failure an `error` event. | `src/backend/http_plumbing.py:77-85` |
+| [`REVALIDATE`](#interface-REVALIDATE) | constant | ×1 | ×2 |  | `src/backend/http_plumbing.py:105` |
+| [`TransferMiddleware`](#interface-TransferMiddleware) | class | ×1 | ×1 | Inflate gzip request bodies, validate and gzip whole JSON/text responses. | `src/backend/http_plumbing.py:189-249` |
+| [`decode_image`](#interface-decode_image) | function | ×1 | ×1 | Decode a raw or `data:image/...;base64,` string to bytes. | `src/backend/http_plumbing.py:39-46` |
+| [`not_modified`](#interface-not_modified) | function | ×1 | ×2 | A 304 carrying *etag* and *cache_control* when `If-None-Match` lists *etag* (weak comparison), else None. | `src/backend/http_plumbing.py:123-127` |
+| [`sse_tool_event_stream`](#interface-sse_tool_event_stream) | function | ×1 | ×1 | Forward a tool-loop event stream. `token` data stays raw text, everything else is JSON. | `src/backend/http_plumbing.py:88-96` |
+| [`Rule`](#interface-Rule) | constant | ×0 | ×0 |  | `src/backend/http_plumbing.py:22` |
+| [`etag_matches`](#interface-etag_matches) | function | ×0 | ×0 | Whether an ``If-None-Match`` header lists *etag* (weak comparison). | `src/backend/http_plumbing.py:115-120` |
 
 <a id="interface-http_errors"></a>
 
-**`http_errors`** · `src/backend/http_plumbing.py:29-37` · function · ×24 files · ×120 uses
+**`http_errors`** · `src/backend/http_plumbing.py:28-36` · function · ×24 files · ×120 uses
 
 ```python
 def http_errors(*rules: Rule) -> Iterator[None]
@@ -94,7 +95,7 @@ Re-raise as `HTTPException` per the first matching `(exception, status, detail)`
 
 <a id="interface-content_policy"></a>
 
-**`content_policy`** · `src/backend/http_plumbing.py:125-130` · function · ×2 files · ×3 uses
+**`content_policy`** · `src/backend/http_plumbing.py:130-135` · function · ×2 files · ×3 uses
 
 ```python
 def content_policy(mime: str) -> dict[str, str]
@@ -106,7 +107,7 @@ PDFs stay unsandboxed: browsers refuse to show them in a sandboxed document, and
 
 <a id="interface-live_stream"></a>
 
-**`live_stream`** · `src/backend/http_plumbing.py:94-96` · function · ×2 files · ×2 uses
+**`live_stream`** · `src/backend/http_plumbing.py:99-101` · function · ×2 files · ×2 uses
 
 ```python
 def live_stream(events: AsyncIterator[dict[str, str]]) -> EventSourceResponse
@@ -116,7 +117,7 @@ Serve long-lived SSE events, pinging idle connections so proxies keep them open.
 
 <a id="interface-stream_completion"></a>
 
-**`stream_completion`** · `src/backend/http_plumbing.py:74-81` · function · ×2 files · ×2 uses
+**`stream_completion`** · `src/backend/http_plumbing.py:77-85` · function · ×2 files · ×2 uses
 
 ```python
 def stream_completion(model: str, messages: list[dict[str, Any]], **kwargs: Any) -> EventSourceResponse
@@ -126,7 +127,7 @@ Stream a completion as SSE: text becomes `token` events, the usage dict a `usage
 
 <a id="interface-REVALIDATE"></a>
 
-**`REVALIDATE`** · `src/backend/http_plumbing.py:100` · constant · ×1 files · ×2 uses
+**`REVALIDATE`** · `src/backend/http_plumbing.py:105` · constant · ×1 files · ×2 uses
 
 ```python
 REVALIDATE
@@ -134,7 +135,7 @@ REVALIDATE
 
 <a id="interface-TransferMiddleware"></a>
 
-**`TransferMiddleware`** · `src/backend/http_plumbing.py:184-244` · class · ×1 files · ×1 uses
+**`TransferMiddleware`** · `src/backend/http_plumbing.py:189-249` · class · ×1 files · ×1 uses
 
 ```python
 class TransferMiddleware
@@ -149,7 +150,7 @@ Inflate gzip request bodies, validate and gzip whole JSON/text responses.
 
 <a id="interface-decode_image"></a>
 
-**`decode_image`** · `src/backend/http_plumbing.py:40-47` · function · ×1 files · ×1 uses
+**`decode_image`** · `src/backend/http_plumbing.py:39-46` · function · ×1 files · ×1 uses
 
 ```python
 def decode_image(base64_data: str | None) -> bytes | None
@@ -159,7 +160,7 @@ Decode a raw or `data:image/...;base64,` string to bytes.
 
 <a id="interface-not_modified"></a>
 
-**`not_modified`** · `src/backend/http_plumbing.py:118-122` · function · ×1 files · ×2 uses
+**`not_modified`** · `src/backend/http_plumbing.py:123-127` · function · ×1 files · ×2 uses
 
 ```python
 def not_modified(request: Request, etag: str, cache_control: str = REVALIDATE) -> Response | None
@@ -169,17 +170,17 @@ A 304 carrying *etag* and *cache_control* when `If-None-Match` lists *etag* (wea
 
 <a id="interface-sse_tool_event_stream"></a>
 
-**`sse_tool_event_stream`** · `src/backend/http_plumbing.py:84-91` · function · ×1 files · ×1 uses
+**`sse_tool_event_stream`** · `src/backend/http_plumbing.py:88-96` · function · ×1 files · ×1 uses
 
 ```python
-def sse_tool_event_stream(events: AsyncIterator[tuple[str, Any]]) -> EventSourceResponse
+def sse_tool_event_stream(events: AsyncGenerator[tuple[str, Any], None]) -> EventSourceResponse
 ```
 
 Forward a tool-loop event stream. `token` data stays raw text, everything else is JSON.
 
 <a id="interface-Rule"></a>
 
-**`Rule`** · `src/backend/http_plumbing.py:23` · constant · ×0 files · ×0 uses
+**`Rule`** · `src/backend/http_plumbing.py:22` · constant · ×0 files · ×0 uses
 
 ```python
 Rule
@@ -187,7 +188,7 @@ Rule
 
 <a id="interface-etag_matches"></a>
 
-**`etag_matches`** · `src/backend/http_plumbing.py:110-115` · function · ×0 files · ×0 uses
+**`etag_matches`** · `src/backend/http_plumbing.py:115-120` · function · ×0 files · ×0 uses
 
 ```python
 def etag_matches(if_none_match: str | None, etag: str) -> bool

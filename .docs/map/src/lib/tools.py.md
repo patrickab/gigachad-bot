@@ -48,22 +48,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stream_chat_with_tools`](#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream one optional tool call and the answer, each call bound to *context* with its id. | `src/lib/tools.py:230-250` |
+| [`stream_chat_with_tools`](#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream one optional tool call and the answer, each call bound to *context* with its id. | `src/lib/tools.py:230-249` |
 | [`BUILTIN_TOOLS`](#interface-BUILTIN_TOOLS) | constant | ×0 | ×0 |  | `src/lib/tools.py:167-227` |
 | [`TOOL_GUIDANCE`](#interface-TOOL_GUIDANCE) | constant | ×0 | ×0 |  | `src/lib/tools.py:23-27` |
 
 <a id="interface-stream_chat_with_tools"></a>
 
-**`stream_chat_with_tools`** · `src/lib/tools.py:230-250` · function · ×1 files · ×1 uses
+**`stream_chat_with_tools`** · `src/lib/tools.py:230-249` · function · ×1 files · ×1 uses
 
 ```python
-async def stream_chat_with_tools(
+def stream_chat_with_tools(
     context: ToolContext,
     *,
     system_prompt: str,
     enabled: list[str],
     **kwargs: Any,  # noqa: ANN401 - completion options pass through to the provider
-) -> AsyncIterator[tuple[str, Any]]
+) -> AsyncGenerator[tuple[str, Any], None]
 ```
 
 Stream one optional tool call and the answer, each call bound to *context* with its id.

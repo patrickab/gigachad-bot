@@ -176,7 +176,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`SessionList`](features/mobile/sessions/SessionList.tsx.md#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:107-149` |
 | [`SettingsMenu`](features/settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:76-304` |
 | [`ShareButton`](features/sharing/ShareButton.tsx.md#interface-ShareButton) | function | ×1 | ×1 | Opens the share panel of one resource: create, copy, replace or revoke its link. `className` matches the trigger to its… | `src/frontend/features/sharing/ShareButton.tsx:20-26` |
-| [`ShellTerminals`](features/editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:230-272` |
+| [`ShellTerminals`](features/editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:231-273` |
 | [`Sidebar`](features/navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:35-59` |
 | [`SidebarProvider`](features/navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device. | `src/frontend/features/navigation/SidebarContext.tsx:18-30` |
 | [`TabManager`](features/navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:139-365` |
@@ -952,7 +952,7 @@ export function ShareButton({ target, className }: { target: ShareTarget; classN
 
 Opens the share panel of one resource: create, copy, replace or revoke its link. `className` matches the trigger to its neighbors.
 
-**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:230-272` · function · ×1 files · ×1 uses
+**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:231-273` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | null; tabIds: readonly string[] })
@@ -965,7 +965,7 @@ Floating login shells on the backend host, one per tab, for logins with host acc
 - Esc at the prompt or a click beside it hides it, the shell keeps running and `t` shows it again. While a program runs (vim,
   less) Esc is the program's, a double Esc hides the window
 - `exit` ends the shell and closes the window, closing its tab hangs it up
-- `openAgentTerminal(view)` replaces it with a view of the repo's agent processes (running: tmux, finished: log picker), `t` then shows that view again
+- `openAgentTerminal(threadId)` replaces it with the thread's running processes (their tmux session), `t` then shows them again
 
 **`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:35-59` · function · ×1 files · ×1 uses
 

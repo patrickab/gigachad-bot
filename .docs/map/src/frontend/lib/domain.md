@@ -163,7 +163,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`BrainstormItem`](domain/brainstorm.ts.md#interface-BrainstormItem) | type | ×4 | ×7 | An item of record `R`: meta always, record fields only when the factory wrote them (an old item lacks newer ones). | `src/frontend/lib/domain/brainstorm.ts:52-55` |
 | [`BranchMeta`](domain/histories.ts.md#interface-BranchMeta) | type | ×4 | ×10 | `qa_count` is null when the chat's messages are malformed. | `src/frontend/lib/domain/histories.ts:11` |
 | [`Checkpoint`](domain/threads.ts.md#interface-Checkpoint) | type | ×4 | ×8 | The state captured when `turn` completed: rewinding to it keeps that turn and drops every later one. | `src/frontend/lib/domain/threads.ts:190` |
-| [`DiffStatus`](domain/files.ts.md#interface-DiffStatus) | type | ×4 | ×5 |  | `src/frontend/lib/domain/files.ts:46` |
+| [`DiffStatus`](domain/files.ts.md#interface-DiffStatus) | type | ×4 | ×7 |  | `src/frontend/lib/domain/files.ts:46` |
 | [`FALLBACK_ASPECT`](domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×4 | ×5 |  | `src/frontend/lib/domain/canvasDocument.ts:10` |
 | [`FactoryAgentRow`](domain/factory.ts.md#interface-FactoryAgentRow) | type | ×4 | ×6 | One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. | `src/frontend/lib/domain/factory.ts:325` |
 | [`FactoryTimelineEntry`](domain/factory.ts.md#interface-FactoryTimelineEntry) | type | ×4 | ×11 | One entry of a task's timeline (the core's `TimelineEntry`), discriminated on `kind`. | `src/frontend/lib/domain/factory.ts:296-298` |
@@ -793,7 +793,7 @@ export type Checkpoint
 
 The state captured when `turn` completed: rewinding to it keeps that turn and drops every later one.
 
-**`DiffStatus`** · `src/frontend/lib/domain/files.ts:46` · type · ×4 files · ×5 uses
+**`DiffStatus`** · `src/frontend/lib/domain/files.ts:46` · type · ×4 files · ×7 uses
 
 ```ts
 export type DiffStatus

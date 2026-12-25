@@ -102,8 +102,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`callFactory`](client/api/factory.ts.md#interface-callFactory) | re-export | ×20 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×18 | ×44 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
 | [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×18 | ×44 |  | `src/frontend/lib/client/state/liveThread.ts:55-66` |
-| [`ApiError`](client/http/request.ts.md#interface-ApiError) | class | ×13 | ×19 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
-| [`ApiError`](client/http/request.ts.md#interface-ApiError) | re-export | ×13 | ×19 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
+| [`ApiError`](client/http/request.ts.md#interface-ApiError) | class | ×15 | ×21 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
+| [`ApiError`](client/http/request.ts.md#interface-ApiError) | re-export | ×15 | ×21 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | re-export | ×12 | ×57 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | re-export | ×11 | ×15 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | function | ×11 | ×15 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:52-55` |
@@ -754,7 +754,7 @@ Defined in [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThre
 export interface LiveThreadState
 ```
 
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×13 files · ×19 uses
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×15 files · ×21 uses
 
 ```ts
 export class ApiError extends Error
@@ -763,7 +763,7 @@ export class ApiError extends Error
 Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and
 `detail` of a `{detail: {code, message, detail?}}` body (the factory core's refusals).
 
-**`ApiError`** · `src/frontend/lib/client/index.ts:11` · re-export · ×13 files · ×19 uses
+**`ApiError`** · `src/frontend/lib/client/index.ts:11` · re-export · ×15 files · ×21 uses
 
 Defined in [`src/frontend/lib/client/http/request.ts`](client/http/request.ts.md#interface-ApiError)
 

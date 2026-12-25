@@ -92,6 +92,7 @@ Facts:
 - [`src/backend/routes/plugins.py`](plugins.py.md)
 - [`src/backend/routes/projects.py`](projects.py.md)
 - [`src/backend/routes/share_links.py`](share_links.py.md)
+- [`src/backend/routes/terminal.py`](terminal.py.md)
 - [`src/backend/routes/thread_workspace.py`](thread_workspace.py.md)
 - [`src/backend/routes/threads.py`](threads.py.md)
 - [`src/backend/routes/tool_server.py`](tool_server.py.md)
@@ -107,10 +108,10 @@ Facts:
 | [`get_project_store`](#interface-get_project_store) | function | ×7 | ×27 |  | `src/backend/routes/deps.py:226-230` |
 | [`get_disk_files`](#interface-get_disk_files) | function | ×4 | ×6 |  | `src/backend/routes/deps.py:261-262` |
 | [`get_document_store`](#interface-get_document_store) | function | ×4 | ×15 |  | `src/backend/routes/deps.py:149-150` |
+| [`get_thread_owners`](#interface-get_thread_owners) | function | ×4 | ×7 |  | `src/backend/routes/deps.py:76-77` |
 | [`Configs`](#interface-Configs) | constant | ×3 | ×8 |  | `src/backend/routes/deps.py:109` |
 | [`get_model_provider_store`](#interface-get_model_provider_store) | function | ×3 | ×3 |  | `src/backend/routes/deps.py:181-182` |
 | [`get_thread_imports`](#interface-get_thread_imports) | function | ×3 | ×5 |  | `src/backend/routes/deps.py:80-81` |
-| [`get_thread_owners`](#interface-get_thread_owners) | function | ×3 | ×6 |  | `src/backend/routes/deps.py:76-77` |
 | [`is_foreign_thread`](#interface-is_foreign_thread) | function | ×3 | ×3 | Whether this process is a preview that did not create the thread; an unreadable list makes every thread foreign. | `src/backend/routes/deps.py:123-134` |
 | [`resolve_allowed`](#interface-resolve_allowed) | function | ×3 | ×10 | The live file-root file at *path*, 403 outside the allowed roots and 404 when no file lives there. | `src/backend/routes/deps.py:255-258` |
 | [`ExtractionPublisher`](#interface-ExtractionPublisher) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:58` |
@@ -121,7 +122,7 @@ Facts:
 | [`get_architecture_store`](#interface-get_architecture_store) | function | ×2 | ×6 | The project's architecture: its linked file mount's ``docs/architecture`` when present, else the database copy. | `src/backend/routes/deps.py:265-271` |
 | [`get_chat_cleanup`](#interface-get_chat_cleanup) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:219-223` |
 | [`get_extraction_publisher`](#interface-get_extraction_publisher) | function | ×2 | ×2 | List a finished extraction `(slug, stem, markdown)` in a project's files. | `src/backend/routes/deps.py:237-245` |
-| [`get_pool`](#interface-get_pool) | function | ×2 | ×3 | The backend's Postgres pool, for libraries that take it per call (`lib.thread_workspaces`). | `src/backend/routes/deps.py:67-69` |
+| [`get_pool`](#interface-get_pool) | function | ×2 | ×4 | The backend's Postgres pool, for libraries that take it per call (`lib.thread_workspaces`). | `src/backend/routes/deps.py:67-69` |
 | [`get_references`](#interface-get_references) | function | ×2 | ×3 |  | `src/backend/routes/deps.py:212-216` |
 | [`get_relocate`](#interface-get_relocate) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:233-234` |
 | [`owned_thread`](#interface-owned_thread) | function | ×2 | ×2 | The path's thread id once the request's user owns it; another user's and unknown threads answer the same 404. | `src/backend/routes/deps.py:112-120` |
@@ -188,6 +189,14 @@ def get_disk_files(roots: FileRoots = Depends(get_file_roots), scope: UserScope 
 def get_document_store(scope: UserScope = Depends(get_user_scope)) -> DataStore
 ```
 
+<a id="interface-get_thread_owners"></a>
+
+**`get_thread_owners`** · `src/backend/routes/deps.py:76-77` · function · ×4 files · ×7 uses
+
+```python
+def get_thread_owners(identity: RequestIdentity = Depends(get_request_identity)) -> ThreadOwners
+```
+
 <a id="interface-Configs"></a>
 
 **`Configs`** · `src/backend/routes/deps.py:109` · constant · ×3 files · ×8 uses
@@ -210,14 +219,6 @@ def get_model_provider_store(docs: DataStore = Depends(get_document_store)) -> M
 
 ```python
 def get_thread_imports() -> ThreadImports
-```
-
-<a id="interface-get_thread_owners"></a>
-
-**`get_thread_owners`** · `src/backend/routes/deps.py:76-77` · function · ×3 files · ×6 uses
-
-```python
-def get_thread_owners(identity: RequestIdentity = Depends(get_request_identity)) -> ThreadOwners
 ```
 
 <a id="interface-is_foreign_thread"></a>
@@ -319,7 +320,7 @@ Written as no device, so the device that queued the extraction refreshes its sid
 
 <a id="interface-get_pool"></a>
 
-**`get_pool`** · `src/backend/routes/deps.py:67-69` · function · ×2 files · ×3 uses
+**`get_pool`** · `src/backend/routes/deps.py:67-69` · function · ×2 files · ×4 uses
 
 ```python
 def get_pool() -> ConnectionPool

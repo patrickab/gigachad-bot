@@ -70,7 +70,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`PiInsertion`](#interface-PiInsertion) | interface | ×6 | ×8 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:103-109` |
 | [`Notice`](#interface-Notice) | interface | ×2 | ×7 |  | `src/frontend/features/pi/PiComposer.tsx:23-29` |
-| [`PiComposer`](#interface-PiComposer) | function | ×2 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:196-333` |
+| [`PiComposer`](#interface-PiComposer) | function | ×2 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:193-330` |
 | [`PiSubmit`](#interface-PiSubmit) | interface | ×2 | ×9 | One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter… | `src/frontend/features/pi/PiComposer.tsx:48-52` |
 | [`imageRefusal`](#interface-imageRefusal) | function | ×1 | ×1 | Why a send with images was refused; `what` names the command that has no place for them. | `src/frontend/features/pi/PiComposer.tsx:73-75` |
 | [`imagesAmong`](#interface-imagesAmong) | function | ×1 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:68-70` |
@@ -104,7 +104,7 @@ export interface Notice
 
 <a id="interface-PiComposer"></a>
 
-**`PiComposer`** · `src/frontend/features/pi/PiComposer.tsx:196-333` · function · ×2 files · ×2 uses
+**`PiComposer`** · `src/frontend/features/pi/PiComposer.tsx:193-330` · function · ×2 files · ×2 uses
 
 ```tsx
 export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, dialog, pending, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps)

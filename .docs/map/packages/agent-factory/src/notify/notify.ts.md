@@ -77,7 +77,7 @@ Facts:
 | [`groupBlockedTasks`](#interface-groupBlockedTasks) | function | ×1 | ×1 | `pending` (notices not delivered yet) with each group of blocks (`blockGroups`) as one notice naming each task, keyed… | `packages/agent-factory/src/notify/notify.ts:117-124` |
 | [`heldBlocksUntil`](#interface-heldBlocksUntil) | function | ×1 | ×1 | When the first window of a group `groupBlockedTasks` holds back ends (epoch ms); null when none is held. | `packages/agent-factory/src/notify/notify.ts:127-130` |
 | [`isFoldable`](#interface-isFoldable) | function | ×1 | ×1 | Whether `notice` only informs of a state older than the session's last turn (`lastTurnAt`): it arrives folded. | `packages/agent-factory/src/notify/notify.ts:396-400` |
-| [`openWork`](#interface-openWork) | function | ×1 | ×1 |  | `packages/agent-factory/src/notify/notify.ts:422-427` |
+| [`openWork`](#interface-openWork) | function | ×1 | ×2 |  | `packages/agent-factory/src/notify/notify.ts:422-427` |
 | [`orchestratorQuestionKey`](#interface-orchestratorQuestionKey) | function | ×1 | ×1 | The notice key of the orchestrator's last own question that no `message` event follows. | `packages/agent-factory/src/notify/notify.ts:249-252` |
 | [`passedOnQuestionKey`](#interface-passedOnQuestionKey) | function | ×1 | ×1 | The notice key of the note that passed the task's open question on to the supervisor; undefined while none did. | `packages/agent-factory/src/notify/notify.ts:258-261` |
 | [`peerNotices`](#interface-peerNotices) | function | ×1 | ×1 | What other sessions' work (`peers`: their tasks and wave files) did that `origin`'s `open` work on the same repository… | `packages/agent-factory/src/notify/notify.ts:434-459` |
@@ -194,7 +194,7 @@ Whether `notice` only informs of a state older than the session's last turn (`la
 
 <a id="interface-openWork"></a>
 
-**`openWork`** · `packages/agent-factory/src/notify/notify.ts:422-427` · function · ×1 files · ×1 uses
+**`openWork`** · `packages/agent-factory/src/notify/notify.ts:422-427` · function · ×1 files · ×2 uses
 
 ```ts
 export function openWork(tasks: readonly TaskView[], waves: readonly NoticeWave[]): OpenWork

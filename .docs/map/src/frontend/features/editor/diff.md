@@ -32,7 +32,7 @@ The folder diff polls the backend for changed files and fetches a file's patch a
 | [`FileSection.tsx`](diff/FileSection.tsx.md)             | Renders one file of a diff, unified or side by side, with its review notes under their lines |
 | [`LazyDiffViewer.ts`](diff/LazyDiffViewer.ts.md)         | Loads the code review views (folder diff, branch diff) on demand, in the browser only |
 | [`ReviewAnnotations.tsx`](diff/ReviewAnnotations.tsx.md) | Shows review notes and the note editor below a diff line, with edit and delete |
-| [`branchPatch.ts`](diff/branchPatch.ts.md)               | Parses a branch's diff from the backend into files for the diff view |
+| [`branchPatch.ts`](diff/branchPatch.ts.md)               | Parses a branch's diff from the backend into files for the diff view, and words the message of its review |
 | [`diffSelection.ts`](diff/diffSelection.ts.md)           | Turns the browser's text selection in a diff into the anchor of a review note |
 | [`diffTree.tsx`](diff/diffTree.tsx.md)                   | The changed-files tree of the diff views, with git status, line counts, note counts and totals |
 | [`review.ts`](diff/review.ts.md)                         | Review notes on diff lines: anchoring, finding the line again after changes, storage and review text |
@@ -66,9 +66,9 @@ The folder diff polls the backend for changed files and fetches a file's patch a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BranchDiffFile`](diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×6 | ×14 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:10-19` |
+| [`BranchDiffFile`](diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×6 | ×14 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:10-21` |
 | [`useReviewSession`](diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×4 | ×4 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
-| [`parseBranchDiff`](diff/branchPatch.ts.md#interface-parseBranchDiff) | function | ×3 | ×3 | The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the diff… | `src/frontend/features/editor/diff/branchPatch.ts:58-70` |
+| [`parseBranchDiff`](diff/branchPatch.ts.md#interface-parseBranchDiff) | function | ×3 | ×3 | The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the diff… | `src/frontend/features/editor/diff/branchPatch.ts:65-79` |
 | [`FilePatch`](diff/useRootDiff.ts.md#interface-FilePatch) | type | ×2 | ×2 |  | `src/frontend/features/editor/diff/useRootDiff.ts:9` |
 | [`ReviewTarget`](diff/useReviewSession.ts.md#interface-ReviewTarget) | type | ×2 | ×2 | Review delivery callback and receiver availability. | `src/frontend/features/editor/diff/useReviewSession.ts:14` |
 | [`BranchDiff`](diff/BranchDiff.tsx.md#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes as the editor's diff view shows a checkout's: the changed files as a tree, one section per file,… | `src/frontend/features/editor/diff/BranchDiff.tsx:51-116` |
@@ -81,7 +81,7 @@ The folder diff polls the backend for changed files and fetches a file's patch a
 | [`anchorAt`](diff/review.ts.md#interface-anchorAt) | function | ×1 | ×1 | Anchor at `lines[index]`, quoting neighbours within the same hunk. | `src/frontend/features/editor/diff/review.ts:34-45` |
 | [`locateNote`](diff/review.ts.md#interface-locateNote) | function | ×1 | ×1 | Resolve by line text and adjacent same-side context, leaving ambiguous matches outdated. | `src/frontend/features/editor/diff/review.ts:48-82` |
 
-**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:10-19` · interface · ×6 files · ×14 uses
+**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:10-21` · interface · ×6 files · ×14 uses
 
 ```ts
 export interface BranchDiffFile
@@ -97,15 +97,15 @@ export function useReviewSession(root: string, review: ReviewTarget | undefined,
 
 Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard.
 
-**`parseBranchDiff`** · `src/frontend/features/editor/diff/branchPatch.ts:58-70` · function · ×3 files · ×3 uses
+**`parseBranchDiff`** · `src/frontend/features/editor/diff/branchPatch.ts:65-79` · function · ×3 files · ×3 uses
 
 ```ts
-export function parseBranchDiff({ diff, files }: Pick<FactoryTaskDiff, "diff" | "files">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[]
+export function parseBranchDiff({ diff, files, omitted = [] }: Pick<FactoryTaskDiff, "diff" | "files" | "omitted">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[]
 ```
 
 The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the
-diff without renames, so one path names one section). A file equal to one in `previous` (path, counts, section) is
-that same object, so its rendered lines are not rebuilt.
+diff without renames, so one path names one section). Files in `omitted` are too large to show.
+A file equal to one in `previous` (path, counts, stamp) is that same object, so its rendered lines are not rebuilt.
 
 **`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:9` · type · ×2 files · ×2 uses
 

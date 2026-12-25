@@ -26,6 +26,7 @@ State:
 
 Facts:
 - No markdown does not mean an extraction is running: bytes that failed recently are not queued again, and callers that parse themselves switch queueing off
+- The queue calls back once per request for a PDF, and an open PDF is requested every few seconds: a background parse is written only when the library has no markdown yet, while each request still gets the markdown reported
 - An empty markdown is a finished extraction, not a missing one
 - Storing a PDF directly leaves its cached markdown in place, so changed content under a known name keeps the old extraction; only the replace and sync paths drop it
 - The check against given bytes also says yes when the library holds no PDF of that name
@@ -60,11 +61,11 @@ Facts:
 | [`sync_library_pdf`](#interface-sync_library_pdf) | function | ×3 | ×5 | `replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*. | `src/lib/attachment_materialize.py:58-63` |
 | [`OnMarkdown`](#interface-OnMarkdown) | constant | ×1 | ×1 |  | `src/lib/attachment_materialize.py:24` |
 | [`is_library_pdf`](#interface-is_library_pdf) | function | ×1 | ×2 | Whether the library's extraction of *name* belongs to *content*: its PDF is the same file, or was never stored. | `src/lib/attachment_materialize.py:53-55` |
-| [`materialize`](#interface-materialize) | function | ×1 | ×3 | This user's cached MinerU markdown for the PDF *name*, or None on a cache miss. | `src/lib/attachment_materialize.py:152-169` |
+| [`materialize`](#interface-materialize) | function | ×1 | ×3 | This user's cached MinerU markdown for the PDF *name*, or None on a cache miss. | `src/lib/attachment_materialize.py:154-171` |
 | [`replace_library_pdf`](#interface-replace_library_pdf) | function | ×1 | ×1 | Store and mirror the PDF *name*, dropping its cached extraction when *content* changed. | `src/lib/attachment_materialize.py:66-78` |
 | [`restore_library_image`](#interface-restore_library_image) | function | ×1 | ×1 | Store the MinerU image *logical_path* from its Nextcloud copy, None when it is no MinerU image key or has no copy. | `src/lib/attachment_materialize.py:100-117` |
 | [`store_library_output`](#interface-store_library_output) | function | ×1 | ×1 | Persist a completed MinerU parse into this user's shared library cache. | `src/lib/attachment_materialize.py:88-97` |
-| [`cached_markdown`](#interface-cached_markdown) | function | ×0 | ×0 | This user's cached MinerU markdown for the PDF *name*, or None when it is not extracted yet. | `src/lib/attachment_materialize.py:144-149` |
+| [`cached_markdown`](#interface-cached_markdown) | function | ×0 | ×0 | This user's cached MinerU markdown for the PDF *name*, or None when it is not extracted yet. | `src/lib/attachment_materialize.py:146-151` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/attachment_materialize.py:21` |
 | [`store_library_pdf`](#interface-store_library_pdf) | function | ×0 | ×0 | Store (or refresh) a PDF in the shared per-user library and mirror it. | `src/lib/attachment_materialize.py:38-44` |
 
@@ -98,7 +99,7 @@ Whether the library's extraction of *name* belongs to *content*: its PDF is the 
 
 <a id="interface-materialize"></a>
 
-**`materialize`** · `src/lib/attachment_materialize.py:152-169` · function · ×1 files · ×3 uses
+**`materialize`** · `src/lib/attachment_materialize.py:154-171` · function · ×1 files · ×3 uses
 
 ```python
 def materialize(
@@ -152,7 +153,7 @@ Persist a completed MinerU parse into this user's shared library cache.
 
 <a id="interface-cached_markdown"></a>
 
-**`cached_markdown`** · `src/lib/attachment_materialize.py:144-149` · function · ×0 files · ×0 uses
+**`cached_markdown`** · `src/lib/attachment_materialize.py:146-151` · function · ×0 files · ×0 uses
 
 ```python
 def cached_markdown(assets: AssetStore, name: str) -> str | None

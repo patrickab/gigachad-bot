@@ -1,22 +1,25 @@
 # `src/lib/file_roots_repository.py`
 
-Stores which folders a user has mounted, as database rows per user.
+Stores which folders a user has mounted and which they unmounted, as database rows per user.
 
-Keeps only the list of paths; the files in those folders never pass through here. The storage sits behind a small interface, so the file access code does not depend on the database.
+Keeps only paths; the files in those folders never pass through here. The storage sits behind a small interface, so the file access code does not depend on the database. Unmounted folders are remembered so that listing agent threads does not mount their repositories again.
 
 Consumes:
-- The `vault_roots` table through a user scope that supplies the connection and the user id
+- The `vault_roots` (mounted) and `removed_mounts` (unmounted by the user) tables through a user scope that supplies the connection and the user id
 
 Provides:
 - The user's root paths in registration order
-- A whole-list replace that writes only the differences and records each as a change event of kind `vault_root`
+- Mounting by hand, which also forgets an earlier removal
+- Mounting in bulk that skips folders the user unmounted and answers only the rows it inserted
+- Removal of every stored spelling of a folder, remembered only when a row was deleted
 
 Invariants:
-- Row changes and their change records commit in one transaction
+- Row changes and their `vault_root` change records commit in one transaction
+- A write touches only the folders it names: requests overlap, so a list read earlier must not decide about other folders
 
 Facts:
-- Paths are stored in the spelling given and must be resolved again on load, because rows can come from another host
-- Saving replaces the whole list: a root another writer added since the load is deleted
+- Paths in `vault_roots` can be in any spelling and must be resolved again on load, because rows can come from another host; the caller finds the spellings to remove
+- `removed_mounts` holds resolved paths and is matched by exact text, so callers pass resolved folders
 
 ## Directory
 
@@ -35,12 +38,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRootRepository`](#interface-FileRootRepository) | class | ×1 | ×1 | Where the *root registry* lives. File root file contents never pass through here. | `src/lib/file_roots_repository.py:11-18` |
-| [`PostgresFileRootRepository`](#interface-PostgresFileRootRepository) | class | ×1 | ×1 | The registry is ``vault_roots`` rows for one authenticated user. | `src/lib/file_roots_repository.py:21-57` |
+| [`FileRootRepository`](#interface-FileRootRepository) | class | ×1 | ×1 | Where the *root registry* lives. File root file contents never pass through here. | `src/lib/file_roots_repository.py:17-30` |
+| [`PostgresFileRootRepository`](#interface-PostgresFileRootRepository) | class | ×1 | ×1 | The registry is ``vault_roots`` rows for one authenticated user. | `src/lib/file_roots_repository.py:33-91` |
 
 <a id="interface-FileRootRepository"></a>
 
-**`FileRootRepository`** · `src/lib/file_roots_repository.py:11-18` · class · ×1 files · ×1 uses
+**`FileRootRepository`** · `src/lib/file_roots_repository.py:17-30` · class · ×1 files · ×1 uses
 
 ```python
 class FileRootRepository(Protocol)
@@ -50,7 +53,7 @@ Where the *root registry* lives. File root file contents never pass through here
 
 <a id="interface-PostgresFileRootRepository"></a>
 
-**`PostgresFileRootRepository`** · `src/lib/file_roots_repository.py:21-57` · class · ×1 files · ×1 uses
+**`PostgresFileRootRepository`** · `src/lib/file_roots_repository.py:33-91` · class · ×1 files · ×1 uses
 
 ```python
 class PostgresFileRootRepository

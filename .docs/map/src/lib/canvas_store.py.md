@@ -13,10 +13,12 @@ Provides:
 - The current canvas together with the revision that produced it
 - All batches after a given revision, in order
 - Safe retries: a mutation sent again is not applied twice; a batch of repetitions alone is answered with the latest revision they landed at, one that also holds new mutations with its own new revision
+- For a rename that rewrote a stored canvas itself: the changed entities logged as the next revision, none when no entity changed
 
 Invariants:
-- The lock on the document row serializes all writers of a canvas
-- The log entries, the stored canvas and the change-log row commit together
+- The lock on the document row serializes all writers of a canvas; whoever logs a rewrite must hold it
+- The log entries, the stored canvas and the change-log row commit together; for a logged rewrite the caller writes the canvas and the change-log row
+- A logged rewrite keeps the order, number and canonical ids of entities
 - Every entity has an id unique within its collection
 - A stored canvas that is not valid version 1 JSON is refused, so no batch overwrites it; an empty document counts as an empty canvas and the next batch fills it
 - Top-level fields this version does not know survive a write; the snapshot routes leave them out through their response model
@@ -44,28 +46,30 @@ Facts:
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
 - [`src/backend/routes/schemas.py`](../backend/routes/schemas.py.md)
 - [`src/backend/routes/share_links.py`](../backend/routes/share_links.py.md)
+- [`src/lib/project_rename.py`](project_rename.py.md)
 - [`src/lib/share_links.py`](share_links.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasMutationStore`](#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/canvas_store.py:193-293` |
-| [`CanvasBatch`](#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:73-83` |
-| [`CanvasMutation`](#interface-CanvasMutation) | class | ×1 | ×1 |  | `src/lib/canvas_store.py:53-69` |
-| [`CanvasNotFound`](#interface-CanvasNotFound) | class | ×1 | ×1 | The authenticated user does not own the requested canvas snapshot. | `src/lib/canvas_store.py:40-41` |
-| [`Entity`](#interface-Entity) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:24` |
-| [`InvalidCanvasMutation`](#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation would violate the canvas's ID-keyed entity invariant. | `src/lib/canvas_store.py:48-49` |
-| [`InvalidCanvasSnapshot`](#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/canvas_store.py:44-45` |
-| [`MutationKind`](#interface-MutationKind) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:25` |
-| [`is_canvas_key`](#interface-is_canvas_key) | function | ×1 | ×1 |  | `src/lib/canvas_store.py:97-98` |
-| [`normalize_canvas_key`](#interface-normalize_canvas_key) | function | ×1 | ×1 | Return a logical canvas key, rejecting paths outside document storage. | `src/lib/canvas_store.py:86-94` |
-| [`CanvasError`](#interface-CanvasError) | class | ×0 | ×0 | Base error for the canvas mutation module. | `src/lib/canvas_store.py:36-37` |
-| [`canonical_snapshot`](#interface-canonical_snapshot) | function | ×0 | ×0 | Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else. | `src/lib/canvas_store.py:122-160` |
+| [`CanvasMutationStore`](#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/canvas_store.py:249-337` |
+| [`CanvasBatch`](#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:79-89` |
+| [`InvalidCanvasSnapshot`](#interface-InvalidCanvasSnapshot) | class | ×2 | ×2 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/canvas_store.py:50-51` |
+| [`is_canvas_key`](#interface-is_canvas_key) | function | ×2 | ×4 |  | `src/lib/canvas_store.py:103-104` |
+| [`CanvasMutation`](#interface-CanvasMutation) | class | ×1 | ×1 |  | `src/lib/canvas_store.py:59-75` |
+| [`CanvasNotFound`](#interface-CanvasNotFound) | class | ×1 | ×1 | The authenticated user does not own the requested canvas snapshot. | `src/lib/canvas_store.py:46-47` |
+| [`Entity`](#interface-Entity) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:30` |
+| [`InvalidCanvasMutation`](#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation would violate the canvas's ID-keyed entity invariant. | `src/lib/canvas_store.py:54-55` |
+| [`MutationKind`](#interface-MutationKind) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:31` |
+| [`canonical_snapshot`](#interface-canonical_snapshot) | function | ×1 | ×1 | Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else. | `src/lib/canvas_store.py:128-166` |
+| [`log_rewrite`](#interface-log_rewrite) | function | ×1 | ×2 | Log the entities a rewrite of the stored snapshot from *before* to *after* changed as one new revision. | `src/lib/canvas_store.py:226-246` |
+| [`normalize_canvas_key`](#interface-normalize_canvas_key) | function | ×1 | ×1 | Return a logical canvas key, rejecting paths outside document storage. | `src/lib/canvas_store.py:92-100` |
+| [`CanvasError`](#interface-CanvasError) | class | ×0 | ×0 | Base error for the canvas mutation module. | `src/lib/canvas_store.py:42-43` |
 
 <a id="interface-CanvasMutationStore"></a>
 
-**`CanvasMutationStore`** · `src/lib/canvas_store.py:193-293` · class · ×3 files · ×9 uses
+**`CanvasMutationStore`** · `src/lib/canvas_store.py:249-337` · class · ×3 files · ×9 uses
 
 ```python
 class CanvasMutationStore
@@ -75,15 +79,33 @@ Serialize one user's canvas mutations and materialize them atomically.
 
 <a id="interface-CanvasBatch"></a>
 
-**`CanvasBatch`** · `src/lib/canvas_store.py:73-83` · class · ×2 files · ×5 uses
+**`CanvasBatch`** · `src/lib/canvas_store.py:79-89` · class · ×2 files · ×5 uses
 
 ```python
 class CanvasBatch
 ```
 
+<a id="interface-InvalidCanvasSnapshot"></a>
+
+**`InvalidCanvasSnapshot`** · `src/lib/canvas_store.py:50-51` · class · ×2 files · ×2 uses
+
+```python
+class InvalidCanvasSnapshot(CanvasError)
+```
+
+A stored canvas cannot be safely materialized as a mutation target.
+
+<a id="interface-is_canvas_key"></a>
+
+**`is_canvas_key`** · `src/lib/canvas_store.py:103-104` · function · ×2 files · ×4 uses
+
+```python
+def is_canvas_key(key: str) -> bool
+```
+
 <a id="interface-CanvasMutation"></a>
 
-**`CanvasMutation`** · `src/lib/canvas_store.py:53-69` · class · ×1 files · ×1 uses
+**`CanvasMutation`** · `src/lib/canvas_store.py:59-75` · class · ×1 files · ×1 uses
 
 ```python
 class CanvasMutation
@@ -91,7 +113,7 @@ class CanvasMutation
 
 <a id="interface-CanvasNotFound"></a>
 
-**`CanvasNotFound`** · `src/lib/canvas_store.py:40-41` · class · ×1 files · ×1 uses
+**`CanvasNotFound`** · `src/lib/canvas_store.py:46-47` · class · ×1 files · ×1 uses
 
 ```python
 class CanvasNotFound(CanvasError)
@@ -101,7 +123,7 @@ The authenticated user does not own the requested canvas snapshot.
 
 <a id="interface-Entity"></a>
 
-**`Entity`** · `src/lib/canvas_store.py:24` · constant · ×1 files · ×1 uses
+**`Entity`** · `src/lib/canvas_store.py:30` · constant · ×1 files · ×1 uses
 
 ```python
 Entity
@@ -109,7 +131,7 @@ Entity
 
 <a id="interface-InvalidCanvasMutation"></a>
 
-**`InvalidCanvasMutation`** · `src/lib/canvas_store.py:48-49` · class · ×1 files · ×1 uses
+**`InvalidCanvasMutation`** · `src/lib/canvas_store.py:54-55` · class · ×1 files · ×1 uses
 
 ```python
 class InvalidCanvasMutation(CanvasError)
@@ -117,35 +139,42 @@ class InvalidCanvasMutation(CanvasError)
 
 A mutation would violate the canvas's ID-keyed entity invariant.
 
-<a id="interface-InvalidCanvasSnapshot"></a>
-
-**`InvalidCanvasSnapshot`** · `src/lib/canvas_store.py:44-45` · class · ×1 files · ×1 uses
-
-```python
-class InvalidCanvasSnapshot(CanvasError)
-```
-
-A stored canvas cannot be safely materialized as a mutation target.
-
 <a id="interface-MutationKind"></a>
 
-**`MutationKind`** · `src/lib/canvas_store.py:25` · constant · ×1 files · ×1 uses
+**`MutationKind`** · `src/lib/canvas_store.py:31` · constant · ×1 files · ×1 uses
 
 ```python
 MutationKind
 ```
 
-<a id="interface-is_canvas_key"></a>
+<a id="interface-canonical_snapshot"></a>
 
-**`is_canvas_key`** · `src/lib/canvas_store.py:97-98` · function · ×1 files · ×1 uses
+**`canonical_snapshot`** · `src/lib/canvas_store.py:128-166` · function · ×1 files · ×1 uses
 
 ```python
-def is_canvas_key(key: str) -> bool
+def canonical_snapshot(content: bytes) -> dict[str, Any]
 ```
+
+Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else.
+
+Top-level fields this version does not know stay, so a write never loses what a newer version stored.
+
+<a id="interface-log_rewrite"></a>
+
+**`log_rewrite`** · `src/lib/canvas_store.py:226-246` · function · ×1 files · ×2 uses
+
+```python
+def log_rewrite(connection: Connection, user_id: UUID, canvas_key: str, before: bytes, after: bytes) -> None
+```
+
+Log the entities a rewrite of the stored snapshot from *before* to *after* changed as one new revision.
+
+- The rewrite keeps every entity's place and canonical ID; the caller holds the document row's lock and records the change
+- A snapshot no client can open (`InvalidCanvasSnapshot`) gets no revision, nor does a rewrite that changed no entity
 
 <a id="interface-normalize_canvas_key"></a>
 
-**`normalize_canvas_key`** · `src/lib/canvas_store.py:86-94` · function · ×1 files · ×1 uses
+**`normalize_canvas_key`** · `src/lib/canvas_store.py:92-100` · function · ×1 files · ×1 uses
 
 ```python
 def normalize_canvas_key(canvas_key: str) -> str
@@ -155,22 +184,10 @@ Return a logical canvas key, rejecting paths outside document storage.
 
 <a id="interface-CanvasError"></a>
 
-**`CanvasError`** · `src/lib/canvas_store.py:36-37` · class · ×0 files · ×0 uses
+**`CanvasError`** · `src/lib/canvas_store.py:42-43` · class · ×0 files · ×0 uses
 
 ```python
 class CanvasError(RuntimeError)
 ```
 
 Base error for the canvas mutation module.
-
-<a id="interface-canonical_snapshot"></a>
-
-**`canonical_snapshot`** · `src/lib/canvas_store.py:122-160` · function · ×0 files · ×0 uses
-
-```python
-def canonical_snapshot(content: bytes) -> dict[str, Any]
-```
-
-Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else.
-
-Top-level fields this version does not know stay, so a write never loses what a newer version stored.

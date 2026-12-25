@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - A recursive file iterator and a nested tree, folders first and without empty folders
+- A `.gitignore` line pathspec rejects is logged with its file and ignores nothing; the file's other lines still apply
 
 Invariants:
 - The last matching pattern wins and deeper `.gitignore` files override shallower ones, as in git
@@ -20,6 +21,8 @@ State:
 - Process-wide cache of compiled `.gitignore` files keyed by path and stat values, cleared whole at 1024 entries
 
 Facts:
+- pathspec raises `ValueError` for a lone `!` or a trailing backslash but `re.error` for a reversed range such as `[z-a]`; both are caught per line
+- An invalid line is logged when its file is compiled, not on listings served from the cache
 - pathspec tests patterns one by one, so one combined expression per `.gitignore` first sorts out the paths no pattern matches
 - The combined expression drops pathspec's internal group name `ps_d`, which cannot repeat in one expression; a pathspec release that names groups differently makes compiling fail with `re.error`
 - `.gitignore` files above the listed folder are not read, so listing a subfolder can show files its repository ignores
@@ -48,12 +51,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`walk_files`](#interface-walk_files) | function | ×3 | ×5 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/file_walk.py:153-160` |
-| [`build_tree`](#interface-build_tree) | function | ×2 | ×2 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/file_walk.py:163-175` |
+| [`walk_files`](#interface-walk_files) | function | ×3 | ×5 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/file_walk.py:168-175` |
+| [`build_tree`](#interface-build_tree) | function | ×2 | ×2 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/file_walk.py:178-190` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/file_walk.py:30` |
 
 <a id="interface-walk_files"></a>
 
-**`walk_files`** · `src/lib/file_walk.py:153-160` · function · ×3 files · ×5 uses
+**`walk_files`** · `src/lib/file_walk.py:168-175` · function · ×3 files · ×5 uses
 
 ```python
 def walk_files(base: Path | str, inherited: _IgnoreLayers = ()) -> Iterator[os.DirEntry]
@@ -63,10 +67,18 @@ Yield listed files below *base*, skipping ignored entries and not following dire
 
 <a id="interface-build_tree"></a>
 
-**`build_tree`** · `src/lib/file_walk.py:163-175` · function · ×2 files · ×2 uses
+**`build_tree`** · `src/lib/file_walk.py:178-190` · function · ×2 files · ×2 uses
 
 ```python
 def build_tree(directory: Path | str, inherited: _IgnoreLayers = ()) -> list[dict]
 ```
 
 Folder and file nodes below *directory*, folders without listed files pruned.
+
+<a id="interface-log"></a>
+
+**`log`** · `src/lib/file_walk.py:30` · constant · ×0 files · ×0 uses
+
+```python
+log
+```

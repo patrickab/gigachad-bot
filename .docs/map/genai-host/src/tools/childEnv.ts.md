@@ -39,14 +39,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`childEnv`](#interface-childEnv) | function | ×3 | ×6 | The allowlisted environment a child gets. Pi's own update check is off. | `genai-host/src/tools/childEnv.ts:41-50` |
+| [`childEnv`](#interface-childEnv) | function | ×3 | ×8 | The allowlisted environment a child gets. Pi's own update check is off. | `genai-host/src/tools/childEnv.ts:41-50` |
 | [`canUseUserScope`](#interface-canUseUserScope) | function | ×1 | ×1 | Whether a command can get a systemd user scope: a preview's genai-host has no XDG_RUNTIME_DIR to reach the user manager. | `genai-host/src/tools/childEnv.ts:53-55` |
 | [`inBrowserScope`](#interface-inBrowserScope) | function | ×1 | ×1 | An agent-browser `command` in a user scope as `inUserScope`, limited to 2 cores in the browser slice. | `genai-host/src/tools/childEnv.ts:75-78` |
 | [`inUserScope`](#interface-inUserScope) | function | ×1 | ×1 | `command` in a systemd user scope of its own, so that a restart of genai-host's service leaves it running. The command… | `genai-host/src/tools/childEnv.ts:62-65` |
 
 <a id="interface-childEnv"></a>
 
-**`childEnv`** · `genai-host/src/tools/childEnv.ts:41-50` · function · ×3 files · ×6 uses
+**`childEnv`** · `genai-host/src/tools/childEnv.ts:41-50` · function · ×3 files · ×8 uses
 
 ```ts
 export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.env): Record<string, string>

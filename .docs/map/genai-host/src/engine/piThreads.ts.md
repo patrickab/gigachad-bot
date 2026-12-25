@@ -55,12 +55,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiThreadsEngine`](#interface-PiThreadsEngine) | class | ×1 | ×2 |  | `genai-host/src/engine/piThreads.ts:92-396` |
+| [`PiThreadsEngine`](#interface-PiThreadsEngine) | class | ×1 | ×2 |  | `genai-host/src/engine/piThreads.ts:92-397` |
 | [`PiThreadsOptions`](#interface-PiThreadsOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/piThreads.ts:73` |
 
 <a id="interface-PiThreadsEngine"></a>
 
-**`PiThreadsEngine`** · `genai-host/src/engine/piThreads.ts:92-396` · class · ×1 files · ×2 uses
+**`PiThreadsEngine`** · `genai-host/src/engine/piThreads.ts:92-397` · class · ×1 files · ×2 uses
 
 ```ts
 export class PiThreadsEngine implements Engine

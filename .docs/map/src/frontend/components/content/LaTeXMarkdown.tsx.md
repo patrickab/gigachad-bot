@@ -28,6 +28,7 @@ State:
 - Whether the text has ever streamed: it then stays in Streamdown's streaming mode until unmounted
 
 Facts:
+- An editable checkbox shows what the given text says: a click whose edit the host does not take leaves it as it was
 - Loading the module throws when Streamdown's sanitize plugin no longer carries a schema with tag names
 - Streamdown draws streaming and static mode as different trees: switching the mode mounts the whole text anew
 - A text that never streamed uses static mode
@@ -121,12 +122,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×39 | ×64 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:276` |
+| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×39 | ×64 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:277` |
 | [`FileLinks`](#interface-FileLinks) | interface | ×9 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` |
 
 <a id="interface-LaTeXMarkdown"></a>
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:276` · constant · ×39 files · ×64 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:277` · constant · ×39 files · ×64 uses
 
 ```tsx
 export const LaTeXMarkdown

@@ -11,7 +11,8 @@ Consumes:
 Provides:
 - The value and a load failure reason such as missing, forbidden or binary
 - Queued saves, including one that decides what to write only when its turn comes
-- A followed change whose text differs from the one last read or written is offered to editors that merge it themselves, also while there are unsaved edits
+- A followed change whose text differs from the one last read or written is offered to editors that merge it themselves, also while there are unsaved edits; a caller can ask for that read without waiting for the change event
+- An unsaved edit of an earlier visit can be brought back together with the text it was made from, which then is its base
 - After a write refused with 409 the edit stays and the text now stored becomes its base, so the next save replaces that text and nothing newer
 
 Invariants:
@@ -61,7 +62,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useRootFileDocument`](#interface-useRootFileDocument) | function | ×5 | ×5 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:58-200` |
+| [`useRootFileDocument`](#interface-useRootFileDocument) | function | ×5 | ×5 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:58-213` |
 | [`FileLoadFailure`](#interface-FileLoadFailure) | type | ×4 | ×5 |  | `src/frontend/hooks/useRootFileDocument.ts:11` |
 | [`TEXT_CODEC`](#interface-TEXT_CODEC) | constant | ×3 | ×3 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:20` |
 | [`DocumentCodec`](#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:14-17` |
@@ -69,7 +70,7 @@ Facts:
 
 <a id="interface-useRootFileDocument"></a>
 
-**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:58-200` · function · ×5 files · ×5 uses
+**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:58-213` · function · ×5 files · ×5 uses
 
 ```ts
 export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, readBackAfterSave = false, onSaved, onFollowed }: RootFileDocumentOptions<T>)

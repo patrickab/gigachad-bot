@@ -38,6 +38,7 @@ Facts:
 - [`src/lib/factory_changes.py`](lib/factory_changes.py.md)
 - [`src/lib/factory_preview.py`](lib/factory_preview.py.md)
 - [`src/lib/factory_sessions.py`](lib/factory_sessions.py.md)
+- [`src/lib/file_lock.py`](lib/file_lock.py.md)
 - [`src/lib/genai_host.py`](lib/genai_host.py.md)
 - [`src/lib/host_access.py`](lib/host_access.py.md)
 - [`src/lib/latex_templates.py`](lib/latex_templates.py.md)
@@ -59,8 +60,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`state_dir`](#interface-state_dir) | function | ×7 | ×9 | Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call. | `src/config.py:23-25` |
 | [`pi_agent_dir`](#interface-pi_agent_dir) | function | ×6 | ×8 | Pi's agent folder, `PI_CODING_AGENT_DIR` or `~/.pi/agent`, resolved on every call. | `src/config.py:28-30` |
-| [`state_dir`](#interface-state_dir) | function | ×6 | ×8 | Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call. | `src/config.py:23-25` |
 | [`memory_store_root`](#interface-memory_store_root) | function | ×3 | ×3 | The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call. | `src/config.py:33-35` |
 | [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×2 | ×6 |  | `src/config.py:20` |
 | [`DESKTOP_APP_ORIGIN`](#interface-DESKTOP_APP_ORIGIN) | constant | ×2 | ×2 |  | `src/config.py:71` |
@@ -80,6 +81,16 @@ Facts:
 | [`WORKBENCH`](#interface-WORKBENCH) | constant | ×0 | ×0 |  | `src/config.py:15` |
 | [`is_production`](#interface-is_production) | function | ×0 | ×0 | Whether this process runs as the production deployment. | `src/config.py:38-40` |
 
+<a id="interface-state_dir"></a>
+
+**`state_dir`** · `src/config.py:23-25` · function · ×7 files · ×9 uses
+
+```python
+def state_dir() -> Path
+```
+
+Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call.
+
 <a id="interface-pi_agent_dir"></a>
 
 **`pi_agent_dir`** · `src/config.py:28-30` · function · ×6 files · ×8 uses
@@ -89,16 +100,6 @@ def pi_agent_dir() -> Path
 ```
 
 Pi's agent folder, `PI_CODING_AGENT_DIR` or `~/.pi/agent`, resolved on every call.
-
-<a id="interface-state_dir"></a>
-
-**`state_dir`** · `src/config.py:23-25` · function · ×6 files · ×8 uses
-
-```python
-def state_dir() -> Path
-```
-
-Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call.
 
 <a id="interface-memory_store_root"></a>
 

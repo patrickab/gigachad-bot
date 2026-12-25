@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - A `changed` frame for a created, modified, moved-in or deleted file.
-- A `changed` frame per path that stays in the set when a new `watch` frame arrives, changed or not, a folder by its own path.
+- A `changed` frame for each path that is new in the set, changed or not, a folder by its own path.
 - A `refused` frame with a reason per path that may not be watched; the rest of the set is watched anyway.
 
 Invariants:
@@ -40,14 +40,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WatchMessage`](#interface-WatchMessage) | class | ×0 | ×0 |  | `src/backend/routes/file_watch.py:35-38` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/file_watch.py:30` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/file_watch.py:32` |
-| [`watch_files`](#interface-watch_files) | function | ×0 | ×0 | Refuse untrusted origins like `/api/neovim/session`, the login is the one `get_file_roots` requires. | `src/backend/routes/file_watch.py:80-95` |
+| [`WatchMessage`](#interface-WatchMessage) | class | ×0 | ×0 |  | `src/backend/routes/file_watch.py:36-39` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/file_watch.py:31` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/file_watch.py:33` |
+| [`watch_files`](#interface-watch_files) | function | ×0 | ×0 | Refuse untrusted origins like `/api/neovim/session`, the login is the one `get_file_roots` requires. | `src/backend/routes/file_watch.py:81-96` |
 
 <a id="interface-WatchMessage"></a>
 
-**`WatchMessage`** · `src/backend/routes/file_watch.py:35-38` · class · ×0 files · ×0 uses
+**`WatchMessage`** · `src/backend/routes/file_watch.py:36-39` · class · ×0 files · ×0 uses
 
 ```python
 class WatchMessage(BaseModel)
@@ -55,7 +55,7 @@ class WatchMessage(BaseModel)
 
 <a id="interface-log"></a>
 
-**`log`** · `src/backend/routes/file_watch.py:30` · constant · ×0 files · ×0 uses
+**`log`** · `src/backend/routes/file_watch.py:31` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -63,7 +63,7 @@ log
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/file_watch.py:32` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/file_watch.py:33` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -71,7 +71,7 @@ router
 
 <a id="interface-watch_files"></a>
 
-**`watch_files`** · `src/backend/routes/file_watch.py:80-95` · function · ×0 files · ×0 uses
+**`watch_files`** · `src/backend/routes/file_watch.py:81-96` · function · ×0 files · ×0 uses
 
 ```python
 async def watch_files(websocket: WebSocket, roots: FileRoots = Depends(get_file_roots)) -> None

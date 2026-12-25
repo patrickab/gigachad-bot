@@ -6,6 +6,7 @@ Opens Markdown, LaTeX and tool artifacts such as plots and diagrams, loads and s
 
 Consumes:
 - The shared file document hook, which loads, saves and follows the file on disk
+- The shared handling of preview edits, used while Neovim is on
 - The Neovim setting, which picks the editor
 - The backend's rendered copy of a Markdown file, in which wiki links and images are resolved
 
@@ -27,11 +28,11 @@ Facts:
 - The rendered copy is read again per save or followed change, not per edited text: a save leaves the edited text unchanged yet outdates the copy
 - The preview renders every text but a plot as Markdown, LaTeX, architecture source, shell scripts and JSON included, but only real Markdown files get links resolved
 - The preview is editable only without wiki links or images, because otherwise the shown text is not the source
-- With Neovim on, an edit in the preview is saved to disk at once
+- With Neovim on, an edit in the preview is saved to disk at once over the text it was made from, and reaches Neovim's buffer only as the file's new text: a refused one never does
+- With Neovim on, Neovim's own saves carry no base: its session merged the file into the text already
 - A missing document opens blank, while a failed or binary load shows an error and leaves the stored content alone
 - Architecture saves are read back, since the server prunes uses of removed elements; text typed during that read stays
 - The save shortcut works only in the active tab and with Neovim off
-- With Neovim on, saves carry no base: its session merged the file into the text already
 
 ## Directory
 
@@ -51,6 +52,7 @@ Facts:
 - [`src/frontend/features/editor/EditorViewSwitch.tsx`](EditorViewSwitch.tsx.md)
 - [`src/frontend/features/editor/NeovimEditor.tsx`](NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/useEditorView.ts`](useEditorView.ts.md)
+- [`src/frontend/features/editor/usePreviewEdits.ts`](usePreviewEdits.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
@@ -74,13 +76,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DocumentEditorProps`](#interface-DocumentEditorProps) | interface | ×2 | ×3 |  | `src/frontend/features/editor/TextDocumentEditor.tsx:35-44` |
-| [`TextDocumentEditor`](#interface-TextDocumentEditor) | function | ×2 | ×2 | Text document editor; `persistOverride` replaces the default document write. | `src/frontend/features/editor/TextDocumentEditor.tsx:76-208` |
-| [`ArchitectureSourceEditor`](#interface-ArchitectureSourceEditor) | function | ×1 | ×1 | Edit a workspace's `.c4` source as text; the architecture route refuses text that no longer parses into a model. The… | `src/frontend/features/editor/TextDocumentEditor.tsx:70-73` |
+| [`DocumentEditorProps`](#interface-DocumentEditorProps) | interface | ×2 | ×3 |  | `src/frontend/features/editor/TextDocumentEditor.tsx:37-46` |
+| [`TextDocumentEditor`](#interface-TextDocumentEditor) | function | ×2 | ×2 | Text document editor; `persistOverride` replaces the default document write. | `src/frontend/features/editor/TextDocumentEditor.tsx:78-218` |
+| [`ArchitectureSourceEditor`](#interface-ArchitectureSourceEditor) | function | ×1 | ×1 | Edit a workspace's `.c4` source as text; the architecture route refuses text that no longer parses into a model. The… | `src/frontend/features/editor/TextDocumentEditor.tsx:72-75` |
 
 <a id="interface-DocumentEditorProps"></a>
 
-**`DocumentEditorProps`** · `src/frontend/features/editor/TextDocumentEditor.tsx:35-44` · interface · ×2 files · ×3 uses
+**`DocumentEditorProps`** · `src/frontend/features/editor/TextDocumentEditor.tsx:37-46` · interface · ×2 files · ×3 uses
 
 ```tsx
 export interface DocumentEditorProps
@@ -88,7 +90,7 @@ export interface DocumentEditorProps
 
 <a id="interface-TextDocumentEditor"></a>
 
-**`TextDocumentEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:76-208` · function · ×2 files · ×2 uses
+**`TextDocumentEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:78-218` · function · ×2 files · ×2 uses
 
 ```tsx
 export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverride, onModeLabel, onNavigate, model }: DocumentEditorProps)
@@ -98,7 +100,7 @@ Text document editor; `persistOverride` replaces the default document write.
 
 <a id="interface-ArchitectureSourceEditor"></a>
 
-**`ArchitectureSourceEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:70-73` · function · ×1 files · ×1 uses
+**`ArchitectureSourceEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:72-75` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ArchitectureSourceEditor(props: DocumentEditorProps)

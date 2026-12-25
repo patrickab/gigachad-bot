@@ -66,17 +66,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatStore`](#interface-ChatStore) | class | ×5 | ×19 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:84-550` |
-| [`GUARDED_ATTEMPTS`](#interface-GUARDED_ATTEMPTS) | constant | ×1 | ×1 |  | `src/lib/chat_store.py:32` |
-| [`ParentDiverged`](#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/chat_store.py:35-36` |
-| [`Chat`](#interface-Chat) | class | ×0 | ×0 | A stored chat in its canonical fields. Legacy files hold a bare message list. | `src/lib/chat_store.py:40-72` |
-| [`ChatTxn`](#interface-ChatTxn) | class | ×0 | ×0 | The writes and deletes of one tree operation, committed together. A write with an `expected` revision is guarded by it. | `src/lib/chat_store.py:76-81` |
-| [`SEARCH_MATCH_CAP`](#interface-SEARCH_MATCH_CAP) | constant | ×0 | ×0 |  | `src/lib/chat_store.py:671` |
-| [`SNIPPET_CONTEXT`](#interface-SNIPPET_CONTEXT) | constant | ×0 | ×0 |  | `src/lib/chat_store.py:672` |
+| [`ChatStore`](#interface-ChatStore) | class | ×5 | ×19 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:93-611` |
+| [`GUARDED_ATTEMPTS`](#interface-GUARDED_ATTEMPTS) | constant | ×1 | ×1 |  | `src/lib/chat_store.py:36` |
+| [`ParentDiverged`](#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/chat_store.py:39-40` |
+| [`Chat`](#interface-Chat) | class | ×0 | ×0 | A stored chat in its canonical fields. Legacy files hold a bare message list. | `src/lib/chat_store.py:44-76` |
+| [`ChatTxn`](#interface-ChatTxn) | class | ×0 | ×0 | The writes and deletes of one tree operation, committed together. | `src/lib/chat_store.py:80-90` |
+| [`SEARCH_MATCH_CAP`](#interface-SEARCH_MATCH_CAP) | constant | ×0 | ×0 |  | `src/lib/chat_store.py:732` |
+| [`SNIPPET_CONTEXT`](#interface-SNIPPET_CONTEXT) | constant | ×0 | ×0 |  | `src/lib/chat_store.py:733` |
 
 <a id="interface-ChatStore"></a>
 
-**`ChatStore`** · `src/lib/chat_store.py:84-550` · class · ×5 files · ×19 uses
+**`ChatStore`** · `src/lib/chat_store.py:93-611` · class · ×5 files · ×19 uses
 
 ```python
 class ChatStore
@@ -86,7 +86,7 @@ Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
 <a id="interface-GUARDED_ATTEMPTS"></a>
 
-**`GUARDED_ATTEMPTS`** · `src/lib/chat_store.py:32` · constant · ×1 files · ×1 uses
+**`GUARDED_ATTEMPTS`** · `src/lib/chat_store.py:36` · constant · ×1 files · ×1 uses
 
 ```python
 GUARDED_ATTEMPTS
@@ -94,7 +94,7 @@ GUARDED_ATTEMPTS
 
 <a id="interface-ParentDiverged"></a>
 
-**`ParentDiverged`** · `src/lib/chat_store.py:35-36` · class · ×1 files · ×1 uses
+**`ParentDiverged`** · `src/lib/chat_store.py:39-40` · class · ×1 files · ×1 uses
 
 ```python
 class ParentDiverged(ValueError)
@@ -104,7 +104,7 @@ The parent chat gained pairs after the branch point, so a merge would interleave
 
 <a id="interface-Chat"></a>
 
-**`Chat`** · `src/lib/chat_store.py:40-72` · class · ×0 files · ×0 uses
+**`Chat`** · `src/lib/chat_store.py:44-76` · class · ×0 files · ×0 uses
 
 ```python
 class Chat
@@ -114,17 +114,20 @@ A stored chat in its canonical fields. Legacy files hold a bare message list.
 
 <a id="interface-ChatTxn"></a>
 
-**`ChatTxn`** · `src/lib/chat_store.py:76-81` · class · ×0 files · ×0 uses
+**`ChatTxn`** · `src/lib/chat_store.py:80-90` · class · ×0 files · ×0 uses
 
 ```python
 class ChatTxn
 ```
 
-The writes and deletes of one tree operation, committed together. A write with an `expected` revision is guarded by it.
+The writes and deletes of one tree operation, committed together.
+
+- A key with an `expected` revision is guarded by it
+- `continued` holds the revision each moved chat had at its old key, so its count goes on at the new one
 
 <a id="interface-SEARCH_MATCH_CAP"></a>
 
-**`SEARCH_MATCH_CAP`** · `src/lib/chat_store.py:671` · constant · ×0 files · ×0 uses
+**`SEARCH_MATCH_CAP`** · `src/lib/chat_store.py:732` · constant · ×0 files · ×0 uses
 
 ```python
 SEARCH_MATCH_CAP
@@ -132,7 +135,7 @@ SEARCH_MATCH_CAP
 
 <a id="interface-SNIPPET_CONTEXT"></a>
 
-**`SNIPPET_CONTEXT`** · `src/lib/chat_store.py:672` · constant · ×0 files · ×0 uses
+**`SNIPPET_CONTEXT`** · `src/lib/chat_store.py:733` · constant · ×0 files · ×0 uses
 
 ```python
 SNIPPET_CONTEXT

@@ -67,3 +67,4 @@ Later steps change, replace or drop what earlier ones made, so a single file doe
 | [`0037_thread_workspace_merge_call_off.sql`](schema/0037_thread_workspace_merge_call_off.sql.md)     | Unused column for a merge the user called off before the thread's agent was told of it. |
 | [`0038_thread_workspace_worktree_request.sql`](schema/0038_thread_workspace_worktree_request.sql.md) | Database step that stores a read-only agent's pending request for a worktree of its own to make changes in. |
 | [`0039_change_commit_order.sql`](schema/0039_change_commit_order.sql.md)                             | Number a user's changes in the order they become visible, so a device that reads on from the last `seq` it saw misses… |
+| [`0040_removed_mounts.sql`](schema/0040_removed_mounts.sql.md)                                       | Folders the user unmounted, which listing threads must not mount again; mounting one by hand deletes its row. Apart… |

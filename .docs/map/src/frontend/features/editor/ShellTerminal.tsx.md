@@ -2,7 +2,7 @@
 
 Floating terminal windows, one per tab, running a login shell on the backend host.
 
-Lets a user with host access run commands beside a tab, in the folder the tab works in. The same window can show the background processes agents started in the tab's repository instead of a shell. Pressing `t` outside a text field opens it.
+Lets a user with host access run commands beside a tab, in the folder the tab works in. The same window can show the running terminal processes of an agent thread instead of a shell. Pressing `t` outside a text field opens it.
 
 Consumes:
 - The backend's terminal socket: binary frames are terminal data, text frames are JSON messages
@@ -12,15 +12,16 @@ Consumes:
 Provides:
 - Hiding the window keeps the shell running; closing the tab or `exit` ends it
 - Reports of the output processed so far, by which the backend holds a flooding program back
-- A function that opens the active tab's terminal on its running or finished agent processes, from anywhere in the app through a window event
+- A function that opens the active tab's terminal on an agent thread's running processes, from anywhere in the app through a window event
 - A message with a restart button when the terminal's code still cannot be loaded after retries, or when the connection is lost
+- The backend's close reason as the message when a thread's processes cannot be shown
 
 Invariants:
-- A new run key, view or tab id starts a new shell, hangs up the old one and clears its failure message
+- A new run key, thread or tab id starts a new shell, hangs up the old one and clears its failure message
 - The report step stays below the backend's limit of unprocessed bytes, or output stops for good
 
 State:
-- One shell entry per tab (run number, visibility, view) in the component; entries of closed tabs drop out on the next update
+- One shell entry per tab (run number, visibility, shown thread) in the component; entries of closed tabs drop out on the next update
 
 Facts:
 - xterm discards writes once 50 MB wait in it, so output must not arrive faster than it is processed
@@ -28,6 +29,7 @@ Facts:
 - Copying needs a text field fallback, because the browser clipboard API is missing on plain http
 - Programs such as tmux copy through an escape sequence that is decoded here into the browser clipboard
 - The window stays black in light mode, since terminal colours and prompts need a dark background, and the theme is read from it
+- Closing the window of a failed process view drops it, so the next click on the running control asks the backend again
 
 ## Directory
 
@@ -55,24 +57,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentView`](#interface-AgentView) | type | ×1 | ×1 | The running processes (their tmux session) or a picker over the logs of finished ones. | `src/frontend/features/editor/ShellTerminal.tsx:23` |
-| [`ShellTerminals`](#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:230-272` |
-| [`openAgentTerminal`](#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on its repo's agent processes. | `src/frontend/features/editor/ShellTerminal.tsx:26-28` |
-| [`OPEN_AGENT_TERMINAL_EVENT`](#interface-OPEN_AGENT_TERMINAL_EVENT) | constant | ×0 | ×0 | Window event that opens the active tab's terminal on the agent processes of its repo (`agent-proc`), detail: an… | `src/frontend/features/editor/ShellTerminal.tsx:20` |
-
-<a id="interface-AgentView"></a>
-
-**`AgentView`** · `src/frontend/features/editor/ShellTerminal.tsx:23` · type · ×1 files · ×1 uses
-
-```tsx
-export type AgentView
-```
-
-The running processes (their tmux session) or a picker over the logs of finished ones.
+| [`ShellTerminals`](#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:231-273` |
+| [`openAgentTerminal`](#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on the running processes of agent thread `threadId`. | `src/frontend/features/editor/ShellTerminal.tsx:23-25` |
 
 <a id="interface-ShellTerminals"></a>
 
-**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:230-272` · function · ×1 files · ×1 uses
+**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:231-273` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | null; tabIds: readonly string[] })
@@ -85,24 +75,14 @@ Floating login shells on the backend host, one per tab, for logins with host acc
 - Esc at the prompt or a click beside it hides it, the shell keeps running and `t` shows it again. While a program runs (vim,
   less) Esc is the program's, a double Esc hides the window
 - `exit` ends the shell and closes the window, closing its tab hangs it up
-- `openAgentTerminal(view)` replaces it with a view of the repo's agent processes (running: tmux, finished: log picker), `t` then shows that view again
+- `openAgentTerminal(threadId)` replaces it with the thread's running processes (their tmux session), `t` then shows them again
 
 <a id="interface-openAgentTerminal"></a>
 
-**`openAgentTerminal`** · `src/frontend/features/editor/ShellTerminal.tsx:26-28` · function · ×1 files · ×1 uses
+**`openAgentTerminal`** · `src/frontend/features/editor/ShellTerminal.tsx:23-25` · function · ×1 files · ×1 uses
 
 ```tsx
-export function openAgentTerminal(view: AgentView)
+export function openAgentTerminal(threadId: string)
 ```
 
-Open the active tab's terminal on its repo's agent processes.
-
-<a id="interface-OPEN_AGENT_TERMINAL_EVENT"></a>
-
-**`OPEN_AGENT_TERMINAL_EVENT`** · `src/frontend/features/editor/ShellTerminal.tsx:20` · constant · ×0 files · ×0 uses
-
-```tsx
-export const OPEN_AGENT_TERMINAL_EVENT
-```
-
-Window event that opens the active tab's terminal on the agent processes of its repo (`agent-proc`), detail: an `AgentView`.
+Open the active tab's terminal on the running processes of agent thread `threadId`.

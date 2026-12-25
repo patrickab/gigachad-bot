@@ -58,19 +58,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryChanges`](#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_changes.py:156-257` |
-| [`factory_home`](#interface-factory_home) | function | ×1 | ×1 | The factory's state folder in Pi's agent folder, resolved on every call. | `src/lib/factory_changes.py:90-92` |
-| [`BATCH_MS`](#interface-BATCH_MS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:50` |
-| [`RETRY_SECONDS`](#interface-RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:48` |
-| [`TRANSCRIPT_INTERVAL_SECONDS`](#interface-TRANSCRIPT_INTERVAL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:46` |
-| [`WINDOW_SECONDS`](#interface-WINDOW_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:45` |
-| [`WatchSet`](#interface-WatchSet) | class | ×0 | ×0 | Real paths of the folders to watch. | `src/lib/factory_changes.py:75-87` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:43` |
-| [`scan`](#interface-scan) | function | ×0 | ×0 | The folders to watch now, as real paths; a missing root contributes none. | `src/lib/factory_changes.py:136-153` |
+| [`FactoryChanges`](#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_changes.py:160-271` |
+| [`factory_home`](#interface-factory_home) | function | ×1 | ×1 | The factory's state folder in Pi's agent folder, resolved on every call. | `src/lib/factory_changes.py:94-96` |
+| [`BATCH_MS`](#interface-BATCH_MS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:52` |
+| [`IDLE_ANSWER_MS`](#interface-IDLE_ANSWER_MS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:54` |
+| [`RETRY_SECONDS`](#interface-RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:50` |
+| [`TRANSCRIPT_INTERVAL_SECONDS`](#interface-TRANSCRIPT_INTERVAL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:48` |
+| [`WINDOW_SECONDS`](#interface-WINDOW_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:47` |
+| [`WatchSet`](#interface-WatchSet) | class | ×0 | ×0 | Real paths of the folders to watch. | `src/lib/factory_changes.py:79-91` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:45` |
+| [`scan`](#interface-scan) | function | ×0 | ×0 | The folders to watch now, as real paths; a missing root contributes none. | `src/lib/factory_changes.py:140-157` |
 
 <a id="interface-FactoryChanges"></a>
 
-**`FactoryChanges`** · `src/lib/factory_changes.py:156-257` · class · ×1 files · ×3 uses
+**`FactoryChanges`** · `src/lib/factory_changes.py:160-271` · class · ×1 files · ×3 uses
 
 ```python
 class FactoryChanges
@@ -80,7 +81,7 @@ The shared watch of the factory's state: `listen` registers a callback run once 
 
 <a id="interface-factory_home"></a>
 
-**`factory_home`** · `src/lib/factory_changes.py:90-92` · function · ×1 files · ×1 uses
+**`factory_home`** · `src/lib/factory_changes.py:94-96` · function · ×1 files · ×1 uses
 
 ```python
 def factory_home() -> Path
@@ -90,15 +91,23 @@ The factory's state folder in Pi's agent folder, resolved on every call.
 
 <a id="interface-BATCH_MS"></a>
 
-**`BATCH_MS`** · `src/lib/factory_changes.py:50` · constant · ×0 files · ×0 uses
+**`BATCH_MS`** · `src/lib/factory_changes.py:52` · constant · ×0 files · ×0 uses
 
 ```python
 BATCH_MS
 ```
 
+<a id="interface-IDLE_ANSWER_MS"></a>
+
+**`IDLE_ANSWER_MS`** · `src/lib/factory_changes.py:54` · constant · ×0 files · ×0 uses
+
+```python
+IDLE_ANSWER_MS
+```
+
 <a id="interface-RETRY_SECONDS"></a>
 
-**`RETRY_SECONDS`** · `src/lib/factory_changes.py:48` · constant · ×0 files · ×0 uses
+**`RETRY_SECONDS`** · `src/lib/factory_changes.py:50` · constant · ×0 files · ×0 uses
 
 ```python
 RETRY_SECONDS
@@ -106,7 +115,7 @@ RETRY_SECONDS
 
 <a id="interface-TRANSCRIPT_INTERVAL_SECONDS"></a>
 
-**`TRANSCRIPT_INTERVAL_SECONDS`** · `src/lib/factory_changes.py:46` · constant · ×0 files · ×0 uses
+**`TRANSCRIPT_INTERVAL_SECONDS`** · `src/lib/factory_changes.py:48` · constant · ×0 files · ×0 uses
 
 ```python
 TRANSCRIPT_INTERVAL_SECONDS
@@ -114,7 +123,7 @@ TRANSCRIPT_INTERVAL_SECONDS
 
 <a id="interface-WINDOW_SECONDS"></a>
 
-**`WINDOW_SECONDS`** · `src/lib/factory_changes.py:45` · constant · ×0 files · ×0 uses
+**`WINDOW_SECONDS`** · `src/lib/factory_changes.py:47` · constant · ×0 files · ×0 uses
 
 ```python
 WINDOW_SECONDS
@@ -122,7 +131,7 @@ WINDOW_SECONDS
 
 <a id="interface-WatchSet"></a>
 
-**`WatchSet`** · `src/lib/factory_changes.py:75-87` · class · ×0 files · ×0 uses
+**`WatchSet`** · `src/lib/factory_changes.py:79-91` · class · ×0 files · ×0 uses
 
 ```python
 class WatchSet
@@ -135,7 +144,7 @@ Real paths of the folders to watch.
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/factory_changes.py:43` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/factory_changes.py:45` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -143,7 +152,7 @@ log
 
 <a id="interface-scan"></a>
 
-**`scan`** · `src/lib/factory_changes.py:136-153` · function · ×0 files · ×0 uses
+**`scan`** · `src/lib/factory_changes.py:140-157` · function · ×0 files · ×0 uses
 
 ```python
 def scan(factory_root: Path, store_root: Path) -> WatchSet

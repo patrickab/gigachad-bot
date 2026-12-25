@@ -63,7 +63,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`POLICY_VIOLATION`](#interface-POLICY_VIOLATION) | constant | ×7 | ×11 |  | `src/backend/websocket_origin.py:43` |
+| [`POLICY_VIOLATION`](#interface-POLICY_VIOLATION) | constant | ×7 | ×12 |  | `src/backend/websocket_origin.py:43` |
 | [`is_allowed_websocket`](#interface-is_allowed_websocket) | function | ×7 | ×8 | Whether *websocket* may be accepted: its `Origin` is trusted and, when given, the *identity* holds host access. | `src/backend/websocket_origin.py:147-149` |
 | [`KnownHostMiddleware`](#interface-KnownHostMiddleware) | class | ×2 | ×2 | Refuse every HTTP request (403) and WebSocket whose `Host` is not known, before anything reads its headers. | `src/backend/websocket_origin.py:90-114` |
 | [`require_trusted_request`](#interface-require_trusted_request) | function | ×2 | ×2 | Dependency answering 403 to a request that is not `is_trusted_request`. | `src/backend/websocket_origin.py:180-183` |
@@ -78,7 +78,7 @@ Facts:
 
 <a id="interface-POLICY_VIOLATION"></a>
 
-**`POLICY_VIOLATION`** · `src/backend/websocket_origin.py:43` · constant · ×7 files · ×11 uses
+**`POLICY_VIOLATION`** · `src/backend/websocket_origin.py:43` · constant · ×7 files · ×12 uses
 
 ```python
 POLICY_VIOLATION

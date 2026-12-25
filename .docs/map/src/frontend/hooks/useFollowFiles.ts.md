@@ -16,7 +16,7 @@ Invariants:
 Facts:
 - The sync feed leaves out this device's own writes: a stored document written here is reported only when the writer announces it
 - Changes made by this device can be reported too, so callers must compare what they read with what they show
-- A folder also reports its own path once per reconnect
+- A file or folder on disk is also reported by its own path once the backend starts to watch it, changed or not, and once per reconnect
 - The path arrays may be new on every render: only their content decides what is watched
 
 ## Directory
@@ -54,6 +54,6 @@ export function useFollowFiles(files: readonly string[], onChange: (path: string
 Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it.
 
 - Absolute paths are watched on disk, stored keys are not watched and hear the sync feed's change events and `announceFileChange`
-- A folder reports the changed file inside it, and once per reconnect its own path
+- A folder reports the changed file inside it, and its own path once it is watched and once per reconnect
 - A change made by this device can report too, so compare what is read with what is shown
 - The latest `onChange` is always called and the arrays may be fresh each render, only their content decides what is watched

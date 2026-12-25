@@ -46,7 +46,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`readTree`](#interface-readTree) | function | ×4 | ×4 | Read the whole repository's module tree from the index. | `packages/memory-store/ts/repo_map/module-map/tree.ts:82-87` |
-| [`ModuleTree`](#interface-ModuleTree) | interface | ×3 | ×10 |  | `packages/memory-store/ts/repo_map/module-map/tree.ts:38-41` |
+| [`ModuleTree`](#interface-ModuleTree) | interface | ×3 | ×11 |  | `packages/memory-store/ts/repo_map/module-map/tree.ts:38-41` |
 | [`readTreeAt`](#interface-readTreeAt) | function | ×3 | ×3 | The module tree of `commit`: the rule of readTree on the tree and the .repomapignore of that commit. | `packages/memory-store/ts/repo_map/module-map/tree.ts:98-104` |
 | [`isRenderedPath`](#interface-isRenderedPath) | function | ×1 | ×0 | Whether the repository-relative POSIX `path` is a file the map render writes at its default location. | `packages/memory-store/ts/repo_map/module-map/tree.ts:29-31` |
 | [`isTestFile`](#interface-isTestFile) | function | ×1 | ×2 | Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. | `packages/memory-store/ts/repo_map/module-map/tree.ts:59-65` |
@@ -65,7 +65,7 @@ Read the whole repository's module tree from the index.
 
 <a id="interface-ModuleTree"></a>
 
-**`ModuleTree`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:38-41` · interface · ×3 files · ×10 uses
+**`ModuleTree`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:38-41` · interface · ×3 files · ×11 uses
 
 ```ts
 export interface ModuleTree

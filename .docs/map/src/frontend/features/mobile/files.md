@@ -71,7 +71,7 @@ The phone's files section and its document pages are built from these parts, so 
 | [`FilesHome`](files/FileBrowser.tsx.md#interface-FilesHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:83-100` |
 | [`FolderScreen`](files/FileBrowser.tsx.md#interface-FolderScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:117-123` |
 | [`ProjectScreen`](files/FileBrowser.tsx.md#interface-ProjectScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:153-177` |
-| [`SourceEditor`](files/SourceEditor.tsx.md#interface-SourceEditor) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/SourceEditor.tsx:38-127` |
+| [`SourceEditor`](files/SourceEditor.tsx.md#interface-SourceEditor) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/SourceEditor.tsx:40-132` |
 
 **`MarkdownFileView`** · `src/frontend/features/mobile/files/MarkdownFileView.tsx:51-59` · function · ×2 files · ×2 uses
 
@@ -139,7 +139,7 @@ export function FolderScreen({ path }: { path: string })
 export function ProjectScreen({ slug }: { slug: string })
 ```
 
-**`SourceEditor`** · `src/frontend/features/mobile/files/SourceEditor.tsx:38-127` · function · ×1 files · ×1 uses
+**`SourceEditor`** · `src/frontend/features/mobile/files/SourceEditor.tsx:40-132` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SourceEditor({ path }: { path: string })

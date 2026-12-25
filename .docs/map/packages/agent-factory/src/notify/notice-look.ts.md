@@ -2,7 +2,7 @@
 
 Answers a Pi session's regular check for news: what to tell it, retry, draw and watch.
 
-The notifier calls this when something may have changed; it runs for the factory's plugin in Pi, and for the factory's tool server for each bound supervisor thread. One look gathers the session's tasks, waves, scouts and other sessions' relevant work, claims the notices that are due and returns them with the folders the plugin watches next and, for a session that draws it, the work tree.
+The notifier calls this when something may have changed; it runs for the factory's plugin in Pi, and for the factory's tool server for each thread or engine session it delivers to. One look gathers the session's tasks, waves, scouts and other sessions' relevant work, claims the notices that are due and returns them with the folders the plugin watches next and, for a session that draws it, the work tree.
 
 Consumes:
 - What only the plugin knows: its session, repository, last turn and the finished work it can skip; whether the session draws the work tree
@@ -14,6 +14,7 @@ Provides:
 - One automatic retry for interrupted work, claimed so that no other session repeats it
 - The time at which a held group of blocked tasks is due, since the end of its window changes no file
 - The folders to watch: always that of the session's own scouts; those all sessions share, where the writers of the other notices leave a change, only when the look read work of the session's own
+- Whether work the session is the origin of may still bring a notice, by which an engine session's delivery record is kept or dropped
 
 Invariants:
 - Every returned notice or retry was claimed first, a folded line through the notices it stands for, whose claims it carries: no two looks hold the same key
@@ -32,6 +33,7 @@ Facts:
 - Records the caller skips do not count as own work, so a later answer can lack the shared folders for a session that has some: the notifier keeps those it watches
 - A session whose only work is a wave this release cannot read gets no shared folders
 - Without the tree the architect notices come from the plans whose architect the session gave a turn; the other plans are not read
+- A running land hook does not count as open work
 
 ## Directory
 
@@ -71,7 +73,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ClaimedNotice`](#interface-ClaimedNotice) | type | ×1 | ×3 | A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. | `packages/agent-factory/src/notify/notice-look.ts:47` |
-| [`lookNotices`](#interface-lookNotices) | function | ×1 | ×1 | `notices.pending`: what is due to a session claimed, with what the plugin draws and watches. | `packages/agent-factory/src/notify/notice-look.ts:172-224` |
+| [`lookNotices`](#interface-lookNotices) | function | ×1 | ×1 | `notices.pending`: what is due to a session claimed, with what the plugin draws and watches. | `packages/agent-factory/src/notify/notice-look.ts:174-233` |
 | [`LookRequest`](#interface-LookRequest) | type | ×0 | ×0 | What a session's look reads from the plugin process. | `packages/agent-factory/src/notify/notice-look.ts:53-60` |
 
 <a id="interface-ClaimedNotice"></a>
@@ -86,7 +88,7 @@ A notice as a look answers it: `sendings` are the ids of the claims `notices.rel
 
 <a id="interface-lookNotices"></a>
 
-**`lookNotices`** · `packages/agent-factory/src/notify/notice-look.ts:172-224` · function · ×1 files · ×1 uses
+**`lookNotices`** · `packages/agent-factory/src/notify/notice-look.ts:174-233` · function · ×1 files · ×1 uses
 
 ```ts
 export async function lookNotices(request: LookRequest, namespaceNotices: NamespaceNotices): Promise<NoticeLook>

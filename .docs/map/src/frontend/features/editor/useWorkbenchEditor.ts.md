@@ -10,7 +10,7 @@ Consumes:
 - The backend's file read and write routes
 
 Provides:
-- Changes from outside Neovim are pushed into its buffer and merged there into unsaved edits
+- Changes from outside Neovim are pushed into its buffer and merged there into unsaved edits, on the file's change event or when the owner asks for a fresh read
 - Jumping to a line in any file: for a file not shown yet the jump waits for its buffer and the session, in the shown file one the session cannot take is refused with a notice
 - Refused commands of the owner and files that did not open reach the owner as a notice; a refused push of a disk change does not
 - With Neovim off it still follows the disk, for a rendered view
@@ -25,6 +25,8 @@ State:
 - Per open file the text Neovim and the disk last agreed on, held both as state and as a ref for callbacks between renders
 
 Facts:
+- Neovim's saves are written without the text they were merged from: a change made on disk between the session's merge and this write is replaced
+- While Neovim is on but its session is not open, the synced text stays behind the disk
 - The synced text is not the buffer's text: unsaved edits are only in Neovim
 - A file that cannot open puts the owner back on the file shown before
 - Opening retries on a timer until the session takes the command
@@ -54,11 +56,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:66-251` |
+| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:68-254` |
 
 <a id="interface-useWorkbenchEditor"></a>
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:66-251` · function · ×2 files · ×2 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:68-254` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor

@@ -78,7 +78,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`References`](#interface-References) | class | ×5 | ×8 | One user's references, and the release of derived data nothing uses any more. | `src/lib/references.py:291-513` |
-| [`Released`](#interface-Released) | class | ×5 | ×16 | What a delete let go of, cleaned up by `References.release` once the delete committed. | `src/lib/references.py:177-197` |
+| [`Released`](#interface-Released) | class | ×5 | ×17 | What a delete let go of, cleaned up by `References.release` once the delete committed. | `src/lib/references.py:177-197` |
 | [`is_project_document`](#interface-is_project_document) | function | ×3 | ×4 |  | `src/lib/references.py:149-151` |
 | [`annotation_canvas`](#interface-annotation_canvas) | function | ×1 | ×1 | The annotation canvas key of the PDF with *sha256*, created empty on first use, recording the *host* file opened with… | `src/lib/references.py:159-173` |
 | [`canvas_meta`](#interface-canvas_meta) | function | ×1 | ×1 | The meta stored beside a canvas: its references. | `src/lib/references.py:97-99` |
@@ -98,7 +98,7 @@ One user's references, and the release of derived data nothing uses any more.
 
 <a id="interface-Released"></a>
 
-**`Released`** · `src/lib/references.py:177-197` · class · ×5 files · ×16 uses
+**`Released`** · `src/lib/references.py:177-197` · class · ×5 files · ×17 uses
 
 ```python
 class Released

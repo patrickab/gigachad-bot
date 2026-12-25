@@ -7,7 +7,7 @@ Factory work runs in the background for a long time, and the session that starte
 Consumes:
 - The core's `notices.pending`, through the CLI child: it decides what is due, claims it and says when a notice it held back is due; `notices.release` undoes the claims of what was not delivered
 - File system events in the directories that call names
-- From its session: which scouts a tool call is already waiting for, and by `send` throwing or rejecting that a notice was not delivered
+- From its session: which scouts a tool call is already waiting for, by `send` throwing or rejecting that a notice was not delivered, and by `canDeliver` whether a look may claim at all
 - The marker a task's writer leaves in the tasks folder after each new state, and the removal of the task's lock there
 - The announced end of a factory tool call of its own session, made in the same process
 
@@ -16,10 +16,13 @@ Provides:
 - The retry of interrupted work the core claimed, told to the session right after each one, or by the next look when that delivery failed
 - Every failure of a look, retry, release or delivery to the required `onError`; one error object shared by several notices once
 - The input of the waves widget after each look, except one that failed, made retries or was stopped, to a session that passes a callback for it; without the callback looks build no tree
+- To a session that asks, after each look that made no retries, whether a notice may still follow
 
 Invariants:
 - Looks never overlap; a change during a look causes another one
 - A stopped notifier sends nothing: what its running look claimed is released
+- A look that `canDeliver` refuses claims nothing, but still releases earlier undelivered claims first
+- Open work is reported while a notice is held or undelivered, whatever the work's state: a delivery record is not dropped before it is told
 - A file is stamped before the read that finds its work final: a stamp taken afterwards would hide a write in between for good
 - Finished tasks and waves, reported scouts and other sessions' settled tasks are skipped later only after a look whose notices were all delivered
 - The session's finished tasks and waves are skipped only while their file still has that stamp; reported scouts and other sessions' settled tasks are skipped for good
@@ -45,6 +48,7 @@ Facts:
 - Until then own work is found by the 60 s look or by the look after a factory call of its session; a command typed in a shell runs in another process and is heard only by the 60 s look
 - Which waves are finished comes from the settled ids of a look, never from its tree, so a session that draws nothing skips them too
 - An edit of the brainstorm starts a look only in a session that draws the widget
+- The open-work callback must run before the return for a missing tree: engine sessions draw none
 
 ## Directory
 
@@ -72,13 +76,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`startNotifier`](#interface-startNotifier) | function | ×3 | ×3 |  | `packages/agent-factory/src/pi/notifier.ts:87-324` |
-| [`Notifier`](#interface-Notifier) | interface | ×2 | ×2 |  | `packages/agent-factory/src/pi/notifier.ts:62-70` |
-| [`NotifierOptions`](#interface-NotifierOptions) | interface | ×1 | ×1 |  | `packages/agent-factory/src/pi/notifier.ts:39-60` |
+| [`startNotifier`](#interface-startNotifier) | function | ×3 | ×3 |  | `packages/agent-factory/src/pi/notifier.ts:92-332` |
+| [`Notifier`](#interface-Notifier) | interface | ×2 | ×2 |  | `packages/agent-factory/src/pi/notifier.ts:67-75` |
+| [`NotifierOptions`](#interface-NotifierOptions) | interface | ×1 | ×4 |  | `packages/agent-factory/src/pi/notifier.ts:40-65` |
 
 <a id="interface-startNotifier"></a>
 
-**`startNotifier`** · `packages/agent-factory/src/pi/notifier.ts:87-324` · function · ×3 files · ×3 uses
+**`startNotifier`** · `packages/agent-factory/src/pi/notifier.ts:92-332` · function · ×3 files · ×3 uses
 
 ```ts
 export function startNotifier(options: NotifierOptions): Notifier
@@ -86,7 +90,7 @@ export function startNotifier(options: NotifierOptions): Notifier
 
 <a id="interface-Notifier"></a>
 
-**`Notifier`** · `packages/agent-factory/src/pi/notifier.ts:62-70` · interface · ×2 files · ×2 uses
+**`Notifier`** · `packages/agent-factory/src/pi/notifier.ts:67-75` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface Notifier
@@ -94,7 +98,7 @@ export interface Notifier
 
 <a id="interface-NotifierOptions"></a>
 
-**`NotifierOptions`** · `packages/agent-factory/src/pi/notifier.ts:39-60` · interface · ×1 files · ×1 uses
+**`NotifierOptions`** · `packages/agent-factory/src/pi/notifier.ts:40-65` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface NotifierOptions

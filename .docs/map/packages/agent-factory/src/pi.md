@@ -52,7 +52,7 @@ Pi enters through two extensions. `index.ts` decides at every session start whet
 | [`task-detail-tui.ts`](pi/task-detail-tui.ts.md)             | The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail |
 | [`task-session.ts`](pi/task-session.ts.md)                   | Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge |
 | [`test-preload.ts`](pi/test-preload.ts.md)                   | Makes tests start faster by loading a few large libraries only when one of their functions is called |
-| [`thread-supervisors.ts`](pi/thread-supervisors.ts.md)       | Delivers factory notices to supervisors that run as engine threads, as context added to the thread |
+| [`thread-supervisors.ts`](pi/thread-supervisors.ts.md)       | Delivers factory notices to engine threads from outside their Pi process, as context added to the thread |
 | [`tool.ts`](pi/tool.ts.md)                                   | How agents' factory tool calls and the Pi modules run factory actions: each in a fresh CLI process, free of Pi |
 | [`workspace-session.ts`](pi/workspace-session.ts.md)         | Hooks of a Pi session in a factory workspace: syncs its worktree and keeps runs out while it lands |
 
@@ -105,8 +105,9 @@ Pi enters through two extensions. `index.ts` decides at every session start whet
 | [`recordArchitecture`](pi/reviewer-tool.ts.md#interface-recordArchitecture) | function | ×1 | ×1 | `architect_done`'s effect: checks the decisions and that the plan's store `store` holds every contract named. | `packages/agent-factory/src/pi/reviewer-tool.ts:172-180` |
 | [`recordOrchestration`](pi/reviewer-tool.ts.md#interface-recordOrchestration) | function | ×1 | ×1 | `orchestration_done`'s effect: checks the closing and adds its decisions as a fact of the wave's own contract; answers… | `packages/agent-factory/src/pi/reviewer-tool.ts:158-169` |
 | [`retitleTask`](pi/task-session.ts.md#interface-retitleTask) | function | ×1 | ×1 | Sets the title of the task `taskId`: its record and, for a wave's task, the wave's `update` event. | `packages/agent-factory/src/pi/task-session.ts:164-176` |
-| [`startNotifier`](pi/notifier.ts.md#interface-startNotifier) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/notifier.ts:87-324` |
-| [`startThreadSupervisors`](pi/thread-supervisors.ts.md#interface-startThreadSupervisors) | function | ×1 | ×1 | `stop` resolves when every notifier's `stop` has: their running looks deliver or give back what they claimed, in… | `packages/agent-factory/src/pi/thread-supervisors.ts:68-118` |
+| [`startEngineSessionDelivery`](pi/thread-supervisors.ts.md#interface-startEngineSessionDelivery) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/thread-supervisors.ts:143-189` |
+| [`startNotifier`](pi/notifier.ts.md#interface-startNotifier) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/notifier.ts:92-332` |
+| [`startThreadSupervisors`](pi/thread-supervisors.ts.md#interface-startThreadSupervisors) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/thread-supervisors.ts:133-141` |
 | [`taskWave`](pi/task-session.ts.md#interface-taskWave) | function | ×1 | ×1 | The wave of the task `record` (null: none) and why the task's merge must not land now (`mergeRefusal`, null when it… | `packages/agent-factory/src/pi/task-session.ts:145-161` |
 
 **`AGENT_TOOLS`** · `packages/agent-factory/src/pi/agent-tools.ts:556-572` · constant · ×2 files · ×2 uses
@@ -214,19 +215,23 @@ export async function retitleTask(taskId: string, title: string): Promise<void>
 
 Sets the title of the task `taskId`: its record and, for a wave's task, the wave's `update` event.
 
-**`startNotifier`** · `packages/agent-factory/src/pi/notifier.ts:87-324` · function · ×1 files · ×1 uses
+**`startEngineSessionDelivery`** · `packages/agent-factory/src/pi/thread-supervisors.ts:143-189` · function · ×1 files · ×1 uses
+
+```ts
+export function startEngineSessionDelivery({ engine, onError }: EngineSessionDeliveryOptions): { stop(): Promise<void> }
+```
+
+**`startNotifier`** · `packages/agent-factory/src/pi/notifier.ts:92-332` · function · ×1 files · ×1 uses
 
 ```ts
 export function startNotifier(options: NotifierOptions): Notifier
 ```
 
-**`startThreadSupervisors`** · `packages/agent-factory/src/pi/thread-supervisors.ts:68-118` · function · ×1 files · ×1 uses
+**`startThreadSupervisors`** · `packages/agent-factory/src/pi/thread-supervisors.ts:133-141` · function · ×1 files · ×1 uses
 
 ```ts
-export function startThreadSupervisors(options: ThreadSupervisorsOptions): { stop(): Promise<void> }
+export function startThreadSupervisors({ wake, onError }: ThreadSupervisorsOptions): { stop(): Promise<void> }
 ```
-
-`stop` resolves when every notifier's `stop` has: their running looks deliver or give back what they claimed, in bounded time.
 
 **`taskWave`** · `packages/agent-factory/src/pi/task-session.ts:145-161` · function · ×1 files · ×1 uses
 

@@ -46,13 +46,14 @@ Facts:
 - [`packages/harness-bridge/src/pi/transcriptItems.ts`](pi/transcriptItems.ts.md)
 - [`packages/harness-bridge/src/places/layerFile.ts`](places/layerFile.ts.md)
 - [`packages/harness-bridge/src/places/merge.ts`](places/merge.ts.md)
+- [`packages/harness-bridge/src/places/piExtras.ts`](places/piExtras.ts.md)
 - [`packages/harness-bridge/src/places/resolvePlace.ts`](places/resolvePlace.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isPlainObject`](#interface-isPlainObject) | function | ×13 | ×42 | Whether `value` is an object that is neither `null` nor an array. | `packages/harness-bridge/src/values.ts:9` |
+| [`isPlainObject`](#interface-isPlainObject) | function | ×14 | ×44 | Whether `value` is an object that is neither `null` nor an array. | `packages/harness-bridge/src/values.ts:9` |
 | [`parsedJson`](#interface-parsedJson) | function | ×4 | ×7 | The JSON value of `text`; `undefined` when it is no JSON. | `packages/harness-bridge/src/values.ts:16-22` |
 | [`pageOf`](#interface-pageOf) | function | ×2 | ×2 | One page of `items`: from the `cursor`'s offset (default 0), `limit` items (default all). | `packages/harness-bridge/src/values.ts:25-31` |
 | [`sourceOf`](#interface-sourceOf) | function | ×2 | ×2 | The injection source a stored `value` names; `undefined` when it names none. | `packages/harness-bridge/src/values.ts:42-48` |
@@ -60,7 +61,7 @@ Facts:
 
 <a id="interface-isPlainObject"></a>
 
-**`isPlainObject`** · `packages/harness-bridge/src/values.ts:9` · function · ×13 files · ×42 uses
+**`isPlainObject`** · `packages/harness-bridge/src/values.ts:9` · function · ×14 files · ×44 uses
 
 ```ts
 export function isPlainObject(value: Json | undefined): value is { [key: string]: Json }
