@@ -22,7 +22,7 @@ Invariants:
 - Nothing runs in or writes to the task's worktree, which the factory may hand to another task
 - Starts and stops hold one file lock across all backend workers, so no two take the same port
 - A process group is signalled only when boot and process start time do not show a reused process id
-- Preview processes get only PATH, HOME, USER, LANG, the small pool sizes, the configured variables and FACTORY_SANDBOX_ENV, which names the configured ones; app slots add two systemd session variables, and only the process that copies a live preview's database gets the backend's whole environment
+- Preview processes get only PATH, HOME, USER, LANG, PI_CODING_AGENT_DIR, XDG_STATE_HOME, the small pool sizes, the configured variables and FACTORY_SANDBOX_ENV, which names the configured ones; app slots add two systemd session variables, and only the process that copies a live preview's database gets the backend's whole environment
 - State keys starting with review- and live- are reserved for review and workspace previews
 
 State:
@@ -30,6 +30,7 @@ State:
 - A PostgreSQL database gigachad_preview_<key> per preview when the configuration asks for one
 
 Facts:
+- PATH starts with a folder of the preview's data directory that exists only once the preview was fed with the owner's plans: the factory command there keeps the preview off the real factory, so nothing may come before it
 - The pool limit does not bound a preview's connections: the backend's LISTEN connections are opened outside the pool
 - The configuration's env can override the pool sizes; pool sizes it does not set are not named in FACTORY_SANDBOX_ENV
 - Previews the backend starts outlive its reload, but not a stop or restart of the backend service: they get a session of their own and no systemd scope, so they stay in the service's cgroup; review previews are started by the factory's runner, which has a scope of its own where a systemd user manager runs

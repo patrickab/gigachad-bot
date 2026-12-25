@@ -47,6 +47,7 @@ Facts:
 ## Imported by
 
 - [`src/backend/routes/factory.py`](../backend/routes/factory.py.md)
+- [`src/lib/factory_supervisors.py`](factory_supervisors.py.md)
 - [`src/lib/thread_workspaces.py`](thread_workspaces.py.md)
 
 ## Interfaces
@@ -54,12 +55,12 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryChanges`](#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_changes.py:152-253` |
+| [`factory_home`](#interface-factory_home) | function | ×1 | ×1 | The factory's state folder in Pi's agent folder, resolved on every call. | `src/lib/factory_changes.py:86-88` |
 | [`BATCH_MS`](#interface-BATCH_MS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:50` |
 | [`RETRY_SECONDS`](#interface-RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:48` |
 | [`TRANSCRIPT_INTERVAL_SECONDS`](#interface-TRANSCRIPT_INTERVAL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:46` |
 | [`WINDOW_SECONDS`](#interface-WINDOW_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:45` |
 | [`WatchSet`](#interface-WatchSet) | class | ×0 | ×0 | Real paths of the folders to watch. | `src/lib/factory_changes.py:71-83` |
-| [`factory_home`](#interface-factory_home) | function | ×0 | ×0 | The factory's state folder in Pi's agent folder, resolved on every call. | `src/lib/factory_changes.py:86-88` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_changes.py:43` |
 | [`scan`](#interface-scan) | function | ×0 | ×0 | The folders to watch now, as real paths; a missing root contributes none. | `src/lib/factory_changes.py:132-149` |
 
@@ -72,6 +73,16 @@ class FactoryChanges
 ```
 
 The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop.
+
+<a id="interface-factory_home"></a>
+
+**`factory_home`** · `src/lib/factory_changes.py:86-88` · function · ×1 files · ×1 uses
+
+```python
+def factory_home() -> Path
+```
+
+The factory's state folder in Pi's agent folder, resolved on every call.
 
 <a id="interface-BATCH_MS"></a>
 
@@ -117,16 +128,6 @@ Real paths of the folders to watch.
 
 - `reported`: a change of a file in one of them is a notice
 - `structure`: watched only to see a brainstorm log folder appear, their own changes are no notice
-
-<a id="interface-factory_home"></a>
-
-**`factory_home`** · `src/lib/factory_changes.py:86-88` · function · ×0 files · ×0 uses
-
-```python
-def factory_home() -> Path
-```
-
-The factory's state folder in Pi's agent folder, resolved on every call.
 
 <a id="interface-log"></a>
 

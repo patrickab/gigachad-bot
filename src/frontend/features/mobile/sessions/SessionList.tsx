@@ -59,7 +59,7 @@ function EntryText({ entry, status, nowMs }: { entry: SessionEntry; status?: Ses
     </span>
     <span className="flex shrink-0 flex-col items-end gap-0.5 text-xs text-ink-faint">
       {compactElapsed(Date.parse(entry.updatedAt), nowMs)}
-      {mark && <span className="flex items-center gap-1 text-ink-subtle"><StatusDot tone={mark.tone} hollow={mark.hollow} />{mark.label}</span>}
+      {mark && <span className="flex items-center gap-1 text-ink-subtle"><StatusDot tone={mark.tone} hollow={mark.hollow} large={entry.kind !== "chat" && entry.row.thread.isSupervisor} />{mark.label}</span>}
     </span>
   </>
 }

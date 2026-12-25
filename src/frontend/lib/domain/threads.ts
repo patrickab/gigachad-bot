@@ -334,10 +334,10 @@ export type UiPart = Omit<Schemas["UiPartView"], "content"> & { content: Json }
 /**
  * A thread as lists and headers show it; `role` is null or absent for a plain coding thread.
  * `harnessSessionId` is the harness's own id of the session (Pi's, Claude's), null or absent until the harness started it; the factory files a
- * thread's work under it.
+ * thread's work under it. `isSupervisor`: it started a factory wave.
  * `imported` is set for a thread made from an old Pi or OMP session (contract imported-threads): its old history comes from `/history`.
  */
-export type ThreadSummary = Omit<WithPresent<Schemas["ThreadSummary"], "role" | "parentThreadId" | "imported">, "model"> & { model: ModelRef }
+export type ThreadSummary = Omit<WithPresent<Schemas["ThreadSummary"], "role" | "parentThreadId" | "imported">, "model" | "isSupervisor"> & { model: ModelRef; isSupervisor?: boolean }
 
 /** The original session file (absolute `path`); `continuable` false: the engine refused it, so no engine action works on the thread. */
 export type ImportedFrom = Schemas["ImportedFrom"]

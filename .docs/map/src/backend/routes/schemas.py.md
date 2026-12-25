@@ -17,6 +17,7 @@ Facts:
 - A chat save's `expected_revision` guards the save and is not part of the stored chat
 - A folder is listed as a file entry with mime `inode/directory` and its tree in `children`; describing one walks the disk
 - Canvas mutation fields are camelCase (`mutationId`) in Python too, as they are the wire names
+- The answer to a mounted file's save holds its content only when the save named a `base`
 
 ## Directory
 

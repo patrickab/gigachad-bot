@@ -10,7 +10,7 @@
 // - A result's `uiOnly` goes to `onUiOnly`, and to the event stream of a session without a bound issued token
 // - A status line or notice (from a tool's context or the server) goes to `onThreadItem` with this server as origin,
 //   for any session; for a session without a bound issued token also to its event stream as `thread-item`
-// - No idle or request timeout: a tool call may block as long as its tool waits
+// - No idle or request timeout: a tool call may block as long as its tool waits, and progress keeps its client waiting (./mcp.ts)
 // - `close` aborts the `signal` of running calls and ends open streams; bound tokens stay in `statePath`
 import { EngineError, type Engine, type Notice, type SessionId } from "../contract";
 import { handleMcpRequest, type FinishedCall, type McpServerSide } from "./mcp";
@@ -20,6 +20,7 @@ import type { ThreadItemPart, ToolGrant, ToolServer, ToolServerOptions, UiOnlyPa
 
 const LOOPBACK_HOST = "127.0.0.1";
 const MAX_WAKE_LINE_LENGTH = 500;
+const DEFAULT_PROGRESS_INTERVAL_MS = 15_000;
 const SESSION_HEADER = "Harness-Bridge-Session";
 const EVENT_STREAM_PATH = /^\/sessions\/([^/]+)\/events$/;
 
@@ -85,6 +86,7 @@ export async function createToolServer(options: ToolServerOptions): Promise<Tool
     status,
     notice,
     onCallFinished: handOverUiOnly,
+    progressIntervalMs: options.progressIntervalMs ?? DEFAULT_PROGRESS_INTERVAL_MS,
   };
 
   async function handle(request: Request): Promise<Response> {

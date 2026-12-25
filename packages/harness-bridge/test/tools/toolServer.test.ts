@@ -327,6 +327,53 @@ describe("issued tokens", () => {
     await aborted;
     await pending;
   });
+
+  test("a call longer than its client's request timeout is kept alive by progress", async () => {
+    const slowTool: Tool = {
+      name: "slow",
+      description: "Answers after a while",
+      inputSchema: { type: "object" },
+      call: async () => {
+        await Bun.sleep(600);
+        return { text: "finally" };
+      },
+    };
+    const { server } = await startServer({ tools: [slowTool], fixedTokens: [], progressIntervalMs: 50 });
+    const client = await connectClient(server, await boundToken(server, ["slow"]));
+
+    const result = await client.callTool({ name: "slow" }, undefined, { timeout: 300, resetTimeoutOnProgress: true, onprogress: () => {} });
+
+    expect(result.content).toEqual([{ type: "text", text: "finally" }]);
+  });
+
+  test("a running call's signal aborts when its client leaves", async () => {
+    const started = Promise.withResolvers<void>();
+    const aborted = Promise.withResolvers<void>();
+    const waitingTool: Tool = {
+      name: "wait",
+      description: "Waits until aborted",
+      inputSchema: { type: "object" },
+      call: async (_input, context) => {
+        context.signal.addEventListener("abort", () => aborted.resolve());
+        started.resolve();
+        await aborted.promise;
+        return { text: "aborted" };
+      },
+    };
+    const { server } = await startServer({ tools: [waitingTool], fixedTokens: [] });
+    const token = await boundToken(server, ["wait"]);
+    const leaving = new AbortController();
+    const response = fetch(`${server.url}/mcp`, {
+      method: "POST",
+      signal: leaving.signal,
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "wait", arguments: {} } }),
+    }).then((answer) => answer.text()).catch(() => "");
+    await started.promise;
+    leaving.abort();
+    await aborted.promise;
+    await response;
+  });
 });
 
 describe("wake", () => {

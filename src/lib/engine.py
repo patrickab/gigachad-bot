@@ -173,6 +173,8 @@ class ThreadSummary(ContractModel):
     parent_thread_id: ThreadId | None = None
     # The harness's own id of the session (Pi's, Claude's), under which its tools file their work; None until it started
     harness_session_id: str | None = None
+    # It started a factory wave (`lib.factory_supervisors`); the thread routes fill it in
+    is_supervisor: bool = False
     imported: ImportedFrom | None = None
 
 
@@ -807,6 +809,11 @@ async def set_archived(thread_id: ThreadId, archived: bool) -> None:
 
 async def set_pinned(thread_id: ThreadId, pinned: bool) -> None:
     await _call("pin", thread_id, pinned)
+
+
+async def rename_thread(thread_id: ThreadId, title: str) -> None:
+    """Name the session, also in its harness's own UI; a blank title is refused."""
+    await _call("rename", thread_id, title)
 
 
 async def delete_thread(thread_id: ThreadId) -> None:

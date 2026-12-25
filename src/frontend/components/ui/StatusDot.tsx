@@ -22,7 +22,7 @@ const TONE_RING: Record<StatusTone, string> = {
   landing: "ring-warning animate-pulse",
 }
 
-/** Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring. */
-export function StatusDot({ tone, hollow = false }: { tone: StatusTone; hollow?: boolean }) {
-  return <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 rounded-full", hollow ? cn("ring-1 ring-inset", TONE_RING[tone]) : TONE_CLASS[tone])} />
+/** Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring, `large` marks a supervisor. */
+export function StatusDot({ tone, hollow = false, large = false }: { tone: StatusTone; hollow?: boolean; large?: boolean }) {
+  return <span aria-hidden className={cn("shrink-0 rounded-full", large ? "h-2 w-2" : "h-1.5 w-1.5", hollow ? cn("ring-1 ring-inset", TONE_RING[tone]) : TONE_CLASS[tone])} />
 }

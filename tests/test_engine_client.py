@@ -97,6 +97,7 @@ async def test_a_session_summary_maps_to_a_thread_summary(monkeypatch, dialogs, 
         "parentThreadId": "thread-0",
         "harnessSessionId": "pi-session-1",
         "imported": None,
+        "isSupervisor": False,
     }
 
 

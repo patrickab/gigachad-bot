@@ -38,6 +38,7 @@ export type Capability =
   | "search"
   | "archive"
   | "pin"
+  | "rename"
   | "checkpoints"
   /** `rewind` and `removeTurn` restore the workspace files too (`restoreFiles`); without it they rewind the conversation only. */
   | "fileRestore"
@@ -606,6 +607,8 @@ export interface Engine {
   search(query: string, opts?: { workspace?: string; limit?: number }): Promise<SearchMatch[]>;
   archive(id: SessionId, archived: boolean): Promise<void>;
   pin(id: SessionId, pinned: boolean): Promise<void>;
+  /** The name becomes the session's `title`, also in the harness's own UI; `updatedAt` stays. A blank one rejects `invalid_input`. */
+  rename(id: SessionId, title: string): Promise<void>;
   /**
    * Answers the turn the message is part of. While a turn runs:
    * - default delivery `send` rejects `conflict`

@@ -1,14 +1,16 @@
 # `src/backend/websocket_origin.py`
 
-Decides which web pages may send requests or open sockets to the backend, to stop hostile sites.
+Decides under which host names the backend answers and which web pages may reach it, to stop hostile sites.
 
-Identity comes from the network, not a cookie, so any page the user visits carries their login. CORS keeps such a page from reading answers but not from sending requests or opening a WebSocket, and a terminal socket is code execution on the host. One check refuses such pages for every HTTP route of the app; WebSockets and requests that name no origin have checks of their own here.
+Identity comes from the network, not a cookie, so any page the user visits carries their login. CORS keeps such a page from reading answers but not from sending requests or opening a WebSocket, and a terminal socket is code execution on the host. A page whose own name resolves to this machine (DNS rebinding) even counts as same-origin and can forge the login headers, so requests under unknown host names are refused first, for the backend app and the preview gate alike.
 
 Consumes:
 - The allowed origins and the desktop app's origin from the settings
-- The browser headers `Origin` and `Sec-Fetch-Site`
+- This machine's name and tailnet from the machine settings, whose reader needs `bun` on PATH
+- The browser headers `Host`, `Origin` and `Sec-Fetch-Site`
 
 Provides:
+- The middleware that refuses HTTP requests (403) and WebSockets (close 1008) with an unknown `Host`, used by the backend app and the preview gate
 - The app-wide middleware that answers 403 to an HTTP request with an untrusted `Origin`, before its route runs
 - A check for WebSocket upgrades, optionally with host access
 - The `Sec-Fetch-Site` check for requests without `Origin` that host routes apply through `host_access_only`
@@ -16,14 +18,22 @@ Provides:
 - The one test for loopback host names, which the development login uses too
 
 Invariants:
-- The middleware lets WebSockets pass unchecked: a socket route has to ask `is_allowed_websocket` itself, which refuses a socket without `Origin`
+- Known hosts are loopback names, the hosts of `GIGACHAD_CORS_ORIGINS` and `<name>.<tailnet>` of the machine settings, on any port; `*` in the list adds none
+- The machine settings are read off the event loop, because their reader blocks on a subprocess
+- The origin middleware lets WebSockets pass unchecked: a socket route has to ask `is_allowed_websocket` itself, which refuses a socket without `Origin`
 - On a host route a request without `Origin` is refused when `Sec-Fetch-Site` names another site, except a GET or HEAD of an embedded address
 - On a route with the stricter dependency a change needs a trusted `Origin`; without one only a GET or HEAD passes whose `Sec-Fetch-Site` is absent, `same-origin` or `none`
 
+State:
+- The machine's Tailscale name, kept in the host middleware from the start of the server on: a changed machine file needs a restart
+
 Facts:
+- The machine's name is learned from the lifespan event: a test client that skips the lifespan knows only loopback and listed hosts
+- Starlette's test client sends `Host: testserver`, which is refused: a test of the real app sends a known host
+- Unreadable machine settings are logged and leave loopback and the listed hosts working
 - The `Sec-Fetch-Site` check passes any request that has an `Origin`: used outside the app's middleware it does not refuse a foreign origin
 - The app's page is often on another site than the backend, and an image, frame or link names no `Origin`: a new host address used that way answers 403 until it is added to the embedded paths
-- A request with neither header counts as a script or service and passes the host route check
+- A request with neither `Origin` nor `Sec-Fetch-Site` counts as a script or service and passes the host route check
 - While the origin list is the `*` default, only loopback pages and the desktop app are trusted: `*` does not open these checks
 
 ## Directory

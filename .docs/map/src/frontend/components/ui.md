@@ -177,6 +177,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`ComposerMicButton`](ui/Composer.tsx.md#interface-ComposerMicButton) | function | ×2 | ×2 | Dictation toggle that writes into `value`. | `src/frontend/components/ui/Composer.tsx:95-125` |
 | [`ConnectionStatus`](ui/ConnectionStatus.tsx.md#interface-ConnectionStatus) | function | ×2 | ×2 | The connection state as a small status line: dot and word, nothing while the backend is reachable. | `src/frontend/components/ui/ConnectionStatus.tsx:16-25` |
 | [`ElevationProvider`](ui/ElevatedContainer.tsx.md#interface-ElevationProvider) | function | ×2 | ×4 | Reset the nesting level for the outermost `ElevatedContainer`s below: to zero (--paper), or to `base`. | `src/frontend/components/ui/ElevatedContainer.tsx:13-15` |
+| [`InlineText`](ui/InlineText.tsx.md#interface-InlineText) | function | ×2 | ×4 | Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. | `src/frontend/components/ui/InlineText.tsx:29-135` |
 | [`NO_TOP_BAR_FIT`](ui/TopBarFit.tsx.md#interface-NO_TOP_BAR_FIT) | constant | ×2 | ×5 |  | `src/frontend/components/ui/TopBarFit.tsx:18` |
 | [`Placement`](ui/TreeGuides.tsx.md#interface-Placement) | interface | ×2 | ×7 | Where a row sits in the tree: its depth, whether it is its parent's last child, and which guides of the levels above… | `src/frontend/components/ui/TreeGuides.tsx:30` |
 | [`ROOT_PLACEMENT`](ui/TreeGuides.tsx.md#interface-ROOT_PLACEMENT) | constant | ×2 | ×3 |  | `src/frontend/components/ui/TreeGuides.tsx:32` |
@@ -216,7 +217,6 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`DEFAULT_DRAG_KIND`](ui/file-tree/FileTree.tsx.md#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:120` |
 | [`DataTable`](ui/DataTable.tsx.md#interface-DataTable) | function | ×1 | ×1 |  | `src/frontend/components/ui/DataTable.tsx:52-111` |
 | [`FileTreeCreateChoice`](ui/file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:22-30` |
-| [`InlineText`](ui/InlineText.tsx.md#interface-InlineText) | function | ×1 | ×3 | Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. | `src/frontend/components/ui/InlineText.tsx:29-135` |
 | [`ModalBackdrop`](ui/ModalBackdrop.tsx.md#interface-ModalBackdrop) | function | ×1 | ×2 | Full-screen fading overlay that centers its children over the content area and calls `onClose` when the backdrop itself… | `src/frontend/components/ui/ModalBackdrop.tsx:9-28` |
 | [`PAGE_CLASS`](ui/TopBarFit.tsx.md#interface-PAGE_CLASS) | constant | ×1 | ×1 | The look of a page (Neovim, the rendered file) on a barrier surface: rounded, raised, clipping what scrolls inside it. | `src/frontend/components/ui/TopBarFit.tsx:50` |
 | [`PAGE_GUTTER`](ui/TopBarFit.tsx.md#interface-PAGE_GUTTER) | constant | ×1 | ×1 |  | `src/frontend/components/ui/TopBarFit.tsx:47` |
@@ -249,10 +249,10 @@ Placeholder while a document loads.
 **`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:26-28` · function · ×21 files · ×26 uses
 
 ```tsx
-export function StatusDot({ tone, hollow = false }: { tone: StatusTone; hollow?: boolean })
+export function StatusDot({ tone, hollow = false, large = false }: { tone: StatusTone; hollow?: boolean; large?: boolean })
 ```
 
-Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring.
+Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring, `large` marks a supervisor.
 
 **`IconButton`** · `src/frontend/components/ui/IconButton.tsx:17-27` · function · ×16 files · ×32 uses
 
@@ -744,6 +744,14 @@ export function ElevationProvider({ base = 0, children }: { base?: number; child
 
 Reset the nesting level for the outermost `ElevatedContainer`s below: to zero (--paper), or to `base`.
 
+**`InlineText`** · `src/frontend/components/ui/InlineText.tsx:29-135` · function · ×2 files · ×4 uses
+
+```tsx
+export function InlineText({ value, label, multiline, renderValue, startEditing, withReason, onSave, onDone, className }: InlineTextProps)
+```
+
+Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels.
+
 **`NO_TOP_BAR_FIT`** · `src/frontend/components/ui/TopBarFit.tsx:18` · constant · ×2 files · ×5 uses
 
 ```tsx
@@ -1096,14 +1104,6 @@ export interface FileTreeCreateChoice
 ```
 
 A second input of a create form, e.g. the branch a new worktree starts from.
-
-**`InlineText`** · `src/frontend/components/ui/InlineText.tsx:29-135` · function · ×1 files · ×3 uses
-
-```tsx
-export function InlineText({ value, label, multiline, renderValue, startEditing, withReason, onSave, onDone, className }: InlineTextProps)
-```
-
-Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels.
 
 **`ModalBackdrop`** · `src/frontend/components/ui/ModalBackdrop.tsx:9-28` · function · ×1 files · ×2 uses
 

@@ -124,6 +124,23 @@ test(
 );
 
 test(
+  "a chosen name outlives a rewind to before the rename, also after a service restart",
+  async () => {
+    const session = await newSession();
+    await runTurn(session, reply("answer 1"));
+    const laterTurn = await runTurn(session, reply("answer 2"));
+    await engine.rename(session, "Roadmap");
+
+    await engine.removeTurn(session, laterTurn, CONVERSATION_ONLY);
+    expect((await engine.getSession(session)).title).toBe("Roadmap");
+
+    await restartService();
+    expect((await engine.getSession(session)).title).toBe("Roadmap");
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
   "removing the first turn leaves a session without turns whose next turn runs",
   async () => {
     const session = await newSession();

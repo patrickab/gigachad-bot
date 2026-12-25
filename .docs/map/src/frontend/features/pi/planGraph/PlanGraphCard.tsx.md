@@ -2,20 +2,22 @@
 
 Draws one card of the plan graph: a plan, wave or task with its title, state and progress.
 
-Plans, waves and tasks share one look. A closed card is a box; an open one becomes the header of a frame around its contents.
+Plans, waves and tasks share one look. A closed card is a box; an open one becomes the header of a frame around its contents. The frame itself, with selection and emphasis, is the one every diagram of the app uses.
 
 Consumes:
-- The card's data and highlight flags from the drawing surface, and what its buttons do through a context the surface provides
+- All it shows from its node's `data`, and what its buttons do through a context the surface provides
 - The fixed card sizes of the layout and the state words and tones of the graph's model
 
 Provides:
 - A React Flow node with one button to select the card and, when it has contents, one to open or close it
 
 Invariants:
-- The size comes from the layout, never from the content: a long title is cut to three lines
+- It renders again only for a new `data` object: anything new it shows has to come in there
+- The size comes from the layout, never from the content: the title is cut to the lines that fit
 - Only the two buttons take the pointer, so a press on an open frame's body reaches the surface and clears the selection
 
 Facts:
+- The header is passed as content and not through the shared card's `header`: that would remount the open button on opening, which then loses the focus
 - The invisible connection handles are needed: React Flow draws no edge without them
 - A card reports being reached only for a visible keyboard focus, not for a mouse press
 - The open control sits at the left edge, the spot that stays in place when the card grows into a frame

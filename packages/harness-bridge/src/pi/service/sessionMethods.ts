@@ -33,6 +33,7 @@ import liveProgress from "./liveProgress";
 import modelSwitch from "./modelSwitch";
 import { SESSION_METHODS } from "./protocol";
 import moveSession from "./moveSession";
+import rename from "./rename";
 import runUsage from "./runUsage";
 import search from "./search";
 import type { ServiceApi, ServiceModule } from "./server";
@@ -75,6 +76,7 @@ const OPERATION_GROUPS: readonly OperationGroup[] = [
   lifecycle,
   runUsage,
   marks,
+  rename,
   search,
   checkpoints,
   fork,

@@ -4,31 +4,24 @@
 // - A model alone through a running Pi takes the level Pi's `set_model` gives it (the agent dir's settings for that
 //   model, else their `defaultThinkingLevel`, else the current level), which Pi records; a passed level is set after
 //   the switch, so it holds. Without a process a model alone keeps the recorded level
-// - With a running Pi process the change goes through it (`set_model`, `set_thinking_level`), also while a turn runs,
-//   since Pi is then the file's writer; without one the entries are appended to the session file under the writer
-//   lock (so the `open_elsewhere` check applies), and the next process reads them from the file. No process is started
+// - Made through whoever may write the session file (`recordedChange.ts`): `set_model` and `set_thinking_level` on a
+//   running Pi, else the entries themselves
 // - Checked before anything changes: an empty input, a model Pi does not offer and a level the target model does not
 //   list reject `invalid_input`; an unknown session `not_found`
-// - The catalogue learns of the change on its next read: `announceSession` refreshes the grown file and announces
-//   `session.updated`
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `MODEL_SWITCH_METHODS`. Builds on
-// `sessions.ts` (live sessions, the session on disk, announcements) and `models.ts` (Pi's models).
-import { appendFile } from "node:fs/promises";
-
+// `sessions.ts` (the session on disk) and `models.ts` (Pi's models).
 import { EngineError, type Model, type ModelId, type SessionId, type SessionSummary, type ThinkingLevel } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
 import type { LiveSession } from "./liveSession";
 import type { ModelList } from "./models";
+import { applyRecordedChange, type RecordedChange } from "./recordedChange";
 import type { OperationGroup } from "./sessionMethods";
-import type { Sessions } from "./sessions";
 
 /** The service method of the `Engine` operation of the same name; input `{ id, model?, thinking? }`. */
 export const MODEL_SWITCH_METHODS = {
   setModel: "sessions.setModel",
 } as const;
-
-const ENTRY_ID_LENGTH = 8;
 
 type SetModelInput = { id: SessionId; model?: ModelId; thinking?: ThinkingLevel };
 
@@ -42,17 +35,10 @@ const modelSwitch: OperationGroup = {
     service.registerMethod(MODEL_SWITCH_METHODS.setModel, async (input: SetModelInput): Promise<SessionSummary> => {
       const session = await sessions.sessionOnDisk(input.id);
       const change = await validatedChange(session, input, models);
-      const live = sessions.liveSessionOf(input.id);
-      if (live !== undefined) {
-        await applyThroughPi(live, change);
-      } else {
-        await service.withSessionWriter(session, async () => {
-          const startedMeanwhile = sessions.liveSessionOf(input.id);
-          if (startedMeanwhile !== undefined) return applyThroughPi(startedMeanwhile, change);
-          await appendToSessionFile(sessions, session, change);
-        });
-      }
-      return sessions.announceSession(input.id);
+      return applyRecordedChange({ service, sessions }, session, {
+        throughPi: (live) => applyThroughPi(live, change),
+        entries: entriesOf(session, change),
+      });
     });
   },
 };
@@ -85,23 +71,12 @@ async function applyThroughPi(live: LiveSession, change: ModelChange): Promise<v
   if (change.thinking !== undefined) await live.request({ type: "set_thinking_level", level: change.thinking });
 }
 
-/** Appends the change's entries after the file's leaf, chained by `parentId` as Pi appends them. */
-async function appendToSessionFile(sessions: Sessions, session: CatalogueEntry, change: ModelChange): Promise<void> {
-  const { entries } = await sessions.sessionFiles.read(session.file);
-  const usedEntryIds = new Set(entries.map((entry) => entry.id));
-  const payloads: Record<string, unknown>[] = [];
-  if (change.model !== undefined) payloads.push({ type: "model_change", ...providerAndModelId(change.model.id) });
-  if (isThinkingChanged(change, session.thinking)) {
-    payloads.push({ type: "thinking_level_change", thinkingLevel: change.thinking });
-  }
-  let parentId = entries.at(-1)?.id ?? null;
-  const lines: string[] = [];
-  for (const { type, ...fields } of payloads) {
-    const id = unusedEntryId(usedEntryIds);
-    lines.push(`${JSON.stringify({ type, id, parentId, timestamp: new Date().toISOString(), ...fields })}\n`);
-    parentId = id;
-  }
-  await appendFile(session.file, lines.join(""));
+function entriesOf(session: CatalogueEntry, change: ModelChange): RecordedChange["entries"] {
+  const model = change.model === undefined ? [] : [{ type: "model_change", ...providerAndModelId(change.model.id) }];
+  const thinking = isThinkingChanged(change, session.thinking)
+    ? [{ type: "thinking_level_change", thinkingLevel: change.thinking }]
+    : [];
+  return [...model, ...thinking];
 }
 
 function isThinkingChanged(change: ModelChange, currentThinking: ThinkingLevel | null): change is { thinking: ThinkingLevel } {
@@ -111,13 +86,4 @@ function isThinkingChanged(change: ModelChange, currentThinking: ThinkingLevel |
 function providerAndModelId(model: ModelId): { provider: string; modelId: string } {
   const separatorIndex = model.indexOf("/");
   return { provider: model.slice(0, separatorIndex), modelId: model.slice(separatorIndex + 1) };
-}
-
-/** A fresh 8-hex entry id not in `usedEntryIds`, added to it. */
-function unusedEntryId(usedEntryIds: Set<string>): string {
-  let id: string;
-  do id = crypto.randomUUID().replaceAll("-", "").slice(0, ENTRY_ID_LENGTH);
-  while (usedEntryIds.has(id));
-  usedEntryIds.add(id);
-  return id;
 }

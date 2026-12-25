@@ -1,18 +1,19 @@
 # `src/frontend/features/chat/attachments.ts`
 
-The rules for chat attachments: what the model reads of them, their URLs, and refreshing files they refer to.
+The rules for chat attachments: what the model reads of them, their URLs, refreshing referenced files, deleting uploads.
 
-An attachment is either an upload copied into the chat or a live reference to an app document or a file on disk (it has a `vaultPath`). These functions prepare both for sending, re-read references so the model sees the current file, and store edits back to the source.
+An attachment is either an upload copied into the chat or a live reference to an app document or a file on disk (it has a `vaultPath`). These functions prepare both for sending, re-read references so the model sees the current file, store edits back to the source, and delete the upload of a removed attachment.
 
 Consumes:
 - Attachment and message records of saved chats
 - An injected parser that extracts text from uploaded files and marks those whose extraction failed
-- Reading and writing of referenced files through the API client
+- Reading and writing of referenced files, and deletion of uploads, through the API client
 
 Provides:
 - The hidden text put ahead of the prompt for active text attachments
 - A complete chat request with parsed files and active images, or a rejection when the parser fails or marks an extraction as failed
 - References updated from their source, or marked missing
+- Deletion of a removed attachment's upload, only when the open chat owns it
 - Documents made from a tool call's diagram, mind map or plot
 
 Invariants:
@@ -20,14 +21,17 @@ Invariants:
 - Extracted text (`parsedMd`, which an edit of it replaces) wins over `content`; an attachment without it is edited in `content`
 - A missing reference is never saved: writing it would recreate the deleted file
 - Naming images in a request and switching the sent ones off go by the same identity
+- A removal deletes no file for a live reference or for an upload whose URL names another chat: a branch shows its parent's uploads
 
 Facts:
 - An uploaded image is named in a request by the storage key in its URL, as names like `img-01.png` repeat in every chat; without an upload URL it goes by its bare name
+- The chat id in the URL decides who owns an upload; the project slug does not, as it goes stale with a project rename or a move of the chat
+- An own upload is deleted under the URL's project first, and under the open project only after a 404: a moved chat can hold two files of one name in two projects
 - An image that is a live reference is left out of the request and stays switched on: the chat route takes uploads only
 - A loaded attachment of an app document takes its URL from `vaultPath`: a project rename rewrites that key but leaves the stored URL on the old one
 - Uploads, files on disk and library PDFs keep their stored URL: a missing PDF's URL names its library copy while `vaultPath` still names the lost file
 - Stored URLs are absolute against the origin of the upload, so only their path is trusted and rebased onto the current API
-- Chat id and project do not locate an upload reliably: uploads stay under the project that was active when sent
+- The open chat's id and project do not locate an upload reliably: uploads stay under the chat and project that were active when sent
 - Images are switched off once sent; text attachments stay active
 - A 404 marks a reference missing, any other read failure leaves it as is for the next send
 - An uploaded PDF without text is parsed at send unless its extraction was declined; a referenced PDF is not

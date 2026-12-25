@@ -6,9 +6,7 @@ It sits between the chat view and the chat store. Before a send it re-reads refe
 
 Consumes:
 - The tab's configuration, prompts and enabled tools, which decide the request
-- Whether the chat's saved history is still missing
-- The tab's busy counter, which a send holds while it prepares its attachments
-- The tab's save functions, which reject on failure; the one for a stopped or failed answer also when another device continued the chat
+- The tab's save functions, which reject on failure; the one for unfinished answers also rejects when another device continued the chat
 - The app's undoable deletion
 
 Provides:
@@ -18,18 +16,16 @@ Provides:
 - The reason the last edit was not carried out or the last autosave failed, which the tab also sets when a branch or another save fails; a send clears it
 
 Invariants:
-- Nothing is sent while the chat's saved history is missing, else the reply would be saved over it
-- A send whose reference reads end after the tab moved to another chat is dropped, so its question does not land there
 - An edit saves the shortened history first and touches the chat only when that succeeded
 - A stopped or failed answer is saved with its question, because the draft is already cleared
-- Removing a reference never deletes its source file; only uploads are deleted, after the undo window
+- Removing an attachment changes the message at once; its upload is deleted after the undo window, and only when the open chat owns it
 - An undo must not land in another chat loaded into the tab meanwhile
 
 Facts:
-- The busy state only keeps the composer and the edit action from starting a second send; send itself does not refuse one
 - Reads finish later than they start, so results are patched into the chat as it is then, not as it was
 - A question's attachments are all switched active again on send, also when an edit sends them again
-- When the request to extract text fails, the answer slot shows the failure, the pair is saved and nothing is sent to the model; a PDF that MinerU could not parse is sent without its text and without a notice
+- When extracting text fails, the answer slot shows the failure, the pair is saved and nothing is sent to the model
+- Removing an attachment does not save the chat: the stored message keeps it until the next save
 
 ## Directory
 

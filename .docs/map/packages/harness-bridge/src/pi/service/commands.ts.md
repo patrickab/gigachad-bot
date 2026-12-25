@@ -13,6 +13,7 @@ Provides:
 Invariants:
 - Outside a running turn an extension command goes through the writer lock, since its handler may write the session file
 - During a running turn it is sent directly: that turn already holds the lock for the same Pi process
+- A listing that starts the Pi process holds the writer lock until Pi answered it; released earlier, Pi's start-up entries count as another writer's and the next write can be refused as open elsewhere
 
 Facts:
 - Listing can be refused as open elsewhere when no Pi process runs yet, because starting one may append to the session file

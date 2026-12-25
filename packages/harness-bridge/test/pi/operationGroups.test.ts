@@ -55,6 +55,7 @@ const PI_BARE_CAPABILITIES: Capability[] = [
   "modelSwitch",
   "pin",
   "queue",
+  "rename",
   "search",
   "statusItems",
   "steer",

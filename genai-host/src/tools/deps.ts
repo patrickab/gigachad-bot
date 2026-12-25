@@ -84,7 +84,14 @@ export type WidgetStore = {
 /** A UI-only part a tool publishes by itself, outside a call's result (so without a call id). */
 export type PublishedUiPart = { session: SessionId; role: string; tool: string; at: string; content: Json };
 
-export type KnownSession = { session: SessionId; title: string | null; workspace: string; status: "idle" | "running" | "failed" };
+export type KnownSession = {
+  session: SessionId;
+  title: string | null;
+  workspace: string;
+  status: "idle" | "running" | "failed";
+  /** ISO time of the last change. */
+  updatedAt: string;
+};
 
 export type SecretStore = {
   /** Open a request in the session's thread and wait for it; rejects for a session that is no gigachad thread. */
