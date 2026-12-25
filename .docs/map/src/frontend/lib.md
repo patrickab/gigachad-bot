@@ -133,8 +133,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×21 | ×83 |  | `src/frontend/lib/domain/types.ts:19-36` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | function | ×20 | ×33 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:15-22` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | re-export | ×20 | ×33 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
-| [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×18 | ×44 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
-| [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×18 | ×44 |  | `src/frontend/lib/client/state/liveThread.ts:52-63` |
+| [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×18 | ×45 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
+| [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×18 | ×45 |  | `src/frontend/lib/client/state/liveThread.ts:52-63` |
 | [`Point`](lib/domain/edgeRouting.ts.md#interface-Point) | interface | ×17 | ×45 |  | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`CanvasDocument`](lib/domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×16 | ×46 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
 | [`isModKey`](lib/utils.ts.md#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:35-37` |
@@ -282,8 +282,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`splitHighlights`](lib/drawing.ts.md#interface-splitHighlights) | function | ×4 | ×4 | Strokes split into the translucent highlight layer and the pen ink drawn over it. | `src/frontend/lib/drawing.ts:38-40` |
 | [`syncCursorReady`](lib/client/streams/changes.ts.md#interface-syncCursorReady) | re-export | ×4 | ×4 | from src/frontend/lib/client/streams/changes.ts | `src/frontend/lib/client/index.ts:14` |
 | [`syncCursorReady`](lib/client/streams/changes.ts.md#interface-syncCursorReady) | function | ×4 | ×4 | Resolve once the change feed knows the head it starts from, opening the feed if needed. | `src/frontend/lib/client/streams/changes.ts:108-114` |
-| [`threadWorkspaceResource`](lib/client/state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | re-export | ×4 | ×7 | from src/frontend/lib/client/state/threadWorkspace.ts | `src/frontend/lib/client/index.ts:30` |
-| [`threadWorkspaceResource`](lib/client/state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | constant | ×4 | ×7 | The workspace and preview of each thread, by its id. | `src/frontend/lib/client/state/threadWorkspace.ts:18-21` |
+| [`threadWorkspaceResource`](lib/client/state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | re-export | ×4 | ×9 | from src/frontend/lib/client/state/threadWorkspace.ts | `src/frontend/lib/client/index.ts:30` |
+| [`threadWorkspaceResource`](lib/client/state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | constant | ×4 | ×9 | The workspace and preview of each thread, by its id. | `src/frontend/lib/client/state/threadWorkspace.ts:18-21` |
 | [`trimSlash`](lib/paths.ts.md#interface-trimSlash) | function | ×4 | ×12 | `path` without trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:67-69` |
 | [`uploadFile`](lib/client/api/uploads.ts.md#interface-uploadFile) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/uploads.ts:81-88` |
 | [`uploadFile`](lib/client/api/uploads.ts.md#interface-uploadFile) | re-export | ×4 | ×5 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
@@ -310,6 +310,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`Tier`](lib/factory-answers/answers.ts.md#interface-Tier) | type | ×3 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:95` |
 | [`TopicFact`](lib/domain/memory.ts.md#interface-TopicFact) | type | ×3 | ×5 | A fact of a topic; `at`, `by` and `why` belong to its last change. | `src/frontend/lib/domain/memory.ts:14` |
 | [`TopicNode`](lib/domain/memory.ts.md#interface-TopicNode) | type | ×3 | ×9 | A topic in the tree: `path` is slash-separated from the top (`coding/python`), `descriptor` its one-line description. | `src/frontend/lib/domain/memory.ts:11` |
+| [`WorkspacePreview`](lib/domain/threads.ts.md#interface-WorkspacePreview) | type | ×3 | ×5 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:368` |
 | [`answerText`](lib/answerSegments.ts.md#interface-answerText) | function | ×3 | ×4 | The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too. | `src/frontend/lib/answerSegments.ts:77-79` |
 | [`archiveSessionRow`](lib/client/state/sessionRows.ts.md#interface-archiveSessionRow) | re-export | ×3 | ×4 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
 | [`archiveSessionRow`](lib/client/state/sessionRows.ts.md#interface-archiveSessionRow) | function | ×3 | ×4 |  | `src/frontend/lib/client/state/sessionRows.ts:281-285` |
@@ -357,9 +358,9 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`BrainstormIdea`](lib/domain/brainstorm.ts.md#interface-BrainstormIdea) | type | ×2 | ×5 |  | `src/frontend/lib/domain/brainstorm.ts:56` |
 | [`BrainstormRecordName`](lib/factory-answers/answers.ts.md#interface-BrainstormRecordName) | type | ×2 | ×8 |  | `src/frontend/lib/factory-answers/answers.ts:349` |
 | [`BrowserPage`](lib/client/streams/threadBrowser.ts.md#interface-BrowserPage) | re-export | ×2 | ×3 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
-| [`BrowserPage`](lib/client/streams/threadBrowser.ts.md#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:33-38` |
+| [`BrowserPage`](lib/client/streams/threadBrowser.ts.md#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:37-42` |
 | [`BrowserStatus`](lib/client/streams/threadBrowser.ts.md#interface-BrowserStatus) | re-export | ×2 | ×4 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
-| [`BrowserStatus`](lib/client/streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as genai-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:14-22` |
+| [`BrowserStatus`](lib/client/streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as genai-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:16-26` |
 | [`CORNER_RADIUS`](lib/domain/edgeRouting.ts.md#interface-CORNER_RADIUS) | constant | ×2 | ×2 | Orthogonal connector, like a flowchart: leave each card perpendicular to its side. Facing sides give a Z whose middle… | `src/frontend/lib/domain/edgeRouting.ts:327` |
 | [`CanvasEndpoint`](lib/client/api/canvases.ts.md#interface-CanvasEndpoint) | type | ×2 | ×5 | API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner's by key, or a share link's. | `src/frontend/lib/client/api/canvases.ts:16` |
 | [`CanvasEndpoint`](lib/client/api/canvases.ts.md#interface-CanvasEndpoint) | re-export | ×2 | ×5 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
@@ -413,7 +414,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`WIDGET_ERROR_UI_PART_TOOL`](lib/domain/threads.ts.md#interface-WIDGET_ERROR_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:493` |
 | [`WIDGET_UI_PART_TOOL`](lib/domain/threads.ts.md#interface-WIDGET_UI_PART_TOOL) | constant | ×2 | ×3 | The tool whose UI-only parts are widgets: HTML pages the agent shows the user. | `src/frontend/lib/domain/threads.ts:478` |
 | [`WorkLink`](lib/factory-answers/answers.ts.md#interface-WorkLink) | type | ×2 | ×3 | `fulfilled`: the dependency no longer holds the node back. `reason`: the text stored with a plan's link; null without… | `src/frontend/lib/factory-answers/answers.ts:384` |
-| [`WorkspacePreview`](lib/domain/threads.ts.md#interface-WorkspacePreview) | type | ×2 | ×4 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:368` |
 | [`abbreviatePath`](lib/paths.ts.md#interface-abbreviatePath) | function | ×2 | ×3 | `path` cut to `&lt;root>&lt;first dir>/.../&lt;last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole. | `src/frontend/lib/paths.ts:19-23` |
 | [`activeThemeName`](lib/palette.ts.md#interface-activeThemeName) | function | ×2 | ×2 |  | `src/frontend/lib/palette.ts:32-35` |
 | [`addFileRoot`](lib/client/api/fileroots.ts.md#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:30-32` |
@@ -497,7 +497,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`pointInPolygon`](lib/drawing.ts.md#interface-pointInPolygon) | function | ×2 | ×2 | Ray-casting point-in-polygon test, used by the lasso selection tools. | `src/frontend/lib/drawing.ts:19-27` |
 | [`projectLead`](lib/workbenchLead.ts.md#interface-projectLead) | function | ×2 | ×2 | The line that names a LaTeX project to a new session in `cwd`: its folder (relative to `cwd` when inside it, else… | `src/frontend/lib/workbenchLead.ts:17-20` |
 | [`readDeviceSetting`](lib/settings/deviceSettings.ts.md#interface-readDeviceSetting) | function | ×2 | ×2 | One device setting's value now, for event handlers that must not act on a rendered value that went stale. | `src/frontend/lib/settings/deviceSettings.ts:104-106` |
-| [`readThreadWorkspaceDiff`](lib/client/api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | function | ×2 | ×2 | The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory… | `src/frontend/lib/client/api/threadWorkspace.ts:34-36` |
+| [`readThreadWorkspaceDiff`](lib/client/api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | function | ×2 | ×2 | The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory… | `src/frontend/lib/client/api/threadWorkspace.ts:44-46` |
 | [`readThreadWorkspaceDiff`](lib/client/api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
 | [`refreshProjectDocuments`](lib/client/state/resources.ts.md#interface-refreshProjectDocuments) | re-export | ×2 | ×11 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`refreshProjectDocuments`](lib/client/state/resources.ts.md#interface-refreshProjectDocuments) | function | ×2 | ×11 | Read project `scope`'s documents again (the loose notes for ""), with all documents, after a file was added to it. | `src/frontend/lib/client/state/resources.ts:109-111` |
@@ -548,11 +548,11 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`BrainstormQuestion`](lib/domain/brainstorm.ts.md#interface-BrainstormQuestion) | type | ×1 | ×1 |  | `src/frontend/lib/domain/brainstorm.ts:57` |
 | [`BranchChild`](lib/domain/histories.ts.md#interface-BranchChild) | type | ×1 | ×1 |  | `src/frontend/lib/domain/histories.ts:13` |
 | [`BrowserConnection`](lib/client/streams/threadBrowser.ts.md#interface-BrowserConnection) | re-export | ×1 | ×3 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
-| [`BrowserConnection`](lib/client/streams/threadBrowser.ts.md#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:53-57` |
+| [`BrowserConnection`](lib/client/streams/threadBrowser.ts.md#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:57-61` |
 | [`BrowserFrame`](lib/client/streams/threadBrowser.ts.md#interface-BrowserFrame) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
-| [`BrowserFrame`](lib/client/streams/threadBrowser.ts.md#interface-BrowserFrame) | interface | ×1 | ×1 | One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. | `src/frontend/lib/client/streams/threadBrowser.ts:25-30` |
+| [`BrowserFrame`](lib/client/streams/threadBrowser.ts.md#interface-BrowserFrame) | interface | ×1 | ×1 | One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. | `src/frontend/lib/client/streams/threadBrowser.ts:29-34` |
 | [`BrowserInput`](lib/client/streams/threadBrowser.ts.md#interface-BrowserInput) | re-export | ×1 | ×2 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
-| [`BrowserInput`](lib/client/streams/threadBrowser.ts.md#interface-BrowserInput) | type | ×1 | ×2 | Owner input in page coordinates, the shapes agent-browser's stream takes. | `src/frontend/lib/client/streams/threadBrowser.ts:43-48` |
+| [`BrowserInput`](lib/client/streams/threadBrowser.ts.md#interface-BrowserInput) | type | ×1 | ×2 | Owner input in page coordinates, the shapes agent-browser's stream takes. | `src/frontend/lib/client/streams/threadBrowser.ts:47-52` |
 | [`CANVAS_ASPECT`](lib/domain/canvasDocument.ts.md#interface-CANVAS_ASPECT) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:11` |
 | [`CANVAS_COLLECTIONS`](lib/domain/canvasDocument.ts.md#interface-CANVAS_COLLECTIONS) | constant | ×1 | ×1 | The document's id-keyed entity arrays. Order is the order mutations are derived in. | `src/frontend/lib/domain/canvasDocument.ts:90` |
 | [`CODEMODE_TOOL`](lib/domain/threads.ts.md#interface-CODEMODE_TOOL) | constant | ×1 | ×2 | The tool of Pi's codemode: its call runs a JavaScript script (`{ code }`) whose calls are the call's nested calls. | `src/frontend/lib/domain/threads.ts:572` |
@@ -643,7 +643,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`MemoryOpLine`](lib/domain/memoryTool.ts.md#interface-MemoryOpLine) | interface | ×1 | ×1 | One op of an `apply_memory_ops` call: `marker` (`+`, `~`, `−`, `write_doc`, `describe`), `ref` the id or path it names. | `src/frontend/lib/domain/memoryTool.ts:15-19` |
 | [`Model`](lib/domain/threads.ts.md#interface-Model) | type | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:60` |
 | [`MouseButton`](lib/client/streams/threadBrowser.ts.md#interface-MouseButton) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
-| [`MouseButton`](lib/client/streams/threadBrowser.ts.md#interface-MouseButton) | type | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:40` |
+| [`MouseButton`](lib/client/streams/threadBrowser.ts.md#interface-MouseButton) | type | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:44` |
 | [`NestedToolCall`](lib/domain/threads.ts.md#interface-NestedToolCall) | re-export | ×1 | ×2 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`NoticeAction`](lib/domain/threads.ts.md#interface-NoticeAction) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`NoticeAction`](lib/domain/threads.ts.md#interface-NoticeAction) | type | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:109-113` |
@@ -699,7 +699,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`TEXT_DEFAULT_WIDTH`](lib/domain/canvasDocument.ts.md#interface-TEXT_DEFAULT_WIDTH) | constant | ×1 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:12` |
 | [`ThemeName`](lib/palette.ts.md#interface-ThemeName) | type | ×1 | ×1 |  | `src/frontend/lib/palette.ts:23` |
 | [`ThreadBrowserSession`](lib/client/streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
-| [`ThreadBrowserSession`](lib/client/streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:69-78` |
+| [`ThreadBrowserSession`](lib/client/streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:73-84` |
 | [`ThreadCommand`](lib/domain/threads.ts.md#interface-ThreadCommand) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`ThreadCommand`](lib/domain/threads.ts.md#interface-ThreadCommand) | type | ×1 | ×1 | Narrowed: the schema allows a null `description`, the command menu expects text. | `src/frontend/lib/domain/threads.ts:350` |
 | [`ThreadContextFold`](lib/domain/threads.ts.md#interface-ThreadContextFold) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
@@ -894,6 +894,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`isLeadOwed`](lib/workbenchLead.ts.md#interface-isLeadOwed) | function | ×1 | ×1 | Whether the shown thread still has to be told its file: it holds no user message, or the file moved. | `src/frontend/lib/workbenchLead.ts:46-48` |
 | [`keepLocalFile`](lib/client/api/uploads.ts.md#interface-keepLocalFile) | function | ×1 | ×1 | Show and read the attachment at `url` from `file` from now on. | `src/frontend/lib/client/api/uploads.ts:43-52` |
 | [`keepLocalFile`](lib/client/api/uploads.ts.md#interface-keepLocalFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
+| [`keepThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-keepThreadPreview) | function | ×1 | ×1 | Count the running preview as used, so the backend does not stop it as idle; starts nothing. | `src/frontend/lib/client/api/threadWorkspace.ts:34-36` |
+| [`keepThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-keepThreadPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
 | [`keyPairs`](lib/domain/pairs.ts.md#interface-keyPairs) | function | ×1 | ×2 | A key per pair that survives the delete of an earlier pair and the replacement of one of its messages (a streamed… | `src/frontend/lib/domain/pairs.ts:34-47` |
 | [`landThreadWorkspace`](lib/client/api/threadWorkspace.ts.md#interface-landThreadWorkspace) | function | ×1 | ×1 | Land the thread's workspace on its target branch. | `src/frontend/lib/client/api/threadWorkspace.ts:19-21` |
 | [`landThreadWorkspace`](lib/client/api/threadWorkspace.ts.md#interface-landThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
@@ -954,7 +956,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`openPdfAnnotations`](lib/client/api/canvases.ts.md#interface-openPdfAnnotations) | function | ×1 | ×1 | Annotation canvas key of a PDF, shared by every copy with the same bytes. Creates the empty canvas on first use. | `src/frontend/lib/client/api/canvases.ts:10-13` |
 | [`openPdfAnnotations`](lib/client/api/canvases.ts.md#interface-openPdfAnnotations) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
 | [`openThreadBrowser`](lib/client/streams/threadBrowser.ts.md#interface-openThreadBrowser) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
-| [`openThreadBrowser`](lib/client/streams/threadBrowser.ts.md#interface-openThreadBrowser) | function | ×1 | ×1 | Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`. | `src/frontend/lib/client/streams/threadBrowser.ts:125-225` |
+| [`openThreadBrowser`](lib/client/streams/threadBrowser.ts.md#interface-openThreadBrowser) | function | ×1 | ×1 | Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`. | `src/frontend/lib/client/streams/threadBrowser.ts:131-243` |
 | [`openWorkbenchChat`](lib/client/api/workbench.ts.md#interface-openWorkbenchChat) | function | ×1 | ×4 | Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/client/api/workbench.ts:79-89` |
 | [`openWorkbenchChat`](lib/client/api/workbench.ts.md#interface-openWorkbenchChat) | re-export | ×1 | ×4 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`overruleDecided`](lib/client/api/decisions.ts.md#interface-overruleDecided) | function | ×1 | ×1 | Stores the overrule, then delivers it to the decider. 409 once overruled. | `src/frontend/lib/client/api/decisions.ts:28-30` |
@@ -1057,7 +1059,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`searchThreads`](lib/client/api/threads.ts.md#interface-searchThreads) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:71-73` |
 | [`searchThreads`](lib/client/api/threads.ts.md#interface-searchThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`segmentsHead`](lib/answerSegments.ts.md#interface-segmentsHead) | function | ×1 | ×1 | The first segments, up to a collapsed card's share of answer text; reasoning does not count. | `src/frontend/lib/answerSegments.ts:60-74` |
-| [`selectThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-selectThreadPreview) | function | ×1 | ×1 | Start the preview of the thread's open workspace, as a tab coming to the front does. | `src/frontend/lib/client/api/threadWorkspace.ts:29-31` |
+| [`selectThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-selectThreadPreview) | function | ×1 | ×1 | Start the preview of the thread's open workspace: the user opens it. | `src/frontend/lib/client/api/threadWorkspace.ts:29-31` |
 | [`selectThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-selectThreadPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
 | [`selectorIdOf`](lib/models.ts.md#interface-selectorIdOf) | function | ×1 | ×1 | The catalog's selector id for the gateway's `&lt;provider>/&lt;id>`, that id itself when no catalog entry names it. | `src/frontend/lib/models.ts:30-33` |
 | [`sendModeOf`](lib/workbenchLead.ts.md#interface-sendModeOf) | function | ×1 | ×1 | How a send is delivered: a new turn while idle, else steered into the running one or queued after it. | `src/frontend/lib/workbenchLead.ts:57-60` |
@@ -1088,6 +1090,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`steerThreadMessage`](lib/client/api/threads.ts.md#interface-steerThreadMessage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`stopFactoryPreview`](lib/client/api/factory.ts.md#interface-stopFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:45-47` |
 | [`stopFactoryPreview`](lib/client/api/factory.ts.md#interface-stopFactoryPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
+| [`stopThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-stopThreadPreview) | function | ×1 | ×1 | Stop the preview until the user or the agent opens it again. | `src/frontend/lib/client/api/threadWorkspace.ts:39-41` |
+| [`stopThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-stopThreadPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
 | [`storeWorkbenchImage`](lib/client/api/workbench.ts.md#interface-storeWorkbenchImage) | function | ×1 | ×1 | Store a pasted PNG in the image folder next to the workbench file at absolute *path*, resolving to it, its placeholder… | `src/frontend/lib/client/api/workbench.ts:32-36` |
 | [`storeWorkbenchImage`](lib/client/api/workbench.ts.md#interface-storeWorkbenchImage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`strokeOutlinePath`](lib/drawing.ts.md#interface-strokeOutlinePath) | function | ×1 | ×2 | SVG path of a freehand stroke's outline. Returns "" when the stroke is too short to outline. | `src/frontend/lib/drawing.ts:75-77` |
@@ -1185,11 +1189,11 @@ params: the factory reads it from the CLI's environment, never from params.
 
 Defined in [`src/frontend/lib/client/api/factory.ts`](lib/client/api/factory.ts.md#interface-callFactory)
 
-**`LiveThreadState`** · `src/frontend/lib/client/index.ts:23` · re-export · ×18 files · ×44 uses
+**`LiveThreadState`** · `src/frontend/lib/client/index.ts:23` · re-export · ×18 files · ×45 uses
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](lib/client/state/liveThread.ts.md#interface-LiveThreadState)
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:52-63` · interface · ×18 files · ×44 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:52-63` · interface · ×18 files · ×45 uses
 
 ```ts
 export interface LiveThreadState
@@ -2203,11 +2207,11 @@ Resolve once the change feed knows the head it starts from, opening the feed if 
 - Await it before reading state that change events refresh: every change after the read then arrives as an event
 - Resolves at once without EventSource (tests, server rendering), and after a failed or slow first connection
 
-**`threadWorkspaceResource`** · `src/frontend/lib/client/index.ts:30` · re-export · ×4 files · ×7 uses
+**`threadWorkspaceResource`** · `src/frontend/lib/client/index.ts:30` · re-export · ×4 files · ×9 uses
 
 Defined in [`src/frontend/lib/client/state/threadWorkspace.ts`](lib/client/state/threadWorkspace.ts.md#interface-threadWorkspaceResource)
 
-**`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:18-21` · constant · ×4 files · ×7 uses
+**`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:18-21` · constant · ×4 files · ×9 uses
 
 ```ts
 export const threadWorkspaceResource
@@ -2390,6 +2394,14 @@ export type TopicNode
 ```
 
 A topic in the tree: `path` is slash-separated from the top (`coding/python`), `descriptor` its one-line description.
+
+**`WorkspacePreview`** · `src/frontend/lib/domain/threads.ts:368` · type · ×3 files · ×5 uses
+
+```ts
+export type WorkspacePreview
+```
+
+A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the whole window.
 
 **`answerText`** · `src/frontend/lib/answerSegments.ts:77-79` · function · ×3 files · ×4 uses
 
@@ -2726,7 +2738,7 @@ export type BrainstormRecordName
 
 Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](lib/client/streams/threadBrowser.ts.md#interface-BrowserPage)
 
-**`BrowserPage`** · `src/frontend/lib/client/streams/threadBrowser.ts:33-38` · interface · ×2 files · ×3 uses
+**`BrowserPage`** · `src/frontend/lib/client/streams/threadBrowser.ts:37-42` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface BrowserPage
@@ -2738,7 +2750,7 @@ A page the agent has open in its browser; the stream shows the active one.
 
 Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](lib/client/streams/threadBrowser.ts.md#interface-BrowserStatus)
 
-**`BrowserStatus`** · `src/frontend/lib/client/streams/threadBrowser.ts:14-22` · interface · ×2 files · ×4 uses
+**`BrowserStatus`** · `src/frontend/lib/client/streams/threadBrowser.ts:16-26` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface BrowserStatus
@@ -3127,14 +3139,6 @@ export type WorkLink
 ```
 
 `fulfilled`: the dependency no longer holds the node back. `reason`: the text stored with a plan's link; null without one and for waves and tasks.
-
-**`WorkspacePreview`** · `src/frontend/lib/domain/threads.ts:368` · type · ×2 files · ×4 uses
-
-```ts
-export type WorkspacePreview
-```
-
-A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the whole window.
 
 **`abbreviatePath`** · `src/frontend/lib/paths.ts:19-23` · function · ×2 files · ×3 uses
 
@@ -3683,7 +3687,7 @@ export function readDeviceSetting<T>(setting: DeviceSetting<T>): T
 
 One device setting's value now, for event handlers that must not act on a rendered value that went stale.
 
-**`readThreadWorkspaceDiff`** · `src/frontend/lib/client/api/threadWorkspace.ts:34-36` · function · ×2 files · ×2 uses
+**`readThreadWorkspaceDiff`** · `src/frontend/lib/client/api/threadWorkspace.ts:44-46` · function · ×2 files · ×2 uses
 
 ```ts
 export function readThreadWorkspaceDiff(threadId: ThreadId): Promise<FactoryTaskDiff>
@@ -4048,7 +4052,7 @@ export type BranchChild
 
 Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](lib/client/streams/threadBrowser.ts.md#interface-BrowserConnection)
 
-**`BrowserConnection`** · `src/frontend/lib/client/streams/threadBrowser.ts:53-57` · interface · ×1 files · ×3 uses
+**`BrowserConnection`** · `src/frontend/lib/client/streams/threadBrowser.ts:57-61` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface BrowserConnection
@@ -4058,7 +4062,7 @@ export interface BrowserConnection
 
 Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](lib/client/streams/threadBrowser.ts.md#interface-BrowserFrame)
 
-**`BrowserFrame`** · `src/frontend/lib/client/streams/threadBrowser.ts:25-30` · interface · ×1 files · ×1 uses
+**`BrowserFrame`** · `src/frontend/lib/client/streams/threadBrowser.ts:29-34` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface BrowserFrame
@@ -4070,7 +4074,7 @@ One screencast frame: a base64 JPEG of the page at its device size in CSS pixels
 
 Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](lib/client/streams/threadBrowser.ts.md#interface-BrowserInput)
 
-**`BrowserInput`** · `src/frontend/lib/client/streams/threadBrowser.ts:43-48` · type · ×1 files · ×2 uses
+**`BrowserInput`** · `src/frontend/lib/client/streams/threadBrowser.ts:47-52` · type · ×1 files · ×2 uses
 
 ```ts
 export type BrowserInput
@@ -4709,7 +4713,7 @@ export type Model
 
 Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](lib/client/streams/threadBrowser.ts.md#interface-MouseButton)
 
-**`MouseButton`** · `src/frontend/lib/client/streams/threadBrowser.ts:40` · type · ×1 files · ×1 uses
+**`MouseButton`** · `src/frontend/lib/client/streams/threadBrowser.ts:44` · type · ×1 files · ×1 uses
 
 ```ts
 export type MouseButton
@@ -5053,7 +5057,7 @@ export type ThemeName
 
 Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](lib/client/streams/threadBrowser.ts.md#interface-ThreadBrowserSession)
 
-**`ThreadBrowserSession`** · `src/frontend/lib/client/streams/threadBrowser.ts:69-78` · interface · ×1 files · ×1 uses
+**`ThreadBrowserSession`** · `src/frontend/lib/client/streams/threadBrowser.ts:73-84` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ThreadBrowserSession
@@ -6247,6 +6251,18 @@ Show and read the attachment at `url` from `file` from now on.
 
 Defined in [`src/frontend/lib/client/api/uploads.ts`](lib/client/api/uploads.ts.md#interface-keepLocalFile)
 
+**`keepThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:34-36` · function · ×1 files · ×1 uses
+
+```ts
+export function keepThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState>
+```
+
+Count the running preview as used, so the backend does not stop it as idle; starts nothing.
+
+**`keepThreadPreview`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](lib/client/api/threadWorkspace.ts.md#interface-keepThreadPreview)
+
 **`keyPairs`** · `src/frontend/lib/domain/pairs.ts:34-47` · function · ×1 files · ×2 uses
 
 ```ts
@@ -6610,7 +6626,7 @@ Defined in [`src/frontend/lib/client/api/canvases.ts`](lib/client/api/canvases.t
 
 Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](lib/client/streams/threadBrowser.ts.md#interface-openThreadBrowser)
 
-**`openThreadBrowser`** · `src/frontend/lib/client/streams/threadBrowser.ts:125-225` · function · ×1 files · ×1 uses
+**`openThreadBrowser`** · `src/frontend/lib/client/streams/threadBrowser.ts:131-243` · function · ×1 files · ×1 uses
 
 ```ts
 export function openThreadBrowser(threadId: string, listener: ThreadBrowserListener): ThreadBrowserSession
@@ -7261,7 +7277,7 @@ The first segments, up to a collapsed card's share of answer text; reasoning doe
 export function selectThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState>
 ```
 
-Start the preview of the thread's open workspace, as a tab coming to the front does.
+Start the preview of the thread's open workspace: the user opens it.
 
 **`selectThreadPreview`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
@@ -7434,6 +7450,18 @@ export function stopFactoryPreview(id: string): Promise<FactoryPreview>
 **`stopFactoryPreview`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/factory.ts`](lib/client/api/factory.ts.md#interface-stopFactoryPreview)
+
+**`stopThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:39-41` · function · ×1 files · ×1 uses
+
+```ts
+export function stopThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState>
+```
+
+Stop the preview until the user or the agent opens it again.
+
+**`stopThreadPreview`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](lib/client/api/threadWorkspace.ts.md#interface-stopThreadPreview)
 
 **`storeWorkbenchImage`** · `src/frontend/lib/client/api/workbench.ts:32-36` · function · ×1 files · ×1 uses
 

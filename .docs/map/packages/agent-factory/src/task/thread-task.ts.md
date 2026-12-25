@@ -55,6 +55,7 @@ Facts:
 - [`packages/agent-factory/src/base/session-move.ts`](../base/session-move.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/central/central.ts`](../central/central.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
 - [`packages/agent-factory/src/task/commitmsg.ts`](commitmsg.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](launch.ts.md)
@@ -74,13 +75,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LEAVES_REST`](#interface-LEAVES_REST) | constant | ×1 | ×1 | The commands that start from a resting state and must leave it before the runner may end. | `packages/agent-factory/src/task/thread-task.ts:79` |
-| [`runThreadTask`](#interface-runThreadTask) | function | ×1 | ×1 | Runs `command` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it left… | `packages/agent-factory/src/task/thread-task.ts:116-148` |
-| [`ThreadTaskInput`](#interface-ThreadTaskInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/thread-task.ts:86-110` |
+| [`LEAVES_REST`](#interface-LEAVES_REST) | constant | ×1 | ×1 | The commands that start from a resting state and must leave it before the runner may end. | `packages/agent-factory/src/task/thread-task.ts:80` |
+| [`runThreadTask`](#interface-runThreadTask) | function | ×1 | ×1 | Runs `command` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it left… | `packages/agent-factory/src/task/thread-task.ts:117-149` |
+| [`ThreadTaskInput`](#interface-ThreadTaskInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/thread-task.ts:87-111` |
 
 <a id="interface-LEAVES_REST"></a>
 
-**`LEAVES_REST`** · `packages/agent-factory/src/task/thread-task.ts:79` · constant · ×1 files · ×1 uses
+**`LEAVES_REST`** · `packages/agent-factory/src/task/thread-task.ts:80` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LEAVES_REST
@@ -90,7 +91,7 @@ The commands that start from a resting state and must leave it before the runner
 
 <a id="interface-runThreadTask"></a>
 
-**`runThreadTask`** · `packages/agent-factory/src/task/thread-task.ts:116-148` · function · ×1 files · ×1 uses
+**`runThreadTask`** · `packages/agent-factory/src/task/thread-task.ts:117-149` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runThreadTask(input: ThreadTaskInput, command: string): Promise<number>
@@ -101,7 +102,7 @@ left its rest, sending the inbox's lines meanwhile; resolves with the runner's e
 
 <a id="interface-ThreadTaskInput"></a>
 
-**`ThreadTaskInput`** · `packages/agent-factory/src/task/thread-task.ts:86-110` · interface · ×0 files · ×0 uses
+**`ThreadTaskInput`** · `packages/agent-factory/src/task/thread-task.ts:87-111` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadTaskInput

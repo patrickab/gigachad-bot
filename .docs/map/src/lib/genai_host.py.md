@@ -54,7 +54,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContractModel`](#interface-ContractModel) | class | ×3 | ×80 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:81-84` |
+| [`ContractModel`](#interface-ContractModel) | class | ×3 | ×82 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:81-84` |
 | [`DEFAULT_URL`](#interface-DEFAULT_URL) | constant | ×0 | ×0 |  | `src/lib/genai_host.py:44` |
 | [`EditApplied`](#interface-EditApplied) | class | ×0 | ×0 |  | `src/lib/genai_host.py:117-119` |
 | [`EditFailed`](#interface-EditFailed) | class | ×0 | ×0 |  | `src/lib/genai_host.py:122-125` |
@@ -82,7 +82,7 @@ Facts:
 
 <a id="interface-ContractModel"></a>
 
-**`ContractModel`** · `src/lib/genai_host.py:81-84` · class · ×3 files · ×80 uses
+**`ContractModel`** · `src/lib/genai_host.py:81-84` · class · ×3 files · ×82 uses
 
 ```python
 class ContractModel(BaseModel)

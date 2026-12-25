@@ -57,6 +57,7 @@ Facts:
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](../base/run-facts.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/central/central.ts`](../central/central.ts.md)
 - [`packages/agent-factory/src/task/gates.ts`](../task/gates.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
@@ -78,17 +79,30 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`merge`](#interface-merge) | function | ×1 | ×1 | `merging`: the merge queue, merge gates and the fast-forward of the target to the wave's one commit. The merge gates… | `packages/agent-factory/src/wave/wave-review.ts:316-396` |
-| [`review`](#interface-review) | function | ×1 | ×1 | `reviewing`: the target brought in, reviewer (the fit pass with the wave's UI check, only when `isFitPassWanted`;… | `packages/agent-factory/src/wave/wave-review.ts:127-190` |
-| [`suiteRulingDetail`](#interface-suiteRulingDetail) | function | ×1 | ×1 | The ruling detail on failed suites: how it failed, the failing tests' names, the file with the whole output. | `packages/agent-factory/src/wave/wave-review.ts:88-94` |
-| [`waveCommitsRef`](#interface-waveCommitsRef) | function | ×1 | ×1 | `refs/factory/waves/&lt;tag with "/" as "-">-&lt;first 8 of the id>`: where a wave keeps its task commits. | `packages/agent-factory/src/wave/wave-review.ts:266-268` |
-| [`ClosingMinorsTask`](#interface-ClosingMinorsTask) | type | ×0 | ×0 | The closing minors task of the wave, its plan's last wave about to merge: the task's key and the events adding it; null… | `packages/agent-factory/src/wave/wave-review.ts:116` |
-| [`RecordPoints`](#interface-RecordPoints) | type | ×0 | ×0 | A merged wave's points appended to its plan's list (`recordWavePoints`), answering their counts. | `packages/agent-factory/src/wave/wave-review.ts:310` |
-| [`squashMessage`](#interface-squashMessage) | function | ×0 | ×0 | A wave's commit message: its title, one `- &lt;subject>` per commit, its tag and the ref of its commits. | `packages/agent-factory/src/wave/wave-review.ts:271-273` |
+| [`followWaveLanding`](#interface-followWaveLanding) | function | ×1 | ×1 | What follows the wave's landing (`followLanding`), once its `merge` event is recorded: that makes the landed commit… | `packages/agent-factory/src/wave/wave-review.ts:412-426` |
+| [`merge`](#interface-merge) | function | ×1 | ×1 | `merging`: the merge queue, merge gates and the fast-forward of the target to the wave's one commit. The merge gates… | `packages/agent-factory/src/wave/wave-review.ts:323-405` |
+| [`review`](#interface-review) | function | ×1 | ×1 | `reviewing`: the target brought in, reviewer (the fit pass with the wave's UI check, only when `isFitPassWanted`;… | `packages/agent-factory/src/wave/wave-review.ts:129-192` |
+| [`suiteRulingDetail`](#interface-suiteRulingDetail) | function | ×1 | ×1 | The ruling detail on failed suites: how it failed, the failing tests' names, the file with the whole output. | `packages/agent-factory/src/wave/wave-review.ts:90-96` |
+| [`waveCommitsRef`](#interface-waveCommitsRef) | function | ×1 | ×1 | `refs/factory/waves/&lt;tag with "/" as "-">-&lt;first 8 of the id>`: where a wave keeps its task commits. | `packages/agent-factory/src/wave/wave-review.ts:268-270` |
+| [`ClosingMinorsTask`](#interface-ClosingMinorsTask) | type | ×0 | ×0 | The closing minors task of the wave, its plan's last wave about to merge: the task's key and the events adding it; null… | `packages/agent-factory/src/wave/wave-review.ts:118` |
+| [`RecordPoints`](#interface-RecordPoints) | type | ×0 | ×0 | A merged wave's points appended to its plan's list (`recordWavePoints`), answering their counts. | `packages/agent-factory/src/wave/wave-review.ts:317` |
+| [`squashMessage`](#interface-squashMessage) | function | ×0 | ×0 | A wave's commit message: its title, one `- &lt;subject>` per commit, its tag and the ref of its commits. | `packages/agent-factory/src/wave/wave-review.ts:273-275` |
+
+<a id="interface-followWaveLanding"></a>
+
+**`followWaveLanding`** · `packages/agent-factory/src/wave/wave-review.ts:412-426` · function · ×1 files · ×1 uses
+
+```ts
+export async function followWaveLanding(id: string): Promise<void>
+```
+
+What follows the wave's landing (`followLanding`), once its `merge` event is recorded: that makes the landed commit
+green without a proof. Nothing for a wave that had nothing to merge. The landing stands whatever fails here: the
+supervisor is told.
 
 <a id="interface-merge"></a>
 
-**`merge`** · `packages/agent-factory/src/wave/wave-review.ts:316-396` · function · ×1 files · ×1 uses
+**`merge`** · `packages/agent-factory/src/wave/wave-review.ts:323-405` · function · ×1 files · ×1 uses
 
 ```ts
 export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise<Chooser | null>
@@ -99,7 +113,7 @@ are skipped on the commit they passed on after the review (`gatedCommit`): they 
 
 <a id="interface-review"></a>
 
-**`review`** · `packages/agent-factory/src/wave/wave-review.ts:127-190` · function · ×1 files · ×1 uses
+**`review`** · `packages/agent-factory/src/wave/wave-review.ts:129-192` · function · ×1 files · ×1 uses
 
 ```ts
 export async function review(fold: WaveFold, closingMinorsTask: ClosingMinorsTask): Promise<Chooser | null>
@@ -115,7 +129,7 @@ another one.
 
 <a id="interface-suiteRulingDetail"></a>
 
-**`suiteRulingDetail`** · `packages/agent-factory/src/wave/wave-review.ts:88-94` · function · ×1 files · ×1 uses
+**`suiteRulingDetail`** · `packages/agent-factory/src/wave/wave-review.ts:90-96` · function · ×1 files · ×1 uses
 
 ```ts
 export async function suiteRulingDetail(fold: WaveFold): Promise<string>
@@ -125,7 +139,7 @@ The ruling detail on failed suites: how it failed, the failing tests' names, the
 
 <a id="interface-waveCommitsRef"></a>
 
-**`waveCommitsRef`** · `packages/agent-factory/src/wave/wave-review.ts:266-268` · function · ×1 files · ×1 uses
+**`waveCommitsRef`** · `packages/agent-factory/src/wave/wave-review.ts:268-270` · function · ×1 files · ×1 uses
 
 ```ts
 export function waveCommitsRef(declaration: Pick<WaveDeclaration, "id" | "tag">): string
@@ -135,7 +149,7 @@ export function waveCommitsRef(declaration: Pick<WaveDeclaration, "id" | "tag">)
 
 <a id="interface-ClosingMinorsTask"></a>
 
-**`ClosingMinorsTask`** · `packages/agent-factory/src/wave/wave-review.ts:116` · type · ×0 files · ×0 uses
+**`ClosingMinorsTask`** · `packages/agent-factory/src/wave/wave-review.ts:118` · type · ×0 files · ×0 uses
 
 ```ts
 export type ClosingMinorsTask
@@ -147,7 +161,7 @@ stage choice appends with it (the approving `review`), whose minor findings the 
 
 <a id="interface-RecordPoints"></a>
 
-**`RecordPoints`** · `packages/agent-factory/src/wave/wave-review.ts:310` · type · ×0 files · ×0 uses
+**`RecordPoints`** · `packages/agent-factory/src/wave/wave-review.ts:317` · type · ×0 files · ×0 uses
 
 ```ts
 export type RecordPoints
@@ -157,7 +171,7 @@ A merged wave's points appended to its plan's list (`recordWavePoints`), answeri
 
 <a id="interface-squashMessage"></a>
 
-**`squashMessage`** · `packages/agent-factory/src/wave/wave-review.ts:271-273` · function · ×0 files · ×0 uses
+**`squashMessage`** · `packages/agent-factory/src/wave/wave-review.ts:273-275` · function · ×0 files · ×0 uses
 
 ```ts
 export function squashMessage(declaration: Pick<WaveDeclaration, "id" | "tag" | "title">, subjects: readonly string[]): string

@@ -92,7 +92,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×39 | ×63 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:276` |
 | [`LoadingPlaceholder`](components/ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×28 | ×35 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`StatusDot`](components/ui/StatusDot.tsx.md#interface-StatusDot) | function | ×21 | ×26 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:26-28` |
-| [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×16 | ×32 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
+| [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×18 | ×34 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
 | [`FileLinks`](components/content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×10 | ×19 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` |
 | [`LoadFailure`](components/ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×10 | ×11 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
 | [`StatusTone`](components/ui/StatusDot.tsx.md#interface-StatusTone) | type | ×9 | ×12 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
@@ -254,7 +254,7 @@ export function StatusDot({ tone, hollow = false, large = false }: { tone: Statu
 
 Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring, `large` marks a supervisor.
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:17-27` · function · ×16 files · ×32 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:17-27` · function · ×18 files · ×34 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, disabled, danger, className }: IconButtonProps)

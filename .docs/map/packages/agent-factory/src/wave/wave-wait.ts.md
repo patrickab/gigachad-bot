@@ -31,9 +31,9 @@ Facts:
 
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/central/central.ts`](../central/central.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
-- [`packages/agent-factory/src/wave/gates-prove.ts`](gates-prove.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](wave-task-steps.ts.md)

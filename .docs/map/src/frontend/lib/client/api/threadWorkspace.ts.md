@@ -33,22 +33,34 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readThreadWorkspaceDiff`](#interface-readThreadWorkspaceDiff) | function | ×2 | ×2 | The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory… | `src/frontend/lib/client/api/threadWorkspace.ts:34-36` |
+| [`readThreadWorkspaceDiff`](#interface-readThreadWorkspaceDiff) | function | ×2 | ×2 | The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory… | `src/frontend/lib/client/api/threadWorkspace.ts:44-46` |
+| [`keepThreadPreview`](#interface-keepThreadPreview) | function | ×1 | ×1 | Count the running preview as used, so the backend does not stop it as idle; starts nothing. | `src/frontend/lib/client/api/threadWorkspace.ts:34-36` |
 | [`landThreadWorkspace`](#interface-landThreadWorkspace) | function | ×1 | ×1 | Land the thread's workspace on its target branch. | `src/frontend/lib/client/api/threadWorkspace.ts:19-21` |
 | [`readThreadWorkspace`](#interface-readThreadWorkspace) | function | ×1 | ×1 | The thread's workspace and its preview's status; never starts a preview. | `src/frontend/lib/client/api/threadWorkspace.ts:9-11` |
 | [`renameThreadWorkspace`](#interface-renameThreadWorkspace) | function | ×1 | ×1 | Rename the branch of the thread's workspace; the factory refuses a taken or invalid name and a workspace that lands or… | `src/frontend/lib/client/api/threadWorkspace.ts:24-26` |
 | [`reviewThreadWorkspace`](#interface-reviewThreadWorkspace) | function | ×1 | ×1 | Start the review of the thread's workspace. | `src/frontend/lib/client/api/threadWorkspace.ts:14-16` |
-| [`selectThreadPreview`](#interface-selectThreadPreview) | function | ×1 | ×1 | Start the preview of the thread's open workspace, as a tab coming to the front does. | `src/frontend/lib/client/api/threadWorkspace.ts:29-31` |
+| [`selectThreadPreview`](#interface-selectThreadPreview) | function | ×1 | ×1 | Start the preview of the thread's open workspace: the user opens it. | `src/frontend/lib/client/api/threadWorkspace.ts:29-31` |
+| [`stopThreadPreview`](#interface-stopThreadPreview) | function | ×1 | ×1 | Stop the preview until the user or the agent opens it again. | `src/frontend/lib/client/api/threadWorkspace.ts:39-41` |
 
 <a id="interface-readThreadWorkspaceDiff"></a>
 
-**`readThreadWorkspaceDiff`** · `src/frontend/lib/client/api/threadWorkspace.ts:34-36` · function · ×2 files · ×2 uses
+**`readThreadWorkspaceDiff`** · `src/frontend/lib/client/api/threadWorkspace.ts:44-46` · function · ×2 files · ×2 uses
 
 ```ts
 export function readThreadWorkspaceDiff(threadId: ThreadId): Promise<FactoryTaskDiff>
 ```
 
 The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory task's diff.
+
+<a id="interface-keepThreadPreview"></a>
+
+**`keepThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:34-36` · function · ×1 files · ×1 uses
+
+```ts
+export function keepThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState>
+```
+
+Count the running preview as used, so the backend does not stop it as idle; starts nothing.
 
 <a id="interface-landThreadWorkspace"></a>
 
@@ -98,4 +110,14 @@ Start the review of the thread's workspace.
 export function selectThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState>
 ```
 
-Start the preview of the thread's open workspace, as a tab coming to the front does.
+Start the preview of the thread's open workspace: the user opens it.
+
+<a id="interface-stopThreadPreview"></a>
+
+**`stopThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:39-41` · function · ×1 files · ×1 uses
+
+```ts
+export function stopThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState>
+```
+
+Stop the preview until the user or the agent opens it again.

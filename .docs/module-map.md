@@ -133,6 +133,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── index.ts                          Serves genai-host's OpenAI-style HTTP routes for chat completions and the model list, plus provider quota.
 │   │   │   └── previewModel.ts                   Pins a genai-host's chat completions and agent threads to one model from the environment, so review previews stay cheap.
 │   │   ├── json.ts                               Shared helpers of genai-host for checking JSON values and keeping small state files safely on disk.
+│   │   ├── machineScarcity.ts                    Whether this machine is scarce of CPU or memory, which ends what nobody uses early (thread browsers). The rule is the…
 │   │   ├── memory/                               HTTP access for the app's Memory window, where the user browses and edits what the assistant remembers about them.
 │   │   │   └── routes.ts                         HTTP routes of the app's Memory window: browse, read and edit the user's long-term memory topics.
 │   │   ├── server.ts                             Starts genai-host, the local service that gives the backend models, agent threads, agent tools and memory.
@@ -248,6 +249,13 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── store-test-kit.ts             Test helper that fills and reads memory stores directly on disk.
 │   │   │   │   ├── store.ts                      The factory's access to memory stores, where plans, briefs and their facts are kept.
 │   │   │   │   └── util.ts                       Small helpers shared by the whole factory: its error type, id lookup, text formatting and usage sums.
+│   │   │   ├── central/                          Defines the long-lived branch on which a plan, wave or chat collects its work, and the rules in which they differ.
+│   │   │   │   ├── central-test-kit.ts           Makes a central branch of any kind in a test's temporary repository, for rule cases that run against all three…
+│   │   │   │   ├── central.ts                    Central branches (contract central-branch): the one home of the concept, its terms and the rules its kinds differ in.
+│   │   │   │   ├── fork.ts                       Creates and removes central branches (contract central-branch): `forkCentral` and `cleanUpCentral`, for every kind.
+│   │   │   │   ├── land.ts                       Lands a central branch on its target (contract central-branch) through `mergeTask` of `task/merge.ts`, and does what…
+│   │   │   │   ├── proof.ts                      The gate proof of a central branch or a target: `merge_gates` of the branch's `factory.yaml` run on its tip in a…
+│   │   │   │   └── sync.ts                       How a central branch follows its target (contracts central-branch and target-sync), deterministic and without a model.
 │   │   │   ├── cli.ts                            The `factory` command: runs any factory action from the shell and answers as text or JSON.
 │   │   │   ├── core.ts                           The factory's public programming interface: the package's main export, for running factory actions from code.
 │   │   │   ├── notify/                           Decides what news of background factory work each supervising session is told, and ties its decisions to that news.
@@ -298,7 +306,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── plan-store.ts                 Creates and reads a plan's store, branch and specifications, and brings the target into the plan's branch on demand.
 │   │   │   │   ├── plan-views.ts                 Describes a plan's own agents, its architect and scouts, for display: status, turns, time and cost.
 │   │   │   │   ├── sync-facts.ts                 Tells the shared branch sync what only plan and wave records know: open branches, landed commits, specifications served.
-│   │   │   │   ├── target-sync.ts                Keeps plan and wave branches up to date with the branch they came from, and tells a wave when that affects its tasks.
 │   │   │   │   └── work-graph.ts                 Builds the graph of a brainstorm's plans, waves and tasks: the state of each, what it waits for and its progress
 │   │   │   ├── pool/                             Shares the machine's limited resources among factory agents: work folders, cores for test and gate runs, running apps.
 │   │   │   │   ├── agent-usage.ts                Measures how much CPU, memory and processes one agent run uses, and marks the agent as running meanwhile.
@@ -345,7 +352,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── runner.ts                     Background process that runs a task's agent for one message in a leased worktree until the task rests.
 │   │   │   │   ├── session-inbox.ts              Reads a task's session log from outside and keeps the file queue of messages waiting for its agent.
 │   │   │   │   ├── state.ts                      Defines a task's states and log entries, rebuilds a task from its log and words the coder's feedback.
-│   │   │   │   ├── target-moved.ts               Starts the background sync of open worktrees after the branch they land on moved or turned green.
 │   │   │   │   ├── task-shape.ts                 Defines, validates and renders what a task asks for: one text, or change, contracts and tests.
 │   │   │   │   ├── task-steps.ts                 Task steps that need no wave: its diff, a command to a resting task, and the work a removal would drop.
 │   │   │   │   ├── task-views.ts                 Builds the view of a task that clients see: state, usage, timeline and the actions it accepts now.
@@ -368,7 +374,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── wave-answers.ts               Builds the answers to "list the waves" and "show this wave", with plans, agents, tree and brainstorm joined in.
 │   │   │   ├── wave/                             Runs waves: groups of coding tasks that share one central branch and are planned, built, reviewed and landed together.
 │   │   │   │   ├── contracts.ts                  Reads and changes the contracts a wave's tasks work by, and tells the affected coders and orchestrators of each change.
-│   │   │   │   ├── gates-prove.ts                Runs a branch tip's merge checks in the background to prove the branch is green before waves build or land on it.
+│   │   │   │   ├── gates-prove-runner.ts         `bun gates-prove-runner.ts <proof id>`: the detached runner of one gate proof (`central/proof.ts`), which then wakes…
 │   │   │   │   ├── orchestrator-session.ts       Reads back a wave orchestrator's session: its turns, tool calls, usage, current work and answers to coders' questions.
 │   │   │   │   ├── orchestrator.ts               Runs the turns of a wave's orchestrator, the agent that turns the wave's goal into tasks and steers its coders.
 │   │   │   │   ├── release-promotion.ts          Shows how far the running factory release lags behind master and promotes master to the new release in the background.
@@ -392,6 +398,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── wave-review.ts                Takes a built wave through its final checks and review and lands it on the target branch as one commit
 │   │   │   │   ├── wave-runner.ts                The background process that drives one wave, stage by stage, until nothing is left to do or someone must decide.
 │   │   │   │   ├── wave-store.ts                 Stores waves on disk: each wave's event log and state, the index of recent waves, and the poke that wakes its runner.
+│   │   │   │   ├── wave-sync.ts                  What waves hand in for the syncs of their central branches (`central/sync.ts`; contract target-sync).
 │   │   │   │   ├── wave-table.ts                 Computes a wave's statistics table: tokens, time and cost of every agent, sums per role, and how the work flowed.
 │   │   │   │   ├── wave-task-start.ts            Launches the tasks of a wave that are ready to start, on the right base commit, and records each start.
 │   │   │   │   ├── wave-task-steps.ts            Finds a task by name and carries out the checked actions on it: start, message, retry, cancel and remove.
@@ -402,7 +409,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── wave-wait.ts                  Lets a supervisor wait until chosen tasks, waves, gate proofs or workspaces are finished or need attention.
 │   │   │   └── workspace/                        Gives agents outside the factory a long-lived branch and folder, keeps it current, reviews it and lands it.
 │   │   │       ├── runner-test-kit.ts            Test helper that runs the factory's background processes inside the test process, so tests need not boot them.
-│   │   │       ├── sync-dependents.ts            Brings the plans, waves and workspaces that land on a branch up to that branch after it moved.
 │   │   │       ├── target-moved-runner.ts        Background process started when a target branch moved; syncs the plans, waves and workspaces that land on it.
 │   │   │       ├── workspace-full-run.ts         Runs the repository's full checks after a workspace landed and starts a repair task when they fail.
 │   │   │       ├── workspace-land-runner.ts      Background process that lands one workspace on its target branch and then follows the full checks to their end.
@@ -661,7 +667,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   │   │   ├── index.ts                  Produces the module map: the repository's file tree with one summary line and note state per file.
 │       │   │   │   ├── module-lines.ts           Reads the comment at the top of a file and shortens it to the one line the map shows.
 │       │   │   │   ├── render.ts                 Formats the module map as an indented text tree and picks the lines of a map narrowed to some directories.
-│       │   │   │   ├── test-support.ts           Test helpers that create throwaway git repositories and temporary directories for repo-map's tests.
+│       │   │   │   ├── test-support.ts           Test helpers for repo-map: throwaway git repositories, temporary directories and commands played within the test.
 │       │   │   │   └── tree.ts                   Decides which files and folders of a repository belong to its map and which are left out.
 │       │   │   ├── notes/                        Reads, checks and stores the notes that describe each file of a repository, and decides whether a note is still valid.
 │       │   │   │   ├── guidance.ts               The instruction texts that tell agents how to write and read file notes and directory overviews.
@@ -689,7 +695,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   │   │   ├── report.ts                 Formats what `repo-map populate` prints: the preview of a dry run and the final report of a run.
 │       │   │   │   ├── scout-rounds.ts           Starts scouts (read-only agents) through the factory, awaits and checks them, and retries once what they missed.
 │       │   │   │   ├── split.ts                  Divides the files of a populate run into groups of related files, each about the size one scout can handle.
-│       │   │   │   ├── test-support.ts           Test helpers that replace the agent factory with a fake command and play the agents that write and check a map.
+│       │   │   │   ├── test-support.ts           Test helpers that play the agent factory and Repomix, and the agents that write and check a map.
 │       │   │   │   └── types.ts                  The data shapes only the steps of a populate run share: the outcome of a notes group and the names of the passes.
 │       │   │   ├── render/                       Writes a repository's map as linked markdown pages, by default into its `.docs` folder.
 │       │   │   │   ├── pages.ts                  Builds the text of every markdown page of a repository's rendered map: the module map, one per directory and file.
@@ -1202,7 +1208,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── TaskHandoff.tsx               Pane with a coder's closing message on its task and the list of files it changed
 │   │   │   │   ├── TaskSession.tsx               Read-only view of a factory agent's session, drawn like a normal chat thread
 │   │   │   │   ├── TaskTimeline.tsx              Compact history of a factory task by round: messages, checks, reviews, merge and total cost
-│   │   │   │   ├── TaskView.tsx                  Screen of one factory task: session, brief, handoff, changes and preview, with its agent alongside
+│   │   │   │   ├── TaskView.tsx                  Desktop screen of one factory task: session, brief, handoff, changes and preview, with its agent alongside
 │   │   │   │   ├── WaveOutcome.tsx               What happened to a factory wave as a whole: its reviews, failed checks and the merged commit range
 │   │   │   │   ├── WaveTree.tsx                  Nested containers of a board column: tracks and milestones around waves, waves around their done tasks
 │   │   │   │   ├── items.ts                      Defines how a workspace tab names a factory board or one of its tasks, and reads that name back
@@ -1249,8 +1255,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── Overview.tsx                  The Memory window's start view: the tree of remembered topics and the form that creates a new one.
 │   │   │   │   ├── memoryUtils.ts                Pure helpers for the Memory window's topic tree and facts: flattening, naming, inserting and sorting.
 │   │   │   │   └── useMemoryLibrary.ts           State of the Memory window: reads topics and facts and writes the user's hand edits back in order.
-│   │   │   ├── mobile/                           The phone UI's screens: agent sessions, chats, canvases and workbench documents, built for touch and small displays.
-│   │   │   │   ├── MobileComposer.tsx            The phone's message field with Send and Stop, shared by agent threads and chats.
+│   │   │   ├── mobile/                           The phone UI's screens: agent sessions, chats, files, documents, canvases and factory work, built for touch.
+│   │   │   │   ├── MobileComposer.tsx            The phone's message field with attachments, dictation, Send and Stop, shared by every phone screen that sends messages.
 │   │   │   │   ├── MobileScreen.tsx              The frame of the phone's screens: header with back link, title and connection state, scrolling body, bottom navigation.
 │   │   │   │   ├── ModelSheet.tsx                The phone's model picker: the current model as a button of the composer row, opening a searchable sheet of the models…
 │   │   │   │   ├── PhoneOffer.tsx                Banner on the desktop start page that offers the phone layout on phone-sized touch screens.
@@ -1259,7 +1265,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── CanvasViewer.tsx          Shows a whole canvas read-only on the phone, moved with one finger and zoomed with two.
 │   │   │   │   │   ├── canvasGeometry.ts         Geometry of the phone's canvas viewer: how large things are and how the canvas maps onto the screen.
 │   │   │   │   │   └── useCanvasDocument.ts      Loads a canvas for the phone's viewer and applies other devices' edits to it live.
-│   │   │   │   ├── chat/                         Saved chats on the phone: read a conversation, continue it and choose the model that answers.
+│   │   │   │   ├── chat/                         Saved chats on the phone: begin one, read the conversation, continue it with text and files, and choose the model.
 │   │   │   │   │   ├── ChatConversation.tsx      A saved chat on the phone: its messages, the message field and the choice of model.
 │   │   │   │   │   ├── ChatModelPicker.tsx       Lets the phone user choose which model answers a chat, grouped by provider.
 │   │   │   │   │   ├── newChat.ts                Beginning a chat on the phone: its history file is saved empty first, so it is listed and reopens whatever happens to…
@@ -1293,7 +1299,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── SessionActions.tsx        The actions on one session as the rows of a bottom sheet: pin, archive and delete an agent session (sessions list and…
 │   │   │   │   │   ├── SessionList.tsx           The phone's start list: agent sessions and chats together, newest first, with a search over their content.
 │   │   │   │   │   └── sessionEntries.ts         Merges agent sessions, chats and search hits into the one list the phone shows.
-│   │   │   │   ├── thread/                       An agent's conversation on the phone: live transcript, its questions to the user, message field and model choice.
+│   │   │   │   ├── thread/                       One agent session on the phone: its live conversation, the changes of its worktree and the factory work it supervises.
 │   │   │   │   │   ├── ShownView.tsx             The full-screen view of what a phone session shows (`shown.tsx`): a widget, a file or the worktree's app preview.
 │   │   │   │   │   ├── ThreadChanges.tsx         The Changes view of a phone thread: the state of its workspace, the actions the factory accepts now (the desktop's…
 │   │   │   │   │   ├── ThreadConversation.tsx    An agent's conversation on the phone: live transcript, questions it asks, message field and model choice.
@@ -1306,9 +1312,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── transcriptParts.tsx       How each kind of transcript entry looks on the phone: messages, reasoning, tool calls, notices and injected context.
 │   │   │   │   │   └── transcriptRows.ts         Turns a transcript's items into the phone's rows: runs of tool calls and thoughts become one row of steps.
 │   │   │   │   ├── ui.tsx                        The phone UI's shared parts (contract mobile-ui): bottom sheet, sheet rows, section headings, segmented views and…
-│   │   │   │   └── workbench/                    Workbench documents on the phone: a list by project, and a read-only page per document with its agent chat.
+│   │   │   │   └── workbench/                    Workbench documents on the phone: a list by project, and a page per document to read, edit its source and ask its agent.
 │   │   │   │       ├── DocumentChatSheet.tsx     The chat about a workbench document on the phone, as a sheet that slides over the document.
-│   │   │   │       ├── DocumentScreen.tsx        The phone's page for one workbench document: Markdown or the built LaTeX PDF, read-only, with its chat.
+│   │   │   │       ├── DocumentScreen.tsx        The phone's page for one workbench document: Markdown or the built LaTeX PDF, its source to edit, and its agent chat.
 │   │   │   │       ├── WorkbenchList.tsx         The phone's list of workbench documents, Markdown and LaTeX, grouped by project.
 │   │   │   │       └── WorkbenchTabs.tsx         The two lists of the phone's workbench channel as tabs: documents (`/m/workbench`) and canvases (`/m/canvases`), each…
 │   │   │   ├── navigation/                       The desktop app's navigation: the sidebar tree, the open tabs with their switcher, the top bar and the usage display.
@@ -1423,11 +1429,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── planGraph/                    The graph of the agent factory's plans, waves and tasks: what it shows, how it connects, the selected card's details.
 │   │   │   │   │   ├── LazyPlanGraph.ts          Loads the factory panel's plan graph only when it is first shown, and only in the browser.
 │   │   │   │   │   ├── PlanGraph.tsx             The plan graph of the factory panel: the drawing of plans, waves and tasks with a details panel for the selected card.
-│   │   │   │   │   ├── PlanGraphCard.tsx         Draws one card of the plan graph: a plan, wave or task with its title, state and progress.
+│   │   │   │   │   ├── PlanGraphCard.tsx         Draws one card of the plan graph: a plan, wave or task with its state, title, what goes on in it, progress and figures.
 │   │   │   │   │   ├── PlanGraphConnection.tsx   Draws one connection of the plan graph, from a dependency to the card that waits for it.
 │   │   │   │   │   ├── PlanGraphDetails.tsx      The content of the plan graph's details panel: what a selected plan, wave or task does, needs and allows.
 │   │   │   │   │   ├── PlanGraphSurface.tsx      The plan graph's drawing: shows plans left to right, opens them in place, highlights what a selected card depends on.
-│   │   │   │   │   ├── StateDot.tsx              The coloured dot for the state of a plan, wave or task, shared by the plan graph's cards and details strip.
+│   │   │   │   │   ├── StateDot.tsx              The state sign of a plan, wave or task in the plan graph, shared by cards, toolbar and details.
 │   │   │   │   │   ├── planGraphLayout.ts        Computes where each card of the plan graph lies: dependencies run left to right, an open card frames its contents.
 │   │   │   │   │   └── planGraphModel.ts         The rules of the plan graph: which plans, waves and tasks are shown, what connects them, and how states are worded.
 │   │   │   │   ├── planTree.ts                   Builds a plan card's tree of specifications, tasks and agents with their status, timing, tokens and cost
@@ -1915,7 +1921,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`packages/agent-factory/src/pool/pi-slot-host-runner.ts`](map/packages/agent-factory/src/pool/pi-slot-host-runner.ts.md) — Host process of one pi-slot: `bun pi-slot-host-runner.ts <slot dir> <host lock>`
 - [`packages/agent-factory/src/release.ts`](map/packages/agent-factory/src/release.ts.md) — Release script: `bun src/release.ts promote | rollback | status <repo>`
 - [`packages/agent-factory/src/task/runner.ts`](map/packages/agent-factory/src/task/runner.ts.md) — Detached runner process of a factory task, started as `bun runner.ts <taskId> ... <message>`
-- [`packages/agent-factory/src/wave/gates-prove.ts`](map/packages/agent-factory/src/wave/gates-prove.ts.md) — Background process that runs one gate proof, started with the proof's id
 - [`packages/agent-factory/src/wave/release-promotion.ts`](map/packages/agent-factory/src/wave/release-promotion.ts.md) — Background process that runs one promotion of the factory release
 - [`packages/agent-factory/src/wave/wave-runner.ts`](map/packages/agent-factory/src/wave/wave-runner.ts.md) — The wave runner process: `bun wave-runner.ts <wave id>`, spawned detached by a poke of the wave
 - [`packages/agent-factory/src/workspace/target-moved-runner.ts`](map/packages/agent-factory/src/workspace/target-moved-runner.ts.md) — Detached process that syncs the dependents of a moved target branch

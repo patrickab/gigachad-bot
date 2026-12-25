@@ -57,19 +57,19 @@ Except for the agent browser's stream, each one supplies how to open its connect
 | [`ConnectionState`](streams/connection.ts.md#interface-ConnectionState) | type | ×5 | ×7 |  | `src/frontend/lib/client/streams/connection.ts:11` |
 | [`syncCursorReady`](streams/changes.ts.md#interface-syncCursorReady) | function | ×5 | ×5 | Resolve once the change feed knows the head it starts from, opening the feed if needed. | `src/frontend/lib/client/streams/changes.ts:108-114` |
 | [`subscribeToChanges`](streams/changes.ts.md#interface-subscribeToChanges) | function | ×4 | ×6 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:117-127` |
-| [`BrowserPage`](streams/threadBrowser.ts.md#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:33-38` |
-| [`BrowserStatus`](streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as genai-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:14-22` |
+| [`BrowserPage`](streams/threadBrowser.ts.md#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:37-42` |
+| [`BrowserStatus`](streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as genai-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:16-26` |
 | [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×2 | ×2 | Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the… | `src/frontend/lib/client/streams/threadSocket.ts:217-227` |
 | [`subscribeToCanvasMutationBatches`](streams/canvas.ts.md#interface-subscribeToCanvasMutationBatches) | function | ×2 | ×2 | Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision). `onConnectionState`… | `src/frontend/lib/client/streams/canvas.ts:32-53` |
-| [`BrowserConnection`](streams/threadBrowser.ts.md#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:53-57` |
-| [`BrowserFrame`](streams/threadBrowser.ts.md#interface-BrowserFrame) | interface | ×1 | ×1 | One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. | `src/frontend/lib/client/streams/threadBrowser.ts:25-30` |
-| [`BrowserInput`](streams/threadBrowser.ts.md#interface-BrowserInput) | type | ×1 | ×2 | Owner input in page coordinates, the shapes agent-browser's stream takes. | `src/frontend/lib/client/streams/threadBrowser.ts:43-48` |
+| [`BrowserConnection`](streams/threadBrowser.ts.md#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:57-61` |
+| [`BrowserFrame`](streams/threadBrowser.ts.md#interface-BrowserFrame) | interface | ×1 | ×1 | One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. | `src/frontend/lib/client/streams/threadBrowser.ts:29-34` |
+| [`BrowserInput`](streams/threadBrowser.ts.md#interface-BrowserInput) | type | ×1 | ×2 | Owner input in page coordinates, the shapes agent-browser's stream takes. | `src/frontend/lib/client/streams/threadBrowser.ts:47-52` |
 | [`ChangeEvent`](streams/changes.ts.md#interface-ChangeEvent) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/changes.ts:12-22` |
-| [`MouseButton`](streams/threadBrowser.ts.md#interface-MouseButton) | type | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:40` |
-| [`ThreadBrowserSession`](streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:69-78` |
+| [`MouseButton`](streams/threadBrowser.ts.md#interface-MouseButton) | type | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:44` |
+| [`ThreadBrowserSession`](streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:73-84` |
 | [`connectionState`](streams/connection.ts.md#interface-connectionState) | function | ×1 | ×1 | The worst state among streams with subscribers, `open` when none has any. | `src/frontend/lib/client/streams/connection.ts:73-77` |
 | [`observeFactoryChanges`](streams/factoryChanges.ts.md#interface-observeFactoryChanges) | function | ×1 | ×1 | Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the… | `src/frontend/lib/client/streams/factoryChanges.ts:63-70` |
-| [`openThreadBrowser`](streams/threadBrowser.ts.md#interface-openThreadBrowser) | function | ×1 | ×1 | Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`. | `src/frontend/lib/client/streams/threadBrowser.ts:125-225` |
+| [`openThreadBrowser`](streams/threadBrowser.ts.md#interface-openThreadBrowser) | function | ×1 | ×1 | Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`. | `src/frontend/lib/client/streams/threadBrowser.ts:131-243` |
 | [`pacedRuns`](streams/pacedRuns.ts.md#interface-pacedRuns) | function | ×1 | ×1 | `run` paced by `restMs`, the least time between the end of a run and the next one, asked anew for each wait. | `src/frontend/lib/client/streams/pacedRuns.ts:13-49` |
 | [`subscribeConnectionState`](streams/connection.ts.md#interface-subscribeConnectionState) | function | ×1 | ×1 | Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe. | `src/frontend/lib/client/streams/connection.ts:80-85` |
 | [`subscribeThread`](streams/threadSocket.ts.md#interface-subscribeThread) | function | ×1 | ×1 | Watch one thread: subscribes it now or once connected. Returns the unsubscribe, which also forgets its cursor. | `src/frontend/lib/client/streams/threadSocket.ts:198-214` |
@@ -101,7 +101,7 @@ export function subscribeToChanges(listener: Listener, { ownDevice = false }: { 
 
 Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe function.
 
-**`BrowserPage`** · `src/frontend/lib/client/streams/threadBrowser.ts:33-38` · interface · ×2 files · ×3 uses
+**`BrowserPage`** · `src/frontend/lib/client/streams/threadBrowser.ts:37-42` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface BrowserPage
@@ -109,7 +109,7 @@ export interface BrowserPage
 
 A page the agent has open in its browser; the stream shows the active one.
 
-**`BrowserStatus`** · `src/frontend/lib/client/streams/threadBrowser.ts:14-22` · interface · ×2 files · ×4 uses
+**`BrowserStatus`** · `src/frontend/lib/client/streams/threadBrowser.ts:16-26` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface BrowserStatus
@@ -139,13 +139,13 @@ export function subscribeToCanvasMutationBatches(
 Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision).
 `onConnectionState` receives every change of this stream's connection state. Returns the unsubscribe.
 
-**`BrowserConnection`** · `src/frontend/lib/client/streams/threadBrowser.ts:53-57` · interface · ×1 files · ×3 uses
+**`BrowserConnection`** · `src/frontend/lib/client/streams/threadBrowser.ts:57-61` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface BrowserConnection
 ```
 
-**`BrowserFrame`** · `src/frontend/lib/client/streams/threadBrowser.ts:25-30` · interface · ×1 files · ×1 uses
+**`BrowserFrame`** · `src/frontend/lib/client/streams/threadBrowser.ts:29-34` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface BrowserFrame
@@ -153,7 +153,7 @@ export interface BrowserFrame
 
 One screencast frame: a base64 JPEG of the page at its device size in CSS pixels.
 
-**`BrowserInput`** · `src/frontend/lib/client/streams/threadBrowser.ts:43-48` · type · ×1 files · ×2 uses
+**`BrowserInput`** · `src/frontend/lib/client/streams/threadBrowser.ts:47-52` · type · ×1 files · ×2 uses
 
 ```ts
 export type BrowserInput
@@ -167,13 +167,13 @@ Owner input in page coordinates, the shapes agent-browser's stream takes.
 export interface ChangeEvent
 ```
 
-**`MouseButton`** · `src/frontend/lib/client/streams/threadBrowser.ts:40` · type · ×1 files · ×1 uses
+**`MouseButton`** · `src/frontend/lib/client/streams/threadBrowser.ts:44` · type · ×1 files · ×1 uses
 
 ```ts
 export type MouseButton
 ```
 
-**`ThreadBrowserSession`** · `src/frontend/lib/client/streams/threadBrowser.ts:69-78` · interface · ×1 files · ×1 uses
+**`ThreadBrowserSession`** · `src/frontend/lib/client/streams/threadBrowser.ts:73-84` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ThreadBrowserSession
@@ -198,7 +198,7 @@ Run `listener` after factory change notices and after each reopen following a dr
 A listener that reads must return its promise: the next run waits for it and the rest after it. One that returns
 undefined read nothing, so the next notice runs it at once.
 
-**`openThreadBrowser`** · `src/frontend/lib/client/streams/threadBrowser.ts:125-225` · function · ×1 files · ×1 uses
+**`openThreadBrowser`** · `src/frontend/lib/client/streams/threadBrowser.ts:131-243` · function · ×1 files · ×1 uses
 
 ```ts
 export function openThreadBrowser(threadId: string, listener: ThreadBrowserListener): ThreadBrowserSession

@@ -20,6 +20,7 @@ Invariants:
 - The layout operation comes last, after the operations that create, move or delete elements
 
 Facts:
+- A draft that already had a title before the edit is being created by an earlier write: it yields no operation, or the element would exist twice. A move or rename of it before the server answers is therefore not saved
 - A drawn node stays a local draft until it has a title; only then does it become an element
 - Reparenting keeps the element's name, so its layout is written under the id it will have afterwards
 - A connection that merges several relationships cannot be relabelled in the diagram, and a draft cannot be connected

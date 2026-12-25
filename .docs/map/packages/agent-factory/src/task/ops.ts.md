@@ -57,6 +57,7 @@ Facts:
 - [`packages/agent-factory/src/base/run-facts.ts`](../base/run-facts.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/central/central.ts`](../central/central.ts.md)
 - [`packages/agent-factory/src/task/commitmsg.ts`](commitmsg.ts.md)
 - [`packages/agent-factory/src/task/land-hook.ts`](land-hook.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](launch.ts.md)
@@ -64,7 +65,6 @@ Facts:
 - [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
 - [`packages/agent-factory/src/task/pipeline.ts`](pipeline.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](state.ts.md)
-- [`packages/agent-factory/src/task/target-moved.ts`](target-moved.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](tasks.ts.md)
 
 ## Imported by
@@ -92,7 +92,7 @@ Facts:
 | [`settleRun`](#interface-settleRun) | function | ×2 | ×2 | Rests the task after its coder run ended for good: `ended` is the state the run's round steps left (undefined: none ran… | `packages/agent-factory/src/task/ops.ts:355-366` |
 | [`startRun`](#interface-startRun) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/ops.ts:138-144` |
 | [`taskFiles`](#interface-taskFiles) | function | ×2 | ×2 | The rules of the current run, read once per run from the task's base. | `packages/agent-factory/src/task/ops.ts:162-166` |
-| [`worktreeSection`](#interface-worktreeSection) | function | ×2 | ×2 | The task's worktree section of the coder's context: where its work goes. | `packages/agent-factory/src/task/ops.ts:110-113` |
+| [`worktreeSection`](#interface-worktreeSection) | function | ×2 | ×2 | The task worktree section of the coder's context: where its work goes. | `packages/agent-factory/src/task/ops.ts:110-113` |
 | [`MessageRoute`](#interface-MessageRoute) | type | ×1 | ×2 | What a message to the task does, by its state; the host applies it in its own way: | `packages/agent-factory/src/task/ops.ts:203-209` |
 | [`STATUS_KEY`](#interface-STATUS_KEY) | constant | ×1 | ×1 | Shows what the pipeline does: set while a round, a review or a merge runs. | `packages/agent-factory/src/task/ops.ts:55` |
 | [`endState`](#interface-endState) | function | ×1 | ×2 |  | `packages/agent-factory/src/task/ops.ts:130-132` |
@@ -281,7 +281,7 @@ The rules of the current run, read once per run from the task's base.
 export async function worktreeSection(cwd: string): Promise<string>
 ```
 
-The task's worktree section of the coder's context: where its work goes.
+The task worktree section of the coder's context: where its work goes.
 
 <a id="interface-MessageRoute"></a>
 
@@ -366,7 +366,7 @@ export async function applyReviewed(deps: OpsDeps, current: Snapshot, json: stri
 
 The wave reviewer's verdict on this task (`/factory reviewed {round, review}`, `review-each.ts`): applied only while
 the task rests `reviewing` in that round, so a verdict delivered twice changes nothing. Approved: the merge starts
-(`task_gates`, commit, merge into the wave's branch); a blocker or major finding: the next round, its feedback
+(`task_gates`, commit, merge into the wave's central branch); a blocker or major finding: the next round, its feedback
 starts the coder; out of rounds or no verdict: `blocked` (`reviewedDrafts`). `review` null: the task gets no review
 and merges.
 

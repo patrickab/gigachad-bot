@@ -19,11 +19,13 @@ Invariants:
 - The links shown come from the work graph, never from a local copy, so a refused change has nothing to undo
 - A change of links sends the plan's whole list, built from its stored links
 - An unknown figure reads as unknown, never as 0; an ended node without a known end has an unknown run time
+- Agents at work whose role the graph leaves out are counted as of unknown job
 
 State:
 - Which long lists are shown whole, in component state, lost with the selection
 
 Facts:
+- A stuck node that only waits behind another stuck one reads as waiting, with links to those it waits for; without facts it reads as blocked
 - A link to a deleted plan is missing from the work graph and so has no row; sending the shown links again drops it, which a stuck plan with editable links offers as a button
 - A decision that is the plan's approval gets no row: the panel's Approve button answers it
 - Escape closes the plan picker, then the new link; only the next one reaches the panel

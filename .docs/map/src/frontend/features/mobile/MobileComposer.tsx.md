@@ -1,28 +1,30 @@
 # `src/frontend/features/mobile/MobileComposer.tsx`
 
-The phone's message field with Send and Stop, shared by agent threads and chats.
+The phone's message field with attachments, dictation, Send and Stop, shared by every phone screen that sends messages.
 
-While an agent is working, sessions that allow it let the user pick between steering the running turn and holding a follow-up until it ends. The composer collects the text and that pick; the session view decides what sending and stopping mean.
+While an agent is working, sessions that allow it let the user pick between steering the running turn and holding a follow-up until it ends. The composer collects text, files and that pick; the screen showing it decides what sending and stopping mean.
 
 Consumes:
-- Send and stop handlers of the session view, whose rejections it shows as text
+- The draft store, which holds text, files and the message on its way per conversation and settles a send also after the screen was left
+- Send and stop handlers of the screen, whose rejections it shows as text
 
 Provides:
-- The text of a send the session view rejects is put back in front of the draft
-- Texts handed back on stop, i.e. unread steers and queued or held follow-ups, are put in front of the draft
-- Places for the session view's own controls and for content above the field, which can add text to the draft
+- A message the screen's send handler rejects is put back, text and files, in front of what was typed since
+- What the stop handler hands back is put in front of the draft
+- Places for the screen's own controls and for content above the field, which can add to the draft
 
 Invariants:
 - A session that does not allow sending into a run cannot send until the run ends
 - The field is emptied when a send starts, never when it is answered: it stays editable meanwhile, and text added then must survive
 
 State:
-- The draft, the steer or follow-up pick and the last error, in component state; lost when the view unmounts
+- The draft and the last send error live in the draft store under the caller's draft key; the steer or follow-up pick and a failed stop's error in component state
 
 Facts:
 - Enter writes a new line on purpose, as on a phone keyboard; only the button sends
-- A sent text is trimmed, and comes back trimmed when the send fails
-- "Take back" on a stuck follow-up runs the same handler as Stop, and is off while a queued message is being sent
+- "Take back" on a stuck message runs the same handler as Stop, and is off while a queued message is being sent
+- Files can be attached only where the caller names accepted types, and dictation shows only where the browser offers the page media devices
+- Picked files are copied before the file input is cleared, since clearing it empties its list
 
 ## Directory
 

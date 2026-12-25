@@ -48,19 +48,23 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-review.ts`](wave-review.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
 
+## Imported by
+
+- [`packages/agent-factory/src/central/central-test-kit.ts`](../central/central-test-kit.ts.md)
+
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`commit`](#interface-commit) | function | ×1 | ×2 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:54-59` |
+| [`declaration`](#interface-declaration) | function | ×1 | ×2 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:194-210` |
 | [`BRANCH`](#interface-BRANCH) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:65` |
 | [`RUN`](#interface-RUN) | constant | ×0 | ×0 | Part of every fixed id and session id here: a concurrent test run (another worktree) never matches these runners. | `packages/agent-factory/src/wave/wave-test-kit.ts:62` |
 | [`TAG`](#interface-TAG) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:64` |
 | [`WAVE`](#interface-WAVE) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:63` |
 | [`branchFolder`](#interface-branchFolder) | function | ×0 | ×0 | A folder with the task's branch checked out, for a test that works on the branch by hand; remove it after. | `packages/agent-factory/src/wave/wave-test-kit.ts:130-134` |
 | [`caseDir`](#interface-caseDir) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:31` |
-| [`commit`](#interface-commit) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:54-59` |
-| [`declaration`](#interface-declaration) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:194-210` |
-| [`eachWave`](#interface-eachWave) | function | ×0 | ×0 | A wave whose tasks `keys` each rest in `state` on a branch off the wave's branch with `&lt;key>.txt` committed, as… | `packages/agent-factory/src/wave/wave-test-kit.ts:137-148` |
+| [`eachWave`](#interface-eachWave) | function | ×0 | ×0 | A wave whose tasks `keys` each rest in `state` on a task branch off the wave's central branch with `&lt;key>.txt`… | `packages/agent-factory/src/wave/wave-test-kit.ts:137-148` |
 | [`endedScout`](#interface-endedScout) | function | ×0 | ×0 | A scout of `caller` that ran and ended done, its session holding `entries` and its launch recorded; answers its session… | `packages/agent-factory/src/wave/wave-test-kit.ts:266-276` |
 | [`expectLandedAsOne`](#interface-expectLandedAsOne) | function | ×0 | ×0 | Asserts the wave `WAVE()` landed on `main` as one commit on `below` (main's log under it, newest first): the wave's… | `packages/agent-factory/src/wave/wave-test-kit.ts:122-127` |
 | [`folded`](#interface-folded) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:224-228` |
@@ -80,12 +84,28 @@ Facts:
 | [`timeline`](#interface-timeline) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:175` |
 | [`useWaveFixture`](#interface-useWaveFixture) | function | ×0 | ×0 | Sets up the test file's fixture and registers its hooks; answers the file's `test`. | `packages/agent-factory/src/wave/wave-test-kit.ts:35-52` |
 | [`uuid`](#interface-uuid) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:190-192` |
-| [`waveCommit`](#interface-waveCommit) | function | ×0 | ×0 | A commit on the wave's branch, made in a worktree of its own. | `packages/agent-factory/src/wave/wave-test-kit.ts:151-156` |
+| [`waveCommit`](#interface-waveCommit) | function | ×0 | ×0 | A commit on the wave's central branch, made in a worktree of its own. | `packages/agent-factory/src/wave/wave-test-kit.ts:151-156` |
 | [`waveHeldSlots`](#interface-waveHeldSlots) | constant | ×0 | ×0 | The dirs of the pi-slots a live process holds for the wave. | `packages/agent-factory/src/wave/wave-test-kit.ts:177-178` |
-| [`waveRepo`](#interface-waveRepo) | function | ×0 | ×0 | A wave whose tasks' runs are over: the wave's branch holds one commit per task (a adds b.txt, then b after a adds… | `packages/agent-factory/src/wave/wave-test-kit.ts:105-116` |
+| [`waveRepo`](#interface-waveRepo) | function | ×0 | ×0 | A wave whose tasks' runs are over: the wave's central branch holds one commit per task (a adds b.txt, then b after a… | `packages/agent-factory/src/wave/wave-test-kit.ts:105-116` |
 | [`waves`](#interface-waves) | constant | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:215` |
 | [`writeJsonl`](#interface-writeJsonl) | function | ×0 | ×0 | Writes `entries` as a JSONL session file at `path`, its directory made; answers `path`. | `packages/agent-factory/src/wave/wave-test-kit.ts:244-248` |
 | [`writeScoutSession`](#interface-writeScoutSession) | function | ×0 | ×0 | The session file of the scout of `caller` in `dir`, one model call of `usage`, and its launch's agent record. | `packages/agent-factory/src/wave/wave-test-kit.ts:258-263` |
+
+<a id="interface-commit"></a>
+
+**`commit`** · `packages/agent-factory/src/wave/wave-test-kit.ts:54-59` · function · ×1 files · ×2 uses
+
+```ts
+export function commit(cwd: string, file: string, text: string, message: string): string
+```
+
+<a id="interface-declaration"></a>
+
+**`declaration`** · `packages/agent-factory/src/wave/wave-test-kit.ts:194-210` · function · ×1 files · ×2 uses
+
+```ts
+export function declaration(id: string, overrides: Partial<WaveDeclaration> = {}): WaveDeclaration
+```
 
 <a id="interface-BRANCH"></a>
 
@@ -139,22 +159,6 @@ A folder with the task's branch checked out, for a test that works on the branch
 export let caseDir: string
 ```
 
-<a id="interface-commit"></a>
-
-**`commit`** · `packages/agent-factory/src/wave/wave-test-kit.ts:54-59` · function · ×0 files · ×0 uses
-
-```ts
-export function commit(cwd: string, file: string, text: string, message: string): string
-```
-
-<a id="interface-declaration"></a>
-
-**`declaration`** · `packages/agent-factory/src/wave/wave-test-kit.ts:194-210` · function · ×0 files · ×0 uses
-
-```ts
-export function declaration(id: string, overrides: Partial<WaveDeclaration> = {}): WaveDeclaration
-```
-
 <a id="interface-eachWave"></a>
 
 **`eachWave`** · `packages/agent-factory/src/wave/wave-test-kit.ts:137-148` · function · ×0 files · ×0 uses
@@ -163,7 +167,7 @@ export function declaration(id: string, overrides: Partial<WaveDeclaration> = {}
 export async function eachWave(keys: string[], state = "reviewing", plan: string | null = null): Promise<string>
 ```
 
-A wave whose tasks `keys` each rest in `state` on a branch off the wave's branch with `<key>.txt` committed, as commit-on-rest leaves it.
+A wave whose tasks `keys` each rest in `state` on a task branch off the wave's central branch with `<key>.txt` committed, as commit-on-rest leaves it.
 
 <a id="interface-endedScout"></a>
 
@@ -348,7 +352,7 @@ export function uuid(n: number): string
 export function waveCommit(repo: string, file: string, text: string, message: string): void
 ```
 
-A commit on the wave's branch, made in a worktree of its own.
+A commit on the wave's central branch, made in a worktree of its own.
 
 <a id="interface-waveHeldSlots"></a>
 
@@ -368,7 +372,7 @@ The dirs of the pi-slots a live process holds for the wave.
 export async function waveRepo(config = 'gates:\n  - ["true"]\n', state = "done", overrides: Overrides = {}, plan: string | null = null, goal?: string): Promise<string>
 ```
 
-A wave whose tasks' runs are over: the wave's branch holds one commit per task (a adds b.txt, then b after a adds
+A wave whose tasks' runs are over: the wave's central branch holds one commit per task (a adds b.txt, then b after a adds
 c.txt), the tasks' sessions rest in `state`; with `goal` it is orchestrated. Returns the repo.
 
 <a id="interface-waves"></a>

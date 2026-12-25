@@ -37,6 +37,7 @@ A look starts when a notifier starts, once a minute, and when it sees that somet
 - [`packages/agent-factory/src/`](../src.md)
 - [`packages/agent-factory/src/agents/`](agents.md)
 - [`packages/agent-factory/src/base/`](base.md)
+- [`packages/agent-factory/src/central/`](central.md)
 - [`packages/agent-factory/src/plan/`](plan.md)
 - [`packages/agent-factory/src/task/`](task.md)
 - [`packages/agent-factory/src/views/`](views.md)

@@ -6,22 +6,28 @@ It sits between the chat view and the chat store. Before a send it re-reads refe
 
 Consumes:
 - The tab's configuration, prompts and enabled tools, which decide the request
-- The tab's save functions, which reject on failure; the one for unfinished answers also rejects when another device continued the chat
+- The tab's save function, which writes nothing for a chat without a file and rejects when a save fails
+- Whether the chat's saved history has arrived
+- The tab's busy counter, which covers a send while its attachments are read and extracted
 - The app's undoable deletion
 
 Provides:
 - Send, resolving to whether the answer completed
 - Edit of a question, which replaces it and every later turn
 - Switching, removing and editing attachments of sent messages
-- The reason the last edit was not carried out or the last autosave failed, which the tab also sets when a branch or another save fails; a send clears it
+- The reason the last edit was not carried out or the last autosave failed, which the tab also sets when a branch or another save fails; a send that is not refused clears it
 
 Invariants:
+- Nothing is sent while the chat's saved history is missing, or the reply would be saved over it; this is checked again after the attachments were read, as the tab can have moved to another chat meanwhile
 - An edit saves the shortened history first and touches the chat only when that succeeded
+- The save after an answer is queued at once and waits for the documents inside the queue, so a later turn or edit is saved after it
 - A stopped or failed answer is saved with its question, because the draft is already cleared
 - Removing an attachment changes the message at once; its upload is deleted after the undo window, and only when the open chat owns it
 - An undo must not land in another chat loaded into the tab meanwhile
 
 Facts:
+- A send refused for a missing history, or because the tab left the chat while attachments were read, resolves to false without a message to the user
+- An edit refused because another device continued the chat shows that reason; any other failed save of an edit shows a general one
 - Reads finish later than they start, so results are patched into the chat as it is then, not as it was
 - A question's attachments are all switched active again on send, also when an edit sends them again
 - When extracting text fails, the answer slot shows the failure, the pair is saved and nothing is sent to the model

@@ -4,7 +4,7 @@ The backend's logic behind its routes: storage, model calls, agent threads, fact
 
 The web routes call into these modules, which hold the rules, the stored state and the clients of other services. Most of the app's own data lies in PostgreSQL, while the workbench's LaTeX and Markdown documents and the folders a user mounted are real files on disk. genai-host, a companion service, runs model calls and agent threads (one thread is one agent conversation). The agent factory, which has coding agents build changes in the background, is driven through its command line tool, and its state files are watched for changes.
 
-Stores of documents, uploads and mounted folders are bound to one user and enter each change in that user's change log, from which other devices catch up; a write to a file on disk that is reported through `disk_files.py` is logged only after it happened, while pasted videos and the architecture files of a linked repository are written without a log entry. Deleting a chat or project commits first, then `references.py` removes the uploads, library PDFs, PDF annotations and project documents nothing else uses; an upload stays while another stored chat shows it. A chat save that names the revision it was read at is refused when the stored chat changed since; one without it overwrites. A write to a mounted file that names the text it was made from is merged with what the file got since, or refused when both changed the same lines (`text_merge.py`); one without it overwrites too.
+Stores of documents, uploads and mounted folders are bound to one user and enter each change in that user's change log, from which other devices catch up; a write to a file on disk that is reported through `disk_files.py` is logged only after it happened, while pasted videos and the architecture files of a linked repository are written without a log entry. Deleting a chat or project commits first, then `references.py` removes the uploads, library PDFs, PDF annotations and project documents nothing else uses; an upload stays while another stored chat shows it. A chat save that names the revision its caller read is refused when the stored chat changed since. A write through `disk_files.py` that names the text it was made from is merged with separate changes made on disk since, and refused when both changed the same lines. Without that revision or text, the last writer wins.
 
 A user's message to an agent passes `thread_sends.py`, which adds what the agent must know, and `engine.py` hands it to genai-host. For a thread with a workspace, `thread_workspaces.py` decides where that turn runs: in the thread's worktree (its own git checkout), or reading the repository's main checkout without changing it, as while a merge runs and, unless the agent asked for a new worktree, after it landed. It also stores the steps still due after a review or merge was started, and the background job `workspace_follow_ups.py` carries them out: it passes review results to the agent, starts a merge that was approved or asked for once the turn it waits for completed and no session works in the worktree, and wakes the agent after a merge that an approved review led to by itself, unless a user's message came first. A step that starts a review or merge or gives the agent a text is claimed in the database before it runs, so it is not repeated after a restart; when a worker died in such a step, the effect is not tried again. Merging the target branch into the worktree and opening a fresh worktree can come before the claim and then run again.
 
@@ -173,7 +173,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`FileRoots`](lib/file_roots.py.md#interface-FileRoots) | class | ×14 | ×71 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:49-283` |
 | [`AssetStore`](lib/asset_store.py.md#interface-AssetStore) | class | ×8 | ×28 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:51-186` |
 | [`ProjectStore`](lib/project_store.py.md#interface-ProjectStore) | class | ×8 | ×32 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:63-418` |
-| [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×8 | ×29 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
+| [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×8 | ×30 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
 | [`UpstreamUnavailable`](lib/upstream.py.md#interface-UpstreamUnavailable) | class | ×6 | ×7 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
 | [`DiskFiles`](lib/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×8 | Creates and overwrites files under the file roots and records the change. | `src/lib/disk_files.py:18-46` |
 | [`StorageNotFoundError`](lib/data_store.py.md#interface-StorageNotFoundError) | class | ×5 | ×9 | A requested storage key does not exist. | `src/lib/data_store.py:29-30` |
@@ -205,7 +205,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`AttachResult`](lib/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:38-46` |
 | [`CanvasBatch`](lib/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:73-83` |
 | [`ChatStore`](lib/chat_store.py.md#interface-ChatStore) | class | ×2 | ×15 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:83-544` |
-| [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×2 | ×50 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:81-84` |
+| [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×2 | ×52 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:81-84` |
 | [`Deviations`](lib/thread_configs.py.md#interface-Deviations) | class | ×2 | ×4 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/thread_configs.py:41-64` |
 | [`DocumentNameConflict`](lib/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:42-43` |
 | [`DocumentNotFound`](lib/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:38-39` |
@@ -320,14 +320,14 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`ThreadSecrets`](lib/thread_secrets.py.md#interface-ThreadSecrets) | class | ×1 | ×3 | The secret requests of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_secrets.py:85-234` |
 | [`ThreadToolStatus`](lib/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×1 | ×3 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/thread_tool_status.py:60-109` |
 | [`ThreadUiParts`](lib/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×1 | ×3 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`). | `src/lib/thread_ui_parts.py:69-171` |
-| [`ThreadWorkspace`](lib/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×2 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/thread_workspaces.py:376-396` |
+| [`ThreadWorkspace`](lib/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/thread_workspaces.py:376-396` |
 | [`ToolContext`](lib/tool_context.py.md#interface-ToolContext) | class | ×1 | ×1 | Provide one tool call with request-owned dependencies. | `src/lib/tool_context.py:31-44` |
 | [`ToolOptions`](lib/tool_context.py.md#interface-ToolOptions) | class | ×1 | ×2 | Hold the per-request settings the browser already owns. | `src/lib/tool_context.py:16-27` |
 | [`UpstreamClient`](lib/upstream.py.md#interface-UpstreamClient) | class | ×1 | ×1 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/upstream.py:93-156` |
 | [`UsageUnavailable`](lib/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | genai-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/provider_usage.py:34-35` |
 | [`UserSettings`](lib/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/user_settings.py:38-56` |
 | [`View`](lib/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/share_links.py:35` |
-| [`WorkspacePreview`](lib/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×1 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/workspace_preview.py:83-94` |
+| [`WorkspacePreview`](lib/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×2 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/workspace_preview.py:88-99` |
 | [`WorkspaceTargets`](lib/thread_workspaces.py.md#interface-WorkspaceTargets) | class | ×1 | ×1 | The branches a workspace can fork from and land on; `current` is the checkout's own, preselected. | `src/lib/thread_workspaces.py:425-429` |
 | [`address`](lib/addresses.py.md#interface-address) | function | ×1 | ×1 | The address of *entry* in one of `ADDRESS_SECTIONS`; an unknown name raises `KeyError`. | `src/lib/addresses.py:37-39` |
 | [`aiter_in_thread`](lib/async_utils.py.md#interface-aiter_in_thread) | function | ×1 | ×1 | Iterate a blocking iterable, pulling each item in a worker thread. | `src/lib/async_utils.py:15-19` |
@@ -400,7 +400,7 @@ class ProjectStore
 
 Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management.
 
-**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×8 files · ×29 uses
+**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×8 files · ×30 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
@@ -650,7 +650,7 @@ class ChatStore
 
 Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
-**`ContractModel`** · `src/lib/genai_host.py:81-84` · class · ×2 files · ×50 uses
+**`ContractModel`** · `src/lib/genai_host.py:81-84` · class · ×2 files · ×52 uses
 
 ```python
 class ContractModel(BaseModel)
@@ -1555,7 +1555,7 @@ class ThreadUiParts
 
 The UI-only parts of every thread; callers check thread ownership themselves (`lib.thread_owners`).
 
-**`ThreadWorkspace`** · `src/lib/thread_workspaces.py:376-396` · class · ×1 files · ×2 uses
+**`ThreadWorkspace`** · `src/lib/thread_workspaces.py:376-396` · class · ×1 files · ×3 uses
 
 ```python
 class ThreadWorkspace(BaseModel)
@@ -1609,7 +1609,7 @@ Every per-user setting; None means unset, the frontend's default applies.
 View
 ```
 
-**`WorkspacePreview`** · `src/lib/workspace_preview.py:83-94` · class · ×1 files · ×1 uses
+**`WorkspacePreview`** · `src/lib/workspace_preview.py:88-99` · class · ×1 files · ×2 uses
 
 ```python
 class WorkspacePreview(BaseModel)

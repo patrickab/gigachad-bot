@@ -58,6 +58,7 @@ Facts:
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/central/central.ts`](../central/central.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/reviewer.ts`](../task/reviewer.ts.md)
@@ -66,7 +67,6 @@ Facts:
 - [`packages/agent-factory/src/task/task-shape.ts`](../task/task-shape.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](contracts.ts.md)
-- [`packages/agent-factory/src/wave/gates-prove.ts`](gates-prove.ts.md)
 - [`packages/agent-factory/src/wave/review-preview.ts`](review-preview.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
@@ -143,7 +143,7 @@ export async function reviewFit(fold: WaveFold, input: { commit: string; round: 
 
 The wave's final review: one pass of the wave's reviewer on the tasks that had no review of their own, in full, and
 on how all tasks fit together, the wave's whole change at `commit`
-(`diff`, against the target) behind `read_diff`; with the preview of the wave branch and the wave's UI checks when
+(`diff`, against the target) behind `read_diff`; with the preview of the wave's central branch and the wave's UI checks when
 its change is user-visible. Null when cut short.
 
 <a id="interface-DueReview"></a>

@@ -12,20 +12,20 @@ Consumes:
 
 Provides:
 - One result shape for every attached file: name, type, inline text or parsed markdown
-- For a PDF attached as a reference, whether its extraction failed recently or is still to come
-- Upload names not yet taken in the chat: `img-NN` for images, `stem (N)` for the rest, unless overwriting is asked for; two uploads at the same moment can get the same name
-- The storage keys that deleting an upload has to remove, its markdown included; none when it is not stored
+- Whether a PDF's extraction failed: recently for a PDF attached as a reference, in this parse for an upload
+- Upload names not yet taken in the chat: `img-NN` for images, `stem (N)` for the rest, unless overwriting is asked for
+- The storage key of an upload; none when it is not stored
 
 Invariants:
 - A filename that would escape the chat's folder is refused
+- Finding a free upload name and writing the upload happen under one lock, so uploads sent together to one backend process get different names
 - A mounted or project PDF is synced into the library before its markdown is looked up there, since the library is keyed by name alone
 - Store and file work of a parse runs off the event loop, except creating and removing its temporary folder
 
 Facts:
-- `extractionFailed` is set only by the three reference attaches; uploads and their parse always answer false, also after a failed parse
 - Another chat can replace the library PDF of the same name: an upload then gets its own parse, which is not stored in the library
-- The parsed markdown is stored as `<stem>.md` beside the upload, the same key an uploaded `<stem>.md` has
-- A failed or missing parse returns the attachment without text instead of raising
+- Parsed markdown is never stored beside the upload: `<stem>.md` there is a file of the user's own
+- A failed MinerU parse returns the attachment without text and with `extractionFailed` set instead of raising; a missing upload returns without text and without that mark
 - A cancel ends the batch with the results so far
 - A library key `PDFs/<name>` is still accepted because older chats stored it
 

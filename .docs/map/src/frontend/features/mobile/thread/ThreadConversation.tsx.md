@@ -15,14 +15,14 @@ Provides:
 
 Invariants:
 - Thread state is read on every render and never copied, so a resumed thread redraws without loss or repetition
-- It selects only status, model, connection, the loaded flag, the read error and the read-only mark; the transcript list alone re-renders per streamed text
+- It selects only status, model, connection, the loaded and empty flags, the read error and the read-only mark; the transcript list alone re-renders per streamed text
 - The session's place follows the live summary's read-only mark, never the workspace's state
 
 Facts:
 - Once sending a held message has failed, every new message is held behind it without trying the engine, which keeps the order
 - A send refused because the engine is outdated is held as a follow-up instead of failing
-- Stop puts the texts of queued and held messages back into the draft
-- The draft holds no images: those of a queued or held message taken back are dropped, and the user is told
+- Stop puts queued and held messages back into the draft, their images as attached files; the engine's messages come before the held ones
+- A message with a file other than an image is refused: an agent takes images only
 
 ## Directory
 

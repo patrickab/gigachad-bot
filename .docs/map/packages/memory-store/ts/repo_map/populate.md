@@ -2,13 +2,12 @@
 
 The `repo-map populate` command: has agents write and check a repository's map and, on request, explore its code.
 
-It fills a map in bulk instead of file by file. The writing is done by scouts, read-only agents that the agent factory starts on request; the kit for running them lies in `scouting`, the checks and the exploring passes in `checks` and `explore`.
+It fills a map in bulk instead of file by file. The writing is done by scouts, read-only agents that the agent factory starts on request; the checks and the exploring passes lie in `checks` and `explore`, which run their scouts with the same kit.
 
 A run first finds the files that need a note, has their size measured and divides them into groups one scout can handle. Each group's source is packed into text parts, and a scout writes the notes from them. Other scouts then check the notes against the source, before overviews are written from them. Overviews follow from the deepest directories up, because each one builds on the overviews below it, and are checked as well. After each writing round the map itself, not the scout's report, shows what was written, and missed paths get one retry unless their scout may still run. In a run with a named exploration, further scouts then search the code for findings and judges settle them. Finally the map is rendered into the repository's `.docs` and a report names everything missed, unchecked, skipped, too large or left over. A dry run starts no scout and renders nothing: it lists what each pass would do. A run can also be limited to one of its passes. The temporary work directory is kept when the run is incomplete.
 
 ## Boundaries
 
-- Outside tests, only the command line imports from this directory
 - Writes nothing into the repository except the rendered map; Repomix must always get an output path outside it
 
 ## Where to change
@@ -35,7 +34,7 @@ A run first finds the files that need a note, has their size measured and divide
 | [`report.ts`](populate/report.ts.md)                 | Formats what `repo-map populate` prints: the preview of a dry run and the final report of a run. |
 | [`scout-rounds.ts`](populate/scout-rounds.ts.md)     | Starts scouts (read-only agents) through the factory, awaits and checks them, and retries once what they missed. |
 | [`split.ts`](populate/split.ts.md)                   | Divides the files of a populate run into groups of related files, each about the size one scout can handle. |
-| [`test-support.ts`](populate/test-support.ts.md)     | Test helpers that replace the agent factory with a fake command and play the agents that write and check a map. |
+| [`test-support.ts`](populate/test-support.ts.md)     | Test helpers that play the agent factory and Repomix, and the agents that write and check a map. |
 | [`types.ts`](populate/types.ts.md)                   | The data shapes only the steps of a populate run share: the outcome of a notes group and the names of the passes. |
 
 ## Imports from

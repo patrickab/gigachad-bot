@@ -54,7 +54,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`TOOL_SERVER_STATE_PATH`](#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `genai-host/src/tools/host.ts:38` |
 | [`ToolHost`](#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:63-70` |
-| [`startToolHost`](#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:72-144` |
+| [`startToolHost`](#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:72-145` |
 | [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×0 | ×0 |  | `genai-host/src/tools/host.ts:36` |
 | [`ToolHostOptions`](#interface-ToolHostOptions) | type | ×0 | ×0 |  | `genai-host/src/tools/host.ts:48-61` |
 
@@ -78,7 +78,7 @@ export type ToolHost
 
 <a id="interface-startToolHost"></a>
 
-**`startToolHost`** · `genai-host/src/tools/host.ts:72-144` · function · ×1 files · ×1 uses
+**`startToolHost`** · `genai-host/src/tools/host.ts:72-145` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startToolHost({

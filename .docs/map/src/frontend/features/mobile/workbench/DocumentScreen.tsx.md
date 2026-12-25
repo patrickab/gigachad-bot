@@ -1,24 +1,27 @@
 # `src/frontend/features/mobile/workbench/DocumentScreen.tsx`
 
-The phone's page for one workbench document: Markdown or the built LaTeX PDF, read-only, with its chat.
+The phone's page for one workbench document: Markdown or the built LaTeX PDF, its source to edit, and its agent chat.
 Entry: Phone page of a workbench document
 
-It prepares the document as the desktop workbench does but offers no editor. Changes made elsewhere, for instance by the agent in the chat, show up by themselves and leave the reader in place: the Markdown view follows its file and LaTeX is rebuilt.
+It prepares the document as the desktop workbench does. Changes made elsewhere, for instance by the agent in the chat, show up by themselves and leave the reader in place: the Markdown view follows its file and LaTeX is rebuilt.
 
 Consumes:
 - The backend's preparation of a listed document, which yields its path on disk
 - The LaTeX project of the file and the shared build hook, which rebuilds on changes in the project folder
+- The phone's source editor, which saves the file and keeps unsaved edits
 
 Provides:
 - The same chat as on the desktop: per project folder for LaTeX, per file for Markdown
+- For LaTeX, a pick among the source files of the project folder in the source view
 
 State:
-- Whether the chat is open and whether it was ever opened, in component state
+- The shown view, the picked source file, and whether the chat is open and was ever opened, in component state
 
 Facts:
 - A build with new content has a new PDF path, so the PDF view is identified by the project's root file; keyed by the PDF path it would restart at page one on every build
+- The Markdown view must not be remounted on a file change: it follows the file itself, and a remount would send the reader to the top
 - A failed build keeps showing the newest PDF on disk, with the build's errors above it
-- Unlike the desktop, a LaTeX file without a root cannot get one chosen here
+- A LaTeX project without a root file shows a notice; no root can be chosen here
 
 ## Directory
 

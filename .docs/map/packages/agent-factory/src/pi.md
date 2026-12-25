@@ -210,8 +210,8 @@ export async function sessionWave(sessionId: string): Promise<{ id: string; merg
 ```
 
 The wave of the task in the Pi session `sessionId` (null: none) and why the task's merge must not land now
-(`mergeRefusal`, null when it may; invariant 2): a task of a wave whose review began (`reviewBegan`) would bring commits onto the wave's branch that
-its gates and reviewer never saw, or that are lost once it merged. The plugin asks right before a task merges, so
+(`mergeRefusal`, null when it may; invariant 2): a task of a wave whose review began (`reviewBegan`) would bring commits
+onto the wave's central branch that its gates and reviewer never saw, or that are lost once it merged. The plugin asks right before a task merges, so
 no path (an action, a `/factory` command typed into the session, a resume) gets past it. A task outside a wave
 merges as before. `testFiles`: the test files the wave's task names now, read at every call so a `tasks.update`
 holds for the next round. `key` (null when the wave lists no such task) and `plan` name the task's gate runs and merge

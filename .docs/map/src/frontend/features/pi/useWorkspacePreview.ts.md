@@ -23,19 +23,39 @@ The preview of a thread's workspace and what keeps it running (contract thread-w
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorkspacePreview`](#interface-useWorkspacePreview) | function | ×2 | ×2 | The thread's preview, selected while `isActive`; undefined until the workspace is read (`readError` says why that… | `src/frontend/features/pi/useWorkspacePreview.ts:60-73` |
+| [`usePreviewControl`](#interface-usePreviewControl) | function | ×2 | ×2 | Starting and stopping the thread's preview for the user. | `src/frontend/features/pi/useWorkspacePreview.ts:51-71` |
+| [`useWorkspacePreview`](#interface-useWorkspacePreview) | function | ×2 | ×3 | The thread's preview, kept running while `isInView`; undefined until the workspace is read (`readError` says why that… | `src/frontend/features/pi/useWorkspacePreview.ts:74-83` |
+| [`PreviewControl`](#interface-PreviewControl) | interface | ×1 | ×3 |  | `src/frontend/features/pi/useWorkspacePreview.ts:44-48` |
 | [`PreviewStart`](#interface-PreviewStart) | interface | ×1 | ×3 |  | `src/frontend/features/pi/useWorkspacePreview.ts:18-24` |
 | [`KEEP_ALIVE_MS`](#interface-KEEP_ALIVE_MS) | constant | ×0 | ×0 | Well below the backend's `IDLE_SECONDS`, so a preview in view never counts as idle. | `src/frontend/features/pi/useWorkspacePreview.ts:16` |
 
-<a id="interface-useWorkspacePreview"></a>
+<a id="interface-usePreviewControl"></a>
 
-**`useWorkspacePreview`** · `src/frontend/features/pi/useWorkspacePreview.ts:60-73` · function · ×2 files · ×2 uses
+**`usePreviewControl`** · `src/frontend/features/pi/useWorkspacePreview.ts:51-71` · function · ×2 files · ×2 uses
 
 ```ts
-export function useWorkspacePreview(threadId: string, isActive: boolean): PreviewStart & { preview: WorkspacePreview | null | undefined; readError: string | null }
+export function usePreviewControl(threadId: string): PreviewControl
 ```
 
-The thread's preview, selected while `isActive`; undefined until the workspace is read (`readError` says why that failed), null when there is none.
+Starting and stopping the thread's preview for the user.
+
+<a id="interface-useWorkspacePreview"></a>
+
+**`useWorkspacePreview`** · `src/frontend/features/pi/useWorkspacePreview.ts:74-83` · function · ×2 files · ×3 uses
+
+```ts
+export function useWorkspacePreview(threadId: string, isInView: boolean): { preview: WorkspacePreview | null | undefined; readError: string | null }
+```
+
+The thread's preview, kept running while `isInView`; undefined until the workspace is read (`readError` says why that failed), null when there is none.
+
+<a id="interface-PreviewControl"></a>
+
+**`PreviewControl`** · `src/frontend/features/pi/useWorkspacePreview.ts:44-48` · interface · ×1 files · ×3 uses
+
+```ts
+export interface PreviewControl extends PreviewStart
+```
 
 <a id="interface-PreviewStart"></a>
 

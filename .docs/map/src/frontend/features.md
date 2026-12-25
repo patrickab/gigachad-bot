@@ -35,7 +35,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`factory/`](features/factory.md)           | Desktop screens of the agent factory: start, follow, review and steer a repository's background coding tasks. |
 | [`latex/`](features/latex.md)               | The desktop LaTeX workbench: edit a LaTeX project beside its live-built PDF, add slides and present the deck. |
 | [`memory/`](features/memory.md)             | The Memory window: where the user reads and corrects what the assistant remembers about them, sorted by topic. |
-| [`mobile/`](features/mobile.md)             | The phone UI's screens: agent sessions, chats, canvases and workbench documents, built for touch and small displays. |
+| [`mobile/`](features/mobile.md)             | The phone UI's screens: agent sessions, chats, files, documents, canvases and factory work, built for touch. |
 | [`navigation/`](features/navigation.md)     | The desktop app's navigation: the sidebar tree, the open tabs with their switcher, the top bar and the usage display. |
 | [`notebook/`](features/notebook.md)         | The Jupyter notebook editor: edits and runs `.ipynb` files in the app and keeps them in step with disk and Neovim. |
 | [`pi/`](features/pi.md)                     | The coding-agent tab: shows and steers an agent's conversation, with panels for factory work, browser and preview. |
