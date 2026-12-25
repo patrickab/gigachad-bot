@@ -1,18 +1,8 @@
 ---
-# The chat of a canvas (workbench chat kind `canvas`): includes `coding`, adds the kind's prompt as a context file
-# (after Pi's default system prompt) and hides the user memory tools and prompt extension (only coding remembers).
-# The body stays empty. Relative paths resolve against this folder, `~` to home.
+# The chat of a canvas (workbench chat kind `canvas`): includes `thread` and adds the kind's prompt as a context file
+# (after Pi's default system prompt). The body stays empty. Relative paths resolve against this folder, `~` to home.
 name: workbench-canvas
-include: coding.role.md
-# Runs in the main checkout, not in a workspace.
-worktree: false
+include: thread.role.md
 contextFiles:
   - role:../templates/workbench/canvas.md
-hide:
-  serverTools:
-    gigachad: [review_fix_merge, merge_now, hold_merge, resume_merge, request_worktree, memory_tree, memory_read, memory_remember, memory_edit]
-  harness:
-    pi-bare:
-      extensions:
-        - ../genai-host/extensions/user-memory.ts
 ---

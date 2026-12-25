@@ -2,9 +2,7 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-import importlib
 from pathlib import Path
-import sys
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -16,6 +14,7 @@ from backend.identity import CAPABILITIES_HEADER, HOST_CAPABILITY
 from backend.routes import terminal
 from backend.routes.deps import get_file_roots
 from tests.support.file_roots import mounted_roots
+from tests.support.reimported_server import reimport_server_fixture  # noqa: F401
 from tests.test_server_lifespan import sweep_calls  # noqa: F401
 
 LOGIN = "owner@example.test"
@@ -149,12 +148,8 @@ def test_unreadable_machine_settings_leave_the_other_hosts_working(
     assert reason in caplog.text
 
 
-def test_a_listed_page_can_read_the_refusal(monkeypatch):
-    reloaded_modules = ("config", "backend.websocket_origin", "backend.server")
-    monkeypatch.setenv("GIGACHAD_CORS_ORIGINS", LISTED_ADDRESS)
-    for name in reloaded_modules:
-        monkeypatch.delitem(sys.modules, name)
-    client = TestClient(importlib.import_module("backend.server").app)
+def test_a_listed_page_can_read_the_refusal(reimport_server):
+    client = TestClient(reimport_server(LISTED_ADDRESS).app)
 
     refusal = client.get("/healthz", headers={"Host": "unlisted.example", "Origin": LISTED_ADDRESS})
 

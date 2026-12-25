@@ -543,12 +543,70 @@ test("without the own-threads switch every call reaches the engine", async () =>
   }
 });
 
-test("the engine reconnects after it failed unavailable", async () => {
+test("a call failing unavailable leaves another thread's event stream open and the connection in use", async () => {
   let connects = 0;
+  let closes = 0;
   const calls: Call[] = [];
-  const failing = fakeEngine(calls, new FakeEventStream(), { interrupt: async () => Promise.reject(new EngineError("unavailable", "down")) });
-  const healthy = fakeEngine(calls, new FakeEventStream());
-  const address = serve(createEngineBridge({ connect: async () => (++connects === 1 ? failing : healthy) }));
+  const stream = new FakeEventStream();
+  const engine = fakeEngine(calls, stream, {
+    interrupt: async () => Promise.reject(new EngineError("unavailable", "Pi refused the prompt")),
+    close: async () => {
+      closes += 1;
+      stream.fail(new EngineError("unavailable", "the connection is closed"));
+    },
+  });
+  const connect = async () => {
+    connects += 1;
+    return engine;
+  };
+  const bridge = createEngineBridge({ connect });
+  const address = serve(bridge);
+  const socket = new WebSocket(`ws://${address}${EVENTS_PATH}?session=session-1`);
+  const { frames } = collectFrames(socket);
+  await until(() => eventsCalls(calls).length > 0);
+
+  const failed = await fetch(`http://${address}/engine/call`, {
+    method: "POST",
+    body: JSON.stringify({ method: "interrupt", args: ["session-2"] }),
+  });
+  await expect(bridge.connection.interrupt("session-2" as SessionId)).rejects.toMatchObject({ code: "unavailable" });
+  stream.push(event("cursor-1"));
+  await until(() => frames.length > 0);
+  await bridge.connection.harnesses();
+  socket.close();
+
+  expect(failed.status).toBe(503);
+  expect(frames).toEqual([event("cursor-1")]);
+  expect({ connects, closes }).toEqual({ connects: 1, closes: 0 });
+});
+
+test("the next call connects anew after an event stream failed unavailable", async () => {
+  let connects = 0;
+  const stream = new FakeEventStream();
+  const connect = async () => {
+    connects += 1;
+    return fakeEngine([], stream);
+  };
+  const bridge = createEngineBridge({ connect });
+  const socket = new WebSocket(`ws://${serve(bridge)}${EVENTS_PATH}?all=1`);
+  const { closed } = collectFrames(socket);
+  await opened(socket);
+
+  stream.fail(new EngineError("unavailable", "the connection is lost"));
+  await closed;
+  await bridge.connection.harnesses();
+
+  expect(connects).toBe(2);
+});
+
+test("the next call connects anew after a failed connect", async () => {
+  let connects = 0;
+  const connect = async () => {
+    connects += 1;
+    if (connects === 1) throw new EngineError("unavailable", "no service runs");
+    return fakeEngine([], new FakeEventStream());
+  };
+  const address = serve(createEngineBridge({ connect }));
   const interrupt = () => fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method: "interrupt", args: ["s"] }) });
 
   expect((await interrupt()).status).toBe(503);

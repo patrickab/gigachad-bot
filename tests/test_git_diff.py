@@ -3,7 +3,7 @@
 import pytest
 
 from backend.routes import file_git as file_git_route
-from lib.git_diff import UnsupportedDiffContent, changed_files, file_contents, file_patch, line_counts
+from lib.git_diff import UnsupportedDiffContent, changed_files, file_contents, file_patch, head_commit, line_counts
 from tests.conftest import git
 from tests.support.file_roots import mounted_roots
 from tests.support.routes import route_client
@@ -79,7 +79,7 @@ def test_line_counts_cover_tracked_untracked_renamed_and_binary_files(repository
     git(repository, "commit", "-q", "-m", "old")
     git(repository, "mv", "old.txt", "moved.txt")
 
-    counts = line_counts(repository, changed_files(repository))
+    counts = line_counts(repository, changed_files(repository), head_commit(repository))
 
     assert counts == {"kept.txt": (2, 1), "gone.txt": (0, 1), "new.txt": (2, 0), "moved.txt": (0, 0)}
 

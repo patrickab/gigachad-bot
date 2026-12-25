@@ -6,18 +6,24 @@
 //   `<agentDir>/harness-bridge`
 // - A service started from here inherits this process's environment: the launcher exports the gateway variables
 // - Connects afresh every 2 s, well within the time genai-host's calls wait for a service (`index.ts`): that starts
-//   the service again after a crash and replaces an older idle one after a harness-bridge update (an older busy one
+//   the service again after a crash and replaces an idle one started from other sources than this keeper (a busy one
 //   refuses and is replaced on a later round, once idle)
+// - A keeper whose own sources changed on disk replaces nothing: during a deploy the checkout may be half updated or lack
+//   packages. The keeper restarted at the deploy's end, after run-pi-engine.sh installed them, replaces the service
+// - The only client that sets `replaceOutdatedSources`: genai-host and agent-factory connect to the same service from
+//   checkouts of their own and would replace each other's in turns
 // - Tells systemd it is ready (`systemd-notify --ready`; the unit is `Type=notify`) after its first connect, so genai-host,
 //   ordered after the unit, finds the service up
 // - A failed connect is logged and tried again, never an exit: an exit would only restart the unit. Ending this
 //   process leaves the service running (the unit's `KillMode=process`)
-// Runs only as the main module; `piService.test.ts` imports `keepServiceUp` and drives its rounds with a fake connection and pause.
+// Runs only as the main module; `piService.test.ts` imports `keepServiceUp` and `connectToCurrentService` and drives the rounds.
 // Uses harness-bridge only through `harness-bridge/pi`'s `connectPi` and the `Engine` it returns.
 import type { Engine } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 
 const CONNECT_INTERVAL_MS = 2_000;
+
+type ConnectOptions = NonNullable<Parameters<typeof connectPi>[0]>;
 
 export type KeeperOptions = {
   /** Reaches the service, starting it when none runs. */
@@ -32,7 +38,16 @@ if (import.meta.main) {
   // systemd's readiness socket is this process's alone: a service started from here must not inherit it.
   const systemdNotifySocket = process.env.NOTIFY_SOCKET;
   delete process.env.NOTIFY_SOCKET;
-  await keepServiceUp({ connect: connectPi, pause: Bun.sleep, reportReady: () => reportReady(systemdNotifySocket) });
+  await keepServiceUp({
+    connect: () => connectToCurrentService(),
+    pause: Bun.sleep,
+    reportReady: () => reportReady(systemdNotifySocket),
+  });
+}
+
+/** Reaches the service, starting it or, while this process's sources are those on disk, replacing an idle one of others. */
+export function connectToCurrentService(options: ConnectOptions = {}): Promise<Engine> {
+  return connectPi({ ...options, replaceOutdatedSources: true });
 }
 
 /** Connects afresh every round, for as long as `pause` resolves: a failed connect only waits for the next round. */
@@ -48,7 +63,7 @@ export async function keepServiceUp({ connect, pause, reportReady }: KeeperOptio
   }
 }
 
-/** Connects to the service (starting or replacing it as `connectPi` does); false when that failed. */
+/** Connects to the service (starting or replacing it as `connect` does); false when that failed. */
 async function reachService(connect: KeeperOptions["connect"]): Promise<boolean> {
   try {
     const engine = await connect();

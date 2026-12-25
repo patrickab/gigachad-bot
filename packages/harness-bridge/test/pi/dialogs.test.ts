@@ -1,6 +1,6 @@
-// Extension dialogs and status items of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and
+// Extension dialogs, status items and notices of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and
 // state dirs, when the session's Pi process ends: its open dialog ends cancelled and is no longer listed, its status
-// lines are cleared and set again as the same items. The rest is covered by the conformance suites.
+// lines are cleared and set again as the same items, its notices stand before the service's crash notice. The rest is covered by the conformance suites.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
@@ -27,6 +27,7 @@ import {
   FAKE_PI_MODEL,
   fakePiNativeCommand,
   fakePiPrompt,
+  notify,
   reply,
   setStatusLine,
   type FakePiDialog,
@@ -126,6 +127,27 @@ test(
       expect(endsOf(events.seen, request)).toEqual(["cancelled"]);
       expect(await engine.awaitTurn(turn)).toMatchObject({ status: "failed" });
       expect(await engine.pendingDialogs(session)).toEqual([]);
+    } finally {
+      await events.close();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "an extension's notice raised before a notice of the service comes before it in a freshly read transcript",
+  async () => {
+    const session = await newSession();
+    const events = readEvents(session);
+    try {
+      const turn = await send(session, fakePiPrompt(notify("info", "Draft saved"), askDialog(CONFIRM)));
+      await events.until((event) => event.type === "dialog.requested");
+      await execFileAsync("pkill", ["-KILL", "-f", session]);
+      expect(await engine.awaitTurn(turn)).toMatchObject({ status: "failed" });
+
+      const { items } = await engine.transcript(session);
+      const notices = items.filter((item) => item.type === "notice");
+      expect(notices).toMatchObject([{ level: "info", text: "Draft saved" }, { level: "error" }]);
     } finally {
       await events.close();
     }

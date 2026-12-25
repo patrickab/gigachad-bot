@@ -10,9 +10,15 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readRepository, repoStoreName, writeOverview } from "../index.ts";
-import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory } from "../module-map/test-support.ts";
-import { predictOverviewGroups, writeOverviews, type OverviewGroupOutcome } from "./overview-pass.ts";
-import { depthOf } from "./overview-views.ts";
+import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import { depthOf } from "../scouting/directory-views.ts";
+import {
+  needsOverview,
+  predictedOverviewCandidates,
+  predictOverviewGroups,
+  writeOverviews,
+  type OverviewGroupOutcome,
+} from "./overview-pass.ts";
 import {
   finishedScoutReply,
   isRetry,
@@ -69,6 +75,30 @@ afterEach(async () => {
   if (savedStoreRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
   else process.env.MEMORY_STORE_ROOT = savedStoreRoot;
   cleanUpTestWorld();
+});
+
+test("needsOverview: true without an overview, with free prose or a stale one; false for a current structured one", async () => {
+  createRepository(["missing/a.ts", "prose/b.ts", "stale/c.ts", "current/d.ts"]);
+  await writeTestOverview("prose", { text: "Free prose." });
+  await writeTestOverview("stale");
+  await writeTestOverview("current");
+  writeRepositoryFile(repositoryDir, "stale/added.ts", "export const e = 1;\n");
+  commitAll(repositoryDir, "change");
+
+  const { directories } = await readRepository(repositoryDir);
+  const needByDirectory = Object.fromEntries(directories.map((directory) => [directory.path, needsOverview(directory)]));
+
+  expect(needByDirectory).toMatchObject({ missing: true, prose: true, stale: true, current: false });
+});
+
+test("predictedOverviewCandidates: directories needing an overview and their ancestors; every directory under rewrite", async () => {
+  createRepository(["top.ts", "current/a.ts", "current/inner/b.ts", "deep/c.ts", "deep/a/d.ts", "deep/a/b/e.ts"]);
+  for (const directory of ["current/inner", "current", "deep/a", "deep", ""]) await writeTestOverview(directory);
+
+  const { directories } = await readRepository(repositoryDir);
+
+  expect(predictedOverviewCandidates(directories, false)).toEqual(["", "deep", "deep/a", "deep/a/b"]);
+  expect(predictedOverviewCandidates(directories, true)).toEqual(directories.map((directory) => directory.path).sort());
 });
 
 describe("writeOverviews", () => {

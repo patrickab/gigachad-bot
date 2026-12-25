@@ -12,6 +12,7 @@
  * - Two valid TypeScript forms the grammar cannot read are parsed as stand-ins of the same length (`parseableText`)
  * - Resolution: relative specifiers, else the `compilerOptions.paths` of the nearest tsconfig.json (before a
  *   jsconfig.json of the same directory); a config that is missing or does not parse gives no alias
+ * - A specifier ending in `.`, `..` or `/` names a directory, so only its index file, never a file of the directory's name
  * - Documentation: a JSDoc block (`/**`) directly above, else the run of `//` lines directly above
  */
 import { posix } from "node:path";
@@ -261,17 +262,31 @@ function aliasTargets(specifier: string, aliases: readonly PathAlias[]): string[
   return bestTargets;
 }
 
-/** The files a path may name: itself, with an added extension, its TypeScript counterpart, its index file. */
+/** The path a relative specifier names; it ends in `/` when the specifier can only name a directory. */
+function relativeTarget(importingPath: string, specifier: string): string {
+  const endsInDotSegment = /(^|\/)\.\.?$/.test(specifier);
+  return posix.join(posix.dirname(importingPath), endsInDotSegment ? `${specifier}/` : specifier);
+}
+
+/** The files a path may name: a file before the index file of a directory; only the latter for the root and a path ending in `/`. */
 function* scriptPathCandidates(path: string): Generator<string> {
   const normalized = posix.normalize(path).replace(/\/$/, "");
-  const isOutsideRepository = normalized === "." || normalized.startsWith("../") || normalized.startsWith("/");
+  const isOutsideRepository = normalized === ".." || normalized.startsWith("../") || path.startsWith("/");
   if (isOutsideRepository) return;
+  const isRepositoryRoot = normalized === ".";
+  const isDirectory = isRepositoryRoot || path.endsWith("/");
+  if (!isDirectory) yield* filePathCandidates(normalized);
+  const indexPath = isRepositoryRoot ? "index" : `${normalized}/index`;
+  for (const added of SCRIPT_EXTENSIONS) yield indexPath + added;
+}
+
+/** The path itself, with an added extension, its TypeScript counterpart. */
+function* filePathCandidates(normalized: string): Generator<string> {
   yield normalized;
   for (const added of SCRIPT_EXTENSIONS) yield normalized + added;
   const extension = posix.extname(normalized);
   const withoutExtension = normalized.slice(0, normalized.length - extension.length);
   for (const counterpart of TYPESCRIPT_COUNTERPARTS[extension] ?? []) yield withoutExtension + counterpart;
-  for (const added of SCRIPT_EXTENSIONS) yield `${normalized}/index${added}`;
 }
 
 const resolution: ImportResolution = {
@@ -282,8 +297,8 @@ const resolution: ImportResolution = {
       return content === undefined ? [] : parseAliases(configPath, content);
     });
     return function* (specifier) {
-      const isRelative = specifier.startsWith("./") || specifier.startsWith("../");
-      const paths = isRelative ? [posix.join(posix.dirname(importingPath), specifier)] : aliasTargets(specifier, aliases);
+      const isRelative = /^\.\.?(\/|$)/.test(specifier);
+      const paths = isRelative ? [relativeTarget(importingPath, specifier)] : aliasTargets(specifier, aliases);
       for (const path of paths) yield* scriptPathCandidates(path);
     };
   },

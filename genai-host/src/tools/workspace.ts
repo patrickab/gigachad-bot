@@ -5,7 +5,7 @@
 //   result comes back as injected context, a merge starts once the agent's turn ended, since it deletes its folder.
 //   `hold_merge` stops a merge that did not start yet, for a user who objects; `resume_merge` lifts that during a review.
 //   `request_worktree` opens the worktree after the turn too and wakes the agent there with its task
-// - Granted by role `coding`; roles that work in no workspace hide them, factory agents never have this tool server
+// - Granted by role `coding`; the other roles work in no workspace and lack them, factory agents never have this tool server
 import type { SessionId } from "harness-bridge";
 import type { Tool, ToolResult } from "harness-bridge/tools";
 import { BackendError } from "./backend.ts";

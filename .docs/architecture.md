@@ -256,7 +256,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
 
 - A thread stores only its role and what the user changed (`lib/thread_configs.py`). Its harness, model, tools, extensions and context files are resolved from these layers, the later one winning:
   1. Global place file `~/.config/agents/place.md`
-  2. Role file `roles/<role>.role.md`: `coding`, `supervisor`, `workbench-<kind>`
+  2. Role file `roles/<role>.role.md`: `coding`, `supervisor`, `workbench-<kind>`. Each includes `thread.role.md`, the base with what every thread gets, and lists only what it adds: a tool added to `coding` reaches no other role
   3. The repository's `.agents/place.md`, as committed on the default branch: an edit counts once it is merged
   4. The thread's deviations
 - genai-host alone resolves; the backend asks it. It resolves again before every turn, so an edited file reaches existing threads. A running turn is never changed.

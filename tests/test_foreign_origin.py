@@ -1,8 +1,6 @@
 """The backend app refuses every HTTP request of an untrusted `Origin` before its route runs, on the real app."""
 
-from collections.abc import Callable, Iterator
-import importlib
-import sys
+from collections.abc import Callable
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -12,6 +10,7 @@ from backend.identity import get_request_identity
 from backend.routes import deploy, terminal
 from backend.routes.deps import get_file_roots
 from tests.support.file_roots import mounted_roots
+from tests.support.reimported_server import reimport_server_fixture  # noqa: F401
 from tests.support.routes import request_identity
 
 REDEPLOY = ("POST", "/api/deploy/redeploy")
@@ -22,7 +21,6 @@ LISTED_PAGE = "https://host.tailnet.ts.net"
 LOOPBACK_PAGE = "http://localhost:2999"
 DESKTOP_APP = "tauri://localhost"
 FOREIGN_PAGE = "https://evil.example"
-RELOADED_MODULES = ("config", "backend.websocket_origin", "backend.server")
 
 
 @pytest.fixture
@@ -45,7 +43,7 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 @pytest.fixture
-def make_client(monkeypatch: pytest.MonkeyPatch, ran: list[str]) -> Iterator[Callable[[str], TestClient]]:
+def make_client(reimport_server, ran: list[str]) -> Callable[[str], TestClient]:
     """Build a signed-in client of the real app, imported anew with the given `GIGACHAD_CORS_ORIGINS`."""
 
     def read_roots() -> object:
@@ -53,17 +51,12 @@ def make_client(monkeypatch: pytest.MonkeyPatch, ran: list[str]) -> Iterator[Cal
         return mounted_roots()
 
     def make(cors_origins: str) -> TestClient:
-        monkeypatch.setenv("GIGACHAD_CORS_ORIGINS", cors_origins)
-        for name in RELOADED_MODULES:
-            monkeypatch.delitem(sys.modules, name, raising=False)
-        app: FastAPI = importlib.import_module("backend.server").app
+        app: FastAPI = reimport_server(cors_origins).app
         app.dependency_overrides[get_request_identity] = request_identity
         app.dependency_overrides[get_file_roots] = read_roots
         return TestClient(app, headers={"Host": "localhost"})
 
-    yield make
-    for name in RELOADED_MODULES:
-        sys.modules.pop(name, None)
+    return make
 
 
 def _request(client: TestClient, route: tuple[str, str], origin: str | None):

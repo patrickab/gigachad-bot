@@ -142,6 +142,9 @@ A note describes one file of the module map in the store, beside its source; the
 - Only files of the module tree take a note; test files and what `.repomapignore` excludes take none and are no import targets
 - Versions: each write or confirm adds one version with its author (role, id) and time; nothing is edited or removed
   - A version id is opaque: compare for equality only
+- The version a reader gets: the newest one whose baseline has exactly the content the file has in the read's tree, else the newest of all
+  - Reason: all worktrees share one store, so the newest version may describe code that has not landed; it leaves the file's note in every other checkout as it is
+  - Reads and confirms choose by this one rule, so a confirm refers to the version its author saw; a confirmation counts for the content it confirmed
 
 ### Who writes and how
 
@@ -156,21 +159,22 @@ A note describes one file of the module map in the store, beside its source; the
   - Answers one result per note, in the given order: `{ path, entry }`, or `{ path, error }` with the error `writeNote` throws for that note
   - A refused note stores nothing and blocks no other; each accepted one adds one version, so a path named twice gets two, in the given order
   - An invalid author or a failure of the shared read rejects the whole call before anything is written
-- Confirm: `confirmNotes` when the latest text still holds: one new version per path with the confirming author, the time and the baseline as the working tree is now
-  - A confirmation stores baseline, author and time and no copy of the text; the text in force stays that of the latest version with text
-  - A `writeNote` whose trimmed text equals the text in force (all parts, entry included, lists in their order) is stored as a confirmation
+- Confirm: `confirmNotes` when the text this checkout reads still holds: one new version per path with the confirming author, the time and the baseline as the working tree is now
+  - A confirmation stores baseline, author and time and no copy of the text; the text in force at a version is that of the latest version with text up to it in the log
+  - A confirm of a text that is not the last in the log (another worktree wrote a newer one) stores its text again
+  - A `writeNote` whose trimmed text equals the last text in the log (all parts, entry included, lists in their order) is stored as a confirmation
   - Every path is checked before any is written; an empty list writes nothing
   - Logs written before confirmations lost their text hold confirmations with text; they read by the same rule and are not converted
 
 ### States
 
-One state per file of a read, from its latest note and the read's tree:
+One state per file of a read, from the note version chosen for its content (see Versions above) and the read's tree:
 
 | State | Marker | Rule |
 | --- | --- | --- |
 | `unexplored` | `?` | no note and no header comment |
 | `current` | none | no note but a header comment; or a note whose baseline matches the file and its imports |
-| `stale` | `!` | the file's content differs from the baseline's content, or the file has no content |
+| `stale` | `!` | the file's content differs from the baseline's content of every version, or the file has no content |
 | `check` | `~` | content unchanged, but `changedImports` is not empty |
 
 - `changedImports`, sorted: each import of the baseline whose content hash now differs (gone from the tree or without content counts as differing), plus each file imported now that the baseline lacks
@@ -279,7 +283,7 @@ Each module path an import names resolves to one file at most: the first in the 
 
 - TypeScript and JavaScript (`ts tsx mts cts js jsx mjs cjs`)
   - Forms: `import ... from "s"`, `import "s"`, `export ... from "s"`, `import("s")`, `require("s")`; type-only forms count too; statements may span lines
-  - Relative specifiers (`./`, `../`) resolve against the importing file's directory
+  - Relative specifiers (`.`, `..`, `./`, `../`) resolve against the importing file's directory; one ending in `.`, `..` or `/` names only that directory's index file
   - Aliases: `compilerOptions.paths` (exact or one `*`, targets in order) and `baseUrl` of the nearest `tsconfig.json`, else `jsconfig.json`, in the file's directory or above; `extends` is not followed; a config that does not parse gives no alias
   - A path resolves to the first of these that is a file of the tree: the path itself; the path plus `.ts .tsx .mts .cts .d.ts .js .jsx .mjs .cjs`; for a `.js .jsx .mjs .cjs` path its TypeScript counterpart; `index` with one of those extensions inside the path
   - Package specifiers are ignored; a string or comment gives no edge
@@ -409,7 +413,7 @@ import { readRepository } from "memory-store/repo-map";
 const { files, directories } = await readRepository(dir);   // { commit } reads another tree; store options as everywhere
 ```
 
-- `files`: exactly the files the module map shows, sorted by path, each with `status`, `summary`, latest `note`, `imports` and `importedBy`
+- `files`: exactly the files the module map shows, sorted by path, each with `status`, `summary`, `note` (the version chosen for its content), `imports` and `importedBy`
   - `b` is in `a.imports` exactly when `a` is in `b.importedBy`
 - `directories`: the root and every directory holding a shown file, sorted, each with its overview and stale reasons (the page's rule)
 - Reads only; identical inputs give identical output
@@ -842,7 +846,7 @@ The contract `repo-map-pages` (memory-store `run/contract/repo-map-pages.md`) ow
 - Page of a directory at a commit (default HEAD), read from that commit's tree, never the working tree:
   - Overview: the latest stored version with its version id, author (role, id), time and stale reasons; `null` when none was written
   - Files: its own files, each with the whole comment at its top (lines without comment markers, relative indentation kept), `null` without one
-    - A file with a note (own or carried) also carries `note` (latest version) and `noteStatus` (its state at the page's commit); both are absent without a note
+    - A file with a note (own or carried) also carries `note` (the version chosen for its content at the page's commit) and `noteStatus` (its state at the page's commit); both are absent without a note
   - Children: its direct child directories, each with the first line of its overview, `null` without one
 - Directories with a page: the root (`""`) and every folder of the module tree at that commit (same rule as the module map, with the `.repomapignore` of that commit); a test folder, an excluded or emptied folder, a file or a path with `./` or a trailing `/` throws `no_such_directory`
 - Who describes what:
@@ -1009,6 +1013,7 @@ repo-map affected-tests <name or path> [--base <commit>] [--format <text|json>] 
 | `repo-map affected-tests <name or path> [--base <commit>] [--format <text\|json>] [<changed path>...]` | answers like `affectedTests` (see Affected tests); the argument follows `render`'s rule, every further one is a changed path relative to the repository root. Text: one test path per line, sorted, empty when none, or `all` on the first line and the reason on the second; `--format json`: the answer object on one line |
 
 - `guidance`, `populate`, `render` and `affected-tests` are the reserved first arguments; every other invocation is the viewer; none of them loads the viewer
+- `populate`'s argument, exactly one, follows the viewer's rule below: a path inside a repository means the whole repository, which `--path` and `--page` are relative to
 - `render`'s argument, exactly one, follows the viewer's rule below (a known name renders its recorded checkout with that store); `--out` is resolved against the current directory, default the repository's `.docs`
 - The memory-store root is memory-store's default (`MEMORY_STORE_ROOT` or `~/.pi/memory_store`)
 - The viewer's repository argument, at most one:

@@ -18,7 +18,8 @@
 //   message the time of its `custom_message` entry (Pi stamps the entry anew when it appends it, so the live path
 //   passes the stored entry's time, never the streamed message's)
 // - Custom messages: `harness-bridge.injected-context` gives a `context_injected` item from its details; folds and
-//   prunes give the items `contextEdits.ts` gives, none when a record does not resolve; any other kind gives none
+//   prunes give the items `contextEdits.ts` gives, none when a record does not resolve; any other kind gives a `native`
+//   item `custom/<customType>` with the message's `content`, `details` and `display` when Pi displays it, else none
 // - A turn's result is a function of its messages: its last assistant message ends it unless a tool call is still
 //   due (`toolUse`, or a tool result or steer came after); `undefined` while it has no end, which the service reads as
 //   running, or as `TURN_LEFT_WITHOUT_END` when no process runs it. A turn-handled record (`TURN_HANDLED_TYPE`: Pi
@@ -35,6 +36,7 @@
 import {
   EngineError,
   type Cursor,
+  type HarnessId,
   type ImageId,
   type ImageRef,
   type InjectedContext,
@@ -91,6 +93,9 @@ export const TURN_LEFT_WITHOUT_END: TurnResult = {
   reason: "error",
   message: "The turn ended without a result: its Pi process is gone",
 };
+
+/** The harness a `native` item names: Pi itself, whichever harness id the session runs under. */
+const NATIVE_ITEM_HARNESS = "pi" as HarnessId;
 
 const OUTCOMES: ReadonlySet<string> = new Set<InjectionOutcome>(["info", "success", "warning", "error"]);
 
@@ -314,8 +319,13 @@ export class Conversation {
       case "custom": {
         const injection = injectionOf(message);
         if (injection !== undefined) return [{ ...header, type: "context_injected", ...injection.context }];
-        if (!isContextEditRecord(message.customType)) return [];
-        return contextEditItems(contextEditRecordOf(message, header), this.#items, this.#foldRecords) ?? [];
+        if (isContextEditRecord(message.customType)) {
+          return contextEditItems(contextEditRecordOf(message, header), this.#items, this.#foldRecords) ?? [];
+        }
+        const isMalformedInjection = message.customType === INJECTED_CONTEXT_TYPE;
+        if (isMalformedInjection || !message.display) return [];
+        const kind = `custom/${message.customType}`;
+        return [{ ...header, type: "native", harness: NATIVE_ITEM_HARNESS, kind, data: nativeDataOf(message) }];
       }
       default:
         return [];
@@ -489,6 +499,11 @@ export function contextTokensOf(usage: PiUsage): number {
 
 function contextEditRecordOf(message: PiCustomMessage, header: ContextEditRecord["header"]): ContextEditRecord {
   return { header, customType: message.customType, content: message.content as Json, details: message.details };
+}
+
+/** What a custom message's `native` item holds; `details` is null when the message has none. */
+function nativeDataOf({ content, details, display }: PiCustomMessage): Json {
+  return { content: content as Json, details: details ?? null, display };
 }
 
 /** The injected context a custom message carries, with the turn it belongs to; `undefined` for any other message. */

@@ -2,7 +2,7 @@
 // the listing (prompt template and extension commands, never the engine's own turn marker and inject commands), an
 // extension command run at once without a turn (also inside a running turn), a prompt template run as a turn of its
 // own, a refused engine command or unknown name, an extension command refused open_elsewhere while an orphaned
-// stand-in for a terminal Pi holds the session.
+// stand-in for a terminal Pi holds the session, the native item of a displayed custom message a command sends.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
@@ -39,6 +39,8 @@ const RECORD_TYPE = "commands-test.ran";
 const SELF_START_COMMAND = "self-start";
 /** The test extension's command that answers only once the running turn settled, as one calling `waitForIdle` does. */
 const UNTIL_SETTLED_COMMAND = "until-settled";
+/** The test extension's command that sends a hidden and a displayed message, the displayed one with its arguments. */
+const NOTIFY_COMMAND = "notify";
 const TEST_EXTENSION = `export default function (pi) {
   pi.registerCommand(${JSON.stringify(UNTIL_SETTLED_COMMAND)}, {
     description: "Waits for the running turn",
@@ -50,6 +52,13 @@ const TEST_EXTENSION = `export default function (pi) {
   pi.registerCommand(${JSON.stringify(RECORD_COMMAND)}, {
     description: "Records its arguments",
     handler: (args) => pi.appendEntry(${JSON.stringify(RECORD_TYPE)}, { args }),
+  });
+  pi.registerCommand(${JSON.stringify(NOTIFY_COMMAND)}, {
+    description: "Sends messages",
+    handler: (args) => {
+      pi.sendMessage({ customType: "commands-test.hidden", content: args, display: false });
+      pi.sendMessage({ customType: "commands-test.shown", content: args, display: true, details: { path: args } });
+    },
   });
   pi.registerCommand(${JSON.stringify(SELF_START_COMMAND)}, {
     description: "Starts a run",
@@ -256,6 +265,36 @@ test(
       const next = await engine.send(session, { message: [{ type: "text", text: reply("the user's turn") }] });
       expect(next).not.toBe(started.turn);
       expect((await engine.awaitTurn(next)).status).toBe("completed");
+    } finally {
+      await events.return?.();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a displayed custom message a command sends gives its native item live and stored, a hidden one none",
+  async () => {
+    const session = await newSession();
+    const turn = await engine.send(session, { message: [{ type: "text", text: reply("before") }] });
+    await engine.awaitTurn(turn);
+    const events = engine.events({ session })[Symbol.asyncIterator]();
+    try {
+      await engine.runCommand(session, { name: NOTIFY_COMMAND, args: "/work/a.txt" });
+      await engine.send(session, { message: [{ type: "text", text: reply("after") }] });
+      const streamed = await collectTurn(events);
+
+      const liveItems = streamed.flatMap((event) => (event.type === "item.added" ? [event.item] : []));
+      const liveNativeItems = liveItems.filter((item) => item.type === "native");
+      expect(liveNativeItems).toHaveLength(1);
+      expect(liveNativeItems[0]).toMatchObject({
+        turn,
+        harness: "pi",
+        kind: "custom/commands-test.shown",
+        data: { content: "/work/a.txt", details: { path: "/work/a.txt" }, display: true },
+      });
+      const { items } = await engine.transcript(session);
+      expect(items.filter((item) => item.type === "native")).toEqual(liveNativeItems);
     } finally {
       await events.return?.();
     }

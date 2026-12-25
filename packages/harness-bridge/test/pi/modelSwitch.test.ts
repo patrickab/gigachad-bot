@@ -2,10 +2,13 @@
 // an idle session with and without a running Pi process shows in `getSession` and in the session file as Pi records
 // it, and the next turn runs on the new model; with a running Pi whose settings give a model switch another level, the
 // reported level is the one Pi runs with and a level passed along holds; a thinking level alone changes only the
-// level; `rename`, which is recorded the same way; an unknown model rejects `invalid_input` and leaves the session and its file as they were.
+// level; `rename`, which is recorded the same way; an unknown model rejects `invalid_input` and leaves the session and
+// its file as they were. Turns another writer added before a model change or a rename stay in the conversation, and a
+// terminal Pi in the same folder blocks no later message (that test runs its own service, since the quiet one sees no
+// other process).
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -23,7 +26,13 @@ import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import { parseSessionFile, type PiEntry } from "../../src/pi/sessionFile";
-import { FAKE_PI_MODEL, FAKE_PI_SECOND_MODEL, fakePiNativeCommand } from "../support/fakePi";
+import {
+  FAKE_PI_MESSAGE_USAGE,
+  FAKE_PI_MODEL,
+  FAKE_PI_SECOND_MODEL,
+  fakePiNativeCommand,
+  revealConversation,
+} from "../support/fakePi";
 import { startQuietService } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
@@ -32,6 +41,7 @@ const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const SECOND_MODEL = `${FAKE_PI_SECOND_MODEL.provider}/${FAKE_PI_SECOND_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TURN_TIMEOUT_MS = 30_000;
+const STAND_IN_CODE = "setInterval(() => {}, 1000)";
 
 let root: string;
 let agentDir: string;
@@ -64,9 +74,56 @@ async function lastThinkingLevelChange(session: SessionId): Promise<PiEntry | un
   return (await entriesOf(session)).findLast((entry) => entry.type === "thinking_level_change");
 }
 
-async function runTurn(session: SessionId, text: string): Promise<void> {
-  const turn = await engine.send(session, { message: [{ type: "text", text }] });
-  expect((await engine.awaitTurn(turn)).status).toBe("completed");
+async function runTurn(session: SessionId, text: string, through: Engine = engine): Promise<void> {
+  const turn = await through.send(session, { message: [{ type: "text", text }] });
+  expect((await through.awaitTurn(turn)).status).toBe("completed");
+}
+
+/** Appends a user message and its answer as a terminal Pi would, chained to the file's last entry. */
+async function appendTerminalExchange(session: SessionId, userText: string, answerText: string): Promise<void> {
+  const parentId = (await entriesOf(session)).at(-1)!.id;
+  const userId = crypto.randomUUID().slice(0, 8);
+  const answerId = crypto.randomUUID().slice(0, 8);
+  const now = Date.now();
+  const timestamp = new Date(now).toISOString();
+  const user = { role: "user", content: [{ type: "text", text: userText }], timestamp: now };
+  const answer = {
+    role: "assistant",
+    content: [{ type: "text", text: answerText }],
+    usage: { ...FAKE_PI_MESSAGE_USAGE, cost: { total: 0 } },
+    stopReason: "stop",
+    provider: FAKE_PI_MODEL.provider,
+    model: FAKE_PI_MODEL.id,
+    timestamp: now,
+  };
+  const lines = [
+    { type: "message", id: userId, parentId, timestamp, message: user },
+    { type: "message", id: answerId, parentId: userId, timestamp, message: answer },
+  ];
+  await appendFile(await sessionFileOf(session), lines.map((line) => `${JSON.stringify(line)}\n`).join(""));
+}
+
+/** The user and assistant texts of the session's transcript, in order. */
+async function transcriptTexts(session: SessionId): Promise<string[]> {
+  const { items } = await engine.transcript(session);
+  return items.flatMap((item) => {
+    if (item.type === "assistant") return [item.text];
+    if (item.type === "user") return item.content.flatMap((part) => (part.type === "text" ? [part.text] : []));
+    return [];
+  });
+}
+
+/** Starts a stand-in for a terminal Pi in `workspace` that names no session; answers its pid. */
+async function startTerminalPi(): Promise<number> {
+  const piProgram = join(await mkdtemp(join(root, "stand-in-")), "pi");
+  await symlink(process.execPath, piProgram);
+  // Started through a shell that exits at once: the stand-in is an orphan, no descendant of this test or the service.
+  const { stdout } = await execFileAsync(
+    "sh",
+    ["-c", '"$@" </dev/null >/dev/null 2>&1 & echo $!', "sh", piProgram, "-e", STAND_IN_CODE],
+    { cwd: workspace },
+  );
+  return Number(stdout.trim());
 }
 
 /** The session's file below the agent dir, found by Pi's file name `<timestamp>_<id>.jsonl`. */
@@ -160,6 +217,68 @@ test(
     await engine.rename(session, "Named while Pi runs");
     expect((await entriesOf(session)).at(-1)).toMatchObject({ type: "session_info", name: "Named while Pi runs" });
     expect(await engine.getSession(session)).toMatchObject({ title: "Named while Pi runs", updatedAt });
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "rename after another writer added turns to an idle session with a running Pi keeps them in the conversation",
+  async () => {
+    const session = await newSession();
+    await runTurn(session, "before the terminal");
+    await appendTerminalExchange(session, "asked in the terminal", "answered in the terminal");
+    const textsBefore = await transcriptTexts(session);
+
+    await engine.rename(session, "Named after the terminal");
+
+    expect(await engine.getSession(session)).toMatchObject({ title: "Named after the terminal" });
+    expect(await transcriptTexts(session)).toEqual(textsBefore);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "setModel after another writer added turns to an idle session with a running Pi keeps them in the conversation",
+  async () => {
+    const session = await newSession();
+    await runTurn(session, "before the terminal");
+    await appendTerminalExchange(session, "asked in the terminal", "answered in the terminal");
+    const textsBefore = await transcriptTexts(session);
+    expect(textsBefore).toContain("asked in the terminal");
+
+    const changed = await engine.setModel(session, { model: SECOND_MODEL, thinking: "high" });
+    expect(changed).toMatchObject({ model: SECOND_MODEL, thinking: "high" });
+    expect(await transcriptTexts(session)).toEqual(textsBefore);
+
+    await runTurn(session, revealConversation());
+    const knownToAgent = (await transcriptTexts(session)).at(-1)!;
+    expect(knownToAgent).toContain("before the terminal");
+    expect(knownToAgent).toContain("asked in the terminal");
+    expect(knownToAgent).toContain("answered in the terminal");
+    expect(await lastAssistantModel(session)).toBe(SECOND_MODEL);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "with a terminal Pi in the same folder, a message after setModel on an idle session with a running Pi is accepted",
+  async () => {
+    const watchingStateDir = join(root, "watching-state");
+    const watchingEngine = await connectPi({ agentDir, stateDir: watchingStateDir, piCommand: fakePiNativeCommand() });
+    let terminalPid: number | undefined;
+    try {
+      const { id } = await watchingEngine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace });
+      await runTurn(id, "before the model change", watchingEngine);
+      terminalPid = await startTerminalPi();
+
+      await watchingEngine.setModel(id, { model: SECOND_MODEL });
+      await runTurn(id, "after the model change", watchingEngine);
+      expect(await lastAssistantModel(id)).toBe(SECOND_MODEL);
+    } finally {
+      if (terminalPid !== undefined) process.kill(terminalPid, "SIGKILL");
+      await watchingEngine.close();
+      await stopService(watchingStateDir);
+    }
   },
   TURN_TIMEOUT_MS,
 );

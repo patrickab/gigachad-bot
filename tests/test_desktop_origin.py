@@ -2,28 +2,18 @@
 
 from __future__ import annotations
 
-import importlib
-import sys
-
 from fastapi.testclient import TestClient
-import pytest
+
+from tests.support.reimported_server import reimport_server_fixture  # noqa: F401
 
 DESKTOP_ORIGIN = "tauri://localhost"
 LISTED_ORIGIN = "https://host.tailnet.ts.net"
 
 
-@pytest.fixture
-def exact_list_modules(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setenv("GIGACHAD_CORS_ORIGINS", LISTED_ORIGIN)
-    for name in ("config", "backend.websocket_origin", "backend.server"):
-        monkeypatch.delitem(sys.modules, name, raising=False)
-    yield importlib.import_module("backend.websocket_origin"), importlib.import_module("backend.server")
-    for name in ("config", "backend.websocket_origin", "backend.server"):
-        sys.modules.pop(name, None)
+def test_desktop_origin_trusted_with_exact_list(reimport_server) -> None:
+    server = reimport_server(LISTED_ORIGIN)
+    from backend import websocket_origin  # the module the reimported server uses
 
-
-def test_desktop_origin_trusted_with_exact_list(exact_list_modules) -> None:
-    websocket_origin, server = exact_list_modules
     client = TestClient(server.app, headers={"Host": "localhost"})
     preflight = client.options(
         "/api/health", headers={"Origin": DESKTOP_ORIGIN, "Access-Control-Request-Method": "GET"}

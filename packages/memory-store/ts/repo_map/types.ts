@@ -76,7 +76,7 @@ export interface PageFile {
   path: string;
   /** Header comment as the page shows it; null when the file has none. */
   header: string | null;
-  /** The file's latest note; absent when it has none, so a file without note stays `{ path, header }`. */
+  /** The file's note that matches its content, else its newest; absent when it has none, so a file without note stays `{ path, header }`. */
   note?: FileNote;
   /** The note's state at the page's commit: current, stale or check. Present exactly when `note` is. */
   noteStatus?: FileStatus;

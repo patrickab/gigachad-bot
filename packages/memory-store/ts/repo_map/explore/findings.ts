@@ -5,12 +5,12 @@
  * - MAP_RULES goes to every scout of the workflow, decoupling and judge passes, not to a checking scout, which corrects pages
  * - The options named in the texts and the check of an entry come from the exploration plugin's record, so they cannot differ
  * - An exploration lies below the map's store as a memory_store of its own; one name is one exploration, continued by every run
- * - Consumes `memory-store/exploration` (the plugin boundary forbids a relative import) and ts/populate/report-block.ts;
+ * - Consumes `memory-store/exploration` (the plugin boundary forbids a relative import) and ts/scouting/report-block.ts;
  *   provides its texts and readers to ts/checks and to the exploring passes
  */
 import { FINDING_KINDS, findingProposal, RANKS, readFindings, startExploration, type FindingProposal } from "memory-store/exploration";
 import { MemoryStoreError, splitPath } from "../../plugin-kit.ts";
-import { listAt } from "../populate/report-block.ts";
+import { listAt } from "../scouting/report-block.ts";
 import type { ResolvedStore } from "../store.ts";
 
 const EXPLORATIONS_DIRECTORY = "explorations";

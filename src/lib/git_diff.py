@@ -191,13 +191,11 @@ def _added_line_count(target: Path) -> tuple[int, int] | None:
     return content.count(b"\n") + (0 if not content or content.endswith(b"\n") else 1), 0
 
 
-def line_counts(directory: Path, files: list[ChangedFile], head: str | None = None) -> dict[str, tuple[int, int]]:
+def line_counts(directory: Path, files: list[ChangedFile], head: str) -> dict[str, tuple[int, int]]:
     """``{path: (added, removed)}`` of *files* against HEAD, one git call for all tracked files.
 
-    *head* is the already read `head_commit`, saving the git call that reads it.
+    *head* is the directory's `head_commit`, empty before the first commit.
     """
-    if head is None:
-        head = head_commit(directory)
     tracked: dict[str, tuple[int, int]] = {}
     if head:
         with contextlib.suppress(GitError):

@@ -14,7 +14,8 @@
 //   cannot start ends failed, so its waiters and the turn-ended listeners always hear of it. A turn cancelled
 //   (`cancelTurnStart`) before it reached its Pi process ends `interrupted` there and leaves nothing in the file
 // - A run Pi started by itself (an extension's message) is a turn of its own (`takeOwnTurn`), recorded as its marker is
-//   read; it takes the writer lock then, which it may have to wait for: Pi is already writing
+//   read; it takes the writer lock then, which it may have to wait for: Pi is already writing. So it is never refused
+//   for a Pi outside the service, but its writes count as the service's own
 // - Turn end order, on every path (settled, failed, refused, cancelled, process exit): the turn stops running and the
 //   turn-ended listeners are told synchronously, then the session is announced, and only then the turn's result
 //   resolves; so every event of a turn, its closing `session.updated` included, is logged before `awaitTurn` answers,
@@ -25,6 +26,11 @@
 //   session refuses them `conflict` / `open_elsewhere` (contract `pi-open-elsewhere`); the refusal reaches `send`'s
 //   caller. So does `writeThroughPi`, the way another group writes an idle session through its Pi process.
 //   `withWriter` passes the bare id: what runs through it is not checked
+// - Start-up entries: a starting Pi may append to the file (a thinking level it lacks) before it reads its first
+//   request. So each new process is sent one, and the lock of the turn or `writeThroughPi` that started it is held
+//   until Pi answered it or is gone: the entries count as the service's own write. Nothing but the lock waits, so a
+//   dialog asked during the start still belongs to the turn and can be answered. Who calls `liveSessionHoldingFile`
+//   under a lock of its own (`recordedChange.ts`) has to ask Pi something before it lets that lock go
 // - Outside writes: before each turn, a live session whose file holds entries its Pi does not (another writer
 //   appended them) is closed, so the turn starts a new Pi process that loads the file. As each turn ends, before
 //   `turn.ended` and before it stops running, entries another writer appended while it ran give a `warning` notice
@@ -36,6 +42,7 @@
 // - Hooks for operation groups: `runTurn` (a turn with a key the group chose), `cancelTurnStart`, `runningTurnOf`,
 //   `onTurnStarting` (called synchronously as a turn is handed to its Pi process),
 //   `liveSessionOf` (the running Pi process, if any), `liveSessionStarted` (starting one, under the writer lock),
+//   `liveSessionHoldingFile` (the same, restarted first when behind the file),
 //   `onTurnEnded` (called synchronously as a turn stops running, so a group can start the next one before the session
 //   reads idle), `onLiveSessionStarted` (to `observe` a new Pi process's events), `withWriter`, `writeThroughPi`,
 //   `announce` / `announceSession`, `sessionFileAdded` (a session file a group wrote), `conversationOf` (live or
@@ -128,6 +135,8 @@ export class Sessions {
   /** The results `awaitTurn` waits for: of each running turn, and of an ended one until its session is announced. */
   private readonly unresolvedResults = new Map<TurnId, Promise<TurnResult>>();
   private readonly liveSessions = new Map<SessionId, LiveSession>();
+  /** Per live session, settles once its Pi is past its start-up: it answered its first request, or is gone. */
+  private readonly startUpsDone = new WeakMap<LiveSession, Promise<unknown>>();
   private readonly turnEndedListeners: ((id: SessionId) => void)[] = [];
   private readonly liveSessionListeners: ((live: LiveSession) => void)[] = [];
   private readonly transcriptItemProviders: ((id: SessionId) => readonly TranscriptItem[])[] = [];
@@ -238,9 +247,7 @@ export class Sessions {
     prompt: TurnPrompt,
     accepted: ReturnType<typeof Promise.withResolvers<void>>,
   ): Promise<void> {
-    const session = await this.catalogue.get(id);
-    await this.api.withSessionWriter(session, async () => {
-      const live = await this.liveSessionHoldingFile(id);
+    await this.writeThroughPi(id, async (live) => {
       if (turn.isCancelled) {
         await turn.end(TURN_CANCELLED);
         accepted.resolve();
@@ -287,14 +294,18 @@ export class Sessions {
     const turn = this.recordRunningTurn(live.id, key);
     turn.hasReachedPi = true;
     for (const listener of this.turnStartingListeners) listener(live.id, turn, live);
-    this.withWriter(live.id, () => turn.result).catch((error: unknown) => {
-      console.error(`Pi session ${live.id}: turn ${turn.id}, started by Pi, runs without the writer lock:`, error);
+    const runUnderWay = { id: live.id, file: live.file, isUnderWay: true } as const;
+    this.api.withSessionWriter(runUnderWay, () => turn.result).catch((error: unknown) => {
+      console.error(`Pi session ${live.id}: turn ${turn.id}, started by Pi, is not recorded as an own write:`, error);
     });
     return this.listenerOf(live, turn);
   }
 
-  /** The session's live session, restarted first when another writer appended to its file since its Pi loaded it. */
-  private async liveSessionHoldingFile(id: SessionId): Promise<LiveSession> {
+  /**
+   * The session's live session, restarted first when another writer appended to its file since its Pi loaded it, started
+   * when none runs. Call it holding the writer lock with no turn running; `writeThroughPi` takes that lock itself.
+   */
+  async liveSessionHoldingFile(id: SessionId): Promise<LiveSession> {
     const live = this.liveSessionOf(id);
     if (live !== undefined) {
       await live.takeOutsideEntries();
@@ -388,11 +399,19 @@ export class Sessions {
   /**
    * Runs `write` on the idle session's Pi process as a turn start gets it: under the writer lock of the session on
    * disk (refused `conflict` / `open_elsewhere` while a Pi outside the service holds it, counted as the service's own
-   * write after), the process restarted first when another writer appended to the file.
+   * write after), the process restarted first when another writer appended to the file. The lock is held until a
+   * process started here is past its start-up, however `write` ends.
    */
   async writeThroughPi<Result>(id: SessionId, write: (live: LiveSession) => Promise<Result>): Promise<Result> {
     const session = await this.catalogue.get(id);
-    return this.api.withSessionWriter(session, async () => write(await this.liveSessionHoldingFile(id)));
+    return this.api.withSessionWriter(session, async () => {
+      const live = await this.liveSessionHoldingFile(id);
+      try {
+        return await write(live);
+      } finally {
+        await this.startUpsDone.get(live);
+      }
+    });
   }
 
   /** Appends `session.updated` with the session's summary as its file now reads; answers that summary. */
@@ -425,6 +444,8 @@ export class Sessions {
       if (this.liveSessions.get(id) === started) this.liveSessions.delete(id);
     });
     for (const listener of this.liveSessionListeners) listener(started);
+    // A Pi that ends during its start fails the requests of whoever started it, so nothing is reported here.
+    this.startUpsDone.set(started, started.request({ type: "get_state" }).catch(() => {}));
     return started;
   }
 

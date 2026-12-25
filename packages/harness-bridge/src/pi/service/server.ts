@@ -1,8 +1,12 @@
 // The Pi service: one long-lived process per `stateDir` that answers its clients over a unix socket and owns the
 // durable event log. It holds no session logic: the service modules (`main.ts`) register their methods, append their
 // events, report whether a turn runs and clean up at the stop through the `ServiceApi` handed to them.
-// - The socket is the service's lock: a service that finds another listening on it gives way ("already_running");
-//   a socket file nobody listens on (a crashed service's) is removed and taken over
+// - One service per state dir: it holds the state dir's ownership lock (`claimOwnership`) from before it touches the
+//   socket until its shutdown is complete, so an ending service never removes its successor's socket. A service that
+//   finds the lock held gives way ("already_running"), also while the holder only shuts down: the client starts another
+// - The lock is a listening abstract unix socket (Linux only): the kernel frees it when the process dies, however it
+//   dies. The Pi processes a service starts do not inherit it
+// - A socket file nobody listens on (a crashed service's) is removed and taken over by the lock's holder
 // - Only the user reaches the socket (mode 0600) and a state dir the service creates (0700). The process umask stays
 //   as inherited, since the Pi processes the service starts write the user's workspaces with it
 // - Every write to a session file runs inside `withSessionWriter` of that session (`writerLock.ts`); given the session
@@ -13,7 +17,8 @@
 // - Closing a connection ends its event subscriptions; the service keeps running until `service.stop`,
 //   a successful `service.replace` or SIGTERM
 // Works with `protocol.ts` (frames, core methods), `eventLog.ts` and `paths.ts`; started by `main.ts`.
-import { chmodSync, mkdirSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { chmodSync, mkdirSync, realpathSync, rmSync } from "node:fs";
 import { createConnection, createServer, type Server, type Socket } from "node:net";
 
 import { EngineError, type Cursor, type LiveEvent, type SessionId } from "harness-bridge";
@@ -30,7 +35,7 @@ import {
   type ServiceFrame,
   type ServiceInfo,
 } from "./protocol";
-import { SessionWriterLocks, type SessionOnDisk } from "./writerLock";
+import { SessionWriterLocks, type WriterTarget } from "./writerLock";
 
 export type ServiceSettings = {
   /** Resolved path of the agent dir whose sessions the service serves. */
@@ -70,9 +75,10 @@ export type ServiceApi = ServiceSettings & {
   clearLive(session: SessionId): void;
   /**
    * Runs `write` holding the session's writer lock: the one way session code writes a session file. A session on disk
-   * is first checked for a Pi outside the service holding it; a bare id (file not written yet) is not.
+   * is first checked for a Pi outside the service holding it; a run under way and a bare id (file not written yet)
+   * are not. Naming the file, as all but a bare id do, counts the write as the service's own.
    */
-  withSessionWriter<Result>(session: SessionId | SessionOnDisk, write: () => Result | Promise<Result>): Promise<Result>;
+  withSessionWriter<Result>(session: WriterTarget, write: () => Result | Promise<Result>): Promise<Result>;
   /** `isBusy` answers whether a turn runs; a busy service is not replaced by a newer client. */
   addBusyCheck(isBusy: () => boolean): void;
   /** Runs once when the service stops, before its connections close. */
@@ -82,7 +88,7 @@ export type ServiceApi = ServiceSettings & {
 export type ServiceModule = (service: ServiceApi) => void | Promise<void>;
 
 export type RunningService = {
-  /** Resolves once the service has stopped and closed its socket. */
+  /** Resolves once the service has stopped, closed its socket and given up the state dir. */
   stopped: Promise<void>;
   stop(): Promise<void>;
 };
@@ -91,19 +97,28 @@ const CONNECTION_CLOSE_GRACE_MS = 1000;
 const PRIVATE_DIRECTORY_MODE = 0o700;
 const PRIVATE_SOCKET_MODE = 0o600;
 
-/** Starts the service of `settings.stateDir`, or answers "already_running" when another one serves it. */
+/**
+ * Starts the service of `settings.stateDir`, or answers "already_running" when another one serves it. It reports
+ * `sourceFingerprint` to its clients.
+ */
 export async function runService(
   settings: ServiceSettings,
   modules: ServiceModule[],
   protocolVersion: number,
+  sourceFingerprint?: string,
 ): Promise<RunningService | "already_running"> {
   const paths = servicePaths(settings.stateDir);
   mkdirSync(paths.stateDir, { recursive: true, mode: PRIVATE_DIRECTORY_MODE });
+  const ownership = await claimOwnership(paths.stateDir);
+  if (ownership === null) return "already_running";
   const server = createServer();
-  if (!(await claimSocket(server, paths.socket))) return "already_running";
+  if (!(await claimSocket(server, paths.socket))) {
+    ownership.close();
+    return "already_running";
+  }
   chmodSync(paths.socket, PRIVATE_SOCKET_MODE);
 
-  const service = new PiService(settings, paths, server, protocolVersion);
+  const service = new PiService(settings, paths, server, ownership, protocolVersion, sourceFingerprint);
   for (const module of modules) await module(service.api);
   service.markReady();
   return { stopped: service.stopped, stop: () => service.stop() };
@@ -127,7 +142,9 @@ class PiService {
     settings: ServiceSettings,
     private readonly paths: ServicePaths,
     private readonly server: Server,
+    private readonly ownership: Server,
     private readonly protocolVersion: number,
+    private readonly sourceFingerprint: string | undefined,
   ) {
     this.eventLog = EventLog.open(paths.events);
     this.writerLocks = new SessionWriterLocks(settings.piCommand, paths.ownWrites, settings.processDirectory);
@@ -158,12 +175,16 @@ class PiService {
   }
 
   private registerCoreMethods(settings: ServiceSettings): void {
-    this.registerMethod(CORE_METHODS.hello, (): ServiceInfo => ({
-      protocolVersion: this.protocolVersion,
-      pid: process.pid,
-      agentDir: settings.agentDir,
-      methods: [...this.methods.keys()],
-    }));
+    this.registerMethod(CORE_METHODS.hello, (): ServiceInfo => {
+      if (this.stopping !== null) throw new EngineError("unavailable", "The Pi service is stopping");
+      return {
+        protocolVersion: this.protocolVersion,
+        pid: process.pid,
+        agentDir: settings.agentDir,
+        methods: [...this.methods.keys()],
+        sourceFingerprint: this.sourceFingerprint,
+      };
+    });
     this.registerMethod(CORE_METHODS.replace, () => {
       const isBusy = this.busyChecks.some((check) => check());
       if (!isBusy) this.stopAfterReply();
@@ -234,7 +255,7 @@ class PiService {
     }
   }
 
-  /** Frees the socket path first, so a service started meanwhile never loses its socket to this one's cleanup. */
+  /** Gives up the state dir last: until then no other service opens its files or listens on its socket. */
   private async shutDown(): Promise<void> {
     this.server.close();
     rmSync(this.paths.socket, { force: true });
@@ -244,6 +265,7 @@ class PiService {
         .catch((error: unknown) => console.error("A Pi service stop callback failed:", error));
     }
     await Promise.all([...this.connections].map(closeConnection));
+    this.ownership.close();
     this.resolveStopped();
   }
 }
@@ -270,7 +292,18 @@ function closeConnection(socket: Socket): Promise<void> {
   });
 }
 
-/** Listens on `socketPath` unless a live service already does; a stale socket file is removed first. */
+/** The lock that makes this process the only service of `stateDir` until it is closed; null when another holds it. */
+async function claimOwnership(stateDir: string): Promise<Server | null> {
+  const stateDirHash = createHash("sha256").update(realpathSync(stateDir)).digest("hex");
+  const lock = createServer((socket) => socket.destroy());
+  const isClaimed = await tryListen(lock, `\0harness-bridge-pi:${stateDirHash}`);
+  return isClaimed ? lock : null;
+}
+
+/**
+ * Listens on `socketPath`, removing a stale socket file first. Only for the ownership's holder; one still listening
+ * then is a service the lock does not reach (from before the lock, or in another network namespace) and keeps the path.
+ */
 async function claimSocket(server: Server, socketPath: string): Promise<boolean> {
   if (await tryListen(server, socketPath)) return true;
   if (await isSomeoneListening(socketPath)) return false;

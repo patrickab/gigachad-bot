@@ -13,9 +13,14 @@
  *   - Every version is answered with the text in force at it, so readers never see a confirmation without text
  *   - The first version of a log must have text, else the read fails with `store_malformed`
  *   - Logs whose confirmations carry text (written before this rule) read by the same rule, unconverted
+ * - A file's note is chosen by content (`notesForContents`): of its versions the newest whose baseline has the content the
+ *   file has in the tree read, else the newest. Worktrees share one store, so the newest version alone may describe
+ *   another checkout's content. A confirmation counts for the content it confirmed
+ * - Whether an append is stored without text compares with the text in force at the end of the log, whichever version
+ *   the writer read: a version stored without text reads with exactly that text
  * - Orphan notes (logs under a path that is no file of a given set: the candidates a moved file carries) are found by
  *   one listing of `notes/`; entries that are no `.jsonl` file (lock and temporary files) are skipped
- * - Provides `latestNotes`, `orphanNotes`, `noteVersions`, `appendNote` and `noteContentOf` to ts/notes/read.ts and the writers of notes
+ * - Provides `versionsOfNotes`, `notesForContents`, `latestNotes`, `orphanNotes`, `noteVersions`, `appendNote` and `noteContentOf` to ts/notes/read.ts and the writers of notes
  */
 import { readdir } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
@@ -134,15 +139,38 @@ export async function noteVersions(store: ResolvedStore, path: string): Promise<
   return storedVersions(path, log.file, await readStoreLog(log));
 }
 
-/** The latest version of the note of each of `paths` that has one. */
-export async function latestNotes(store: ResolvedStore, paths: readonly string[]): Promise<Map<string, StoredNote>> {
-  const latest = new Map<string, StoredNote>();
+/** Every version of the note of each of `paths` that has one, oldest first. */
+export async function versionsOfNotes(store: ResolvedStore, paths: readonly string[]): Promise<Map<string, StoredNote[]>> {
+  const versionsByPath = new Map<string, StoredNote[]>();
   // One log after the other: a large tree must not open every log at once.
   for (const path of paths) {
-    const newest = (await noteVersions(store, path)).at(-1);
-    if (newest !== undefined) latest.set(path, newest);
+    const versions = await noteVersions(store, path);
+    if (versions.length > 0) versionsByPath.set(path, versions);
   }
-  return latest;
+  return versionsByPath;
+}
+
+/**
+ * The note of each file of `versionsByPath`: its newest version for the content the file has, else its newest version.
+ *
+ * `contentHashOf` answers the hash of a file's content in the tree read, null without content.
+ */
+export function notesForContents(
+  versionsByPath: ReadonlyMap<string, readonly StoredNote[]>,
+  contentHashOf: (path: string) => ContentHash | null,
+): Map<string, StoredNote> {
+  const notes = new Map<string, StoredNote>();
+  for (const [path, versions] of versionsByPath) {
+    const contentHash = contentHashOf(path);
+    const newestForContent = versions.findLast(({ baseline }) => baseline.content === contentHash);
+    notes.set(path, newestForContent ?? versions.at(-1)!);
+  }
+  return notes;
+}
+
+/** The latest version of the note of each of `paths` that has one, whatever content it was written for. */
+export async function latestNotes(store: ResolvedStore, paths: readonly string[]): Promise<Map<string, StoredNote>> {
+  return notesForContents(await versionsOfNotes(store, paths), () => null);
 }
 
 /** The latest version of every note stored under a path not in `files`; one listing of `notes/`, each log opened once. */
