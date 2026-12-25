@@ -175,7 +175,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | --- | --- | --- | --- | --- | --- |
 | [`FileRoots`](lib/file_roots.py.md#interface-FileRoots) | class | ×14 | ×71 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:67-306` |
 | [`AssetStore`](lib/asset_store.py.md#interface-AssetStore) | class | ×8 | ×28 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:51-186` |
-| [`ProjectStore`](lib/project_store.py.md#interface-ProjectStore) | class | ×8 | ×32 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:63-421` |
+| [`ProjectStore`](lib/project_store.py.md#interface-ProjectStore) | class | ×8 | ×32 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:77-435` |
 | [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×8 | ×30 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:21-33` |
 | [`UpstreamUnavailable`](lib/upstream.py.md#interface-UpstreamUnavailable) | class | ×7 | ×8 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
 | [`DataStore`](lib/data_store.py.md#interface-DataStore) | class | ×5 | ×29 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/data_store.py:68-112` |
@@ -241,7 +241,6 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`is_project_document`](lib/references.py.md#interface-is_project_document) | function | ×2 | ×2 |  | `src/lib/references.py:149-151` |
 | [`kind_of`](lib/attachments.py.md#interface-kind_of) | function | ×2 | ×4 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/attachments.py:64-73` |
 | [`kind_of`](lib/workbench/__init__.py.md#interface-kind_of) | function | ×2 | ×2 | The workbench kind of *path* by its suffix, case-insensitive, None for a file the workbench does not edit. | `src/lib/workbench/__init__.py:31-33` |
-| [`project_states`](lib/project_store.py.md#interface-project_states) | function | ×2 | ×2 | `(slug, state)` of the projects in *slugs*, of every user: for callers that know a folder, not whose project it is. | `src/lib/project_store.py:55-60` |
 | [`reap_orphans`](lib/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/process_owner.py:147-149` |
 | [`task_diff`](lib/factory_task_code.py.md#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last. A diff over the limit leaves out whole files. | `src/lib/factory_task_code.py:202-218` |
 | [`under`](lib/document_service.py.md#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/document_service.py:54-56` |
@@ -301,11 +300,11 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`PluginHost`](lib/plugins.py.md#interface-PluginHost) | class | ×1 | ×1 | Starts, watches and stops the servers of the plugins in use. Lives on the event loop. | `src/lib/plugins.py:325-453` |
 | [`PostgresDataStore`](lib/postgres_data_store.py.md#interface-PostgresDataStore) | class | ×1 | ×2 | A document store permanently scoped to one authenticated user. | `src/lib/postgres_data_store.py:28-349` |
 | [`PostgresFileRootRepository`](lib/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×1 | ×1 | The registry is ``vault_roots`` rows for one authenticated user. | `src/lib/file_roots_repository.py:33-91` |
-| [`PostgresKeyRelocator`](lib/project_rename.py.md#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/project_rename.py:316-375` |
-| [`PostgresProjectRenamer`](lib/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×1 | ×2 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/project_rename.py:235-313` |
+| [`PostgresKeyRelocator`](lib/project_rename.py.md#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/project_rename.py:342-401` |
+| [`PostgresProjectRenamer`](lib/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×1 | ×2 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/project_rename.py:254-339` |
 | [`Preview`](lib/factory_preview.py.md#interface-Preview) | class | ×1 | ×4 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/factory_preview.py:126-131` |
 | [`PreviewNotConfigured`](lib/factory_preview.py.md#interface-PreviewNotConfigured) | class | ×1 | ×1 | The workspace's `factory.yaml` has no `preview` section. | `src/lib/factory_preview.py:112-113` |
-| [`ProjectExists`](lib/project_store.py.md#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:25-26` |
+| [`ProjectExists`](lib/project_store.py.md#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:27-28` |
 | [`ProjectNotFound`](lib/document_service.py.md#interface-ProjectNotFound) | class | ×1 | ×1 | A project scope names a project the catalog does not have. | `src/lib/document_service.py:46-47` |
 | [`PromptNameConflict`](lib/prompt_store.py.md#interface-PromptNameConflict) | class | ×1 | ×1 | Another prompt already has the slug of the new one. | `src/lib/prompt_store.py:64-65` |
 | [`PtyProcess`](lib/pty_process.py.md#interface-PtyProcess) | class | ×1 | ×3 | One process in its own session on a PTY. | `src/lib/pty_process.py:58-201` |
@@ -359,7 +358,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`find_grant`](lib/share_links.py.md#interface-find_grant) | function | ×1 | ×2 | What a live secret grants, None for an unknown, rotated or revoked one. | `src/lib/share_links.py:134-147` |
 | [`get_preview`](lib/factory_preview.py.md#interface-get_preview) | function | ×1 | ×1 | The preview of *task_id*, None when none was started or it was stopped. | `src/lib/factory_preview.py:517-526` |
 | [`head_cursor`](lib/changes.py.md#interface-head_cursor) | function | ×1 | ×1 | Return this user's highest change sequence, 0 before their first change. | `src/lib/changes.py:89-92` |
-| [`holds_root_document`](lib/latex.py.md#interface-holds_root_document) | function | ×1 | ×1 | Whether *folder* itself holds a root `.tex` document, so it is a LaTeX project folder. | `src/lib/latex.py:353-355` |
+| [`holds_root_document`](lib/latex.py.md#interface-holds_root_document) | function | ×1 | ×1 | Whether *folder* itself holds a root `.tex` document, so it is a LaTeX project folder. | `src/lib/latex.py:355-357` |
 | [`kind_directory`](lib/workbench/__init__.py.md#interface-kind_directory) | function | ×1 | ×3 | The folder of every *kind* document, where their chats run unless they have a project folder of their own. | `src/lib/workbench/__init__.py:41-43` |
 | [`latest_changes`](lib/changes.py.md#interface-latest_changes) | function | ×1 | ×1 | Return this user's latest change per resource after `since`, oldest first, keyed by `EVENT_KEYS`. | `src/lib/changes.py:66-86` |
 | [`library_markdown`](lib/storage_namespace.py.md#interface-library_markdown) | function | ×1 | ×1 | MinerU markdown extracted from the library PDF with *stem*. | `src/lib/storage_namespace.py:79-81` |
@@ -367,10 +366,12 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`list_directories`](lib/host_access.py.md#interface-list_directories) | function | ×1 | ×1 | Resolve *path* (`~` expanded) and list its subdirectory names, hidden ones included. | `src/lib/host_access.py:81-92` |
 | [`machine_settings`](lib/machine_settings.py.md#interface-machine_settings) | function | ×1 | ×1 | Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails. | `src/lib/machine_settings.py:45-54` |
 | [`main_checkout`](lib/git.py.md#interface-main_checkout) | function | ×1 | ×1 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/git.py:75-87` |
+| [`may_move_project_folders`](lib/project_store.py.md#interface-may_move_project_folders) | function | ×1 | ×1 | Whether a rename by *user_id* of project *slug* may take the host's folders of that name along. | `src/lib/project_store.py:68-74` |
 | [`mime_for`](lib/mime.py.md#interface-mime_for) | function | ×1 | ×3 | Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text. | `src/lib/mime.py:9-18` |
 | [`new_folder`](lib/workbench/__init__.py.md#interface-new_folder) | function | ×1 | ×2 | Create *folder* with its missing parents. When the block raises, the topmost folder it created is removed with… | `src/lib/workbench/__init__.py:52-61` |
 | [`normalize_canvas_key`](lib/canvas_store.py.md#interface-normalize_canvas_key) | function | ×1 | ×1 | Return a logical canvas key, rejecting paths outside document storage. | `src/lib/canvas_store.py:92-100` |
 | [`project_document`](lib/storage_namespace.py.md#interface-project_document) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:49-50` |
+| [`project_states`](lib/project_store.py.md#interface-project_states) | function | ×1 | ×1 | `(slug, state)` of the projects in *slugs*, of every user but *except_user*: for callers that know a folder, not its… | `src/lib/project_store.py:57-65` |
 | [`provider_usage`](lib/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider, the shape the route returns as is. | `src/lib/provider_usage.py:126-165` |
 | [`providers_for_ui`](lib/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set. | `src/lib/model_provider_store.py:44-48` |
 | [`read_text`](lib/data_store.py.md#interface-read_text) | function | ×1 | ×1 |  | `src/lib/data_store.py:115-117` |
@@ -412,7 +413,7 @@ class AssetStore
 
 A binary asset store permanently scoped to one authenticated user.
 
-**`ProjectStore`** · `src/lib/project_store.py:63-421` · class · ×8 files · ×32 uses
+**`ProjectStore`** · `src/lib/project_store.py:77-435` · class · ×8 files · ×32 uses
 
 ```python
 class ProjectStore
@@ -929,14 +930,6 @@ def kind_of(path: str | Path) -> Kind | None
 
 The workbench kind of *path* by its suffix, case-insensitive, None for a file the workbench does not edit.
 
-**`project_states`** · `src/lib/project_store.py:55-60` · function · ×2 files · ×2 uses
-
-```python
-def project_states(pool: ConnectionPool, slugs: list[str]) -> list[tuple[str, dict[str, Any]]]
-```
-
-`(slug, state)` of the projects in *slugs*, of every user: for callers that know a folder, not whose project it is.
-
 **`reap_orphans`** · `src/lib/process_owner.py:147-149` · function · ×2 files · ×2 uses
 
 ```python
@@ -1398,7 +1391,7 @@ Stored paths are whatever spelling the caller registered; ``FileRoots``
 re-resolves them on load, so a row migrated from another host is resolved
 against *this* host's filesystem.
 
-**`PostgresKeyRelocator`** · `src/lib/project_rename.py:316-375` · class · ×1 files · ×1 uses
+**`PostgresKeyRelocator`** · `src/lib/project_rename.py:342-401` · class · ×1 files · ×1 uses
 
 ```python
 class PostgresKeyRelocator
@@ -1406,7 +1399,7 @@ class PostgresKeyRelocator
 
 Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction.
 
-**`PostgresProjectRenamer`** · `src/lib/project_rename.py:235-313` · class · ×1 files · ×2 uses
+**`PostgresProjectRenamer`** · `src/lib/project_rename.py:254-339` · class · ×1 files · ×2 uses
 
 ```python
 class PostgresProjectRenamer
@@ -1414,7 +1407,7 @@ class PostgresProjectRenamer
 
 Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations.
 
-Workbench folders under `config.WORKBENCH` move first and move back when the transaction fails.
+Workbench folders under `config.WORKBENCH` that may move with the project do so first and move back when the transaction fails.
 
 **`Preview`** · `src/lib/factory_preview.py:126-131` · class · ×1 files · ×4 uses
 
@@ -1432,7 +1425,7 @@ class PreviewNotConfigured(LookupError)
 
 The workspace's `factory.yaml` has no `preview` section.
 
-**`ProjectExists`** · `src/lib/project_store.py:25-26` · class · ×1 files · ×1 uses
+**`ProjectExists`** · `src/lib/project_store.py:27-28` · class · ×1 files · ×1 uses
 
 ```python
 class ProjectExists(ValueError)
@@ -1872,7 +1865,7 @@ def head_cursor(pool: ConnectionPool, user_id: UUID) -> int
 
 Return this user's highest change sequence, 0 before their first change.
 
-**`holds_root_document`** · `src/lib/latex.py:353-355` · function · ×1 files · ×1 uses
+**`holds_root_document`** · `src/lib/latex.py:355-357` · function · ×1 files · ×1 uses
 
 ```python
 def holds_root_document(folder: Path) -> bool
@@ -1945,6 +1938,17 @@ The primary checkout of the repository whose work tree holds *directory*, None o
 - A linked worktree maps to the clone it branched off, so every worktree of a repository shares one answer
 - A repository without a `.git` folder (bare clone, separate git dir) has no primary checkout: its own top answers
 
+**`may_move_project_folders`** · `src/lib/project_store.py:68-74` · function · ×1 files · ×1 uses
+
+```python
+def may_move_project_folders(pool: ConnectionPool, slug: str, *, user_id: UUID, has_host_access: bool) -> bool
+```
+
+Whether a rename by *user_id* of project *slug* may take the host's folders of that name along.
+
+- Such folders (workbench, plugins) are one per host and named by slug, which is unique per user only
+- Only a login with host access moves them, and never from under another user's project of that name
+
 **`mime_for`** · `src/lib/mime.py:9-18` · function · ×1 files · ×3 uses
 
 ```python
@@ -1974,6 +1978,14 @@ Return a logical canvas key, rejecting paths outside document storage.
 ```python
 def project_document(slug: str, name: str) -> str
 ```
+
+**`project_states`** · `src/lib/project_store.py:57-65` · function · ×1 files · ×1 uses
+
+```python
+def project_states(pool: ConnectionPool, slugs: list[str], *, except_user: UUID | None = None) -> list[tuple[str, dict[str, Any]]]
+```
+
+`(slug, state)` of the projects in *slugs*, of every user but *except_user*: for callers that know a folder, not its owner.
 
 **`provider_usage`** · `src/lib/provider_usage.py:126-165` · function · ×1 files · ×1 uses
 

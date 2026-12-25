@@ -2,6 +2,7 @@
 
 - `build` compiles one file into `<directory>/.latex-build`, without shell escape, one build at a time per file over all
   backend workers
+- Builds read no latexmkrc: latexmk runs it as Perl, so a cloned repository's would run code and could enable shell escape
 - `build_output` locates one output of a root document in its build folder
 - `discard_build` deletes the outputs of a file that was renamed or replaced, so a build never shows or reuses another file's PDF
 - `project_of` finds the root document of any file of a tex project, `set_root` writes the `% !TEX root` comment that picks it
@@ -155,6 +156,7 @@ def _tail(output: str) -> str:
 def _command(source: Path, output_directory: Path, engine: str) -> list[str]:
     return [
         "latexmk",
+        "-norc",
         "-g",  # always run TeX: latexmk otherwise replays a cached failure without its errors, even after a package install
         engine,
         "-interaction=nonstopmode",

@@ -67,4 +67,5 @@ def test_the_image_route_answers_the_stored_bytes_and_type(client):
     assert response.status_code == 200
     assert response.content == PNG
     assert response.headers["content-type"] == "image/png"
+    assert response.headers["content-security-policy"] == "sandbox"
     assert client.get(f"/api/threads/legacy/{SESSION_ID}/images/u1/1").status_code == 404

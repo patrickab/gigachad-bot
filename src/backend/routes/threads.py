@@ -32,7 +32,8 @@
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down, 409 unsupported, the engine's status for a refusal);
   `engine.ThreadNotFound` answers 404 here. Operations harness-bridge lacks fail there as unsupported, never emulated
 - Engine JSON (items, events, context usage) passes through unchanged; summaries are `lib.engine`'s camelCase models
-- `GET /{id}/images/{imageId}?mime=` serves `image/*` types only, so an agent's bytes never run as a page of this origin;
+- `GET /{id}/images/{imageId}?mime=` serves `image/*` types only, under
+  `content_policy`, so SVG among an agent's bytes runs no script on this origin (the legacy image route too);
   `imageId` is a path parameter: a Pi image id holds a `/` (its item id), which the URL decodes before routing
 - `/{id}/secrets` lists and settles the thread's secret requests (`lib.thread_secrets`); a refused reference answers
   422 with the CLI's reason. A `value` answer goes only to genai-host (`genai_host.put_secret_value`) before the request
@@ -96,7 +97,7 @@ from starlette.websockets import WebSocketState
 from websockets.asyncio.client import ClientConnection
 from websockets.exceptions import ConnectionClosed
 
-from backend.http_plumbing import http_errors
+from backend.http_plumbing import content_policy, http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
 from backend.routes import deps
 from backend.routes.deps import (
@@ -908,7 +909,8 @@ async def get_legacy_image(session_id: str, entry_id: str, image_index: int, roo
     image = await asyncio.to_thread(pi_session_files.read_image, path, entry_id, image_index)
     if image is None or not re.fullmatch(IMAGE_MIME_PATTERN, image.mime_type):
         raise HTTPException(status_code=404, detail="Image not found")
-    return Response(content=image.data, media_type=image.mime_type, headers={"X-Content-Type-Options": "nosniff"})
+    headers = {"X-Content-Type-Options": "nosniff", **content_policy(image.mime_type)}
+    return Response(content=image.data, media_type=image.mime_type, headers=headers)
 
 
 # Declared before the `/{thread_id}` routes, which would otherwise take `usage` for a thread id.
@@ -977,7 +979,11 @@ async def get_image(image_id: str, mime: Annotated[str, Query(pattern=IMAGE_MIME
     """An image a transcript item refers to, served as *mime*, its `ImageRef`'s type."""
     content = await engine.image(image_id, mime)
     # An image id never gets other bytes: the browser may keep it, each fetch runs through the engine
-    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=31536000, immutable"}
+    headers = {
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, max-age=31536000, immutable",
+        **content_policy(mime),
+    }
     return Response(content=content, media_type=mime, headers=headers)
 
 

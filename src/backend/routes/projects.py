@@ -18,7 +18,7 @@ from lib import plugins
 from lib.chat_cleanup import ChatCleanup
 from lib.data_store import StorageConflictError
 from lib.postgres_pool import get_postgres_pool
-from lib.project_store import ProjectExists, ProjectStore, project_states
+from lib.project_store import ProjectExists, ProjectStore, may_move_project_folders
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
@@ -130,9 +130,9 @@ def update_project(
 ) -> dict[str, Any]:
     with http_errors((StorageConflictError, 409, None), _PROJECT_NOT_FOUND, (ValueError, 400, None)):
         updated = store.update_project(slug, name=req.name, archived=req.archived)
-    # The plugins folder is one per host and named by slug: only who may use plugins moves it, and never from under another
-    # user's project of that name
-    if updated["slug"] != slug and identity.has_host_access and not project_states(get_postgres_pool(), [slug]):
+    if updated["slug"] != slug and may_move_project_folders(
+        get_postgres_pool(), slug, user_id=identity.user_id, has_host_access=identity.has_host_access,
+    ):
         plugins.move_project(slug, updated["slug"])
     return updated
 

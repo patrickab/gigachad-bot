@@ -226,8 +226,9 @@ def get_chat_cleanup(
 def get_project_store(
     scope: UserScope = Depends(get_user_scope),
     chats: ChatStore = Depends(get_chat_store),
+    identity: RequestIdentity = Depends(get_request_identity),
 ) -> ProjectStore:
-    return ProjectStore(chats, rename=PostgresProjectRenamer(scope).rename)
+    return ProjectStore(chats, rename=PostgresProjectRenamer(scope, has_host_access=identity.has_host_access).rename)
 
 
 def get_relocate(scope: UserScope = Depends(get_user_scope)) -> Relocate:
@@ -241,7 +242,7 @@ def get_extraction_publisher(scope: UserScope = Depends(get_user_scope)) -> Extr
     """
     background = replace(scope, device_id=None)
     docs = PostgresDataStore(background)
-    store = ProjectStore(ChatStore(data_store=docs), rename=PostgresProjectRenamer(background).rename)
+    store = ProjectStore(ChatStore(data_store=docs), rename=PostgresProjectRenamer(background, has_host_access=False).rename)
     return partial(document_service.add_extraction, store, docs)
 
 

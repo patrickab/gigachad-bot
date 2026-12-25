@@ -14,6 +14,7 @@ Provides:
 - Display names for project files, separate from the file names on disk
 - The project linked to a mounted folder, created on demand; parallel calls for one folder end with one project
 - On delete, the chats, files and stored documents the project held, for the caller to release
+- The one rule for whether a rename may move the host's folders named by the old slug (workbench, plugins): the login has host access and no other user has a project of that slug
 
 Invariants:
 - A change to the catalog or to project state may run several times on freshly read state, so it must have no side effects beyond its result
@@ -30,7 +31,7 @@ Facts:
 - Changing a project deleted meanwhile raises FileNotFoundError instead of storing its entry again
 - The file list holds two shapes: a plain path, or an object with path and name
 - A project without a linked folder counts as linked to a folder whose name equals its slug
-- The lookup of states by slug reads projects of every user, unlike the store itself
+- The lookup of states by slug reads projects of every user, unlike the store itself; it can leave one user out
 - Deleting a project records its stored documents but does not delete them; that is the later release's job
 
 ## Directory
@@ -59,19 +60,21 @@ Facts:
 - [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
 - [`src/lib/architecture_service.py`](architecture_service.py.md)
 - [`src/lib/document_service.py`](document_service.py.md)
+- [`src/lib/project_rename.py`](project_rename.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectStore`](#interface-ProjectStore) | class | ×10 | ×48 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:63-421` |
-| [`project_states`](#interface-project_states) | function | ×2 | ×2 | `(slug, state)` of the projects in *slugs*, of every user: for callers that know a folder, not whose project it is. | `src/lib/project_store.py:55-60` |
-| [`ProjectExists`](#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:25-26` |
-| [`Rename`](#interface-Rename) | constant | ×0 | ×0 |  | `src/lib/project_store.py:22` |
+| [`ProjectStore`](#interface-ProjectStore) | class | ×10 | ×48 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:77-435` |
+| [`may_move_project_folders`](#interface-may_move_project_folders) | function | ×2 | ×2 | Whether a rename by *user_id* of project *slug* may take the host's folders of that name along. | `src/lib/project_store.py:68-74` |
+| [`ProjectExists`](#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:27-28` |
+| [`project_states`](#interface-project_states) | function | ×1 | ×1 | `(slug, state)` of the projects in *slugs*, of every user but *except_user*: for callers that know a folder, not its… | `src/lib/project_store.py:57-65` |
+| [`Rename`](#interface-Rename) | constant | ×0 | ×0 |  | `src/lib/project_store.py:24` |
 
 <a id="interface-ProjectStore"></a>
 
-**`ProjectStore`** · `src/lib/project_store.py:63-421` · class · ×10 files · ×48 uses
+**`ProjectStore`** · `src/lib/project_store.py:77-435` · class · ×10 files · ×48 uses
 
 ```python
 class ProjectStore
@@ -79,19 +82,22 @@ class ProjectStore
 
 Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management.
 
-<a id="interface-project_states"></a>
+<a id="interface-may_move_project_folders"></a>
 
-**`project_states`** · `src/lib/project_store.py:55-60` · function · ×2 files · ×2 uses
+**`may_move_project_folders`** · `src/lib/project_store.py:68-74` · function · ×2 files · ×2 uses
 
 ```python
-def project_states(pool: ConnectionPool, slugs: list[str]) -> list[tuple[str, dict[str, Any]]]
+def may_move_project_folders(pool: ConnectionPool, slug: str, *, user_id: UUID, has_host_access: bool) -> bool
 ```
 
-`(slug, state)` of the projects in *slugs*, of every user: for callers that know a folder, not whose project it is.
+Whether a rename by *user_id* of project *slug* may take the host's folders of that name along.
+
+- Such folders (workbench, plugins) are one per host and named by slug, which is unique per user only
+- Only a login with host access moves them, and never from under another user's project of that name
 
 <a id="interface-ProjectExists"></a>
 
-**`ProjectExists`** · `src/lib/project_store.py:25-26` · class · ×1 files · ×1 uses
+**`ProjectExists`** · `src/lib/project_store.py:27-28` · class · ×1 files · ×1 uses
 
 ```python
 class ProjectExists(ValueError)
@@ -99,9 +105,19 @@ class ProjectExists(ValueError)
 
 A new project's directory is already taken.
 
+<a id="interface-project_states"></a>
+
+**`project_states`** · `src/lib/project_store.py:57-65` · function · ×1 files · ×1 uses
+
+```python
+def project_states(pool: ConnectionPool, slugs: list[str], *, except_user: UUID | None = None) -> list[tuple[str, dict[str, Any]]]
+```
+
+`(slug, state)` of the projects in *slugs*, of every user but *except_user*: for callers that know a folder, not its owner.
+
 <a id="interface-Rename"></a>
 
-**`Rename`** · `src/lib/project_store.py:22` · constant · ×0 files · ×0 uses
+**`Rename`** · `src/lib/project_store.py:24` · constant · ×0 files · ×0 uses
 
 ```python
 Rename

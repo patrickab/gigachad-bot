@@ -72,7 +72,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`http_errors`](#interface-http_errors) | function | ×24 | ×120 | Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`. | `src/backend/http_plumbing.py:28-36` |
-| [`content_policy`](#interface-content_policy) | function | ×2 | ×3 | User bytes render on the API origin, so they are sandboxed: HTML or SVG among them cannot run script there. | `src/backend/http_plumbing.py:130-135` |
+| [`content_policy`](#interface-content_policy) | function | ×3 | ×5 | User bytes render on the API origin, so they are sandboxed: HTML or SVG among them cannot run script there. | `src/backend/http_plumbing.py:130-135` |
 | [`live_stream`](#interface-live_stream) | function | ×2 | ×2 | Serve long-lived SSE events, pinging idle connections so proxies keep them open. | `src/backend/http_plumbing.py:99-101` |
 | [`stream_completion`](#interface-stream_completion) | function | ×2 | ×2 | Stream a completion as SSE: text becomes `token` events, the usage dict a `usage` event, a failure an `error` event. | `src/backend/http_plumbing.py:77-85` |
 | [`REVALIDATE`](#interface-REVALIDATE) | constant | ×1 | ×2 |  | `src/backend/http_plumbing.py:105` |
@@ -95,7 +95,7 @@ Re-raise as `HTTPException` per the first matching `(exception, status, detail)`
 
 <a id="interface-content_policy"></a>
 
-**`content_policy`** · `src/backend/http_plumbing.py:130-135` · function · ×2 files · ×3 uses
+**`content_policy`** · `src/backend/http_plumbing.py:130-135` · function · ×3 files · ×5 uses
 
 ```python
 def content_policy(mime: str) -> dict[str, str]
