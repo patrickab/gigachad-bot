@@ -120,8 +120,8 @@ def test_goes_on_to_the_next_machine_after_a_lost_race(network):
 
 
 def test_a_refusal_names_every_reason(network):
-    network(gone=(MachineUnreachable("Connection timed out"), {}), bare=(answer(missing=["screen"]), {}), odd=("Darwin", {}))
-    with pytest.raises(NoRunner, match="gone: Connection timed out; bare: needs screen; odd: its answer is unreadable"):
+    network(gone=(MachineUnreachable("Connection timed out"), {}), bare=(answer(missing=["tmux 3.2"]), {}), odd=("Darwin", {}))
+    with pytest.raises(NoRunner, match=r"gone: Connection timed out; bare: needs tmux 3\.2; odd: its answer is unreadable"):
         request()
 
 

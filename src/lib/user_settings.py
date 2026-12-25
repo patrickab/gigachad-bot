@@ -3,7 +3,8 @@
 - Consumes PostgreSQL (`db/schema/0027_user_settings.sql`); provides `UserSettings` (the schema) and `UserSettingsStore`
 - Stores only what the user changed: an unset setting is absent and the frontend applies its default
   (`src/frontend/lib/settings/userSettings.ts`), so defaults live in one place
-- A stored value that no longer fits the schema (a renamed choice) is dropped on read instead of failing the whole read
+- A stored value that does not fit the schema (a renamed choice, a setting of another version) is left out on read instead of
+  failing the whole read. It stays stored: after a rollback the newer version finds it again
 - Per-device settings (widths, open folders, zoom) never reach the server: `src/frontend/lib/settings/deviceSettings.ts`
 """
 
@@ -86,7 +87,7 @@ class UserSettingsStore:
         patch = changes.model_dump(mode="json", exclude_unset=True)
         with self._pool.connection() as connection, connection.transaction():
             row = connection.execute("SELECT settings FROM users WHERE id = %s FOR UPDATE", (self._user_id,)).fetchone()
-            merged = {**_valid_settings(row[0] if row else {}), **patch}
+            merged = {**(row[0] if row else {}), **patch}
             stored = {name: value for name, value in merged.items() if value is not None}
             connection.execute("UPDATE users SET settings = %s WHERE id = %s", (Jsonb(stored), self._user_id))
-        return UserSettings.model_validate(stored)
+        return UserSettings.model_validate(_valid_settings(stored))

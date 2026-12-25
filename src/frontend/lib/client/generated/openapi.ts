@@ -156,6 +156,26 @@ export interface paths {
         patch: operations["update_settings_api_settings_patch"];
         trace?: never;
     };
+    "/api/settings/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Settings
+         * @description Take over what another host of the user has newer and answer what this one has newer.
+         */
+        post: operations["sync_settings_api_settings_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme.css": {
         parameters: {
             query?: never;
@@ -6003,7 +6023,7 @@ export interface components {
         };
         /**
          * Runner
-         * @description A reserved place on a machine: the `screen` session to run the job in.
+         * @description A reserved place on a machine: the session to run the job in.
          */
         Runner: {
             /** Machine */
@@ -6181,6 +6201,19 @@ export interface components {
              * @enum {string}
              */
             mode: "prompt" | "steer" | "followUp";
+        };
+        /**
+         * SettingChange
+         * @description A value and when it was chosen; `value` is None once it was removed, a document's value is its text.
+         */
+        SettingChange: {
+            /** Value */
+            value?: unknown;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
         };
         /**
          * ShareAccessState
@@ -7514,6 +7547,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_settings_api_settings_sync_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: components["schemas"]["SettingChange"];
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["SettingChange"];
+                    };
                 };
             };
             /** @description Validation Error */

@@ -34,8 +34,8 @@ ASYNC_DEPENDENCIES = {
     upstream: ["close_clients"],
 }
 
-SWEEPS = ("factory_sessions", "preview_cleanup", "plan_starts", "usage_report", "workspace_follow_ups")
-SWEEPS_OFF_IN_A_PREVIEW = ("preview_cleanup", "plan_starts", "usage_report")
+SWEEPS = ("factory_sessions", "preview_cleanup", "plan_starts", "usage_report", "settings_sync", "workspace_follow_ups")
+SWEEPS_OFF_IN_A_PREVIEW = ("preview_cleanup", "plan_starts", "usage_report", "settings_sync")
 
 
 @pytest.fixture
@@ -57,7 +57,10 @@ def sweep_calls(monkeypatch: pytest.MonkeyPatch) -> dict[str, MagicMock]:
 
 
 @pytest.mark.parametrize("name", SWEEPS)
-def test_a_sweep_starts_and_stops_with_the_backend(sweep_calls: dict[str, MagicMock], name: str) -> None:
+def test_a_sweep_starts_and_stops_with_the_backend(
+    sweep_calls: dict[str, MagicMock], monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    monkeypatch.setenv("GIGACHAD_ENV", "production")
     sweep = sweep_calls[name]
     with TestClient(server.app):
         sweep.start.assert_called_once()
@@ -69,8 +72,14 @@ def test_a_sweep_starts_and_stops_with_the_backend(sweep_calls: dict[str, MagicM
 def test_a_previews_backend_starts_no_usage_refresh_no_preview_cleanup_and_no_plans(
     sweep_calls: dict[str, MagicMock], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setenv("GIGACHAD_ENV", "production")
     monkeypatch.setenv("FACTORY_SANDBOX_ENV", "")
     with TestClient(server.app):
         for name in SWEEPS_OFF_IN_A_PREVIEW:
             sweep_calls[name].start.assert_not_called()
         sweep_calls["factory_sessions"].start.assert_called_once()
+
+
+def test_only_production_exchanges_settings_with_the_other_hosts(sweep_calls: dict[str, MagicMock]) -> None:
+    with TestClient(server.app):
+        sweep_calls["settings_sync"].start.assert_not_called()

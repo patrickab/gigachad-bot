@@ -10,7 +10,7 @@ import yaml
 
 from config import MODEL_DEFAULT_KEYS, TEST_MODEL
 from lib import pi_models
-from lib.data_store import DataStore, StorageNotFoundError, overwrite_text, read_text
+from lib.data_store import DataStore, StorageNotFoundError, create_text, overwrite_text, read_text
 from lib.storage_namespace import MODEL
 
 MODEL_PROVIDERS_FILE = "model-providers.yaml"
@@ -144,6 +144,23 @@ def _validate(data: object) -> dict[str, dict[str, Any]]:
     return result
 
 
+def is_valid_document(filename: str, text: str) -> bool:
+    """Whether the store of this version accepts *text* as its file *filename* without migrating or resetting it."""
+    try:
+        data = yaml.safe_load(text)
+        if filename == MODEL_PROVIDERS_FILE:
+            _validate(data or {})
+        elif filename == MODEL_DEFAULTS_FILE:
+            _checked_defaults(data)
+        elif filename == MODEL_TAB_ORDER_FILE:
+            _labels(data or [], "Tab order must be a list of non-empty labels")
+        else:
+            return False
+    except (ValueError, yaml.YAMLError):
+        return False
+    return True
+
+
 class ModelProviderStore:
     """Persists the editable provider catalog, defaults and tab order in the ``model`` namespace."""
 
@@ -166,7 +183,11 @@ class ModelProviderStore:
         try:
             return self._load_yaml(filename, empty)
         except StorageNotFoundError:
-            self._dump_yaml(filename, seed, **options)
+            try:
+                create_text(self._store, f"{MODEL}/{filename}", yaml.safe_dump(seed, sort_keys=False, **options))
+            except FileExistsError:
+                # Another host's file arrived meanwhile (`lib.settings_sync`)
+                return self._load_yaml(filename, empty)
             return seed
 
     def load(self) -> dict[str, dict[str, Any]]:
