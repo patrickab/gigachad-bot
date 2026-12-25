@@ -7,7 +7,7 @@
 
 | Boundary | Contract |
 | --- | --- |
-| Host UI | `src/backend/ui.py` serves `ui/current` of the state folder, built by `redeploy.sh` |
+| Host UI | `src/backend/ui.py` serves `ui/current` of the state folder, built by `redeploy.sh`, compressed by `scripts/compress_ui.py` |
 | Vercel | Serves the frontend's static export (`src/frontend/out/`), no Next server, not an API proxy |
 | Browser | Calls the private API directly. Requires Tailnet enrollment and ACL permission |
 | Backend | Binds loopback. Never Funnel, never a public fallback |

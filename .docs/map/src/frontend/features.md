@@ -109,7 +109,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`useSidebar`](features/navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×2 | ×2 |  | `src/frontend/features/navigation/SidebarContext.tsx:32-34` |
 | [`workbenchView`](features/workbench/snapWorkbenchView.tsx.md#interface-workbenchView) | constant | ×2 | ×2 |  | `src/frontend/features/workbench/snapWorkbenchView.tsx:14-23` |
 | [`AgentWindowContext`](features/factory-panel/agentWindow.ts.md#interface-AgentWindowContext) | constant | ×1 | ×2 |  | `src/frontend/features/factory-panel/agentWindow.ts:10` |
-| [`AmbientBackdrop`](features/ambient/AmbientBackdrop.tsx.md#interface-AmbientBackdrop) | function | ×1 | ×1 | The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colors. | `src/frontend/features/ambient/AmbientBackdrop.tsx:44-51` |
+| [`AmbientBackdrop`](features/ambient/AmbientBackdrop.tsx.md#interface-AmbientBackdrop) | function | ×1 | ×1 | The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colors. | `src/frontend/features/ambient/AmbientBackdrop.tsx:48-55` |
 | [`ArchitectureFileView`](features/mobile/files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | function | ×1 | ×1 | An architecture window's saved view, read-only, at full size. | `src/frontend/features/mobile/files/ArchitectureFileView.tsx:30-37` |
 | [`ArchitectureFileView`](features/mobile/files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | re-export | ×1 | ×1 | from src/frontend/features/mobile/files/ArchitectureFileView.tsx | `src/frontend/features/mobile/files/index.ts:2` |
 | [`AttachMenuItem`](features/conversation/composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:75-79` |
@@ -347,7 +347,7 @@ export const workbenchView
 export const AgentWindowContext
 ```
 
-**`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:44-51` · function · ×1 files · ×1 uses
+**`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:48-55` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AmbientBackdrop()

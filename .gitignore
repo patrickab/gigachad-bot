@@ -32,7 +32,8 @@ src/frontend/*.tsbuildinfo
 src/frontend/public/pdf.worker.min.mjs
 src/frontend/public/pdfjs-wasm/
 src/frontend/public/libavoid.wasm
-src/frontend/public/ambient
+# The former, larger video that older checkouts downloaded
+src/frontend/public/ambient/night-ocean.webm
 .omp/
 .wayfinder/
 /latex/

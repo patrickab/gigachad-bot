@@ -1,6 +1,7 @@
 """redeploy.sh's modes and the unit installer against real git repositories and fake services."""
 
 from dataclasses import dataclass
+import gzip
 import os
 from pathlib import Path
 import shutil
@@ -20,6 +21,7 @@ GIGACHAD_FILES = {
     "src/frontend/app/page.tsx": "page\n",
     "src/frontend/next-env.d.ts": "dev types\n",
     "genai-host/src/server.ts": "serve\n",
+    "scripts/compress_ui.py": (REPOSITORY / "scripts/compress_ui.py").read_text(),
     "deploy/load-env.sh": (REPOSITORY / "deploy/load-env.sh").read_text(),
     "uv.lock": "locked\n",
     "genai-host/package.json": '"harness-bridge": "workspace:*"\n',
@@ -151,7 +153,8 @@ esac
         "agent-venv",
         f"""echo "$PWD" >>{log}/agent-venv
 mkdir -p .venv/bin .venv/lib/python3/site-packages
-ln -s {sys.executable} .venv/bin/python
+printf '#!/bin/sh\nexec {sys.executable} "$@"\n' >.venv/bin/python
+chmod +x .venv/bin/python
 touch .venv/lib/python3/site-packages/_primary_venv.pth
 """,
     )
@@ -173,7 +176,8 @@ def install_python_environment(checkout: Path) -> None:
     """A venv whose console script, like uv's, names the venv's python in its shebang."""
     binaries = checkout / ".venv" / "bin"
     binaries.mkdir(parents=True)
-    (binaries / "python").symlink_to(sys.executable)
+    # Not a link: Python would look for the packages beside the link
+    fake_command(binaries, "python", f'exec {sys.executable} "$@"\n')
     uvicorn = binaries / "uvicorn"
     uvicorn.write_text(f"#!{binaries}/python\nimport sys\n")
     uvicorn.chmod(0o755)
@@ -276,6 +280,13 @@ def test_a_deploy_follows_a_ui_build(deployment: Deployment):
         assert done.returncode == 0, done.stdout + done.stderr
 
     assert (deployment.state / "ui/current/index.html").read_text() == "second\n"
+
+
+def test_a_deploy_compresses_the_ui(deployment: Deployment):
+    landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "page\n" * 1000)
+    deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    copy = deployment.state / "ui/current/index.html.gz"
+    assert gzip.decompress(copy.read_bytes()) == b"page\n" * 1000
 
 
 def test_a_rebuild_leaves_the_former_builds_and_only_the_last_five_stay(deployment: Deployment):

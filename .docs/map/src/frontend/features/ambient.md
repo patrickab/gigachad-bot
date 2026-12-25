@@ -29,9 +29,9 @@ The app shell places it under everything, so it shows wherever no panel covers i
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AmbientBackdrop`](ambient/AmbientBackdrop.tsx.md#interface-AmbientBackdrop) | function | ×1 | ×1 | The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colors. | `src/frontend/features/ambient/AmbientBackdrop.tsx:44-51` |
+| [`AmbientBackdrop`](ambient/AmbientBackdrop.tsx.md#interface-AmbientBackdrop) | function | ×1 | ×1 | The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colors. | `src/frontend/features/ambient/AmbientBackdrop.tsx:48-55` |
 
-**`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:44-51` · function · ×1 files · ×1 uses
+**`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:48-55` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AmbientBackdrop()

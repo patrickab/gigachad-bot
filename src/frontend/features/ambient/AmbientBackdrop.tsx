@@ -14,8 +14,12 @@ import { useThemeName } from "@/hooks/useThemeName"
 import { setAmbientCanvas } from "@/lib/ambientCanvas"
 import { readToken } from "@/lib/palette"
 
-/** The baked sea, fetched by `npm run ambient:fetch`. Without the file the sea is computed live. */
-const VIDEO_URL = "/ambient/night-ocean.webm"
+/**
+ * The baked sea: a video of `deepfocus-ambient`'s `npm run render`, scaled to 900 lines with SVT-AV1 preset 2, CRF 50.
+ * The canvas softens it and adds the grain, so more detail costs megabytes and shows little. A new bake needs a new file name.
+ * Without the file the sea is computed live.
+ */
+const VIDEO_URL = "/ambient/night-ocean-900p.webm"
 /** The scene before any anchor was on screen: about where an empty conversation puts it. */
 const DEFAULT_SCENE = { horizon: 0.4, moonX: 0.5, moonY: 0.48 }
 /** Share of the way to a moved anchor covered per frame, so the scene glides instead of jumping. */

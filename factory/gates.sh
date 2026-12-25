@@ -96,11 +96,11 @@
 #   ty-baseline.json, `lint` checks the import rules with import-linter (`backend` imports `lib`, never the reverse; no
 #   cycles). Both check all of it, and with --changed only when the change holds a Python file of src/, a path no rule knows
 #   (pyproject.toml is one) or, for ty alone, the baseline
-# - desktop builds the app as .docs/desktop.md does: the static export (`npm run build`, needs the network for the
-#   ambient video), then `cargo tauri build --bundles deb` with the toolchain of src/desktop/mise.toml. Only
+# - desktop builds the app as .docs/desktop.md does: the static export (`npm run build`), then
+#   `cargo tauri build --bundles deb` with the toolchain of src/desktop/mise.toml. Only
 #   src/desktop/, src/frontend/next.config.mjs and src/frontend/lib/platform/ reach it. Cargo's target directory is
 #   `<git common dir>/desktop-target`, shared by every worktree so a repeat build stays warm. The export rewrites the
-#   tracked src/frontend/next-env.d.ts: the step puts it back. No network, mise, its tools or the WebKitGTK headers: 75
+#   tracked src/frontend/next-env.d.ts: the step puts it back. No mise, its tools or the WebKitGTK headers: 75
 # - openapi compares the frontend's generated files with their sources and fails when a committed one differs:
 #   - the API types (src/frontend/lib/client/generated/openapi.ts) with the backend's schema, without database or network.
 #     A backend change reaches it through the every-step rule
@@ -1235,8 +1235,6 @@ need_desktop_tools() {
     command -v mise >/dev/null || { infra 'mise is missing (see .docs/desktop.md)'; return; }
     "${desktop_mise[@]}" cargo tauri --version >/dev/null \
         || { infra 'the desktop toolchain is missing, run `mise install` in src/desktop'; return; }
-    curl -sS -o /dev/null --max-time 20 https://github.com \
-        || infra 'no network: the static export downloads the ambient video from GitHub'
 }
 
 step_desktop() {

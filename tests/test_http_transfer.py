@@ -83,6 +83,13 @@ def test_json_is_gzipped_only_for_clients_that_accept_it():
     assert plain.headers["etag"] == zipped.headers["etag"]
 
 
+def test_json_goes_out_as_brotli_where_accepted():
+    response = client.get("/json", headers={"Accept-Encoding": "gzip, deflate, br"})
+    assert (response.headers["content-encoding"], response.json()) == ("br", BIG)
+    refused = client.get("/json", headers={"Accept-Encoding": "gzip, br;q=0"})
+    assert refused.headers["content-encoding"] == "gzip"
+
+
 def test_a_routes_weak_etag_is_kept_on_its_gzipped_body():
     response = client.get("/revisioned", headers={"Accept-Encoding": "gzip"})
     assert (response.headers["etag"], response.headers["content-encoding"]) == ('W/"r1"', "gzip")

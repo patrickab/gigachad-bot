@@ -255,7 +255,7 @@ deploy_areas() {
             factory=true
         elif [[ $path == genai-host/* || $path == packages/* || $path == package.json || $path == bun.lock ]]; then
             genai_host=true
-        elif [[ $path == src/frontend/* ]]; then
+        elif [[ $path == src/frontend/* || $path == scripts/compress_ui.py ]]; then
             frontend=true
         elif [[ $path == deploy/addresses.json ]]; then
             backend=true
