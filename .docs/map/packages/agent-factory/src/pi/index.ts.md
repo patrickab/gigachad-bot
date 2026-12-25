@@ -25,6 +25,7 @@ State:
 - In memory: the session's kind and whether a factory skill was called
 
 Facts:
+- The shutdown of a supervisor session is awaited, so its notifier can give back claimed notices before Pi exits; that wait is bounded in the notifier
 - The kind is decided again at every `session_start`, because Pi can switch sessions within one process
 - A tool turns from hidden to visible by registering it again
 - The skill call must be recognised both as typed and as the expanded `<skill name=...>` block, the form gigachad sends

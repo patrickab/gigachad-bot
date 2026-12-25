@@ -29,7 +29,7 @@ The module map is the overview a reader starts from to find the file they need. 
 | [`index.ts`](module-map/index.ts.md)                           | Produces the module map: the repository's file tree with one summary line and note state per file. |
 | [`module-lines.ts`](module-map/module-lines.ts.md)             | Reads the comment at the top of a file and shortens it to the one line the map shows. |
 | [`render.ts`](module-map/render.ts.md)                         | Formats the module map as an indented text tree and picks the lines of a map narrowed to some directories. |
-| [`test-support.ts`](module-map/test-support.ts.md)             | Test helpers that create throwaway git repositories and temporary directories for repo-map's tests. |
+| [`test-support.ts`](module-map/test-support.ts.md)             | Test helpers for repo-map: throwaway git repositories, temporary directories and commands played within the test. |
 | [`tree.ts`](module-map/tree.ts.md)                             | Decides which files and folders of a repository belong to its map and which are left out. |
 
 ## Imports from
@@ -44,6 +44,7 @@ The module map is the overview a reader starts from to find the file they need. 
 - [`packages/memory-store/ts/repo_map/`](../repo_map.md)
 - [`packages/memory-store/ts/repo_map/notes/`](notes.md)
 - [`packages/memory-store/ts/repo_map/pages/`](pages.md)
+- [`packages/memory-store/ts/repo_map/populate/`](populate.md)
 - [`packages/memory-store/ts/repo_map/views/`](views.md)
 - [`packages/memory-store/ts/repo_map/visualize/`](visualize.md)
 
@@ -63,6 +64,7 @@ The module map is the overview a reader starts from to find the file they need. 
 | [`headerLine`](module-map/module-lines.ts.md#interface-headerLine) | function | ×1 | ×1 | The one line of the comment at the top of the file `filePath` with `content`: its `paragraphLine`. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:139-142` |
 | [`isRenderedPath`](module-map/tree.ts.md#interface-isRenderedPath) | function | ×1 | ×0 | Whether the repository-relative POSIX `path` is a file the map render writes at its default location. | `packages/memory-store/ts/repo_map/module-map/tree.ts:29-31` |
 | [`isTestFile`](module-map/tree.ts.md#interface-isTestFile) | function | ×1 | ×2 | Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. | `packages/memory-store/ts/repo_map/module-map/tree.ts:59-65` |
+| [`playCommand`](module-map/test-support.ts.md#interface-playCommand) | function | ×1 | ×2 | Put a command at `path` that `play` answers within this process; only a call from this process reaches it. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:130-135` |
 | [`readGraphFiles`](module-map/tree.ts.md#interface-readGraphFiles) | function | ×1 | ×1 | Every file of the index minus `.docs/` files and what the repository's .repomapignore excludes, test files included,… | `packages/memory-store/ts/repo_map/module-map/tree.ts:90-95` |
 | [`readHeadersAt`](module-map/module-lines.ts.md#interface-readHeadersAt) | function | ×1 | ×1 | The header comment of every file among `files` that has one, from the content of `commit`. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:160-172` |
 | [`readModuleMap`](module-map/index.ts.md#interface-readModuleMap) | function | ×1 | ×0 | Render the module map of a repository as markdown text. | `packages/memory-store/ts/repo_map/module-map/index.ts:20-26` |
@@ -158,6 +160,14 @@ export function isTestFile(file: string): boolean
 ```
 
 Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder.
+
+**`playCommand`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:130-135` · function · ×1 files · ×2 uses
+
+```ts
+export function playCommand(path: string, play: PlayedCommand): void
+```
+
+Put a command at `path` that `play` answers within this process; only a call from this process reaches it.
 
 **`readGraphFiles`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:90-95` · function · ×1 files · ×1 uses
 

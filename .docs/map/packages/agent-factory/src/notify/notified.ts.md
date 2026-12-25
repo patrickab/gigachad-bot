@@ -6,18 +6,21 @@ Consumes:
 - memory-store's append log with its compare-and-append
 
 Provides:
-- Claiming of notices: only those not sent by anyone meanwhile are answered back
+- Claiming of notices: only those not sent by anyone meanwhile are answered back, on request with the ids of their sendings
+- Undoing of claims whose delivery failed, by those ids
 - How often and when each notice was sent
 
 Invariants:
 - A notice is recorded before it is sent: a crash can lose every notice claimed and not yet sent, but never doubles one
 - A notice that covers others is claimed together with all of them or not at all
+- A claim is undone by the id of its sending, never by key, so other sendings of the key stay counted
 
 State:
-- `<factory home>/notified.jsonl`, one line per sending, shared by all sessions
+- `<factory home>/notified.jsonl`, one added item per sending and a remove line per undone one, shared by all sessions
 
 Facts:
-- A key's first line is its delivery; claiming it again needs the exact number of sendings so far, and no caller passes one, so no reminders are sent
+- Undoing a sending that is gone already is skipped, so a release may be repeated
+- A key's first sending is its delivery; claiming it again needs the exact number of sendings so far, and no caller outside the tests passes one, so no reminders are sent
 
 ## Directory
 

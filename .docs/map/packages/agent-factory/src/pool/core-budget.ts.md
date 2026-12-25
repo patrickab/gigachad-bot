@@ -2,7 +2,7 @@
 
 Shares the machine's processor cores among heavy commands: each waits its turn, then runs on the cores it booked.
 
-Many agents and merges run tests on one machine at once; without a common budget they would slow each other down. There is no central scheduler: every waiting process looks at the shared bookings itself and starts once the common rule allows it. Test runs, gates (the checks before a merge) and the measured commands of agents pass through here.
+Many agents and merges run tests on one machine at once; without a common budget they would slow each other down. There is no central scheduler: every waiting process looks at the shared bookings, and whichever gets the lock gives cores to all waiters that may start by the common rule. Test runs, gates (the checks before a merge) and the measured commands of agents pass through here.
 
 Consumes:
 - The machine-settings package for the cores, the reserved cores, the size of a suite and how many suites run at once; read at every look
@@ -17,22 +17,24 @@ Provides:
 
 Invariants:
 - A booking gets its cores only under `budget.lock`, after the decision was made again there
-- All processes order the waiters alike (by id, then by turn), else two of the same age could each wait for the other
+- A granter rewrites only bookings that still wait: a held one is removed without the lock, one that may still wait under it, else a granter that has read it could write it again
 - A command inside a booked one books nothing: waiting for cores its parent holds could deadlock
-- A measurement never runs beside another booked command
+- A measurement never starts beside another booked command, nor another command beside it
 
 State:
 - `<factory home>/core-budget/bookings/` holds one file per booking, waiting while its `gotAt` is null
 
 Facts:
+- A waiting booking without `takesGrants` comes from an older release whose process never reads a grant: it is granted nothing and left out of the order, and starts itself under the same lock
+- A wait that ends without cores while another live process keeps the lock removes its booking without the lock after 60 seconds, so `stop` can take that long to answer
+- A granted waiter notices at its next look, up to a second later
 - Turns: checks first, then merges, then agents, the oldest first within each; a waiter that cannot start lets the next ones pass
-- After 10 minutes of waiting, nothing younger may start where that would delay the waiter
+- After 10 minutes of waiting, nothing younger may start where that would delay the waiter, unless its booking lacks `takesGrants`
 - A nested command (`FACTORY_SLOT_HELD` set) runs at once, without a limit of its own, and its usage figures are all null
 - The line about unenforced cores comes after the command ended, since a scope can start and still lack the quota; a run that captures output has it in no output, only `limited` tells
 - An invalid machine file makes waiting and new commands fail, not fall back to the defaults, which are the machine-settings package's
 - A request larger than the bookable cores is cut to them, so it does not wait forever
 - A booking belongs to a pid and its start time; whoever reads the bookings removes those of dead processes
-- A booking that starts at its first look is never seen as waiting: a waiter writes its file only after a look failed
 - Browsers book nothing and take no cores from commands
 
 ## Directory

@@ -2,10 +2,11 @@
 
 Finds and logs agent requests sent after the model's prompt cache expired, with what the lost cache cost.
 
-A cold resume is a request that comes so late that the provider has dropped the cached conversation and it is paid for again. The scan runs when a plan's report is written, over every agent session of the plan, and keeps the results in the plan's store with the reason the session was idle.
+A cold resume is a request that comes so late that the provider has dropped the cached conversation and it is paid for again. The scan runs when a plan's report is written, over the recorded agent sessions of the plan, and keeps the results in the plan's store with the reason the session was idle. Turns of engine threads are not judged, because their usage is known only per turn.
 
 Consumes:
 - Session entries of the plan's own agents, its waves' and their started tasks', from session files and engine threads alike
+- An engine thread's entry is told from a Pi request by its cost: only a total, no split by kind
 - Agent records, for each session's role
 - The wave's event log, to tell which kind of turn an orchestrator was resumed for
 
@@ -14,17 +15,18 @@ Provides:
 
 Invariants:
 - An item's key is session id plus entry id, so repeated scans add each resume once
-- The assumed cache lifetime follows the retention the factory sets for agents in pi-slot hosts: 5 minutes short, 60 minutes long; engine threads are judged by the same lifetime, though the factory sets no retention for them
+- The assumed cache lifetime follows the retention the factory sets for agents in pi-slot hosts: 5 minutes short, 60 minutes long
+- An entry whose usage sums a whole turn is never judged as a cold resume
 
 State:
 - `run/cold-resumes.jsonl` in the plan's memory store
 
 Facts:
+- Giving thread usage a cost split by kind in `thread-transcript.ts` would make its turns count as single requests here again
 - A request is cold only when idle longer than the lifetime, after a call of the same model since the last compaction, and when it read less from the cache than was cached
-- Idle time runs from the previous call of the same model to the entry just before the request, not to the request's answer; an engine thread's turn counts as one call at its first answer, so the turn's own working time counts as idle
-- Usage entries that are no message keep the cache warm but never count as resumes themselves
-- Extra cost is the tokens missed in the cache times the difference between the uncached rate and the cache read rate
-- The rates need costs split by kind, and a missing split counts as 0: engine threads report only a total, so their extra cost comes out as 0
+- Idle time runs from the previous call of the same model to the entry just before the request, not to the request's answer
+- Usage entries that are no message, and turn sums of threads, still count as the previous call a later request is compared with, but never as resumes themselves
+- Extra cost is the tokens missed in the cache times the difference between the uncached rate and the cache read rate; a missing cost kind counts as 0
 - A request right after a tool result is always put down to waiting for the tool, whatever the role
 
 ## Directory

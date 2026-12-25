@@ -79,7 +79,7 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`sessionFile`](agents/agent-runs.ts.md#interface-sessionFile) | function | ×10 | ×17 | The session's file `&lt;time>_&lt;id>.jsonl` in its dir, null before it exists. | `packages/agent-factory/src/agents/agent-runs.ts:79-82` |
+| [`sessionFile`](agents/agent-runs.ts.md#interface-sessionFile) | function | ×11 | ×18 | The session's file `&lt;time>_&lt;id>.jsonl` in its dir, null before it exists. | `packages/agent-factory/src/agents/agent-runs.ts:79-82` |
 | [`sumKnown`](agents/metrics.ts.md#interface-sumKnown) | function | ×9 | ×23 | The sum of the known values; null when none is known. | `packages/agent-factory/src/agents/metrics.ts:62-65` |
 | [`AGENT_ROLE_ENV`](agents/agent-roles.ts.md#interface-AGENT_ROLE_ENV) | constant | ×8 | ×14 |  | `packages/agent-factory/src/agents/agent-roles.ts:285` |
 | [`AgentRole`](agents/agent-roles.ts.md#interface-AgentRole) | type | ×7 | ×13 |  | `packages/agent-factory/src/agents/agent-roles.ts:213` |
@@ -222,7 +222,7 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | [`writeScoutDeclaration`](agents/scouts.ts.md#interface-writeScoutDeclaration) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/scouts.ts:178-185` |
 | [`writtenLog`](agents/scouts.ts.md#interface-writtenLog) | function | ×1 | ×2 | The log of the scout's map writes, one item per accepted overview or note and per confirmed note path. | `packages/agent-factory/src/agents/scouts.ts:262-264` |
 
-**`sessionFile`** · `packages/agent-factory/src/agents/agent-runs.ts:79-82` · function · ×10 files · ×17 uses
+**`sessionFile`** · `packages/agent-factory/src/agents/agent-runs.ts:79-82` · function · ×11 files · ×18 uses
 
 ```ts
 export async function sessionFile(session: AgentSession): Promise<string | null>

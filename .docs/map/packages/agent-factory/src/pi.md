@@ -49,8 +49,8 @@ Pi enters through two extensions. `index.ts` decides at every session start whet
 | [`supervisor-session.ts`](pi/supervisor-session.ts.md) | What a Pi session without a task gets: factory notices, the waves widget, scouts and the brainstorm |
 | [`task-detail-tui.ts`](pi/task-detail-tui.ts.md)       | The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail |
 | [`task-session.ts`](pi/task-session.ts.md)             | Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge |
-| [`test-preload.ts`](pi/test-preload.ts.md)             | Makes tests start faster by loading the Pi coding agent's library only when one of its functions is called |
-| [`thread-supervisors.ts`](pi/thread-supervisors.ts.md) | Delivers factory notices to supervisors that run as engine threads, by waking each thread with one line |
+| [`test-preload.ts`](pi/test-preload.ts.md)             | Makes tests start faster by loading a few large libraries only when one of their functions is called |
+| [`thread-supervisors.ts`](pi/thread-supervisors.ts.md) | Delivers factory notices to supervisors that run as engine threads, as context added to the thread |
 | [`tool.ts`](pi/tool.ts.md)                             | The factory tool in Pi, and the way every Pi module runs factory actions: in a fresh CLI process |
 | [`workspace-session.ts`](pi/workspace-session.ts.md)   | Hooks of a Pi session in a factory workspace: syncs its worktree and keeps runs out while it lands |
 
@@ -90,14 +90,14 @@ Pi enters through two extensions. `index.ts` decides at every session start whet
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AGENT_TOOLS`](pi/agent-tools.ts.md#interface-AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:556-572` |
-| [`ASSIGNMENT_ENV`](pi/agent-values.ts.md#interface-ASSIGNMENT_ENV) | constant | ×2 | ×2 | Set only in the environment of a host's pi (and by an agent call): the absolute path of the assignment file. | `packages/agent-factory/src/pi/agent-values.ts:18` |
+| [`ASSIGNMENT_ENV`](pi/agent-values.ts.md#interface-ASSIGNMENT_ENV) | constant | ×2 | ×2 | Set only in the environment of a host's pi (and by an agent call): the absolute path of the assignment file. | `packages/agent-factory/src/pi/agent-values.ts:21` |
 | [`AgentTool`](pi/agent-tools.ts.md#interface-AgentTool) | interface | ×2 | ×3 | `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. | `packages/agent-factory/src/pi/agent-tools.ts:71-79` |
 | [`SUPERVISOR_AGENT_TOOLS`](pi/agent-tools.ts.md#interface-SUPERVISOR_AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:574` |
-| [`AGENT_VALUE_NAMES`](pi/agent-values.ts.md#interface-AGENT_VALUE_NAMES) | constant | ×1 | ×1 | Every variable name an agent's tools or hooks read as an agent value. | `packages/agent-factory/src/pi/agent-values.ts:26-50` |
+| [`AGENT_VALUE_NAMES`](pi/agent-values.ts.md#interface-AGENT_VALUE_NAMES) | constant | ×1 | ×1 | Every variable name an agent's tools or hooks read as an agent value. | `packages/agent-factory/src/pi/agent-values.ts:29-53` |
 | [`AgentToolResult`](pi/agent-tools.ts.md#interface-AgentToolResult) | type | ×1 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:68` |
 | [`OrchestrationDoneParams`](pi/reviewer-tool.ts.md#interface-OrchestrationDoneParams) | type | ×1 | ×1 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:91` |
-| [`REVIEW_WAVE_ENV`](pi/agent-values.ts.md#interface-REVIEW_WAVE_ENV) | constant | ×1 | ×1 | A wave reviewer's wave, task and plan store (`reviewer-tool.ts`). | `packages/agent-factory/src/pi/agent-values.ts:21` |
-| [`agentValues`](pi/agent-values.ts.md#interface-agentValues) | function | ×1 | ×2 | Every current value, for the environment of a child process. | `packages/agent-factory/src/pi/agent-values.ts:90-94` |
+| [`agentValues`](pi/agent-values.ts.md#interface-agentValues) | function | ×1 | ×1 | Every current value, for the environment of a child process. | `packages/agent-factory/src/pi/agent-values.ts:93-97` |
+| [`borrowOwner`](pi/agent-values.ts.md#interface-borrowOwner) | function | ×1 | ×1 | Whom the calling reading agent works for, from its agent values; refused for any other caller. | `packages/agent-factory/src/pi/agent-values.ts:100-110` |
 | [`isToolOfRole`](pi/agent-tools.ts.md#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. | `packages/agent-factory/src/pi/agent-tools.ts:577-581` |
 | [`recordArchitecture`](pi/reviewer-tool.ts.md#interface-recordArchitecture) | function | ×1 | ×1 | `architect_done`'s effect: checks the decisions and that the plan's store `store` holds every contract named. | `packages/agent-factory/src/pi/reviewer-tool.ts:171-179` |
 | [`recordOrchestration`](pi/reviewer-tool.ts.md#interface-recordOrchestration) | function | ×1 | ×1 | `orchestration_done`'s effect: checks the closing and adds its decisions as a fact of the wave's own contract; answers… | `packages/agent-factory/src/pi/reviewer-tool.ts:157-168` |
@@ -112,7 +112,7 @@ Pi enters through two extensions. `index.ts` decides at every session start whet
 export const AGENT_TOOLS: readonly AgentTool[]
 ```
 
-**`ASSIGNMENT_ENV`** · `packages/agent-factory/src/pi/agent-values.ts:18` · constant · ×2 files · ×2 uses
+**`ASSIGNMENT_ENV`** · `packages/agent-factory/src/pi/agent-values.ts:21` · constant · ×2 files · ×2 uses
 
 ```ts
 export const ASSIGNMENT_ENV
@@ -134,7 +134,7 @@ export interface AgentTool
 export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[]
 ```
 
-**`AGENT_VALUE_NAMES`** · `packages/agent-factory/src/pi/agent-values.ts:26-50` · constant · ×1 files · ×1 uses
+**`AGENT_VALUE_NAMES`** · `packages/agent-factory/src/pi/agent-values.ts:29-53` · constant · ×1 files · ×1 uses
 
 ```ts
 export const AGENT_VALUE_NAMES: readonly string[]
@@ -154,21 +154,21 @@ export type AgentToolResult
 export type OrchestrationDoneParams
 ```
 
-**`REVIEW_WAVE_ENV`** · `packages/agent-factory/src/pi/agent-values.ts:21` · constant · ×1 files · ×1 uses
-
-```ts
-export const REVIEW_WAVE_ENV
-```
-
-A wave reviewer's wave, task and plan store (`reviewer-tool.ts`).
-
-**`agentValues`** · `packages/agent-factory/src/pi/agent-values.ts:90-94` · function · ×1 files · ×2 uses
+**`agentValues`** · `packages/agent-factory/src/pi/agent-values.ts:93-97` · function · ×1 files · ×1 uses
 
 ```ts
 export function agentValues(): Record<string, string>
 ```
 
 Every current value, for the environment of a child process.
+
+**`borrowOwner`** · `packages/agent-factory/src/pi/agent-values.ts:100-110` · function · ×1 files · ×1 uses
+
+```ts
+export function borrowOwner(): SlotOwner
+```
+
+Whom the calling reading agent works for, from its agent values; refused for any other caller.
 
 **`isToolOfRole`** · `packages/agent-factory/src/pi/agent-tools.ts:577-581` · function · ×1 files · ×1 uses
 

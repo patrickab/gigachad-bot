@@ -19,7 +19,7 @@ Invariants:
 - Agents and supervisors need separate servers: one server lists one schema per tool name, and the supervisor's `factory` schema would otherwise reach every thread
 - Each server reuses its kept port, so a thread's tool address survives a restart
 - For a supervisor, tokens and files use gigachad's thread id while engine calls use the engine's own id where it differs
-- Notice delivery stops before the servers close
+- The stop of the notice delivery is awaited before the servers and the engine close: a running look still wakes through them. That wait is bounded in the notifier
 
 State:
 - Issued but unbound grants, in memory only: a restart loses them
@@ -27,7 +27,8 @@ State:
 
 Facts:
 - Each tool call runs in a child process of the code in this process's own checkout or release folder: a tool changed there works at once, but changed names or schemas, and a newly promoted release in another folder, need a restart
-- Without an engine the process releases its lock and exits with code 1
+- Without a reachable engine the process releases its lock and exits with code 1
+- The control socket checks no role: that `grants.issue` serves the role supervisor only is the action's schema
 - A wake request reaches only agent threads; supervisors are woken by the notice delivery
 
 ## Directory

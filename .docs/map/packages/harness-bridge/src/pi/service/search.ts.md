@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - At most one match per session: its first matching user or assistant text on the active branch, with a snippet and the item's id
+- A search restricted to a workspace or to named sessions, narrowed before the match limit applies; an empty list of sessions matches nothing
 - Memory of one search bounded by the largest file that passes the raw check plus about 64 Mi characters of parsed text awaiting collection, not by the number of files or matches
 
 Invariants:
@@ -20,6 +21,7 @@ State:
 - A process-wide count of the text parsed since the last forced garbage collection
 
 Facts:
+- A caller that filters the matches itself loses older sessions to the limit: it has to name the wanted sessions in the search
 - The forced garbage collection is needed: without it parsed files pile up to over 1 GB before the runtime frees them
 - The collection blocks the service, so it runs only after more than 64 Mi characters of parsed text
 - Nothing is indexed: every search reads the files again

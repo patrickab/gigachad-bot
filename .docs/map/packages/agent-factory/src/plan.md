@@ -35,7 +35,7 @@ A plan groups specifications that are built as waves (batches of tasks built and
 | [`feedback.ts`](plan/feedback.ts.md)                 | Keeps what agents report as having cost them time or context, filed under the plan they worked for. |
 | [`owner-notes.ts`](plan/owner-notes.ts.md)           | Writes a plan's owner notes: what the person who asked for the change can now do, should know and must decide. |
 | [`plan-approval.ts`](plan/plan-approval.ts.md)       | Turns an approved plan into work once its turn comes: its stores, a wave per specification and changed goals. |
-| [`plan-due.ts`](plan/plan-due.ts.md)                 | Starts every approved plan that nothing holds back any more, and tells the owner once about plans that stay behind. |
+| [`plan-due.ts`](plan/plan-due.ts.md)                 | Starts every approved plan nothing holds back, resumes plans a dead process left, and tells the owner of held-back ones. |
 | [`plan-landing.ts`](plan/plan-landing.ts.md)         | Lands a finished plan: merges its branch into the target once its checks pass, or starts a wave to fix what stops it. |
 | [`plan-links.ts`](plan/plan-links.ts.md)             | Reads and checks the links by which one plan waits for others to land before it starts |
 | [`plan-points.ts`](plan/plan-points.ts.md)           | Keeps a plan's list of open review remarks and hands the minor ones to tasks that fix them. |
@@ -66,7 +66,6 @@ A plan groups specifications that are built as waves (batches of tasks built and
 
 ## Imported by
 
-- [`packages/agent-factory/src/`](../src.md)
 - [`packages/agent-factory/src/actions/`](actions.md)
 - [`packages/agent-factory/src/central/`](central.md)
 - [`packages/agent-factory/src/notify/`](notify.md)
@@ -83,10 +82,10 @@ A plan groups specifications that are built as waves (batches of tasks built and
 | --- | --- | --- | --- | --- | --- |
 | [`readPlanState`](plan/plan-state.ts.md#interface-readPlanState) | function | ×6 | ×6 | The kept fold of `store`; null when the store is no plan. | `packages/agent-factory/src/plan/plan-state.ts:65-69` |
 | [`syncRecords`](plan/sync-facts.ts.md#interface-syncRecords) | constant | ×4 | ×4 |  | `packages/agent-factory/src/plan/sync-facts.ts:21` |
-| [`ARCHITECT_PLAN_ENV`](plan/architect.ts.md#interface-ARCHITECT_PLAN_ENV) | constant | ×3 | ×4 |  | `packages/agent-factory/src/plan/architect.ts:35` |
 | [`Brainstorm`](plan/brainstorm.ts.md#interface-Brainstorm) | type | ×3 | ×6 |  | `packages/agent-factory/src/plan/brainstorm.ts:274-289` |
 | [`openBrainstorm`](plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×3 | ×5 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:347-350` |
 | [`planView`](plan/plan-views.ts.md#interface-planView) | function | ×3 | ×3 | The plan's agents of `store`, null when it has neither an architect turn nor a scout. | `packages/agent-factory/src/plan/plan-views.ts:16-18` |
+| [`ARCHITECT_PLAN_ENV`](plan/architect.ts.md#interface-ARCHITECT_PLAN_ENV) | constant | ×2 | ×4 |  | `packages/agent-factory/src/plan/architect.ts:35` |
 | [`ArchitectEvent`](plan/architect.ts.md#interface-ArchitectEvent) | type | ×2 | ×2 |  | `packages/agent-factory/src/plan/architect.ts:42-46` |
 | [`GraphAgentInput`](plan/brainstorm-graph.ts.md#interface-GraphAgentInput) | type | ×2 | ×3 | An agent's run belongs to its plan (`planName`) or to the wave or task `parentId`. `lastFact`: the time of the last… | `packages/agent-factory/src/plan/brainstorm-graph.ts:38` |
 | [`GraphTaskInput`](plan/brainstorm-graph.ts.md#interface-GraphTaskInput) | type | ×2 | ×2 | `span` null before the task started; `commit` once its change merged. | `packages/agent-factory/src/plan/brainstorm-graph.ts:25` |
@@ -161,12 +160,6 @@ The kept fold of `store`; null when the store is no plan.
 export const syncRecords: SyncRecords
 ```
 
-**`ARCHITECT_PLAN_ENV`** · `packages/agent-factory/src/plan/architect.ts:35` · constant · ×3 files · ×4 uses
-
-```ts
-export const ARCHITECT_PLAN_ENV
-```
-
 **`Brainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:274-289` · type · ×3 files · ×6 uses
 
 ```ts
@@ -188,6 +181,12 @@ export async function planView(store: string): Promise<PlanView | null>
 ```
 
 The plan's agents of `store`, null when it has neither an architect turn nor a scout.
+
+**`ARCHITECT_PLAN_ENV`** · `packages/agent-factory/src/plan/architect.ts:35` · constant · ×2 files · ×4 uses
+
+```ts
+export const ARCHITECT_PLAN_ENV
+```
 
 **`ArchitectEvent`** · `packages/agent-factory/src/plan/architect.ts:42-46` · type · ×2 files · ×2 uses
 

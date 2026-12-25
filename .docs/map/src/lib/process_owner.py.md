@@ -1,18 +1,21 @@
 # `src/lib/process_owner.py`
 
-Ends programs the backend started and marked as its own, at its shutdown or at the next start after a crash
+Decides what programs the backend starts for a user inherit from it, and ends those it marked as its own
 
-The backend starts long-running programs such as notebook servers, Neovim and plugins, and those start others. Each gets a mark in its environment naming the backend process that owns it. At shutdown the backend kills what still carries its own mark, and at startup it kills what an earlier, crashed backend left behind.
+The backend starts programs for the user: terminals, Neovim, notebook servers, plugins, shell commands, the factory's command line tool. They get the backend's environment without its database access and service settings, so an ordinary command never reaches the app's database by accident. Long-running ones also get a mark naming the backend process that owns them: at shutdown the backend kills what still carries its mark, and at startup what an earlier, crashed backend left behind.
 
 Consumes:
 - Linux `/proc`: process environments, parents and start times; elsewhere nothing is found or killed
+- The variables `run-backend.sh` sets for the backend alone, listed here by name
 
 Provides:
+- The environment of every program started for a user: without the backend-only variables and without the backend's virtualenv on PATH
 - An environment for child processes that carries the owner mark, inherited by their own children
 - Killing of this process's leftovers and of processes whose owner no longer runs
 
 Invariants:
-- A child is found here later only when it was started with the marked environment; terminal shells and preview processes are started without it
+- A variable only the backend may have must be added to the backend-only list here: user programs inherit every other one
+- A child is found here later only when it was started with the marked environment; terminal shells, `!` commands, the factory's command line tool and preview processes are started without it
 - The owner is a pid plus its start time: a pid alone could be reused and name the wrong process
 - The calling process and its ancestors are never killed
 
@@ -20,6 +23,8 @@ State:
 - None in memory: ownership lives in the `GIGACHAD_PROCESS_OWNER` variable of the processes themselves
 
 Facts:
+- The backend-only list is matched by exact name: another secret in the backend's environment, such as `POSTGRES_PASSWORD_DEV`, is passed on
+- Previews do not use the user program environment, they build their own and need the database password
 - Processes are killed at once with SIGKILL, so anything needing a clean end must be stopped before
 - A process handle is opened before the mark is read, so a pid reused in between is never signalled
 - Processes of other users are skipped because their environment cannot be read

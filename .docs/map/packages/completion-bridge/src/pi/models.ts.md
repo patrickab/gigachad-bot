@@ -6,7 +6,7 @@ Pi knows more models than the app should offer. This file decides which provider
 
 Consumes:
 - Pi's model collection and login state
-- `vibe-plan-models.json` in Pi's agent folder (`PI_CODING_AGENT_DIR`, else `~/.pi/agent`): the Mistral models on the user's plan, written by a script outside the repository; an absent or unreadable file means no restriction
+- `~/.pi/agent/vibe-plan-models.json`: the Mistral models on the user's plan, written by a script outside the repository; an absent or unreadable file means no restriction
 
 Provides:
 - The model catalogue with context size, input kinds and thinking levels
@@ -17,8 +17,8 @@ Invariants:
 
 Facts:
 - A bare model id takes the first match over all providers; when that one is excluded, no other provider is tried
-- The plan file is read on every check, so a change applies without a restart
-- The agent folder comes from the Pi SDK's `getAgentDir`, because this package does not import harness-bridge
+- The plan file is read on every check of a Mistral model, so a change applies without a restart
+- The plan file's path is fixed to the home directory and does not follow `PI_CODING_AGENT_DIR`
 
 ## Directory
 
