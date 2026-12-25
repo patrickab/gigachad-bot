@@ -13,6 +13,7 @@
   before every turn, since only threads of a project with plugins get the plugin tools
 - The review and merge of the workspace a thread works in (`lib.thread_workspaces`), asked for by its agent; every refusal
   is a text the agent can act on
+- An address of this machine the agent's browser opens: the workspace's preview starts when it is that preview's
 - The worktree a reading session's agent asks for (contract reading-session): stored here, carried out by
   `lib.workspace_follow_ups` once the turn ended
 - `POST /secrets/resolve` is the one answer that carries a value: nothing here logs a body or puts a value into an
@@ -31,7 +32,7 @@ from pydantic import ConfigDict, Field, JsonValue
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import Configs, Secrets, ToolStatus, UiParts
-from lib import genai_host, plugin_service, plugins, secret_allow_list, thread_workspaces
+from lib import genai_host, plugin_service, plugins, secret_allow_list, thread_workspaces, workspace_preview
 from lib.factory_cli import FactoryCallError, FactoryPluginMissing
 from lib.genai_host import ContractModel
 from lib.git import main_checkout
@@ -263,6 +264,30 @@ async def post_workspace_resume(thread_id: str) -> None:
     """Let the held merge follow the running review again, since the user wants it after all."""
     with http_errors(*WORKSPACE_REFUSALS):
         await thread_workspaces.lift_hold(get_postgres_pool(), thread_id)
+
+
+class PreviewOpenBody(ContractModel):
+    """The address the agent's browser is about to open."""
+
+    url: str
+
+
+class PreviewOpened(ContractModel):
+    """Why the preview at the address does not answer; None when it does or the address is none of a preview."""
+
+    error: str | None
+
+
+@router.post("/threads/{thread_id}/workspace/preview/open")
+async def post_open_preview(thread_id: str, body: PreviewOpenBody) -> PreviewOpened:
+    """Start the thread's app preview when the address is its own, and answer once it is reachable."""
+    workspace = await thread_workspaces.workspace_of(get_postgres_pool(), thread_id)
+    if workspace is None or workspace.is_ended or workspace.path is None:
+        return PreviewOpened(error=None)
+    error = await asyncio.to_thread(
+        workspace_preview.open_for_agent, workspace.id, Path(workspace.repo), Path(workspace.path), body.url,
+    )
+    return PreviewOpened(error=error)
 
 
 class WorktreeRequestBody(ContractModel):

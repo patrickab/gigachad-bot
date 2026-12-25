@@ -31,6 +31,7 @@ function fakeSessions(port: number): BrowserStreamSessions & { holder?: string; 
     viewports: [] as [number, number][],
     viewerCount: 0,
     streamPort: async () => port,
+    runningStreamPort: async (): Promise<number | undefined> => port,
     viewerOpened: () => void (sessions.viewerCount += 1),
     viewerClosed: () => void (sessions.viewerCount -= 1),
     async setViewport(_session: SessionId, width: number, height: number) {
@@ -118,13 +119,15 @@ async function until(condition: () => boolean): Promise<void> {
   while (!condition()) await Bun.sleep(5);
 }
 
-const agentStatus = { type: "gigachad.status", holder: "agent", isHeldByYou: false, isAgentActing: false, lastAgentActionAt: null };
+const agentStatus = { type: "gigachad.status", holder: "agent", isHeldByYou: false, isAgentActing: false, lastAgentActionAt: null, isRunning: true };
+const lookingStatus = { ...agentStatus, isRunning: null };
 
 test("status on open, frames relayed unchanged, acks forwarded, input dropped unless this socket holds control", async () => {
   const upstream = fakeUpstream();
   const sessions = fakeSessions(upstream.port);
   const client = await connect(serveRoute(sessions));
 
+  expect(await client.next()).toEqual(lookingStatus);
   expect(await client.next()).toEqual(agentStatus);
   expect(await upstream.query).toBe("?pacing=ack");
   (await upstream.socket).send(JSON.stringify(FRAME));
@@ -167,6 +170,7 @@ test("a viewport message resizes the page, sizes outside the limits are ignored"
   const upstream = fakeUpstream();
   const sessions = fakeSessions(upstream.port);
   const client = await connect(serveRoute(sessions));
+  expect(await client.next()).toEqual(lookingStatus);
   expect(await client.next()).toEqual(agentStatus);
 
   client.socket.send(JSON.stringify({ type: "gigachad.viewport", width: 960.4, height: 1700 }));
@@ -184,7 +188,9 @@ test("another socket taking control is told to this one, and closing the holder 
   const address = serveRoute(sessions);
   const watcher = await connect(address);
   const taker = await connect(address);
+  expect(await watcher.next()).toEqual(lookingStatus);
   expect(await watcher.next()).toEqual(agentStatus);
+  expect(await taker.next()).toEqual(lookingStatus);
   expect(await taker.next()).toEqual(agentStatus);
 
   taker.socket.send(JSON.stringify({ type: "gigachad.control", take: true }));
@@ -206,7 +212,7 @@ test("the upstream closing closes the client with 1012", async () => {
 });
 
 test("a browser that fails to start closes the client with 1011 and the reason", async () => {
-  const sessions = { ...fakeSessions(0), streamPort: async () => Promise.reject(new Error("agent-browser 0.40.0 is too old")) };
+  const sessions = { ...fakeSessions(0), runningStreamPort: async () => Promise.reject(new Error("agent-browser 0.40.0 is too old")) };
   const client = await connect(serveRoute(sessions));
 
   const closed = await client.closed;
@@ -222,4 +228,39 @@ test("an open socket counts as a viewer of its session until it closes", async (
   client.socket.close();
   await client.closed;
   await until(() => sessions.viewerCount === 0);
+});
+
+test("watching starts no browser: the socket waits for the client's start", async () => {
+  const upstream = fakeUpstream();
+  const starts: number[] = [];
+  const sessions = {
+    ...fakeSessions(upstream.port),
+    runningStreamPort: async () => undefined,
+    streamPort: async () => starts.push(1) && upstream.port,
+  };
+  const client = await connect(serveRoute(sessions));
+  expect(await client.next()).toEqual(lookingStatus);
+  expect(await client.next()).toEqual({ ...agentStatus, isRunning: false });
+  expect(starts).toEqual([]);
+
+  client.socket.send(JSON.stringify({ type: "gigachad.start" }));
+  await upstream.socket;
+  expect(await client.next()).toEqual(agentStatus);
+  expect(starts).toEqual([1]);
+  client.socket.close();
+});
+
+test("a waiting socket connects once the agent starts the browser", async () => {
+  const upstream = fakeUpstream();
+  const sessions = fakeSessions(upstream.port);
+  let port: number | undefined;
+  sessions.runningStreamPort = async () => port;
+  const client = await connect(serveRoute(sessions));
+  await client.next();
+  await client.next();
+
+  port = upstream.port;
+  sessions.takeControl(SESSION, "someone");
+  await upstream.socket;
+  client.socket.close();
 });

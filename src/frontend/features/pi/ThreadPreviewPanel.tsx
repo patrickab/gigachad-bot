@@ -27,6 +27,10 @@ export interface PreviewActions {
   isStarting: boolean
   /** The last failed start, "" when none. */
   error: string
+  /** Stop the preview, which closes its tab. */
+  close: () => void
+  /** Changes when the user opened the preview: its tab comes to the front. */
+  revealKey: string | null
   /** Null when the repo does not offer the preview as the app. */
   openApp: (() => void) | null
 }
@@ -109,7 +113,7 @@ export function ThreadPreviewPanel({ preview, actions, isShownAsApp }: PreviewPr
 
 export function PreviewTab(props: PreviewProps & { isShownAsApp: boolean }) {
   return (
-    <PinnedPanel id="preview" label="Preview" icon={MonitorPlay} order={PREVIEW_TAB_ORDER}>
+    <PinnedPanel id="preview" label="Preview" icon={MonitorPlay} order={PREVIEW_TAB_ORDER} onClose={props.actions.close} revealKey={props.actions.revealKey}>
       <ThreadPreviewPanel {...props} />
     </PinnedPanel>
   )

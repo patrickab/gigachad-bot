@@ -25,9 +25,19 @@ export function renameThreadWorkspace(threadId: ThreadId, branch: string): Promi
   return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/rename", { params: { path: { thread_id: threadId } }, body: { branch } }))
 }
 
-/** Start the preview of the thread's open workspace, as a tab coming to the front does. */
+/** Start the preview of the thread's open workspace: the user opens it. */
 export function selectThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState> {
   return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/preview/select", { params: { path: { thread_id: threadId } } }))
+}
+
+/** Count the running preview as used, so the backend does not stop it as idle; starts nothing. */
+export function keepThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState> {
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/preview/keep", { params: { path: { thread_id: threadId } } }))
+}
+
+/** Stop the preview until the user or the agent opens it again. */
+export function stopThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState> {
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/preview/stop", { params: { path: { thread_id: threadId } } }))
 }
 
 /** The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory task's diff. */

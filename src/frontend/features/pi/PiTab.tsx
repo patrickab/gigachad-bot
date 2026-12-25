@@ -242,7 +242,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
         files={{ repo }}
         layout="tab"
         renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory.header)} modelProps={modelProps} />}
-        composerLeading={(header) => <span className="flex min-w-0 items-center"><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}</span>}
+        composerLeading={(header) => <span className="flex min-w-0 items-center"><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}{browser.openButton}{preview.openButton}</span>}
         composerTrailing={() => <ThreadUsageReadout threadId={threadId} factoryCost={factory.header.cost} />}
         firstSubmit={firstSubmit}
         onFirstSubmitted={onFirstSubmitted}

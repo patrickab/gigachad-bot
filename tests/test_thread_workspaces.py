@@ -233,12 +233,15 @@ class FakeEngine:
 class FakePreview:
     def __init__(self) -> None:
         self.forgotten: list[str] = []
-        self.select_failure: Exception | None = None
+        self.prepare_failure: Exception | None = None
+
+    def prepare(self, workspace_id: str, repo: Path, worktree: Path) -> WorkspacePreview:
+        if self.prepare_failure is not None:
+            raise self.prepare_failure
+        return WorkspacePreview(state="starting", url=None, agent_url=AGENT_URL, error=None, app=False)
 
     def select(self, workspace_id: str, repo: Path, worktree: Path) -> WorkspacePreview:
-        if self.select_failure is not None:
-            raise self.select_failure
-        return WorkspacePreview(state="starting", url=None, agent_url=AGENT_URL, error=None, app=False)
+        return self.prepare(workspace_id, repo, worktree)
 
     def status(self, workspace_id: str) -> WorkspacePreview | None:
         return None
@@ -299,7 +302,7 @@ def fake_engine(monkeypatch) -> FakeEngine:
 @pytest.fixture
 def preview(monkeypatch) -> FakePreview:
     fake = FakePreview()
-    for name in ("select", "status", "forget"):
+    for name in ("prepare", "select", "status", "forget"):
         monkeypatch.setattr(workspace_preview, name, getattr(fake, name))
     return fake
 
@@ -555,7 +558,7 @@ def test_a_planned_turn_without_a_preview_opens_one_workspace_only(
 ):
     thread_id = _start(client, folders)
     _land_after_review(pool, factory, thread_id, "Build the table.")
-    preview.select_failure = failure
+    preview.prepare_failure = failure
     _advance(pool, rounds=4)
 
     assert factory.reopened == 1
@@ -1146,7 +1149,7 @@ def test_a_side_question_of_a_released_workspace_goes_on_in_one_of_its_own(clien
 
 def test_a_preview_that_cannot_be_set_up_answers_its_reason_on_select(client, folders, preview):
     thread_id = _start(client, folders)
-    preview.select_failure = PreviewError("No free preview port")
+    preview.prepare_failure = PreviewError("No free preview port")
 
     response = client.post(f"/api/threads/{thread_id}/workspace/preview/select")
 

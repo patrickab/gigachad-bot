@@ -1,9 +1,9 @@
 /**
  * The machine's core budget: who may start as a table over the pure decision, the bookings in a factory home of each
- * test's own, with a folder there as the browsers' control group.
+ * test's own.
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CoreBooking } from "../answers.ts";
@@ -24,7 +24,7 @@ describe("who may start", () => {
   });
   const held = (use: CoreRequest["use"], cores: number) => claim("held", use, "agent", cores);
 
-  const CASES: { name: string; budget?: Partial<MachineBudget>; browsers?: number; held?: NamedClaim[]; waiting: NamedClaim[]; starting: string[] }[] = [
+  const CASES: { name: string; budget?: Partial<MachineBudget>; held?: NamedClaim[]; waiting: NamedClaim[]; starting: string[] }[] = [
     {
       name: "no more than the bookable cores",
       held: [held("suite", 8)],
@@ -132,36 +132,11 @@ describe("who may start", () => {
       waiting: [claim("suite", "suite", "agent", 8)],
       starting: [],
     },
-    {
-      name: "one suite, not two, however many browsers live",
-      browsers: 5,
-      waiting: [claim("a", "suite", "merge", 8, 2), claim("b", "suite", "merge", 8, 1)],
-      starting: ["a 8"],
-    },
-    {
-      name: "commands on the 12 cores two browsers leave",
-      browsers: 2,
-      waiting: [claim("a", "probe", "agent", 4, 4), claim("b", "probe", "agent", 4, 3), claim("c", "probe", "agent", 4, 2), claim("d", "probe", "agent", 1, 1)],
-      starting: ["a 4", "b 4", "c 4"],
-    },
-    {
-      name: "a suite on all bookable cores where they equal one suite, browsers or not",
-      budget: { cores: 12 },
-      browsers: 3,
-      waiting: [claim("suite", "suite", "agent", 8)],
-      starting: ["suite 8"],
-    },
-    {
-      name: "a measurement at its full size beside browsers",
-      browsers: 5,
-      waiting: [claim("measurement", "measurement", "agent", 8)],
-      starting: ["measurement 8"],
-    },
     { name: "one core when all are reserved", budget: { cores: 4 }, waiting: [claim("suite", "suite", "agent", 8)], starting: ["suite 1"] },
   ];
 
-  test.each(CASES)("$name", ({ budget, browsers = 0, held = [], waiting, starting }) => {
-    const started = claimsToStart({ ...BUDGET, ...budget }, held, waiting, NOW, browsers);
+  test.each(CASES)("$name", ({ budget, held = [], waiting, starting }) => {
+    const started = claimsToStart({ ...BUDGET, ...budget }, held, waiting, NOW);
     expect(started.map(({ name, cores }) => `${name} ${cores}`)).toEqual(starting);
   });
 });
@@ -171,7 +146,6 @@ describe("the bookings of a factory home", () => {
   const REQUEST = { use: "probe", by: "agent" } as const;
   let agentDir: string;
   let machineFile: string;
-  let browserGroup: string;
 
   beforeEach(() => {
     agentDir = mkdtempSync(join(tmpdir(), "factory-cores-"));
@@ -179,7 +153,6 @@ describe("the bookings of a factory home", () => {
     for (const name of ["FACTORY_SLOT_HELD", "FACTORY_TEST_JOBS", "PI_SESSION_ID"]) delete process.env[name];
     machineFile = join(agentDir, "machine.yaml");
     process.env.GIGACHAD_MACHINE_FILE = machineFile;
-    browserGroup = join(agentDir, "browsers.slice");
     setMachine("cores: 4\nreserved: 0\n");
   });
 
@@ -192,7 +165,7 @@ describe("the bookings of a factory home", () => {
   });
 
   const setMachine = (yaml: string) => writeFileSync(machineFile, yaml);
-  const bookProbe = (argv: string[], options: Partial<Parameters<typeof runBooked>[2]> = {}) => runBooked(argv, REQUEST, { cwd: agentDir, browserGroup, ...options });
+  const bookProbe = (argv: string[], options: Partial<Parameters<typeof runBooked>[2]> = {}) => runBooked(argv, REQUEST, { cwd: agentDir, ...options });
 
   /** Holds a probe's cores in this process until `release`. */
   async function holdProbe(): Promise<{ release: () => Promise<void> }> {
@@ -232,12 +205,11 @@ describe("the bookings of a factory home", () => {
     const holder = await holdProbe();
     const waiter = bookProbe(["sh", "-c", "exit 3"]);
     await until(async () => (await lookCores()).waiting.length > 0);
-    expect(await lookCores(browserGroup)).toEqual({
+    expect(await lookCores()).toEqual({
       cores: 4,
       reserved: 0,
       held: [{ ...REQUEST, cores: 4, pid: process.pid, since: expect.any(String) }],
       waiting: [{ ...REQUEST, pid: process.pid, parentPid: process.ppid, since: expect.any(String) }],
-      browsers: { live: 0, cores: 0 },
     });
     expect(await Promise.all([[process.pid], [process.ppid], [1], []].map(isWaitingForCores))).toEqual([true, true, false, false]);
     await holder.release();
@@ -255,21 +227,6 @@ describe("the bookings of a factory home", () => {
     expect(await waiter).toMatchObject({ exitCode: null, killed: true });
     expect(hasRun).toBe(false);
     expect((await lookCores()).waiting).toEqual([]);
-    await holder.release();
-  });
-
-  test("each unit of the browsers' group counts as a live browser, a gone one no more at the next booking", async () => {
-    setMachine("cores: 4\nreserved: 0\nsuiteCores: 2\n");
-    const units = ["a.scope", "b.scope"].map((name) => join(browserGroup, name));
-    for (const unit of units) mkdirSync(unit, { recursive: true });
-    expect((await lookCores(browserGroup)).browsers).toEqual({ live: 2, cores: 2 });
-
-    const holder = await holdProbe();
-    const waiter = bookProbe(["sh", "-c", "echo $FACTORY_TEST_JOBS"]);
-    await until(() => isWaitingForCores([process.pid]));
-    for (const unit of units) rmSync(unit, { recursive: true });
-    expect((await waiter).output.trim()).toBe("2");
-    expect((await lookCores(browserGroup)).browsers).toEqual({ live: 0, cores: 0 });
     await holder.release();
   });
 

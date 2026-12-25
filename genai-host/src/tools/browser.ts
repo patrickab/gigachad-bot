@@ -5,6 +5,8 @@
 //   as are commands that reach beyond this browser (connect, dashboard, stream, ...)
 // - The CLI also takes global flags before the command; here the command comes first, or `--debug connect` would pass
 // - Action vs read-only: an unknown command counts as an action, so it is refused while the user holds control
+// - Opening an address of this machine first starts the thread's app preview when it is that preview's address (the
+//   backend decides, `WorkspaceActions.openPreview`): nothing else but the user starts it
 // - Screenshots are scaled to the pixel budget of the call's `level` (never upscaled, aspect kept, Lanczos3, JPEG 80)
 //   and reach the model as MCP image content (`ToolResult.images`); full-page shots taller than 2 viewports are
 //   refused above `low`
@@ -13,7 +15,8 @@ import { PhotonImage, resize, SamplingFilter } from "@silvia-odwyer/photon-node"
 import type { Json, JsonSchema, SessionId } from "harness-bridge";
 import type { Tool, ToolContext, ToolImage, ToolResult } from "harness-bridge/tools";
 import { type AgentBrowser, type BrowserCommandOutput, browserSessions, parseJsonResponse } from "./browserSessions";
-import type { ToolFactory } from "./deps";
+import { BackendError } from "./backend";
+import type { ToolFactory, WorkspaceActions } from "./deps";
 
 export type ScreenshotLevel = "low" | "medium" | "high";
 
@@ -72,9 +75,9 @@ const DESCRIPTION = [
 ].join(" ");
 
 /** The `browser` tool over the shared production `browserSessions`. */
-export const browserTools: ToolFactory = () => createBrowserTools(browserSessions);
+export const browserTools: ToolFactory = ({ workspaces }) => createBrowserTools(browserSessions, workspaces.openPreview);
 
-export function createBrowserTools(browser: AgentBrowser): Tool[] {
+export function createBrowserTools(browser: AgentBrowser, openPreview: WorkspaceActions["openPreview"]): Tool[] {
   const outputsBySession = new Map<SessionId, Map<string, string>>();
   let outputCount = 0;
 
@@ -99,8 +102,23 @@ export function createBrowserTools(browser: AgentBrowser): Tool[] {
   async function runCommand(command: string, level: ScreenshotLevel, context: ToolContext): Promise<{ text: string; image?: ToolImage }> {
     const argv = withSnapshotDefaults(parseCommand(command));
     if (argv[0] === "screenshot") return takeScreenshot(browser, argv, level, context);
+    const localUrl = openedLocalUrl(argv);
+    if (localUrl !== undefined) await startPreviewAt(localUrl, context);
     const output = await browser.run(context.session, argv, { isAction: isActionCommand(argv), signal: context.signal });
     return { text: commandText(output, command) };
+  }
+
+  /** Starts the thread's app preview when `url` is its address; throws when it does not start. */
+  async function startPreviewAt(url: string, { session, signal }: ToolContext): Promise<void> {
+    let error: string | null;
+    try {
+      ({ error } = await openPreview(session, url, signal));
+    } catch (failure) {
+      // A session without a thread or workspace has no preview: the address is opened as it is.
+      if (failure instanceof BackendError) return;
+      throw failure;
+    }
+    if (error !== null) throw new Error(`the app preview did not start: ${error}`);
   }
 
   async function call(input: { [key: string]: Json }, context: ToolContext): Promise<ToolResult> {
@@ -210,6 +228,17 @@ function isActionCommand(argv: string[]): boolean {
   if (readOnlySubcommands === undefined) return true;
   const subcommand = rest.find((arg) => !arg.startsWith("-"));
   return !readOnlySubcommands.includes(subcommand);
+}
+
+const NAVIGATION_COMMANDS = new Set(["open", "goto", "navigate", "tab"]);
+const LOCAL_ADDRESS = /^(https?:\/\/)?(127\.0\.0\.1|localhost)(:\d+)?([/?#]|$)/i;
+
+/** The address of this machine a command opens, with its scheme. */
+function openedLocalUrl([name, ...args]: string[]): string | undefined {
+  if (!NAVIGATION_COMMANDS.has(name)) return undefined;
+  const address = args.find((arg) => LOCAL_ADDRESS.test(arg));
+  if (address === undefined) return undefined;
+  return /^https?:/i.test(address) ? address : `http://${address}`;
 }
 
 function commandText(output: BrowserCommandOutput, command: string): string {

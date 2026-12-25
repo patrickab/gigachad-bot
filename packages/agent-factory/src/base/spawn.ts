@@ -4,9 +4,8 @@
  * - `runnerSpawn` is the one place that decides a systemd user scope (when `systemd-run` is on PATH), in the slice of
  *   all runners and agents or, inside it, that of the standing runners
  * - `holdFactoryCpuWeight` makes everything the factory runs yield a busy CPU to the user's own programs
- * - `browserScope` limits a browser to its own cores, `holdBrowserCpuQuota` all browsers together: they never wait for
- *   cores, so their use must not exceed what the core budget counts for them (`pool/core-budget.ts` counts by the same
- *   `CORES_PER_BROWSER` and `MAX_BROWSER_CORES`)
+ * - `browserScope` limits a browser to its own cores, `holdBrowserCpuQuota` all browsers together: they book
+ *   no cores (`pool/core-budget.ts`), so together they stay within those the machine file reserves by default
  * - A runner's scope whose `systemd-run` fails at once is not a runner: the plain detached spawn takes its place, so the lock
  *   is never handed to a dead pid
  * - Imports only node built-ins and `control-group.ts`, which keeps to them too: a task's runner imports it
@@ -30,9 +29,9 @@ export function onPath(binary: string): string | null {
  */
 const RUNNER_CPU_WEIGHT = 20;
 
-/** The most cores one browser, and all browsers together, may use: their CPU quotas, and what the core budget counts. */
-export const CORES_PER_BROWSER = 2;
-export const MAX_BROWSER_CORES = 8;
+/** The most cores one browser, and all browsers together, may use: their CPU quotas. */
+const CORES_PER_BROWSER = 2;
+const MAX_BROWSER_CORES = 4;
 const BROWSER_CPU_QUOTA_PERCENT = CORES_PER_BROWSER * 100;
 const ALL_BROWSERS_CPU_QUOTA_PERCENT = MAX_BROWSER_CORES * 100;
 

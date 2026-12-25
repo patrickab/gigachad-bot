@@ -67,6 +67,8 @@ export type WorkspaceActions = {
   resumeMerge(session: SessionId): Promise<void>;
   /** Have a session that only reads the main checkout woken in a worktree with `task` once its turn ended; a second call replaces the task. */
   requestWorktree(session: SessionId, task: string): Promise<void>;
+  /** Start the workspace's app preview when `url` is its address, and wait until it answers; `error` says why it failed. */
+  openPreview(session: SessionId, url: string, signal: AbortSignal): Promise<{ error: string | null }>;
 };
 
 /** One version of a page `show_widget` shows; `widget` is its id in the thread. */

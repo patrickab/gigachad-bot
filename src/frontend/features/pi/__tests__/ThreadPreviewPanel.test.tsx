@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ThreadWorkspaceState, WorkspacePreview } from "@/lib/domain/threads"
 
-const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), selectThreadPreview: vi.fn() }))
+const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), selectThreadPreview: vi.fn(), keepThreadPreview: vi.fn(), stopThreadPreview: vi.fn() }))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
@@ -30,10 +30,12 @@ let threadId = ""
 function answer(state: ThreadWorkspaceState) {
   api.readThreadWorkspace.mockResolvedValue(state)
   api.selectThreadPreview.mockResolvedValue(state)
+  api.keepThreadPreview.mockResolvedValue(state)
 }
 
 function ThreadPreviewHarness({ id }: { id: string }) {
-  return <>{useThreadPreview(id).panel}</>
+  const { panel, openButton } = useThreadPreview(id)
+  return <>{openButton}{panel}</>
 }
 
 function tabValue(isActive: boolean): TabContextValue {
@@ -79,33 +81,55 @@ describe("useThreadPreview", () => {
     expect(screen.queryByTitle("Workspace preview")).not.toBeInTheDocument()
   })
 
-  it("selects the preview once per activation of the tab, never while it is in the background", async () => {
-    answer({ workspace: OPEN_WORKSPACE, preview: preview() })
+  it("never starts a stopped preview when the tab comes to the front, and shows no panel for it", async () => {
+    answer({ workspace: OPEN_WORKSPACE, preview: preview({ state: "stopped", url: null }) })
     const view = renderThreadTab(false)
-    await screen.findByTitle("Workspace preview")
+    view.rerender(threadTab(true))
+    await screen.findByRole("button", { name: "Open the preview" })
     expect(api.selectThreadPreview).not.toHaveBeenCalled()
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+  })
 
-    view.rerender(threadTab(true))
-    await waitFor(() => expect(api.selectThreadPreview).toHaveBeenCalledTimes(1))
-    view.rerender(threadTab(true))
+  it("opens on the user's click, stops when its tab is closed and stays closed until the next click", async () => {
+    answer({ workspace: OPEN_WORKSPACE, preview: preview({ state: "stopped", url: null }) })
+    const view = renderThreadTab()
+    api.selectThreadPreview.mockResolvedValue({ workspace: OPEN_WORKSPACE, preview: preview() })
+    api.stopThreadPreview.mockResolvedValue({ workspace: OPEN_WORKSPACE, preview: preview({ state: "stopped", url: null }) })
+    fireEvent.click(await screen.findByRole("button", { name: "Open the preview" }))
+    await screen.findByTitle("Workspace preview")
+    expect(screen.queryByRole("button", { name: "Open the preview" })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: /Close.*Preview/ }))
+    await screen.findByRole("button", { name: "Open the preview" })
+    expect(api.stopThreadPreview).toHaveBeenCalledWith(threadId)
     view.rerender(threadTab(false))
     view.rerender(threadTab(true))
-    await waitFor(() => expect(api.selectThreadPreview).toHaveBeenCalledTimes(2))
-    expect(api.selectThreadPreview).toHaveBeenCalledWith(threadId)
+    await Promise.resolve()
+    expect(screen.queryByTitle("Workspace preview")).not.toBeInTheDocument()
+    expect(api.selectThreadPreview).toHaveBeenCalledTimes(1)
+  })
+
+  it("shows why the preview could not be opened", async () => {
+    answer({ workspace: OPEN_WORKSPACE, preview: preview({ state: "stopped", url: null }) })
+    renderThreadTab()
+    api.selectThreadPreview.mockRejectedValue(new Error("No free preview port"))
+    fireEvent.click(await screen.findByRole("button", { name: "Open the preview" }))
+    expect(await screen.findByText("No free preview port")).toBeInTheDocument()
   })
 
   it.each([
-    ["ready", true, 2],
+    ["ready", true, 1],
     ["ready", false, 0],
-    ["failed", true, 1],
-  ] as const)("keeps a %s preview selected while its tab is in view (%s)", async (state, isActive, selections) => {
+    ["failed", true, 0],
+  ] as const)("keeps a %s preview while its tab is in view (%s)", async (state, isActive, keeps) => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {
       answer({ workspace: OPEN_WORKSPACE, preview: preview({ state }) })
       renderThreadTab(isActive)
-      await screen.findByRole("tab", { name: /Preview/ })
+      await screen.findByText(state === "failed" ? "The preview failed" : PREVIEW_URL)
       await vi.advanceTimersByTimeAsync(KEEP_ALIVE_MS + 1_000)
-      expect(api.selectThreadPreview).toHaveBeenCalledTimes(selections)
+      expect(api.keepThreadPreview).toHaveBeenCalledTimes(keeps)
+      expect(api.selectThreadPreview).not.toHaveBeenCalled()
     } finally {
       vi.useRealTimers()
     }
@@ -113,7 +137,6 @@ describe("useThreadPreview", () => {
 
   it.each([
     ["starting", preview({ state: "starting", url: null, error: "crashed: exit 1" }), "Starting the preview"],
-    ["stopped", preview({ state: "stopped", url: null }), "The preview is stopped"],
     ["failed", preview({ state: "failed", url: null, error: "npm ERR! missing script" }), "The preview failed"],
   ])("says that the preview is %s, with its error", async (_state, shown, status) => {
     answer({ workspace: OPEN_WORKSPACE, preview: shown })
@@ -135,14 +158,13 @@ describe("useThreadPreview", () => {
     expect(reloaded).toHaveAttribute("src", PREVIEW_URL)
   })
 
-  it("starts a stopped preview again from the panel", async () => {
-    answer({ workspace: OPEN_WORKSPACE, preview: preview({ state: "stopped", url: null }) })
+  it("starts a failed preview again from the panel", async () => {
+    answer({ workspace: OPEN_WORKSPACE, preview: preview({ state: "failed", url: null, error: "exit 1" }) })
     renderThreadTab()
-    await waitFor(() => expect(api.selectThreadPreview).toHaveBeenCalledTimes(1))
     api.selectThreadPreview.mockResolvedValue({ workspace: OPEN_WORKSPACE, preview: preview({ state: "starting", url: null }) })
     fireEvent.click(await screen.findByRole("button", { name: "Start preview" }))
     expect(await screen.findByText("Starting the preview")).toBeInTheDocument()
-    expect(api.selectThreadPreview).toHaveBeenCalledTimes(2)
+    expect(api.selectThreadPreview).toHaveBeenCalledTimes(1)
   })
 
   it("shows the error of a crash after the preview restarted", async () => {

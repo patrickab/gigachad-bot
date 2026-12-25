@@ -9,7 +9,9 @@
  * only while this socket holds control; `gigachad.control` takes or releases control here and every control change of
  * the session is answered with `gigachad.status`. `gigachad.viewport` `{width, height}` resizes the page to the
  * client's panel (sizes outside `VIEWPORT_LIMITS` are ignored). Closing the socket releases the control it held.
- * An open socket counts as a viewer, which keeps the browser from idle release.
+ * An open socket counts as a viewer, which keeps the browser from idle release while the machine has room.
+ * Watching never starts a browser: without a running one the socket stays open and idle (`isRunning` false in
+ * `gigachad.status`) until one starts, by the agent's command or by the client's `gigachad.start`.
  * Quiet pause: once the agent has not acted for `quietMs`, the client's `ack` is held back, so agent-browser sends no
  * further frame and the panel keeps the last one; the agent acting, a control change or a resize lets it go on. While
  * a human holds control the stream never pauses.
@@ -27,7 +29,10 @@ export type BrowserControl = { holder: "agent" | "human"; isAgentActing: boolean
 
 /** The part of contract session-browser's `BrowserSessions` the stream route uses. */
 export type BrowserStreamSessions = {
+  /** Starts the browser when none runs. */
   streamPort(session: SessionId): Promise<number>;
+  /** undefined when no browser runs. */
+  runningStreamPort(session: SessionId): Promise<number | undefined>;
   setViewport(session: SessionId, width: number, height: number): Promise<void>;
   takeControl(session: SessionId, holderId: string): void;
   releaseControl(session: SessionId, holderId: string): void;
@@ -44,6 +49,11 @@ export type BrowserStreamSocketData = {
     session: SessionId;
     socketId: string;
     upstream?: WebSocket;
+    /** Whether the session's browser runs; null until first looked up. */
+    isRunning: boolean | null;
+    isConnecting: boolean;
+    /** What was asked for while a connection attempt ran: another look, or a start. */
+    nextAttempt?: "look" | "start";
     /** Client messages waiting for the upstream to open; input is re-checked against control when sent. */
     pending: { message: string; isInput: boolean }[];
     /** When the stream last had a reason to run, epoch ms; quiet `quietMs` after it. */
@@ -104,22 +114,38 @@ export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs =
   }
 
   function sendStatus(ws: BrowserSocket): void {
-    const { session, socketId } = ws.data.browserStream;
+    const { session, socketId, isRunning } = ws.data.browserStream;
     const { holder, isAgentActing, lastAgentActionAt } = sessions.control(session);
     const isHeldByYou = sessions.controlHolder(session) === socketId;
-    ws.send(JSON.stringify({ type: "gigachad.status", holder, isHeldByYou, isAgentActing, lastAgentActionAt }));
+    ws.send(JSON.stringify({ type: "gigachad.status", holder, isHeldByYou, isAgentActing, lastAgentActionAt, isRunning }));
   }
 
-  async function connectUpstream(ws: BrowserSocket): Promise<void> {
+  /** Connects to the session's browser: a running one ("look"), or one started for it ("start"). */
+  async function connectUpstream(ws: BrowserSocket, attempt: "look" | "start"): Promise<void> {
     const stream = ws.data.browserStream;
-    let port: number;
+    if (stream.upstream !== undefined) return;
+    if (stream.isConnecting) {
+      if (stream.nextAttempt !== "start") stream.nextAttempt = attempt;
+      return;
+    }
+    stream.isConnecting = true;
+    let port: number | undefined;
     try {
-      port = await sessions.streamPort(stream.session);
+      port = await (attempt === "start" ? sessions.streamPort(stream.session) : sessions.runningStreamPort(stream.session));
     } catch (error) {
       closeClient(ws, CLOSE_START_FAILED, `browser did not start: ${error instanceof Error ? error.message : String(error)}`);
       return;
     }
+    stream.isConnecting = false;
     if (stream.isClosed) return;
+    stream.isRunning = port !== undefined;
+    sendStatus(ws);
+    if (port === undefined) {
+      const { nextAttempt } = stream;
+      stream.nextAttempt = undefined;
+      if (nextAttempt !== undefined) await connectUpstream(ws, nextAttempt);
+      return;
+    }
     const upstream = new WebSocket(`ws://127.0.0.1:${port}/?pacing=ack`);
     stream.upstream = upstream;
     let isOpen = false;
@@ -162,7 +188,7 @@ export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs =
       const session = url.searchParams.get("session");
       if (!session) return new Response("expected ?session=<id>", { status: 400 });
       const data: BrowserStreamSocketData = {
-        browserStream: { session: session as SessionId, socketId: crypto.randomUUID(), pending: [], activeAtMs: Date.now(), isClosed: false },
+        browserStream: { session: session as SessionId, socketId: crypto.randomUUID(), pending: [], isRunning: null, isConnecting: false, activeAtMs: Date.now(), isClosed: false },
       };
       return server.upgrade(request, { data }) ? undefined : new Response("upgrade failed", { status: 400 });
     },
@@ -175,9 +201,10 @@ export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs =
           if (session !== stream.session || stream.isClosed) return;
           wake(stream);
           sendStatus(ws);
+          void connectUpstream(ws, "look");
         });
         sendStatus(ws);
-        void connectUpstream(ws);
+        void connectUpstream(ws, "look");
       },
 
       message(ws, message) {
@@ -193,6 +220,10 @@ export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs =
         if (parsed.type === "gigachad.control") {
           if (parsed.take === true) sessions.takeControl(stream.session, stream.socketId);
           else if (parsed.take === false) sessions.releaseControl(stream.session, stream.socketId);
+          return;
+        }
+        if (parsed.type === "gigachad.start") {
+          void connectUpstream(ws, "start");
           return;
         }
         if (parsed.type === "gigachad.viewport") {
