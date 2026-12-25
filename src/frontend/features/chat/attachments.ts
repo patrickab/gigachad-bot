@@ -1,8 +1,10 @@
 // Chat attachment handling: normalizing stored URLs, the model-facing hidden content, and live reference re-reads.
 // - A persisted attachment URL is rebased onto the current API origin, keeping its path
 // - An app document loads from its `vaultPath` instead: a rename rewrites that key, not the stored URL
+// - A request and a removal name an upload by the storage key in its URL: names like `img-01.png` repeat in every chat
+// - A branch shows uploads of its parent: only the chat an upload was made in deletes it
 import type { Attachment, ChatRequest, Message, ToolCallRecord } from "@/lib/domain/types"
-import { apiRoot, chatFileUrl, fileViewerRawUrl, ApiError, writeReference } from "@/lib/client"
+import { apiRoot, chatFileUrl, deleteAttachment, fileViewerRawUrl, ApiError, writeReference } from "@/lib/client"
 import { toolPayload } from "@/lib/toolCalls"
 
 
@@ -109,17 +111,40 @@ export function composeUserMessage(text: string, hiddenContent = ""): string {
   return hiddenContent ? `${hiddenContent}\n\n${prompt}` : prompt
 }
 
-export function collectActiveImagePaths(messages: Message[]): string[] {
-  return messages.filter((m) => m.role === "user").flatMap((m) => (m.attachments ?? []).filter(isActiveImage).map((a) => a.name))
+const UPLOAD_KEY_IN_URL = /\/api\/assets\/(attachment\/[^?#]+)/
+
+/** The storage key of the upload the attachment's URL shows, null when it shows none. */
+function uploadKey(attachment: Attachment): string | null {
+  const encodedKey = UPLOAD_KEY_IN_URL.exec(attachment.url)?.[1]
+  return encodedKey ? decodeURIComponent(encodedKey) : null
 }
 
-type ParseAttachments = (chatId: string, names: string[], slug: string | null) => Promise<{ name: string; parsedMd: string | null }[]>
+/**
+ * What `img_paths` calls an image: the storage key its URL shows it from.
+ *
+ * - An image without an upload URL goes by its name, which the backend looks up in the open chat
+ * - A live reference is no upload and has none: its name could be another image of the chat
+ */
+function imagePath(image: Attachment): string | null {
+  return uploadKey(image) ?? (image.vaultPath ? null : image.name)
+}
 
-/** Parse the uploaded non-image attachments that carry no text yet (PDFs, unless declined) and merge the markdown in. */
+const activeImagePaths = (attachments: Attachment[]) => attachments.filter(isActiveImage).flatMap((a) => imagePath(a) ?? [])
+
+/** The `img_paths` of every image switched on in `messages`. */
+export function collectActiveImagePaths(messages: Message[]): string[] {
+  return messages.filter((m) => m.role === "user").flatMap((m) => activeImagePaths(m.attachments ?? []))
+}
+
+type ParseAttachments = (chatId: string, names: string[], slug: string | null) => Promise<{ name: string; parsedMd: string | null; extractionFailed: boolean }[]>
+
+/** Parse the uploaded non-image attachments that carry no text yet (PDFs, unless declined) and merge the markdown in. Rejects when an extraction failed. */
 export async function withParsedAttachments(attachments: Attachment[], chatId: string, slug: string | null, parse: ParseAttachments): Promise<Attachment[]> {
   const needsParsing = attachments.filter((a) => !isImageAttachment(a) && !a.vaultPath && !a.content && !a.parsedMd && !a.noExtract)
   if (needsParsing.length === 0) return attachments
   const parsed = await parse(chatId, needsParsing.map((a) => a.name), slug)
+  const failed = parsed.filter((result) => result.extractionFailed)
+  if (failed.length > 0) throw new Error(`Text extraction failed: ${failed.map((result) => result.name).join(", ")}`)
   return attachments.map((a) => {
     if (!needsParsing.includes(a)) return a
     const p = parsed.find((r) => r.name === a.name)
@@ -182,10 +207,39 @@ export async function saveAttachmentEdit(attachment: Attachment, text: string): 
   return attachment.parsedMd != null ? { ...attachment, parsedMd: text } : { ...attachment, content: text }
 }
 
+const CHAT_UPLOAD_KEY = /^attachment\/(?:project\/([^/]+)\/)?chat\/([^/]+)\/(.+)$/
+
+/**
+ * Delete the stored upload of an attachment removed from chat `chatId`, if that chat owns it.
+ *
+ * - An upload of another chat (a branch shows its parent's) and the source of a live reference stay
+ * - Without an upload URL the attachment is the chat's own upload of that name
+ * - The URL's project comes first: a moved chat's uploads stay there, and the open project can hold another file of that name
+ * - A renamed project took its uploads along, so one missing under the URL's project is deleted under `projectSlug`
+ */
+export async function deleteOwnUpload(attachment: Attachment, chatId: string, projectSlug: string | null): Promise<void> {
+  if (attachment.vaultPath) return
+  const key = uploadKey(attachment)
+  if (key === null) return deleteAttachment(chatId, attachment.name, projectSlug)
+
+  const upload = CHAT_UPLOAD_KEY.exec(key)
+  if (!upload) return
+  const [, uploadSlug = null, uploadChatId, uploadName] = upload
+  if (uploadChatId !== chatId) return
+  try {
+    await deleteAttachment(chatId, uploadName, uploadSlug)
+  } catch (error) {
+    const isMissing = error instanceof ApiError && error.status === 404
+    const mayBeRenamed = uploadSlug !== null && projectSlug !== null && uploadSlug !== projectSlug
+    if (!isMissing || !mayBeRenamed) throw error
+    await deleteAttachment(chatId, uploadName, projectSlug)
+  }
+}
+
 // Pure attachment-intake transform: parses unparsed non-image attachments (via injected
 // `parse`), merges results back, and assembles the ChatRequest with prior + new image
 // paths. The optimistic placeholder and post-parse patch stay in the caller. Throws if
-// `parse` throws, and the caller renders the failure.
+// `parse` throws or an extraction failed, and the caller renders the failure.
 export async function buildAttachedSend(
   opts: {
     text: string
@@ -202,7 +256,7 @@ export async function buildAttachedSend(
   const enriched = await withParsedAttachments(attachments, chatId, slug, parse)
 
   const priorImgPaths = collectActiveImagePaths(priorMessages)
-  const newImgPaths = enriched.filter(isActiveImage).map((a) => a.name)
+  const newImgPaths = activeImagePaths(enriched)
 
   const request: ChatRequest = {
     ...baseParams,
@@ -215,6 +269,7 @@ export async function buildAttachedSend(
   return { enriched, request }
 }
 
+/** Switch off the images a request named in its `img_paths`. */
 export function deactivateSentImages(messages: Message[], sentPaths: string[]): Message[] {
   if (sentPaths.length === 0) return messages
   const sent = new Set(sentPaths)
@@ -222,7 +277,8 @@ export function deactivateSentImages(messages: Message[], sentPaths: string[]): 
     if (m.role !== "user" || !m.attachments) return m
     let changed = false
     const attachments = m.attachments.map((a) => {
-      if (sent.has(a.name) && isActiveImage(a)) {
+      const path = isActiveImage(a) ? imagePath(a) : null
+      if (path !== null && sent.has(path)) {
         changed = true
         return { ...a, active: false }
       }

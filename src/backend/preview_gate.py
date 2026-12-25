@@ -4,8 +4,10 @@
   at `lib.factory_preview.preview_gate_url()` (Tailscale Serve terminates HTTPS in production)
 - `/preview/<port>/...` reaches the preview's frontend with the path kept, which Next serves under that base path.
   `/preview-api/<port>/...` reaches its backend with the prefix stripped
-- A preview runs the task agent's code as the host user: only the local dev login and Tailnet logins granted
-  `HOST_CAPABILITY` pass, everyone else gets 403
+- A preview runs the task agent's code as the host user: only the local dev login
+  (`backend.identity.request_login`) and Tailnet logins granted `HOST_CAPABILITY` pass, everyone else gets 403
+- Only host names the app knows are answered (`backend.websocket_origin.KnownHostMiddleware`): Serve strips forged identity
+  headers, a request sent straight to the loopback port keeps them
 - The login comes from the network, not a cookie, so any page the user opens carries it: only the gate's own pages may
   send requests or open sockets, other sites (the app's preview tab included) may only navigate here
 - An origin of its own, so preview code never shares one with the real backend API
@@ -22,6 +24,7 @@ from urllib.parse import urlsplit
 
 import httpx
 from starlette.applications import Starlette
+from starlette.middleware import Middleware
 from starlette.requests import HTTPConnection, Request
 from starlette.responses import PlainTextResponse, Response
 from starlette.routing import Route, WebSocketRoute
@@ -29,8 +32,9 @@ from starlette.websockets import WebSocket
 from websockets.asyncio.client import connect
 from websockets.exceptions import InvalidHandshake
 
-from backend.identity import CAPABILITIES_HEADER, development_login, has_host_access, host_denied
+from backend.identity import CAPABILITIES_HEADER, has_host_access, host_denied, request_login
 from backend.reverse_proxy import LOGIN_HEADER, METHODS, relay_websocket, streaming_response
+from backend.websocket_origin import KnownHostMiddleware
 from lib.addresses import PREVIEW_PORTS
 from lib.upstream import forwardable_headers
 
@@ -42,7 +46,6 @@ _WEBSOCKET_HANDSHAKE_HEADERS = frozenset(
     {"sec-websocket-key", "sec-websocket-version", "sec-websocket-extensions", "sec-websocket-protocol"}
 )
 _POLICY_VIOLATION = 1008
-_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 _UPSTREAM_ERROR = 1011
 
 # Tests swap in an `httpx.MockTransport`, None is the real network.
@@ -51,12 +54,7 @@ _transport: httpx.AsyncBaseTransport | None = None
 
 def is_allowed(connection: HTTPConnection) -> bool:
     """Whether the request comes from the local dev login or a Tailnet login holding the host capability."""
-    login = connection.headers.get(LOGIN_HEADER)
-    if not login:
-        # The dev login needs no proof, so a foreign name resolving to loopback (DNS rebinding) must not get it.
-        if urlsplit(f"//{connection.headers.get('host', '')}").hostname not in _LOOPBACK_HOSTS:
-            return False
-        login = development_login()
+    login = request_login(connection.headers.get(LOGIN_HEADER), connection.headers.get("host"))
     return bool(login) and has_host_access(login, connection.headers.get(CAPABILITIES_HEADER))
 
 
@@ -150,5 +148,6 @@ async def lifespan(app: Starlette) -> AsyncIterator[None]:
 
 app = Starlette(
     routes=[Route("/{path:path}", proxy, methods=METHODS), WebSocketRoute("/{path:path}", proxy_websocket)],
+    middleware=[Middleware(KnownHostMiddleware)],
     lifespan=lifespan,
 )

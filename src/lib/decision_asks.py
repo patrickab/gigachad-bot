@@ -4,8 +4,11 @@
   `routes/decisions.py` serves them over HTTP, the later MCP tools `ask_decision`/`record_decision` call them directly
 - Consumes PostgreSQL (`db/schema/0022_decision_asks.sql`, host-wide: no user column) and `lib.factory_cli.factory_call`:
   `tasks.message`/`waves.message` deliver, `decisions.list` supplies the factory's decisions of a session
-- An answer or overrule is stored first, then delivered; a failed delivery keeps it and records `failed` with the
-  factory's message. A plain session has no channel yet: `pending`
+- Without task and wave the session's thread gets the text as injected context (`lib.engine`), its turn placed by
+  `lib.thread_workspaces`. The session is the origin the UI passes: the thread's harness session id, else its thread id
+- An answer or overrule is stored first, then delivered; a refused or failed delivery keeps it and records `failed` with
+  the reason. A session that is no thread of the app, such as one still open in a terminal, stays `pending`: nothing sends
+  it later. The engine lists those sessions too, so only a thread registered to a user counts
 - Factory decisions are not stored here; their overrules are, under the entry id `factory:<key>`. A `decisions.list`
   entry is a settled notice (`card`) or, once agent-factory's `decisions.record` exists, `onBehalf: {what, alternative}`
 - No model call anywhere: answers and corrections pass on as the owner wrote them
@@ -23,7 +26,8 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, model_validator
 from pydantic.alias_generators import to_camel
 
-from lib import factory_cli
+from lib import engine, factory_cli, thread_owners, thread_workspaces
+from lib.factory_preview import PreviewError
 from lib.postgres_pool import get_postgres_pool
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
@@ -39,6 +43,9 @@ DELIVERY_FAILURES = (
     UpstreamUnavailable,
     UpstreamContractError,
     UpstreamRequestFailed,
+    engine.ThreadNotFound,
+    thread_workspaces.WorkspaceEnded,
+    PreviewError,
 )
 
 
@@ -265,19 +272,47 @@ def _uuid(value: str) -> uuid.UUID:
 # --- Delivery ---
 
 
-async def _deliver(target: Asker, text: str) -> DeliveryOutcome:
-    """Send *text* to the target's task, else its wave; a plain session has no channel yet (`pending`)."""
-    if target.task is not None:
-        action, target_id = "tasks.message", target.task
-    elif target.wave is not None:
-        action, target_id = "waves.message", target.wave
-    else:
-        return DeliveryOutcome("pending")
+async def _deliver(target: Asker, text: str, summary: str) -> DeliveryOutcome:
+    """Send *text* to the target's task, else its wave, else its session's thread, whose user sees the line *summary*."""
     try:
-        await factory_cli.factory_call(action, {"id": target_id, "text": text})
+        if target.task is not None:
+            await factory_cli.factory_call("tasks.message", {"id": target.task, "text": text})
+        elif target.wave is not None:
+            await factory_cli.factory_call("waves.message", {"id": target.wave, "text": text})
+        else:
+            assert target.session is not None
+            thread_id = await _thread_of_session(target.session)
+            if thread_id is None:
+                return DeliveryOutcome("pending")
+            await _inject_into_thread(thread_id, text, summary)
     except DELIVERY_FAILURES as exc:
         return DeliveryOutcome("failed", str(exc))
     return DeliveryOutcome("sent")
+
+
+async def _thread_of_session(session: str) -> str | None:
+    """The app's thread with harness session id *session*, else the one with that thread id."""
+    threads = await engine.list_sessions()
+    by_harness_session = [thread.thread_id for thread in threads if thread.harness_session_id == session]
+    by_thread_id = [thread.thread_id for thread in threads if thread.thread_id == session]
+    thread_id = next(iter(by_harness_session + by_thread_id), None)
+    if thread_id is None:
+        return None
+    try:
+        await asyncio.to_thread(thread_owners.owner_of, get_postgres_pool(), thread_id)
+    except thread_owners.ThreadNotOwned:
+        return None
+    return thread_id
+
+
+async def _inject_into_thread(thread_id: str, text: str, summary: str) -> None:
+    """Give the thread's agent *text* where its next turn belongs; a running turn gets it between its steps."""
+    pool = get_postgres_pool()
+    async with thread_workspaces.place_for_turn(pool, thread_id, "work") as place:
+        folder_note = await thread_workspaces.folder_note(pool, thread_id, place)
+        await engine.inject(thread_id, text if folder_note is None else f"{folder_note}\n\n{text}", summary)
+        if place is not None and not place.is_reading and folder_note is not None:
+            await thread_workspaces.mark_continuation_told(pool, thread_id, place.workspace)
 
 
 # --- Asks ---
@@ -364,7 +399,8 @@ async def answer_ask(ask_id: str, answer: AnswerRequest) -> Ask:
     """Store the owner's answer, then deliver it to the asker."""
     ask = await asyncio.to_thread(_store_answer, ask_id, answer)
     assert ask.answer is not None
-    outcome = await _deliver(ask.asker, f"Decision {ask.id} answered: {ask.question} -> {ask.answer.text}")
+    text = f"Decision {ask.id} answered: {ask.question} -> {ask.answer.text}"
+    outcome = await _deliver(ask.asker, text, f"You answered: {ask.question}")
     return await asyncio.to_thread(_store_ask_delivery, ask.id, outcome)
 
 
@@ -508,6 +544,7 @@ async def overrule(request: OverruleRequest) -> DecidedEntry:
     if entry.overrule is not None:
         raise DecisionAlreadySettled(f"entry {entry.id} is overruled already")
     await asyncio.to_thread(_store_overrule, entry.id, request.correction)
-    outcome = await _deliver(entry.decider, f'The owner overrules your decision "{entry.what}": {request.correction}')
+    text = f'The owner overrules your decision "{entry.what}": {request.correction}'
+    outcome = await _deliver(entry.decider, text, f"You overruled: {entry.what}")
     stored = await asyncio.to_thread(_store_overrule_delivery, entry.id, outcome)
     return entry.model_copy(update={"overrule": stored})

@@ -24,7 +24,7 @@ def exact_list_modules(monkeypatch: pytest.MonkeyPatch):
 
 def test_desktop_origin_trusted_with_exact_list(exact_list_modules) -> None:
     websocket_origin, server = exact_list_modules
-    client = TestClient(server.app)
+    client = TestClient(server.app, headers={"Host": "localhost"})
     preflight = client.options(
         "/api/health", headers={"Origin": DESKTOP_ORIGIN, "Access-Control-Request-Method": "GET"}
     )

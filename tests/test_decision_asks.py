@@ -1,4 +1,4 @@
-"""Decision asks and "Decided for you" over `/api/decisions` (contract decision-asks-api), with a fake factory."""
+"""Decision asks and "Decided for you" over `/api/decisions` (contract decision-asks-api), with a fake factory and engine."""
 
 from typing import Any
 from unittest.mock import MagicMock
@@ -7,7 +7,9 @@ import pytest
 
 from backend.identity import get_request_identity
 from backend.routes.decisions import router
-from lib import factory_cli
+from lib import engine, factory_cli
+from lib.thread_owners import ThreadOwners
+from tests.conftest import create_user
 from tests.support.routes import request_identity, route_client
 
 SESSION = "session-1"
@@ -19,6 +21,19 @@ FACTORY_DECISIONS = [
     {"at": "2025-01-03T09:00:00.000Z", "card": {"title": "Merged", "text": ""}},
     {"at": "2025-01-04T09:00:00.000Z", "onBehalf": {"what": "Kept the old API", "alternative": "A new endpoint"}},
 ]
+WORKSPACE = {
+    "id": "ws-1",
+    "repo": "/repo",
+    "title": "work",
+    "branch": "ws/work",
+    "target": "master",
+    "path": "/worktree",
+    "state": "open",
+    "behind": 0,
+    "conflict": None,
+    "lastLand": None,
+    "review": None,
+}
 
 
 class FakeFactory:
@@ -32,6 +47,8 @@ class FakeFactory:
         self.calls.append((action, params))
         if action == "decisions.list":
             return {"decisions": FACTORY_DECISIONS if params["origin"] == SESSION else []}
+        if action == "workspaces.get":
+            return WORKSPACE
         if self.refusal is not None:
             raise factory_cli.FactoryCallError("not_found", self.refusal)
         return {}
@@ -39,6 +56,53 @@ class FakeFactory:
     @property
     def messages(self) -> list[tuple[str, dict[str, Any]]]:
         return [call for call in self.calls if call[0] != "decisions.list"]
+
+
+class FakeEngine:
+    """The engine's idle threads by id with their harness session id, taking injected texts or refusing them with `refusal`."""
+
+    def __init__(self) -> None:
+        self.session_by_thread: dict[str, str | None] = {}
+        self.injected: list[tuple[str, str, str]] = []
+        self.refusal: Exception | None = None
+
+    async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
+        return engine.ThreadSummary(
+            thread_id=thread_id,
+            title=None,
+            cwd="/worktree",
+            harness="pi",
+            model=engine.ModelRef(harness="pi", model="anthropic/opus"),
+            created_at="2025-01-01T10:00:00Z",
+            updated_at="2025-01-01T10:00:00Z",
+            status="idle",
+            archived=False,
+            pinned=False,
+            harness_session_id=self.session_by_thread[thread_id],
+        )
+
+    async def list_sessions(self) -> list[engine.ThreadSummary]:
+        return [await self.get_thread(thread_id) for thread_id in self.session_by_thread]
+
+    async def inject(self, thread_id: str, text: str, summary: str, outcome: str = "info") -> str:
+        if self.refusal is not None:
+            raise self.refusal
+        self.injected.append((thread_id, text, summary))
+        return "turn-1"
+
+
+@pytest.fixture
+def fake_engine(monkeypatch) -> FakeEngine:
+    fake = FakeEngine()
+    for name in ("get_thread", "list_sessions", "inject"):
+        monkeypatch.setattr(engine, name, getattr(fake, name))
+    return fake
+
+
+@pytest.fixture
+def owners(client, postgres_pool, tmp_path, monkeypatch) -> ThreadOwners:
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    return ThreadOwners(postgres_pool, create_user(postgres_pool))
 
 
 @pytest.fixture
@@ -49,7 +113,7 @@ def factory(monkeypatch) -> FakeFactory:
 
 
 @pytest.fixture
-def client(postgres_pool, monkeypatch, factory):
+def client(postgres_pool, clean_database, monkeypatch, factory, fake_engine):
     with postgres_pool.connection() as connection:
         connection.execute("TRUNCATE decision_asks, decided_entries, decision_overrules")
     monkeypatch.setattr("lib.decision_asks.get_postgres_pool", lambda: postgres_pool)
@@ -233,6 +297,81 @@ def test_a_factory_entry_is_overruled_once_by_its_factory_id(client, factory):
     entries = client.get("/api/decisions/decided", params={"origin": SESSION}).json()["entries"]
     assert [e["overrule"] is not None for e in entries] == [False, False, True]
     assert client.post("/api/decisions/decided/overrule", json=overrule).status_code == 409
+
+
+OVERRULE = {"id": "factory:2025-01-04T09:00:00.000Z", "correction": "Use the new one", "decider": {"session": SESSION}}
+OVERRULE_TEXT = 'The owner overrules your decision "Kept the old API": Use the new one'
+OVERRULE_SUMMARY = "You overruled: Kept the old API"
+
+
+def _overrule_delivery(client) -> tuple[str, str | None]:
+    """Overrule the session's decision; the stored delivery and its error."""
+    assert client.post("/api/decisions/decided/overrule", json=OVERRULE).status_code == 200
+    entries = client.get("/api/decisions/decided", params={"origin": SESSION}).json()["entries"]
+    [overrule] = [entry["overrule"] for entry in entries if entry["id"] == OVERRULE["id"]]
+    return overrule["delivery"], overrule["deliveryError"]
+
+
+@pytest.mark.parametrize(
+    ("session_by_thread", "receiver"),
+    [
+        ({"thread-1": "session-0", "thread-2": SESSION}, "thread-2"),
+        ({"thread-1": "session-0", SESSION: None}, SESSION),
+        ({SESSION: "session-0", "thread-2": SESSION}, "thread-2"),
+    ],
+)
+def test_an_overrule_reaches_the_thread_of_the_deciding_session_once(client, owners, fake_engine, session_by_thread, receiver):
+    fake_engine.session_by_thread = session_by_thread
+    for thread_id in session_by_thread:
+        owners.register(thread_id)
+
+    assert _overrule_delivery(client) == ("sent", None)
+    assert client.post("/api/decisions/decided/overrule", json=OVERRULE).status_code == 409
+    assert fake_engine.injected == [(receiver, OVERRULE_TEXT, OVERRULE_SUMMARY)]
+
+
+def test_an_answer_reaches_the_thread_of_the_asking_session(client, owners, fake_engine):
+    fake_engine.session_by_thread = {"thread-1": SESSION}
+    owners.register("thread-1")
+    ask = client.post("/api/decisions/asks", json=_ask(asker={"session": SESSION})).json()
+
+    answered = client.post(f"/api/decisions/asks/{ask['id']}/answer", json={"option": 1}).json()
+
+    assert answered["delivery"] == "sent"
+    text = f"Decision {ask['id']} answered: Which store? -> Files"
+    assert fake_engine.injected == [("thread-1", text, "You answered: Which store?")]
+
+
+def test_an_overrule_the_engine_refuses_is_stored_as_failed_with_its_reason(client, owners, fake_engine):
+    fake_engine.session_by_thread = {"thread-1": SESSION}
+    fake_engine.refusal = engine.EngineRejected(409, "The session is open elsewhere", "conflict")
+    owners.register("thread-1")
+
+    assert _overrule_delivery(client) == ("failed", "The session is open elsewhere")
+
+
+def test_an_overrule_of_a_terminal_session_the_engine_lists_stays_pending(client, fake_engine):
+    fake_engine.session_by_thread = {SESSION: SESSION}
+
+    assert _overrule_delivery(client) == ("pending", None)
+    assert fake_engine.injected == []
+
+
+def test_an_overrule_tells_an_agent_in_a_new_worktree_so_until_it_was_told(client, owners, fake_engine, postgres_pool):
+    fake_engine.session_by_thread = {"thread-1": SESSION}
+    owners.register("thread-1")
+    with postgres_pool.connection() as connection:
+        connection.execute(
+            "INSERT INTO thread_workspaces (thread_id, workspace_id, is_opener, title, repo, branch, target, continuation_untold)"
+            " VALUES ('thread-1', 'ws-1', true, 'work', '/repo', 'ws/work', 'master', true)"
+        )
+
+    assert _overrule_delivery(client) == ("sent", None)
+    client.post("/api/decisions/decided/overrule", json=OVERRULE | {"id": "factory:2025-01-03T09:00:00.000Z"})
+
+    texts = [text for _, text, _ in fake_engine.injected]
+    assert "You now work in `/worktree`" in texts[0] and texts[0].endswith(f"\n\n{OVERRULE_TEXT}")
+    assert texts[1] == 'The owner overrules your decision "Merged": Use the new one'
 
 
 @pytest.mark.parametrize(

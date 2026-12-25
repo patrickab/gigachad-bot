@@ -19,6 +19,7 @@ from backend import websocket_origin
 from backend.routes import file_watch as file_watch_route
 from backend.routes.deps import get_file_roots
 from lib.file_roots import FileRoots
+from lib.file_watch import FileWatcher
 from tests.support.file_roots import mounted_roots
 from tests.support.routes import route_client
 
@@ -222,6 +223,40 @@ async def test_new_watch_set_replaces_the_old_one(vault):
         await asyncio.sleep(QUIET)  # the markers tell nothing about a watch of the old set that still runs
 
         assert changed(await socket.collect()) == {str(new)}
+
+
+async def test_write_directly_before_a_replace_is_reported_for_the_paths_that_stay(vault):
+    kept, left, added = vault / "kept.md", vault / "left.md", vault / "added.md"
+    kept_folder, left_folder = vault / "kept", vault / "left"
+    kept_folder.mkdir()
+    left_folder.mkdir()
+    reports: asyncio.Queue[str] = asyncio.Queue()
+    watcher = FileWatcher(reports.put)
+    try:
+        async with asyncio.timeout(10):
+            watcher.replace([kept, left], [kept_folder, left_folder])
+            running = set()
+            while running != {kept, kept_folder / "main.tex"}:  # written again until both watches run
+                kept.write_text("first")
+                (kept_folder / "main.tex").write_text("first")
+                with contextlib.suppress(TimeoutError):
+                    running.add(Path(await asyncio.wait_for(reports.get(), MARKER_REWRITE_SECONDS)))
+
+            # Nothing is awaited in between, so no report of the old watches can be delivered
+            while not reports.empty():
+                reports.get_nowait()
+            for written in (kept, left, kept_folder / "main.tex", left_folder / "main.tex"):
+                written.write_text("second")
+            watcher.replace([kept, added], [kept_folder])
+
+            # The folder by its own path: which file below it changed is lost with the old watch
+            assert {await reports.get(), await reports.get()} == {str(kept), str(kept_folder)}
+
+            added.write_text("marker")
+            (kept_folder / "marker.tex").write_text("marker")
+            assert {await reports.get(), await reports.get()} == {str(added), str(kept_folder / "marker.tex")}
+    finally:
+        await watcher.close()
 
 
 async def test_paths_outside_the_roots_are_refused_and_the_rest_is_watched(vault, tmp_path):

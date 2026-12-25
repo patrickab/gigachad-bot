@@ -18,7 +18,8 @@
   hidden; thread lists and search read `ThreadOwners.listed()`, so hidden forks never show there, and no
   `threads_changed` announces them. `GET /{id}/side-questions` lists them for their panel; each stays readable by id.
   `GET /{id}/items` of a side question holds only the items written after its fork was made: inherited items keep their
-  old times, so `at` against the fork's registration tells them apart. Any other thread, an ordinary fork too, is whole
+  old times, so `at` against the fork's registration tells them apart. Any other thread, an ordinary fork too, is whole.
+  Deleting a thread deletes its side questions first, so a failure on the way leaves the thread to delete again
 - Workspace threads (`lib.thread_workspaces`, contract thread-workspaces): `POST /api/threads` resolves the place
   first and, when it sets `worktree`, starts the thread in a factory workspace's folder with its context file; a send
   that starts a turn syncs the workspace and leads with a conflict not told yet (`lib.thread_sends`); while the merge
@@ -1073,6 +1074,14 @@ async def post_archive(
     announce(thread_id)
 
 
+async def _delete_side_questions(owners: ThreadOwners, thread_id: str) -> None:
+    """Delete the thread's side questions, running ones too; one the engine no longer has is only forgotten."""
+    for side_question_id in await asyncio.to_thread(owners.side_questions, thread_id):
+        with suppress(engine.ThreadNotFound):
+            await engine.delete_thread(side_question_id)
+        await asyncio.to_thread(owners.forget, side_question_id)
+
+
 @http_router.delete("/{thread_id}", status_code=204, dependencies=[changes_thread])
 async def delete_thread(
     thread_id: OwnedThread, owners: Owners, imports: Imports, pool: Pool, announce: AnnounceChanged
@@ -1083,6 +1092,7 @@ async def delete_thread(
       while a fork or side question works in it (409), fails the delete
     """
     await _release_opened_workspace(pool, thread_id)
+    await _delete_side_questions(owners, thread_id)
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is None or not imported.is_read_only:
         await engine.delete_thread(thread_id)

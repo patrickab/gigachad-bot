@@ -1,4 +1,4 @@
-"""The asset route: revalidation, ranges, stored media type, 404s, and the restore of MinerU images from Nextcloud."""
+"""The asset route: revalidation, ranges, stored media type, sandbox policy, 404s, and the restore of MinerU images from Nextcloud."""
 
 import pytest
 
@@ -89,6 +89,19 @@ def test_the_stored_media_type_wins_over_the_file_name(asset_store):
     served = _client(asset_store, has_host_access=False).get(f"/api/assets/{PHOTO}")
 
     assert served.headers["content-type"] == "image/webp"
+
+
+def test_an_html_asset_is_sandboxed_and_a_pdf_asset_is_not(asset_store):
+    page, paper = "attachment/chat/chat-1/page.html", "PDFs/paper.pdf"
+    asset_store.write("upload", page, b"<script>alert(1)</script>", mime="text/html")
+    asset_store.write("pdf", paper, b"%PDF-1.7", mime="application/pdf")
+    client = _client(asset_store, has_host_access=False)
+
+    served_page, served_paper = client.get(f"/api/assets/{page}"), client.get(f"/api/assets/{paper}")
+
+    assert (served_page.status_code, served_page.headers["content-security-policy"]) == (200, "sandbox")
+    assert served_paper.status_code == 200
+    assert "content-security-policy" not in served_paper.headers
 
 
 def test_another_users_asset_is_404_also_with_a_matching_etag(asset_store, postgres_pool):

@@ -4,7 +4,8 @@
 //   reports its error, which the list shows above them
 // - A row: what was decided, the rejected alternative when recorded, who decided, how long ago; "Overrule" opens a field that posts
 //   the correction with the entry's id and decider (`overruleDecided`), then `onOverruled` re-reads the list
-// - An overruled row shows the correction and its delivery: sent, pending (stored until a session channel exists) or failed with its error
+// - An overruled row shows the correction and its delivery: sent, pending (its session is no thread of the app; nothing
+//   sends it later) or failed with its error
 // FactorySidebar.tsx mounts the list at the Plans panel's end, inside its own collapsible section.
 // - A read superseded by a newer one (also after `origin` changed) is ignored
 "use client"
@@ -103,7 +104,7 @@ function DecidedRow({ entry, ageText, onOverruled }: { entry: DecidedEntry; ageT
 
 const DELIVERY_LABELS: Record<Overrule["delivery"], string> = {
   sent: "sent",
-  pending: "pending: stored until the session can receive it",
+  pending: "pending: the session is no thread of this app, so nothing sends it later",
   failed: "failed",
 }
 
