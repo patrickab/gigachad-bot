@@ -2566,6 +2566,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/title": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Title */
+        put: operations["put_title_api_threads__thread_id__title_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/archive": {
         parameters: {
             query?: never;
@@ -6111,6 +6128,11 @@ export interface components {
             parentThreadId?: string | null;
             /** Harnesssessionid */
             harnessSessionId?: string | null;
+            /**
+             * Issupervisor
+             * @default false
+             */
+            isSupervisor: boolean;
             imported?: components["schemas"]["ImportedFrom"] | null;
         };
         /**
@@ -6150,6 +6172,11 @@ export interface components {
         ThreadWorkspaceState: {
             workspace: components["schemas"]["ThreadWorkspace"] | null;
             preview: components["schemas"]["WorkspacePreview"] | null;
+        };
+        /** TitleBody */
+        TitleBody: {
+            /** Title */
+            title: string;
         };
         /** TokenCount */
         TokenCount: {
@@ -11961,6 +11988,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PinBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_title_api_threads__thread_id__title_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TitleBody"];
             };
         };
         responses: {

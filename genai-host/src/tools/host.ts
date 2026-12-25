@@ -168,6 +168,7 @@ async function listSessions(engine: Engine): Promise<KnownSession[]> {
     title: summary.title || null,
     workspace: summary.workspace,
     status: summary.status,
+    updatedAt: summary.updatedAt,
   }));
 }
 

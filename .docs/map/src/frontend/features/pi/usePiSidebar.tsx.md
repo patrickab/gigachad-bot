@@ -60,7 +60,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`usePiRepositories`](#interface-usePiRepositories) | function | ×8 | ×9 | The checkouts under `~/git`, empty until read. | `src/frontend/features/pi/usePiSidebar.tsx:37-39` |
 | [`piSessionRepository`](#interface-piSessionRepository) | function | ×6 | ×7 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/pi/usePiSidebar.tsx:47-55` |
-| [`PiStatusDot`](#interface-PiStatusDot) | function | ×2 | ×2 | The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does. | `src/frontend/features/pi/usePiSidebar.tsx:111-113` |
+| [`PiStatusDot`](#interface-PiStatusDot) | function | ×2 | ×2 | The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does; larger for a session that… | `src/frontend/features/pi/usePiSidebar.tsx:111-113` |
 | [`piSessionFolder`](#interface-piSessionFolder) | function | ×2 | ×3 | The folder a session is shown under: the main checkout for one in a worktree, else its cwd. | `src/frontend/features/pi/usePiSidebar.tsx:72-75` |
 | [`piSessionWorktree`](#interface-piSessionWorktree) | function | ×1 | ×1 | Branch folder of a session that ran in a worktree of its own name, else null. | `src/frontend/features/pi/usePiSidebar.tsx:66-69` |
 | [`piSessionsInside`](#interface-piSessionsInside) | function | ×1 | ×1 | Rows belonging to `directory`: those whose checkout (worktrees under their main checkout) lies inside it. | `src/frontend/features/pi/usePiSidebar.tsx:83-85` |
@@ -96,10 +96,10 @@ The checkout a session ran in: the deepest one holding its cwd, or whose worktre
 **`PiStatusDot`** · `src/frontend/features/pi/usePiSidebar.tsx:111-113` · function · ×2 files · ×2 uses
 
 ```tsx
-export function PiStatusDot({ status }: { status: SessionStatus })
+export function PiStatusDot({ status, isSupervisor }: { status: SessionStatus; isSupervisor?: boolean })
 ```
 
-The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does.
+The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does; larger for a session that started a factory wave.
 
 <a id="interface-piSessionFolder"></a>
 

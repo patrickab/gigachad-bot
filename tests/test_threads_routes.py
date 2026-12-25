@@ -226,6 +226,7 @@ THREAD_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("PUT", "/model", {"model": {"harness": "pi", "model": "sonnet"}}),
     ("GET", "/configuration", None),
     ("PUT", "/pin", {"pinned": True}),
+    ("PUT", "/title", {"title": "A name"}),
     ("POST", "/archive", {"archived": False}),
     ("GET", "/commands", None),
     ("POST", "/command", {"name": "compact"}),

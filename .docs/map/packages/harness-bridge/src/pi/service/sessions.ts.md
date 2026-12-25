@@ -13,6 +13,7 @@ Provides:
 - Session creation, summaries, lists, transcripts and turn results
 - Hooks for turn start and end, new Pi processes and deleted sessions
 - Writing to an idle session through its Pi process, checked as a turn start is
+- The one rule for a Pi process that lacks entries of its file: it is restarted before it is written through, also for a caller that already holds the writer lock
 - A warning notice when another writer appended to the file during a turn, logged before the turn's end event
 
 Invariants:
@@ -28,13 +29,14 @@ State:
 - Each session's agent setup as a file in the state directory, never in the session file
 
 Facts:
-- A run Pi started by itself takes the writer lock only once its marker is read, when Pi is already writing
+- A run Pi started by itself takes the writer lock only once its marker is read, when Pi is already writing: it is never refused for a Pi outside the service, but its writes are recorded as the service's own
+- writeThroughPi takes the writer lock itself, so calling it inside that lock never finishes; liveSessionHoldingFile is the part to call there
 - Transcripts come from the live conversation only while a turn runs, and the result of a turn that is already resolved is read the same way; an idle session is read from its file, so another writer's entries show at once
 - The look for another writer's entries delays the turn's end event while it runs; a look that fails is logged to stderr and the turn ends
 - A turn that cannot start for a reason other than an engine error rejects as unavailable
 - A turn cancelled before it reached its Pi process ends interrupted, or failed when its start is refused meanwhile, and leaves nothing in the file
 - A process whose file got outside entries is closed before the next turn, and the new one loads the file
-- Locking by bare id skips the check for an outside Pi
+- Locking by bare id skips the check for an outside Pi and the record of the write
 - A new session's file goes where Pi would put it, for a git worktree under its main checkout, so Pi's own list there shows it
 - Deletion removes the session file before the setup, so a crash midway never leaves a session without its setup; marks and event log are not removed here
 - A session whose last turn failed or has no end reads as failed
@@ -70,8 +72,8 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/fork.ts`](fork.ts.md)
 - [`packages/harness-bridge/src/pi/service/injectedContext.ts`](injectedContext.ts.md)
 - [`packages/harness-bridge/src/pi/service/lifecycle.ts`](lifecycle.ts.md)
-- [`packages/harness-bridge/src/pi/service/modelSwitch.ts`](modelSwitch.ts.md)
 - [`packages/harness-bridge/src/pi/service/moveSession.ts`](moveSession.ts.md)
+- [`packages/harness-bridge/src/pi/service/recordedChange.ts`](recordedChange.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/search.ts`](search.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
@@ -82,7 +84,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Sessions`](#interface-Sessions) | class | ×14 | ×31 |  | `packages/harness-bridge/src/pi/service/sessions.ts:124-553` |
+| [`Sessions`](#interface-Sessions) | class | ×14 | ×32 |  | `packages/harness-bridge/src/pi/service/sessions.ts:124-553` |
 | [`CreateSessionInput`](#interface-CreateSessionInput) | type | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/sessions.ts:92-101` |
 | [`ListOptions`](#interface-ListOptions) | type | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/sessions.ts:103` |
 | [`RunningTurn`](#interface-RunningTurn) | type | ×2 | ×4 | A turn running in this service, from its `send` until it ended. | `packages/harness-bridge/src/pi/service/sessions.ts:106-112` |
@@ -92,7 +94,7 @@ Facts:
 
 <a id="interface-Sessions"></a>
 
-**`Sessions`** · `packages/harness-bridge/src/pi/service/sessions.ts:124-553` · class · ×14 files · ×31 uses
+**`Sessions`** · `packages/harness-bridge/src/pi/service/sessions.ts:124-553` · class · ×14 files · ×32 uses
 
 ```ts
 export class Sessions

@@ -44,14 +44,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolFactory`](#interface-ToolFactory) | type | ×12 | ×12 | Every tool module exports one: `processTools`, `webTools`, `intercomTools`, `secretTools`. | `genai-host/src/tools/deps.ts:97` |
-| [`ToolDeps`](#interface-ToolDeps) | type | ×5 | ×11 | What a tool module gets; one instance per genai-host process. | `genai-host/src/tools/deps.ts:12-33` |
-| [`KnownSession`](#interface-KnownSession) | type | ×2 | ×2 |  | `genai-host/src/tools/deps.ts:85` |
+| [`ToolFactory`](#interface-ToolFactory) | type | ×12 | ×12 | Every tool module exports one: `processTools`, `webTools`, `intercomTools`, `secretTools`. | `genai-host/src/tools/deps.ts:104` |
+| [`ToolDeps`](#interface-ToolDeps) | type | ×5 | ×13 | What a tool module gets; one instance per genai-host process. | `genai-host/src/tools/deps.ts:12-33` |
+| [`KnownSession`](#interface-KnownSession) | type | ×2 | ×2 |  | `genai-host/src/tools/deps.ts:85-92` |
 | [`Widget`](#interface-Widget) | type | ×2 | ×4 | One version of a page `show_widget` shows; `widget` is its id in the thread. | `genai-host/src/tools/deps.ts:73` |
 | [`PluginCall`](#interface-PluginCall) | type | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:44` |
 | [`PublishedUiPart`](#interface-PublishedUiPart) | type | ×1 | ×1 | A UI-only part a tool publishes by itself, outside a call's result (so without a call id). | `genai-host/src/tools/deps.ts:83` |
 | [`ReviewRequest`](#interface-ReviewRequest) | type | ×1 | ×1 | What a review of the session's work starts with. | `genai-host/src/tools/deps.ts:56` |
-| [`SecretStore`](#interface-SecretStore) | type | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:87-94` |
+| [`SecretStore`](#interface-SecretStore) | type | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:94-101` |
 | [`WorkspacePlugin`](#interface-WorkspacePlugin) | type | ×1 | ×2 | A plugin of a project with its actions; `error` says why they cannot be listed. | `genai-host/src/tools/deps.ts:36-42` |
 | [`PluginStore`](#interface-PluginStore) | type | ×0 | ×0 | The plugins of the project a workspace belongs to; a refusal rejects with `BackendError`. | `genai-host/src/tools/deps.ts:47-50` |
 | [`WidgetStore`](#interface-WidgetStore) | type | ×0 | ×0 |  | `genai-host/src/tools/deps.ts:75-80` |
@@ -59,7 +59,7 @@ Facts:
 
 <a id="interface-ToolFactory"></a>
 
-**`ToolFactory`** · `genai-host/src/tools/deps.ts:97` · type · ×12 files · ×12 uses
+**`ToolFactory`** · `genai-host/src/tools/deps.ts:104` · type · ×12 files · ×12 uses
 
 ```ts
 export type ToolFactory
@@ -69,7 +69,7 @@ Every tool module exports one: `processTools`, `webTools`, `intercomTools`, `sec
 
 <a id="interface-ToolDeps"></a>
 
-**`ToolDeps`** · `genai-host/src/tools/deps.ts:12-33` · type · ×5 files · ×11 uses
+**`ToolDeps`** · `genai-host/src/tools/deps.ts:12-33` · type · ×5 files · ×13 uses
 
 ```ts
 export type ToolDeps
@@ -79,7 +79,7 @@ What a tool module gets; one instance per genai-host process.
 
 <a id="interface-KnownSession"></a>
 
-**`KnownSession`** · `genai-host/src/tools/deps.ts:85` · type · ×2 files · ×2 uses
+**`KnownSession`** · `genai-host/src/tools/deps.ts:85-92` · type · ×2 files · ×2 uses
 
 ```ts
 export type KnownSession
@@ -128,7 +128,7 @@ What a review of the session's work starts with.
 
 <a id="interface-SecretStore"></a>
 
-**`SecretStore`** · `genai-host/src/tools/deps.ts:87-94` · type · ×1 files · ×1 uses
+**`SecretStore`** · `genai-host/src/tools/deps.ts:94-101` · type · ×1 files · ×1 uses
 
 ```ts
 export type SecretStore

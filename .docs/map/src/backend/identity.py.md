@@ -16,13 +16,13 @@ Provides:
 - The one rule for a request's login, which the preview gate uses too
 
 Invariants:
-- The headers are trustworthy only because Serve strips client-sent copies and the backend listens on loopback only
+- The headers are trustworthy only because Serve strips client-sent copies, the backend listens on loopback only, and the app refuses unknown `Host` names before this file reads them
 - Host access requires the capability `gigachad.local/cap/host` granted in the tailnet policy; the development login always has it
-- The development login is given only to a request without a Tailscale login whose `Host` names localhost, so a foreign name that resolves to loopback does not get it
+- The development login is given only to a request without a Tailscale login whose `Host` names localhost: another known host is not enough
 
 Facts:
-- An untrusted `Origin` is refused by the app's middleware, not by `host_access_only`
-- In development nothing strips a client-sent `Tailscale-User-Login` on loopback, and that login works on any host
+- An unknown `Host` and an untrusted `Origin` are refused by the app's middlewares, not by `host_access_only`
+- Nothing strips a `Tailscale-User-Login` that a local program sends straight to the loopback port, and this file accepts that login under any host name
 - The `Host` parameter is kept out of the API schema, else the generated frontend client changes
 - The device id is optional and only labels writes so a device can ignore its own changes; it never grants access
 - A malformed capabilities header counts as not granted

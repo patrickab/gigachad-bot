@@ -1,29 +1,33 @@
 # `src/frontend/features/pi/planGraph/PlanGraphDetails.tsx`
 
-The details strip of the plan graph's selected card: full text, links both ways, and the changes allowed on a plan.
+The content of the plan graph's details panel: what a selected plan, wave or task does, needs and allows.
 
-Cards cut their text and show links only as lines; the strip gives both in full. For a plan the owner can approve it, withdraw the approval, or add and remove the plans it waits for, as far as the factory allows it at that moment.
+Cards of the plan graph cut their text and show links only as lines; this gives the owner everything about one of them in full, the most pressing first: state and reason, open decisions, progress, figures, links, what holds it up inside, and its agents. For a plan it also offers the changes the factory allows at that moment. The box around it, with closing and focus, is the shared panel mounted by the plan graph.
 
 Consumes:
 - The node's `actions`, which alone decide what is offered
-- A change function that rejects with the factory's refusal, shown as given
-- Links, link candidates and state words from the graph's model
+- The facts, links, link candidates and state words of the graph's model
+- A function that runs a change and tells whether it was accepted, and where the plan's changes stand
+- The window host for agents; without one the agents are not listed
 
 Provides:
-- Changes of a plan's approval or links, one at a time per mounted strip
-- Navigation to a linked node, and to the node's existing details when it has some
+- Approval, withdrawal and links of a plan as changes for the caller to run
+- Navigation to linked nodes, running parts and causes of a hold-up, also when their card is not drawn
+- An agent's window from its row
 
 Invariants:
 - The links shown come from the work graph, never from a local copy, so a refused change has nothing to undo
 - A change of links sends the plan's whole list, built from its stored links
+- An unknown figure reads as unknown, never as 0; an ended node without a known end has an unknown run time
 
 State:
-- The running change, the last refusal and the plan picked for a new link, in component state; they are lost when the strip unmounts
+- Which long lists are shown whole, in component state, lost with the selection
 
 Facts:
 - A link to a deleted plan is missing from the work graph and so has no row; sending the shown links again drops it, which a stuck plan with editable links offers as a button
-- Before a change the focus moves from the pressed button to the strip: the button gets disabled and would take the focus, and Escape with it, out of the strip
-- Escape closes the innermost open part: the plan picker, then the new link, then the strip
+- A decision that is the plan's approval gets no row: the panel's Approve button answers it
+- Escape closes the plan picker, then the new link; only the next one reaches the panel
+- The rows of agents leave out the token counts, which would take the room of the name
 - An action this version does not know is only named as text
 
 ## Directory

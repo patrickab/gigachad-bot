@@ -48,16 +48,16 @@ The consumer starts the server with its tools and gets a grant per thread, whose
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolServer`](tools/types.ts.md#interface-ToolServer) | interface | ×2 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:91-105` |
-| [`ToolGrant`](tools/types.ts.md#interface-ToolGrant) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:107-114` |
+| [`ToolServer`](tools/types.ts.md#interface-ToolServer) | interface | ×2 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:93-107` |
+| [`ToolGrant`](tools/types.ts.md#interface-ToolGrant) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:109-116` |
 
-**`ToolServer`** · `packages/harness-bridge/src/tools/types.ts:91-105` · interface · ×2 files · ×2 uses
+**`ToolServer`** · `packages/harness-bridge/src/tools/types.ts:93-107` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ToolServer
 ```
 
-**`ToolGrant`** · `packages/harness-bridge/src/tools/types.ts:107-114` · type · ×1 files · ×2 uses
+**`ToolGrant`** · `packages/harness-bridge/src/tools/types.ts:109-116` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolGrant

@@ -45,11 +45,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`intercomTools`](#interface-intercomTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/intercom.ts:60-76` |
+| [`intercomTools`](#interface-intercomTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/intercom.ts:65-81` |
 
 <a id="interface-intercomTools"></a>
 
-**`intercomTools`** · `genai-host/src/tools/intercom.ts:60-76` · constant · ×1 files · ×1 uses
+**`intercomTools`** · `genai-host/src/tools/intercom.ts:65-81` · constant · ×1 files · ×1 uses
 
 ```ts
 export const intercomTools: ToolFactory

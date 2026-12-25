@@ -2,7 +2,7 @@
 // an idle session with and without a running Pi process shows in `getSession` and in the session file as Pi records
 // it, and the next turn runs on the new model; with a running Pi whose settings give a model switch another level, the
 // reported level is the one Pi runs with and a level passed along holds; a thinking level alone changes only the
-// level; an unknown model rejects `invalid_input` and leaves the session and its file as they were.
+// level; `rename`, which is recorded the same way; an unknown model rejects `invalid_input` and leaves the session and its file as they were.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -143,6 +143,23 @@ test(
 
     await runTurn(session, "hello on the second model");
     expect(await lastAssistantModel(session)).toBe(SECOND_MODEL);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "rename is recorded as Pi's own session name, with and without a running Pi process",
+  async () => {
+    const session = await newSession();
+    await engine.rename(session, "Named before a run");
+    expect((await entriesOf(session)).at(-1)).toMatchObject({ type: "session_info", name: "Named before a run" });
+
+    await runTurn(session, "hello");
+    expect(await processesNaming(await sessionFileOf(session))).not.toEqual([]);
+    const { updatedAt } = await engine.getSession(session);
+    await engine.rename(session, "Named while Pi runs");
+    expect((await entriesOf(session)).at(-1)).toMatchObject({ type: "session_info", name: "Named while Pi runs" });
+    expect(await engine.getSession(session)).toMatchObject({ title: "Named while Pi runs", updatedAt });
   },
   TURN_TIMEOUT_MS,
 );

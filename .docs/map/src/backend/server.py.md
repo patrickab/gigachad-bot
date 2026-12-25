@@ -7,19 +7,19 @@ The frontend's API requests enter here. At start it brings the database schema u
 
 Consumes:
 - Backend settings, above all the allowed browser origins and whether this backend is a preview's
-- The check for untrusted origins in `src/backend/websocket_origin.py`
+- The checks for unknown hosts and untrusted origins in `src/backend/websocket_origin.py`
 - PostgreSQL, the engine and the Jupyter and plugin services
 
 Provides:
 - The FastAPI app with every router, and `/healthz`
-- 403 for every HTTP request with an untrusted `Origin`, so a new route is covered without opting in
+- A refusal of every HTTP request and WebSocket with an unknown `Host`, and of every HTTP request with an untrusted `Origin`, so a new route is covered without opting in
 - HTTP statuses for errors of the architecture store, storage conflicts and unavailable services
 
 Invariants:
 - Production refuses to start when `is_cors_unsafe_for_production` holds: the allowed origins must be exact, never `*`
 - Credentials and private-network access are allowed only with an exact origin list, never with `*`
 - The compression middleware must stay inside CORS, so that 304 and gzipped answers carry the CORS headers
-- The origin check must stay inside CORS: CORS answers preflights before it and adds its headers to a refusal
+- The host and origin checks must stay inside CORS: CORS answers preflights before them and adds its headers to a refusal
 - A preview's backend must not start the preview cleanup, the periodic usage refresh or the start of due factory plans
 - The malloc limits are set before the worker's threads start
 

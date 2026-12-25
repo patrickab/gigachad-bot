@@ -21,10 +21,11 @@ Provides:
 
 Invariants:
 - While a saved chat's history is missing, also after a failed load, nothing is sent and quick save does nothing: either would replace a history nobody read
+- A loaded chat is handed to the saves as their base, as the file held it
 - Clearing the messages to load a chat also forgets which chat was held, so a return to the earlier chat loads it again instead of showing it empty
 - A chat whose history has loaded, or that had none, keeps its messages when it is saved under a new name or moved; while its history is missing, a move reads it again
 - A new tab's model comes from the last used one, never from a name written in the code
-- Before branching, a tab that holds more messages than the history file saves them, because the opened branch replaces them in the tab
+- Before branching, turns the file lacks as far as the tab knows are saved, because the opened branch replaces them in the tab
 - Save-as clears the turn error before it writes, not after: a reply that ends meanwhile may have reported its own failed save
 
 State:
@@ -32,7 +33,8 @@ State:
 - Which history file is loaded and why the last load failed, in component state
 
 Facts:
-- Branching leaves a history file that is as long as the tab's chat or longer unwritten, since another device may have continued the chat
+- The save before a branch can put another device's turns before the chosen one, so its position is looked up again
+- Branching a chat whose turns are all saved writes nothing first, also when another device continued it
 - A failed load leaves the chat in its loading state, so its empty messages are not taken for an empty chat
 - The reset shortcut clears the messages without asking
 - The shortcuts listen in the capture phase to win over focused editors, but leave keys typed in a terminal alone

@@ -4,7 +4,7 @@ GigaChad Bot: a self-hosted personal workspace joining AI chats, coding agents a
 
 The app is built for one keyboard-first power user on a personal Linux machine, who reaches it in a browser, in a Linux desktop window or on the phone. Beside the app, the repository holds the agent factory, which has coding agents build changes in the background and merges them; the factory also works on this repository itself.
 
-One command, `run.sh`, starts the development stack; production runs from a git worktree of its own as system services, with the web frontend built as static files. The Pi engine, which holds the running agent threads (one agent conversation each), starts first, then genai-host, the local service for models and agent tools, then the Python backend with its database and helper services. The frontend gets its data from the backend, which stores user data in PostgreSQL and passes model calls and agent threads on to genai-host. The engine is a service apart from genai-host, so a restart of genai-host or the backend does not end running threads. When factory work lands on the default branch, `redeploy.sh` moves production to it and restarts the services the change affects; a full deploy from the app's deploy button restarts the backend in any case.
+One command, `run.sh`, starts the development stack; production runs from a git worktree of its own as system services, with the web frontend built as static files. The Pi engine, which holds the running agent threads (one agent conversation each), starts first, then genai-host, the local service for models and agent tools, then the Python backend with its database and helper services. The frontend gets its data from the backend, which stores most user data in PostgreSQL (workbench documents are files on disk) and passes chat completions and agent threads on to genai-host. The engine is a service apart from genai-host, so a restart of genai-host or the backend does not end running threads; the exception is development without the engine's systemd unit, where `run.sh` starts the engine itself and stops the one it started when the backend ends. When factory work lands on the default branch, `redeploy.sh` moves production to it and restarts the services the change affects, unless the change touches only files those services do not run, such as the frontend, docs or tests; a full deploy from the app's deploy button restarts the backend also when nothing changed.
 
 ## Boundaries
 
@@ -18,7 +18,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - Add or change a screen together with the data behind it: `src/backend/routes`, `src/frontend/features`, `src/lib`
 - Give the app's agents a new tool, or a kind of thread different tools and instructions: `genai-host/src/tools`, `roles`
 - Change which checks block an agent's change, or how a preview of the app starts: `factory`, `factory.yaml`
-- Add, remove or reorder a service of the app, or change its port, in development and production: `deploy`, `redeploy.sh`, `run-backend.sh`, `run.sh`
+- Add, remove or reorder a service of the app, or change its port, in development and production: `deploy`, `redeploy.sh`, `run-backend.sh`, `run-genai-host.sh`, `run-preview-gate.sh`, `run.sh`
 - Add a Python dependency or change lint and test settings: `pyproject.toml`
 - Change the rules coding agents follow in this repository: `.agents`, `.factory`, `AGENTS.md`
 
@@ -109,7 +109,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── factory.yaml                                  Tells the agent factory how to handle this repository: hooks, checks, protected files, previews and claimable apps.
 ├── factory/                                      Scripts that check a change to this repository and start a preview of it, for developers and the agent factory.
 │   ├── gates.sh                                  The repository's one check pipeline: lint, types, tests and build checks, for developers and the agent factory.
-│   ├── preview.sh                                Starts and stops the running copy of the app that the factory's final review checks for a wave of tasks.
+│   ├── preview.sh                                Starts and stops the copy of the app the factory's final review checks, and shows the owner's plans in a preview.
 │   └── suite_times.py                            Measures how long each test suite of a check run takes and prints a report of the slowest tests and files.
 ├── genai-host/                                   The local service that gives the Python backend language models, agent threads, agent tools and user memory.
 │   ├── extensions/                               Add-ons loaded into the app's agent threads that give them language models and what is remembered about the user.
@@ -515,6 +515,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── outsideWriters.ts         Decides whether a Pi started outside the service, such as one in a terminal, has a session open.
 │   │   │   │   │   ├── paths.ts                  Names where the Pi service keeps its state, log and socket.
 │   │   │   │   │   ├── protocol.ts               Defines the messages the Pi service and its clients exchange over their socket.
+│   │   │   │   │   ├── recordedChange.ts         A change to a session that Pi records as entries in the session file, made through whoever may write the file:
+│   │   │   │   │   ├── rename.ts                 Operation group of a session's name: `rename` (capability `rename`).
 │   │   │   │   │   ├── runUsage.ts               Reports the tokens and cost of a running turn while it runs.
 │   │   │   │   │   ├── search.ts                 Finds the sessions whose conversation contains a text, newest first.
 │   │   │   │   │   ├── server.ts                 Serves the Pi service's clients over a local socket and gives session code its shared basics.
@@ -822,7 +824,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   └── workbench.py                      HTTP routes of the workbench: open LaTeX, Markdown and PDF files, create the first two, each with its own agent chats.
 │   │   ├── server.py                             The backend application: puts together all routes, browser access rules and background services.
 │   │   ├── sync.py                               Passes database change notifications on to each user's open browser tabs, so devices stay in sync.
-│   │   └── websocket_origin.py                   Decides which web pages may send requests or open sockets to the backend, to stop hostile sites.
+│   │   └── websocket_origin.py                   Decides under which host names the backend answers and which web pages may reach it, to stop hostile sites.
 │   ├── c4/                                       The diagram service: parses, lays out and edits architecture diagrams for the Python backend.
 │   │   ├── .npmrc                                npm install policy of the diagram service: no dependency install scripts, only releases at least 7 days old.
 │   │   ├── ast.ts                                Node types and checks of LikeC4's syntax tree, for the code that edits diagram source text.
@@ -1023,7 +1025,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── ContextUsage.tsx              Shows in the top bar how much of the model's context window the chat's last turn used.
 │   │   │   │   ├── EnabledToolsContext.tsx       Keeps which tools the model may call in each tab's chat, and remembers the last choice for new chats.
 │   │   │   │   ├── attachToComposer.ts           Attaches an existing file to the chat composer as a live reference to its source.
-│   │   │   │   ├── attachments.ts                The rules for chat attachments: what the model reads of them, their URLs, and refreshing files they refer to.
+│   │   │   │   ├── attachments.ts                The rules for chat attachments: what the model reads of them, their URLs, refreshing referenced files, deleting uploads.
 │   │   │   │   ├── chatStore.ts                  Holds one tab's chat messages and usage, and streams the model's reply into them.
 │   │   │   │   ├── composer/                     The message box of desktop chats and agents: draft text, attachments, drawings, staged text, suggestions and sending.
 │   │   │   │   │   ├── AttachmentChip.tsx        The small pill above the message box that stands for one attachment, with preview, remove and on/off.
@@ -1420,11 +1422,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── piModels.ts                   How a harness model, Pi's own model naming and the catalog's selectors name the same model. No UI: the phone uses it…
 │   │   │   │   ├── planGraph/                    The graph of the agent factory's plans, waves and tasks: what it shows, how it connects, the selected card's details.
 │   │   │   │   │   ├── LazyPlanGraph.ts          Loads the factory panel's plan graph only when it is first shown, and only in the browser.
-│   │   │   │   │   ├── PlanGraph.tsx             The plan graph of the factory panel: the drawing of plans, waves and tasks with a details strip for the selected card.
+│   │   │   │   │   ├── PlanGraph.tsx             The plan graph of the factory panel: the drawing of plans, waves and tasks with a details panel for the selected card.
 │   │   │   │   │   ├── PlanGraphCard.tsx         Draws one card of the plan graph: a plan, wave or task with its title, state and progress.
 │   │   │   │   │   ├── PlanGraphConnection.tsx   Draws one connection of the plan graph, from a dependency to the card that waits for it.
-│   │   │   │   │   ├── PlanGraphDetails.tsx      The details strip of the plan graph's selected card: full text, links both ways, and the changes allowed on a plan.
-│   │   │   │   │   ├── PlanGraphSurface.tsx      The drawing surface of the plan graph: shows plans left to right, opens them in place, pans and zooms.
+│   │   │   │   │   ├── PlanGraphDetails.tsx      The content of the plan graph's details panel: what a selected plan, wave or task does, needs and allows.
+│   │   │   │   │   ├── PlanGraphSurface.tsx      The plan graph's drawing: shows plans left to right, opens them in place, highlights what a selected card depends on.
 │   │   │   │   │   ├── StateDot.tsx              The coloured dot for the state of a plan, wave or task, shared by the plan graph's cards and details strip.
 │   │   │   │   │   ├── planGraphLayout.ts        Computes where each card of the plan graph lies: dependencies run left to right, an open card frames its contents.
 │   │   │   │   │   └── planGraphModel.ts         The rules of the plan graph: which plans, waves and tasks are shown, what connects them, and how states are worded.
@@ -1726,6 +1728,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── factory_preview.py                    Starts, checks and stops running previews of a factory task's code, each with its own ports, database and data.
 │       ├── factory_revert.py                     Reverts a merged factory task's commit in its repository, so deleting the task also removes its code.
 │       ├── factory_sessions.py                   Background job that turns agent sessions started in the terminal into the owner's threads in the app.
+│       ├── factory_supervisors.py                Which sessions started a factory wave: the app calls them supervisors.
 │       ├── factory_task_code.py                  Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree.
 │       ├── file_roots.py                         Guards and serves access to the folders a user has mounted: listing, reading, writing and renaming their files.
 │       ├── file_roots_repository.py              Stores which folders a user has mounted, as database rows per user.
@@ -1788,7 +1791,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── storage_namespace.py                  Defines the key layout under which the app stores chats, projects, attachments, PDFs and sandbox data.
 │       ├── synctex.py                            Jumps between a spot in a built PDF and the LaTeX source line that produced it, in both directions.
 │       ├── tex_source.py                         Text helpers for LaTeX sources: find the slide around a line, place a new slide, fill an image placeholder.
-│       ├── text_merge.py                         Merges two edited versions of a text with their common original; on a conflict the other side wins.
+│       ├── text_merge.py                         Merges two edited versions of a text with their common original; on a conflict the other side wins or it is refused.
 │       ├── thread_configs.py                     Stores each agent thread's role and the settings in which it differs from the defaults.
 │       ├── thread_imports.py                     Serves agent threads that were once imported from old Pi and OMP session files on disk.
 │       ├── thread_owners.py                      Records which user owns which agent thread and answers every ownership check.

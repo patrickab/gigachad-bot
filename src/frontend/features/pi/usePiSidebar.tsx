@@ -103,13 +103,13 @@ export function unmountedPiWorkspaces(rows: readonly SessionRow[], repositoryOf:
   return [...groups.values()].sort((left, right) => PATH_COLLATOR.compare(left.label, right.label))
 }
 
-function MarkDot({ mark }: { mark: SessionStatusMark | null }) {
-  return mark ? <span role="img" aria-label={mark.label} className="flex items-center"><StatusDot tone={mark.tone} hollow={mark.hollow} /></span> : null
+function MarkDot({ mark, isSupervisor = false }: { mark: SessionStatusMark | null; isSupervisor?: boolean }) {
+  return mark ? <span role="img" aria-label={isSupervisor ? `Supervisor, ${mark.label}` : mark.label} className="flex items-center"><StatusDot tone={mark.tone} hollow={mark.hollow} large={isSupervisor} /></span> : null
 }
 
-/** The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does. */
-export function PiStatusDot({ status }: { status: SessionStatus }) {
-  return <MarkDot mark={sessionStatusMark(status, useNowUntil([status.cachedUntil]))} />
+/** The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does; larger for a session that started a factory wave. */
+export function PiStatusDot({ status, isSupervisor }: { status: SessionStatus; isSupervisor?: boolean }) {
+  return <MarkDot isSupervisor={isSupervisor} mark={sessionStatusMark(status, useNowUntil([status.cachedUntil]))} />
 }
 
 /** Whether thread `threadId` changed since the user last read it; false for null. */
@@ -123,11 +123,11 @@ export function PiSessionsDot({ statuses }: { statuses: readonly SessionStatus[]
 }
 
 /** Row end of a session: worktree branch, pin, state dot. */
-function SessionMeta({ worktree, pinned, status }: { worktree: string | null; pinned: boolean; status: SessionStatus }) {
+function SessionMeta({ worktree, pinned, status, isSupervisor }: { worktree: string | null; pinned: boolean; status: SessionStatus; isSupervisor: boolean | undefined }) {
   return <span className="flex items-center gap-1.5 text-ink-faint">
     {worktree && <span className="max-w-20 truncate">{worktree}</span>}
     {pinned && <Pin role="img" aria-label="Pinned" className="h-3 w-3" />}
-    <PiStatusDot status={status} />
+    <PiStatusDot status={status} isSupervisor={isSupervisor} />
   </span>
 }
 
@@ -195,7 +195,7 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
       label: row.title,
       type: node.forks.length > 0 ? "folder" : "element",
       isActive: row.key === shownThreadId,
-      meta: <SessionMeta worktree={piSessionWorktree(row, repositoryOf(row))} pinned={pinned} status={statuses.get(row.key)!} />,
+      meta: <SessionMeta worktree={piSessionWorktree(row, repositoryOf(row))} pinned={pinned} status={statuses.get(row.key)!} isSupervisor={row.thread.isSupervisor} />,
       onSelect: () => open(row, projectSlug),
       actions: [
         { label: `${pinned ? "Unpin" : "Pin"} ${row.title}`, menuLabel: pinned ? "Unpin" : "Pin", icon: pinned ? PinOff : Pin, onClick: () => { void pin(row, !pinned) } },

@@ -75,6 +75,11 @@ class FakePi {
     return this.sessions.filter((session) => session.title.includes(query)).map((session) => ({ session: session.id, snippet: query }));
   }
 
+  op_rename(id: string, title: string) {
+    if (title.trim() === "") throw new EngineError("invalid_input", "blank");
+    this.session(id).title = title;
+  }
+
   op_transcript(id: string) {
     this.session(id);
     return { items: [{ id: "item-1", turn: `turn of ${id}`, at: AT, type: "assistant", text: `Pi history of ${id}` }], nextCursor: null };
@@ -283,6 +288,42 @@ test("without a limit every thread comes in one page, newest first, from one lis
   expect(page.items.map((thread) => String(thread.id))).toEqual([...newerThanMoved, "old-planning", ...sameAgeOrOlder, "claude-work", "pi-unstarted"]);
   expect(page.nextCursor).toBeNull();
   expect(pi.calls.filter((call) => call.method === "list")).toHaveLength(1);
+});
+
+test("a renamed moved thread shows its new name, also after a restart; a refused name keeps the old one", async () => {
+  const pi = fakePi();
+  const directory = storeDirectory();
+  const engine = new PiThreadsEngine({ pi: pi.engine, store: await populatedStore(directory) });
+  const planning = id("old-planning");
+
+  const refusedCode = await rejectionCode(engine.rename(planning, " "));
+  const afterRefusal = await engine.getSession(planning);
+  await engine.rename(planning, "Roadmap");
+  const renamed = await engine.getSession(planning);
+  const restarted = new PiThreadsEngine({ pi: pi.engine, store: openThreadsStore(directory) });
+  const afterRestart = await restarted.getSession(planning);
+
+  expect(refusedCode).toBe("invalid_input");
+  expect(afterRefusal.title).toBe("Planning");
+  expect(renamed.title).toBe("Roadmap");
+  expect(afterRestart).toMatchObject({ id: "old-planning", title: "Roadmap", harnessSessionId: "pi-planning" });
+});
+
+test("a rename the store could not record fails, and a retry records it", async () => {
+  const pi = fakePi();
+  const directory = storeDirectory();
+  const store = await populatedStore(directory);
+  const record = store.recordMovedThread.bind(store);
+  store.recordMovedThread = () => Promise.reject(new Error("disk full"));
+  const engine = new PiThreadsEngine({ pi: pi.engine, store });
+  const planning = id("old-planning");
+
+  await expect(engine.rename(planning, "Roadmap")).rejects.toThrow("disk full");
+  store.recordMovedThread = record;
+  await engine.rename(planning, "Roadmap");
+
+  const restarted = new PiThreadsEngine({ pi: pi.engine, store: openThreadsStore(directory) });
+  expect((await restarted.getSession(planning)).title).toBe("Roadmap");
 });
 
 test("only a frozen thread is told frozen", async () => {
