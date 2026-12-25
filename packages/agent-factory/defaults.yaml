@@ -24,7 +24,7 @@ models:
   mini: anthropic/claude-haiku-5-5
   small: anthropic/claude-sonnet-5-6
   big: anthropic/claude-opus-5-6
-  huge: anthropic/claude-fable-5-2
+  huge: anthropic/claude-opus-5-6
 roles:
   coder: [small, big]
   reviewer: big

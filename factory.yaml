@@ -5,13 +5,12 @@
 # `node_modules` for `src/frontend` and the root bun workspace. So `after_create` has nothing to install, and tests and previews of a
 # worktree run on the main checkout's packages.
 settings:
-  # Coders and scouts run on Sonnet, reviewers and orchestrators on Opus, architects on Fable (`huge`). Orchestrators
-  # whose goal names no path of the map use `huge` too.
+  # Coders and scouts run on Sonnet, every other role on Opus.
   models:
     mini: anthropic/claude-opus-5-6
     small: anthropic/claude-sonnet-5-6
     big: anthropic/claude-opus-5-6
-    huge: anthropic/claude-fable-5-2
+    huge: anthropic/claude-opus-5-6
   roles:
     coder: [small]
     scout: small
