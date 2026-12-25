@@ -337,10 +337,14 @@ async def _gigachad_origin(client: httpx.AsyncClient, address: str | None) -> st
 
 async def other_host_addresses() -> list[str]:
     """The tailnet addresses of the network's other hosts."""
-    return [
-        machine.address for machine in await known_machines()
-        if machine.role == "host" and machine.ssh is not None and machine.address is not None
-    ]
+    return (await host_addresses())[1]
+
+
+async def host_addresses() -> tuple[str | None, list[str]]:
+    """This host's tailnet address, None when it is no host of a network, and those of the others."""
+    hosts = [machine for machine in await known_machines() if machine.role == "host" and machine.address is not None]
+    own = next((host.address for host in hosts if host.ssh is None), None)
+    return own, [host.address for host in hosts if host.ssh is not None and host.address is not None]
 
 
 async def tailnet_login() -> str | None:

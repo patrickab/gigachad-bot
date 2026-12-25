@@ -1424,6 +1424,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/machines/logins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Logins
+         * @description Answer another host of the owner with the logins this one has newer (`lib.login_sync`). Holds secrets.
+         */
+        post: operations["post_logins_api_machines_logins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fileroots/files": {
         parameters: {
             query?: never;
@@ -2502,11 +2522,31 @@ export interface paths {
         };
         /**
          * Get Usage Report
-         * @description Tokens and cost of every harness's sessions on this machine, for the usage dashboard (`lib.usage_report`).
+         * @description Tokens and cost of every harness's sessions on every host of the network, for the usage dashboard (`lib.usage_report`).
          *
-         *     The backend refreshes the data every few minutes; `refresh` reads changed session files first.
+         *     The backend refreshes the data every few minutes; `refresh` reads this host's changed session files first.
          */
         get: operations["get_usage_report_api_threads_usage_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/usage/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Usage Changes
+         * @description This host's usage records that another host of the user does not hold yet (`lib.usage_sync`).
+         */
+        get: operations["get_usage_changes_api_threads_usage_changes_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4881,6 +4921,24 @@ export interface components {
             meters: components["schemas"]["UsageMeter"][];
         };
         /**
+         * HeldLogin
+         * @description What a host holds of one provider: the digest of its login, None once removed, and when that changed.
+         */
+        HeldLogin: {
+            /** Digest */
+            digest: string | null;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /**
+             * Keeps Own
+             * @default false
+             */
+            keeps_own: boolean;
+        };
+        /**
          * HiddenItems
          * @description What a thread hides of its resolved definition.
          */
@@ -4969,6 +5027,16 @@ export interface components {
             default: string;
             /** Specs */
             specs: components["schemas"]["KernelSpecInfo"][];
+        };
+        /** KeyLogin */
+        KeyLogin: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "api_key";
+            /** Key */
+            key: string;
         };
         /**
          * LatexBuild
@@ -5386,6 +5454,16 @@ export interface components {
             /** Modelplace */
             modelPlace: ("global" | "role" | "project" | "thread") | null;
         };
+        /** NewerLogin */
+        NewerLogin: {
+            /** Login */
+            login: (components["schemas"]["OAuthLogin"] | components["schemas"]["KeyLogin"]) | null;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+        };
         /** NoticeItem */
         NoticeItem: {
             /**
@@ -5403,6 +5481,20 @@ export interface components {
             text: string;
             /** Action */
             action?: (components["schemas"]["CommandAction"] | components["schemas"]["UrlAction"]) | null;
+        };
+        /** OAuthLogin */
+        OAuthLogin: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "oauth";
+            /** Access */
+            access: string;
+            /** Refresh */
+            refresh: string;
+            /** Expires */
+            expires: number;
         };
         /** OCRRequest */
         OCRRequest: {
@@ -6880,6 +6972,51 @@ export interface components {
             kind: "url";
             /** Url */
             url: string;
+        };
+        /**
+         * UsageChanges
+         * @description The files changed after change `after` up to `change`. `after` is 0 instead of the one asked for when the asking
+         *     host's copy does not continue this feed: it then drops the copy and starts over.
+         */
+        UsageChanges: {
+            /**
+             * Feed
+             * Format: uuid
+             */
+            feed: string;
+            /** After */
+            after: number;
+            /** Change */
+            change: number;
+            /** Is Last */
+            is_last: boolean;
+            /** Files */
+            files: components["schemas"]["UsageFile"][];
+        };
+        /**
+         * UsageFile
+         * @description One session file's records, as rows of `usage_report.RECORD_COLUMNS`; none for a file that is gone.
+         */
+        UsageFile: {
+            /** Path */
+            path: string;
+            /** Records */
+            records: [
+                string,
+                string,
+                string,
+                string,
+                string,
+                string,
+                number,
+                number,
+                number,
+                number,
+                number,
+                number,
+                string,
+                number
+            ][];
         };
         /**
          * UsageMeter
@@ -10058,6 +10195,47 @@ export interface operations {
             };
         };
     };
+    post_logins_api_machines_logins_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: components["schemas"]["HeldLogin"];
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["NewerLogin"];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_files_api_fileroots_files_get: {
         parameters: {
             query?: never;
@@ -12403,6 +12581,42 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_usage_changes_api_threads_usage_changes_get: {
+        parameters: {
+            query?: {
+                after?: number;
+                feed?: string | null;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageChanges"];
                 };
             };
             /** @description Validation Error */

@@ -34,8 +34,11 @@ ASYNC_DEPENDENCIES = {
     upstream: ["close_clients"],
 }
 
-SWEEPS = ("factory_sessions", "preview_cleanup", "plan_starts", "usage_report", "settings_sync", "workspace_follow_ups")
-SWEEPS_OFF_IN_A_PREVIEW = ("preview_cleanup", "plan_starts", "usage_report", "settings_sync")
+SWEEPS = (
+    "factory_sessions", "preview_cleanup", "plan_starts", "usage_report",
+    "settings_sync", "usage_sync", "login_sync", "workspace_follow_ups",
+)
+SWEEPS_OFF_IN_A_PREVIEW = ("preview_cleanup", "plan_starts", "usage_report", "settings_sync", "usage_sync", "login_sync")
 
 
 @pytest.fixture
@@ -83,3 +86,5 @@ def test_a_previews_backend_starts_no_usage_refresh_no_preview_cleanup_and_no_pl
 def test_only_production_exchanges_settings_with_the_other_hosts(sweep_calls: dict[str, MagicMock]) -> None:
     with TestClient(server.app):
         sweep_calls["settings_sync"].start.assert_not_called()
+        sweep_calls["usage_sync"].start.assert_not_called()
+        sweep_calls["login_sync"].start.assert_not_called()

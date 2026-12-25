@@ -32,6 +32,7 @@ Facts:
 - [`src/lib/factory_preview.py`](factory_preview.py.md)
 - [`src/lib/file_roots.py`](file_roots.py.md)
 - [`src/lib/jupyter.py`](jupyter.py.md)
+- [`src/lib/login_sync.py`](login_sync.py.md)
 - [`src/lib/machines.py`](machines.py.md)
 - [`src/lib/pi_models_json.py`](pi_models_json.py.md)
 
@@ -39,11 +40,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`write_atomically`](#interface-write_atomically) | function | ×7 | ×7 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/atomic_write.py:22-44` |
+| [`write_atomically`](#interface-write_atomically) | function | ×8 | ×8 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/atomic_write.py:22-44` |
 
 <a id="interface-write_atomically"></a>
 
-**`write_atomically`** · `src/lib/atomic_write.py:22-44` · function · ×7 files · ×7 uses
+**`write_atomically`** · `src/lib/atomic_write.py:22-44` · function · ×8 files · ×8 uses
 
 ```python
 def write_atomically(

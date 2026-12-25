@@ -324,6 +324,22 @@ test("a displayed custom message gives the same native item live and stored; hid
   ]);
 });
 
+test("a conversation a skill opened starts its turn with the skill's message; one before a user message still gives none", async () => {
+  const opened = new PiSessionWriter();
+  const skill = opened.customMessage("skill-prompt", "Review the code", {});
+  opened.assistant([text("reviewed")]);
+  opened.user("thanks");
+  const conversation = readConversation(opened.sessionId, await branchOf(opened));
+  expect(conversation.items.map((item) => item.type)).toEqual(["native", "assistant", "user"]);
+  expect(conversation.items.slice(0, 2).map((item) => item.turn)).toEqual(Array(2).fill(encodeTurnId(opened.sessionId, skill)));
+
+  const usual = new PiSessionWriter();
+  usual.customMessage("open-file", "The user opened /work/a.txt", {});
+  usual.user("go");
+  usual.assistant([text("done")]);
+  expect(readConversation(usual.sessionId, await branchOf(usual)).items.map((item) => item.type)).toEqual(["user", "assistant"]);
+});
+
 test("turn results for stop, aborted, error and a turn without an end; context usage from the last counted usage", async () => {
   const writer = new PiSessionWriter();
   writer.user("one");

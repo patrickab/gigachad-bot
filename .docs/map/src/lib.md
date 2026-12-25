@@ -88,6 +88,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`latex_references.py`](lib/latex_references.py.md)             | Updates the references in a LaTeX project's sources after one of its files was renamed. |
 | [`latex_templates.py`](lib/latex_templates.py.md)               | Loads the LaTeX template sets that new documents and presentation slides are made from. |
 | [`llm_json.py`](lib/llm_json.py.md)                             | Pulls the JSON object out of a model's answer that wraps it in code fences or prose. |
+| [`login_sync.py`](lib/login_sync.py.md)                         | Pi's logins, the same on every host of the network: the newest login of a provider wins. |
 | [`machine_settings.py`](lib/machine_settings.py.md)             | This machine's settings for Python code: the values of `packages/machine-settings`, asked through its shell reader. |
 | [`machines.py`](lib/machines.py.md)                             | The machines whose compute this gigachad may use, and the choice of one for a task. |
 | [`mime.py`](lib/mime.py.md)                                     | Guesses the content type of a file from its name and lists which file endings count as images. |
@@ -146,6 +147,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`ttl_cache.py`](lib/ttl_cache.py.md)                           | A small in-memory cache that keeps one computed value for a fixed number of seconds. |
 | [`upstream.py`](lib/upstream.py.md)                             | Shared HTTP client for the backend's calls to other services such as genai-host, C4 and the repo-map explorer. |
 | [`usage_report.py`](lib/usage_report.py.md)                     | Collects token usage and cost from all coding agents' session files and builds the usage dashboard's report. |
+| [`usage_sync.py`](lib/usage_sync.py.md)                         | Token usage of the user's other hosts: each host copies the others' records, so the usage dashboard counts them all. |
 | [`user_settings.py`](lib/user_settings.py.md)                   | Stores each user's app settings (theme, editor, last model, enabled tools) so they follow the user to every device. |
 | [`web_search.py`](lib/web_search.py.md)                         | Web search for chats: turns a request into a search query and fetches citable evidence from the Brave search API. |
 | [`wiki_links.py`](lib/wiki_links.py.md)                         | Converts Obsidian-style wiki links and embeds in Markdown into standard links and images the app can open. |
@@ -175,7 +177,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileRoots`](lib/file_roots.py.md#interface-FileRoots) | class | ×14 | ×71 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:67-306` |
-| [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×9 | ×32 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:21-33` |
+| [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×10 | ×36 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:21-33` |
 | [`AssetStore`](lib/asset_store.py.md#interface-AssetStore) | class | ×8 | ×29 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:51-186` |
 | [`ProjectStore`](lib/project_store.py.md#interface-ProjectStore) | class | ×8 | ×32 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:101-478` |
 | [`UpstreamUnavailable`](lib/upstream.py.md#interface-UpstreamUnavailable) | class | ×7 | ×8 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
@@ -212,7 +214,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`AttachResult`](lib/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:37-45` |
 | [`CanvasBatch`](lib/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:79-89` |
 | [`ChatStore`](lib/chat_store.py.md#interface-ChatStore) | class | ×2 | ×15 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:93-611` |
-| [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×2 | ×52 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:84-87` |
+| [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×2 | ×52 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:86-89` |
 | [`Deviations`](lib/thread_configs.py.md#interface-Deviations) | class | ×2 | ×4 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/thread_configs.py:41-64` |
 | [`DocumentNameConflict`](lib/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:56-57` |
 | [`DocumentNotFound`](lib/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:52-53` |
@@ -407,7 +409,7 @@ class FileRoots
 
 All access to the user's file-root roots goes through this class.
 
-**`get_postgres_pool`** · `src/lib/postgres_pool.py:21-33` · function · ×9 files · ×32 uses
+**`get_postgres_pool`** · `src/lib/postgres_pool.py:21-33` · function · ×10 files · ×36 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
@@ -697,7 +699,7 @@ class ChatStore
 
 Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
-**`ContractModel`** · `src/lib/genai_host.py:84-87` · class · ×2 files · ×52 uses
+**`ContractModel`** · `src/lib/genai_host.py:86-89` · class · ×2 files · ×52 uses
 
 ```python
 class ContractModel(BaseModel)

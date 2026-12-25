@@ -7,7 +7,7 @@
 # (lib.preview_cleanup), which drops the previews of ended workspaces and removed tasks, and the periodic usage refresh
 # (lib.usage_report), which parses every session file into a fresh database, and the start of due factory plans
 # (lib.plan_starts), which acts on the user's real repositories, except in a preview's own backend. The
-# exchange of the user's settings with the other hosts (lib.settings_sync) runs in production alone. The
+# exchange with the other hosts (lib.settings_sync, lib.usage_sync, lib.login_sync) runs in production alone. The
 # workspace follow-ups (lib.workspace_follow_ups) carry on what a click on Review or Merge started; a preview runs them
 # for its own threads only. The malloc limits must be set before the worker's threads start.
 
@@ -75,6 +75,7 @@ from lib import (
     engine,
     factory_sessions,
     jupyter_service,
+    login_sync,
     ollama_models,
     plan_starts,
     plugin_service,
@@ -83,6 +84,7 @@ from lib import (
     settings_sync,
     upstream,
     usage_report,
+    usage_sync,
     workspace_follow_ups,
 )
 from lib.architecture_workspace import ArchitectureError, ArchitectureNotFound
@@ -158,11 +160,15 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         usage_report.start(get_postgres_pool())
         if is_production():
             settings_sync.start(get_postgres_pool())
+            usage_sync.start(get_postgres_pool())
+            login_sync.start(get_postgres_pool())
     workspace_follow_ups.start(get_postgres_pool(), is_foreign_thread)
     yield
     await plugin_service.aclose()
     await workspace_follow_ups.stop()
     await settings_sync.stop()
+    await usage_sync.stop()
+    await login_sync.stop()
     await plan_starts.stop()
     await preview_cleanup.stop()
     await factory_sessions.stop()

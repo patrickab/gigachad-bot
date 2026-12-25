@@ -6,7 +6,9 @@
 //   (`harness-bridge.steer`, matched by the user message's `timestamp`, whether the mark lies before or after it)
 //   names belongs to the turn in progress; any other user message starts a turn keyed by its own entry id (a terminal
 //   Pi's). Every other message belongs to the turn in progress, an injected context to the turn its `details.turn`
-//   names. A message before any turn gives no item
+//   names. A message before any turn gives no item, except where a terminal Pi's conversation has no user message to
+//   start with (a skill opened it): the first assistant message opens a turn, together with the displayed custom
+//   message before it, keyed by the earlier one's entry id
 // - Ids (`ids.ts`): a message's position counts the user, assistant, toolResult and custom messages of its turn, so
 //   live and stored items are equal when both feed the same messages in the same order. Pi's `system` and
 //   `bashExecution` messages and other entries give no item and take no position
@@ -158,6 +160,8 @@ export class Conversation {
   /** Steer mark timestamps no user message has taken yet, with their counts. */
   readonly #unmatchedSteers = new Map<number, number>();
   readonly #imagesById = new Map<string, PiImageBlock>();
+  /** The last displayed custom message before any turn, until a turn starts. */
+  #opening: { message: PiCustomMessage; at: string; entryId: string } | undefined;
   #contextTokens = 0;
 
   constructor(session: SessionId) {
@@ -253,12 +257,25 @@ export class Conversation {
 
   /**
    * Feeds one finished message; answers its items. `at`: see the header. `entryId`: the message's entry id, needed
-   * only by a user message that opens a terminal turn.
+   * only by a message that opens a terminal turn.
    */
   addMessage(message: PiMessage, at: string, entryId: string | null): TranscriptItem[] {
+<<<<<<< 45476de4ff637d158c3f8d72f3d600102953c922
     if (this.#isStepStopAbort(message)) return [];
+=======
+    const isBeforeAnyTurn = this.#startedTurns.length === 0;
+    if (isBeforeAnyTurn && entryId !== null && message.role === "assistant") {
+      const opening = this.#opening;
+      this.startTurn(opening?.entryId ?? entryId);
+      const openingItems = opening === undefined ? [] : this.addMessage(opening.message, opening.at, opening.entryId);
+      return [...openingItems, ...this.addMessage(message, at, entryId)];
+    }
+>>>>>>> e2a2b20ec79f34b605b9d29f41151028d5d82932
     const placement = this.#placementOf(message, entryId);
-    if (placement === undefined) return [];
+    if (placement === undefined) {
+      if (message.role === "custom" && message.display && entryId !== null) this.#opening = { message, at, entryId };
+      return [];
+    }
     const items = this.#itemsAt(message, placement, at);
     this.#commit(message, placement, items, at);
     return items;
