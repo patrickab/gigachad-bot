@@ -30,12 +30,13 @@
 .diagram-line[data-pattern="dashed"] .diagram-line-stroke { stroke-linecap: butt; stroke-dasharray: 5 4; }
 .diagram-line-arrow { fill: var(--line-ink); stroke: var(--line-ink); stroke-width: calc(var(--line-width) - 0.5px); }
 
-.diagram-line-dots { stroke: var(--ink); stroke-width: 4.5; stroke-dasharray: 0 18; }
+/* Sparse and in the line's own ink: a graph shows them on many lines at once */
+.diagram-line-dots { stroke: var(--line-ink); stroke-width: 4.5; stroke-dasharray: 0 36; }
 @media (prefers-reduced-motion: no-preference) {
-  .diagram-line-dots { animation: diagram-line-travel 900ms linear infinite; }
+  .diagram-line-dots { animation: diagram-line-travel 1800ms linear infinite; }
 }
 @keyframes diagram-line-travel {
-  to { stroke-dashoffset: -18; }
+  to { stroke-dashoffset: -36; }
 }
 
 /* Under twice the routes' gap of 12, so a mouse on one of two parallel lines never presses the other. Constant on the

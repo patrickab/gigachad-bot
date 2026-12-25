@@ -124,6 +124,19 @@ it("keeps the order of siblings when one of them opens", () => {
   expect(readingOrder([...opened, ...closed(["w1", "w2", "w3"], "c")])).toEqual(readingOrder(closed(siblings)))
 })
 
+it("never makes a card smaller by opening it, so that its header has the room of a closed card", () => {
+  const placed = layout({ cards: [open("plan"), ...closed(["wave"], "plan")], connections: [] })
+  const { width, height } = cardOf(placed, "plan")
+  expect(width).toBeGreaterThanOrEqual(CARD_SIZE.width)
+  expect(height).toBeGreaterThanOrEqual(CARD_SIZE.height)
+})
+
+it("places parallel work of an open card in one column", () => {
+  const placed = layout(GRAPHS["open plan with an open wave"])
+  expect(cardOf(placed, "t2").position.x).toBe(cardOf(placed, "t3").position.x)
+  expect(cardOf(placed, "t2").position.x).toBeGreaterThan(right(cardOf(placed, "t1")))
+})
+
 it("gives every closed card the same size", () => {
   const { cards } = GRAPHS["open plan with an open wave"]
   const closedIds = new Set(cards.filter((card) => !card.isOpen).map((card) => card.id))

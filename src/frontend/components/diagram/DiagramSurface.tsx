@@ -11,6 +11,7 @@ import "@xyflow/react/dist/style.css"
 import "./DiagramSurface.css"
 import { Maximize, Minus, Plus } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
+import type { ViewportSize } from "@/lib/domain/viewport"
 import { detailAtZoom, DiagramDetailContext, type DiagramDetail } from "./useDiagramDetail"
 import { MAX_ZOOM, MIN_ZOOM, useSurfaceCamera, type DiagramFraming } from "./useSurfaceCamera"
 
@@ -19,8 +20,11 @@ const GRID_GAP = 22
 export interface DiagramSurfaceHandle<FlowNode extends Node = Node, FlowEdge extends Edge = Edge> {
   /** Shows the whole graph. */
   fitAll: () => void
-  /** Pans by the least distance that brings the card fully into the box; an unknown id is ignored. */
-  reveal: (cardId: string) => void
+  /**
+   * Pans by the least distance that brings the card fully into the box; an unknown id is ignored.
+   * With `part`, only its top left corner of this size has to be in: the header of a frame larger than the box.
+   */
+  reveal: (cardId: string, part?: ViewportSize) => void
   /** Call right before a change that moves cards: the card stays at its spot on the screen. Null or a card that is gone frames the graph anew. */
   hold: (cardId: string | null) => void
   /** For editing code that converts between screen and diagram; null until the box has a size and, in `view` mode, there is a card. */

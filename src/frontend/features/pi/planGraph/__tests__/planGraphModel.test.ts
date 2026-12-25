@@ -2,8 +2,9 @@
 import { describe, expect, it } from "vitest"
 import type { WorkGraph, WorkLink, WorkNode } from "agent-factory/answers"
 import type { BrainstormGraphNode } from "@/lib/domain/brainstorm"
+import type { DecisionItem } from "../../decideInbox"
 import {
-  chainOf, figuresOf, type GraphView, linkCandidates, linkLines, nodeFacts, planCounts, relationsOf, shortTitle, stateLook, visibleGraph, waitLabel,
+  cardSummary, chainOf, figuresOf, type GraphView, linkCandidates, linkLines, nodeFacts, type NodeFacts, nodeLook, planCounts, relationsOf, shortTitle, stateLook, visibleGraph, waitLabel,
 } from "../planGraphModel"
 
 const link = (id: string, fulfilled = false, reason: string | null = null): WorkLink => ({ id, reason, fulfilled })
@@ -141,7 +142,7 @@ describe("relationsOf", () => {
 
 describe("stateLook", () => {
   it.each([
-    ["draft", "owner"], ["stuck", "owner"], ["waiting", "waiting"], ["ready", "waiting"], ["running", "running"], ["done", "done"],
+    ["draft", "waiting"], ["stuck", "blocked"], ["waiting", "waiting"], ["ready", "waiting"], ["running", "running"], ["done", "done"],
     ["cancelled", "quiet"],
   ])("%s has the tone %s", (state, tone) => {
     expect(stateLook(state).tone).toBe(tone)
@@ -206,11 +207,115 @@ describe("nodeFacts", () => {
   it("names the phase of a running wave only", () => {
     expect([facts.get("active")?.phase, facts.get("merged")?.phase]).toEqual(["In review", null])
   })
+  it("gives no run time to ended work whose end is unknown", () => {
+    expect(figuresOf(facts.get("running"), null)).toEqual(["2 agents", "$12.50"])
+  })
+  it("sums a running plan up by the phase of its one running wave, that wave and its share", () => {
+    expect(cardSummary(work.nodes[0], facts, new Map(), 66 * 60_000)).toEqual({
+      label: "In review", tone: "running", issueTone: null, detail: "Active", progress: "37%", doneShare: 1.5 / 4, figures: "2 agents · 1h05m · $12.50",
+    })
+  })
+  it("names the direct parts that run", () => {
+    expect(["running", "active", "busy"].map((id) => facts.get(id)?.runningParts.map((part) => part.id))).toEqual([["active"], ["busy"], []])
+  })
+
+  describe("agents", () => {
+    const agent = (role: "architect" | "orchestrator" | "coder" | "scout", handle: string, from: string[], start: number, end: number | null) =>
+      graphNode("agent", handle, {
+        from, span: { start: at(start), end: end === null ? null : at(end) },
+        agent: { role, tier: "big", model: null, thinking: null, cacheShare: null, handle, sessionIds: [] },
+      })
+    const agentFacts = nodeFacts(work, [
+      agent("architect", "architect", ["merged", "active"], 1, null),
+      agent("orchestrator", "orchestrator", ["active"], 2, null),
+      agent("scout", "early-scout", ["busy"], 3, 4),
+      agent("scout", "late-scout", ["busy"], 5, 6),
+      agent("coder", "coder", ["busy"], 2, null),
+      agent("scout", "working-scout", ["busy"], 3, null),
+    ])
+
+    it("count by role at every holder, adding up to the agent count", () => {
+      const rolesOf = (id: string) => Object.fromEntries(agentFacts.get(id)?.activeRoles ?? [])
+      expect(rolesOf("running")).toEqual({ architect: 1, orchestrator: 1, coder: 1, scout: 1 })
+      expect(rolesOf("active")).toEqual({ orchestrator: 1, coder: 1, scout: 1 })
+      expect(rolesOf("merged")).toEqual({})
+      for (const { activeRoles, agentCount } of agentFacts.values()) {
+        expect([...activeRoles.values()].reduce((sum, count) => sum + count, 0)).toBe(agentCount)
+      }
+    })
+    it("are listed at their own node only, those at work first, then the latest", () => {
+      const handlesOf = (id: string) => agentFacts.get(id)?.agents.map(({ handle }) => handle)
+      expect(handlesOf("busy")).toEqual(["working-scout", "coder", "late-scout", "early-scout"])
+      expect(["running", "merged", "active"].map(handlesOf)).toEqual([["architect"], [], ["orchestrator"]])
+      expect(agentFacts.get("busy")?.agents[2]).toMatchObject({ role: "scout", startedAtMs: 5 * 60_000, endedAtMs: 6 * 60_000 })
+    })
+  })
+})
+
+describe("issues", () => {
+  const decision: DecisionItem = { kind: "planApproval", id: "decision", planId: "", title: "", context: "", at: "", text: "" }
+  const decisionsAt = (...ids: string[]) => new Map(ids.map((id) => [id, [decision]]))
+  const issuesOf = (facts: ReadonlyMap<string, NodeFacts>, id: string) => facts.get(id)?.issues.map(({ node, kind }) => `${kind} ${node.id}`)
+
+  it("reach every holder once, decisions first", () => {
+    const work = { nodes: [
+      plan("p", "running"), wave("w", "p", "running"), wave("other", "p", "running"), task("blocked", "w", "stuck"), task("asking", "w", "stuck"),
+    ] }
+    const facts = nodeFacts(work, [], decisionsAt("asking", "other"))
+    const waveIssues = ["decision asking", "blocked blocked", "blocked asking"]
+    expect(issuesOf(facts, "w")).toEqual(waveIssues)
+    expect(issuesOf(facts, "p")).toEqual(["decision asking", "decision other", ...waveIssues.slice(1)])
+    expect(["p", "w", "asking"].map((id) => facts.get(id)?.decisions.length)).toEqual([0, 0, 1])
+  })
+
+  it.each<[string, WorkNode[], string[]]>([
+    ["one for a chain behind a stuck node", [task("a", "p", "stuck"), task("b", "p", "stuck", [link("a")]), task("c", "p", "stuck", [link("b")])], ["blocked a"]],
+    ["the node behind a cancelled one", [task("a", "p", "cancelled"), task("b", "p", "stuck", [link("a")]), task("c", "p", "stuck", [link("b")])], ["blocked b"]],
+    ["a node behind a cancelled and a stuck one",
+      [task("a", "p", "stuck"), task("b", "p", "cancelled"), task("c", "p", "stuck", [link("a"), link("b")])], ["blocked a", "blocked c"]],
+    ["a node stuck after its fulfilled link", [task("a", "p", "stuck"), task("b", "p", "stuck", [link("a", true)])], ["blocked a", "blocked b"]],
+  ])("are %s", (_name, tasks, expected) => {
+    expect(issuesOf(nodeFacts({ nodes: [plan("p", "running"), ...tasks] }, []), "p")).toEqual(expected)
+  })
+
+  it.each(["done", "cancelled"] as const)("are none for a %s node, whatever is below it", (state) => {
+    const work = { nodes: [plan("p", "running"), wave("w", "p", state), task("t", "w", "stuck")] }
+    const facts = nodeFacts(work, [], decisionsAt("w"))
+    expect(["p", "w"].map((id) => issuesOf(facts, id))).toEqual([[], []])
+  })
+
+  it("put each plan in one count, a decision before a block before the state", () => {
+    const work = { nodes: [
+      plan("draft", "draft"), plan("unplanned", "draft"), plan("both", "running"), task("both-task", "both", "stuck"), plan("failing", "running"), task("failing-task", "failing", "stuck"),
+      plan("stuck", "stuck"), plan("behind", "stuck", [link("stuck")]), plan("fine", "running"), plan("ended", "done"),
+    ] }
+    const planIds = new Set(work.nodes.filter(({ kind }) => kind === "plan").map(({ id }) => id))
+    const counts = planCounts(work, planIds, nodeFacts(work, [], decisionsAt("draft", "both")))
+    expect(counts.map(({ label, planIds: ids }) => [label, ids])).toEqual([
+      ["need you", ["draft", "both"]], ["blocked", ["failing", "stuck"]], ["running", ["fine"]], ["waiting", ["unplanned", "behind"]],
+    ])
+  })
+
+  const question = { kind: "brainstormQuestion", title: "Which library?" } as DecisionItem
+  it.each<[string, DecisionItem[], string, string[]]>([
+    ["without an open decision", [], "Being planned", []],
+    ["to approve", [decision], "Needs your approval", ["decision draft"]],
+    ["with an open question", [question], "Needs your decision", ["decision draft"]],
+    ["to approve with an open question", [question, decision], "Needs your approval", ["decision draft"]],
+  ])("ask the owner about a draft plan only as the Decide inbox does: %s", (_name, decisions, label, issues) => {
+    const draft = plan("draft", "draft")
+    const facts = nodeFacts({ nodes: [draft] }, [], new Map([["draft", decisions]]))
+    expect(nodeLook(draft, facts).label).toBe(label)
+    expect(issuesOf(facts, "draft")).toEqual(issues)
+  })
 })
 
 it("orders shown ended plans by their end, the latest first, behind all others", () => {
   const work: WorkGraph = { nodes: [plan("old", "done"), plan("new", "done"), plan("current", "running")] }
-  const span = (minute: number) => ({ phase: null, agentCount: 0, startedAtMs: 0, endedAtMs: minute, cost: null, doneShare: null })
+  const span = (minute: number): NodeFacts => ({
+    phase: null, agentCount: 0, startedAtMs: 0, endedAtMs: minute, cost: null, doneShare: null,
+    activeRoles: new Map(), agents: [], runningParts: [], issues: [], decisions: [],
+  })
   const factsById = new Map([["old", span(1)], ["new", span(2)]])
   expect(cardIds({ shownPlanIds: new Set(["old", "new", "current"]), openIds: new Set(), areEndedShown: true, factsById }, work))
     .toEqual(["current", "new", "old"])
@@ -230,7 +335,34 @@ it("names what a waiting node still waits for", () => {
   expect(["join", "w2", "right", "left"].map((id) => waitLabel(nodeById.get(id)!, nodeById))).toEqual(["After left +1", "After W1", null, null])
 })
 
+describe("cardSummary", () => {
+  const question = { kind: "structuredAsk", title: "Which library?" } as DecisionItem
+  const nodes = [
+    plan("open", "running"), wave("asking", "open", "running"), { ...task("broken", "asking", "stuck"), why: "its gate fails" },
+    { ...task("behind", "asking", "stuck", [link("broken")]), why: "it waits for broken" },
+    plan("new", "draft"), plan("later", "waiting", [link("open"), link("new")]),
+  ]
+  const nodeById = new Map(nodes.map((node) => [node.id, node]))
+  const factsById = nodeFacts({ nodes }, [], new Map([["asking", [question]]]))
+
+  it.each([
+    ["open", "owner", "Needs you: Asking +1"],
+    ["asking", "owner", "Needs you: Which library? +1"],
+    ["broken", null, "its gate fails"],
+    ["behind", null, "After Broken"],
+    ["new", null, null],
+    ["later", null, "After open +1"],
+  ])("of %s tells what holds it or goes on", (id, issueTone, detail) => {
+    expect(cardSummary(nodeById.get(id)!, factsById, nodeById, 0)).toMatchObject({ issueTone, detail })
+  })
+  it("calls only the cause blocked, what is stuck behind it waits", () => {
+    const tones = ["broken", "behind"].map((id) => cardSummary(nodeById.get(id)!, factsById, nodeById, 0).tone)
+    expect(tones).toEqual(["blocked", "waiting"])
+  })
+})
+
 it("counts the plans in scope by what they need, the owner's first", () => {
-  expect(planCounts(WORK, new Set(PLAN_IDS)).map(({ label, planIds }) => [label, planIds]))
+  const factsById = nodeFacts(WORK, [], new Map([["last", [{ kind: "planApproval" } as DecisionItem]]]))
+  expect(planCounts(WORK, new Set(PLAN_IDS), factsById).map(({ label, planIds }) => [label, planIds]))
     .toEqual([["needs you", ["last"]], ["running", ["left"]], ["waiting", ["right", "join"]]])
 })

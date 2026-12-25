@@ -238,13 +238,16 @@ export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({
     const { x, y, zoom } = flow.getViewport()
     const revealedX = revealedOffset(x, stretch.x, stretch.width, box.clientWidth)
     const revealedY = revealedOffset(y, stretch.y, stretch.height, box.clientHeight)
-    if (revealedX !== x || revealedY !== y) void flow.setViewport({ x: revealedX, y: revealedY, zoom }, { duration: glideMs() })
+    if (revealedX === x && revealedY === y) return
+    // The default glide zooms out and in again: a next reveal in the middle of it would keep the zoom it finds
+    void flow.setViewport({ x: revealedX, y: revealedY, zoom }, { duration: glideMs(), interpolate: "linear" })
   }, [flow, boxRef, takeCamera])
-  const reveal = useCallback((cardId: string) => {
+  const reveal = useCallback((cardId: string, part?: ViewportSize) => {
     const rect = cardRects(latestRef.current.nodes).get(cardId)
     if (!rect || !flow) return
     const { zoom } = flow.getViewport()
-    revealStretch({ x: rect.x * zoom, y: rect.y * zoom, width: rect.width * zoom, height: rect.height * zoom })
+    const { width, height } = part ?? rect
+    revealStretch({ x: rect.x * zoom, y: rect.y * zoom, width: width * zoom, height: height * zoom })
   }, [flow, revealStretch])
 
   const handleFocus = (event: FocusEvent<HTMLElement>) => {

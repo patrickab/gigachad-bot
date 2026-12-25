@@ -40,6 +40,7 @@
 //   (./planGraph, contract work-graph) of the plans in scope; an answer without `work` has neither switch nor graph
 //   - The graph loads when it first shows and then stays mounted, hidden, so a document, another tab or Tree keeps its camera and selection
 //   - It fills the height the panel has left; the Decide section above it starts closed there
+//   - It gets the inbox's items by the node they belong to, and the inbox's own rows to answer them
 "use client"
 
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
@@ -51,7 +52,7 @@ import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { PinnedPanel, usePanelTabShown } from "@/features/editor/FilePanel"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
-import type { WorkNode } from "agent-factory/answers"
+import type { WorkGraph, WorkNode } from "agent-factory/answers"
 import { listOpenAsks } from "@/lib/client"
 import type { Ask } from "@/lib/domain/decisions"
 import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
@@ -65,7 +66,7 @@ import { FactoryDocs } from "./FactoryDocs"
 import { FactoryReleaseRow } from "./FactoryRelease"
 import { DecideInbox } from "./DecideInbox"
 import { DecidedForYouList, useDecidedForYou } from "./DecidedForYou"
-import { decisionItems } from "./decideInbox"
+import { decisionItems, decisionsByNode, type DecisionItem } from "./decideInbox"
 import { brainstormOverview, emptySection, OVERVIEW_SECTIONS, type OverviewCard, type OverviewSection, type OverviewSectionKey } from "./brainstormOverview"
 import { useAgentWindow } from "./agentWindow"
 import { fastLaneSections, shownTaskIds, type FastLaneCard, type FastLaneSections } from "./fastLaneCards"
@@ -346,6 +347,16 @@ function useShownPlanIds(cards: readonly OverviewCard[], ownerIds: ReadonlySet<s
   return useMemo(() => new Set(JSON.parse(idsAsText) as string[]), [idsAsText])
 }
 
+/** The inbox's `decisions` by their node of `work`; the same map until its content changes, as the graph computes all facts anew for another. */
+function useDecisionsByNodeId(
+  decisions: readonly DecisionItem[], cards: readonly OverviewCard[], work: WorkGraph | undefined,
+): ReadonlyMap<string, readonly DecisionItem[]> {
+  const entriesAsText = useMemo(
+    () => JSON.stringify(work === undefined ? [] : [...decisionsByNode(decisions, cards, work)]), [decisions, cards, work],
+  )
+  return useMemo(() => new Map(JSON.parse(entriesAsText) as [string, DecisionItem[]][]), [entriesAsText])
+}
+
 /** The stored open document of the brainstorm store's panel; null when none or unreadable. */
 function readStoredTarget(storageKey: string): DocumentTarget | null {
   const stored = readStorage(storageKey)
@@ -426,6 +437,7 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
   }
   if (isOpenTargetGone) setOpenTarget(null)
   const work = answer?.work
+  const decisionsByNodeId = useDecisionsByNodeId(decisions, allCards, work)
   const shownView: PlanView = work === undefined ? "tree" : view
   const isGraphShown = shownView === "graph" && openDocument === null
   if (isGraphShown && isShown && !isGraphVisited) setIsGraphVisited(true)
@@ -490,6 +502,10 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
   }, [setIsDecideOpen])
   const toggleDecision = (decisionId: string) => setExpandedDecisionId((expanded) => (expanded === decisionId ? null : decisionId))
   const openPlan = (planId: string) => openTargetDocument({ documentId: planId, tab: OVERVIEW_TAB })
+  const renderDecisions = (items: readonly DecisionItem[]) => (
+    <DecideInbox items={items} brainstorm={brainstorm} expandedId={expandedDecisionId} onToggle={toggleDecision}
+      onOpenPlan={openPlan} onAskAnswered={refreshAsks} />
+  )
   const backToList = () => {
     pendingScrollTop.current = listScrollTop.current
     setOpenTarget(null)
@@ -536,8 +552,7 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
         <div className="flex min-w-0 flex-col gap-3 pt-1">
           {decisions.length > 0 && (
             <SectionToggle title="Decide" count={decisions.length} isOpen={isDecideOpen} onToggle={() => setIsDecideOpen(!isDecideOpen)}>
-              <DecideInbox items={decisions} brainstorm={brainstorm} expandedId={expandedDecisionId} onToggle={toggleDecision}
-                onOpenPlan={openPlan} onAskAnswered={refreshAsks} />
+              {renderDecisions(decisions)}
             </SectionToggle>
           )}
           {shownView === "tree" && PLAN_GROUPS.map(({ key: group, title }) => {
@@ -571,10 +586,12 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
         </div>
       )}
       {work !== undefined && isGraphVisited && (
-        // The surface needs a definite height, which a box grown inside a scrolling column only gives to positioned content
-        <div hidden={!isGraphShown} className={cn("relative mt-1 min-h-96 grow", !isGraphShown && "hidden")}>
+        // The surface needs a definite height, which a box grown inside a scrolling column only gives to positioned content.
+        // It reaches over the panel's padding to its edges
+        <div hidden={!isGraphShown} className={cn("relative -mx-2 -mb-3 mt-1 min-h-96 grow", !isGraphShown && "hidden")}>
           <div className="absolute inset-0">
-            <LazyPlanGraph work={work} graphNodes={answer?.graph.nodes ?? []} shownPlanIds={shownPlanIds} changePlan={changePlan} detailsOpenerOf={detailsOpenerOf} />
+            <LazyPlanGraph work={work} graphNodes={answer?.graph.nodes ?? []} shownPlanIds={shownPlanIds} changePlan={changePlan} detailsOpenerOf={detailsOpenerOf}
+              decisionsByNodeId={decisionsByNodeId} renderDecisions={renderDecisions} />
           </div>
         </div>
       )}

@@ -7,7 +7,9 @@
 //   (an idea and its plan) is one item naming every holder
 // - Plan approvals: plans with specifications, neither approved nor started nor cancelled
 // - Order: most blocking kind first (`KIND_ORDER`), then oldest first, so what waited longest is on top
+// - `decisionsByNode` files the same items under the plans, waves and tasks of the factory's `work` graph for the plan graph
 import type { Ask } from "@/lib/domain/decisions"
+import type { WorkGraph } from "agent-factory/answers"
 import type { OverviewCard, PlanCard, QuestionLine } from "./brainstormOverview"
 
 export type DecisionKind = "structuredAsk" | "brainstormQuestion" | "planApproval"
@@ -81,6 +83,32 @@ export function decisionItems(cards: readonly OverviewCard[], asks: readonly Ask
   const items = [...brainstormQuestions(cards), ...askItems(asks), ...planApprovals(cards)]
   const kindRank = (item: DecisionItem) => KIND_ORDER.indexOf(item.kind)
   return items.toSorted((first, second) => kindRank(first) - kindRank(second) || first.at.localeCompare(second.at))
+}
+
+/** The items by the node of `work` each belongs to, in their order; an item without such a node is in the inbox alone. */
+export function decisionsByNode(
+  items: readonly DecisionItem[], cards: readonly OverviewCard[], work: WorkGraph,
+): Map<string, DecisionItem[]> {
+  const planIdsByQuestionId = new Map<string, string[]>()
+  for (const card of cards.filter(({ kind }) => kind === "plan")) {
+    for (const { question } of card.openQuestions) {
+      planIdsByQuestionId.set(question.id, [...(planIdsByQuestionId.get(question.id) ?? []), card.id])
+    }
+  }
+  const nodeIdsOf = (item: DecisionItem): readonly (string | null | undefined)[] => {
+    if (item.kind === "planApproval") return [item.planId]
+    if (item.kind === "structuredAsk") return [item.ask.asker.task ?? item.ask.asker.wave]
+    return planIdsByQuestionId.get(item.line.question.id) ?? []
+  }
+
+  const workIds = new Set(work.nodes.map((node) => node.id))
+  const itemsByNodeId = new Map<string, DecisionItem[]>()
+  for (const item of items) {
+    for (const nodeId of nodeIdsOf(item)) {
+      if (nodeId && workIds.has(nodeId)) itemsByNodeId.set(nodeId, [...(itemsByNodeId.get(nodeId) ?? []), item])
+    }
+  }
+  return itemsByNodeId
 }
 
 /** The letters of an ask's listed options `(a) … (b) …`, in order from `a`; [] unless at least two follow each other. */

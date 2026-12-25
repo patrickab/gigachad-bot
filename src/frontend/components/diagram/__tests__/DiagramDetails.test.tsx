@@ -131,6 +131,20 @@ it("keeps the focus in the panel when other details replace the focused control"
   expect(screen.getByRole("complementary", { name: "Card details" }).contains(document.activeElement)).toBe(true)
 })
 
+it.each([
+  ["starts at the top for another item", { id: "b", state: "running" }, 0],
+  ["stays where it was scrolled on a live update of the same item", { id: "a", state: "done" }, 120],
+])("%s", (_, next, expectedScrollTop) => {
+  const detailsOf = ({ id, state }: { id: string; state: string }) => (
+    <DiagramDetails label="Card details" onClose={onClose} details={<p key={id}>{id} {state}</p>}><div /></DiagramDetails>
+  )
+  const scrollerOf = (text: string) => screen.getByText(text).closest(".overflow-y-auto")!
+  const { rerender } = render(detailsOf({ id: "a", state: "running" }))
+  scrollerOf("a running").scrollTop = 120
+  rerender(detailsOf(next))
+  expect(scrollerOf(`${next.id} ${next.state}`).scrollTop).toBe(expectedScrollTop)
+})
+
 it("leaves Escape alone while closed", () => {
   render(view(false))
   fireEvent.keyDown(screen.getByLabelText("Diagram"), { key: "Escape" })
@@ -142,4 +156,23 @@ it("returns the focus to the diagram when the panel closes under it", () => {
   field("Reason").focus()
   rerender(view(false))
   expect(document.activeElement).toBe(screen.getByLabelText("Diagram"))
+})
+
+it("gives the focus to what `focusAfterClose` names instead of the item focused last, and to that one while it names nothing", () => {
+  const viewNaming = (isOpen: boolean, label: string) => (
+    <DiagramDetails label="Card details" onClose={onClose} details={isOpen ? <button type="button">Follow link</button> : null}
+      focusAfterClose={(diagram) => diagram.querySelector<HTMLElement>(`[aria-label="${label}"]`)}>
+      <button type="button" aria-label="First card" /><button type="button" aria-label="Linked card" />
+    </DiagramDetails>
+  )
+  const focusedAfterClosing = (label: string) => {
+    const { rerender, unmount } = render(viewNaming(true, label))
+    screen.getByRole("button", { name: "First card" }).focus()
+    screen.getByRole("button", { name: "Follow link" }).focus()
+    rerender(viewNaming(false, label))
+    const focusedLabel = document.activeElement?.getAttribute("aria-label")
+    unmount()
+    return focusedLabel
+  }
+  expect(["Linked card", "Gone card"].map(focusedAfterClosing)).toEqual(["Linked card", "First card"])
 })

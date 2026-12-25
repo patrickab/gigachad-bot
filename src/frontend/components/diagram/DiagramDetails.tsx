@@ -4,14 +4,16 @@
 // - The diagram's box takes its final size at once and only the panel eases, so a card revealed right after selecting lands
 //   where it stays visible
 // - A closed panel keeps the last details mounted, hidden and inert, until others are given; key them by item to start afresh
+// - The scroll area takes over the details' key: another item's details start at the top, a live update stays where it was read
 // - Escape is heard inside this box only, and while the panel is open nothing around the box sees it; the menus and select lists of components/ui keep it to themselves while open, any
 //   other inner part that closes on Escape stops the event or prevents its default
 // - The focus stays in the panel when the control holding it goes, e.g. a link that leads to another item, so that Escape
 //   still arrives here
+// - Closing gives the focus back to the diagram; a feature whose details lead from item to item names the last one with `focusAfterClose`
 // Works with components/ui/SidePanel.tsx (card, sheet, scroll area); the feature supplies the diagram and the details.
 "use client"
 
-import { useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactElement, type ReactNode } from "react"
+import { isValidElement, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactElement, type ReactNode } from "react"
 import { X } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
 import { SidePanel, SidePanelScroll } from "@/components/ui/SidePanel"
@@ -37,6 +39,8 @@ interface DiagramDetailsProps {
   onClose: () => void
   /** Accessible name of the panel. */
   label: string
+  /** What in the diagram gets the focus when the panel closes; without it, or for null, the element that had it last. */
+  focusAfterClose?: (diagram: HTMLElement) => HTMLElement | null
 }
 
 type PanelContent = Pick<DiagramDetailsProps, "details" | "title" | "actions">
@@ -54,10 +58,10 @@ function useLastShownContent({ details, title, actions }: PanelContent): PanelCo
 /**
  * Keeps the focus inside the box while the panel changes.
  *
- * - Closing brings it back to where it last was in the diagram, else to the diagram's surface
+ * - Closing brings it to what `focusAfterClose` names, else back to where it last was in the diagram, else to the diagram's surface
  * - New `content` without the control that was focused in the panel hands it to the panel's header
  */
-function useFocusKeeping(isOpen: boolean, content: PanelContent) {
+function useFocusKeeping(isOpen: boolean, content: PanelContent, focusAfterClose: DiagramDetailsProps["focusAfterClose"]) {
   const diagramRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLElement>(null)
   const headerRef = useRef<HTMLElement>(null)
@@ -72,9 +76,12 @@ function useFocusKeeping(isOpen: boolean, content: PanelContent) {
   useLayoutEffect(() => {
     const hasPanelFocus = panelRef.current?.contains(document.activeElement)
     if (isOpen || !hasPanelFocus) return
-    const surface = diagramRef.current?.querySelector<HTMLElement>("[tabindex='0']")
-    const target = lastFocused.current?.isConnected ? lastFocused.current : surface
+    const diagram = diagramRef.current
+    if (diagram === null) return
+    const lastFocusedInDiagram = lastFocused.current?.isConnected ? lastFocused.current : null
+    const target = focusAfterClose?.(diagram) ?? lastFocusedInDiagram ?? diagram.querySelector<HTMLElement>("[tabindex='0']")
     target?.focus({ preventScroll: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only closing moves the focus, not another function
   }, [isOpen])
 
   const rememberFocus = (event: FocusEvent<HTMLElement>) => { lastFocused.current = event.target }
@@ -83,15 +90,16 @@ function useFocusKeeping(isOpen: boolean, content: PanelContent) {
 }
 
 /** Lays a diagram out with the details of what is selected; fills its parent's box. */
-export function DiagramDetails({ children, details, title, actions, onClose, label }: DiagramDetailsProps): ReactElement {
+export function DiagramDetails({ children, details, title, actions, onClose, label, focusAfterClose }: DiagramDetailsProps): ReactElement {
   const isOpen = details !== null
   const content = useLastShownContent({ details, title, actions })
   const boxRef = useRef<HTMLDivElement>(null)
   const box = useElementSize(boxRef)
-  const { diagramRef, panelRef, headerRef, rememberFocus, rememberPanelFocus } = useFocusKeeping(isOpen, content)
+  const { diagramRef, panelRef, headerRef, rememberFocus, rememberPanelFocus } = useFocusKeeping(isOpen, content, focusAfterClose)
 
   useEscapeWithin(boxRef, isOpen)
 
+  const itemKey = isValidElement(content.details) ? content.details.key : null
   const isSheet = box.width < SIDE_PANEL_MIN_BOX_PX
   const sheetHeight = Math.round(box.height * SHEET_HEIGHT_SHARE)
   const panelRoom = isSheet ? { height: isOpen ? sheetHeight : 0 } : { width: isOpen ? PANEL_ROOM_PX : 0 }
@@ -120,7 +128,7 @@ export function DiagramDetails({ children, details, title, actions, onClose, lab
               <IconButton icon={X} label="Close details" onClick={onClose} className="pointer-coarse:h-11 pointer-coarse:w-11" />
             </div>
           </header>
-          <SidePanelScroll className="px-4 pb-4 pt-1">{content.details}</SidePanelScroll>
+          <SidePanelScroll key={itemKey} className="px-4 pb-4 pt-1">{content.details}</SidePanelScroll>
         </SidePanel>
       </div>
     </div>

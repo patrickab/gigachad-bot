@@ -67,6 +67,13 @@ it.each([["null", null], ["a card that is gone", "old"]])("frames the graph anew
   expect(viewport()).toEqual(firstView)
 })
 
+it("does not move for a card cut off by the box when the part to reveal is visible", () => {
+  const { handle, viewport } = renderSurface([card("near", 0, 0), { ...card("frame", 300, 200), width: 3000, height: 2000 }])
+  const before = viewport()
+  act(() => handle().reveal("frame", CARD))
+  expect(viewport()).toEqual(before)
+})
+
 it("reveals a card by the least distance, and does not move for one that is visible or unknown", () => {
   const { handle, viewport } = renderSurface([card("near", 0, 0), card("far", 2000, 0)])
   const before = viewport()
