@@ -33,11 +33,16 @@ export function useReplaceScreen(): (href: string) => void {
   return useCallback((href) => { if (isShownRef.current) replaceScreen(router, href) }, [router])
 }
 
+/** Note that the shown screen's address was rewritten in place. */
+export function noteRewrittenAddress() {
+  if (trail.length > 0) trail[trail.length - 1] = window.location.href
+}
+
 /** Take `name` out of the shown screen's address, so a reload does not apply it again. */
 export function dropQueryParam(name: string) {
   const address = new URL(window.location.href)
   if (!address.searchParams.has(name)) return
   address.searchParams.delete(name)
   window.history.replaceState(null, "", address)
-  if (trail.length > 0) trail[trail.length - 1] = window.location.href
+  noteRewrittenAddress()
 }

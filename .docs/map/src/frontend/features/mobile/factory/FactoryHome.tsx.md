@@ -35,12 +35,12 @@ The phone's factory channel (`/m/factory`) of one repository: what waits for the
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryHome`](#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:64-81` |
+| [`FactoryHome`](#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:64-73` |
 | [`useFactoryRepo`](#interface-useFactoryRepo) | function | ×1 | ×1 | The repository in view: the last pick on this device, else the newest session's, else the first; null until known. | `src/frontend/features/mobile/factory/FactoryHome.tsx:49-62` |
 
 <a id="interface-FactoryHome"></a>
 
-**`FactoryHome`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:64-81` · function · ×1 files · ×1 uses
+**`FactoryHome`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:64-73` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactoryHome()

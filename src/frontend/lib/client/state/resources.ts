@@ -8,7 +8,7 @@
 
 import { createResource, refresh, resourceFamily, revalidateStale, type Resource } from "./resource"
 import {
-  ApiError, fetchBackendConfig, fetchBranchMeta, fetchModels, fetchPiCatalog, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
+  ApiError, fetchBackendConfig, fetchBranchMeta, fetchHosts, fetchModels, fetchPiCatalog, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
   listChatHistories, listNotes, listPlugins, listProjectDocuments, listProjects, loadTemplateSets, readArchitecture,
 } from "../api"
 import { getDeviceId } from "../http/deviceId"
@@ -66,6 +66,9 @@ export const providerUsageResource: Resource<ProviderUsageState> = createResourc
 export async function refreshProviderUsage(): Promise<void> {
   providerUsageResource.set(await readProviderUsage(true))
 }
+
+/** The hosts of the network; each read asks them again whether they answer. */
+export const hostsResource = createResource((signal) => fetchHosts(signal))
 
 /** The projects, kept current by `watchDocumentLists`. */
 export const projectsResource = createResource((signal) => listProjects(signal), KEEP_EQUAL)

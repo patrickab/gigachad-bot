@@ -2,6 +2,29 @@
 
 The machines whose compute this gigachad may use, and the choice of one for a task.
 
+Keeps the user's list of hosts (machines running gigachad) and workhorses (compute only, reached over SSH), asks them for their load and reserves a place on the best one. The settings window and the agents' tools use it.
+
+Consumes:
+- The list in `~/.config/gigachad/machines.json`, or the file `GIGACHAD_MACHINES_FILE` names
+- The tailnet's machine list and the user's own SSH configuration
+
+Provides:
+- Loading and replacing the saved machine list
+- The hosts the composer can switch to, each asked whether its gigachad answers
+- A reserved tmux or screen session on a machine for a task
+
+Invariants:
+- A workhorse needs an SSH address and runs no tests
+
+State:
+- The machine list in one JSON file per host, outside the database and not per user
+- Reservations live as sessions on the reserved machine
+
+Facts:
+- A missing file means this machine alone
+- A machine with no `ssh` is the one gigachad runs on, so a list copied to another host names the wrong machine as itself
+- Other Linux machines of the user on the tailnet are listed without any task until allowed
+
 ## Directory
 
 - [`src/lib/`](../lib.md)

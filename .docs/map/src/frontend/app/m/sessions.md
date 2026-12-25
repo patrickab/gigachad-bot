@@ -20,5 +20,4 @@ Opening `/m` forwards here, and the pages of a single chat or agent session lead
 
 ## Imports from
 
-- [`src/frontend/features/mobile/`](../../features/mobile.md)
 - [`src/frontend/features/mobile/sessions/`](../../features/mobile/sessions.md)

@@ -47,8 +47,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createResource`](#interface-createResource) | function | ×6 | ×17 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:55-183` |
 | [`Resource`](#interface-Resource) | interface | ×5 | ×9 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:7-20` |
+| [`createResource`](#interface-createResource) | function | ×5 | ×17 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:55-183` |
 | [`refresh`](#interface-refresh) | function | ×4 | ×6 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/client/state/resource.ts:210-214` |
 | [`resourceFamily`](#interface-resourceFamily) | function | ×3 | ×7 | One resource per key, created on first use with `options`, e.g. the reasoning levels of each model. | `src/frontend/lib/client/state/resource.ts:193-207` |
 | [`onResourcesReset`](#interface-onResourcesReset) | function | ×2 | ×2 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:230-232` |
@@ -59,19 +59,6 @@ Facts:
 | [`revalidateStale`](#interface-revalidateStale) | function | ×1 | ×1 | Invalidate every resource whose latest re-read failed and that no read is running for, and read failed quiet first… | `src/frontend/lib/client/state/resource.ts:217-219` |
 | [`ResourceOptions`](#interface-ResourceOptions) | interface | ×0 | ×0 |  | `src/frontend/lib/client/state/resource.ts:49-52` |
 
-<a id="interface-createResource"></a>
-
-**`createResource`** · `src/frontend/lib/client/state/resource.ts:55-183` · function · ×6 files · ×17 uses
-
-```ts
-export function createResource<T>(
-  read: (signal: AbortSignal) => Promise<T>,
-  options?: ResourceOptions<T>,
-): Resource<T>
-```
-
-Share `read`'s result between every caller and subscriber.
-
 <a id="interface-Resource"></a>
 
 **`Resource`** · `src/frontend/lib/client/state/resource.ts:7-20` · interface · ×5 files · ×9 uses
@@ -81,6 +68,19 @@ export interface Resource<T>
 ```
 
 One backend value shared by every subscriber.
+
+<a id="interface-createResource"></a>
+
+**`createResource`** · `src/frontend/lib/client/state/resource.ts:55-183` · function · ×5 files · ×17 uses
+
+```ts
+export function createResource<T>(
+  read: (signal: AbortSignal) => Promise<T>,
+  options?: ResourceOptions<T>,
+): Resource<T>
+```
+
+Share `read`'s result between every caller and subscriber.
 
 <a id="interface-refresh"></a>
 

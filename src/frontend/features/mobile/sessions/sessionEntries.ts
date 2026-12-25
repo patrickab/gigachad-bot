@@ -1,11 +1,13 @@
 // The rows of the phone's sessions list: agent sessions (`SessionRow`) and chat sessions (`ChatListing`) as one list,
-// newest first, and the subset a search found.
+// newest first, the subset a search found, and the projects they belong to.
 // - A search finds agent sessions by content (the engine's thread search) and by title and folder, chats by the server's
 //   chat search
 // - A chat a search found shows even when the chat listing has not caught up with it
+import { piSessionRepository } from "@/features/pi/usePiSidebar"
 import { isSessionNamed } from "@/features/threads/threadSessions"
-import { searchChats, searchSessionThreads, type ChatListing, type SessionRow } from "@/lib/client"
-import { abbreviatePath, dirName, shortPath } from "@/lib/paths"
+import { searchChats, searchSessionThreads, type ChatListing, type PiRepository, type SessionRow } from "@/lib/client"
+import { abbreviatePath, baseName, dirName, shortPath, trimSlash } from "@/lib/paths"
+import type { Choice } from "../ui"
 
 /** Most chats one search asks for: the backend's ceiling, so the list filters as wide as it can. */
 const CHAT_SEARCH_LIMIT = 100
@@ -48,6 +50,24 @@ export function matchedEntries(rows: readonly SessionRow[], query: string, match
   const matchedRows = rows.filter((row) => isSessionNamed(row, query) || matchedThreadIds.has(row.thread.threadId))
   const matchedChats = matches.flatMap((match) => (match.kind === "chat" ? [match.chat] : []))
   return sessionEntries(matchedRows, matchedChats)
+}
+
+/** A folder name and its project's slug alike, whatever separates their words. */
+const bareName = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")
+
+/**
+ * The project of an entry, null for a chat outside every project.
+ *
+ * - An agent session's is its checkout, worktrees under their main checkout; outside every checkout the folder it ran in
+ * - A chat's is the checkout named like its project, so a project's chats and agent sessions stand together; else the project itself
+ */
+export function entryProject(entry: SessionEntry, repositories: readonly PiRepository[]): Choice | null {
+  const folderChoice = (path: string): Choice => ({ value: path, label: baseName(path) || path, detail: abbreviatePath(shortPath(path)) })
+  if (entry.kind === "agent") return folderChoice(trimSlash(piSessionRepository(entry.row, repositories)?.path ?? entry.row.cwd))
+  const slug = entry.chat.projectSlug
+  if (!slug) return null
+  const checkout = repositories.find(({ path }) => bareName(baseName(trimSlash(path))) === bareName(slug))
+  return checkout ? folderChoice(trimSlash(checkout.path)) : { value: `project:${slug}`, label: slug }
 }
 
 /** Threads and chats whose content holds `query`, asked of both server searches at once. */
