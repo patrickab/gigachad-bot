@@ -7,13 +7,12 @@ A thread is one agent conversation, run by the separate Pi engine service, which
 Consumes:
 - The engine client for genai-host, through which transcripts, summaries and events are read; its failures escape to the app-wide upstream error handlers, except an unknown thread (404) and an outdated engine on a send, which are answered here
 - Postgres records of threads: owner, side questions, configuration, imports, workspaces, secret requests, UI-only parts and tool status
-- Postgres notifications for secrets, UI parts, tool status and notices, so changes made by another worker reach the sockets here
+- Postgres notifications for registered, adopted and archived threads, secrets, UI parts, tool status and notices, so changes made by another worker reach the sockets here
 - Factory workspaces, when the resolved settings of a new thread ask for a worktree
 - Pi and OMP session files on disk, for legacy sessions and read-only imports
 
 Provides:
 - One socket per page with per-thread event subscriptions and `threads_changed` announcements to the owner's sockets
-- The announcer other parts of the backend use to say that a thread's summary changed
 - The user's thread list, newest registered first, also used to order repositories by recency
 - A relay between the browser panel and genai-host's browser stream of a thread
 
@@ -27,19 +26,19 @@ Invariants:
 - Deleting a thread deletes its side questions after the release and before the thread itself, so a failure on the way leaves the thread to delete again
 
 State:
-- Open sockets per user, in this process only: `threads_changed` reaches no socket of another worker directly
+- Open sockets per user, in this process only: a new thread, an archived read-only import and a secret request reach the owner's sockets on every worker through Postgres, while a model, pin, title, engine archive, rewind, turn removal or delete is announced by its route to this process's sockets only
 - One Postgres listener per change kind and one all-threads engine stream per process, held only while a socket is open; the engine client's thread directory holds a second such stream of its own
 
 Facts:
 - A thread's relay whose engine stream ends without a failure posts an `error` frame too, unless the thread was deleted: the browser would wait on it forever
-- A subscribe is not confirmed to the browser, and the process's first socket handles its first frame only after four Postgres listeners stand or their first attempt failed
+- A subscribe is not confirmed to the browser, and the process's first socket handles its first frame only after five Postgres listeners stand or their first attempt failed
 - The outbox of a socket has no bound: a slow browser's frames pile up in memory
 - Socket refusals accept first and then close with a code: a close before the handshake reaches the browser as 1006 for every case
 - A refused resume cursor becomes a `resync` frame, so the browser reloads instead of retrying a cursor that cannot work
 - The browser socket refuses threads a preview instance did not create: browser sessions are machine-wide and named by thread id, so it would steer the real thread's browser
 - A read-only import has no engine thread: engine actions answer 409, except checkpoints, usage, fork and rewind, which skip that check and fail at the engine; its items are empty, a subscribe yields nothing, and its transcript comes from `/history`
 - Listing threads has a side effect: it mounts each thread's repository as a file root with a project, under a process lock so concurrent tabs do not create two
-- Side questions are hidden forks, absent from lists and search and not announced at creation
+- Side questions are hidden forks, absent from lists and search; their registration is notified like any, and the relay drops it because it announces listed threads only
 - A side question the engine no longer has counts as deleted when its parent is deleted; the parent itself missing in the engine answers 404 and stays owned
 - The items of a side question leave out what it inherited from its parent: only items whose time is later than the fork's registration are answered; an ordinary fork is answered whole
 - If starting a thread in a new workspace fails at any point, the workspace is released again

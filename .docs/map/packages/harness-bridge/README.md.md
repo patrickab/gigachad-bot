@@ -11,7 +11,7 @@ Consumes:
 Provides:
 - The two checks a change of the external API has to pass, and the accepted exception for Pi extras
 - The file formats and merge rules of role files and place files, with their validation errors
-- The consumer's duties: re-resolve a place only between turns, bind a tool grant before the first send, revoke tokens at a session's end, count the usage of `btw` and `handoff` itself
+- The consumer's duties: complete a resolved place's Pi extras before the engine gets it, re-resolve a place only between turns, bind a tool grant before the first send, revoke tokens at a session's end, count the usage of `btw` and `handoff` itself
 - Who may start the Pi service: a consumer whose systemd unit ends its whole cgroup connects with `runningServiceOnly` and leaves the start to a long-lived process
 - That one Pi service serves a state dir until its shutdown is complete, and the limits of that: Linux only, one network namespace, a hanging shutdown blocks the state dir
 - What a read-only session needs on the machine (bubblewrap, GNU `env`, unprivileged user namespaces) and what its read-only mount does not cover
@@ -25,7 +25,7 @@ Facts:
 - Its limits do not mention that an interrupt waits without a bound for a Pi process that does not answer
 - A project's place file counts only as committed on the default branch: uncommitted edits and other branches have no effect
 - `worktree` in a role or place is only reported; harness-bridge never creates a worktree
-- `agentDirCopies` of a role file is not resolved by `runRole`: the caller reads the files and passes them as `agentDirFiles`
+- `agentDirCopies` of a role file becomes `agentDirFiles` only in a role run with places or through `completedDefinition`; a role run without places does not resolve it
 - A fork calls the tool server with its source's token, so its tool calls resolve to the source's session
 - A fork of a session whose tool calls need approval (`beforeTool`) is not gated: its tool calls run without a decision
 

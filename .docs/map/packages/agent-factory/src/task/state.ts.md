@@ -90,7 +90,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isFinal`](#interface-isFinal) | constant | ×14 | ×16 |  | `packages/agent-factory/src/task/state.ts:30` |
+| [`isFinal`](#interface-isFinal) | constant | ×14 | ×17 |  | `packages/agent-factory/src/task/state.ts:30` |
 | [`rebuild`](#interface-rebuild) | function | ×7 | ×9 | The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries… | `packages/agent-factory/src/task/state.ts:309-317` |
 | [`Snapshot`](#interface-Snapshot) | interface | ×6 | ×27 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:136-190` |
 | [`isResting`](#interface-isResting) | constant | ×6 | ×11 |  | `packages/agent-factory/src/task/state.ts:28` |
@@ -151,7 +151,7 @@ Facts:
 
 <a id="interface-isFinal"></a>
 
-**`isFinal`** · `packages/agent-factory/src/task/state.ts:30` · constant · ×14 files · ×16 uses
+**`isFinal`** · `packages/agent-factory/src/task/state.ts:30` · constant · ×14 files · ×17 uses
 
 ```ts
 export const isFinal

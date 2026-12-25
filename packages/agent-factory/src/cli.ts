@@ -14,6 +14,7 @@
  * booked by its use, `core-budget.ts`) and `factory borrow -- <command...>` (a probe in a prepared folder borrowed at the
  * caller's HEAD, `borrowed-folder.ts`, for a reading agent of the factory; its agent values name the lease's owner).
  *
+ * - On Pi a scout's id is only in its assignment file: `nameCallingScout` puts it into the environment, where the actions look
  * - A `FactoryError` goes to stderr as `factory: <code>: <message>`, exit 1 (`invalid`: exit 2)
  */
 import { join } from "node:path";
@@ -130,6 +131,12 @@ function actions(name: string | undefined, json: boolean): number {
   return 0;
 }
 
+/** Puts the calling scout's id into the environment, where `scouts.start` refuses a scout. */
+function nameCallingScout(): void {
+  const scoutId = agentValues()[SCOUT_ID_ENV];
+  if (scoutId !== undefined) process.env[SCOUT_ID_ENV] = scoutId;
+}
+
 /** Whom the calling reading agent works for, from its agent values; refused for any other caller. */
 function borrowOwner(): SlotOwner {
   const values = agentValues();
@@ -199,6 +206,7 @@ async function main(args: string[]): Promise<number> {
     return 2;
   }
   if (first === "actions") return actions(positional[0], json);
+  nameCallingScout();
   // tasks.wait can block for an hour; Ctrl-C ends it through the abort signal the core honours.
   const abort = new AbortController();
   process.once("SIGINT", () => abort.abort());

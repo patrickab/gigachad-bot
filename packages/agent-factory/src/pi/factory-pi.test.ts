@@ -106,8 +106,31 @@ test("before_agent_start puts the assignment's prompt in pi's addendum and activ
 
   assign("coder", { FACTORY_TASK_SESSION: "1" }, "C");
   expect((await start()).appendSystemPrompt).toBe("C");
-  expect(new Set(state.active)).toEqual(new Set([...visibleTools("coder", loaded()), "factory_visibility"]));
+  const coderTools = visibleTools("coder", loaded()).filter((name) => name !== "scout");
+  expect(new Set(state.active)).toEqual(new Set([...coderTools, "factory_visibility"]));
   expect(state.active).not.toContain("orchestration_done");
+});
+
+test("a coder's active and declared tools on Pi hold no scout, a reviewer's do", async () => {
+  const { tools, state, fire } = await loadedPi();
+  const shownTools = async () => {
+    await fire("session_start", { reason: "startup" });
+    await fire("before_agent_start", { messageType: "user", systemPromptOptions: {} });
+    const declared = [...tools.values()];
+    const { hiddenDeclarations } = tools.get("factory_visibility").prepareLoadout({ declared });
+    return { active: state.active, declared: declared.map((tool) => tool.name).filter((name) => !hiddenDeclarations.includes(name)) };
+  };
+
+  assign("coder", { FACTORY_TASK_SESSION: "1" });
+  const coder = await shownTools();
+  expect(coder.active).not.toContain("scout");
+  expect(coder.declared).not.toContain("scout");
+  expect(coder.active).toEqual(expect.arrayContaining(["factory", "feedback", "map_read", "map_write", "factory_ask_supervisor", "factory_note", "app", "browser", "edit"]));
+
+  assign("reviewer", { FACTORY_REVIEW_WAVE: "wave" });
+  const reviewer = await shownTools();
+  expect(reviewer.active).toContain("scout");
+  expect(reviewer.declared).toContain("scout");
 });
 
 test("the factory tool offers the supervisor's actions at load and the coder's after a coder's session start", async () => {

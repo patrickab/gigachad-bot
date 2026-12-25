@@ -13,10 +13,12 @@ import { callFactoryTool } from "../actions/factory-tool.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { runWave } from "./wave-runner.ts";
 import { startQueuedWave } from "./wave-queue.ts";
-import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, folded, getWave, holding, sessionPath, setState, spec, states, taskRecord, TAG, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
+import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, folded, getWave, holding, sessionPath, setState, spec, states, taskId, taskRecord, TAG, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
 import { writeStore } from "../base/store-test-kit.ts";
 import type { State, WaveView } from "../answers.ts";
 import { relayReason } from "./wave-build.ts";
+import { lookWave } from "./wave-views.ts";
+import { pendingNotices } from "../notify/notify.ts";
 import type { UntoldItems } from "./orchestrator.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 
@@ -32,6 +34,13 @@ describe("the wave runner", () => {
     await waveRepo(undefined, "cancelled");
     await runWave(WAVE());
     expect([(await getWave()).stage, (await getWave()).reviews]).toEqual(["cancelled", []]);
+  });
+
+  test("all tasks of a plan's wave cancelled: its session gets the notice of its end", async () => {
+    await waveRepo(undefined, "cancelled", {}, "plan-store", "deliver b and c");
+    await runWave(WAVE());
+    const notices = pendingNotices([], [await lookWave(WAVE())], {}, "supervisor-session");
+    expect(notices.map((notice) => notice.key)).toEqual([expect.stringContaining(`wave:${WAVE()}:cancelled:`)]);
   });
 
 });
@@ -372,6 +381,13 @@ describe("a task stacked on a cancelled one", () => {
     await runWave(WAVE());
     expect(await notes()).toHaveLength(1);
   });
+
+  test("is cancelled although the reviewer noted something on it before, and the wave ends", async () => {
+    await stackedWave("cancelled");
+    await noteToSupervisor(WAVE(), "REMARK", taskId(2));
+    await runWave(WAVE());
+    expect([await stateOf("b"), (await getWave()).stage]).toEqual(["cancelled", "cancelled"]);
+  }, 10_000);
 
   test("on a blocked one keeps its state and raises no note", async () => {
     runners.isolated();

@@ -7,6 +7,8 @@
  * - Puts a host assignment's system prompt where `--append-system-prompt` puts it (pi's `addendum` section)
  * - Loads the factory extension of every role with the same `pi` (`registerVariants`): each tool name once, each
  *   module's handlers only for its roles; a role without an extension runs none, its factory tool calls are refused
+ * - A tool only other roles' extensions registered stays hidden, also when the role's list names it: the list serves
+ *   engine threads too (a coder's `scout`)
  * - Records every failed tool call of any role in the plan's failure log (`tool-failures.ts`)
  * - Records the run facts only the agent's Pi knows, keyed by its session (`run-facts.ts`): its model's prices once per
  *   session and model, and each prune, fold and compaction of its context. A change's size after is the context of the
@@ -97,13 +99,14 @@ type Handler = (...args: unknown[]) => unknown;
  * - A call of a tool runs the variant `current()` names; a variant without that tool refuses the call
  * - A variant's event handlers run only while it is current
  * - A tool a variant registers after loading (at `session_start`) reaches `pi` as it is
+ * - Returns whether a tool name is registered, but by other variants than the current one only
  */
 export function registerVariants<Variant extends string>(
   pi: ExtensionAPI,
   variants: readonly Variant[],
   current: () => Variant | undefined,
   load: (variant: Variant, variantPi: ExtensionAPI) => void,
-): void {
+): (toolName: string) => boolean {
   const toolsByName = new Map<string, Map<Variant, ToolDefinition>>();
   let isLoading = true;
   const variantApi = (variant: Variant): ExtensionAPI =>
@@ -111,9 +114,9 @@ export function registerVariants<Variant extends string>(
       get(target, key) {
         if (key === "registerTool") {
           return (tool: ToolDefinition) => {
-            if (!isLoading) return target.registerTool(tool);
             const byVariant = toolsByName.get(tool.name) ?? new Map<Variant, ToolDefinition>();
             toolsByName.set(tool.name, byVariant.set(variant, tool));
+            if (!isLoading) target.registerTool(tool);
           };
         }
         if (key === "on") {
@@ -137,12 +140,19 @@ export function registerVariants<Variant extends string>(
       },
     } as ToolDefinition);
   }
+  return (toolName) => {
+    const byVariant = toolsByName.get(toolName);
+    const variant = current();
+    const isRegisteredByCurrent = variant !== undefined && byVariant?.has(variant) === true;
+    return byVariant !== undefined && !isRegisteredByCurrent;
+  };
 }
 
 export default async function (pi: ExtensionAPI) {
   const visible = (role: AgentRole) => {
-    const loaded = pi.getAllTools().map((tool) => tool.name).filter((name) => name !== VISIBILITY_TOOL);
-    return visibleTools(role, loaded);
+    const loaded = pi.getAllTools().map((tool) => tool.name);
+    const usable = loaded.filter((name) => name !== VISIBILITY_TOOL && !isOtherVariantsTool(name));
+    return visibleTools(role, usable);
   };
 
   pi.registerTool({
@@ -189,7 +199,7 @@ export default async function (pi: ExtensionAPI) {
 
   const extensions = new Map<string, (pi: ExtensionAPI) => unknown>();
   for (const path of EXTENSIONS) extensions.set(path, ((await import(path)) as { default: (pi: ExtensionAPI) => unknown }).default);
-  registerVariants(
+  const isOtherVariantsTool = registerVariants(
     pi,
     EXTENSIONS,
     () => {

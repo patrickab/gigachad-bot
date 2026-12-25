@@ -2,7 +2,7 @@
 
 Starts the MCP tool server that gives agent threads gigachad's own tools, and connects the tools to engine and backend.
 
-One server runs for genai-host's lifetime and serves every registered tool. Threads reach it with a token bound to their session and role; a Pi in a terminal uses one fixed token. The host answers what the tools need from the engine connection and the backend, and decides which secrets a role may use.
+One server runs for genai-host's lifetime and serves every registered tool. Threads reach it with a token bound to their session and role; a Pi in a terminal uses one fixed token. The host answers what the tools need from the engine connection and the backend, decides which secrets a role may use, and carries what tools show in a thread over a restart of the backend.
 
 Consumes:
 - The engine bridge's existing connection; it opens no second one
@@ -14,21 +14,26 @@ Provides:
 - The running server, on which the engine bridge issues each thread's tool grant
 - The path of the token file, from which the bridge learns role and tools of a thread without a backend record
 - The route by which the backend hands over secrets answered by value
+- Status lines, notices, UI-only parts and widgets refused at the connection are repeated each second for a minute, then given up and logged; the publishing tool goes on after the first refusal
 
 Invariants:
 - A text passed as a secret handle that matches no request of the thread stays out of the error message, since a model may pass a value there; a text that looks like a name, and the handle of an unusable request, are repeated in it
 - UI-only parts, status lines and notices for a session the backend does not know (404) are dropped, not reported as errors
 - A role with a secrets file may use only the names listed there
+- A session's publishes are sent one at a time in order, because the backend keeps whatever arrives last
+- A status line still waiting is dropped once a newer one of the same session and key is published
 
 State:
 - Tokens bound to threads in $GIGACHAD_TOOLS_STATE_DIR/tool-server.json, so threads keep their tools across restarts
+- Publishes waiting for the backend, in memory per session: closing the host loses and logs them
 
 Facts:
 - A role without a secrets file may use every allow-listed secret, and so may the role `supervisor`
 - The fixed terminal token has the role `supervisor` and every tool
 - A secret is taken for a name when it is upper-case letters, digits and underscores, otherwise for a request handle
 - Waking and status lines throw until the server has started, because tool factories run before it
-- Saving a widget is not silently dropped for an unknown session: the tool gets the error
+- Saving a widget is not silently dropped for an unknown session: the tool gets the error, unless the save was already being repeated, then it is logged
+- Only a refused connection is repeated; a publish cut off after it connected is not, since the backend may have taken it
 
 ## Directory
 

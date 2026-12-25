@@ -54,12 +54,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerVariants`](#interface-registerVariants) | function | ×1 | ×1 | Loads each variant's registrations into `pi` so that every tool name is registered once. | `packages/agent-factory/src/pi/factory-agent.ts:101-140` |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/factory-agent.ts:142-201` |
+| [`registerVariants`](#interface-registerVariants) | function | ×1 | ×1 | Loads each variant's registrations into `pi` so that every tool name is registered once. | `packages/agent-factory/src/pi/factory-agent.ts:104-149` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/factory-agent.ts:151-211` |
 
 <a id="interface-registerVariants"></a>
 
-**`registerVariants`** · `packages/agent-factory/src/pi/factory-agent.ts:101-140` · function · ×1 files · ×1 uses
+**`registerVariants`** · `packages/agent-factory/src/pi/factory-agent.ts:104-149` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerVariants<Variant extends string>(
@@ -67,17 +67,18 @@ export function registerVariants<Variant extends string>(
   variants: readonly Variant[],
   current: () => Variant | undefined,
   load: (variant: Variant, variantPi: ExtensionAPI) => void,
-): void
+): (toolName: string) => boolean
 ```
 
 Loads each variant's registrations into `pi` so that every tool name is registered once.
 - A call of a tool runs the variant `current()` names; a variant without that tool refuses the call
 - A variant's event handlers run only while it is current
 - A tool a variant registers after loading (at `session_start`) reaches `pi` as it is
+- Returns whether a tool name is registered, but by other variants than the current one only
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/agent-factory/src/pi/factory-agent.ts:142-201` · function · ×0 files · ×0 uses
+**`default`** · `packages/agent-factory/src/pi/factory-agent.ts:151-211` · function · ×0 files · ×0 uses
 
 ```ts
 export default async function (pi: ExtensionAPI)

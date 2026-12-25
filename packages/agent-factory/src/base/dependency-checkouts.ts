@@ -2,7 +2,8 @@
  * Cross-repository dependencies of a plan wave as read-only shared checkouts, linked into every directory where the
  * dependent code is edited, read or gated.
  * - Shared checkout: `<factory home>/deps/<plan>/<repo dir name>/<commit>`, a detached git worktree of the dependency's
- *   repository, one per (plan, repository, commit), made under the plan's lock and without write bits afterwards
+ *   repository, one per (plan, repository, commit), made under the plan's lock and without write bits afterwards; a link takes the lock
+ *   too, so it waits for a checkout another caller is still making
  * - Link: `<dir>/.deps/<repo dir name>`; `/.deps/` is in the dependent repository's common `info/exclude`, so the links
  *   are never dirty, committed nor cleaned by `git clean` without `-x` (the pi-slot reset keeps them explicitly)
  * - A checkout folder removed by hand is recreated on the next link: its stale worktree entry is pruned first
@@ -76,10 +77,9 @@ async function withPlanLock<T>(plan: string, action: () => Promise<T>): Promise<
   return withLock(planLock(plan), `the dependency checkouts of plan ${plan} are busy`, Infinity, action);
 }
 
-/** The dependency's shared checkout, created when missing. */
+/** The dependency's shared checkout, created when missing. Looked for only under the lock: its folder exists before its files do. */
 async function ensureCheckout(plan: string, dependency: WaveDependency): Promise<string> {
   const path = checkoutPath(plan, dependency);
-  if (existsSync(path)) return path;
   return withPlanLock(plan, async () => {
     if (existsSync(path)) return path;
     await mkdir(dirname(path), { recursive: true });

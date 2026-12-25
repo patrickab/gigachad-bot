@@ -36,6 +36,31 @@ async function pin(repo: string, owner: SlotOwner): Promise<PiSlot | null> {
 
 const workspace: SlotOwner = { kind: "workspace", id: "ws1" };
 
+/** A task of `repo` whose process died holding a slot with the uncommitted `work.txt` in it: its branch. */
+async function dieHoldingWork(repo: string): Promise<string> {
+  const baseSha = git(repo, "rev-parse", "HEAD");
+  const mainBranch = git(repo, "branch", "--show-current");
+  const id = crypto.randomUUID();
+  const branch = `task-${id}`;
+  git(repo, "branch", branch);
+  const sessionDir = join(caseDir, "sessions");
+  mkdirSync(sessionDir, { recursive: true });
+  const taskEntry = { type: "custom", customType: "factory-task", data: { branch, mainBranch, baseSha } };
+  writeFileSync(join(sessionDir, `2026_${id}.jsonl`), `${JSON.stringify(taskEntry)}\n`);
+  await writeTask({ id, repo, branch, title: "feat: dead", sessionId: id, sessionDir, createdAt: "2026-01-01T00:00:00.000Z", tag: "t", plan: null, wave: null, origin: null, start: "" });
+  const script = join(caseDir, "hold-task.ts");
+  writeFileSync(
+    script,
+    `import { writeFileSync } from "node:fs";\n` +
+      `import { acquireSlot } from ${JSON.stringify(join(import.meta.dir, "pi-slots.ts"))};\n` +
+      `import { saveDeadTaskWork } from ${JSON.stringify(join(import.meta.dir, "..", "task", "merge.ts"))};\n` +
+      `const lease = await acquireSlot({ repo: ${JSON.stringify(repo)}, checkout: { branch: ${JSON.stringify(branch)} }, owner: { kind: "task", id: ${JSON.stringify(id)} }, stop: () => false, saveDeadHolderWork: saveDeadTaskWork });\n` +
+      `writeFileSync(lease!.slot.dir + "/work.txt", "work");\n`,
+  );
+  expect(await Bun.spawn(["bun", script], { env: process.env }).exited).toBe(0);
+  return branch;
+}
+
 describe("acquireSlot on temp git repositories", () => {
   test("a released slot of the repository is reused at the new commit", async () => {
     setMachine({ agentSlots: 2 });
@@ -217,25 +242,7 @@ describe("acquireSlot on temp git repositories", () => {
     setMachine({ agentSlots: 1 });
     const repo = makeRepo(true, "a");
     const baseSha = git(repo, "rev-parse", "HEAD");
-    const mainBranch = git(repo, "branch", "--show-current");
-    const id = crypto.randomUUID();
-    const branch = `task-${id}`;
-    git(repo, "branch", branch);
-    const sessionDir = join(caseDir, "sessions");
-    mkdirSync(sessionDir, { recursive: true });
-    const taskEntry = { type: "custom", customType: "factory-task", data: { branch, mainBranch, baseSha } };
-    writeFileSync(join(sessionDir, `2026_${id}.jsonl`), `${JSON.stringify(taskEntry)}\n`);
-    await writeTask({ id, repo, branch, title: "feat: dead", sessionId: id, sessionDir, createdAt: "2026-01-01T00:00:00.000Z", tag: "t", plan: null, wave: null, origin: null, start: "" });
-    const script = join(caseDir, "hold-task.ts");
-    writeFileSync(
-      script,
-      `import { writeFileSync } from "node:fs";\n` +
-        `import { acquireSlot } from ${JSON.stringify(join(import.meta.dir, "pi-slots.ts"))};\n` +
-        `import { saveDeadTaskWork } from ${JSON.stringify(join(import.meta.dir, "..", "task", "merge.ts"))};\n` +
-        `const lease = await acquireSlot({ repo: ${JSON.stringify(repo)}, checkout: { branch: ${JSON.stringify(branch)} }, owner: { kind: "task", id: ${JSON.stringify(id)} }, stop: () => false, saveDeadHolderWork: saveDeadTaskWork });\n` +
-        `writeFileSync(lease!.slot.dir + "/work.txt", "work");\n`,
-    );
-    expect(await Bun.spawn(["bun", script], { env: process.env }).exited).toBe(0);
+    const branch = await dieHoldingWork(repo);
 
     const lease = (await acquire(repo, { kind: "wave", id: "w1" }))!;
 
@@ -243,6 +250,28 @@ describe("acquireSlot on temp git repositories", () => {
     expect(git(repo, "show", `${branch}:work.txt`)).toBe("work");
     expect(git(lease.slot.dir, "status", "--porcelain")).toBe("");
     expect(git(lease.slot.dir, "rev-parse", "HEAD")).toBe(baseSha);
+    await lease.release();
+  });
+
+  test("a dead task holder's work that cannot be saved stays in its folder until a later acquire commits it", async () => {
+    setMachine({ agentSlots: 1 });
+    const repo = makeRepo(true, "a");
+    const branch = await dieHoldingWork(repo);
+    const { dir } = (await lookPiSlots()).slots[0]!.slot;
+    const indexLock = join(git(dir, "rev-parse", "--absolute-git-dir"), "index.lock");
+    writeFileSync(indexLock, "");
+
+    const failure = await acquire(repo, { kind: "wave", id: "w1" }).then(() => "", String);
+
+    expect(failure).toContain(dir);
+    expect(failure).toContain("index.lock");
+    expect(readFileSync(join(dir, "work.txt"), "utf8")).toBe("work");
+
+    rmSync(indexLock);
+    const lease = (await acquireAtOnce(repo, { kind: "wave", id: "w2" }))!;
+
+    expect(lease.slot.dir).toBe(dir);
+    expect(git(repo, "show", `${branch}:work.txt`)).toBe("work");
     await lease.release();
   });
 });

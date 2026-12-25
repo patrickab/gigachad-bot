@@ -4,7 +4,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
-import { stubTaskRunners } from "./actions-test-kit.ts";
+import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
 import { callAction } from "../core.ts";
 import type { TaskView } from "../task/task-views.ts";
 import { approvedPlanStore, startPlanStore, caseDir, caseTests, commitSettings, getWave, expectError, fakeRecord, failure, git, makeRepo, noted, prompts, recordById, registeredRepo, reviewGate, runnerEnded, runnerHolding, spec, startWave, stateOf, TAG, taskId, taskOf, until, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
@@ -116,7 +116,7 @@ describe("waves", () => {
     }
   });
 
-  test("waves.retry runs the orchestrator on the model of the tier the repository's settings name now, in the same session; each turn records its launch with the wave's thinking level", async () => {
+  test("waves.retry runs the orchestrator on the tier and model stored with the wave, whatever the repository's settings name now, in the same session; each turn records its launch with the wave's thinking level", async () => {
     mkdirSync(join(caseDir, "stores"));
     Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     delete process.env.FAKE_ORCHESTRATION;
@@ -133,14 +133,12 @@ describe("waves", () => {
       await callAction("waves.retry", { id: wave.id }, { cwd: repo });
       await until(() => orchestratorSessions(wave.id).length === 2 && isLatestOrchestratorModelSet(wave.id), 60_000);
       const model = noted<{ type: string; provider: string; modelId: string }>("rpc").findLast((command) => command.type === "set_model")!;
-      expect(`${model.provider}/${model.modelId}`).toBe(settings.models[newTier]);
+      expect(`${model.provider}/${model.modelId}`).toBe(settings.models[settings.roles.orchestrator]);
       expect(new Set(orchestratorSessions(wave.id)).size).toBe(1);
-      const oldTier = settings.roles.orchestrator;
+      const tier = settings.roles.orchestrator;
+      const launch = { tier, model: settings.models[tier], thinking: DEFAULT_THINKING };
       const launches = (await readWave(wave.id)).events.filter((event) => event.kind === "orchestrator_launch");
-      expect(launches.map((event) => event.agent)).toEqual([
-        { tier: oldTier, model: settings.models[oldTier], thinking: DEFAULT_THINKING },
-        { tier: newTier, model: settings.models[newTier], thinking: DEFAULT_THINKING },
-      ]);
+      expect(launches.map((event) => event.agent)).toEqual([launch, launch]);
     } finally {
       await stopWaveRunners(wave.id);
     }
@@ -657,6 +655,35 @@ describe("waiting on waves and the wave actions", () => {
     expect((await wait({ wave: WAVE() })).attention).toEqual([taskId(1)]);
     await stop();
   });
+
+  test("a task of an orchestrating wave takes a message while it runs and a retry once cancelled or blocked, its actions list them", async () => {
+    const [cancelled, running, blocked] = await writtenWave("/r", ["cancelled", "running", "blocked"]);
+    await appendWaveEvent(WAVE(), { kind: "stage", stage: "orchestrating", reason: null });
+    // Live, so a poke of the wave starts no runner.
+    const waveRunnerEnd = join(caseDir, "wave-runner-end");
+    const waveRunner = await runnerHolding(waveLockPath(WAVE()), WAVE(), { ...process.env, FAKE_RUNNER_END: waveRunnerEnd });
+    const taskRunnerEnd = join(caseDir, "task-runner-end");
+    const taskRunner = await runnerHolding(taskLockPath(running.id), running.sessionId, { ...process.env, FAKE_RUNNER_END: taskRunnerEnd });
+    const startRunner = stubTaskRunners();
+    const actionsOf = async (record: TaskRecord) => ((await callAction("tasks.get", { id: record.id })) as TaskView).actions;
+
+    expect(await actionsOf(cancelled)).toEqual(["tasks.retry", "tasks.remove", "tasks.message"]);
+    expect(await actionsOf(running)).toEqual(["tasks.cancel", "tasks.message"]);
+    expect(await actionsOf(blocked)).toEqual(["tasks.retry", "tasks.cancel", "tasks.remove", "tasks.message"]);
+
+    await callAction("tasks.retry", { id: cancelled.id });
+    await callAction("tasks.retry", { id: blocked.id });
+    // The stand-in never reads its inbox: once it ended, the message goes through a new runner.
+    writeFileSync(taskRunnerEnd, "");
+    await callAction("tasks.message", { id: running.id, text: "one more thing" });
+    writeFileSync(waveRunnerEnd, "");
+    await Promise.all([taskRunner.exited, waveRunner.exited]);
+    expect(sentCommands(startRunner)).toEqual([
+      [cancelled.id, "/factory retry"],
+      [blocked.id, "/factory retry"],
+      [running.id, "From the supervisor:\none more thing"],
+    ]);
+  }, 30_000);
 
   test("a task of a wave past building is not continued (invariant 2): retry and a message refused, actions say so; its question is answered", async () => {
     const [cancelled, done, asking] = await writtenWave("/r", ["cancelled", "done", "waiting_answer"]);

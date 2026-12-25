@@ -2,7 +2,7 @@
  * `bun gates-prove-runner.ts <proof id>`: the detached runner of one gate proof (`central/proof.ts`), which then wakes
  * whom its end concerns.
  * - Its end, failing too, pokes the waves waiting for it and the ended wave of a plan on its branch: a landing waits
- *   for it (`landPlan`)
+ *   for it (`landPlan`), however long ago the plan's waves ended
  * - A passing end pokes the repository's waves blocked by gates: their runner retries one whose target tip it proved
  * - A passing end syncs the worktrees that land on its branch (`targetMoved`)
  * - A failed poke is only logged; a proof stopped by a signal has no end and wakes nobody
@@ -17,7 +17,7 @@ async function proveAndWake(id: string): Promise<void> {
   const proof = await runProof(id);
   if (proof === null) return;
   const isPassed = proof.state !== "failing";
-  const waves = await listWaves({ repo: proof.repo });
+  const waves = await listWaves({ repo: proof.repo, scope: "all" });
   await pokeConcernedWaves(id, isPassed, waves);
   await pokeEndedPlans(id, proof.branch, waves);
   if (isPassed) await targetMoved(proof.repo, proof.branch);

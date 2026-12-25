@@ -4,7 +4,7 @@
  * - `pushLanded`: the push of the landed commit to its target's upstream (unless `push: false`), at once, so its outcome is
  *   recorded. Never the branch by name: a commit made on it after the landing is unchecked
  * - `pushPlanCentral`: the same push of a plan's central branch at a merged commit to the remote of its target's upstream, so
- *   another repository's plan can pin it by git (`plan-approval.ts`)
+ *   another repository's plan can pin it by git (`plan-approval.ts`, which asks again after a refused one)
  * - `startLandHook`: `hooks.after_land` (contract after-land-hook), detached in the main checkout, so it may outlive its
  *   caller; it also carries a refused push, so the declaring session hears of both once (`plans` notices). Its files in
  *   `land-hooks/` of the factory home: `<id>.json` the declaration, `<id>.log` the output, `<id>.exit` the exit code
@@ -38,9 +38,9 @@ export interface LandHook {
   pushError: string | null;
 }
 
-/** What a landing's push did. */
+/** What a push of a landing or of a plan's central branch did. */
 export interface PushOutcome {
-  /** The line the task record and `plans.finish` show: pushed, not pushed or refused. */
+  /** The line shown of it (task record, `plans.finish`, a dependent wave's goal): pushed, not pushed or refused. */
   line: string;
   /** Git's error line of a refused push, else null. */
   error: string | null;
@@ -168,15 +168,16 @@ export async function pushLanded(repo: string, branch: string, commit: string, c
 }
 
 /**
- * Pushes `commit` as `refs/heads/<branch>` to the remote of `target`'s upstream; answers the pushed ref
+ * Pushes `commit` as `refs/heads/<branch>` to the remote of `target`'s upstream; its line is the pushed ref
  * (`<remote>/<branch> at <commit>`) or why it was not pushed.
  */
-export async function pushPlanCentral(repo: string, branch: string, target: string, commit: string, config: FactoryConfig): Promise<string> {
-  if (!config.push) return "not pushed: push: false";
+export async function pushPlanCentral(repo: string, branch: string, target: string, commit: string, config: FactoryConfig): Promise<PushOutcome> {
+  if (!config.push) return { line: "not pushed: push: false", error: null };
   const upstream = await upstreamOf(repo, target);
-  if (upstream === null) return `not pushed: ${target} has no upstream`;
+  if (upstream === null) return { line: `not pushed: ${target} has no upstream`, error: null };
   const error = await pushRefused(repo, upstream.remote, `${commit}:refs/heads/${branch}`);
-  return error === null ? `${upstream.remote}/${branch} at ${commit}` : `not pushed: push refused: ${error}`;
+  const line = error === null ? `${upstream.remote}/${branch} at ${commit}` : `not pushed: push refused: ${error}`;
+  return { line, error };
 }
 
 /** The ended hooks `origin` declared. */

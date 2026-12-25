@@ -14,7 +14,7 @@ import { refusal, type TaskView } from "../task/task-views.ts";
 import { FactoryError, isBusy, short } from "../base/util.ts";
 import { waveCentral } from "./wave-record.ts";
 import { findWave, liveWaveRunners, listWaves, lockWave, readWave, removeWave, waveLockPath, waveRecords } from "./wave-store.ts";
-import { withTaskLock } from "./wave-task-steps.ts";
+import { hasLandedWithWave, withTaskLock } from "./wave-task-steps.ts";
 import { removalBlockers, taskView } from "./wave-views.ts";
 
 /** `waves.remove` removes a done task with its wave: it refuses only a running task or one waiting for its answer. */
@@ -48,7 +48,7 @@ export async function removeWaveWithTasks(waveId: string, force: boolean): Promi
       try {
         const view = await taskView(record);
         requireRemovable(view);
-        await droppedWork(record, force, stage === "merged" && view.state === "done");
+        await droppedWork(record, force, hasLandedWithWave(view, stage));
       } catch (error) {
         if (error instanceof FactoryError) throw new FactoryError(error.code, `wave ${shown}: ${error.message}`, error.detail);
         throw error;
@@ -59,7 +59,7 @@ export async function removeWaveWithTasks(waveId: string, force: boolean): Promi
         record,
         async (view) => requireRemovable(view),
         async (view) => {
-          await droppedWork(record, force, stage === "merged" && view.state === "done");
+          await droppedWork(record, force, hasLandedWithWave(view, stage));
           await deleteTask(record);
         },
       );

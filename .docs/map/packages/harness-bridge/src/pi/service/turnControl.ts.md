@@ -37,6 +37,8 @@ Facts:
 - A follow-up has its turn id from the moment it is queued; turned into a steer, that id answers with the running turn's result, unless that turn ends without reading it and it starts the next one as the oldest steer
 - Steers handed over stay listed until Pi read them, and taking one back is then refused as a conflict
 - A steer Pi rejects raises an error notice in the session
+- Held messages whose turn cannot start are not held again or retried: the turn ends failed and one error notice per message names its text and the reason
+- A notice of a turn that could not start can name a turn the session file does not hold
 - A send carries no key of the caller's, so repeating one after a lost answer gives the agent the message twice, except a plain send repeated while its turn still runs, which is refused
 - A turn still starting is cancelled before Pi sees it, so the file never names it
 - Held messages count as busy, a check the service consults before a newer client may replace it; a message is held only behind a recorded running turn, so the running-turn check already covers it

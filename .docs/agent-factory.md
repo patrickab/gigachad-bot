@@ -128,6 +128,8 @@ the states and rules are in `packages/agent-factory/README.md`, "Plans that wait
 - **Behind a cancelled or failed plan** nothing starts; the waiting plans read `stuck` and the owner is told once.
 - **History**: links and approval can change until the plan starts, never after.
 - **Missed starts** (a crash, a restart at the wrong moment) are caught up by the backend's sweep ("Parts", Backend).
+- **Interrupted landings** (the process died after the target moved) are finished by the same sweep: recorded, pushed,
+  `after_land` started, reported.
 
 ## Checks (the CI)
 
@@ -449,7 +451,7 @@ turn there. No session has to poll.
 | `rebase_failed: …` | a rebase failed without a conflict (deleted branch, untracked file in the way) | fix, retry |
 | `review_<status>` | the reviewer gave no usable verdict | retry |
 | `pipeline_error: …` | an unexpected error | read it, retry |
-| wave `conflict` | the factory's own tries did not settle it (additions-only merge, then two conflict tasks) | rebase it by hand in a worktree of your own, run the gates, `waves.retry` |
+| wave `conflict` | the factory's own tries did not settle it (additions-only merge, then two conflict tasks), or the wave's change touches a file its target protects, which no task may resolve | rebase it, or merge the target in, by hand in a worktree of your own, run the gates, remove the worktree, `waves.retry` |
 | "The factory is not installed (… Export named … not found …)" | the backend cannot run the `factory` command (not on `PATH`/`AGENT_FACTORY_CLI`, or not executable) | install or link the factory release, then retry |
 | wave `dirty` | a gate or the rebase left changed or untracked files in the review worktree | `waves.add` a task that fixes the cause, `waves.retry` |
 

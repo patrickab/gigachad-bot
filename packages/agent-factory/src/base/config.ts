@@ -5,12 +5,14 @@
  * - `preview` belongs to the backend and is not read here; `review_preview` is the factory's own (contract review-preview)
  * - `settings` is checked strictly against the repo settings (`settings.ts`), so a wrong key fails the branch's launch
  *   and gates; the settings that apply are read from the default branch by `settings.ts`, not from here
+ * - A merge's tree with conflict markers never holds them in `factory.yaml` (`mergedTreeWithConfigOf`): its readers would
+ *   refuse the file, and one side's settings have to hold for whoever resolves the conflict
  * - Rendered map files (repo-map's `isRenderedPath`) are always protected: a render lands only as its own commit after a
  *   landing (`land-hook.ts`), never on a task branch
  */
 import { join } from "node:path";
 import { isRenderedPath } from "memory-store/repo-map";
-import { git } from "./git.ts";
+import { git, treeWithFileOf } from "./git.ts";
 import { timedOut, type Exec } from "./run.ts";
 import { checkSettings } from "./settings.ts";
 import { errorText, isRecord, outputTail } from "./util.ts";
@@ -208,10 +210,16 @@ export function parseFactoryYaml(text: string): FactoryConfig {
   return parseFactoryConfig(raw);
 }
 
+/** The paths of `paths` that one of `globs` matches. */
+export function pathsMatching(paths: string[], globs: string[]): string[] {
+  const patterns = globs.map((glob) => new Bun.Glob(glob));
+  return paths.filter((path) => patterns.some((pattern) => pattern.match(path)));
+}
+
 /** The paths of `paths` that a protected glob matches, and every rendered map file whatever the globs. */
 export function protectedPaths(paths: string[], globs: string[]): string[] {
-  const patterns = globs.map((glob) => new Bun.Glob(glob));
-  return paths.filter((path) => isRenderedPath(path) || patterns.some((pattern) => pattern.match(path)));
+  const matching = new Set(pathsMatching(paths, globs));
+  return paths.filter((path) => isRenderedPath(path) || matching.has(path));
 }
 
 /** A role file's prompt: its text without a leading YAML frontmatter block. */
@@ -225,8 +233,17 @@ export interface TaskFiles {
   prompts: { coder: string | undefined; reviewer: string | undefined };
 }
 
-const CONFIG_PATH = "factory.yaml";
+export const CONFIG_PATH = "factory.yaml";
 const ROLE_PATHS = { coder: ".factory/agents/coder.md", reviewer: ".factory/agents/reviewer.md" };
+
+/**
+ * The tree to commit of a merge with conflicts (`mergeTrees`): `factory.yaml`, when it conflicts, whole as `side` (a commit)
+ * holds it, absent when `side` has none; every other file keeps its markers.
+ */
+export async function mergedTreeWithConfigOf(exec: Exec, repo: string, merged: { tree: string; conflicts: string[] }, side: string): Promise<string> {
+  if (!merged.conflicts.includes(CONFIG_PATH)) return merged.tree;
+  return treeWithFileOf(exec, repo, merged.tree, side, CONFIG_PATH);
+}
 
 /** `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does not parse. */
 export async function loadTaskFiles(exec: Exec, root: string, base: string): Promise<TaskFiles> {

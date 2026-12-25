@@ -79,7 +79,10 @@ export interface ScoutDeclaration {
   /** The directories (`directoryPath`) whose overview it may write; scouts stored before hold map paths. */
   writes: string[];
   length: ScoutLength;
-  /** `HEAD` of `cwd` when the scout started: the tree its map tools read pages at and check writes against. */
+  /**
+   * The commit its map tools read pages at and check writes against (`mapSnapshot`): `cwd`'s checkout with its
+   * uncommitted changes when the scout started. For the scout's run only: git may prune it later.
+   */
   commit: string;
   agent: AgentLaunch;
   createdAt: string;
@@ -433,6 +436,16 @@ export type ScoutRequest = {
   tier?: Tier;
 };
 
+/**
+ * The commit a scout's map tools work at: what the caller's own check of the map reads, so that an overview the scout
+ * writes is current there. A task's check reads its folder's full snapshot (`folderSnapshot`), every other caller's
+ * the tracked files of its working tree, which leaves untracked files out.
+ */
+async function mapSnapshot(caller: AgentCaller, toplevel: string, folderSnapshot: string): Promise<string> {
+  if (caller.kind === "task") return folderSnapshot;
+  return snapshotCommit(runCommand, toplevel, "chore: the tracked files of a scout's caller", { trackedOnly: true });
+}
+
 /** The scout for `request`: the one of its repository's map working on the concern (joined), else a new one. `dir`: the scout's directory. */
 export async function sendScout(request: ScoutRequest, env?: RunnerEnv): Promise<{ dir: string; joined: boolean }> {
   const { repo } = request;
@@ -440,17 +453,19 @@ export async function sendScout(request: ScoutRequest, env?: RunnerEnv): Promise
   const joinedDir = await runningScoutOn(mapStore, request.concern);
   if (joinedDir !== null) return { dir: joinedDir, joined: true };
   const writes = request.writes.map(directoryPath);
-  const commit = await git(runCommand, request.dir, ["rev-parse", "HEAD"]).catch(() => {
-    throw new FactoryError("refused", `${request.dir} has no commit to stamp the map's facts with`);
+  await git(runCommand, request.dir, ["rev-parse", "HEAD"]).catch(() => {
+    throw new FactoryError("refused", `${request.dir} has no commit to take the scout's snapshot on`);
   });
   const { caller, plan, dir, concern, questions, length = "normal" } = request;
   const agent = await scoutAgent(repo, request.waveOverrides, request.tier);
-  const declaration = { id: crypto.randomUUID(), caller, repo, cwd: dir, concern, questions, mapStore, plan, writes, length, commit, agent, createdAt: new Date().toISOString() };
+  const id = crypto.randomUUID();
   // The toplevel, not `dir`: snapshotTree stages `.` relative to its root, so a subdir would miss files.
   const toplevel = await git(runCommand, dir, ["rev-parse", "--show-toplevel"]);
-  const snapshot = await snapshotCommit(runCommand, toplevel, `chore: the folder of scout ${declaration.id}`);
-  const ref = scoutSnapshotRef(declaration.id);
-  await git(runCommand, repo, ["update-ref", ref, snapshot]);
+  const folderSnapshot = await snapshotCommit(runCommand, toplevel, `chore: the folder of scout ${id}`);
+  const commit = await mapSnapshot(caller, toplevel, folderSnapshot);
+  const declaration = { id, caller, repo, cwd: dir, concern, questions, mapStore, plan, writes, length, commit, agent, createdAt: new Date().toISOString() };
+  const ref = scoutSnapshotRef(id);
+  await git(runCommand, repo, ["update-ref", ref, folderSnapshot]);
   try {
     return { dir: await startScout(declaration, env), joined: false };
   } catch (error) {

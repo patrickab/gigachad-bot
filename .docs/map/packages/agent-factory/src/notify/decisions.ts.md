@@ -41,6 +41,7 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
+- [`packages/agent-factory/src/wave/wave-tasks.ts`](../wave/wave-tasks.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](../wave/wave-views.ts.md)
 
 ## Imported by
@@ -56,20 +57,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Cause`](#interface-Cause) | type | ×2 | ×4 | What a decision answers: the notice key it settles, absent when it settles nothing open. | `packages/agent-factory/src/notify/decisions.ts:25` |
-| [`appendDecision`](#interface-appendDecision) | function | ×2 | ×2 |  | `packages/agent-factory/src/notify/decisions.ts:102-104` |
-| [`waveCause`](#interface-waveCause) | function | ×2 | ×5 | The cause of an action on wave `id`. `stages`: only a wave in one of them is settled (null: not a decision). | `packages/agent-factory/src/notify/decisions.ts:66-71` |
-| [`OnBehalf`](#interface-OnBehalf) | type | ×1 | ×2 | A decision taken on the owner's behalf: what was decided, the option rejected, the record id it belongs to. | `packages/agent-factory/src/notify/decisions.ts:28` |
-| [`contractCause`](#interface-contractCause) | function | ×1 | ×1 | The latest rejection or block among the waves of `plan` that list the contract `name`. | `packages/agent-factory/src/notify/decisions.ts:80-91` |
-| [`orchestratorQuestionCause`](#interface-orchestratorQuestionCause) | function | ×1 | ×1 | The cause of `waves.message` on wave `id`: the orchestrator's open question. | `packages/agent-factory/src/notify/decisions.ts:74-77` |
-| [`readDecisions`](#interface-readDecisions) | function | ×1 | ×1 | The decisions of `origin` in the order they were taken; none without a log. | `packages/agent-factory/src/notify/decisions.ts:107-116` |
-| [`taskCause`](#interface-taskCause) | function | ×1 | ×4 | The cause of an action on task `id`. `asked`: only a task in `waiting_answer` or `blocked` is settled (null: not a… | `packages/agent-factory/src/notify/decisions.ts:57-63` |
-| [`DecisionEntry`](#interface-DecisionEntry) | type | ×0 | ×0 | One decision of a session, as `decisions.list` answers it; `onBehalf` only on one recorded by `decisions.record`. | `packages/agent-factory/src/notify/decisions.ts:31` |
-| [`decisionsPath`](#interface-decisionsPath) | function | ×0 | ×0 |  | `packages/agent-factory/src/notify/decisions.ts:93-96` |
+| [`Cause`](#interface-Cause) | type | ×2 | ×4 | What a decision answers: the notice key it settles, absent when it settles nothing open. | `packages/agent-factory/src/notify/decisions.ts:28` |
+| [`appendDecision`](#interface-appendDecision) | function | ×2 | ×2 |  | `packages/agent-factory/src/notify/decisions.ts:108-110` |
+| [`waveCause`](#interface-waveCause) | function | ×2 | ×5 | The cause of an action on wave `id`. `stages`: only a wave in one of them is settled (null: not a decision). | `packages/agent-factory/src/notify/decisions.ts:72-77` |
+| [`OnBehalf`](#interface-OnBehalf) | type | ×1 | ×2 | A decision taken on the owner's behalf: what was decided, the option rejected, the record id it belongs to. | `packages/agent-factory/src/notify/decisions.ts:31` |
+| [`contractCause`](#interface-contractCause) | function | ×1 | ×1 | The latest rejection or block among the waves of `plan` that list the contract `name`. | `packages/agent-factory/src/notify/decisions.ts:86-97` |
+| [`orchestratorQuestionCause`](#interface-orchestratorQuestionCause) | function | ×1 | ×1 | The cause of `waves.message` on wave `id`: the orchestrator's open question. | `packages/agent-factory/src/notify/decisions.ts:80-83` |
+| [`readDecisions`](#interface-readDecisions) | function | ×1 | ×1 | The decisions of `origin` in the order they were taken; none without a log. | `packages/agent-factory/src/notify/decisions.ts:113-122` |
+| [`taskCause`](#interface-taskCause) | function | ×1 | ×4 | The cause of an action on task `id`. `asked`: only a task in `waiting_answer` or `blocked` is settled (null: not a… | `packages/agent-factory/src/notify/decisions.ts:63-69` |
+| [`DecisionEntry`](#interface-DecisionEntry) | type | ×0 | ×0 | One decision of a session, as `decisions.list` answers it; `onBehalf` only on one recorded by `decisions.record`. | `packages/agent-factory/src/notify/decisions.ts:34` |
+| [`decisionsPath`](#interface-decisionsPath) | function | ×0 | ×0 |  | `packages/agent-factory/src/notify/decisions.ts:99-102` |
 
 <a id="interface-Cause"></a>
 
-**`Cause`** · `packages/agent-factory/src/notify/decisions.ts:25` · type · ×2 files · ×4 uses
+**`Cause`** · `packages/agent-factory/src/notify/decisions.ts:28` · type · ×2 files · ×4 uses
 
 ```ts
 export type Cause
@@ -79,7 +80,7 @@ What a decision answers: the notice key it settles, absent when it settles nothi
 
 <a id="interface-appendDecision"></a>
 
-**`appendDecision`** · `packages/agent-factory/src/notify/decisions.ts:102-104` · function · ×2 files · ×2 uses
+**`appendDecision`** · `packages/agent-factory/src/notify/decisions.ts:108-110` · function · ×2 files · ×2 uses
 
 ```ts
 export async function appendDecision(origin: string, card: FactoryCard, onBehalf?: OnBehalf): Promise<void>
@@ -87,7 +88,7 @@ export async function appendDecision(origin: string, card: FactoryCard, onBehalf
 
 <a id="interface-waveCause"></a>
 
-**`waveCause`** · `packages/agent-factory/src/notify/decisions.ts:66-71` · function · ×2 files · ×5 uses
+**`waveCause`** · `packages/agent-factory/src/notify/decisions.ts:72-77` · function · ×2 files · ×5 uses
 
 ```ts
 export async function waveCause(id: string, stages?: readonly WaveStage[]): Promise<Cause | null>
@@ -97,7 +98,7 @@ The cause of an action on wave `id`. `stages`: only a wave in one of them is set
 
 <a id="interface-OnBehalf"></a>
 
-**`OnBehalf`** · `packages/agent-factory/src/notify/decisions.ts:28` · type · ×1 files · ×2 uses
+**`OnBehalf`** · `packages/agent-factory/src/notify/decisions.ts:31` · type · ×1 files · ×2 uses
 
 ```ts
 export type OnBehalf
@@ -107,7 +108,7 @@ A decision taken on the owner's behalf: what was decided, the option rejected, t
 
 <a id="interface-contractCause"></a>
 
-**`contractCause`** · `packages/agent-factory/src/notify/decisions.ts:80-91` · function · ×1 files · ×1 uses
+**`contractCause`** · `packages/agent-factory/src/notify/decisions.ts:86-97` · function · ×1 files · ×1 uses
 
 ```ts
 export async function contractCause(plan: string, name: string): Promise<Cause>
@@ -117,7 +118,7 @@ The latest rejection or block among the waves of `plan` that list the contract `
 
 <a id="interface-orchestratorQuestionCause"></a>
 
-**`orchestratorQuestionCause`** · `packages/agent-factory/src/notify/decisions.ts:74-77` · function · ×1 files · ×1 uses
+**`orchestratorQuestionCause`** · `packages/agent-factory/src/notify/decisions.ts:80-83` · function · ×1 files · ×1 uses
 
 ```ts
 export async function orchestratorQuestionCause(id: string): Promise<Cause>
@@ -127,7 +128,7 @@ The cause of `waves.message` on wave `id`: the orchestrator's open question.
 
 <a id="interface-readDecisions"></a>
 
-**`readDecisions`** · `packages/agent-factory/src/notify/decisions.ts:107-116` · function · ×1 files · ×1 uses
+**`readDecisions`** · `packages/agent-factory/src/notify/decisions.ts:113-122` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readDecisions(origin: string): Promise<DecisionEntry[]>
@@ -137,7 +138,7 @@ The decisions of `origin` in the order they were taken; none without a log.
 
 <a id="interface-taskCause"></a>
 
-**`taskCause`** · `packages/agent-factory/src/notify/decisions.ts:57-63` · function · ×1 files · ×4 uses
+**`taskCause`** · `packages/agent-factory/src/notify/decisions.ts:63-69` · function · ×1 files · ×4 uses
 
 ```ts
 export async function taskCause(id: string, asked = false): Promise<Cause | null>
@@ -148,7 +149,7 @@ decision). A wave's pending task (no record yet) answers its wave's notice.
 
 <a id="interface-DecisionEntry"></a>
 
-**`DecisionEntry`** · `packages/agent-factory/src/notify/decisions.ts:31` · type · ×0 files · ×0 uses
+**`DecisionEntry`** · `packages/agent-factory/src/notify/decisions.ts:34` · type · ×0 files · ×0 uses
 
 ```ts
 export type DecisionEntry
@@ -158,7 +159,7 @@ One decision of a session, as `decisions.list` answers it; `onBehalf` only on on
 
 <a id="interface-decisionsPath"></a>
 
-**`decisionsPath`** · `packages/agent-factory/src/notify/decisions.ts:93-96` · function · ×0 files · ×0 uses
+**`decisionsPath`** · `packages/agent-factory/src/notify/decisions.ts:99-102` · function · ×0 files · ×0 uses
 
 ```ts
 export function decisionsPath(origin: string): string

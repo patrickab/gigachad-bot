@@ -191,7 +191,7 @@ export const TASKS = namespace({
       help: [
         "- Name the task by `id` or by `wave` and `key`, exactly one way",
         "- Answers the task's TaskView",
-        "- A wave's pending task: dropped, it counts as cancelled; the tasks whose after names it lose that key, the wave runner poked. Answers `{wave, key, waited}`: waited, the keys of the tasks that lost it",
+        "- A wave's pending task: dropped, it counts as cancelled; the tasks whose after names it wait for what it waited for instead, the wave runner poked. Answers `{wave, key, waited}`: waited, the keys of those tasks",
         "- Refused when the task is in a final state already; a pending task also when its wave is merged or cancelled, or it started meanwhile (cancel it again once it runs)",
       ].join("\n"),
       params: { id: opt(ID), ...TASK_BY_KEY },
@@ -204,7 +204,7 @@ export const TASKS = namespace({
       },
       view: (result) => {
         if (!("key" in result)) return decision(taskCard(result, ""), `cancelled task ${short(result.id)}`);
-        const waited = result.waited.length === 0 ? undefined : `tasks that waited for it, their after without it: ${result.waited.join(", ")}`;
+        const waited = result.waited.length === 0 ? undefined : `tasks that waited for it, now for what it waited for: ${result.waited.join(", ")}`;
         return decision(waveCard(result.wave, ""), `cancelled task ${result.key} of wave ${result.wave.tag}`, waited);
       },
       decides: async (params) => taskCause(await namedTaskId(params, "tasks.cancel")),
@@ -304,7 +304,7 @@ export const TASKS = namespace({
         "- Name the task by `id` (waves.get shows it) or by `wave` and `key`, exactly one way",
         "- Give at least one of title, after, model, review or a body field; each given field replaces that field whole",
         "- Body: `request` for a text task; `change`, `contracts`, `tests` for a structured one; a field of the other kind is invalid",
-        "- `after`: keys of the same wave; a cycle is invalid. `model`: a tier, checked against the wave's overrides",
+        "- `after`: keys of the same wave; a cycle is invalid, one that leaves two open tasks sharing a file without an order is refused. `model`: a tier, checked against the wave's overrides",
         "- Pending task: one `update` event, the wave runner poked (a new `after` may let it start)",
         "- Started task: only body fields, while its wave is orchestrating or building and the task is not done, cancelled or merging; its coder is sent the changed parts of its text, old and new. The orchestrator is not told",
         "- Answers `{wave, key, changed, told, request?}`: `told` when a coder was sent the change; `request` is the task's markdown after the change, when its body changed",
