@@ -48,7 +48,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserScope`](#interface-UserScope) | class | ×11 | ×29 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/changes.py:29-63` |
+| [`UserScope`](#interface-UserScope) | class | ×11 | ×30 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/changes.py:29-63` |
 | [`like_prefix`](#interface-like_prefix) | function | ×2 | ×9 | LIKE pattern for descendants of *key* with wildcards escaped. Empty key matches everything. | `src/lib/changes.py:22-25` |
 | [`EVENT_KEYS`](#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/changes.py:19` |
 | [`head_cursor`](#interface-head_cursor) | function | ×1 | ×1 | Return this user's highest change sequence, 0 before their first change. | `src/lib/changes.py:89-92` |
@@ -56,7 +56,7 @@ Facts:
 
 <a id="interface-UserScope"></a>
 
-**`UserScope`** · `src/lib/changes.py:29-63` · class · ×11 files · ×29 uses
+**`UserScope`** · `src/lib/changes.py:29-63` · class · ×11 files · ×30 uses
 
 ```python
 class UserScope
