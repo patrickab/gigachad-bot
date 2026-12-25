@@ -39,7 +39,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`answerSegments.ts`](lib/answerSegments.ts.md)   | Splits a stored chat answer into the model's reasoning and its answer text, in the order they were written. |
 | [`canvasExport.ts`](lib/canvasExport.ts.md)       | Draws a canvas's ink, text and images into a PNG or JPEG image for export and screenshots |
 | [`canvasRender.ts`](lib/canvasRender.ts.md)       | Turns a saved canvas document into a JPEG to attach to a chat, and places its images for PDF export and screenshots |
-| [`chatTurn.ts`](lib/chatTurn.ts.md)               | Runs one turn of the plain chat: builds the history the model reads and streams its reply into a message. |
+| [`chatTurn.ts`](lib/chatTurn.ts.md)               | Runs one turn of the plain chat: builds the model's history, streams the reply, and saves without losing others' turns. |
 | [`clientSetup.ts`](lib/clientSetup.ts.md)         | Tells the data layer where the backend is and how to reach browser storage and page signals |
 | [`diff.ts`](lib/diff.ts.md)                       | Parses unified patches into numbered lines for every diff view, inline or side by side |
 | [`download.ts`](lib/download.ts.md)               | Saves a generated file such as a PDF or Markdown to the user's device, in browser and desktop app |
@@ -126,68 +126,68 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](lib/utils.ts.md#interface-cn) | function | ×119 | ×319 |  | `src/frontend/lib/utils.ts:8-10` |
-| [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×55 | ×78 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
-| [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×41 | ×53 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
+| [`cn`](lib/utils.ts.md#interface-cn) | function | ×120 | ×322 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×57 | ×81 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
 | [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×40 | ×63 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
-| [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×21 | ×87 |  | `src/frontend/lib/domain/types.ts:19-36` |
+| [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×40 | ×53 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
+| [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×21 | ×88 |  | `src/frontend/lib/domain/types.ts:19-36` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | function | ×20 | ×33 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:15-22` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | re-export | ×20 | ×33 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×18 | ×45 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
-| [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×18 | ×45 |  | `src/frontend/lib/client/state/liveThread.ts:52-63` |
+| [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×18 | ×45 |  | `src/frontend/lib/client/state/liveThread.ts:55-66` |
 | [`Point`](lib/domain/edgeRouting.ts.md#interface-Point) | interface | ×17 | ×45 |  | `src/frontend/lib/domain/edgeRouting.ts:12` |
-| [`CanvasDocument`](lib/domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×16 | ×46 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
+| [`CanvasDocument`](lib/domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×16 | ×50 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
 | [`isModKey`](lib/utils.ts.md#interface-isModKey) | function | ×16 | ×16 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:35-37` |
 | [`isRecord`](lib/utils.ts.md#interface-isRecord) | function | ×15 | ×54 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:61-63` |
-| [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | class | ×12 | ×17 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
-| [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | re-export | ×12 | ×17 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
+| [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | class | ×12 | ×18 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
+| [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | re-export | ×12 | ×18 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
 | [`DEVICE_SETTINGS`](lib/settings/deviceSettings.ts.md#interface-DEVICE_SETTINGS) | constant | ×12 | ×19 |  | `src/frontend/lib/settings/deviceSettings.ts:64-96` |
-| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | re-export | ×12 | ×56 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | type | ×12 | ×56 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:303-326` |
+| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | re-export | ×12 | ×57 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
+| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | type | ×12 | ×57 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:305-328` |
 | [`dirName`](lib/paths.ts.md#interface-dirName) | function | ×12 | ×19 | Return everything before the last slash, or "" when there is none. | `src/frontend/lib/paths.ts:8-11` |
 | [`isInside`](lib/paths.ts.md#interface-isInside) | function | ×12 | ×24 | Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. | `src/frontend/lib/paths.ts:72-75` |
-| [`FactoryTask`](lib/domain/factory.ts.md#interface-FactoryTask) | interface | ×11 | ×31 | A task as every client sees it (the core's `TaskView`). | `src/frontend/lib/domain/factory.ts:168-205` |
-| [`StrokeData`](lib/drawing.ts.md#interface-StrokeData) | interface | ×11 | ×29 |  | `src/frontend/lib/drawing.ts:6-16` |
+| [`FactoryTask`](lib/domain/factory.ts.md#interface-FactoryTask) | interface | ×11 | ×31 | A task as `tasks.list` answers it (the core's `ListedTask`); `tasks.get` answers a `FactoryTaskDetail`. | `src/frontend/lib/domain/factory.ts:145-182` |
+| [`StrokeData`](lib/drawing.ts.md#interface-StrokeData) | interface | ×11 | ×30 |  | `src/frontend/lib/drawing.ts:6-16` |
 | [`useUserSetting`](lib/settings/userSettings.ts.md#interface-useUserSetting) | function | ×11 | ×16 | One setting's value for the user and its setter; re-renders when it changes. | `src/frontend/lib/settings/userSettings.ts:165-168` |
 | [`fileViewerRawUrl`](lib/client/urls.ts.md#interface-fileViewerRawUrl) | re-export | ×10 | ×14 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`fileViewerRawUrl`](lib/client/urls.ts.md#interface-fileViewerRawUrl) | function | ×10 | ×14 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:52-55` |
 | [`kindOf`](lib/paths.ts.md#interface-kindOf) | function | ×10 | ×13 | How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text. | `src/frontend/lib/paths.ts:47-53` |
 | [`shortPath`](lib/paths.ts.md#interface-shortPath) | function | ×10 | ×20 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
+| [`ThreadSummary`](lib/domain/threads.ts.md#interface-ThreadSummary) | type | ×9 | ×15 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:342` |
 | [`liveThread`](lib/client/state/liveThread.ts.md#interface-liveThread) | re-export | ×9 | ×10 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
-| [`liveThread`](lib/client/state/liveThread.ts.md#interface-liveThread) | function | ×9 | ×10 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:84-91` |
-| [`loadFileViewerText`](lib/client/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×9 | ×14 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:59-62` |
-| [`loadFileViewerText`](lib/client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×9 | ×14 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
-| [`readStorage`](lib/storage.ts.md#interface-readStorage) | function | ×9 | ×10 | `localStorage.getItem(key)`, null when storage is unavailable. | `src/frontend/lib/storage.ts:8-14` |
-| [`AgentType`](lib/factory-answers/answers.ts.md#interface-AgentType) | type | ×8 | ×17 |  | `src/frontend/lib/factory-answers/answers.ts:407` |
-| [`Message`](lib/domain/types.ts.md#interface-Message) | type | ×8 | ×56 |  | `src/frontend/lib/domain/types.ts:168-175` |
+| [`liveThread`](lib/client/state/liveThread.ts.md#interface-liveThread) | function | ×9 | ×10 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:90-97` |
+| [`loadFileViewerText`](lib/client/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×9 | ×15 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:68-71` |
+| [`loadFileViewerText`](lib/client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×9 | ×15 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
+| [`readStorage`](lib/storage.ts.md#interface-readStorage) | function | ×9 | ×11 | `localStorage.getItem(key)`, null when storage is unavailable. | `src/frontend/lib/storage.ts:8-14` |
+| [`AgentType`](lib/factory-answers/answers.ts.md#interface-AgentType) | type | ×8 | ×17 |  | `src/frontend/lib/factory-answers/answers.ts:409` |
+| [`Message`](lib/domain/types.ts.md#interface-Message) | type | ×8 | ×61 |  | `src/frontend/lib/domain/types.ts:168-175` |
 | [`ProjectListItem`](lib/domain/projects.ts.md#interface-ProjectListItem) | type | ×8 | ×16 | A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has… | `src/frontend/lib/domain/projects.ts:21` |
-| [`ThreadSummary`](lib/domain/threads.ts.md#interface-ThreadSummary) | type | ×8 | ×12 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:340` |
 | [`Transcript`](lib/client/state/threadTypes.ts.md#interface-Transcript) | interface | ×8 | ×13 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
 | [`platform`](lib/platform/index.ts.md#interface-platform) | constant | ×8 | ×14 |  | `src/frontend/lib/platform/index.ts:40` |
-| [`FactoryWave`](lib/domain/factory.ts.md#interface-FactoryWave) | type | ×7 | ×15 | A wave as every client sees it: tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:330` |
+| [`FactoryWave`](lib/domain/factory.ts.md#interface-FactoryWave) | type | ×7 | ×15 | A wave as every client sees it: tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:313` |
 | [`ModelRef`](lib/domain/threads.ts.md#interface-ModelRef) | type | ×7 | ×18 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:240` |
 | [`ModelsResponse`](lib/domain/types.ts.md#interface-ModelsResponse) | type | ×7 | ×16 |  | `src/frontend/lib/domain/types.ts:188` |
 | [`ProjectDocument`](lib/domain/projects.ts.md#interface-ProjectDocument) | type | ×7 | ×15 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12` |
-| [`SessionRow`](lib/client/state/sessionRows.ts.md#interface-SessionRow) | re-export | ×7 | ×39 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`SessionRow`](lib/client/state/sessionRows.ts.md#interface-SessionRow) | interface | ×7 | ×39 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:27-35` |
+| [`SessionRow`](lib/client/state/sessionRows.ts.md#interface-SessionRow) | re-export | ×7 | ×40 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
+| [`SessionRow`](lib/client/state/sessionRows.ts.md#interface-SessionRow) | interface | ×7 | ×40 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:28-36` |
+| [`TakenBackMessage`](lib/domain/threads.ts.md#interface-TakenBackMessage) | re-export | ×7 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
+| [`TakenBackMessage`](lib/domain/threads.ts.md#interface-TakenBackMessage) | type | ×7 | ×8 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:237` |
 | [`isEditableTarget`](lib/utils.ts.md#interface-isEditableTarget) | function | ×7 | ×7 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:28-32` |
 | [`relativeIn`](lib/paths.ts.md#interface-relativeIn) | function | ×7 | ×9 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:78-81` |
 | [`useDeviceSetting`](lib/settings/deviceSettings.ts.md#interface-useDeviceSetting) | function | ×7 | ×10 | One device setting's value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:109-113` |
-| [`writeRootFile`](lib/client/api/fileroots.ts.md#interface-writeRootFile) | function | ×7 | ×7 |  | `src/frontend/lib/client/api/fileroots.ts:54-56` |
+| [`writeRootFile`](lib/client/api/fileroots.ts.md#interface-writeRootFile) | function | ×7 | ×7 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:60` |
 | [`writeRootFile`](lib/client/api/fileroots.ts.md#interface-writeRootFile) | re-export | ×7 | ×7 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`writeStorage`](lib/storage.ts.md#interface-writeStorage) | function | ×7 | ×9 | `localStorage.setItem(key, value)`, silently skipped when storage is unavailable or full. | `src/frontend/lib/storage.ts:17-23` |
 | [`FileTreeNode`](lib/domain/files.ts.md#interface-FileTreeNode) | type | ×6 | ×18 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:11` |
 | [`ModelRef`](lib/domain/threads.ts.md#interface-ModelRef) | re-export | ×6 | ×16 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`OutgoingImage`](lib/domain/threads.ts.md#interface-OutgoingImage) | re-export | ×6 | ×10 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`OutgoingImage`](lib/domain/threads.ts.md#interface-OutgoingImage) | type | ×6 | ×10 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:359` |
+| [`OutgoingImage`](lib/domain/threads.ts.md#interface-OutgoingImage) | re-export | ×6 | ×9 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
+| [`OutgoingImage`](lib/domain/threads.ts.md#interface-OutgoingImage) | type | ×6 | ×9 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:361` |
 | [`PATH_COLLATOR`](lib/paths.ts.md#interface-PATH_COLLATOR) | constant | ×6 | ×7 | Natural, case-insensitive order for paths and file names ("file2" before "file10"). | `src/frontend/lib/paths.ts:64` |
 | [`PatchLine`](lib/diff.ts.md#interface-PatchLine) | interface | ×6 | ×18 |  | `src/frontend/lib/diff.ts:1-6` |
-| [`TakenBackMessage`](lib/domain/threads.ts.md#interface-TakenBackMessage) | re-export | ×6 | ×7 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`TakenBackMessage`](lib/domain/threads.ts.md#interface-TakenBackMessage) | type | ×6 | ×7 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:237` |
-| [`ThreadSummary`](lib/domain/threads.ts.md#interface-ThreadSummary) | re-export | ×6 | ×9 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
+| [`ThreadSummary`](lib/domain/threads.ts.md#interface-ThreadSummary) | re-export | ×6 | ×11 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`Transcript`](lib/client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×6 | ×9 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/lib/client/index.ts:28` |
-| [`attachmentTraits`](lib/domain/canvasAttachments.ts.md#interface-attachmentTraits) | constant | ×6 | ×6 | Everything that differs between attachment kinds, in one place. | `src/frontend/lib/domain/canvasAttachments.ts:20-26` |
-| [`formatCost`](lib/domain/factory.ts.md#interface-formatCost) | function | ×6 | ×7 | Dollars, to the tenth of a cent below ten cents: a review on a small model costs less than one cent. | `src/frontend/lib/domain/factory.ts:405-407` |
+| [`attachmentTraits`](lib/domain/canvasAttachments.ts.md#interface-attachmentTraits) | constant | ×6 | ×6 | Everything that differs between attachment kinds, in one place. | `src/frontend/lib/domain/canvasAttachments.ts:19-25` |
+| [`formatCost`](lib/domain/factory.ts.md#interface-formatCost) | function | ×6 | ×7 | Dollars, to the tenth of a cent below ten cents: a review on a small model costs less than one cent. | `src/frontend/lib/domain/factory.ts:388-390` |
 | [`inkColor`](lib/drawing.ts.md#interface-inkColor) | function | ×6 | ×9 | Display colour of stored ink. The default pen (stored black) follows the theme's text colour (--ink, as the selected… | `src/frontend/lib/drawing.ts:33-35` |
 | [`isArchitecturePath`](lib/domain/architecturePaths.ts.md#interface-isArchitecturePath) | constant | ×6 | ×8 | Any `.c4` source in a project's workspace, nested folders included: `graph/&lt;slug>/backend/api.c4`. | `src/frontend/lib/domain/architecturePaths.ts:6` |
 | [`projectDocumentsResource`](lib/client/state/resources.ts.md#interface-projectDocumentsResource) | re-export | ×6 | ×6 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
@@ -197,53 +197,55 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`workbenchKindOf`](lib/domain/workbench.ts.md#interface-workbenchKindOf) | function | ×6 | ×10 | The workbench kind of the file at `path` by its extension: `.tex .bib .sty .cls` LaTeX, `.md` Markdown, else null. | `src/frontend/lib/domain/workbench.ts:11-16` |
 | [`BrainstormSpecification`](lib/domain/brainstorm.ts.md#interface-BrainstormSpecification) | type | ×5 | ×9 |  | `src/frontend/lib/domain/brainstorm.ts:60` |
 | [`CanvasAttachment`](lib/domain/canvasDocument.ts.md#interface-CanvasAttachment) | type | ×5 | ×9 |  | `src/frontend/lib/domain/canvasDocument.ts:61` |
-| [`ChatListing`](lib/client/api/chat.ts.md#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:87` |
+| [`ChatListing`](lib/client/api/chat.ts.md#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:92` |
 | [`ChatListing`](lib/client/api/chat.ts.md#interface-ChatListing) | re-export | ×5 | ×16 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ContextBreakdown`](lib/domain/threads.ts.md#interface-ContextBreakdown) | type | ×5 | ×13 | Where the thread's context tokens go (`GET /threads/{id}/context-breakdown`); `estimated` parts are not measured. | `src/frontend/lib/domain/threads.ts:170` |
 | [`EdgeStyle`](lib/domain/edgeRouting.ts.md#interface-EdgeStyle) | type | ×5 | ×10 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:10` |
-| [`FactoryTimelineEntry`](lib/domain/factory.ts.md#interface-FactoryTimelineEntry) | type | ×5 | ×12 | One entry of a task's timeline (the core's `TimelineEntry`), discriminated on `kind`. | `src/frontend/lib/domain/factory.ts:313-315` |
 | [`Harness`](lib/domain/threads.ts.md#interface-Harness) | type | ×5 | ×8 | An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it… | `src/frontend/lib/domain/threads.ts:63` |
 | [`Json`](lib/domain/threads.ts.md#interface-Json) | re-export | ×5 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`Json`](lib/domain/threads.ts.md#interface-Json) | type | ×5 | ×8 |  | `src/frontend/lib/domain/threads.ts:29` |
 | [`PlotFigure`](lib/domain/types.ts.md#interface-PlotFigure) | interface | ×5 | ×6 | Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior. | `src/frontend/lib/domain/types.ts:54-58` |
 | [`RootDiffFiles`](lib/domain/files.ts.md#interface-RootDiffFiles) | type | ×5 | ×6 |  | `src/frontend/lib/domain/files.ts:51` |
 | [`SessionStatus`](lib/client/state/sessionRows.ts.md#interface-SessionStatus) | re-export | ×5 | ×14 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`SessionStatus`](lib/client/state/sessionRows.ts.md#interface-SessionStatus) | interface | ×5 | ×14 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:46-55` |
-| [`WorkGraph`](lib/factory-answers/answers.ts.md#interface-WorkGraph) | type | ×5 | ×10 |  | `src/frontend/lib/factory-answers/answers.ts:403` |
-| [`WorkNode`](lib/factory-answers/answers.ts.md#interface-WorkNode) | type | ×5 | ×23 |  | `src/frontend/lib/factory-answers/answers.ts:387-402` |
+| [`SessionStatus`](lib/client/state/sessionRows.ts.md#interface-SessionStatus) | interface | ×5 | ×14 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:47-56` |
+| [`WorkGraph`](lib/factory-answers/answers.ts.md#interface-WorkGraph) | type | ×5 | ×10 |  | `src/frontend/lib/factory-answers/answers.ts:405` |
+| [`WorkNode`](lib/factory-answers/answers.ts.md#interface-WorkNode) | type | ×5 | ×23 |  | `src/frontend/lib/factory-answers/answers.ts:389-404` |
 | [`browserClientPlatform`](lib/clientSetup.ts.md#interface-browserClientPlatform) | constant | ×5 | ×6 |  | `src/frontend/lib/clientSetup.ts:82-91` |
 | [`configureClient`](lib/client/setup.ts.md#interface-configureClient) | function | ×5 | ×6 | Install the platform every request and stream of the layer uses; call once, before the first request. | `src/frontend/lib/client/setup.ts:39-41` |
 | [`fetchBytes`](lib/client/http/bytes.ts.md#interface-fetchBytes) | function | ×5 | ×5 | The bytes behind `url`; rejects with `ApiError` on a non-2xx. | `src/frontend/lib/client/http/bytes.ts:13-15` |
 | [`fetchBytes`](lib/client/http/bytes.ts.md#interface-fetchBytes) | re-export | ×5 | ×5 | from src/frontend/lib/client/http/bytes.ts | `src/frontend/lib/client/index.ts:7` |
+| [`isDiskPath`](lib/paths.ts.md#interface-isDiskPath) | constant | ×5 | ×8 | Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed. | `src/frontend/lib/paths.ts:61` |
 | [`isTerminalKeyEvent`](lib/utils.ts.md#interface-isTerminalKeyEvent) | function | ×5 | ×5 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:13-15` |
+| [`pointsBounds`](lib/drawing.ts.md#interface-pointsBounds) | function | ×5 | ×5 | Bounding box of `[x, y, ...]` points, or null when there are none. | `src/frontend/lib/drawing.ts:118-127` |
 | [`projectsResource`](lib/client/state/resources.ts.md#interface-projectsResource) | re-export | ×5 | ×7 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`projectsResource`](lib/client/state/resources.ts.md#interface-projectsResource) | constant | ×5 | ×7 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:71` |
 | [`rankByScore`](lib/fuzzy.ts.md#interface-rankByScore) | function | ×5 | ×5 | The `items` `score` matches, best first. | `src/frontend/lib/fuzzy.ts:39-45` |
-| [`strokePath`](lib/drawing.ts.md#interface-strokePath) | function | ×5 | ×6 | Outline path of a committed stroke, cached per stroke object. | `src/frontend/lib/drawing.ts:89-96` |
+| [`strokePath`](lib/drawing.ts.md#interface-strokePath) | function | ×5 | ×7 | Outline path of a committed stroke, cached per stroke object. | `src/frontend/lib/drawing.ts:89-96` |
 | [`ArchitectureOperation`](lib/domain/architecture.ts.md#interface-ArchitectureOperation) | type | ×4 | ×6 |  | `src/frontend/lib/domain/architecture.ts:97-118` |
 | [`ArchitectureWorkspace`](lib/domain/architecture.ts.md#interface-ArchitectureWorkspace) | type | ×4 | ×6 | `created`: per operation, the element id or new file path it created; the backend always sends it. | `src/frontend/lib/domain/architecture.ts:92-95` |
 | [`Ask`](lib/domain/decisions.ts.md#interface-Ask) | type | ×4 | ×11 | A structured ask; `answer` and `delivery` are null while it is open. | `src/frontend/lib/domain/decisions.ts:10` |
 | [`BrainstormGraphNode`](lib/domain/brainstorm.ts.md#interface-BrainstormGraphNode) | type | ×4 | ×48 |  | `src/frontend/lib/domain/brainstorm.ts:71` |
 | [`BrainstormItem`](lib/domain/brainstorm.ts.md#interface-BrainstormItem) | type | ×4 | ×7 | An item of record `R`: meta always, record fields only when the factory wrote them (an old item lacks newer ones). | `src/frontend/lib/domain/brainstorm.ts:52-55` |
 | [`CanvasFrame`](lib/domain/canvasDocument.ts.md#interface-CanvasFrame) | interface | ×4 | ×4 |  | `src/frontend/lib/domain/canvasDocument.ts:20-27` |
-| [`ChatRequest`](lib/domain/types.ts.md#interface-ChatRequest) | type | ×4 | ×9 | The chat stream's request (`POST /api/chat`). Narrowed from the schema: fields the backend defaults stay optional,… | `src/frontend/lib/domain/types.ts:184-186` |
+| [`ChatRequest`](lib/domain/types.ts.md#interface-ChatRequest) | type | ×4 | ×11 | The chat stream's request (`POST /api/chat`). Narrowed from the schema: fields the backend defaults stay optional,… | `src/frontend/lib/domain/types.ts:184-186` |
 | [`ConnectionState`](lib/client/streams/connection.ts.md#interface-ConnectionState) | re-export | ×4 | ×6 | from src/frontend/lib/client/streams/connection.ts | `src/frontend/lib/client/index.ts:15` |
 | [`ConnectionState`](lib/client/streams/connection.ts.md#interface-ConnectionState) | type | ×4 | ×6 |  | `src/frontend/lib/client/streams/connection.ts:11` |
 | [`DiffStatus`](lib/domain/files.ts.md#interface-DiffStatus) | type | ×4 | ×5 |  | `src/frontend/lib/domain/files.ts:46` |
 | [`FALLBACK_ASPECT`](lib/domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×4 | ×5 |  | `src/frontend/lib/domain/canvasDocument.ts:10` |
-| [`FactoryAgentRow`](lib/domain/factory.ts.md#interface-FactoryAgentRow) | type | ×4 | ×6 | One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. | `src/frontend/lib/domain/factory.ts:342` |
-| [`FactoryUsage`](lib/domain/factory.ts.md#interface-FactoryUsage) | type | ×4 | ×8 | Tokens and dollars (rounded to cents) of model calls; `input` is uncached input tokens. | `src/frontend/lib/domain/factory.ts:162` |
+| [`FactoryAgentRow`](lib/domain/factory.ts.md#interface-FactoryAgentRow) | type | ×4 | ×6 | One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. | `src/frontend/lib/domain/factory.ts:325` |
+| [`FactoryTimelineEntry`](lib/domain/factory.ts.md#interface-FactoryTimelineEntry) | type | ×4 | ×11 | One entry of a task's timeline (the core's `TimelineEntry`), discriminated on `kind`. | `src/frontend/lib/domain/factory.ts:296-298` |
+| [`FactoryUsage`](lib/domain/factory.ts.md#interface-FactoryUsage) | type | ×4 | ×8 | Tokens and dollars (rounded to cents) of model calls; `input` is uncached input tokens. | `src/frontend/lib/domain/factory.ts:139` |
 | [`PiRepository`](lib/client/api/pi.ts.md#interface-PiRepository) | type | ×4 | ×16 |  | `src/frontend/lib/client/api/pi.ts:8` |
 | [`PiRepository`](lib/client/api/pi.ts.md#interface-PiRepository) | re-export | ×4 | ×16 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/index.ts:11` |
 | [`Rect`](lib/domain/edgeRouting.ts.md#interface-Rect) | interface | ×4 | ×7 |  | `src/frontend/lib/domain/edgeRouting.ts:16-19` |
 | [`RouteCard`](lib/domain/edgeRouting.ts.md#interface-RouteCard) | interface | ×4 | ×12 |  | `src/frontend/lib/domain/edgeRouting.ts:21-26` |
-| [`ThreadWorkspace`](lib/domain/threads.ts.md#interface-ThreadWorkspace) | type | ×4 | ×12 | The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what… | `src/frontend/lib/domain/threads.ts:365` |
+| [`ThreadWorkspace`](lib/domain/threads.ts.md#interface-ThreadWorkspace) | type | ×4 | ×12 | The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what… | `src/frontend/lib/domain/threads.ts:367` |
 | [`ToolCallRecord`](lib/domain/types.ts.md#interface-ToolCallRecord) | interface | ×4 | ×8 | A tool invocation the model made on its own, rendered as its own chat element. Unlike a QA pair it has no user turn: it… | `src/frontend/lib/domain/types.ts:134-145` |
-| [`Usage`](lib/domain/types.ts.md#interface-Usage) | type | ×4 | ×14 | `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat | `src/frontend/lib/domain/types.ts:13-17` |
+| [`Usage`](lib/domain/types.ts.md#interface-Usage) | type | ×4 | ×13 | `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat | `src/frontend/lib/domain/types.ts:13-17` |
 | [`appPath`](lib/paths.ts.md#interface-appPath) | function | ×4 | ×7 | `path` (with its leading slash) of this app under the base path it is served at. | `src/frontend/lib/paths.ts:31-33` |
 | [`architectureSlug`](lib/domain/architecturePaths.ts.md#interface-architectureSlug) | constant | ×4 | ×4 | `graph/&lt;slug>/backend/api.c4` -> `&lt;slug>`. | `src/frontend/lib/domain/architecturePaths.ts:8` |
 | [`architectureSource`](lib/domain/architecturePaths.ts.md#interface-architectureSource) | constant | ×4 | ×4 | `graph/&lt;slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace. | `src/frontend/lib/domain/architecturePaths.ts:10` |
-| [`attachReference`](lib/client/api/references.ts.md#interface-attachReference) | function | ×4 | ×5 | Attach any document as a live reference, re-read on every send. | `src/frontend/lib/client/api/references.ts:22-27` |
+| [`attachReference`](lib/client/api/references.ts.md#interface-attachReference) | function | ×4 | ×5 | Attach any document as a live reference, re-read on every send. | `src/frontend/lib/client/api/references.ts:26-32` |
 | [`attachReference`](lib/client/api/references.ts.md#interface-attachReference) | re-export | ×4 | ×5 | from src/frontend/lib/client/api/references.ts | `src/frontend/lib/client/index.ts:12` |
 | [`canvasEndpoint`](lib/client/api/canvases.ts.md#interface-canvasEndpoint) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/canvases.ts:18-20` |
 | [`canvasEndpoint`](lib/client/api/canvases.ts.md#interface-canvasEndpoint) | re-export | ×4 | ×4 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
@@ -258,26 +260,22 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`fileLead`](lib/workbenchLead.ts.md#interface-fileLead) | function | ×4 | ×4 | The line that names the file at `path` to a new session in `cwd`: relative to `cwd` when inside it, else absolute. | `src/frontend/lib/workbenchLead.ts:12-14` |
 | [`fuzzyPathScore`](lib/fuzzy.ts.md#interface-fuzzyPathScore) | function | ×4 | ×4 | Score of `path` for `query`: a match in `name`, its last segment by default, outranks the same match spread over the… | `src/frontend/lib/fuzzy.ts:32-36` |
 | [`inkPoint`](lib/drawing.ts.md#interface-inkPoint) | function | ×4 | ×4 | Stored stroke point: x/y to 0.01 units, pressure to 0.001. | `src/frontend/lib/drawing.ts:111-113` |
-| [`isDiskPath`](lib/paths.ts.md#interface-isDiskPath) | constant | ×4 | ×8 | Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed. | `src/frontend/lib/paths.ts:61` |
 | [`listRootFiles`](lib/client/api/fileroots.ts.md#interface-listRootFiles) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
 | [`listRootFiles`](lib/client/api/fileroots.ts.md#interface-listRootFiles) | re-export | ×4 | ×4 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
-| [`loadChatHistory`](lib/client/api/chat.ts.md#interface-loadChatHistory) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/chat.ts:50-54` |
-| [`loadChatHistory`](lib/client/api/chat.ts.md#interface-loadChatHistory) | re-export | ×4 | ×5 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`mediaSource`](lib/client/api/uploads.ts.md#interface-mediaSource) | function | ×4 | ×7 | The source to show an attachment from: the uploaded file while this page has it, else `url`. | `src/frontend/lib/client/api/uploads.ts:60-63` |
 | [`mediaSource`](lib/client/api/uploads.ts.md#interface-mediaSource) | re-export | ×4 | ×7 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
-| [`modelRefFor`](lib/domain/threads.ts.md#interface-modelRefFor) | function | ×4 | ×6 | `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without… | `src/frontend/lib/domain/threads.ts:405-408` |
+| [`modelRefFor`](lib/domain/threads.ts.md#interface-modelRefFor) | function | ×4 | ×6 | `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without… | `src/frontend/lib/domain/threads.ts:407-410` |
 | [`modelsResource`](lib/client/state/resources.ts.md#interface-modelsResource) | re-export | ×4 | ×5 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`modelsResource`](lib/client/state/resources.ts.md#interface-modelsResource) | constant | ×4 | ×5 |  | `src/frontend/lib/client/state/resources.ts:31` |
 | [`parseFactoryAnswer`](lib/domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×4 | ×4 | Checks a factory answer against the types this frontend knows; never throws. | `src/frontend/lib/domain/factoryAnswers.ts:811-815` |
 | [`parseHistoryFile`](lib/domain/historyFile.ts.md#interface-parseHistoryFile) | function | ×4 | ×5 | Split `slug/filename` (project chat) into parts. A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:2-8` |
 | [`plotFigureOf`](lib/domain/types.ts.md#interface-plotFigureOf) | function | ×4 | ×4 | The figure a `.json` document holds, null when it holds none. | `src/frontend/lib/domain/types.ts:71-83` |
-| [`pointsBounds`](lib/drawing.ts.md#interface-pointsBounds) | function | ×4 | ×4 | Bounding box of `[x, y, ...]` points, or null when there are none. | `src/frontend/lib/drawing.ts:118-127` |
 | [`qualifiedModelIds`](lib/models.ts.md#interface-qualifiedModelIds) | function | ×4 | ×5 | A provider's models as `provider_id/model` ids. | `src/frontend/lib/models.ts:25-27` |
 | [`readStorageOrMemory`](lib/storage.ts.md#interface-readStorageOrMemory) | function | ×4 | ×4 | The value under `key`: the one this tab could not store, else the stored one. | `src/frontend/lib/storage.ts:48-50` |
 | [`rememberLastModel`](lib/settings/userSettings.ts.md#interface-rememberLastModel) | function | ×4 | ×4 | Records `model` as the user's most recently used model (`last_model`); a model already recorded stores nothing. | `src/frontend/lib/settings/userSettings.ts:147-149` |
 | [`rootTreeResource`](lib/client/state/resources.ts.md#interface-rootTreeResource) | re-export | ×4 | ×6 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`rootTreeResource`](lib/client/state/resources.ts.md#interface-rootTreeResource) | constant | ×4 | ×6 | The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. | `src/frontend/lib/client/state/resources.ts:91` |
-| [`selectableHarnesses`](lib/domain/threads.ts.md#interface-selectableHarnesses) | function | ×4 | ×5 | Harnesses a thread may start on or switch to: bare, available, with models. | `src/frontend/lib/domain/threads.ts:425-427` |
+| [`selectableHarnesses`](lib/domain/threads.ts.md#interface-selectableHarnesses) | function | ×4 | ×5 | Harnesses a thread may start on or switch to: bare, available, with models. | `src/frontend/lib/domain/threads.ts:427-429` |
 | [`setUserSetting`](lib/settings/userSettings.ts.md#interface-setUserSetting) | function | ×4 | ×4 | Changes one setting for the user: shown at once, stored on the server; a failed store reloads the server's value. | `src/frontend/lib/settings/userSettings.ts:133-144` |
 | [`splitHighlights`](lib/drawing.ts.md#interface-splitHighlights) | function | ×4 | ×4 | Strokes split into the translucent highlight layer and the pen ink drawn over it. | `src/frontend/lib/drawing.ts:38-40` |
 | [`syncCursorReady`](lib/client/streams/changes.ts.md#interface-syncCursorReady) | re-export | ×4 | ×4 | from src/frontend/lib/client/streams/changes.ts | `src/frontend/lib/client/index.ts:14` |
@@ -287,11 +285,12 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`trimSlash`](lib/paths.ts.md#interface-trimSlash) | function | ×4 | ×12 | `path` without trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:67-69` |
 | [`uploadFile`](lib/client/api/uploads.ts.md#interface-uploadFile) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/uploads.ts:81-88` |
 | [`uploadFile`](lib/client/api/uploads.ts.md#interface-uploadFile) | re-export | ×4 | ×5 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
-| [`waveStageLabel`](lib/domain/factory.ts.md#interface-waveStageLabel) | function | ×4 | ×4 | A wave's stage as the board and a Pi tab show it: interrupted over the stage, a blocked wave's reason after it. | `src/frontend/lib/domain/factory.ts:386-389` |
+| [`waveStageLabel`](lib/domain/factory.ts.md#interface-waveStageLabel) | function | ×4 | ×4 | A wave's stage as the board and a Pi tab show it: interrupted over the stage, a blocked wave's reason after it. | `src/frontend/lib/domain/factory.ts:369-372` |
 | [`writeStorageOrMemory`](lib/storage.ts.md#interface-writeStorageOrMemory) | function | ×4 | ×4 | Store `value` under `key` (null removes it); kept in memory for this tab when `localStorage` refuses it. | `src/frontend/lib/storage.ts:53-60` |
 | [`A4_ASPECT`](lib/domain/canvasDocument.ts.md#interface-A4_ASPECT) | constant | ×3 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:9` |
 | [`ArchitectureView`](lib/domain/architecture.ts.md#interface-ArchitectureView) | interface | ×3 | ×5 |  | `src/frontend/lib/domain/architecture.ts:46-59` |
 | [`ArchitectureViewNode`](lib/domain/architecture.ts.md#interface-ArchitectureViewNode) | interface | ×3 | ×3 |  | `src/frontend/lib/domain/architecture.ts:22-33` |
+| [`Bounds`](lib/drawing.ts.md#interface-Bounds) | interface | ×3 | ×9 |  | `src/frontend/lib/drawing.ts:115` |
 | [`BrainstormDecision`](lib/domain/brainstorm.ts.md#interface-BrainstormDecision) | type | ×3 | ×12 |  | `src/frontend/lib/domain/brainstorm.ts:58` |
 | [`BrainstormPoint`](lib/domain/brainstorm.ts.md#interface-BrainstormPoint) | type | ×3 | ×9 |  | `src/frontend/lib/domain/brainstorm.ts:61` |
 | [`BrainstormRef`](lib/domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×3 | ×3 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:81` |
@@ -301,36 +300,39 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`Harness`](lib/domain/threads.ts.md#interface-Harness) | re-export | ×3 | ×5 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`ModelDefaults`](lib/domain/types.ts.md#interface-ModelDefaults) | type | ×3 | ×9 |  | `src/frontend/lib/domain/types.ts:193` |
 | [`ModelProvider`](lib/domain/types.ts.md#interface-ModelProvider) | type | ×3 | ×10 |  | `src/frontend/lib/domain/types.ts:195` |
-| [`NestedToolCall`](lib/domain/threads.ts.md#interface-NestedToolCall) | interface | ×3 | ×4 | A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. | `src/frontend/lib/domain/threads.ts:267-275` |
-| [`OpenSecretRequest`](lib/domain/threads.ts.md#interface-OpenSecretRequest) | type | ×3 | ×4 | A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the… | `src/frontend/lib/domain/threads.ts:392` |
+| [`NestedToolCall`](lib/domain/threads.ts.md#interface-NestedToolCall) | interface | ×3 | ×4 | A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. | `src/frontend/lib/domain/threads.ts:269-277` |
+| [`OpenSecretRequest`](lib/domain/threads.ts.md#interface-OpenSecretRequest) | type | ×3 | ×4 | A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the… | `src/frontend/lib/domain/threads.ts:394` |
 | [`Store`](lib/store.ts.md#interface-Store) | interface | ×3 | ×3 | One value with listeners: `set` replaces it and calls every subscriber before it returns. | `src/frontend/lib/store.ts:2-6` |
 | [`TexProject`](lib/domain/latex.ts.md#interface-TexProject) | type | ×3 | ×4 | The LaTeX project a file belongs to. | `src/frontend/lib/domain/latex.ts:24` |
 | [`ThreadImage`](lib/domain/threads.ts.md#interface-ThreadImage) | re-export | ×3 | ×5 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`ThreadImage`](lib/domain/threads.ts.md#interface-ThreadImage) | interface | ×3 | ×5 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:251-254` |
-| [`Tier`](lib/factory-answers/answers.ts.md#interface-Tier) | type | ×3 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:95` |
+| [`Tier`](lib/factory-answers/answers.ts.md#interface-Tier) | type | ×3 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:97` |
 | [`TopicFact`](lib/domain/memory.ts.md#interface-TopicFact) | type | ×3 | ×5 | A fact of a topic; `at`, `by` and `why` belong to its last change. | `src/frontend/lib/domain/memory.ts:14` |
 | [`TopicNode`](lib/domain/memory.ts.md#interface-TopicNode) | type | ×3 | ×9 | A topic in the tree: `path` is slash-separated from the top (`coding/python`), `descriptor` its one-line description. | `src/frontend/lib/domain/memory.ts:11` |
-| [`WorkspacePreview`](lib/domain/threads.ts.md#interface-WorkspacePreview) | type | ×3 | ×5 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:368` |
+| [`WorkspacePreview`](lib/domain/threads.ts.md#interface-WorkspacePreview) | type | ×3 | ×5 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:370` |
 | [`answerText`](lib/answerSegments.ts.md#interface-answerText) | function | ×3 | ×4 | The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too. | `src/frontend/lib/answerSegments.ts:77-79` |
-| [`archiveSessionRow`](lib/client/state/sessionRows.ts.md#interface-archiveSessionRow) | re-export | ×3 | ×4 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`archiveSessionRow`](lib/client/state/sessionRows.ts.md#interface-archiveSessionRow) | function | ×3 | ×4 |  | `src/frontend/lib/client/state/sessionRows.ts:281-285` |
+| [`archiveSessionRow`](lib/client/state/sessionRows.ts.md#interface-archiveSessionRow) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
+| [`archiveSessionRow`](lib/client/state/sessionRows.ts.md#interface-archiveSessionRow) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:290-296` |
 | [`blobToDataUrl`](lib/utils.ts.md#interface-blobToDataUrl) | function | ×3 | ×3 | Read `blob` as a `data:` URL. | `src/frontend/lib/utils.ts:66-73` |
-| [`buildHistory`](lib/chatTurn.ts.md#interface-buildHistory) | function | ×3 | ×3 | The prior messages as the model reads them: hidden attachment text before user turns, answers without their reasoning,… | `src/frontend/lib/chatTurn.ts:32-43` |
+| [`buildHistory`](lib/chatTurn.ts.md#interface-buildHistory) | function | ×3 | ×3 | The prior messages as the model reads them: hidden attachment text before user turns, answers without their reasoning,… | `src/frontend/lib/chatTurn.ts:35-46` |
 | [`capturePointerDrag`](lib/pointer.ts.md#interface-capturePointerDrag) | function | ×3 | ×4 | Captures the pointer on `handle` and reports its moves until release, cancel or lost capture, then runs `onEnd` once. | `src/frontend/lib/pointer.ts:13-41` |
 | [`createStore`](lib/store.ts.md#interface-createStore) | function | ×3 | ×3 |  | `src/frontend/lib/store.ts:8-22` |
 | [`deleteSessionRow`](lib/client/state/sessionRows.ts.md#interface-deleteSessionRow) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`deleteSessionRow`](lib/client/state/sessionRows.ts.md#interface-deleteSessionRow) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:287-291` |
+| [`deleteSessionRow`](lib/client/state/sessionRows.ts.md#interface-deleteSessionRow) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:298-302` |
 | [`gatewayModelId`](lib/models.ts.md#interface-gatewayModelId) | function | ×3 | ×3 | The gateway's `&lt;provider>/&lt;id>` of a stored selector, mirror of backend `pi_models.gateway_model_id`: `litellm_proxy/x`… | `src/frontend/lib/models.ts:16-22` |
 | [`isAltOnly`](lib/utils.ts.md#interface-isAltOnly) | function | ×3 | ×4 | True when Alt is the only modifier held, the modifier of the shell's shortcuts (Alt+T, Alt+A). | `src/frontend/lib/utils.ts:40-42` |
 | [`isNotebookPath`](lib/paths.ts.md#interface-isNotebookPath) | function | ×3 | ×3 | Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path). | `src/frontend/lib/paths.ts:56-58` |
+| [`loadChatHistory`](lib/client/api/chat.ts.md#interface-loadChatHistory) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/chat.ts:50-54` |
+| [`loadChatHistory`](lib/client/api/chat.ts.md#interface-loadChatHistory) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`markThreadRead`](lib/client/state/sessionRows.ts.md#interface-markThreadRead) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`markThreadRead`](lib/client/state/sessionRows.ts.md#interface-markThreadRead) | function | ×3 | ×3 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:160-165` |
+| [`markThreadRead`](lib/client/state/sessionRows.ts.md#interface-markThreadRead) | function | ×3 | ×3 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:161-166` |
 | [`mountOf`](lib/domain/files.ts.md#interface-mountOf) | constant | ×3 | ×7 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:14` |
 | [`notesResource`](lib/client/state/resources.ts.md#interface-notesResource) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`notesResource`](lib/client/state/resources.ts.md#interface-notesResource) | constant | ×3 | ×3 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:74` |
 | [`onFileMove`](lib/client/state/fileEvents.ts.md#interface-onFileMove) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
 | [`onFileMove`](lib/client/state/fileEvents.ts.md#interface-onFileMove) | function | ×3 | ×3 | Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event).… | `src/frontend/lib/client/state/fileEvents.ts:24-33` |
 | [`opensInWorkbench`](lib/domain/workbench.ts.md#interface-opensInWorkbench) | function | ×3 | ×4 | Whether storage key or disk path `path` opens in the workbench: a `.tex .bib .sty .cls` or `.md` file, except notes… | `src/frontend/lib/domain/workbench.ts:19-21` |
+| [`pairMessages`](lib/domain/pairs.ts.md#interface-pairMessages) | function | ×3 | ×4 | Pair user/assistant messages, padding a missing assistant reply with an empty one. | `src/frontend/lib/domain/pairs.ts:14-21` |
 | [`parseCanvasDoc`](lib/domain/canvasDocument.ts.md#interface-parseCanvasDoc) | function | ×3 | ×3 | Parse and migrate a saved canvas; blank text is a new, empty one. Throws for anything else that is no version 1 canvas,… | `src/frontend/lib/domain/canvasDocument.ts:234-244` |
 | [`prepareWorkbench`](lib/client/api/workbench.ts.md#interface-prepareWorkbench) | function | ×3 | ×3 | Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back. | `src/frontend/lib/client/api/workbench.ts:17-19` |
 | [`prepareWorkbench`](lib/client/api/workbench.ts.md#interface-prepareWorkbench) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
@@ -341,60 +343,60 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`refresh`](lib/client/state/resource.ts.md#interface-refresh) | function | ×3 | ×3 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/client/state/resource.ts:210-214` |
 | [`rewriteImages`](lib/client/urls.ts.md#interface-rewriteImages) | re-export | ×3 | ×3 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`rewriteImages`](lib/client/urls.ts.md#interface-rewriteImages) | function | ×3 | ×3 | Point MinerU's relative `images/&lt;name>` markdown refs at the per-user library cache, keyed by the PDF's stem. | `src/frontend/lib/client/urls.ts:42-45` |
-| [`saveChat`](lib/client/api/projects.ts.md#interface-saveChat) | function | ×3 | ×4 | Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise. | `src/frontend/lib/client/api/projects.ts:73-77` |
-| [`saveChat`](lib/client/api/projects.ts.md#interface-saveChat) | re-export | ×3 | ×4 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`watchDocumentLists`](lib/client/state/resources.ts.md#interface-watchDocumentLists) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
-| [`watchDocumentLists`](lib/client/state/resources.ts.md#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:176-236` |
+| [`watchDocumentLists`](lib/client/state/resources.ts.md#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:181-241` |
 | [`writeBinaryDocument`](lib/client/api/documents.ts.md#interface-writeBinaryDocument) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/documents.ts:72-75` |
 | [`writeBinaryDocument`](lib/client/api/documents.ts.md#interface-writeBinaryDocument) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
 | [`A4_WIDTH`](lib/domain/canvasDocument.ts.md#interface-A4_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:8` |
 | [`ArchitectureElement`](lib/domain/architecture.ts.md#interface-ArchitectureElement) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/architecture.ts:11-20` |
 | [`AskAnswerChoice`](lib/domain/decisions.ts.md#interface-AskAnswerChoice) | type | ×2 | ×3 | Exactly one: an option's index, or the owner's own non-empty text (the backend refuses anything else). | `src/frontend/lib/domain/decisions.ts:13` |
 | [`AttachmentPatch`](lib/domain/canvasDocument.ts.md#interface-AttachmentPatch) | type | ×2 | ×3 | Fields a placed attachment window may change. | `src/frontend/lib/domain/canvasDocument.ts:65` |
-| [`Bounds`](lib/drawing.ts.md#interface-Bounds) | interface | ×2 | ×4 |  | `src/frontend/lib/drawing.ts:115` |
 | [`Brainstorm`](lib/domain/brainstorm.ts.md#interface-Brainstorm) | type | ×2 | ×8 | The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens… | `src/frontend/lib/domain/brainstorm.ts:74-79` |
 | [`BrainstormFields`](lib/domain/brainstorm.ts.md#interface-BrainstormFields) | interface | ×2 | ×3 | The fields per record, the factory's items narrowed to what the frontend reads. Refs are item ids; `from` (parent ids)… | `src/frontend/lib/domain/brainstorm.ts:33-50` |
 | [`BrainstormGraphTokens`](lib/domain/brainstorm.ts.md#interface-BrainstormGraphTokens) | type | ×2 | ×2 | A graph node's tokens; `cacheRead` and `cacheWrite` absent from an older factory (unknown). | `src/frontend/lib/domain/brainstorm.ts:70` |
 | [`BrainstormIdea`](lib/domain/brainstorm.ts.md#interface-BrainstormIdea) | type | ×2 | ×5 |  | `src/frontend/lib/domain/brainstorm.ts:56` |
-| [`BrainstormRecordName`](lib/factory-answers/answers.ts.md#interface-BrainstormRecordName) | type | ×2 | ×8 |  | `src/frontend/lib/factory-answers/answers.ts:349` |
+| [`BrainstormRecordName`](lib/factory-answers/answers.ts.md#interface-BrainstormRecordName) | type | ×2 | ×8 |  | `src/frontend/lib/factory-answers/answers.ts:351` |
 | [`BrowserPage`](lib/client/streams/threadBrowser.ts.md#interface-BrowserPage) | re-export | ×2 | ×3 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
 | [`BrowserPage`](lib/client/streams/threadBrowser.ts.md#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:37-42` |
 | [`BrowserStatus`](lib/client/streams/threadBrowser.ts.md#interface-BrowserStatus) | re-export | ×2 | ×4 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
 | [`BrowserStatus`](lib/client/streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as genai-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:16-26` |
+| [`COMMIT_TITLE_RE`](lib/factory-answers/answers.ts.md#interface-COMMIT_TITLE_RE) | constant | ×2 | ×2 | A conventional commit subject: the form the title of a task or wave must have. | `src/frontend/lib/factory-answers/answers.ts:91` |
 | [`CORNER_RADIUS`](lib/domain/edgeRouting.ts.md#interface-CORNER_RADIUS) | constant | ×2 | ×2 | Orthogonal connector, like a flowchart: leave each card perpendicular to its side. Facing sides give a Z whose middle… | `src/frontend/lib/domain/edgeRouting.ts:327` |
 | [`CanvasEndpoint`](lib/client/api/canvases.ts.md#interface-CanvasEndpoint) | type | ×2 | ×5 | API path of one canvas's snapshot, `/mutations` and `/stream` routes: the owner's by key, or a share link's. | `src/frontend/lib/client/api/canvases.ts:16` |
 | [`CanvasEndpoint`](lib/client/api/canvases.ts.md#interface-CanvasEndpoint) | re-export | ×2 | ×5 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
 | [`CanvasMutation`](lib/domain/canvasDocument.ts.md#interface-CanvasMutation) | interface | ×2 | ×7 | One canvas change: upsert sets `value` on entity `id`, delete omits it. | `src/frontend/lib/domain/canvasDocument.ts:111-117` |
 | [`CanvasText`](lib/domain/canvasDocument.ts.md#interface-CanvasText) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:67-76` |
 | [`Capability`](lib/domain/threads.ts.md#interface-Capability) | type | ×2 | ×4 |  | `src/frontend/lib/domain/threads.ts:31-56` |
+| [`ChatBase`](lib/chatTurn.ts.md#interface-ChatBase) | interface | ×2 | ×5 | The chat as this client last read or saved it. | `src/frontend/lib/chatTurn.ts:148` |
+| [`ChatContinuedElsewhere`](lib/chatTurn.ts.md#interface-ChatContinuedElsewhere) | class | ×2 | ×2 | The stored chat was continued elsewhere and `messages` changes what was there: nothing was written. | `src/frontend/lib/chatTurn.ts:154-159` |
 | [`DEFAULT_PEN_COLOR`](lib/drawing.ts.md#interface-DEFAULT_PEN_COLOR) | constant | ×2 | ×2 | Stored colour of the default pen, displayed in the theme's text colour. | `src/frontend/lib/drawing.ts:30` |
 | [`EdgeAttachment`](lib/domain/edgeRouting.ts.md#interface-EdgeAttachment) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/edgeRouting.ts:219-222` |
 | [`EditableRecordKind`](lib/domain/brainstorm.ts.md#interface-EditableRecordKind) | type | ×2 | ×4 | The records a card edits; plan notes are only shown. | `src/frontend/lib/domain/brainstorm.ts:22` |
-| [`FactoryListedTask`](lib/domain/factory.ts.md#interface-FactoryListedTask) | type | ×2 | ×10 | The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`). | `src/frontend/lib/domain/factory.ts:208-217` |
-| [`FactoryPlan`](lib/domain/factory.ts.md#interface-FactoryPlan) | type | ×2 | ×3 | `plans.get {plan: &lt;store>}`. | `src/frontend/lib/domain/factory.ts:362` |
-| [`FactoryRoundTrigger`](lib/domain/factory.ts.md#interface-FactoryRoundTrigger) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:251` |
-| [`FactoryTier`](lib/domain/factory.ts.md#interface-FactoryTier) | type | ×2 | ×11 |  | `src/frontend/lib/domain/factory.ts:117` |
-| [`FactoryTimelineData`](lib/domain/factory.ts.md#interface-FactoryTimelineData) | interface | ×2 | ×5 | `data` of each timeline entry kind: the `factory-*` entry's data unchanged, the coder's and the user's text. | `src/frontend/lib/domain/factory.ts:273-308` |
-| [`FactoryWaveDetail`](lib/domain/factory.ts.md#interface-FactoryWaveDetail) | interface | ×2 | ×2 | `waves.get` answers `{ wave: FactoryWaveDetail }`. | `src/frontend/lib/domain/factory.ts:354-359` |
-| [`FactoryWaveList`](lib/domain/factory.ts.md#interface-FactoryWaveList) | type | ×2 | ×8 | `waves.list`; `brainstorm` is null outside a factory session. | `src/frontend/lib/domain/factory.ts:348` |
-| [`FactoryWaveReview`](lib/domain/factory.ts.md#interface-FactoryWaveReview) | type | ×2 | ×5 | One review of a wave's whole diff; its model is `agent.model`. | `src/frontend/lib/domain/factory.ts:328` |
-| [`GraphCommit`](lib/factory-answers/answers.ts.md#interface-GraphCommit) | type | ×2 | ×3 | A merged task's commit: git's short hash and its subject line. | `src/frontend/lib/factory-answers/answers.ts:359` |
+| [`FactoryListedTask`](lib/domain/factory.ts.md#interface-FactoryListedTask) | type | ×2 | ×10 | The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`). | `src/frontend/lib/domain/factory.ts:191-200` |
+| [`FactoryPlan`](lib/domain/factory.ts.md#interface-FactoryPlan) | type | ×2 | ×3 | `plans.get {plan: &lt;store>}`. | `src/frontend/lib/domain/factory.ts:345` |
+| [`FactoryRoundTrigger`](lib/domain/factory.ts.md#interface-FactoryRoundTrigger) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:234` |
+| [`FactoryTier`](lib/domain/factory.ts.md#interface-FactoryTier) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:93` |
+| [`FactoryTimelineData`](lib/domain/factory.ts.md#interface-FactoryTimelineData) | interface | ×2 | ×5 | `data` of each timeline entry kind: the `factory-*` entry's data unchanged, the coder's and the user's text. | `src/frontend/lib/domain/factory.ts:256-291` |
+| [`FactoryWaveDetail`](lib/domain/factory.ts.md#interface-FactoryWaveDetail) | interface | ×2 | ×2 | `waves.get` answers `{ wave: FactoryWaveDetail }`. | `src/frontend/lib/domain/factory.ts:337-342` |
+| [`FactoryWaveList`](lib/domain/factory.ts.md#interface-FactoryWaveList) | type | ×2 | ×8 | `waves.list`; `brainstorm` is null outside a factory session. | `src/frontend/lib/domain/factory.ts:331` |
+| [`FactoryWaveReview`](lib/domain/factory.ts.md#interface-FactoryWaveReview) | type | ×2 | ×5 | One review of a wave's whole diff; its model is `agent.model`. | `src/frontend/lib/domain/factory.ts:311` |
+| [`GraphCommit`](lib/factory-answers/answers.ts.md#interface-GraphCommit) | type | ×2 | ×3 | A merged task's commit: git's short hash and its subject line. | `src/frontend/lib/factory-answers/answers.ts:361` |
 | [`IDLE_SESSION_STATUS`](lib/client/state/sessionRows.ts.md#interface-IDLE_SESSION_STATUS) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`IDLE_SESSION_STATUS`](lib/client/state/sessionRows.ts.md#interface-IDLE_SESSION_STATUS) | constant | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:57` |
+| [`IDLE_SESSION_STATUS`](lib/client/state/sessionRows.ts.md#interface-IDLE_SESSION_STATUS) | constant | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:58` |
 | [`KernelSpecInfo`](lib/domain/jupyter.ts.md#interface-KernelSpecInfo) | type | ×2 | ×2 | One kernel environment the backend offers for a notebook; `needs_ipykernel`: starting a kernel in it installs ipykernel… | `src/frontend/lib/domain/jupyter.ts:8` |
 | [`KernelSpecs`](lib/domain/jupyter.ts.md#interface-KernelSpecs) | type | ×2 | ×5 | `default`: the spec a notebook opens with when it names none. | `src/frontend/lib/domain/jupyter.ts:11` |
 | [`LatexIssue`](lib/domain/latex.ts.md#interface-LatexIssue) | type | ×2 | ×2 | A TeX error: `file` (absolute) and `line` are null when the log names none. | `src/frontend/lib/domain/latex.ts:12` |
 | [`MEMORY_TOOL_NAMES`](lib/domain/memoryTool.ts.md#interface-MEMORY_TOOL_NAMES) | constant | ×2 | ×2 | The memory tools' names; the backend expands the chat's `memory` toggle into these. | `src/frontend/lib/domain/memoryTool.ts:7` |
-| [`MapAgentView`](lib/factory-answers/answers.ts.md#interface-MapAgentView) | interface | ×2 | ×3 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1068-1076` |
-| [`MapViewPart`](lib/factory-answers/answers.ts.md#interface-MapViewPart) | type | ×2 | ×5 | One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always… | `src/frontend/lib/factory-answers/answers.ts:1066` |
-| [`MapViewRole`](lib/factory-answers/answers.ts.md#interface-MapViewRole) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:1062` |
-| [`MaybeKnown`](lib/domain/factory.ts.md#interface-MaybeKnown) | type | ×2 | ×4 | A cost, time or token count as the factory answers it: null or absent while unknown. | `src/frontend/lib/domain/factory.ts:395` |
-| [`NestedCallState`](lib/domain/threads.ts.md#interface-NestedCallState) | type | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:580` |
+| [`MapAgentView`](lib/factory-answers/answers.ts.md#interface-MapAgentView) | interface | ×2 | ×3 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1070-1078` |
+| [`MapViewPart`](lib/factory-answers/answers.ts.md#interface-MapViewPart) | type | ×2 | ×5 | One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always… | `src/frontend/lib/factory-answers/answers.ts:1068` |
+| [`MapViewRole`](lib/factory-answers/answers.ts.md#interface-MapViewRole) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:1064` |
+| [`MaybeKnown`](lib/domain/factory.ts.md#interface-MaybeKnown) | type | ×2 | ×4 | A cost, time or token count as the factory answers it: null or absent while unknown. | `src/frontend/lib/domain/factory.ts:378` |
+| [`NestedCallState`](lib/domain/threads.ts.md#interface-NestedCallState) | type | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:582` |
 | [`NestedCanvasAttachment`](lib/domain/canvasDocument.ts.md#interface-NestedCanvasAttachment) | type | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:44-48` |
-| [`PI_HARNESS`](lib/domain/threads.ts.md#interface-PI_HARNESS) | constant | ×2 | ×4 | The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:411` |
+| [`PI_HARNESS`](lib/domain/threads.ts.md#interface-PI_HARNESS) | constant | ×2 | ×4 | The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:413` |
 | [`PI_MODEL_SOURCE`](lib/models.ts.md#interface-PI_MODEL_SOURCE) | constant | ×2 | ×2 | `source` of the catalog row holding every Pi gateway pick (backend `pi_models.SOURCE`). | `src/frontend/lib/models.ts:9` |
 | [`PI_PROVIDER_LABEL`](lib/models.ts.md#interface-PI_PROVIDER_LABEL) | constant | ×2 | ×6 | Label of that row, one selector tab listing `&lt;pi-provider>/&lt;model>` (backend `pi_models.PROVIDER_LABEL`). | `src/frontend/lib/models.ts:11` |
-| [`PREVIEW_UI_PART_TOOL`](lib/domain/threads.ts.md#interface-PREVIEW_UI_PART_TOOL) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:479` |
+| [`PREVIEW_UI_PART_TOOL`](lib/domain/threads.ts.md#interface-PREVIEW_UI_PART_TOOL) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:481` |
 | [`Pair`](lib/domain/pairs.ts.md#interface-Pair) | interface | ×2 | ×5 | One question and its answer. Messages alternate user, assistant, so a pair starts at an even message index. | `src/frontend/lib/domain/pairs.ts:4-11` |
 | [`PatchFile`](lib/diff.ts.md#interface-PatchFile) | interface | ×2 | ×6 | One file of a unified patch: paths from its `---`/`+++` header (absent for a bare hunk list), its numbered lines. | `src/frontend/lib/diff.ts:9-13` |
 | [`PendingMessage`](lib/domain/threads.ts.md#interface-PendingMessage) | re-export | ×2 | ×4 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
@@ -403,45 +405,47 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`PiFileScope`](lib/client/api/pi.ts.md#interface-PiFileScope) | type | ×2 | ×4 | Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder (a workbench chat's cwd). | `src/frontend/lib/client/api/pi.ts:11` |
 | [`PiFileScope`](lib/client/api/pi.ts.md#interface-PiFileScope) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/index.ts:11` |
 | [`PiView`](lib/domain/types.ts.md#interface-PiView) | type | ×2 | ×3 | What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null… | `src/frontend/lib/domain/types.ts:210-212` |
-| [`RoleSum`](lib/factory-answers/answers.ts.md#interface-RoleSum) | interface | ×2 | ×3 | Rows of one role summed: `figures` summed (`peakContext` the largest), null when no row has figures; `wallMs` and… | `src/frontend/lib/factory-answers/answers.ts:513-518` |
-| [`SHELL_UI_PART_TOOL`](lib/domain/threads.ts.md#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:451` |
-| [`TIERS`](lib/factory-answers/answers.ts.md#interface-TIERS) | constant | ×2 | ×2 | The model tiers a project names; `roles` say which role runs on which. | `src/frontend/lib/factory-answers/answers.ts:94` |
+| [`RoleSum`](lib/factory-answers/answers.ts.md#interface-RoleSum) | interface | ×2 | ×3 | Rows of one role summed: `figures` summed (`peakContext` the largest), null when no row has figures; `wallMs` and… | `src/frontend/lib/factory-answers/answers.ts:515-520` |
+| [`SHELL_UI_PART_TOOL`](lib/domain/threads.ts.md#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:453` |
+| [`TIERS`](lib/factory-answers/answers.ts.md#interface-TIERS) | constant | ×2 | ×2 | The model tiers a project names; `roles` say which role runs on which. | `src/frontend/lib/factory-answers/answers.ts:96` |
 | [`ThreadStatus`](lib/domain/threads.ts.md#interface-ThreadStatus) | re-export | ×2 | ×3 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`ThreadStatus`](lib/domain/threads.ts.md#interface-ThreadStatus) | type | ×2 | ×3 | `waiting`: a dialog or secret request is open. | `src/frontend/lib/domain/threads.ts:248` |
-| [`ThreadWorkspaceState`](lib/domain/threads.ts.md#interface-ThreadWorkspaceState) | type | ×2 | ×2 | A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). | `src/frontend/lib/domain/threads.ts:362` |
+| [`ThreadWorkspaceState`](lib/domain/threads.ts.md#interface-ThreadWorkspaceState) | type | ×2 | ×2 | A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). | `src/frontend/lib/domain/threads.ts:364` |
 | [`ToolName`](lib/domain/types.ts.md#interface-ToolName) | type | ×2 | ×9 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:39` |
 | [`ViewportSize`](lib/domain/viewport.ts.md#interface-ViewportSize) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/viewport.ts:3-6` |
-| [`WIDGET_ERROR_UI_PART_TOOL`](lib/domain/threads.ts.md#interface-WIDGET_ERROR_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:493` |
-| [`WIDGET_UI_PART_TOOL`](lib/domain/threads.ts.md#interface-WIDGET_UI_PART_TOOL) | constant | ×2 | ×3 | The tool whose UI-only parts are widgets: HTML pages the agent shows the user. | `src/frontend/lib/domain/threads.ts:478` |
-| [`WorkLink`](lib/factory-answers/answers.ts.md#interface-WorkLink) | type | ×2 | ×3 | `fulfilled`: the dependency no longer holds the node back. `reason`: the text stored with a plan's link; null without… | `src/frontend/lib/factory-answers/answers.ts:384` |
+| [`WIDGET_ERROR_UI_PART_TOOL`](lib/domain/threads.ts.md#interface-WIDGET_ERROR_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:495` |
+| [`WIDGET_UI_PART_TOOL`](lib/domain/threads.ts.md#interface-WIDGET_UI_PART_TOOL) | constant | ×2 | ×3 | The tool whose UI-only parts are widgets: HTML pages the agent shows the user. | `src/frontend/lib/domain/threads.ts:480` |
+| [`WorkLink`](lib/factory-answers/answers.ts.md#interface-WorkLink) | type | ×2 | ×3 | `fulfilled`: the dependency no longer holds the node back. `reason`: the text stored with a plan's link; null without… | `src/frontend/lib/factory-answers/answers.ts:386` |
 | [`abbreviatePath`](lib/paths.ts.md#interface-abbreviatePath) | function | ×2 | ×3 | `path` cut to `&lt;root>&lt;first dir>/.../&lt;last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole. | `src/frontend/lib/paths.ts:19-23` |
 | [`activeThemeName`](lib/palette.ts.md#interface-activeThemeName) | function | ×2 | ×2 |  | `src/frontend/lib/palette.ts:32-35` |
 | [`addFileRoot`](lib/client/api/fileroots.ts.md#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:30-32` |
 | [`addFileRoot`](lib/client/api/fileroots.ts.md#interface-addFileRoot) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`announceFileChange`](lib/client/state/fileEvents.ts.md#interface-announceFileChange) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
 | [`announceFileChange`](lib/client/state/fileEvents.ts.md#interface-announceFileChange) | function | ×2 | ×2 | Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk,… | `src/frontend/lib/client/state/fileEvents.ts:36-38` |
+| [`announceFileMove`](lib/client/state/fileEvents.ts.md#interface-announceFileMove) | re-export | ×2 | ×3 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
+| [`announceFileMove`](lib/client/state/fileEvents.ts.md#interface-announceFileMove) | function | ×2 | ×3 | Tell every `onFileMove` listener that this device renamed a file, before any tab follows the new path. | `src/frontend/lib/client/state/fileEvents.ts:19-21` |
 | [`announceFileRemoval`](lib/client/state/fileEvents.ts.md#interface-announceFileRemoval) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
 | [`announceFileRemoval`](lib/client/state/fileEvents.ts.md#interface-announceFileRemoval) | function | ×2 | ×2 | Tell every `onFileRemoval` listener that this device deleted `path` (a file or a folder). Its own change events never… | `src/frontend/lib/client/state/fileEvents.ts:57-59` |
 | [`answerAsk`](lib/client/api/decisions.ts.md#interface-answerAsk) | function | ×2 | ×2 | Stores the answer, then delivers it; the returned ask's `delivery` says whether it reached the asker. 409 once answered. | `src/frontend/lib/client/api/decisions.ts:15-18` |
 | [`answerAsk`](lib/client/api/decisions.ts.md#interface-answerAsk) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:11` |
 | [`apiRoot`](lib/client/urls.ts.md#interface-apiRoot) | re-export | ×2 | ×2 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`apiRoot`](lib/client/urls.ts.md#interface-apiRoot) | function | ×2 | ×2 | What the backend's root-relative paths (`/api/assets/...`) resolve against: its origin, plus the prefix a proxy serves… | `src/frontend/lib/client/urls.ts:27-29` |
-| [`appendAnswerLine`](lib/answerSegments.ts.md#interface-appendAnswerLine) | function | ×2 | ×2 | `content` followed by `line` as answer text: reasoning that was cut off ends first, else the line would count as… | `src/frontend/lib/answerSegments.ts:82-87` |
+| [`appendAnswerLine`](lib/answerSegments.ts.md#interface-appendAnswerLine) | function | ×2 | ×3 | `content` followed by `line` as answer text: reasoning that was cut off ends first, else the line would count as… | `src/frontend/lib/answerSegments.ts:82-87` |
 | [`applyArchitectureOperations`](lib/client/api/architecture.ts.md#interface-applyArchitectureOperations) | function | ×2 | ×3 | `file` is the editing window's source, where top-level elements drawn there are written; null for ops that name their… | `src/frontend/lib/client/api/architecture.ts:24-26` |
 | [`applyArchitectureOperations`](lib/client/api/architecture.ts.md#interface-applyArchitectureOperations) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/index.ts:11` |
 | [`applyCanvasMutations`](lib/domain/canvasDocument.ts.md#interface-applyCanvasMutations) | function | ×2 | ×4 | Apply upserts and deletes in order to a copy of `document`, touching only affected collections. | `src/frontend/lib/domain/canvasDocument.ts:132-148` |
 | [`architectureResource`](lib/client/state/resources.ts.md#interface-architectureResource) | re-export | ×2 | ×6 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
-| [`architectureResource`](lib/client/state/resources.ts.md#interface-architectureResource) | constant | ×2 | ×6 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:100` |
+| [`architectureResource`](lib/client/state/resources.ts.md#interface-architectureResource) | constant | ×2 | ×6 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:100-103` |
 | [`archiveThread`](lib/client/api/threads.ts.md#interface-archiveThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:152-154` |
 | [`archiveThread`](lib/client/api/threads.ts.md#interface-archiveThread) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`arrowHeadPath`](lib/domain/edgeRouting.ts.md#interface-arrowHeadPath) | function | ×2 | ×4 | Arrowhead at `tip`, pointing away from `from`: 10px wings spread 0.4 rad either side. | `src/frontend/lib/domain/edgeRouting.ts:315-322` |
-| [`attachmentName`](lib/domain/canvasAttachments.ts.md#interface-attachmentName) | function | ×2 | ×2 | Title shown on an attachment window; `shownName` is the display name its project gives the file, if any. | `src/frontend/lib/domain/canvasAttachments.ts:29-32` |
+| [`attachmentName`](lib/domain/canvasAttachments.ts.md#interface-attachmentName) | function | ×2 | ×2 | Title shown on an attachment window; `shownName` is the display name its project gives the file, if any. | `src/frontend/lib/domain/canvasAttachments.ts:28-31` |
 | [`bendPoint`](lib/domain/edgeRouting.ts.md#interface-bendPoint) | constant | ×2 | ×2 | Where a connection with this bend passes: off the midpoint between the card centres, along the normal of the line… | `src/frontend/lib/domain/edgeRouting.ts:205` |
 | [`buildHistoryFile`](lib/domain/historyFile.ts.md#interface-buildHistoryFile) | function | ×2 | ×2 | Inverse of `parseHistoryFile`. | `src/frontend/lib/domain/historyFile.ts:11-13` |
-| [`cascadeDelete`](lib/client/api/chat.ts.md#interface-cascadeDelete) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/chat.ts:80-84` |
+| [`cascadeDelete`](lib/client/api/chat.ts.md#interface-cascadeDelete) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/chat.ts:85-89` |
 | [`cascadeDelete`](lib/client/api/chat.ts.md#interface-cascadeDelete) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`centre`](lib/domain/edgeRouting.ts.md#interface-centre) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/edgeRouting.ts:190` |
-| [`codemodeScriptOf`](lib/domain/threads.ts.md#interface-codemodeScriptOf) | function | ×2 | ×2 | The script of a codemode call; null for any other call or arguments without a script. | `src/frontend/lib/domain/threads.ts:575-578` |
+| [`codemodeScriptOf`](lib/domain/threads.ts.md#interface-codemodeScriptOf) | function | ×2 | ×2 | The script of a codemode call; null for any other call or arguments without a script. | `src/frontend/lib/domain/threads.ts:577-580` |
 | [`createDocument`](lib/client/api/documents.ts.md#interface-createDocument) | function | ×2 | ×2 | Store the new document `name`, rejected with 409 when the name is taken. | `src/frontend/lib/client/api/documents.ts:63-65` |
 | [`createDocument`](lib/client/api/documents.ts.md#interface-createDocument) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createThread`](lib/client/state/threadLists.ts.md#interface-createThread) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/threadLists.ts | `src/frontend/lib/client/index.ts:27` |
@@ -457,20 +461,20 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`fetchThreadDefaults`](lib/client/api/threads.ts.md#interface-fetchThreadDefaults) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadItems`](lib/client/api/threads.ts.md#interface-fetchThreadItems) | function | ×2 | ×2 | The whole persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:80-84` |
 | [`fetchThreadItems`](lib/client/api/threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
-| [`filePreviewOf`](lib/domain/threads.ts.md#interface-filePreviewOf) | function | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:487-491` |
+| [`filePreviewOf`](lib/domain/threads.ts.md#interface-filePreviewOf) | function | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:489-493` |
 | [`fileRootsEnabledResource`](lib/client/state/resources.ts.md#interface-fileRootsEnabledResource) | re-export | ×2 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`fileRootsEnabledResource`](lib/client/state/resources.ts.md#interface-fileRootsEnabledResource) | constant | ×2 | ×3 | Whether any file root is mounted. | `src/frontend/lib/client/state/resources.ts:46` |
-| [`firstNamedModel`](lib/domain/threads.ts.md#interface-firstNamedModel) | function | ×2 | ×2 | A harness's first model that names a model, else its first. | `src/frontend/lib/domain/threads.ts:417-419` |
-| [`formatKnown`](lib/domain/factory.ts.md#interface-formatKnown) | function | ×2 | ×4 | `format(value)`, or `UNKNOWN_MARK` for an unknown value. | `src/frontend/lib/domain/factory.ts:398-400` |
+| [`firstNamedModel`](lib/domain/threads.ts.md#interface-firstNamedModel) | function | ×2 | ×2 | A harness's first model that names a model, else its first. | `src/frontend/lib/domain/threads.ts:419-421` |
+| [`formatKnown`](lib/domain/factory.ts.md#interface-formatKnown) | function | ×2 | ×4 | `format(value)`, or `UNKNOWN_MARK` for an unknown value. | `src/frontend/lib/domain/factory.ts:381-383` |
 | [`fuzzyScore`](lib/fuzzy.ts.md#interface-fuzzyScore) | function | ×2 | ×2 | Subsequence fuzzy scorer shared by the file pickers. Returns `null` when the query is not a subsequence of the text;… | `src/frontend/lib/fuzzy.ts:9-29` |
 | [`harnessesResource`](lib/client/state/threadLists.ts.md#interface-harnessesResource) | re-export | ×2 | ×3 | from src/frontend/lib/client/state/threadLists.ts | `src/frontend/lib/client/index.ts:27` |
 | [`harnessesResource`](lib/client/state/threadLists.ts.md#interface-harnessesResource) | constant | ×2 | ×3 | Every harness and its models: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/lib/client/state/threadLists.ts:11` |
-| [`imageFrameEmbeds`](lib/canvasRender.ts.md#interface-imageFrameEmbeds) | function | ×2 | ×2 | Embed rects of a canvas's image frames. | `src/frontend/lib/canvasRender.ts:8-12` |
-| [`injectedContextLabel`](lib/domain/threads.ts.md#interface-injectedContextLabel) | function | ×2 | ×2 | The one line an injected context shows: an ended process's name and how it ended, any other injection's summary. | `src/frontend/lib/domain/threads.ts:567-569` |
+| [`imageFrameEmbeds`](lib/canvasRender.ts.md#interface-imageFrameEmbeds) | function | ×2 | ×2 | Embed rects of a canvas's image frames. | `src/frontend/lib/canvasRender.ts:7-11` |
+| [`injectedContextLabel`](lib/domain/threads.ts.md#interface-injectedContextLabel) | function | ×2 | ×2 | The one line an injected context shows: an ended process's name and how it ended, any other injection's summary. | `src/frontend/lib/domain/threads.ts:569-571` |
 | [`inkOutlinePath`](lib/drawing.ts.md#interface-inkOutlinePath) | function | ×2 | ×2 | SVG outline of a pen or highlighter stroke. | `src/frontend/lib/drawing.ts:80-82` |
 | [`interruptThread`](lib/client/api/threads.ts.md#interface-interruptThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:136-138` |
 | [`interruptThread`](lib/client/api/threads.ts.md#interface-interruptThread) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
-| [`listAllChats`](lib/client/api/chat.ts.md#interface-listAllChats) | function | ×2 | ×2 | Every chat of the login, newest first. | `src/frontend/lib/client/api/chat.ts:96-99` |
+| [`listAllChats`](lib/client/api/chat.ts.md#interface-listAllChats) | function | ×2 | ×2 | Every chat of the login, newest first. | `src/frontend/lib/client/api/chat.ts:101-104` |
 | [`listAllChats`](lib/client/api/chat.ts.md#interface-listAllChats) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`listOpenAsks`](lib/client/api/decisions.ts.md#interface-listOpenAsks) | function | ×2 | ×2 | The open asks, oldest first. | `src/frontend/lib/client/api/decisions.ts:9-12` |
 | [`listOpenAsks`](lib/client/api/decisions.ts.md#interface-listOpenAsks) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:11` |
@@ -478,69 +482,70 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`loadCanvasSnapshot`](lib/client/api/canvases.ts.md#interface-loadCanvasSnapshot) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadTexProject`](lib/client/api/latex.ts.md#interface-loadTexProject) | function | ×2 | ×2 | The LaTeX project of the file at absolute *path*: its folder, root `.tex` and, when no root was found, the candidates. | `src/frontend/lib/client/api/latex.ts:14-16` |
 | [`loadTexProject`](lib/client/api/latex.ts.md#interface-loadTexProject) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
-| [`nestedCallDepths`](lib/domain/threads.ts.md#interface-nestedCallDepths) | function | ×2 | ×2 | Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. | `src/frontend/lib/domain/threads.ts:589-593` |
-| [`nestedCallState`](lib/domain/threads.ts.md#interface-nestedCallState) | function | ×2 | ×2 | How a nested call ended: no result means it never finished (contract codemode-calls). | `src/frontend/lib/domain/threads.ts:583-586` |
-| [`newestWidgets`](lib/domain/threads.ts.md#interface-newestWidgets) | function | ×2 | ×2 | The newest version of every widget, by id. | `src/frontend/lib/domain/threads.ts:524-527` |
+| [`nestedCallDepths`](lib/domain/threads.ts.md#interface-nestedCallDepths) | function | ×2 | ×2 | Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. | `src/frontend/lib/domain/threads.ts:591-595` |
+| [`nestedCallState`](lib/domain/threads.ts.md#interface-nestedCallState) | function | ×2 | ×2 | How a nested call ended: no result means it never finished (contract codemode-calls). | `src/frontend/lib/domain/threads.ts:585-588` |
+| [`newestWidgets`](lib/domain/threads.ts.md#interface-newestWidgets) | function | ×2 | ×2 | The newest version of every widget, by id. | `src/frontend/lib/domain/threads.ts:526-529` |
 | [`offsetToCamera`](lib/domain/viewport.ts.md#interface-offsetToCamera) | function | ×2 | ×4 | Inverse of `cameraToOffset` at a given scale. | `src/frontend/lib/domain/viewport.ts:25-31` |
 | [`onForeground`](lib/client/setup.ts.md#interface-onForeground) | re-export | ×2 | ×2 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:5` |
 | [`onForeground`](lib/client/setup.ts.md#interface-onForeground) | function | ×2 | ×2 | `listener` on every return to the foreground; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:75-77` |
 | [`orderProviders`](lib/models.ts.md#interface-orderProviders) | function | ×2 | ×2 | `providers` in the saved tab order. Unlisted providers (never dragged, or new since the order was saved) fall to the… | `src/frontend/lib/models.ts:56-65` |
 | [`orthogonalRoute`](lib/domain/edgeRouting.ts.md#interface-orthogonalRoute) | function | ×2 | ×2 | The unrouted elbow between two attach points; `axis` is the way a Z's middle lane slides, null for an L. | `src/frontend/lib/domain/edgeRouting.ts:330-350` |
-| [`pairMessages`](lib/domain/pairs.ts.md#interface-pairMessages) | function | ×2 | ×2 | Pair user/assistant messages, padding a missing assistant reply with an empty one. | `src/frontend/lib/domain/pairs.ts:14-21` |
 | [`parseFiles`](lib/client/api/uploads.ts.md#interface-parseFiles) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/uploads.ts:96-100` |
 | [`parseFiles`](lib/client/api/uploads.ts.md#interface-parseFiles) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`parsePatch`](lib/diff.ts.md#interface-parsePatch) | function | ×2 | ×2 | Display lines of a unified patch with line numbers, every file's lines in order, file headers dropped. | `src/frontend/lib/diff.ts:70-72` |
 | [`penPressure`](lib/drawing.ts.md#interface-penPressure) | function | ×2 | ×2 | Pen pressure of a pointer event, with a mid value for mice and pens that report none. | `src/frontend/lib/drawing.ts:99-101` |
-| [`piCustomText`](lib/domain/threads.ts.md#interface-piCustomText) | function | ×2 | ×2 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:596-600` |
+| [`piCustomText`](lib/domain/threads.ts.md#interface-piCustomText) | function | ×2 | ×2 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:598-602` |
 | [`pinSessionRow`](lib/client/state/sessionRows.ts.md#interface-pinSessionRow) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`pinSessionRow`](lib/client/state/sessionRows.ts.md#interface-pinSessionRow) | function | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:270-273` |
+| [`pinSessionRow`](lib/client/state/sessionRows.ts.md#interface-pinSessionRow) | function | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:271-274` |
 | [`pointInPolygon`](lib/drawing.ts.md#interface-pointInPolygon) | function | ×2 | ×2 | Ray-casting point-in-polygon test, used by the lasso selection tools. | `src/frontend/lib/drawing.ts:19-27` |
 | [`projectLead`](lib/workbenchLead.ts.md#interface-projectLead) | function | ×2 | ×2 | The line that names a LaTeX project to a new session in `cwd`: its folder (relative to `cwd` when inside it, else… | `src/frontend/lib/workbenchLead.ts:17-20` |
 | [`readDeviceSetting`](lib/settings/deviceSettings.ts.md#interface-readDeviceSetting) | function | ×2 | ×2 | One device setting's value now, for event handlers that must not act on a rendered value that went stale. | `src/frontend/lib/settings/deviceSettings.ts:104-106` |
 | [`readThreadWorkspaceDiff`](lib/client/api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | function | ×2 | ×2 | The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory… | `src/frontend/lib/client/api/threadWorkspace.ts:44-46` |
 | [`readThreadWorkspaceDiff`](lib/client/api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
 | [`refreshProjectDocuments`](lib/client/state/resources.ts.md#interface-refreshProjectDocuments) | re-export | ×2 | ×11 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
-| [`refreshProjectDocuments`](lib/client/state/resources.ts.md#interface-refreshProjectDocuments) | function | ×2 | ×11 | Read project `scope`'s documents again (the loose notes for ""), with all documents, after a file was added to it. | `src/frontend/lib/client/state/resources.ts:109-111` |
+| [`refreshProjectDocuments`](lib/client/state/resources.ts.md#interface-refreshProjectDocuments) | function | ×2 | ×11 | Read project `scope`'s documents again (the loose notes for ""), with all documents, after a file was added to it. | `src/frontend/lib/client/state/resources.ts:112-114` |
 | [`refreshRootTree`](lib/client/state/resources.ts.md#interface-refreshRootTree) | re-export | ×2 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
-| [`refreshRootTree`](lib/client/state/resources.ts.md#interface-refreshRootTree) | function | ×2 | ×3 | Read the file mount tree again, after this device mounted, unmounted or changed files on disk. | `src/frontend/lib/client/state/resources.ts:128-130` |
+| [`refreshRootTree`](lib/client/state/resources.ts.md#interface-refreshRootTree) | function | ×2 | ×3 | Read the file mount tree again, after this device mounted, unmounted or changed files on disk. | `src/frontend/lib/client/state/resources.ts:131-133` |
 | [`removeDocument`](lib/client/api/documents.ts.md#interface-removeDocument) | function | ×2 | ×2 | Delete `path` from project `slug`; resolves with the keys and absolute paths that are gone (a mounted file only… | `src/frontend/lib/client/api/documents.ts:38-42` |
 | [`removeDocument`](lib/client/api/documents.ts.md#interface-removeDocument) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
 | [`removeStorage`](lib/storage.ts.md#interface-removeStorage) | function | ×2 | ×2 | `localStorage.removeItem(key)`, silently skipped when storage is unavailable. | `src/frontend/lib/storage.ts:26-32` |
 | [`renderPageToPng`](lib/canvasExport.ts.md#interface-renderPageToPng) | function | ×2 | ×2 | Page region as PNG bytes on white. Embeds are fetched images plus already-decoded canvas images. | `src/frontend/lib/canvasExport.ts:179-193` |
 | [`reportWidgetError`](lib/client/api/threads.ts.md#interface-reportWidgetError) | function | ×2 | ×2 | Hand a script error of a shown widget to the thread's agent, with the next message. | `src/frontend/lib/client/api/threads.ts:299-302` |
 | [`reportWidgetError`](lib/client/api/threads.ts.md#interface-reportWidgetError) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
-| [`resolveLocalFileHref`](lib/fileLinks.ts.md#interface-resolveLocalFileHref) | function | ×2 | ×2 | Absolute path a markdown link or inline code names, null for anything else (URLs, anchors, API paths). | `src/frontend/lib/fileLinks.ts:12-25` |
+| [`resolveLocalFileHref`](lib/fileLinks.ts.md#interface-resolveLocalFileHref) | function | ×2 | ×2 | Absolute path a markdown link or inline code names, null for anything else (URLs, anchors, API paths). | `src/frontend/lib/fileLinks.ts:21-34` |
+| [`retryImport`](lib/retryImport.ts.md#interface-retryImport) | function | ×2 | ×2 | `load()`, called again with backoff when it rejects, up to `ATTEMPTS` times. Rejects with the last error. | `src/frontend/lib/retryImport.ts:8-17` |
 | [`roundedPath`](lib/domain/edgeRouting.ts.md#interface-roundedPath) | function | ×2 | ×2 | A polyline with each corner rounded off by up to `radius`, never more than half of either adjoining segment. | `src/frontend/lib/domain/edgeRouting.ts:282-297` |
 | [`saveBlob`](lib/download.ts.md#interface-saveBlob) | function | ×2 | ×2 | Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored. | `src/frontend/lib/download.ts:8-15` |
-| [`searchChats`](lib/client/api/chat.ts.md#interface-searchChats) | function | ×2 | ×2 | Chats whose question or answer text holds `query` (case-insensitive), newest first, at most `limit` (1..100) chats. | `src/frontend/lib/client/api/chat.ts:102-105` |
+| [`saveChat`](lib/client/api/projects.ts.md#interface-saveChat) | function | ×2 | ×2 | Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.… | `src/frontend/lib/client/api/projects.ts:82-90` |
+| [`saveChat`](lib/client/api/projects.ts.md#interface-saveChat) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
+| [`saveOverBase`](lib/chatTurn.ts.md#interface-saveOverBase) | function | ×2 | ×2 | Save `messages`, which this client made from `base`. Resolves to what the file holds now, the next save's base. | `src/frontend/lib/chatTurn.ts:189-206` |
+| [`searchChats`](lib/client/api/chat.ts.md#interface-searchChats) | function | ×2 | ×2 | Chats whose question or answer text holds `query` (case-insensitive), newest first, at most `limit` (1..100) chats. | `src/frontend/lib/client/api/chat.ts:107-110` |
 | [`searchChats`](lib/client/api/chat.ts.md#interface-searchChats) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`serializeCanvasDoc`](lib/domain/canvasDocument.ts.md#interface-serializeCanvasDoc) | function | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:246-248` |
-| [`shellRunOf`](lib/domain/threads.ts.md#interface-shellRunOf) | function | ×2 | ×2 | The run a `shell` part's content holds; null for content without a command. | `src/frontend/lib/domain/threads.ts:465-475` |
-| [`shownFiles`](lib/domain/threads.ts.md#interface-shownFiles) | function | ×2 | ×2 | The files the agent showed, each with its newest title. | `src/frontend/lib/domain/threads.ts:530-533` |
+| [`shellRunOf`](lib/domain/threads.ts.md#interface-shellRunOf) | function | ×2 | ×2 | The run a `shell` part's content holds; null for content without a command. | `src/frontend/lib/domain/threads.ts:467-477` |
+| [`shownFiles`](lib/domain/threads.ts.md#interface-shownFiles) | function | ×2 | ×2 | The files the agent showed, each with its newest title. | `src/frontend/lib/domain/threads.ts:532-535` |
 | [`splitAnswer`](lib/answerSegments.ts.md#interface-splitAnswer) | function | ×2 | ×2 | The answer's segments, never empty ones; reasoning blocks with nothing between them are one segment. | `src/frontend/lib/answerSegments.ts:28-57` |
-| [`streamChatReply`](lib/chatTurn.ts.md#interface-streamChatReply) | function | ×2 | ×2 | Stream the reply to `request` into `answer`. Resolves to whether the backend completed it (`done`). | `src/frontend/lib/chatTurn.ts:77-139` |
+| [`streamChatReply`](lib/chatTurn.ts.md#interface-streamChatReply) | function | ×2 | ×2 | Stream the reply to `request` into `answer`. Resolves to whether the backend completed it (`done`). | `src/frontend/lib/chatTurn.ts:81-145` |
 | [`subscribeFactoryReads`](lib/client/state/factoryReads.ts.md#interface-subscribeFactoryReads) | re-export | ×2 | ×3 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:21` |
 | [`subscribeFactoryReads`](lib/client/state/factoryReads.ts.md#interface-subscribeFactoryReads) | function | ×2 | ×3 | Run `listener` when the value or failure of any factory read changed. | `src/frontend/lib/client/state/factoryReads.ts:160-163` |
 | [`subscribeToCanvasMutationBatches`](lib/client/streams/canvas.ts.md#interface-subscribeToCanvasMutationBatches) | re-export | ×2 | ×2 | from src/frontend/lib/client/streams/canvas.ts | `src/frontend/lib/client/index.ts:13` |
 | [`subscribeToCanvasMutationBatches`](lib/client/streams/canvas.ts.md#interface-subscribeToCanvasMutationBatches) | function | ×2 | ×2 | Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision). `onConnectionState`… | `src/frontend/lib/client/streams/canvas.ts:32-53` |
-| [`subscribeToChanges`](lib/client/streams/changes.ts.md#interface-subscribeToChanges) | re-export | ×2 | ×2 | from src/frontend/lib/client/streams/changes.ts | `src/frontend/lib/client/index.ts:14` |
-| [`subscribeToChanges`](lib/client/streams/changes.ts.md#interface-subscribeToChanges) | function | ×2 | ×2 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:117-127` |
 | [`switchColors`](lib/themeTransition.ts.md#interface-switchColors) | function | ×2 | ×2 | Apply a color change through the theme bloom: the new palette reveals from the viewport center. | `src/frontend/lib/themeTransition.ts:29-35` |
 | [`threadWidgetPageUrl`](lib/client/urls.ts.md#interface-threadWidgetPageUrl) | re-export | ×2 | ×2 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`threadWidgetPageUrl`](lib/client/urls.ts.md#interface-threadWidgetPageUrl) | function | ×2 | ×2 | A widget of a thread as a page of its own, in a sandbox without access to the app. | `src/frontend/lib/client/urls.ts:58-60` |
 | [`toolPayload`](lib/toolCalls.ts.md#interface-toolPayload) | function | ×2 | ×2 | The only place a tool name is read. Another citing tool joins the `sources` case. | `src/frontend/lib/toolCalls.ts:18-44` |
 | [`trackPointer`](lib/pointer.ts.md#interface-trackPointer) | function | ×2 | ×2 | Follows the pointer on `window` until it lifts or is cancelled, then runs `end`. The returned function ends the… | `src/frontend/lib/pointer.ts:44-60` |
-| [`uploadFactoryImage`](lib/client/api/factory.ts.md#interface-uploadFactoryImage) | function | ×2 | ×2 | Store an image for a task's request or message on the host, resolves to its absolute path. | `src/frontend/lib/client/api/factory.ts:50-55` |
+| [`uploadFactoryImage`](lib/client/api/factory.ts.md#interface-uploadFactoryImage) | function | ×2 | ×2 | Store an image for a task's request or message on the host, resolves to its absolute path. | `src/frontend/lib/client/api/factory.ts:45-50` |
 | [`uploadFactoryImage`](lib/client/api/factory.ts.md#interface-uploadFactoryImage) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`useUserSettingsReady`](lib/settings/userSettings.ts.md#interface-useUserSettingsReady) | function | ×2 | ×2 | A value is known, from this browser's cache or the server; false only on a browser's first visit until the load answers. | `src/frontend/lib/settings/userSettings.ts:171-173` |
-| [`widgetErrorOf`](lib/domain/threads.ts.md#interface-widgetErrorOf) | function | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:502-506` |
-| [`widgetOf`](lib/domain/threads.ts.md#interface-widgetOf) | function | ×2 | ×3 | The widget version a part's content holds, null for any other content. | `src/frontend/lib/domain/threads.ts:516-521` |
+| [`widgetErrorOf`](lib/domain/threads.ts.md#interface-widgetErrorOf) | function | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:504-508` |
+| [`widgetOf`](lib/domain/threads.ts.md#interface-widgetOf) | function | ×2 | ×3 | The widget version a part's content holds, null for any other content. | `src/frontend/lib/domain/threads.ts:518-523` |
 | [`withLead`](lib/workbenchLead.ts.md#interface-withLead) | function | ×2 | ×2 | `text` led by `lead` and a blank line, unless there is no lead or `text` is a Pi command (`/name`), which must stay… | `src/frontend/lib/workbenchLead.ts:51-54` |
 | [`writeArchitectureSource`](lib/client/api/architecture.ts.md#interface-writeArchitectureSource) | function | ×2 | ×2 | Replaces `path` with `content`; rejected unless the model then parses without errors. | `src/frontend/lib/client/api/architecture.ts:29-31` |
 | [`writeArchitectureSource`](lib/client/api/architecture.ts.md#interface-writeArchitectureSource) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/index.ts:11` |
 | [`writeDocument`](lib/client/api/documents.ts.md#interface-writeDocument) | function | ×2 | ×2 | Save the document `name`, over the stored one when it exists. | `src/frontend/lib/client/api/documents.ts:68-70` |
 | [`writeDocument`](lib/client/api/documents.ts.md#interface-writeDocument) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
-| [`AgentRow`](lib/factory-answers/answers.ts.md#interface-AgentRow) | interface | ×1 | ×4 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:859-875` |
+| [`AgentRow`](lib/factory-answers/answers.ts.md#interface-AgentRow) | interface | ×1 | ×4 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:861-877` |
 | [`ArchitectureTreeEntry`](lib/domain/architecture.ts.md#interface-ArchitectureTreeEntry) | interface | ×1 | ×3 | How a source file is listed, from what it declares: a system declares one top-level element (`backend/backend.c4`), a… | `src/frontend/lib/domain/architecture.ts:76-82` |
 | [`AttachmentKind`](lib/domain/canvasDocument.ts.md#interface-AttachmentKind) | type | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:62` |
 | [`BRAINSTORM_DIFF_TYPE`](lib/domain/brainstorm.ts.md#interface-BRAINSTORM_DIFF_TYPE) | constant | ×1 | ×1 | The Pi custom message type of the diff the supervisor received at a turn. | `src/frontend/lib/domain/brainstorm.ts:87` |
@@ -555,21 +560,19 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`BrowserInput`](lib/client/streams/threadBrowser.ts.md#interface-BrowserInput) | type | ×1 | ×2 | Owner input in page coordinates, the shapes agent-browser's stream takes. | `src/frontend/lib/client/streams/threadBrowser.ts:47-52` |
 | [`CANVAS_ASPECT`](lib/domain/canvasDocument.ts.md#interface-CANVAS_ASPECT) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:11` |
 | [`CANVAS_COLLECTIONS`](lib/domain/canvasDocument.ts.md#interface-CANVAS_COLLECTIONS) | constant | ×1 | ×1 | The document's id-keyed entity arrays. Order is the order mutations are derived in. | `src/frontend/lib/domain/canvasDocument.ts:90` |
-| [`CODEMODE_TOOL`](lib/domain/threads.ts.md#interface-CODEMODE_TOOL) | constant | ×1 | ×2 | The tool of Pi's codemode: its call runs a JavaScript script (`{ code }`) whose calls are the call's nested calls. | `src/frontend/lib/domain/threads.ts:572` |
+| [`CODEMODE_TOOL`](lib/domain/threads.ts.md#interface-CODEMODE_TOOL) | constant | ×1 | ×2 | The tool of Pi's codemode: its call runs a JavaScript script (`{ code }`) whose calls are the call's nested calls. | `src/frontend/lib/domain/threads.ts:574` |
 | [`COLLECTION_KIND`](lib/domain/canvasDocument.ts.md#interface-COLLECTION_KIND) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:103-108` |
-| [`CONTEXT_PART_KINDS`](lib/factory-answers/answers.ts.md#interface-CONTEXT_PART_KINDS) | constant | ×1 | ×1 | Every kind of part in an agent's first context. | `src/frontend/lib/factory-answers/answers.ts:588` |
+| [`CONTEXT_PART_KINDS`](lib/factory-answers/answers.ts.md#interface-CONTEXT_PART_KINDS) | constant | ×1 | ×1 | Every kind of part in an agent's first context. | `src/frontend/lib/factory-answers/answers.ts:590` |
 | [`CanvasAcceptedBatch`](lib/domain/canvasDocument.ts.md#interface-CanvasAcceptedBatch) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:119-123` |
 | [`CanvasEmbedRect`](lib/canvasExport.ts.md#interface-CanvasEmbedRect) | interface | ×1 | ×1 | A rendered PDF page already lives in a same-origin canvas. Reuse that decoded bitmap for whiteboard screenshots instead… | `src/frontend/lib/canvasExport.ts:88-94` |
 | [`Capability`](lib/domain/threads.ts.md#interface-Capability) | re-export | ×1 | ×3 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`ChangeEvent`](lib/client/streams/changes.ts.md#interface-ChangeEvent) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/changes.ts | `src/frontend/lib/client/index.ts:14` |
-| [`ChangeEvent`](lib/client/streams/changes.ts.md#interface-ChangeEvent) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/changes.ts:12-22` |
-| [`ChatHistoryEntry`](lib/chatTurn.ts.md#interface-ChatHistoryEntry) | type | ×1 | ×1 |  | `src/frontend/lib/chatTurn.ts:17` |
-| [`ChatSearchHit`](lib/client/api/chat.ts.md#interface-ChatSearchHit) | type | ×1 | ×1 | A chat holding the query, with its matches (capped per chat by the backend). | `src/frontend/lib/client/api/chat.ts:93` |
+| [`ChatHistoryEntry`](lib/chatTurn.ts.md#interface-ChatHistoryEntry) | type | ×1 | ×1 |  | `src/frontend/lib/chatTurn.ts:20` |
+| [`ChatSearchHit`](lib/client/api/chat.ts.md#interface-ChatSearchHit) | type | ×1 | ×1 | A chat holding the query, with its matches (capped per chat by the backend). | `src/frontend/lib/client/api/chat.ts:98` |
 | [`ChatSearchHit`](lib/client/api/chat.ts.md#interface-ChatSearchHit) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
-| [`ChatSearchMatch`](lib/client/api/chat.ts.md#interface-ChatSearchMatch) | type | ×1 | ×1 | One occurrence of the query: in the question or answer of the pair at `qaIndex`, the `ordinal`-th in that text. | `src/frontend/lib/client/api/chat.ts:90` |
+| [`ChatSearchMatch`](lib/client/api/chat.ts.md#interface-ChatSearchMatch) | type | ×1 | ×1 | One occurrence of the query: in the question or answer of the pair at `qaIndex`, the `ordinal`-th in that text. | `src/frontend/lib/client/api/chat.ts:95` |
 | [`ChatSearchMatch`](lib/client/api/chat.ts.md#interface-ChatSearchMatch) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ContextBreakdown`](lib/domain/threads.ts.md#interface-ContextBreakdown) | re-export | ×1 | ×5 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`ContextPartKind`](lib/factory-answers/answers.ts.md#interface-ContextPartKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:589` |
+| [`ContextPartKind`](lib/factory-answers/answers.ts.md#interface-ContextPartKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:591` |
 | [`ContextUsage`](lib/domain/threads.ts.md#interface-ContextUsage) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`ContextUsage`](lib/domain/threads.ts.md#interface-ContextUsage) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:184-187` |
 | [`DIFF_RECORDS`](lib/domain/brainstorm.ts.md#interface-DIFF_RECORDS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/brainstorm.ts:92` |
@@ -580,53 +583,51 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`DirectoryListing`](lib/domain/files.ts.md#interface-DirectoryListing) | type | ×1 | ×1 | Subdirectories of `path` on the backend host; `parent` is null at the filesystem root. | `src/frontend/lib/domain/files.ts:39` |
 | [`EDITABLE_FIELDS`](lib/domain/brainstorm.ts.md#interface-EDITABLE_FIELDS) | constant | ×1 | ×3 | The one table of what a card edits: its title field and its text fields. | `src/frontend/lib/domain/brainstorm.ts:101-114` |
 | [`EditResult`](lib/domain/memory.ts.md#interface-EditResult) | type | ×1 | ×1 | Outcome of one edit, in batch order; `id` is the new fact's id of an add. | `src/frontend/lib/domain/memory.ts:28` |
-| [`ErrorLog`](lib/factory-answers/answers.ts.md#interface-ErrorLog) | type | ×1 | ×3 | Provider events in scope, oldest first; `incidents` count events of kind stop_reason or slow_response, `byProvider`… | `src/frontend/lib/factory-answers/answers.ts:658-663` |
-| [`FACTORY_REPO`](lib/domain/factory.ts.md#interface-FACTORY_REPO) | constant | ×1 | ×1 | The factory's own repository: `release.status` and `release.promote` compare and promote its master. | `src/frontend/lib/domain/factory.ts:67` |
-| [`FACTORY_TIERS`](lib/domain/factory.ts.md#interface-FACTORY_TIERS) | constant | ×1 | ×5 |  | `src/frontend/lib/domain/factory.ts:121` |
-| [`FactoryActions`](lib/domain/factory.ts.md#interface-FactoryActions) | interface | ×1 | ×4 | `GET /api/factory/actions`: the core's `ACTIONS`. | `src/frontend/lib/domain/factory.ts:62-64` |
-| [`FactoryConfig`](lib/domain/factory.ts.md#interface-FactoryConfig) | interface | ×1 | ×2 | `config.get`: the repo's `factory.yaml`, or a draft of one with the files it was drawn from. | `src/frontend/lib/domain/factory.ts:152-157` |
-| [`FactoryModelList`](lib/domain/factory.ts.md#interface-FactoryModelList) | interface | ×1 | ×2 | `models.get` and `models.set`: the user's factory models (`provider/model` ids), the only ones a task may use. | `src/frontend/lib/domain/factory.ts:108-110` |
-| [`FactoryOrchestrator`](lib/domain/factory.ts.md#interface-FactoryOrchestrator) | type | ×1 | ×1 | A wave's orchestrator; `wave` (its wave's id) is its key. | `src/frontend/lib/domain/factory.ts:344` |
-| [`FactoryParamSchema`](lib/domain/factory.ts.md#interface-FactoryParamSchema) | interface | ×1 | ×1 | A JSON schema of one parameter of an action, the keys the core uses. | `src/frontend/lib/domain/factory.ts:44-51` |
-| [`FactoryPlanSpecification`](lib/domain/factory.ts.md#interface-FactoryPlanSpecification) | type | ×1 | ×1 | A specification of a plan with what it cost (dollars) and its waves' tags, oldest first. | `src/frontend/lib/domain/factory.ts:364` |
-| [`FactoryPlanWave`](lib/domain/factory.ts.md#interface-FactoryPlanWave) | type | ×1 | ×3 | A declared wave of a plan; `cost` in dollars. | `src/frontend/lib/domain/factory.ts:366` |
-| [`FactoryPreview`](lib/domain/factory.ts.md#interface-FactoryPreview) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:249` |
-| [`FactoryPromotion`](lib/domain/factory.ts.md#interface-FactoryPromotion) | interface | ×1 | ×1 | A promotion of the factory's release to its master's head (`release.promote`, `ReleaseStatus.lastPromotion`). | `src/frontend/lib/domain/factory.ts:70-82` |
+| [`ErrorLog`](lib/factory-answers/answers.ts.md#interface-ErrorLog) | type | ×1 | ×3 | Provider events in scope, oldest first; `incidents` count events of kind stop_reason or slow_response, `byProvider`… | `src/frontend/lib/factory-answers/answers.ts:660-665` |
+| [`FACTORY_REPO`](lib/domain/factory.ts.md#interface-FACTORY_REPO) | constant | ×1 | ×1 | The factory's own repository: `release.status` and `release.promote` compare and promote its master. | `src/frontend/lib/domain/factory.ts:43` |
+| [`FACTORY_TIERS`](lib/domain/factory.ts.md#interface-FACTORY_TIERS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:97` |
+| [`FactoryConfig`](lib/domain/factory.ts.md#interface-FactoryConfig) | interface | ×1 | ×2 | `config.get`: the repo's `factory.yaml`, or a draft of one with the files it was drawn from. | `src/frontend/lib/domain/factory.ts:129-134` |
+| [`FactoryModelList`](lib/domain/factory.ts.md#interface-FactoryModelList) | interface | ×1 | ×2 | `models.get` and `models.set`: the user's factory models (`provider/model` ids), the only ones a task may use. | `src/frontend/lib/domain/factory.ts:84-86` |
+| [`FactoryOrchestrator`](lib/domain/factory.ts.md#interface-FactoryOrchestrator) | type | ×1 | ×1 | A wave's orchestrator; `wave` (its wave's id) is its key. | `src/frontend/lib/domain/factory.ts:327` |
+| [`FactoryPlanSpecification`](lib/domain/factory.ts.md#interface-FactoryPlanSpecification) | type | ×1 | ×1 | A specification of a plan with what it cost (dollars) and its waves' tags, oldest first. | `src/frontend/lib/domain/factory.ts:347` |
+| [`FactoryPlanWave`](lib/domain/factory.ts.md#interface-FactoryPlanWave) | type | ×1 | ×3 | A declared wave of a plan; `cost` in dollars. | `src/frontend/lib/domain/factory.ts:349` |
+| [`FactoryPreview`](lib/domain/factory.ts.md#interface-FactoryPreview) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:232` |
+| [`FactoryPromotion`](lib/domain/factory.ts.md#interface-FactoryPromotion) | interface | ×1 | ×1 | A promotion of the factory's release to its master's head (`release.promote`, `ReleaseStatus.lastPromotion`). | `src/frontend/lib/domain/factory.ts:46-58` |
 | [`FactoryReadAction`](lib/client/state/factoryReads.ts.md#interface-FactoryReadAction) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:21` |
 | [`FactoryReadAction`](lib/client/state/factoryReads.ts.md#interface-FactoryReadAction) | type | ×1 | ×1 |  | `src/frontend/lib/client/state/factoryReads.ts:24` |
 | [`FactoryReadAnswers`](lib/client/state/factoryReads.ts.md#interface-FactoryReadAnswers) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:21` |
 | [`FactoryReadAnswers`](lib/client/state/factoryReads.ts.md#interface-FactoryReadAnswers) | interface | ×1 | ×1 | The factory reads views share, by action, with the answer each gives. | `src/frontend/lib/client/state/factoryReads.ts:17-22` |
-| [`FactoryReleaseStatus`](lib/domain/factory.ts.md#interface-FactoryReleaseStatus) | interface | ×1 | ×2 | `release.status`: the release the factory runs against its master, what runs, the last promotion. | `src/frontend/lib/domain/factory.ts:85-99` |
-| [`FactoryRepoAdd`](lib/domain/factory.ts.md#interface-FactoryRepoAdd) | interface | ×1 | ×1 | `repos.add`: the repo it registered (the primary checkout of the path given) and every registered one. | `src/frontend/lib/domain/factory.ts:102-105` |
-| [`FactoryRepoSettings`](lib/domain/factory.ts.md#interface-FactoryRepoSettings) | interface | ×1 | ×5 | `settings.get` and `settings.set`. | `src/frontend/lib/domain/factory.ts:145-149` |
-| [`FactoryResolvedSettings`](lib/domain/factory.ts.md#interface-FactoryResolvedSettings) | interface | ×1 | ×2 | A repo's settings over the defaults, with `preview`, which only gigachad reads (the core's `ResolvedSettings`). | `src/frontend/lib/domain/factory.ts:130-134` |
-| [`FactoryRoles`](lib/domain/factory.ts.md#interface-FactoryRoles) | type | ×1 | ×2 | The tier each role runs on; `coder`: the tiers a task's model may name, the last one its default. | `src/frontend/lib/domain/factory.ts:127` |
-| [`FactoryStoredSettings`](lib/domain/factory.ts.md#interface-FactoryStoredSettings) | type | ×1 | ×1 | What a repo's settings file holds: only the keys set (the core's `StoredSettings`). | `src/frontend/lib/domain/factory.ts:137-142` |
-| [`FactoryTaskAction`](lib/domain/factory.ts.md#interface-FactoryTaskAction) | type | ×1 | ×1 | The task actions the core would accept for a task now, as `FactoryTask.actions` lists them. | `src/frontend/lib/domain/factory.ts:41` |
-| [`FactoryTaskCommand`](lib/domain/factory.ts.md#interface-FactoryTaskCommand) | type | ×1 | ×3 | Transitions the core takes with the task id alone (`tasks.&lt;command>`). | `src/frontend/lib/domain/factory.ts:238` |
-| [`FactoryTaskDiff`](lib/domain/factory.ts.md#interface-FactoryTaskDiff) | type | ×1 | ×2 | The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it… | `src/frontend/lib/domain/factory.ts:241` |
-| [`FactoryTaskOverrides`](lib/domain/factory.ts.md#interface-FactoryTaskOverrides) | type | ×1 | ×2 | Settings over the repo's stored ones for one new task. | `src/frontend/lib/domain/factory.ts:225` |
-| [`FactoryTaskRemoval`](lib/domain/factory.ts.md#interface-FactoryTaskRemoval) | interface | ×1 | ×1 | `tasks.remove`: the removed id and, under `force`, what work it dropped. | `src/frontend/lib/domain/factory.ts:244-247` |
-| [`FactoryTaskStart`](lib/domain/factory.ts.md#interface-FactoryTaskStart) | interface | ×1 | ×3 | The params of `tasks.start`. | `src/frontend/lib/domain/factory.ts:228-235` |
-| [`FactoryTaskState`](lib/domain/factory.ts.md#interface-FactoryTaskState) | type | ×1 | ×2 |  | `src/frontend/lib/domain/factory.ts:159` |
-| [`FactoryTierModels`](lib/domain/factory.ts.md#interface-FactoryTierModels) | type | ×1 | ×2 | The model (`provider/model`) of each tier. | `src/frontend/lib/domain/factory.ts:124` |
-| [`FactoryTimeline`](lib/domain/factory.ts.md#interface-FactoryTimeline) | interface | ×1 | ×1 | `tasks.timeline`: the entries after `since`, `next` the cursor for the following read. | `src/frontend/lib/domain/factory.ts:318-321` |
-| [`FactoryTree`](lib/domain/factory.ts.md#interface-FactoryTree) | type | ×1 | ×1 | The factory tree, grouped by the factory. | `src/frontend/lib/domain/factory.ts:339` |
-| [`FactoryWaveMessage`](lib/domain/factory.ts.md#interface-FactoryWaveMessage) | interface | ×1 | ×1 | `waves.message {id: &lt;wave id>, text}`: `question` is the orchestrator's open question it answers, null when none was… | `src/frontend/lib/domain/factory.ts:369-372` |
-| [`FactoryWaveStage`](lib/domain/factory.ts.md#interface-FactoryWaveStage) | type | ×1 | ×1 | Where a wave is: a rejected wave is `blocked` with reason `rejected`. | `src/frontend/lib/domain/factory.ts:324` |
-| [`FactoryWaveTask`](lib/domain/factory.ts.md#interface-FactoryWaveTask) | type | ×1 | ×1 | One declared task of a wave and, once started, its task (`taskId`) and state (`pending` before the start). | `src/frontend/lib/domain/factory.ts:326` |
+| [`FactoryReleaseStatus`](lib/domain/factory.ts.md#interface-FactoryReleaseStatus) | interface | ×1 | ×2 | `release.status`: the release the factory runs against its master, what runs, the last promotion. | `src/frontend/lib/domain/factory.ts:61-75` |
+| [`FactoryRepoAdd`](lib/domain/factory.ts.md#interface-FactoryRepoAdd) | interface | ×1 | ×1 | `repos.add`: the repo it registered (the primary checkout of the path given) and every registered one. | `src/frontend/lib/domain/factory.ts:78-81` |
+| [`FactoryRepoSettings`](lib/domain/factory.ts.md#interface-FactoryRepoSettings) | interface | ×1 | ×6 | `settings.get`; `source` is the commit the settings are read from, null when the default branch has no `factory.yaml`. | `src/frontend/lib/domain/factory.ts:121-126` |
+| [`FactoryResolvedSettings`](lib/domain/factory.ts.md#interface-FactoryResolvedSettings) | interface | ×1 | ×2 | A repo's settings over the defaults, with `preview`, which only gigachad reads (the core's `ResolvedSettings`). | `src/frontend/lib/domain/factory.ts:106-110` |
+| [`FactoryRoles`](lib/domain/factory.ts.md#interface-FactoryRoles) | type | ×1 | ×2 | The tier each role runs on; `coder`: the tiers a task's model may name, the last one its default. | `src/frontend/lib/domain/factory.ts:103` |
+| [`FactoryTaskAction`](lib/domain/factory.ts.md#interface-FactoryTaskAction) | type | ×1 | ×1 | The task actions the core would accept for a task now, as `FactoryTask.actions` lists them. | `src/frontend/lib/domain/factory.ts:40` |
+| [`FactoryTaskCommand`](lib/domain/factory.ts.md#interface-FactoryTaskCommand) | type | ×1 | ×3 | Transitions the core takes with the task id alone (`tasks.&lt;command>`). | `src/frontend/lib/domain/factory.ts:221` |
+| [`FactoryTaskDetail`](lib/domain/factory.ts.md#interface-FactoryTaskDetail) | interface | ×1 | ×1 | `tasks.get`: the task with what a listed one lacks. | `src/frontend/lib/domain/factory.ts:185-188` |
+| [`FactoryTaskDiff`](lib/domain/factory.ts.md#interface-FactoryTaskDiff) | type | ×1 | ×2 | The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it… | `src/frontend/lib/domain/factory.ts:224` |
+| [`FactoryTaskOverrides`](lib/domain/factory.ts.md#interface-FactoryTaskOverrides) | type | ×1 | ×2 | Settings over the repo's stored ones for one new task. | `src/frontend/lib/domain/factory.ts:208` |
+| [`FactoryTaskRemoval`](lib/domain/factory.ts.md#interface-FactoryTaskRemoval) | interface | ×1 | ×1 | `tasks.remove`: the removed id and, under `force`, what work it dropped. | `src/frontend/lib/domain/factory.ts:227-230` |
+| [`FactoryTaskStart`](lib/domain/factory.ts.md#interface-FactoryTaskStart) | interface | ×1 | ×3 | The params of `tasks.start`. | `src/frontend/lib/domain/factory.ts:211-218` |
+| [`FactoryTaskState`](lib/domain/factory.ts.md#interface-FactoryTaskState) | type | ×1 | ×2 |  | `src/frontend/lib/domain/factory.ts:136` |
+| [`FactoryTierModels`](lib/domain/factory.ts.md#interface-FactoryTierModels) | type | ×1 | ×2 | The model (`provider/model`) of each tier. | `src/frontend/lib/domain/factory.ts:100` |
+| [`FactoryTimeline`](lib/domain/factory.ts.md#interface-FactoryTimeline) | interface | ×1 | ×1 | `tasks.timeline`: the entries after `since`, `next` the cursor for the following read. | `src/frontend/lib/domain/factory.ts:301-304` |
+| [`FactoryTree`](lib/domain/factory.ts.md#interface-FactoryTree) | type | ×1 | ×1 | The factory tree, grouped by the factory. | `src/frontend/lib/domain/factory.ts:322` |
+| [`FactoryWaveMessage`](lib/domain/factory.ts.md#interface-FactoryWaveMessage) | interface | ×1 | ×1 | `waves.message {id: &lt;wave id>, text}`: `question` is the orchestrator's open question it answers, null when none was… | `src/frontend/lib/domain/factory.ts:352-355` |
+| [`FactoryWaveStage`](lib/domain/factory.ts.md#interface-FactoryWaveStage) | type | ×1 | ×1 | Where a wave is: a rejected wave is `blocked` with reason `rejected`. | `src/frontend/lib/domain/factory.ts:307` |
+| [`FactoryWaveTask`](lib/domain/factory.ts.md#interface-FactoryWaveTask) | type | ×1 | ×1 | One declared task of a wave and, once started, its task (`taskId`) and state (`pending` before the start). | `src/frontend/lib/domain/factory.ts:309` |
 | [`FileKind`](lib/paths.ts.md#interface-FileKind) | type | ×1 | ×1 |  | `src/frontend/lib/paths.ts:37` |
 | [`FileMove`](lib/client/state/fileEvents.ts.md#interface-FileMove) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
 | [`FileMove`](lib/client/state/fileEvents.ts.md#interface-FileMove) | interface | ×1 | ×1 | A file that changed its path: `from` and `to` are absolute paths. | `src/frontend/lib/client/state/fileEvents.ts:6-9` |
-| [`FiveNumbers`](lib/factory-answers/answers.ts.md#interface-FiveNumbers) | type | ×1 | ×1 | Five-number summary of `n` known values; quartiles interpolated linearly between closest ranks (numpy's default). | `src/frontend/lib/factory-answers/answers.ts:567` |
-| [`GateKind`](lib/factory-answers/answers.ts.md#interface-GateKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:592` |
-| [`GateTime`](lib/factory-answers/answers.ts.md#interface-GateTime) | type | ×1 | ×1 | Summed over gate facts; parallel gates overlap, so not part of the partition. `failed`: runs a check failed, not those… | `src/frontend/lib/factory-answers/answers.ts:615` |
-| [`GraphNodeKind`](lib/factory-answers/answers.ts.md#interface-GraphNodeKind) | type | ×1 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:352` |
-| [`GraphSpan`](lib/factory-answers/answers.ts.md#interface-GraphSpan) | type | ×1 | ×2 | ISO times; `end` null while it runs or does not rest, never earlier than `start`. | `src/frontend/lib/factory-answers/answers.ts:357` |
-| [`INHERITED_MODEL`](lib/domain/threads.ts.md#interface-INHERITED_MODEL) | constant | ×1 | ×1 | The model id a harness lists for "its own pick" (Pi's default): names no model, so it is never offered or chosen by… | `src/frontend/lib/domain/threads.ts:414` |
-| [`InsightLane`](lib/factory-answers/answers.ts.md#interface-InsightLane) | type | ×1 | ×6 | One run of a wave on its timeline: ms since the wave began; `endMs` null when its time at work is unknown. | `src/frontend/lib/factory-answers/answers.ts:674` |
-| [`InsightOutlier`](lib/factory-answers/answers.ts.md#interface-InsightOutlier) | type | ×1 | ×4 | An agent row strictly above its role's `threshold` (Q3 + 1.5 × IQR within the scope); `agent`: its `&lt;type>:&lt;id>`… | `src/frontend/lib/factory-answers/answers.ts:571` |
-| [`Insights`](lib/factory-answers/answers.ts.md#interface-Insights) | interface | ×1 | ×4 | The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave,… | `src/frontend/lib/factory-answers/answers.ts:815-851` |
+| [`FiveNumbers`](lib/factory-answers/answers.ts.md#interface-FiveNumbers) | type | ×1 | ×1 | Five-number summary of `n` known values; quartiles interpolated linearly between closest ranks (numpy's default). | `src/frontend/lib/factory-answers/answers.ts:569` |
+| [`GateKind`](lib/factory-answers/answers.ts.md#interface-GateKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:594` |
+| [`GateTime`](lib/factory-answers/answers.ts.md#interface-GateTime) | type | ×1 | ×1 | Summed over gate facts; parallel gates overlap, so not part of the partition. `failed`: runs a check failed, not those… | `src/frontend/lib/factory-answers/answers.ts:617` |
+| [`GraphNodeKind`](lib/factory-answers/answers.ts.md#interface-GraphNodeKind) | type | ×1 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:354` |
+| [`GraphSpan`](lib/factory-answers/answers.ts.md#interface-GraphSpan) | type | ×1 | ×2 | ISO times; `end` null while it runs or does not rest, never earlier than `start`. | `src/frontend/lib/factory-answers/answers.ts:359` |
+| [`INHERITED_MODEL`](lib/domain/threads.ts.md#interface-INHERITED_MODEL) | constant | ×1 | ×1 | The model id a harness lists for "its own pick" (Pi's default): names no model, so it is never offered or chosen by… | `src/frontend/lib/domain/threads.ts:416` |
+| [`InsightLane`](lib/factory-answers/answers.ts.md#interface-InsightLane) | type | ×1 | ×6 | One run of a wave on its timeline: ms since the wave began; `endMs` null when its time at work is unknown. | `src/frontend/lib/factory-answers/answers.ts:676` |
+| [`InsightOutlier`](lib/factory-answers/answers.ts.md#interface-InsightOutlier) | type | ×1 | ×4 | An agent row strictly above its role's `threshold` (Q3 + 1.5 × IQR within the scope); `agent`: its `&lt;type>:&lt;id>`… | `src/frontend/lib/factory-answers/answers.ts:573` |
+| [`Insights`](lib/factory-answers/answers.ts.md#interface-Insights) | interface | ×1 | ×4 | The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave,… | `src/frontend/lib/factory-answers/answers.ts:817-853` |
 | [`KanbanColumnId`](lib/domain/projects.ts.md#interface-KanbanColumnId) | type | ×1 | ×11 |  | `src/frontend/lib/domain/projects.ts:14` |
 | [`LOCAL_BACKEND_API_BASE`](lib/clientSetup.ts.md#interface-LOCAL_BACKEND_API_BASE) | constant | ×1 | ×1 | SAFETY: next.config.mjs sets it for every build and dev server, vitest.config.ts for the tests | `src/frontend/lib/clientSetup.ts:17` |
 | [`LOOPBACK_HOSTNAMES`](lib/clientSetup.ts.md#interface-LOOPBACK_HOSTNAMES) | constant | ×1 | ×1 | Page hostnames on which the browser talks to the local dev backend directly. | `src/frontend/lib/clientSetup.ts:15` |
@@ -636,9 +637,9 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`LegacySessionItems`](lib/client/api/threads.ts.md#interface-LegacySessionItems) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:86-90` |
 | [`LegacySessionItems`](lib/client/api/threads.ts.md#interface-LegacySessionItems) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`LiveNotice`](lib/client/state/liveThread.ts.md#interface-LiveNotice) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
-| [`LiveNotice`](lib/client/state/liveThread.ts.md#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:45-50` |
+| [`LiveNotice`](lib/client/state/liveThread.ts.md#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:48-53` |
 | [`LiveThread`](lib/client/state/liveThread.ts.md#interface-LiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
-| [`LiveThread`](lib/client/state/liveThread.ts.md#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:65-71` |
+| [`LiveThread`](lib/client/state/liveThread.ts.md#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:68-74` |
 | [`MEMORY_MCP_PREFIX`](lib/domain/memoryTool.ts.md#interface-MEMORY_MCP_PREFIX) | constant | ×1 | ×1 | How Pi names the memory MCP server's tools: `mcp__&lt;server>__&lt;tool>`. | `src/frontend/lib/domain/memoryTool.ts:10` |
 | [`MemoryOpLine`](lib/domain/memoryTool.ts.md#interface-MemoryOpLine) | interface | ×1 | ×1 | One op of an `apply_memory_ops` call: `marker` (`+`, `~`, `−`, `write_doc`, `describe`), `ref` the id or path it names. | `src/frontend/lib/domain/memoryTool.ts:15-19` |
 | [`Model`](lib/domain/threads.ts.md#interface-Model) | type | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:60` |
@@ -649,10 +650,10 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`NoticeAction`](lib/domain/threads.ts.md#interface-NoticeAction) | type | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:109-113` |
 | [`OpenedWorkbenchChat`](lib/client/api/workbench.ts.md#interface-OpenedWorkbenchChat) | interface | ×1 | ×3 | An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute… | `src/frontend/lib/client/api/workbench.ts:56-65` |
 | [`OpenedWorkbenchChat`](lib/client/api/workbench.ts.md#interface-OpenedWorkbenchChat) | re-export | ×1 | ×3 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
-| [`OrchestrationOverhead`](lib/factory-answers/answers.ts.md#interface-OrchestrationOverhead) | type | ×1 | ×2 | Rows of roles orchestrator, architect and scout against all rows of the scope; `firstTask`: ms from a wave's start to… | `src/frontend/lib/factory-answers/answers.ts:633-636` |
+| [`OrchestrationOverhead`](lib/factory-answers/answers.ts.md#interface-OrchestrationOverhead) | type | ×1 | ×2 | Rows of roles orchestrator, architect and scout against all rows of the scope; `firstTask`: ms from a wave's start to… | `src/frontend/lib/factory-answers/answers.ts:635-638` |
 | [`Overrule`](lib/domain/decisions.ts.md#interface-Overrule) | type | ×1 | ×2 |  | `src/frontend/lib/domain/decisions.ts:15` |
 | [`PI_LITELLM_ID`](lib/models.ts.md#interface-PI_LITELLM_ID) | constant | ×1 | ×1 | Stored selector prefix of Pi gateway models, kept from before Pi: `litellm_proxy/&lt;pi-provider>/&lt;id>`. | `src/frontend/lib/models.ts:7` |
-| [`ParallelismInsight`](lib/factory-answers/answers.ts.md#interface-ParallelismInsight) | type | ×1 | ×2 |  | `src/frontend/lib/factory-answers/answers.ts:640` |
+| [`ParallelismInsight`](lib/factory-answers/answers.ts.md#interface-ParallelismInsight) | type | ×1 | ×2 |  | `src/frontend/lib/factory-answers/answers.ts:642` |
 | [`PathTreeNode`](lib/pathTree.ts.md#interface-PathTreeNode) | interface | ×1 | ×3 |  | `src/frontend/lib/pathTree.ts:9-16` |
 | [`PluginEntry`](lib/client/api/plugins.ts.md#interface-PluginEntry) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/plugins.ts:6` |
 | [`PluginEntry`](lib/client/api/plugins.ts.md#interface-PluginEntry) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/plugins.ts | `src/frontend/lib/client/index.ts:11` |
@@ -660,10 +661,10 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`PreparedWorkbench`](lib/client/api/workbench.ts.md#interface-PreparedWorkbench) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ProjectData`](lib/domain/projects.ts.md#interface-ProjectData) | type | ×1 | ×7 |  | `src/frontend/lib/domain/projects.ts:18` |
 | [`PromptMeta`](lib/domain/types.ts.md#interface-PromptMeta) | type | ×1 | ×4 |  | `src/frontend/lib/domain/types.ts:203` |
-| [`ProviderEventKind`](lib/factory-answers/answers.ts.md#interface-ProviderEventKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:594` |
+| [`ProviderEventKind`](lib/factory-answers/answers.ts.md#interface-ProviderEventKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:596` |
 | [`ProviderUsageReport`](lib/domain/types.ts.md#interface-ProviderUsageReport) | type | ×1 | ×2 |  | `src/frontend/lib/domain/types.ts:201` |
 | [`REASONING_LEVELS`](lib/models.ts.md#interface-REASONING_LEVELS) | constant | ×1 | ×1 |  | `src/frontend/lib/models.ts:4` |
-| [`RUNTIME_PARTS`](lib/factory-answers/answers.ts.md#interface-RUNTIME_PARTS) | constant | ×1 | ×1 | A wave's wall time split so that every instant counts in exactly one part, in this precedence; parts sum to `wallMs`. | `src/frontend/lib/factory-answers/answers.ts:612` |
+| [`RUNTIME_PARTS`](lib/factory-answers/answers.ts.md#interface-RUNTIME_PARTS) | constant | ×1 | ×1 | A wave's wall time split so that every instant counts in exactly one part, in this precedence; parts sum to `wallMs`. | `src/frontend/lib/factory-answers/answers.ts:614` |
 | [`RemoveTurnOptions`](lib/client/api/threads.ts.md#interface-RemoveTurnOptions) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:184-189` |
 | [`RemoveTurnOptions`](lib/client/api/threads.ts.md#interface-RemoveTurnOptions) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`RenamedDocument`](lib/client/api/documents.ts.md#interface-RenamedDocument) | type | ×1 | ×1 | The renamed document, and the absolute paths of other files the rename rewrote to follow it (references to it). | `src/frontend/lib/client/api/documents.ts:55` |
@@ -672,28 +673,28 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`Resource`](lib/client/state/resource.ts.md#interface-Resource) | interface | ×1 | ×3 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:7-20` |
 | [`ResourceFamily`](lib/client/state/resource.ts.md#interface-ResourceFamily) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:24` |
 | [`ResourceFamily`](lib/client/state/resource.ts.md#interface-ResourceFamily) | interface | ×1 | ×2 | One resource per key, created on first use, and the members created so far. | `src/frontend/lib/client/state/resource.ts:186-190` |
-| [`RoleContext`](lib/factory-answers/answers.ts.md#interface-RoleContext) | type | ×1 | ×3 | Context cost of a role: tokens from its table rows with figures, `launch` from its agents' launch facts; null: no… | `src/frontend/lib/factory-answers/answers.ts:604-609` |
-| [`RoleInsight`](lib/factory-answers/answers.ts.md#interface-RoleInsight) | interface | ×1 | ×2 | One role's rows of the scope. `tokensByKind`: its rows' tokens by kind (`reasoning` is part of `output`); `cost` a… | `src/frontend/lib/factory-answers/answers.ts:573-586` |
-| [`RoleWaiting`](lib/factory-answers/answers.ts.md#interface-RoleWaiting) | type | ×1 | ×3 | waitingMs over wallMs of a role's rows with both known; `top`: the 3 rows of highest share, highest first. | `src/frontend/lib/factory-answers/answers.ts:648` |
+| [`RoleContext`](lib/factory-answers/answers.ts.md#interface-RoleContext) | type | ×1 | ×3 | Context cost of a role: tokens from its table rows with figures, `launch` from its agents' launch facts; null: no… | `src/frontend/lib/factory-answers/answers.ts:606-611` |
+| [`RoleInsight`](lib/factory-answers/answers.ts.md#interface-RoleInsight) | interface | ×1 | ×2 | One role's rows of the scope. `tokensByKind`: its rows' tokens by kind (`reasoning` is part of `output`); `cost` a… | `src/frontend/lib/factory-answers/answers.ts:575-588` |
+| [`RoleWaiting`](lib/factory-answers/answers.ts.md#interface-RoleWaiting) | type | ×1 | ×3 | waitingMs over wallMs of a role's rows with both known; `top`: the 3 rows of highest share, highest first. | `src/frontend/lib/factory-answers/answers.ts:650` |
 | [`RootFile`](lib/domain/files.ts.md#interface-RootFile) | type | ×1 | ×2 |  | `src/frontend/lib/domain/files.ts:8` |
 | [`RoutingStyle`](lib/domain/edgeRouting.ts.md#interface-RoutingStyle) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/edgeRouting.ts:76-83` |
-| [`RuntimeBreakdown`](lib/factory-answers/answers.ts.md#interface-RuntimeBreakdown) | type | ×1 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:616-622` |
+| [`RuntimeBreakdown`](lib/factory-answers/answers.ts.md#interface-RuntimeBreakdown) | type | ×1 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:618-624` |
 | [`STROKE_OPTIONS`](lib/drawing.ts.md#interface-STROKE_OPTIONS) | constant | ×1 | ×1 |  | `src/frontend/lib/drawing.ts:42-47` |
 | [`SandboxOutputRecord`](lib/domain/types.ts.md#interface-SandboxOutputRecord) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:154-159` |
 | [`SendMode`](lib/domain/threads.ts.md#interface-SendMode) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`SendMode`](lib/domain/threads.ts.md#interface-SendMode) | type | ×1 | ×1 | `prompt` starts a turn, `steer` lands in the running one, `followUp` waits for it to end. | `src/frontend/lib/domain/threads.ts:356` |
-| [`SessionFigures`](lib/factory-answers/answers.ts.md#interface-SessionFigures) | interface | ×1 | ×1 | What an agent's session files give, summed over its sessions. | `src/frontend/lib/factory-answers/answers.ts:420-441` |
+| [`SendMode`](lib/domain/threads.ts.md#interface-SendMode) | type | ×1 | ×1 | `prompt` starts a turn, `steer` lands in the running one, `followUp` waits for it to end. | `src/frontend/lib/domain/threads.ts:358` |
+| [`SessionFigures`](lib/factory-answers/answers.ts.md#interface-SessionFigures) | interface | ×1 | ×1 | What an agent's session files give, summed over its sessions. | `src/frontend/lib/factory-answers/answers.ts:422-443` |
 | [`SessionNode`](lib/client/state/sessionRows.ts.md#interface-SessionNode) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`SessionNode`](lib/client/state/sessionRows.ts.md#interface-SessionNode) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/sessionRows.ts:37-40` |
+| [`SessionNode`](lib/client/state/sessionRows.ts.md#interface-SessionNode) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/sessionRows.ts:38-41` |
 | [`ShareAccess`](lib/client/api/shareLinks.ts.md#interface-ShareAccess) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:11` |
 | [`ShareAccess`](lib/client/api/shareLinks.ts.md#interface-ShareAccess) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ShareTarget`](lib/client/api/shareLinks.ts.md#interface-ShareTarget) | type | ×1 | ×2 | One shareable resource of the owner: a document key or an asset path. | `src/frontend/lib/client/api/shareLinks.ts:14` |
 | [`ShareTarget`](lib/client/api/shareLinks.ts.md#interface-ShareTarget) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
 | [`SharedResource`](lib/client/api/shareLinks.ts.md#interface-SharedResource) | type | ×1 | ×1 | What a link opens and how. Only the resource's name is shown, never the owner's key. | `src/frontend/lib/client/api/shareLinks.ts:17` |
 | [`SharedResource`](lib/client/api/shareLinks.ts.md#interface-SharedResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
-| [`ShellRun`](lib/domain/threads.ts.md#interface-ShellRun) | interface | ×1 | ×2 | A `!`/`!!` run as its `shell` UI-only part records it (contract pi-tab-threads, "Shell commands"). | `src/frontend/lib/domain/threads.ts:454-462` |
-| [`SkillSummary`](lib/domain/threads.ts.md#interface-SkillSummary) | type | ×1 | ×1 | A skill of the user's library, called as `/skill:&lt;name>`. | `src/frontend/lib/domain/threads.ts:353` |
-| [`SpecificationOutcome`](lib/factory-answers/answers.ts.md#interface-SpecificationOutcome) | type | ×1 | ×7 | A specification's inputs against its outcome; `inputs` null: its plan has no spec inputs recorded, `durationMs` null… | `src/frontend/lib/factory-answers/answers.ts:666-672` |
+| [`ShellRun`](lib/domain/threads.ts.md#interface-ShellRun) | interface | ×1 | ×2 | A `!`/`!!` run as its `shell` UI-only part records it (contract pi-tab-threads, "Shell commands"). | `src/frontend/lib/domain/threads.ts:456-464` |
+| [`SkillSummary`](lib/domain/threads.ts.md#interface-SkillSummary) | type | ×1 | ×1 | A skill of the user's library, called as `/skill:&lt;name>`. | `src/frontend/lib/domain/threads.ts:355` |
+| [`SpecificationOutcome`](lib/factory-answers/answers.ts.md#interface-SpecificationOutcome) | type | ×1 | ×7 | A specification's inputs against its outcome; `inputs` null: its plan has no spec inputs recorded, `durationMs` null… | `src/frontend/lib/factory-answers/answers.ts:668-674` |
 | [`StoredImage`](lib/domain/latex.ts.md#interface-StoredImage) | type | ×1 | ×1 | A pasted image stored on disk: its absolute `path`, its `placeholder_path` (image folder and file name) relative to the… | `src/frontend/lib/domain/latex.ts:36` |
 | [`TEXT_DEFAULT_HEIGHT`](lib/domain/canvasDocument.ts.md#interface-TEXT_DEFAULT_HEIGHT) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:13` |
 | [`TEXT_DEFAULT_WIDTH`](lib/domain/canvasDocument.ts.md#interface-TEXT_DEFAULT_WIDTH) | constant | ×1 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:12` |
@@ -701,40 +702,40 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`ThreadBrowserSession`](lib/client/streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
 | [`ThreadBrowserSession`](lib/client/streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:73-84` |
 | [`ThreadCommand`](lib/domain/threads.ts.md#interface-ThreadCommand) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`ThreadCommand`](lib/domain/threads.ts.md#interface-ThreadCommand) | type | ×1 | ×1 | Narrowed: the schema allows a null `description`, the command menu expects text. | `src/frontend/lib/domain/threads.ts:350` |
+| [`ThreadCommand`](lib/domain/threads.ts.md#interface-ThreadCommand) | type | ×1 | ×1 | Narrowed: the schema allows a null `description`, the command menu expects text. | `src/frontend/lib/domain/threads.ts:352` |
 | [`ThreadContextFold`](lib/domain/threads.ts.md#interface-ThreadContextFold) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`ThreadContextFold`](lib/domain/threads.ts.md#interface-ThreadContextFold) | type | ×1 | ×1 | A range of the conversation the harness folded into `summary`; `children` are the earlier folds it covers, oldest first. | `src/frontend/lib/domain/threads.ts:286-297` |
+| [`ThreadContextFold`](lib/domain/threads.ts.md#interface-ThreadContextFold) | type | ×1 | ×1 | A range of the conversation the harness folded into `summary`; `children` are the earlier folds it covers, oldest first. | `src/frontend/lib/domain/threads.ts:288-299` |
 | [`ThreadDefaults`](lib/domain/threads.ts.md#interface-ThreadDefaults) | type | ×1 | ×1 | What a new thread starts on without a model pick: the place resolver's one default, shaped like a `ModelRef`. | `src/frontend/lib/domain/threads.ts:243` |
 | [`ThreadId`](lib/domain/threads.ts.md#interface-ThreadId) | type | ×1 | ×3 |  | `src/frontend/lib/domain/threads.ts:22` |
 | [`ThreadListFilter`](lib/client/api/threads.ts.md#interface-ThreadListFilter) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:17-20` |
 | [`ThreadListFilter`](lib/client/api/threads.ts.md#interface-ThreadListFilter) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ThreadUsage`](lib/domain/threads.ts.md#interface-ThreadUsage) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`ThreadUsage`](lib/domain/threads.ts.md#interface-ThreadUsage) | type | ×1 | ×1 | The thread's token and cost sums (`GET /threads/{id}/usage`); `costUsd` is null or absent when the harness reports none. | `src/frontend/lib/domain/threads.ts:193` |
-| [`ToolFailures`](lib/factory-answers/answers.ts.md#interface-ToolFailures) | type | ×1 | ×2 | Failed calls of a tool, from the tool-failure logs; probes (`SessionFigures.probes`) are no failures. | `src/frontend/lib/factory-answers/answers.ts:643` |
-| [`ToolInputShare`](lib/factory-answers/answers.ts.md#interface-ToolInputShare) | type | ×1 | ×2 | Share of a role's summed tool input tokens (estimated: characters / CHARS_PER_TOKEN); most first. | `src/frontend/lib/factory-answers/answers.ts:630` |
+| [`ToolFailures`](lib/factory-answers/answers.ts.md#interface-ToolFailures) | type | ×1 | ×2 | Failed calls of a tool, from the tool-failure logs; probes (`SessionFigures.probes`) are no failures. | `src/frontend/lib/factory-answers/answers.ts:645` |
+| [`ToolInputShare`](lib/factory-answers/answers.ts.md#interface-ToolInputShare) | type | ×1 | ×2 | Share of a role's summed tool input tokens (estimated: characters / CHARS_PER_TOKEN); most first. | `src/frontend/lib/factory-answers/answers.ts:632` |
 | [`Topic`](lib/domain/memory.ts.md#interface-Topic) | type | ×1 | ×1 | A topic with its facts. | `src/frontend/lib/domain/memory.ts:17` |
 | [`TopicEdit`](lib/domain/memory.ts.md#interface-TopicEdit) | type | ×1 | ×1 | One edit of a batch; `expect` on update is the text last seen, a different stored text fails with `conflict`. | `src/frontend/lib/domain/memory.ts:20-25` |
-| [`TrendPoint`](lib/factory-answers/answers.ts.md#interface-TrendPoint) | type | ×1 | ×2 | One landed plan's waves in scope, per done task; every per-task figure is null at 0 done tasks. | `src/frontend/lib/factory-answers/answers.ts:676` |
+| [`TrendPoint`](lib/factory-answers/answers.ts.md#interface-TrendPoint) | type | ×1 | ×2 | One landed plan's waves in scope, per done task; every per-task figure is null at 0 done tasks. | `src/frontend/lib/factory-answers/answers.ts:678` |
 | [`TurnId`](lib/domain/threads.ts.md#interface-TurnId) | re-export | ×1 | ×2 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`TurnId`](lib/domain/threads.ts.md#interface-TurnId) | type | ×1 | ×2 |  | `src/frontend/lib/domain/threads.ts:23` |
-| [`UiPart`](lib/domain/threads.ts.md#interface-UiPart) | type | ×1 | ×1 | Tool output for people, never model context (contract gigachad-tool-server, "UI-only parts in a thread"). `toolCallId`… | `src/frontend/lib/domain/threads.ts:332` |
+| [`UiPart`](lib/domain/threads.ts.md#interface-UiPart) | type | ×1 | ×1 | Tool output for people, never model context (contract gigachad-tool-server, "UI-only parts in a thread"). `toolCallId`… | `src/frontend/lib/domain/threads.ts:334` |
 | [`UsageBreakdownView`](lib/domain/usageReport.ts.md#interface-UsageBreakdownView) | type | ×1 | ×1 |  | `src/frontend/lib/domain/usageReport.ts:7` |
 | [`UsageGranularity`](lib/domain/usageReport.ts.md#interface-UsageGranularity) | type | ×1 | ×2 |  | `src/frontend/lib/domain/usageReport.ts:5` |
 | [`UsageMetricView`](lib/domain/usageReport.ts.md#interface-UsageMetricView) | type | ×1 | ×1 |  | `src/frontend/lib/domain/usageReport.ts:6` |
 | [`UsageReport`](lib/domain/usageReport.ts.md#interface-UsageReport) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/usageReport.ts:9-52` |
 | [`UsageTimeRange`](lib/domain/usageReport.ts.md#interface-UsageTimeRange) | type | ×1 | ×2 |  | `src/frontend/lib/domain/usageReport.ts:4` |
 | [`UserSettings`](lib/settings/userSettings.ts.md#interface-UserSettings) | interface | ×1 | ×1 | Every per-user setting with the value it has for the user. | `src/frontend/lib/settings/userSettings.ts:15-32` |
-| [`WaveTable`](lib/factory-answers/answers.ts.md#interface-WaveTable) | interface | ×1 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:528-540` |
-| [`WaveTableRow`](lib/factory-answers/answers.ts.md#interface-WaveTableRow) | interface | ×1 | ×5 | One agent of a wave. | `src/frontend/lib/factory-answers/answers.ts:491-511` |
-| [`WorkKind`](lib/factory-answers/answers.ts.md#interface-WorkKind) | type | ×1 | ×2 |  | `src/frontend/lib/factory-answers/answers.ts:374` |
-| [`WorkState`](lib/factory-answers/answers.ts.md#interface-WorkState) | type | ×1 | ×6 | draft: a plan the owner has not approved. waiting: starts by itself once every `after` link is fulfilled. ready:… | `src/frontend/lib/factory-answers/answers.ts:382` |
+| [`WaveTable`](lib/factory-answers/answers.ts.md#interface-WaveTable) | interface | ×1 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:530-542` |
+| [`WaveTableRow`](lib/factory-answers/answers.ts.md#interface-WaveTableRow) | interface | ×1 | ×5 | One agent of a wave. | `src/frontend/lib/factory-answers/answers.ts:493-513` |
+| [`WorkKind`](lib/factory-answers/answers.ts.md#interface-WorkKind) | type | ×1 | ×2 |  | `src/frontend/lib/factory-answers/answers.ts:376` |
+| [`WorkState`](lib/factory-answers/answers.ts.md#interface-WorkState) | type | ×1 | ×6 | draft: a plan the owner has not approved. waiting: starts by itself once every `after` link is fulfilled. ready:… | `src/frontend/lib/factory-answers/answers.ts:384` |
 | [`WorkspaceJob`](lib/client/state/sessionRows.ts.md#interface-WorkspaceJob) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`WorkspaceJob`](lib/client/state/sessionRows.ts.md#interface-WorkspaceJob) | type | ×1 | ×2 | The review or merge of a session's work that runs, or is due, without its agent. | `src/frontend/lib/client/state/sessionRows.ts:43` |
+| [`WorkspaceJob`](lib/client/state/sessionRows.ts.md#interface-WorkspaceJob) | type | ×1 | ×2 | The review or merge of a session's work that runs, or is due, without its agent. | `src/frontend/lib/client/state/sessionRows.ts:44` |
 | [`Worktree`](lib/domain/files.ts.md#interface-Worktree) | type | ×1 | ×4 |  | `src/frontend/lib/domain/files.ts:41` |
 | [`ZoomAnchor`](lib/domain/viewport.ts.md#interface-ZoomAnchor) | type | ×1 | ×1 |  | `src/frontend/lib/domain/viewport.ts:14` |
 | [`addDocument`](lib/client/api/documents.ts.md#interface-addDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:33-35` |
 | [`addDocument`](lib/client/api/documents.ts.md#interface-addDocument) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
-| [`addProjectCard`](lib/client/api/projects.ts.md#interface-addProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:41-44` |
+| [`addProjectCard`](lib/client/api/projects.ts.md#interface-addProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:42-45` |
 | [`addProjectCard`](lib/client/api/projects.ts.md#interface-addProjectCard) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`addRootFilesToProject`](lib/client/api/documents.ts.md#interface-addRootFilesToProject) | function | ×1 | ×1 | Add file-root files to a project's documents: a folder holding a root `.tex` stays one folder entry, other folders… | `src/frontend/lib/client/api/documents.ts:17-19` |
 | [`addRootFilesToProject`](lib/client/api/documents.ts.md#interface-addRootFilesToProject) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
@@ -742,8 +743,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`allDocumentsResource`](lib/client/state/resources.ts.md#interface-allDocumentsResource) | constant | ×1 | ×1 | Every document any project references, the document picker's global list. | `src/frontend/lib/client/state/resources.ts:88` |
 | [`announceFileClosed`](lib/client/state/fileEvents.ts.md#interface-announceFileClosed) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
 | [`announceFileClosed`](lib/client/state/fileEvents.ts.md#interface-announceFileClosed) | function | ×1 | ×1 | Tell every `onFileClosed` listener that no tab shows the file at `path` any more. | `src/frontend/lib/client/state/fileEvents.ts:74-76` |
-| [`announceFileMove`](lib/client/state/fileEvents.ts.md#interface-announceFileMove) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
-| [`announceFileMove`](lib/client/state/fileEvents.ts.md#interface-announceFileMove) | function | ×1 | ×1 | Tell every `onFileMove` listener that this device renamed a file, before any tab follows the new path. | `src/frontend/lib/client/state/fileEvents.ts:19-21` |
 | [`answerThreadDialog`](lib/client/api/threads.ts.md#interface-answerThreadDialog) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:175-177` |
 | [`answerThreadDialog`](lib/client/api/threads.ts.md#interface-answerThreadDialog) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`answerThreadSecret`](lib/client/api/threads.ts.md#interface-answerThreadSecret) | function | ×1 | ×1 | Answer with a `bw://` or `op://` reference (resolved by the backend), else with the literal value; a refused answer… | `src/frontend/lib/client/api/threads.ts:275-279` |
@@ -767,7 +766,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`catalogOffering`](lib/models.ts.md#interface-catalogOffering) | function | ×1 | ×1 | `models` with only the entries whose gateway id is in `gatewayIds`, for a pick list of what a runtime offers. | `src/frontend/lib/models.ts:36-43` |
 | [`chatFileUrl`](lib/client/urls.ts.md#interface-chatFileUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`chatFileUrl`](lib/client/urls.ts.md#interface-chatFileUrl) | function | ×1 | ×1 |  | `src/frontend/lib/client/urls.ts:47-49` |
-| [`choiceOnServedHarness`](lib/domain/threads.ts.md#interface-choiceOnServedHarness) | function | ×1 | ×1 | A stored model choice as Pi serves it: a choice on the retired Claude harness becomes Pi's listed `anthropic/&lt;slug>`. | `src/frontend/lib/domain/threads.ts:439-446` |
+| [`choiceOnServedHarness`](lib/domain/threads.ts.md#interface-choiceOnServedHarness) | function | ×1 | ×1 | A stored model choice as Pi serves it: a choice on the retired Claude harness becomes Pi's listed `anthropic/&lt;slug>`. | `src/frontend/lib/domain/threads.ts:441-448` |
 | [`chooseTexRoot`](lib/client/api/latex.ts.md#interface-chooseTexRoot) | function | ×1 | ×1 | Make *root* the root of the `.tex` at *path* by writing its `% !TEX root` line. Resolves to the project. | `src/frontend/lib/client/api/latex.ts:35-37` |
 | [`chooseTexRoot`](lib/client/api/latex.ts.md#interface-chooseTexRoot) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`cloneFileRoot`](lib/client/api/fileroots.ts.md#interface-cloneFileRoot) | function | ×1 | ×1 | Clone an https or ssh git link into `~/git/&lt;repository>` on the backend host and mount it. | `src/frontend/lib/client/api/fileroots.ts:35-37` |
@@ -776,14 +775,14 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`connectionState`](lib/client/streams/connection.ts.md#interface-connectionState) | function | ×1 | ×1 | The worst state among streams with subscribers, `open` when none has any. | `src/frontend/lib/client/streams/connection.ts:73-77` |
 | [`createArchitectureSource`](lib/client/api/architecture.ts.md#interface-createArchitectureSource) | function | ×1 | ×1 | Adds a source file exactly as named, empty: for writing `.c4` by hand. | `src/frontend/lib/client/api/architecture.ts:34-37` |
 | [`createArchitectureSource`](lib/client/api/architecture.ts.md#interface-createArchitectureSource) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/index.ts:11` |
-| [`createBranch`](lib/client/api/chat.ts.md#interface-createBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:72-74` |
+| [`createBranch`](lib/client/api/chat.ts.md#interface-createBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:77-79` |
 | [`createBranch`](lib/client/api/chat.ts.md#interface-createBranch) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createBuildQueue`](lib/latexBuildQueue.ts.md#interface-createBuildQueue) | function | ×1 | ×1 | Run `build` one at a time. The returned trigger resolves once a build that started after the call has finished. | `src/frontend/lib/latexBuildQueue.ts:9-30` |
 | [`createChatStream`](lib/client/api/chat.ts.md#interface-createChatStream) | function | ×1 | ×1 | Tools and tool options are sent only when at least one tool is offered. | `src/frontend/lib/client/api/chat.ts:14-33` |
 | [`createChatStream`](lib/client/api/chat.ts.md#interface-createChatStream) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createOCRStream`](lib/client/api/system.ts.md#interface-createOCRStream) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:46-51` |
 | [`createOCRStream`](lib/client/api/system.ts.md#interface-createOCRStream) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
-| [`createProject`](lib/client/api/projects.ts.md#interface-createProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:24-26` |
+| [`createProject`](lib/client/api/projects.ts.md#interface-createProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:25-27` |
 | [`createProject`](lib/client/api/projects.ts.md#interface-createProject) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createPrompt`](lib/client/api/models.ts.md#interface-createPrompt) | function | ×1 | ×1 | Store the new prompt `slug`, rejected with 409 when the slug is taken. | `src/frontend/lib/client/api/models.ts:51-53` |
 | [`createPrompt`](lib/client/api/models.ts.md#interface-createPrompt) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
@@ -800,16 +799,16 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`currentConnectionPool`](lib/client/http/request.ts.md#interface-currentConnectionPool) | function | ×1 | ×1 |  | `src/frontend/lib/client/http/request.ts:55-57` |
 | [`currentConnectionPool`](lib/client/http/request.ts.md#interface-currentConnectionPool) | re-export | ×1 | ×1 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
 | [`currentReadMarks`](lib/client/state/sessionRows.ts.md#interface-currentReadMarks) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`currentReadMarks`](lib/client/state/sessionRows.ts.md#interface-currentReadMarks) | function | ×1 | ×2 | Per thread id the `updatedAt` the user last read; the same object until the marks change. | `src/frontend/lib/client/state/sessionRows.ts:137-140` |
+| [`currentReadMarks`](lib/client/state/sessionRows.ts.md#interface-currentReadMarks) | function | ×1 | ×2 | Per thread id the `updatedAt` the user last read; the same object until the marks change. | `src/frontend/lib/client/state/sessionRows.ts:138-141` |
 | [`declineThreadSecret`](lib/client/api/threads.ts.md#interface-declineThreadSecret) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:281-283` |
 | [`declineThreadSecret`](lib/client/api/threads.ts.md#interface-declineThreadSecret) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deleteArchitectureSources`](lib/client/api/architecture.ts.md#interface-deleteArchitectureSources) | function | ×1 | ×1 | Deletes the files together, rejected while the remaining files still use what they declare. | `src/frontend/lib/client/api/architecture.ts:40-44` |
 | [`deleteArchitectureSources`](lib/client/api/architecture.ts.md#interface-deleteArchitectureSources) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deleteAttachment`](lib/client/api/uploads.ts.md#interface-deleteAttachment) | function | ×1 | ×3 |  | `src/frontend/lib/client/api/uploads.ts:102-106` |
 | [`deleteAttachment`](lib/client/api/uploads.ts.md#interface-deleteAttachment) | re-export | ×1 | ×3 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
-| [`deleteProject`](lib/client/api/projects.ts.md#interface-deleteProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:28-31` |
+| [`deleteProject`](lib/client/api/projects.ts.md#interface-deleteProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:29-32` |
 | [`deleteProject`](lib/client/api/projects.ts.md#interface-deleteProject) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
-| [`deleteProjectCard`](lib/client/api/projects.ts.md#interface-deleteProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:51-54` |
+| [`deleteProjectCard`](lib/client/api/projects.ts.md#interface-deleteProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:52-55` |
 | [`deleteProjectCard`](lib/client/api/projects.ts.md#interface-deleteProjectCard) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deletePrompt`](lib/client/api/models.ts.md#interface-deletePrompt) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:60-63` |
 | [`deletePrompt`](lib/client/api/models.ts.md#interface-deletePrompt) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
@@ -871,27 +870,26 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`findSynctexView`](lib/client/api/latex.ts.md#interface-findSynctexView) | function | ×1 | ×1 | The PDF spot SyncTeX finds for 1-based *line* of the source *file* (absolute) in the PDF the root at absolute *root*… | `src/frontend/lib/client/api/latex.ts:25-27` |
 | [`findSynctexView`](lib/client/api/latex.ts.md#interface-findSynctexView) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`forgetProjectDocuments`](lib/client/state/resources.ts.md#interface-forgetProjectDocuments) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
-| [`forgetProjectDocuments`](lib/client/state/resources.ts.md#interface-forgetProjectDocuments) | function | ×1 | ×2 | Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away. | `src/frontend/lib/client/state/resources.ts:122-125` |
+| [`forgetProjectDocuments`](lib/client/state/resources.ts.md#interface-forgetProjectDocuments) | function | ×1 | ×2 | Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away. | `src/frontend/lib/client/state/resources.ts:125-128` |
 | [`forkListedThread`](lib/client/state/threadLists.ts.md#interface-forkListedThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/threadLists.ts | `src/frontend/lib/client/index.ts:27` |
 | [`forkListedThread`](lib/client/state/threadLists.ts.md#interface-forkListedThread) | function | ×1 | ×1 | A new thread holding `threadId`'s transcript up to the checkpoint, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:21-25` |
 | [`getAmbientCanvas`](lib/ambientCanvas.ts.md#interface-getAmbientCanvas) | function | ×1 | ×1 |  | `src/frontend/lib/ambientCanvas.ts:15-17` |
 | [`getApiBase`](lib/client/setup.ts.md#interface-getApiBase) | re-export | ×1 | ×1 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:5` |
 | [`getApiBase`](lib/client/setup.ts.md#interface-getApiBase) | function | ×1 | ×1 |  | `src/frontend/lib/client/setup.ts:50-52` |
-| [`getFactoryActions`](lib/client/api/factory.ts.md#interface-getFactoryActions) | function | ×1 | ×1 | The core's actions with their parameter schemas, read as the domain's typed catalogue (the schema leaves them open). | `src/frontend/lib/client/api/factory.ts:25-27` |
-| [`getFactoryActions`](lib/client/api/factory.ts.md#interface-getFactoryActions) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
-| [`getFactoryPreview`](lib/client/api/factory.ts.md#interface-getFactoryPreview) | function | ×1 | ×2 | The task's preview, null when none was started. | `src/frontend/lib/client/api/factory.ts:37-39` |
+| [`getFactoryPreview`](lib/client/api/factory.ts.md#interface-getFactoryPreview) | function | ×1 | ×2 | The task's preview, null when none was started. | `src/frontend/lib/client/api/factory.ts:32-34` |
 | [`getFactoryPreview`](lib/client/api/factory.ts.md#interface-getFactoryPreview) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
-| [`getFactoryTaskDiff`](lib/client/api/factory.ts.md#interface-getFactoryTaskDiff) | function | ×1 | ×1 | The backend's diff of the task's code against where it branched off its target. | `src/frontend/lib/client/api/factory.ts:32-34` |
+| [`getFactoryTaskDiff`](lib/client/api/factory.ts.md#interface-getFactoryTaskDiff) | function | ×1 | ×1 | The backend's diff of the task's code against where it branched off its target. | `src/frontend/lib/client/api/factory.ts:27-29` |
 | [`getFactoryTaskDiff`](lib/client/api/factory.ts.md#interface-getFactoryTaskDiff) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`hasFileMoved`](lib/workbenchLead.ts.md#interface-hasFileMoved) | function | ×1 | ×1 | Whether the file moved away from the shown thread since it was last told the file's path. | `src/frontend/lib/workbenchLead.ts:41-43` |
 | [`heldFactoryAnswers`](lib/client/state/factoryReads.ts.md#interface-heldFactoryAnswers) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:21` |
 | [`heldFactoryAnswers`](lib/client/state/factoryReads.ts.md#interface-heldFactoryAnswers) | function | ×1 | ×1 | The held answers of `action`, whatever their params. | `src/frontend/lib/client/state/factoryReads.ts:155-157` |
 | [`historiesResource`](lib/client/state/resources.ts.md#interface-historiesResource) | re-export | ×1 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
-| [`historiesResource`](lib/client/state/resources.ts.md#interface-historiesResource) | constant | ×1 | ×3 | Every chat history file and the branch metadata of each, read together. | `src/frontend/lib/client/state/resources.ts:103-106` |
-| [`historyChanges`](lib/domain/canvasDocument.ts.md#interface-historyChanges) | function | ×1 | ×1 | Per-entity delta between two docs, matched by id. | `src/frontend/lib/domain/canvasDocument.ts:313-320` |
+| [`historiesResource`](lib/client/state/resources.ts.md#interface-historiesResource) | constant | ×1 | ×3 | Every chat history file and the branch metadata of each, read together. | `src/frontend/lib/client/state/resources.ts:106-109` |
+| [`historyChanges`](lib/domain/canvasDocument.ts.md#interface-historyChanges) | function | ×1 | ×2 | Per-entity delta between two docs, matched by id. | `src/frontend/lib/domain/canvasDocument.ts:313-320` |
 | [`isBackendReachable`](lib/client/api/system.ts.md#interface-isBackendReachable) | function | ×1 | ×1 | Whether the backend answers requests right now; never rejects. | `src/frontend/lib/client/api/system.ts:25-32` |
 | [`isBackendReachable`](lib/client/api/system.ts.md#interface-isBackendReachable) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`isLeadOwed`](lib/workbenchLead.ts.md#interface-isLeadOwed) | function | ×1 | ×1 | Whether the shown thread still has to be told its file: it holds no user message, or the file moved. | `src/frontend/lib/workbenchLead.ts:46-48` |
+| [`isSameConversation`](lib/chatTurn.ts.md#interface-isSameConversation) | function | ×1 | ×2 | Whether both hold the same turns, by role and content. | `src/frontend/lib/chatTurn.ts:167-169` |
 | [`keepLocalFile`](lib/client/api/uploads.ts.md#interface-keepLocalFile) | function | ×1 | ×1 | Show and read the attachment at `url` from `file` from now on. | `src/frontend/lib/client/api/uploads.ts:43-52` |
 | [`keepLocalFile`](lib/client/api/uploads.ts.md#interface-keepLocalFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`keepThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-keepThreadPreview) | function | ×1 | ×1 | Count the running preview as used, so the backend does not stop it as idle; starts nothing. | `src/frontend/lib/client/api/threadWorkspace.ts:34-36` |
@@ -909,7 +907,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`loadLatexTemplates`](lib/client/api/latex.ts.md#interface-loadLatexTemplates) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadPluginPage`](lib/client/api/plugins.ts.md#interface-loadPluginPage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/plugins.ts:14-16` |
 | [`loadPluginPage`](lib/client/api/plugins.ts.md#interface-loadPluginPage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/plugins.ts | `src/frontend/lib/client/index.ts:11` |
-| [`loadProject`](lib/client/api/projects.ts.md#interface-loadProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:20-22` |
+| [`loadProject`](lib/client/api/projects.ts.md#interface-loadProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:21-23` |
 | [`loadProject`](lib/client/api/projects.ts.md#interface-loadProject) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadRouter`](lib/domain/edgeRouting.ts.md#interface-loadRouter) | function | ×1 | ×1 | Loads libavoid once; resolves false (and logs why) if it cannot load, leaving connections unrouted. | `src/frontend/lib/domain/edgeRouting.ts:91-100` |
 | [`loadThreadState`](lib/client/state/transcript.ts.md#interface-loadThreadState) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/transcript.ts | `src/frontend/lib/client/index.ts:31` |
@@ -920,15 +918,15 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`markWorkbenchChatInformed`](lib/client/api/workbench.ts.md#interface-markWorkbenchChatInformed) | function | ×1 | ×1 | Thread *threadId* was told where the file at *path* is now, so it leaves the link's `moved`. Resolves to the link. | `src/frontend/lib/client/api/workbench.ts:107-110` |
 | [`markWorkbenchChatInformed`](lib/client/api/workbench.ts.md#interface-markWorkbenchChatInformed) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`memoryToolView`](lib/domain/memoryTool.ts.md#interface-memoryToolView) | function | ×1 | ×1 | The summary and op lines of a memory tool call; null for another tool or arguments that cannot be read. | `src/frontend/lib/domain/memoryTool.ts:51-70` |
-| [`mergeBranch`](lib/client/api/chat.ts.md#interface-mergeBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:76-78` |
+| [`mergeBranch`](lib/client/api/chat.ts.md#interface-mergeBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:81-83` |
 | [`mergeBranch`](lib/client/api/chat.ts.md#interface-mergeBranch) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`moveDocument`](lib/client/api/documents.ts.md#interface-moveDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:44-47` |
 | [`moveDocument`](lib/client/api/documents.ts.md#interface-moveDocument) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
 | [`moveDocumentToFolder`](lib/client/api/documents.ts.md#interface-moveDocumentToFolder) | function | ×1 | ×1 | Move the stored project file `path` into the file-root `folder`, every project then references the file on disk. | `src/frontend/lib/client/api/documents.ts:50-52` |
 | [`moveDocumentToFolder`](lib/client/api/documents.ts.md#interface-moveDocumentToFolder) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
-| [`moveHistoryItem`](lib/client/api/chat.ts.md#interface-moveHistoryItem) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:68-70` |
+| [`moveHistoryItem`](lib/client/api/chat.ts.md#interface-moveHistoryItem) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:73-75` |
 | [`moveHistoryItem`](lib/client/api/chat.ts.md#interface-moveHistoryItem) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
-| [`moveProjectCard`](lib/client/api/projects.ts.md#interface-moveProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:46-49` |
+| [`moveProjectCard`](lib/client/api/projects.ts.md#interface-moveProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:47-50` |
 | [`moveProjectCard`](lib/client/api/projects.ts.md#interface-moveProjectCard) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`neovimSessionUrl`](lib/client/urls.ts.md#interface-neovimSessionUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`neovimSessionUrl`](lib/client/urls.ts.md#interface-neovimSessionUrl) | function | ×1 | ×1 | WebSocket for one Neovim terminal session, see `backend/routes/neovim.py`. | `src/frontend/lib/client/urls.ts:86-88` |
@@ -937,7 +935,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`objectUrlOf`](lib/client/api/uploads.ts.md#interface-objectUrlOf) | function | ×1 | ×1 | The `blob:` URL of `file`, the same one on every call until `releaseObjectUrl`. | `src/frontend/lib/client/api/uploads.ts:26-32` |
 | [`objectUrlOf`](lib/client/api/uploads.ts.md#interface-objectUrlOf) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`observeSessionThreads`](lib/client/state/sessionRows.ts.md#interface-observeSessionThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`observeSessionThreads`](lib/client/state/sessionRows.ts.md#interface-observeSessionThreads) | function | ×1 | ×1 | Call `listener` with every thread of the list of every session each time it is read; keeps the list live. Returns the… | `src/frontend/lib/client/state/sessionRows.ts:243-256` |
+| [`observeSessionThreads`](lib/client/state/sessionRows.ts.md#interface-observeSessionThreads) | function | ×1 | ×1 | Call `listener` with every thread of the list of every session each time it is read; keeps the list live. Returns the… | `src/frontend/lib/client/state/sessionRows.ts:244-257` |
 | [`observeThreadSocket`](lib/client/streams/threadSocket.ts.md#interface-observeThreadSocket) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadSocket.ts | `src/frontend/lib/client/index.ts:20` |
 | [`observeThreadSocket`](lib/client/streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×1 | ×1 | Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the… | `src/frontend/lib/client/streams/threadSocket.ts:217-227` |
 | [`omitKey`](lib/domain/canvasDocument.ts.md#interface-omitKey) | function | ×1 | ×1 | Copy of `value` without `key`; the type stays that of `value` since the key may be a legacy field. | `src/frontend/lib/domain/canvasDocument.ts:182-184` |
@@ -985,7 +983,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`readFileRootRendered`](lib/client/api/fileroots.ts.md#interface-readFileRootRendered) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:49-52` |
 | [`readFileRootRendered`](lib/client/api/fileroots.ts.md#interface-readFileRootRendered) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`readSessionTranscript`](lib/client/state/sessionRows.ts.md#interface-readSessionTranscript) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`readSessionTranscript`](lib/client/state/sessionRows.ts.md#interface-readSessionTranscript) | function | ×1 | ×1 | The whole transcript of `row`'s thread, an imported one's history before it. | `src/frontend/lib/client/state/sessionRows.ts:298-308` |
+| [`readSessionTranscript`](lib/client/state/sessionRows.ts.md#interface-readSessionTranscript) | function | ×1 | ×1 | The whole transcript of `row`'s thread, an imported one's history before it. | `src/frontend/lib/client/state/sessionRows.ts:309-319` |
 | [`readShareAccess`](lib/client/api/shareLinks.ts.md#interface-readShareAccess) | function | ×1 | ×1 | What the target's live link allows, null without one. | `src/frontend/lib/client/api/shareLinks.ts:23-26` |
 | [`readShareAccess`](lib/client/api/shareLinks.ts.md#interface-readShareAccess) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
 | [`readSharedResource`](lib/client/api/shareLinks.ts.md#interface-readSharedResource) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:38-40` |
@@ -996,7 +994,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`reasoningLevelsResource`](lib/client/state/resources.ts.md#interface-reasoningLevelsResource) | constant | ×1 | ×1 | Reasoning levels a model accepts, `[]` when it cannot reason. | `src/frontend/lib/client/state/resources.ts:40` |
 | [`reframeCamera`](lib/domain/viewport.ts.md#interface-reframeCamera) | function | ×1 | ×1 | Carry a view across a frame resize and an optional host zoom `factor`. The world point at the frame center stays… | `src/frontend/lib/domain/viewport.ts:63-67` |
 | [`refreshDocumentLists`](lib/client/state/resources.ts.md#interface-refreshDocumentLists) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
-| [`refreshDocumentLists`](lib/client/state/resources.ts.md#interface-refreshDocumentLists) | function | ×1 | ×1 | Read every document list again, after a change that can reach any project's list. | `src/frontend/lib/client/state/resources.ts:117-119` |
+| [`refreshDocumentLists`](lib/client/state/resources.ts.md#interface-refreshDocumentLists) | function | ×1 | ×1 | Read every document list again, after a change that can reach any project's list. | `src/frontend/lib/client/state/resources.ts:120-122` |
 | [`refreshProviderUsage`](lib/client/state/resources.ts.md#interface-refreshProviderUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`refreshProviderUsage`](lib/client/state/resources.ts.md#interface-refreshProviderUsage) | function | ×1 | ×1 | Read usage past the server's cache into `providerUsageResource`. | `src/frontend/lib/client/state/resources.ts:66-68` |
 | [`relativeName`](lib/pathTree.ts.md#interface-relativeName) | function | ×1 | ×2 | Display label of *childPath* relative to its parent directory *parentPath*. | `src/frontend/lib/pathTree.ts:62-67` |
@@ -1004,7 +1002,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`releaseObjectUrl`](lib/client/api/uploads.ts.md#interface-releaseObjectUrl) | function | ×1 | ×1 | Drop the `blob:` URL of `file`, unless the file is kept for its attachment (`keepLocalFile`). | `src/frontend/lib/client/api/uploads.ts:35-40` |
 | [`releaseObjectUrl`](lib/client/api/uploads.ts.md#interface-releaseObjectUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`relocatedWorkbenchPath`](lib/domain/workbench.ts.md#interface-relocatedWorkbenchPath) | function | ×1 | ×1 | Disk path `path` after project `oldSlug` became `newSlug`, else `path` itself. | `src/frontend/lib/domain/workbench.ts:29-40` |
-| [`remarkInlineCodeFileLinks`](lib/fileLinks.ts.md#interface-remarkInlineCodeFileLinks) | function | ×1 | ×1 | Remark plugin: inline code holding one local path becomes a link to it, code already inside a link stays. | `src/frontend/lib/fileLinks.ts:43-54` |
+| [`remarkInlineCodeFileLinks`](lib/fileLinks.ts.md#interface-remarkInlineCodeFileLinks) | function | ×1 | ×1 | Remark plugin: inline code holding one local path becomes a link to it, code already inside a link stays. | `src/frontend/lib/fileLinks.ts:52-63` |
 | [`removeFileRoot`](lib/client/api/fileroots.ts.md#interface-removeFileRoot) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:39-42` |
 | [`removeFileRoot`](lib/client/api/fileroots.ts.md#interface-removeFileRoot) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`removeStorageUnder`](lib/storage.ts.md#interface-removeStorageUnder) | function | ×1 | ×1 | Remove every `localStorage` key starting with `prefix` except `keptKeys`. | `src/frontend/lib/storage.ts:35-42` |
@@ -1014,25 +1012,24 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`removeWorktree`](lib/client/api/git.ts.md#interface-removeWorktree) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:11` |
 | [`renameDocument`](lib/client/api/documents.ts.md#interface-renameDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:57-60` |
 | [`renameDocument`](lib/client/api/documents.ts.md#interface-renameDocument) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
-| [`renameProject`](lib/client/api/projects.ts.md#interface-renameProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:37-39` |
+| [`renameProject`](lib/client/api/projects.ts.md#interface-renameProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:38-40` |
 | [`renameProject`](lib/client/api/projects.ts.md#interface-renameProject) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`renameSessionRow`](lib/client/state/sessionRows.ts.md#interface-renameSessionRow) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`renameSessionRow`](lib/client/state/sessionRows.ts.md#interface-renameSessionRow) | function | ×1 | ×1 | Names the session, also in Pi's terminal. | `src/frontend/lib/client/state/sessionRows.ts:276-279` |
+| [`renameSessionRow`](lib/client/state/sessionRows.ts.md#interface-renameSessionRow) | function | ×1 | ×1 | Names the session, also in Pi's terminal. | `src/frontend/lib/client/state/sessionRows.ts:277-280` |
 | [`renameThreadWorkspace`](lib/client/api/threadWorkspace.ts.md#interface-renameThreadWorkspace) | function | ×1 | ×1 | Rename the branch of the thread's workspace; the factory refuses a taken or invalid name and a workspace that lands or… | `src/frontend/lib/client/api/threadWorkspace.ts:24-26` |
 | [`renameThreadWorkspace`](lib/client/api/threadWorkspace.ts.md#interface-renameThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
-| [`renderCanvasTextToJpeg`](lib/canvasRender.ts.md#interface-renderCanvasTextToJpeg) | function | ×1 | ×1 | Rasterize saved canvas text into a JPEG, or null when it holds no ink, text or images. | `src/frontend/lib/canvasRender.ts:24-30` |
+| [`renderCanvasTextToJpeg`](lib/canvasRender.ts.md#interface-renderCanvasTextToJpeg) | function | ×1 | ×1 | Rasterize saved canvas text into a JPEG without its windows, or null when it holds no ink, text or images. | `src/frontend/lib/canvasRender.ts:14-20` |
 | [`renderStrokesToJpeg`](lib/canvasExport.ts.md#interface-renderStrokesToJpeg) | function | ×1 | ×1 |  | `src/frontend/lib/canvasExport.ts:219-226` |
 | [`repoMapExplorerUrl`](lib/client/urls.ts.md#interface-repoMapExplorerUrl) | re-export | ×1 | ×2 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`repoMapExplorerUrl`](lib/client/urls.ts.md#interface-repoMapExplorerUrl) | function | ×1 | ×2 | The repo-map explorer's page on `repository`, by its name in the repo map. | `src/frontend/lib/client/urls.ts:68-70` |
 | [`resetResources`](lib/client/state/resource.ts.md#interface-resetResources) | function | ×1 | ×1 | Forget every resource's value and read in progress without notifying, so one test's values never reach the next. | `src/frontend/lib/client/state/resource.ts:235-238` |
-| [`restoreHistory`](lib/domain/canvasDocument.ts.md#interface-restoreHistory) | function | ×1 | ×1 | Replay a recorded delta onto the live doc. A change is skipped when its entity was edited since (no longer equals the… | `src/frontend/lib/domain/canvasDocument.ts:326-360` |
-| [`retryImport`](lib/retryImport.ts.md#interface-retryImport) | function | ×1 | ×1 | `load()`, called again with backoff when it rejects, up to `ATTEMPTS` times. Rejects with the last error. | `src/frontend/lib/retryImport.ts:8-17` |
+| [`restoreHistory`](lib/domain/canvasDocument.ts.md#interface-restoreHistory) | function | ×1 | ×2 | Replay a recorded delta onto the live doc. A change is skipped when its entity was edited since (no longer equals the… | `src/frontend/lib/domain/canvasDocument.ts:326-360` |
 | [`retryWhenStale`](lib/client/state/resource.ts.md#interface-retryWhenStale) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:24` |
 | [`retryWhenStale`](lib/client/state/resource.ts.md#interface-retryWhenStale) | function | ×1 | ×1 | Run `read` once at the next `revalidateStale`, unless `signal` aborted by then. | `src/frontend/lib/client/state/resource.ts:222-227` |
 | [`revalidateMounts`](lib/client/state/resources.ts.md#interface-revalidateMounts) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
-| [`revalidateMounts`](lib/client/state/resources.ts.md#interface-revalidateMounts) | function | ×1 | ×1 | Read every loaded mount tree and every mount's loaded worktrees again, which change without a change event. | `src/frontend/lib/client/state/resources.ts:146-148` |
+| [`revalidateMounts`](lib/client/state/resources.ts.md#interface-revalidateMounts) | function | ×1 | ×1 | Read every loaded mount tree and every mount's loaded worktrees again, which change without a change event. | `src/frontend/lib/client/state/resources.ts:151-153` |
 | [`revalidateOnActivation`](lib/client/state/resources.ts.md#interface-revalidateOnActivation) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
-| [`revalidateOnActivation`](lib/client/state/resources.ts.md#interface-revalidateOnActivation) | function | ×1 | ×1 | Read again what changes without a change event, once a tab comes to the front. Tabs calling it in one task share one… | `src/frontend/lib/client/state/resources.ts:138-143` |
+| [`revalidateOnActivation`](lib/client/state/resources.ts.md#interface-revalidateOnActivation) | function | ×1 | ×1 | Read again what changes without a change event, once a tab comes to the front. Tabs calling it in one task share one… | `src/frontend/lib/client/state/resources.ts:143-148` |
 | [`reviewThreadWorkspace`](lib/client/api/threadWorkspace.ts.md#interface-reviewThreadWorkspace) | function | ×1 | ×1 | Start the review of the thread's workspace. | `src/frontend/lib/client/api/threadWorkspace.ts:14-16` |
 | [`reviewThreadWorkspace`](lib/client/api/threadWorkspace.ts.md#interface-reviewThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
 | [`revokeShare`](lib/client/api/shareLinks.ts.md#interface-revokeShare) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:33-36` |
@@ -1055,7 +1052,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`savePromptOrder`](lib/client/api/models.ts.md#interface-savePromptOrder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:65-67` |
 | [`savePromptOrder`](lib/client/api/models.ts.md#interface-savePromptOrder) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
 | [`searchSessionThreads`](lib/client/state/sessionRows.ts.md#interface-searchSessionThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`searchSessionThreads`](lib/client/state/sessionRows.ts.md#interface-searchSessionThreads) | function | ×1 | ×1 | Threads whose transcripts match `query`, none for a blank query. | `src/frontend/lib/client/state/sessionRows.ts:311-314` |
+| [`searchSessionThreads`](lib/client/state/sessionRows.ts.md#interface-searchSessionThreads) | function | ×1 | ×1 | Threads whose transcripts match `query`, none for a blank query. | `src/frontend/lib/client/state/sessionRows.ts:322-325` |
 | [`searchThreads`](lib/client/api/threads.ts.md#interface-searchThreads) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:71-73` |
 | [`searchThreads`](lib/client/api/threads.ts.md#interface-searchThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`segmentsHead`](lib/answerSegments.ts.md#interface-segmentsHead) | function | ×1 | ×1 | The first segments, up to a collapsed card's share of answer text; reasoning does not count. | `src/frontend/lib/answerSegments.ts:60-74` |
@@ -1064,13 +1061,13 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`selectorIdOf`](lib/models.ts.md#interface-selectorIdOf) | function | ×1 | ×1 | The catalog's selector id for the gateway's `&lt;provider>/&lt;id>`, that id itself when no catalog entry names it. | `src/frontend/lib/models.ts:30-33` |
 | [`sendModeOf`](lib/workbenchLead.ts.md#interface-sendModeOf) | function | ×1 | ×1 | How a send is delivered: a new turn while idle, else steered into the running one or queued after it. | `src/frontend/lib/workbenchLead.ts:57-60` |
 | [`sessionForest`](lib/client/state/sessionRows.ts.md#interface-sessionForest) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`sessionForest`](lib/client/state/sessionRows.ts.md#interface-sessionForest) | function | ×1 | ×1 | Forks nested under the thread they branched from, newest first; a fork whose parent is not in `rows` is a root. | `src/frontend/lib/client/state/sessionRows.ts:84-95` |
+| [`sessionForest`](lib/client/state/sessionRows.ts.md#interface-sessionForest) | function | ×1 | ×1 | Forks nested under the thread they branched from, newest first; a fork whose parent is not in `rows` is a root. | `src/frontend/lib/client/state/sessionRows.ts:85-96` |
 | [`sessionRowList`](lib/client/state/sessionRows.ts.md#interface-sessionRowList) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`sessionRowList`](lib/client/state/sessionRows.ts.md#interface-sessionRowList) | function | ×1 | ×1 | The rows of `filter`, newest first. | `src/frontend/lib/client/state/sessionRows.ts:204-212` |
+| [`sessionRowList`](lib/client/state/sessionRows.ts.md#interface-sessionRowList) | function | ×1 | ×1 | The rows of `filter`, newest first. | `src/frontend/lib/client/state/sessionRows.ts:205-213` |
 | [`sessionStatus`](lib/client/state/sessionRows.ts.md#interface-sessionStatus) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`sessionStatus`](lib/client/state/sessionRows.ts.md#interface-sessionStatus) | function | ×1 | ×2 | The dot of `row`, given its read mark. An idle row's cache is warm for `PROMPT_CACHE_LIFETIME_MS` after its last change. | `src/frontend/lib/client/state/sessionRows.ts:104-115` |
+| [`sessionStatus`](lib/client/state/sessionRows.ts.md#interface-sessionStatus) | function | ×1 | ×2 | The dot of `row`, given its read mark. An idle row's cache is warm for `PROMPT_CACHE_LIFETIME_MS` after its last change. | `src/frontend/lib/client/state/sessionRows.ts:105-116` |
 | [`setAmbientCanvas`](lib/ambientCanvas.ts.md#interface-setAmbientCanvas) | function | ×1 | ×2 |  | `src/frontend/lib/ambientCanvas.ts:10-13` |
-| [`setProjectArchived`](lib/client/api/projects.ts.md#interface-setProjectArchived) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:33-35` |
+| [`setProjectArchived`](lib/client/api/projects.ts.md#interface-setProjectArchived) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:34-36` |
 | [`setProjectArchived`](lib/client/api/projects.ts.md#interface-setProjectArchived) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`shareLinkUrl`](lib/client/api/shareLinks.ts.md#interface-shareLinkUrl) | function | ×1 | ×1 | The page opening a link. The secret rides in the fragment, which browsers never send to the page's host. | `src/frontend/lib/client/api/shareLinks.ts:51-53` |
 | [`shareLinkUrl`](lib/client/api/shareLinks.ts.md#interface-shareLinkUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
@@ -1080,15 +1077,16 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`sharedContentUrl`](lib/client/api/shareLinks.ts.md#interface-sharedContentUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
 | [`shutdownKernel`](lib/client/api/jupyter.ts.md#interface-shutdownKernel) | function | ×1 | ×1 | Shut the kernel of the notebook at `path` down, whether or not one runs. | `src/frontend/lib/client/api/jupyter.ts:17-19` |
 | [`shutdownKernel`](lib/client/api/jupyter.ts.md#interface-shutdownKernel) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/jupyter.ts | `src/frontend/lib/client/index.ts:11` |
-| [`startFactoryPreview`](lib/client/api/factory.ts.md#interface-startFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:41-43` |
+| [`startFactoryPreview`](lib/client/api/factory.ts.md#interface-startFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:36-38` |
 | [`startFactoryPreview`](lib/client/api/factory.ts.md#interface-startFactoryPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`startKernel`](lib/client/api/jupyter.ts.md#interface-startKernel) | function | ×1 | ×2 | Start (or reuse, same name) the kernel of the notebook at `path`. Another name replaces the running one. | `src/frontend/lib/client/api/jupyter.ts:12-14` |
 | [`startKernel`](lib/client/api/jupyter.ts.md#interface-startKernel) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/jupyter.ts | `src/frontend/lib/client/index.ts:11` |
 | [`startRedeploy`](lib/client/api/system.ts.md#interface-startRedeploy) | function | ×1 | ×1 | Start the production redeploy, the backend restarts shortly after. Host-access logins only. | `src/frontend/lib/client/api/system.ts:64-66` |
 | [`startRedeploy`](lib/client/api/system.ts.md#interface-startRedeploy) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
+| [`startsWithConversation`](lib/chatTurn.ts.md#interface-startsWithConversation) | function | ×1 | ×2 | Whether `messages` begins with the turns of `start`, by role and content. | `src/frontend/lib/chatTurn.ts:162-164` |
 | [`steerThreadMessage`](lib/client/api/threads.ts.md#interface-steerThreadMessage) | function | ×1 | ×1 | Give a waiting follow-up to the running turn; refused as `takeBackThreadMessage`. | `src/frontend/lib/client/api/threads.ts:214-216` |
 | [`steerThreadMessage`](lib/client/api/threads.ts.md#interface-steerThreadMessage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
-| [`stopFactoryPreview`](lib/client/api/factory.ts.md#interface-stopFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:45-47` |
+| [`stopFactoryPreview`](lib/client/api/factory.ts.md#interface-stopFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:40-42` |
 | [`stopFactoryPreview`](lib/client/api/factory.ts.md#interface-stopFactoryPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`stopThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-stopThreadPreview) | function | ×1 | ×1 | Stop the preview until the user or the agent opens it again. | `src/frontend/lib/client/api/threadWorkspace.ts:39-41` |
 | [`stopThreadPreview`](lib/client/api/threadWorkspace.ts.md#interface-stopThreadPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
@@ -1101,7 +1099,9 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`subscribeConnectionState`](lib/client/streams/connection.ts.md#interface-subscribeConnectionState) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/connection.ts | `src/frontend/lib/client/index.ts:15` |
 | [`subscribeConnectionState`](lib/client/streams/connection.ts.md#interface-subscribeConnectionState) | function | ×1 | ×1 | Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe. | `src/frontend/lib/client/streams/connection.ts:80-85` |
 | [`subscribeReadMarks`](lib/client/state/sessionRows.ts.md#interface-subscribeReadMarks) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`subscribeReadMarks`](lib/client/state/sessionRows.ts.md#interface-subscribeReadMarks) | function | ×1 | ×1 | Call `listener` whenever the read marks change, here or in another app instance. Returns the unsubscribe. | `src/frontend/lib/client/state/sessionRows.ts:175-184` |
+| [`subscribeReadMarks`](lib/client/state/sessionRows.ts.md#interface-subscribeReadMarks) | function | ×1 | ×1 | Call `listener` whenever the read marks change, here or in another app instance. Returns the unsubscribe. | `src/frontend/lib/client/state/sessionRows.ts:176-185` |
+| [`subscribeToChanges`](lib/client/streams/changes.ts.md#interface-subscribeToChanges) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/changes.ts | `src/frontend/lib/client/index.ts:14` |
+| [`subscribeToChanges`](lib/client/streams/changes.ts.md#interface-subscribeToChanges) | function | ×1 | ×1 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:117-127` |
 | [`takeBackThreadMessage`](lib/client/api/threads.ts.md#interface-takeBackThreadMessage) | function | ×1 | ×2 | Take a waiting message off the queue and answer its content; 409 once the agent is taking it, 404 once it is gone. | `src/frontend/lib/client/api/threads.ts:208-211` |
 | [`takeBackThreadMessage`](lib/client/api/threads.ts.md#interface-takeBackThreadMessage) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`templateSetsResource`](lib/client/state/resources.ts.md#interface-templateSetsResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
@@ -1109,7 +1109,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`terminalSessionUrl`](lib/client/urls.ts.md#interface-terminalSessionUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`terminalSessionUrl`](lib/client/urls.ts.md#interface-terminalSessionUrl) | function | ×1 | ×1 | WebSocket for one shell terminal session, see `backend/routes/terminal.py`. | `src/frontend/lib/client/urls.ts:91-93` |
 | [`threadOfSession`](lib/client/state/sessionRows.ts.md#interface-threadOfSession) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`threadOfSession`](lib/client/state/sessionRows.ts.md#interface-threadOfSession) | function | ×1 | ×2 | The listed thread of Pi session `sessionId`: the thread with that id or imported from that file. Null when none is… | `src/frontend/lib/client/state/sessionRows.ts:264-268` |
+| [`threadOfSession`](lib/client/state/sessionRows.ts.md#interface-threadOfSession) | function | ×1 | ×2 | The listed thread of Pi session `sessionId`: the thread with that id or imported from that file. Null when none is… | `src/frontend/lib/client/state/sessionRows.ts:265-269` |
 | [`threadUsageResource`](lib/client/state/threadUsage.ts.md#interface-threadUsageResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/threadUsage.ts | `src/frontend/lib/client/index.ts:29` |
 | [`threadUsageResource`](lib/client/state/threadUsage.ts.md#interface-threadUsageResource) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/threadUsage.ts:25-27` |
 | [`toSplitRows`](lib/diff.ts.md#interface-toSplitRows) | function | ×1 | ×1 | Pair each run of removed lines with the added run after it, context lines appear on both sides. | `src/frontend/lib/diff.ts:78-94` |
@@ -1123,38 +1123,30 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`watchPlugin`](lib/client/streams/pluginLive.ts.md#interface-watchPlugin) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/pluginLive.ts | `src/frontend/lib/client/index.ts:18` |
 | [`watchPlugin`](lib/client/streams/pluginLive.ts.md#interface-watchPlugin) | function | ×1 | ×1 | Report the plugin's events to `onEvent` until the returned function is called. | `src/frontend/lib/client/streams/pluginLive.ts:19-39` |
 | [`watchSessionRows`](lib/client/state/sessionRows.ts.md#interface-watchSessionRows) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`watchSessionRows`](lib/client/state/sessionRows.ts.md#interface-watchSessionRows) | function | ×1 | ×1 | Keep every session row list live while anything watches; returns the stop. | `src/frontend/lib/client/state/sessionRows.ts:231-240` |
+| [`watchSessionRows`](lib/client/state/sessionRows.ts.md#interface-watchSessionRows) | function | ×1 | ×1 | Keep every session row list live while anything watches; returns the stop. | `src/frontend/lib/client/state/sessionRows.ts:232-241` |
 | [`watchThreadWorkspace`](lib/client/state/threadWorkspace.ts.md#interface-watchThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/threadWorkspace.ts | `src/frontend/lib/client/index.ts:30` |
 | [`watchThreadWorkspace`](lib/client/state/threadWorkspace.ts.md#interface-watchThreadWorkspace) | function | ×1 | ×1 | Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this… | `src/frontend/lib/client/state/threadWorkspace.ts:75-89` |
 | [`withoutFileLead`](lib/workbenchLead.ts.md#interface-withoutFileLead) | function | ×1 | ×1 | `text` without the `File:`, `Project:`, `Canvas:`, `Text:` or `Templates:` lines a lead put in front of a first… | `src/frontend/lib/workbenchLead.ts:28-30` |
 | [`workbenchLead`](lib/workbenchLead.ts.md#interface-workbenchLead) | function | ×1 | ×1 | The lead of `chat`: the `named` lines naming the file, then a ready PDF text's `Text:` line, then the LaTeX template… | `src/frontend/lib/workbenchLead.ts:33-38` |
 | [`worktreesResource`](lib/client/state/resources.ts.md#interface-worktreesResource) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`worktreesResource`](lib/client/state/resources.ts.md#interface-worktreesResource) | constant | ×1 | ×2 | Worktrees of each mount, by mount path. | `src/frontend/lib/client/state/resources.ts:94` |
-| [`writeReference`](lib/client/api/references.ts.md#interface-writeReference) | function | ×1 | ×1 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`). | `src/frontend/lib/client/api/references.ts:35-53` |
+| [`writeReference`](lib/client/api/references.ts.md#interface-writeReference) | function | ×1 | ×1 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`) and tell every open view of it. | `src/frontend/lib/client/api/references.ts:41-46` |
 | [`writeReference`](lib/client/api/references.ts.md#interface-writeReference) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/references.ts | `src/frontend/lib/client/index.ts:12` |
 | [`zoomCamera`](lib/domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×119 files · ×319 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×120 files · ×322 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
 ```
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:23-25` · function · ×55 files · ×78 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:23-25` · function · ×57 files · ×81 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string
 ```
 
 Message of `cause` when it is an `Error` with a non-empty message, else `fallback`.
-
-**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×41 files · ×53 uses
-
-```ts
-export function describeError(error: unknown): string
-```
-
-Message of an `Error`, else the string form of `error`.
 
 **`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×40 files · ×63 uses
 
@@ -1164,7 +1156,15 @@ export function baseName(path: string): string
 
 Return the last segment of a slash-separated path.
 
-**`Attachment`** · `src/frontend/lib/domain/types.ts:19-36` · interface · ×21 files · ×87 uses
+**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×40 files · ×53 uses
+
+```ts
+export function describeError(error: unknown): string
+```
+
+Message of an `Error`, else the string form of `error`.
+
+**`Attachment`** · `src/frontend/lib/domain/types.ts:19-36` · interface · ×21 files · ×88 uses
 
 ```ts
 export interface Attachment
@@ -1193,7 +1193,7 @@ Defined in [`src/frontend/lib/client/api/factory.ts`](lib/client/api/factory.ts.
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](lib/client/state/liveThread.ts.md#interface-LiveThreadState)
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:52-63` · interface · ×18 files · ×45 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:55-66` · interface · ×18 files · ×45 uses
 
 ```ts
 export interface LiveThreadState
@@ -1205,7 +1205,7 @@ export interface LiveThreadState
 export interface Point
 ```
 
-**`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:78-85` · interface · ×16 files · ×46 uses
+**`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:78-85` · interface · ×16 files · ×50 uses
 
 ```ts
 export interface CanvasDocument
@@ -1227,7 +1227,7 @@ export function isRecord<V = unknown>(value: unknown): value is Record<string, V
 
 True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON.
 
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×12 files · ×17 uses
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×12 files · ×18 uses
 
 ```ts
 export class ApiError extends Error
@@ -1236,7 +1236,7 @@ export class ApiError extends Error
 Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and
 `detail` of a `{detail: {code, message, detail?}}` body (the factory core's refusals).
 
-**`ApiError`** · `src/frontend/lib/client/index.ts:11` · re-export · ×12 files · ×17 uses
+**`ApiError`** · `src/frontend/lib/client/index.ts:11` · re-export · ×12 files · ×18 uses
 
 Defined in [`src/frontend/lib/client/http/request.ts`](lib/client/http/request.ts.md#interface-ApiError)
 
@@ -1246,11 +1246,11 @@ Defined in [`src/frontend/lib/client/http/request.ts`](lib/client/http/request.t
 export const DEVICE_SETTINGS
 ```
 
-**`ThreadItem`** · `src/frontend/lib/client/index.ts:28` · re-export · ×12 files · ×56 uses
+**`ThreadItem`** · `src/frontend/lib/client/index.ts:28` · re-export · ×12 files · ×57 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ThreadItem)
 
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:303-326` · type · ×12 files · ×56 uses
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:305-328` · type · ×12 files · ×57 uses
 
 ```ts
 export type ThreadItem
@@ -1274,15 +1274,15 @@ export function isInside(path: string, root: string): boolean
 
 Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`.
 
-**`FactoryTask`** · `src/frontend/lib/domain/factory.ts:168-205` · interface · ×11 files · ×31 uses
+**`FactoryTask`** · `src/frontend/lib/domain/factory.ts:145-182` · interface · ×11 files · ×31 uses
 
 ```ts
 export interface FactoryTask
 ```
 
-A task as every client sees it (the core's `TaskView`).
+A task as `tasks.list` answers it (the core's `ListedTask`); `tasks.get` answers a `FactoryTaskDetail`.
 
-**`StrokeData`** · `src/frontend/lib/drawing.ts:6-16` · interface · ×11 files · ×29 uses
+**`StrokeData`** · `src/frontend/lib/drawing.ts:6-16` · interface · ×11 files · ×30 uses
 
 ```ts
 export interface StrokeData
@@ -1324,11 +1324,22 @@ export function shortPath(path: string): string
 
 `path` with a home directory shown as `~`.
 
+**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:342` · type · ×9 files · ×15 uses
+
+```ts
+export type ThreadSummary
+```
+
+A thread as lists and headers show it; `role` is null or absent for a plain coding thread.
+`harnessSessionId` is the harness's own id of the session (Pi's, Claude's), null or absent until the harness started it; the factory files a
+thread's work under it. `isSupervisor`: it started a factory wave.
+`imported` is set for a thread made from an old Pi or OMP session (contract imported-threads): its old history comes from `/history`.
+
 **`liveThread`** · `src/frontend/lib/client/index.ts:23` · re-export · ×9 files · ×10 uses
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](lib/client/state/liveThread.ts.md#interface-liveThread)
 
-**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:84-91` · function · ×9 files · ×10 uses
+**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:90-97` · function · ×9 files · ×10 uses
 
 ```ts
 export function liveThread(threadId: string): LiveThread
@@ -1336,7 +1347,7 @@ export function liveThread(threadId: string): LiveThread
 
 The thread's live state, shared by every view of it.
 
-**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:59-62` · function · ×9 files · ×14 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:68-71` · function · ×9 files · ×15 uses
 
 ```ts
 export async function loadFileViewerText(path: string): Promise<string>
@@ -1344,11 +1355,11 @@ export async function loadFileViewerText(path: string): Promise<string>
 
 Read a file's text content (markdown / unknown-treated-as-text).
 
-**`loadFileViewerText`** · `src/frontend/lib/client/index.ts:11` · re-export · ×9 files · ×14 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/index.ts:11` · re-export · ×9 files · ×15 uses
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](lib/client/api/fileroots.ts.md#interface-loadFileViewerText)
 
-**`readStorage`** · `src/frontend/lib/storage.ts:8-14` · function · ×9 files · ×10 uses
+**`readStorage`** · `src/frontend/lib/storage.ts:8-14` · function · ×9 files · ×11 uses
 
 ```ts
 export function readStorage(key: string): string | null
@@ -1356,13 +1367,13 @@ export function readStorage(key: string): string | null
 
 `localStorage.getItem(key)`, null when storage is unavailable.
 
-**`AgentType`** · `src/frontend/lib/factory-answers/answers.ts:407` · type · ×8 files · ×17 uses
+**`AgentType`** · `src/frontend/lib/factory-answers/answers.ts:409` · type · ×8 files · ×17 uses
 
 ```ts
 export type AgentType
 ```
 
-**`Message`** · `src/frontend/lib/domain/types.ts:168-175` · type · ×8 files · ×56 uses
+**`Message`** · `src/frontend/lib/domain/types.ts:168-175` · type · ×8 files · ×61 uses
 
 ```ts
 export type Message
@@ -1376,17 +1387,6 @@ export type ProjectListItem
 
 A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has none).
 
-**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:340` · type · ×8 files · ×12 uses
-
-```ts
-export type ThreadSummary
-```
-
-A thread as lists and headers show it; `role` is null or absent for a plain coding thread.
-`harnessSessionId` is the harness's own id of the session (Pi's, Claude's), null or absent until the harness started it; the factory files a
-thread's work under it. `isSupervisor`: it started a factory wave.
-`imported` is set for a thread made from an old Pi or OMP session (contract imported-threads): its old history comes from `/history`.
-
 **`Transcript`** · `src/frontend/lib/client/state/threadTypes.ts:17-24` · interface · ×8 files · ×13 uses
 
 ```ts
@@ -1399,7 +1399,7 @@ export interface Transcript
 export const platform: Platform
 ```
 
-**`FactoryWave`** · `src/frontend/lib/domain/factory.ts:330` · type · ×7 files · ×15 uses
+**`FactoryWave`** · `src/frontend/lib/domain/factory.ts:313` · type · ×7 files · ×15 uses
 
 ```ts
 export type FactoryWave
@@ -1430,17 +1430,29 @@ export type ProjectDocument
 A project file; `name` is its display name, else its file name.
 A folder entry (`mime` "inode/directory", a promoted LaTeX project) carries its file tree in `children`, null for a file.
 
-**`SessionRow`** · `src/frontend/lib/client/index.ts:26` · re-export · ×7 files · ×39 uses
+**`SessionRow`** · `src/frontend/lib/client/index.ts:26` · re-export · ×7 files · ×40 uses
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-SessionRow)
 
-**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:27-35` · interface · ×7 files · ×39 uses
+**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:28-36` · interface · ×7 files · ×40 uses
 
 ```ts
 export interface SessionRow
 ```
 
 One row of a session list: a thread.
+
+**`TakenBackMessage`** · `src/frontend/lib/client/index.ts:28` · re-export · ×7 files · ×8 uses
+
+Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-TakenBackMessage)
+
+**`TakenBackMessage`** · `src/frontend/lib/domain/threads.ts:237` · type · ×7 files · ×8 uses
+
+```ts
+export type TakenBackMessage
+```
+
+A waiting message taken off the queue, to change and send again.
 
 **`isEditableTarget`** · `src/frontend/lib/utils.ts:28-32` · function · ×7 files · ×7 uses
 
@@ -1466,11 +1478,16 @@ export function useDeviceSetting<T>(setting: DeviceSetting<T>): [T, (value: T) =
 
 One device setting's value and its setter, in sync across components and tabs.
 
-**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:54-56` · function · ×7 files · ×7 uses
+**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:60` · function · ×7 files · ×7 uses
 
 ```ts
 export async function writeRootFile(path: string, content: string): Promise<void>
 ```
+
+Write a mounted file.
+- Without `base` it is overwritten whatever it holds
+- With `base`, the text `content` was made from, changes the file got since are merged in and the stored text is answered;
+  an `ApiError` of status 409 when they touch the same lines, nothing is written then. Never for JSON, a merge can break it
 
 **`writeRootFile`** · `src/frontend/lib/client/index.ts:11` · re-export · ×7 files · ×7 uses
 
@@ -1496,11 +1513,11 @@ A file-root node; a root node's `mount` is the registered mount, its `path` diff
 
 Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ModelRef)
 
-**`OutgoingImage`** · `src/frontend/lib/client/index.ts:28` · re-export · ×6 files · ×10 uses
+**`OutgoingImage`** · `src/frontend/lib/client/index.ts:28` · re-export · ×6 files · ×9 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-OutgoingImage)
 
-**`OutgoingImage`** · `src/frontend/lib/domain/threads.ts:359` · type · ×6 files · ×10 uses
+**`OutgoingImage`** · `src/frontend/lib/domain/threads.ts:361` · type · ×6 files · ×9 uses
 
 ```ts
 export type OutgoingImage
@@ -1522,19 +1539,7 @@ Natural, case-insensitive order for paths and file names ("file2" before "file10
 export interface PatchLine
 ```
 
-**`TakenBackMessage`** · `src/frontend/lib/client/index.ts:28` · re-export · ×6 files · ×7 uses
-
-Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-TakenBackMessage)
-
-**`TakenBackMessage`** · `src/frontend/lib/domain/threads.ts:237` · type · ×6 files · ×7 uses
-
-```ts
-export type TakenBackMessage
-```
-
-A waiting message taken off the queue, to change and send again.
-
-**`ThreadSummary`** · `src/frontend/lib/client/index.ts:28` · re-export · ×6 files · ×9 uses
+**`ThreadSummary`** · `src/frontend/lib/client/index.ts:28` · re-export · ×6 files · ×11 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ThreadSummary)
 
@@ -1542,7 +1547,7 @@ Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#inter
 
 Defined in [`src/frontend/lib/client/state/threadTypes.ts`](lib/client/state/threadTypes.ts.md#interface-Transcript)
 
-**`attachmentTraits`** · `src/frontend/lib/domain/canvasAttachments.ts:20-26` · constant · ×6 files · ×6 uses
+**`attachmentTraits`** · `src/frontend/lib/domain/canvasAttachments.ts:19-25` · constant · ×6 files · ×6 uses
 
 ```ts
 export const attachmentTraits: Record<AttachmentKind, AttachmentTraits>
@@ -1550,7 +1555,7 @@ export const attachmentTraits: Record<AttachmentKind, AttachmentTraits>
 
 Everything that differs between attachment kinds, in one place.
 
-**`formatCost`** · `src/frontend/lib/domain/factory.ts:405-407` · function · ×6 files · ×7 uses
+**`formatCost`** · `src/frontend/lib/domain/factory.ts:388-390` · function · ×6 files · ×7 uses
 
 ```ts
 export function formatCost(dollars: MaybeKnown): string
@@ -1616,7 +1621,7 @@ export type BrainstormSpecification
 export type CanvasAttachment
 ```
 
-**`ChatListing`** · `src/frontend/lib/client/api/chat.ts:87` · type · ×5 files · ×16 uses
+**`ChatListing`** · `src/frontend/lib/client/api/chat.ts:92` · type · ×5 files · ×16 uses
 
 ```ts
 export type ChatListing
@@ -1643,14 +1648,6 @@ export type EdgeStyle
 ```
 
 How connections are drawn: a preference of the window or canvas hosting the graph.
-
-**`FactoryTimelineEntry`** · `src/frontend/lib/domain/factory.ts:313-315` · type · ×5 files · ×12 uses
-
-```ts
-export type FactoryTimelineEntry
-```
-
-One entry of a task's timeline (the core's `TimelineEntry`), discriminated on `kind`.
 
 **`Harness`** · `src/frontend/lib/domain/threads.ts:63` · type · ×5 files · ×8 uses
 
@@ -1688,7 +1685,7 @@ export type RootDiffFiles
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-SessionStatus)
 
-**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:46-55` · interface · ×5 files · ×14 uses
+**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:47-56` · interface · ×5 files · ×14 uses
 
 ```ts
 export interface SessionStatus
@@ -1696,13 +1693,13 @@ export interface SessionStatus
 
 What a row's dot shows.
 
-**`WorkGraph`** · `src/frontend/lib/factory-answers/answers.ts:403` · type · ×5 files · ×10 uses
+**`WorkGraph`** · `src/frontend/lib/factory-answers/answers.ts:405` · type · ×5 files · ×10 uses
 
 ```ts
 export type WorkGraph
 ```
 
-**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:387-402` · type · ×5 files · ×23 uses
+**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:389-404` · type · ×5 files · ×23 uses
 
 ```ts
 export type WorkNode
@@ -1737,6 +1734,14 @@ root-relative backend path (`/api/assets/...`) resolves against the backend's ro
 
 Defined in [`src/frontend/lib/client/http/bytes.ts`](lib/client/http/bytes.ts.md#interface-fetchBytes)
 
+**`isDiskPath`** · `src/frontend/lib/paths.ts:61` · constant · ×5 files · ×8 uses
+
+```ts
+export const isDiskPath
+```
+
+Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed.
+
 **`isTerminalKeyEvent`** · `src/frontend/lib/utils.ts:13-15` · function · ×5 files · ×5 uses
 
 ```ts
@@ -1744,6 +1749,14 @@ export function isTerminalKeyEvent(event: Event): boolean
 ```
 
 True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused.
+
+**`pointsBounds`** · `src/frontend/lib/drawing.ts:118-127` · function · ×5 files · ×5 uses
+
+```ts
+export function pointsBounds(points: Iterable<readonly number[]>): Bounds | null
+```
+
+Bounding box of `[x, y, ...]` points, or null when there are none.
 
 **`projectsResource`** · `src/frontend/lib/client/index.ts:25` · re-export · ×5 files · ×7 uses
 
@@ -1765,7 +1778,7 @@ export function rankByScore<T>(items: readonly T[], score: (item: T) => number |
 
 The `items` `score` matches, best first.
 
-**`strokePath`** · `src/frontend/lib/drawing.ts:89-96` · function · ×5 files · ×6 uses
+**`strokePath`** · `src/frontend/lib/drawing.ts:89-96` · function · ×5 files · ×7 uses
 
 ```ts
 export function strokePath(stroke: StrokeData): string
@@ -1815,7 +1828,7 @@ An item of record `R`: meta always, record fields only when the factory wrote th
 export interface CanvasFrame
 ```
 
-**`ChatRequest`** · `src/frontend/lib/domain/types.ts:184-186` · type · ×4 files · ×9 uses
+**`ChatRequest`** · `src/frontend/lib/domain/types.ts:184-186` · type · ×4 files · ×11 uses
 
 ```ts
 export type ChatRequest
@@ -1846,7 +1859,7 @@ export type DiffStatus
 export const FALLBACK_ASPECT
 ```
 
-**`FactoryAgentRow`** · `src/frontend/lib/domain/factory.ts:342` · type · ×4 files · ×6 uses
+**`FactoryAgentRow`** · `src/frontend/lib/domain/factory.ts:325` · type · ×4 files · ×6 uses
 
 ```ts
 export type FactoryAgentRow
@@ -1854,7 +1867,15 @@ export type FactoryAgentRow
 
 One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded.
 
-**`FactoryUsage`** · `src/frontend/lib/domain/factory.ts:162` · type · ×4 files · ×8 uses
+**`FactoryTimelineEntry`** · `src/frontend/lib/domain/factory.ts:296-298` · type · ×4 files · ×11 uses
+
+```ts
+export type FactoryTimelineEntry
+```
+
+One entry of a task's timeline (the core's `TimelineEntry`), discriminated on `kind`.
+
+**`FactoryUsage`** · `src/frontend/lib/domain/factory.ts:139` · type · ×4 files · ×8 uses
 
 ```ts
 export type FactoryUsage
@@ -1884,7 +1905,7 @@ export interface Rect extends Point
 export interface RouteCard extends Rect
 ```
 
-**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:365` · type · ×4 files · ×12 uses
+**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:367` · type · ×4 files · ×12 uses
 
 ```ts
 export type ThreadWorkspace
@@ -1902,7 +1923,7 @@ A tool invocation the model made on its own, rendered as its own chat element.
  Unlike a QA pair it has no user turn: it is produced mid-answer and belongs to the
  assistant message it interrupted, so pair indexing and branching stay untouched.
 
-**`Usage`** · `src/frontend/lib/domain/types.ts:13-17` · type · ×4 files · ×14 uses
+**`Usage`** · `src/frontend/lib/domain/types.ts:13-17` · type · ×4 files · ×13 uses
 
 ```ts
 export type Usage
@@ -1937,7 +1958,7 @@ export const architectureSource
 
 `graph/<slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace.
 
-**`attachReference`** · `src/frontend/lib/client/api/references.ts:22-27` · function · ×4 files · ×5 uses
+**`attachReference`** · `src/frontend/lib/client/api/references.ts:26-32` · function · ×4 files · ×5 uses
 
 ```ts
 export async function attachReference(path: string): Promise<Attachment>
@@ -1945,8 +1966,9 @@ export async function attachReference(path: string): Promise<Attachment>
 
 Attach any document as a live reference, re-read on every send.
 
-- Mount files (absolute paths) and library PDFs (`PDFs/<name>`) go through the file roots, which follow moved files
-- App documents (logical keys) are read by key, text only
+- Mount files (absolute paths) go through the attach route, which follows moved files
+- So do library PDFs (`PDFs/<name>`) and stored project PDFs, whose extracted text it answers
+- Other app documents (logical keys) are read by key, text only
 
 **`attachReference`** · `src/frontend/lib/client/index.ts:12` · re-export · ×4 files · ×5 uses
 
@@ -2039,14 +2061,6 @@ Stored stroke point: x/y to 0.01 units, pressure to 0.001.
 - Below 0.03 screen px at max zoom, the outline path is drawn at 0.01 anyway
 - Full float64 digits made ink about 3× larger to store, send and parse
 
-**`isDiskPath`** · `src/frontend/lib/paths.ts:61` · constant · ×4 files · ×8 uses
-
-```ts
-export const isDiskPath
-```
-
-Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed.
-
 **`listRootFiles`** · `src/frontend/lib/client/api/fileroots.ts:10-12` · function · ×4 files · ×4 uses
 
 ```ts
@@ -2056,16 +2070,6 @@ export async function listRootFiles(signal?: AbortSignal): Promise<{ enabled: bo
 **`listRootFiles`** · `src/frontend/lib/client/index.ts:11` · re-export · ×4 files · ×4 uses
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](lib/client/api/fileroots.ts.md#interface-listRootFiles)
-
-**`loadChatHistory`** · `src/frontend/lib/client/api/chat.ts:50-54` · function · ×4 files · ×5 uses
-
-```ts
-export async function loadChatHistory(filename: string): Promise<ChatHistory>
-```
-
-**`loadChatHistory`** · `src/frontend/lib/client/index.ts:11` · re-export · ×4 files · ×5 uses
-
-Defined in [`src/frontend/lib/client/api/chat.ts`](lib/client/api/chat.ts.md#interface-loadChatHistory)
 
 **`mediaSource`** · `src/frontend/lib/client/api/uploads.ts:60-63` · function · ×4 files · ×7 uses
 
@@ -2079,7 +2083,7 @@ The source to show an attachment from: the uploaded file while this page has it,
 
 Defined in [`src/frontend/lib/client/api/uploads.ts`](lib/client/api/uploads.ts.md#interface-mediaSource)
 
-**`modelRefFor`** · `src/frontend/lib/domain/threads.ts:405-408` · function · ×4 files · ×6 uses
+**`modelRefFor`** · `src/frontend/lib/domain/threads.ts:407-410` · function · ×4 files · ×6 uses
 
 ```ts
 export function modelRefFor(harness: Harness, model: Model, thinking: string | null): ModelRef
@@ -2124,14 +2128,6 @@ The figure a `.json` document holds, null when it holds none.
 - `.plot.json` (the plot tool's documents): any JSON object, Plotly validates the interior
 - Any other `.json`: only what `fig.to_json()` writes, a `data` array of traces beside a `layout` object
 
-**`pointsBounds`** · `src/frontend/lib/drawing.ts:118-127` · function · ×4 files · ×4 uses
-
-```ts
-export function pointsBounds(points: Iterable<readonly number[]>): Bounds | null
-```
-
-Bounding box of `[x, y, ...]` points, or null when there are none.
-
 **`qualifiedModelIds`** · `src/frontend/lib/models.ts:25-27` · function · ×4 files · ×5 uses
 
 ```ts
@@ -2168,7 +2164,7 @@ export const rootTreeResource
 
 The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines.
 
-**`selectableHarnesses`** · `src/frontend/lib/domain/threads.ts:425-427` · function · ×4 files · ×5 uses
+**`selectableHarnesses`** · `src/frontend/lib/domain/threads.ts:427-429` · function · ×4 files · ×5 uses
 
 ```ts
 export function selectableHarnesses(harnesses: Harness[]): Harness[]
@@ -2237,7 +2233,7 @@ export async function uploadFile(chatId: string, file: File, slug: string | null
 
 Defined in [`src/frontend/lib/client/api/uploads.ts`](lib/client/api/uploads.ts.md#interface-uploadFile)
 
-**`waveStageLabel`** · `src/frontend/lib/domain/factory.ts:386-389` · function · ×4 files · ×4 uses
+**`waveStageLabel`** · `src/frontend/lib/domain/factory.ts:369-372` · function · ×4 files · ×4 uses
 
 ```ts
 export function waveStageLabel(wave: Pick<FactoryWave, "stage" | "reason" | "interrupted">): string
@@ -2269,6 +2265,12 @@ export interface ArchitectureView
 
 ```ts
 export interface ArchitectureViewNode
+```
+
+**`Bounds`** · `src/frontend/lib/drawing.ts:115` · interface · ×3 files · ×9 uses
+
+```ts
+export interface Bounds
 ```
 
 **`BrainstormDecision`** · `src/frontend/lib/domain/brainstorm.ts:58` · type · ×3 files · ×12 uses
@@ -2325,7 +2327,7 @@ export type ModelDefaults
 export type ModelProvider
 ```
 
-**`NestedToolCall`** · `src/frontend/lib/domain/threads.ts:267-275` · interface · ×3 files · ×4 uses
+**`NestedToolCall`** · `src/frontend/lib/domain/threads.ts:269-277` · interface · ×3 files · ×4 uses
 
 ```ts
 export interface NestedToolCall
@@ -2333,7 +2335,7 @@ export interface NestedToolCall
 
 A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept.
 
-**`OpenSecretRequest`** · `src/frontend/lib/domain/threads.ts:392` · type · ×3 files · ×4 uses
+**`OpenSecretRequest`** · `src/frontend/lib/domain/threads.ts:394` · type · ×3 files · ×4 uses
 
 ```ts
 export type OpenSecretRequest
@@ -2373,7 +2375,7 @@ export interface ThreadImage
 
 An image a transcript item shows, `url` under `/api/threads`.
 
-**`Tier`** · `src/frontend/lib/factory-answers/answers.ts:95` · type · ×3 files · ×4 uses
+**`Tier`** · `src/frontend/lib/factory-answers/answers.ts:97` · type · ×3 files · ×4 uses
 
 ```ts
 export type Tier
@@ -2395,7 +2397,7 @@ export type TopicNode
 
 A topic in the tree: `path` is slash-separated from the top (`coding/python`), `descriptor` its one-line description.
 
-**`WorkspacePreview`** · `src/frontend/lib/domain/threads.ts:368` · type · ×3 files · ×5 uses
+**`WorkspacePreview`** · `src/frontend/lib/domain/threads.ts:370` · type · ×3 files · ×5 uses
 
 ```ts
 export type WorkspacePreview
@@ -2411,11 +2413,11 @@ export function answerText(content: string, isStreaming = false): string
 
 The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too.
 
-**`archiveSessionRow`** · `src/frontend/lib/client/index.ts:26` · re-export · ×3 files · ×4 uses
+**`archiveSessionRow`** · `src/frontend/lib/client/index.ts:26` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-archiveSessionRow)
 
-**`archiveSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:281-285` · function · ×3 files · ×4 uses
+**`archiveSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:290-296` · function · ×3 files · ×3 uses
 
 ```ts
 export async function archiveSessionRow(row: SessionRow, archived: boolean): Promise<ThreadSummary>
@@ -2429,7 +2431,7 @@ export function blobToDataUrl(blob: Blob): Promise<string>
 
 Read `blob` as a `data:` URL.
 
-**`buildHistory`** · `src/frontend/lib/chatTurn.ts:32-43` · function · ×3 files · ×3 uses
+**`buildHistory`** · `src/frontend/lib/chatTurn.ts:35-46` · function · ×3 files · ×3 uses
 
 ```ts
 export function buildHistory(messages: Message[]): ChatHistoryEntry[]
@@ -2463,7 +2465,7 @@ export function createStore<T>(initial: T): Store<T>
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-deleteSessionRow)
 
-**`deleteSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:287-291` · function · ×3 files · ×3 uses
+**`deleteSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:298-302` · function · ×3 files · ×3 uses
 
 ```ts
 export async function deleteSessionRow(row: SessionRow): Promise<ThreadSummary>
@@ -2493,11 +2495,21 @@ export function isNotebookPath(path: string): boolean
 
 Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path).
 
+**`loadChatHistory`** · `src/frontend/lib/client/api/chat.ts:50-54` · function · ×3 files · ×3 uses
+
+```ts
+export async function loadChatHistory(filename: string): Promise<ChatHistory>
+```
+
+**`loadChatHistory`** · `src/frontend/lib/client/index.ts:11` · re-export · ×3 files · ×3 uses
+
+Defined in [`src/frontend/lib/client/api/chat.ts`](lib/client/api/chat.ts.md#interface-loadChatHistory)
+
 **`markThreadRead`** · `src/frontend/lib/client/index.ts:26` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-markThreadRead)
 
-**`markThreadRead`** · `src/frontend/lib/client/state/sessionRows.ts:160-165` · function · ×3 files · ×3 uses
+**`markThreadRead`** · `src/frontend/lib/client/state/sessionRows.ts:161-166` · function · ×3 files · ×3 uses
 
 ```ts
 export function markThreadRead(threadId: string): void
@@ -2544,6 +2556,14 @@ export function opensInWorkbench(path: string): boolean
 ```
 
 Whether storage key or disk path `path` opens in the workbench: a `.tex .bib .sty .cls` or `.md` file, except notes (`note/<name>`), which stay in the document editor.
+
+**`pairMessages`** · `src/frontend/lib/domain/pairs.ts:14-21` · function · ×3 files · ×4 uses
+
+```ts
+export function pairMessages(messages: Message[]): Pair[]
+```
+
+Pair user/assistant messages, padding a missing assistant reply with an empty one.
 
 **`parseCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:234-244` · function · ×3 files · ×3 uses
 
@@ -2613,23 +2633,11 @@ export function rewriteImages(content: string, pdfName: string): string
 
 Point MinerU's relative `images/<name>` markdown refs at the per-user library cache, keyed by the PDF's stem.
 
-**`saveChat`** · `src/frontend/lib/client/api/projects.ts:73-77` · function · ×3 files · ×4 uses
-
-```ts
-export async function saveChat(historyFile: string, projectSlug: string | null, messages: Message[], opts: { chatId: string; title: string; usage?: Usage }): Promise<void>
-```
-
-Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.
-
-**`saveChat`** · `src/frontend/lib/client/index.ts:11` · re-export · ×3 files · ×4 uses
-
-Defined in [`src/frontend/lib/client/api/projects.ts`](lib/client/api/projects.ts.md#interface-saveChat)
-
 **`watchDocumentLists`** · `src/frontend/lib/client/index.ts:25` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](lib/client/state/resources.ts.md#interface-watchDocumentLists)
 
-**`watchDocumentLists`** · `src/frontend/lib/client/state/resources.ts:176-236` · function · ×3 files · ×3 uses
+**`watchDocumentLists`** · `src/frontend/lib/client/state/resources.ts:181-241` · function · ×3 files · ×3 uses
 
 ```ts
 export function watchDocumentLists(): () => void
@@ -2686,12 +2694,6 @@ export type AttachmentPatch
 
 Fields a placed attachment window may change.
 
-**`Bounds`** · `src/frontend/lib/drawing.ts:115` · interface · ×2 files · ×4 uses
-
-```ts
-export interface Bounds
-```
-
 **`Brainstorm`** · `src/frontend/lib/domain/brainstorm.ts:74-79` · type · ×2 files · ×8 uses
 
 ```ts
@@ -2728,7 +2730,7 @@ A graph node's tokens; `cacheRead` and `cacheWrite` absent from an older factory
 export type BrainstormIdea
 ```
 
-**`BrainstormRecordName`** · `src/frontend/lib/factory-answers/answers.ts:349` · type · ×2 files · ×8 uses
+**`BrainstormRecordName`** · `src/frontend/lib/factory-answers/answers.ts:351` · type · ×2 files · ×8 uses
 
 ```ts
 export type BrainstormRecordName
@@ -2757,6 +2759,14 @@ export interface BrowserStatus
 ```
 
 Who controls the browser, as genai-host reports it on open and on every change.
+
+**`COMMIT_TITLE_RE`** · `src/frontend/lib/factory-answers/answers.ts:91` · constant · ×2 files · ×2 uses
+
+```ts
+export const COMMIT_TITLE_RE
+```
+
+A conventional commit subject: the form the title of a task or wave must have.
 
 **`CORNER_RADIUS`** · `src/frontend/lib/domain/edgeRouting.ts:327` · constant · ×2 files · ×2 uses
 
@@ -2800,6 +2810,22 @@ export interface CanvasText
 export type Capability
 ```
 
+**`ChatBase`** · `src/frontend/lib/chatTurn.ts:148` · interface · ×2 files · ×5 uses
+
+```ts
+export interface ChatBase
+```
+
+The chat as this client last read or saved it.
+
+**`ChatContinuedElsewhere`** · `src/frontend/lib/chatTurn.ts:154-159` · class · ×2 files · ×2 uses
+
+```ts
+export class ChatContinuedElsewhere extends Error
+```
+
+The stored chat was continued elsewhere and `messages` changes what was there: nothing was written.
+
 **`DEFAULT_PEN_COLOR`** · `src/frontend/lib/drawing.ts:30` · constant · ×2 files · ×2 uses
 
 ```ts
@@ -2822,7 +2848,7 @@ export type EditableRecordKind
 
 The records a card edits; plan notes are only shown.
 
-**`FactoryListedTask`** · `src/frontend/lib/domain/factory.ts:208-217` · type · ×2 files · ×10 uses
+**`FactoryListedTask`** · `src/frontend/lib/domain/factory.ts:191-200` · type · ×2 files · ×10 uses
 
 ```ts
 export type FactoryListedTask
@@ -2830,7 +2856,7 @@ export type FactoryListedTask
 
 The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`).
 
-**`FactoryPlan`** · `src/frontend/lib/domain/factory.ts:362` · type · ×2 files · ×3 uses
+**`FactoryPlan`** · `src/frontend/lib/domain/factory.ts:345` · type · ×2 files · ×3 uses
 
 ```ts
 export type FactoryPlan
@@ -2838,19 +2864,19 @@ export type FactoryPlan
 
 `plans.get {plan: <store>}`.
 
-**`FactoryRoundTrigger`** · `src/frontend/lib/domain/factory.ts:251` · type · ×2 files · ×2 uses
+**`FactoryRoundTrigger`** · `src/frontend/lib/domain/factory.ts:234` · type · ×2 files · ×2 uses
 
 ```ts
 export type FactoryRoundTrigger
 ```
 
-**`FactoryTier`** · `src/frontend/lib/domain/factory.ts:117` · type · ×2 files · ×11 uses
+**`FactoryTier`** · `src/frontend/lib/domain/factory.ts:93` · type · ×2 files · ×2 uses
 
 ```ts
 export type FactoryTier
 ```
 
-**`FactoryTimelineData`** · `src/frontend/lib/domain/factory.ts:273-308` · interface · ×2 files · ×5 uses
+**`FactoryTimelineData`** · `src/frontend/lib/domain/factory.ts:256-291` · interface · ×2 files · ×5 uses
 
 ```ts
 export interface FactoryTimelineData
@@ -2858,7 +2884,7 @@ export interface FactoryTimelineData
 
 `data` of each timeline entry kind: the `factory-*` entry's data unchanged, the coder's and the user's text.
 
-**`FactoryWaveDetail`** · `src/frontend/lib/domain/factory.ts:354-359` · interface · ×2 files · ×2 uses
+**`FactoryWaveDetail`** · `src/frontend/lib/domain/factory.ts:337-342` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface FactoryWaveDetail extends Omit<FactoryWave, "tasks">
@@ -2866,7 +2892,7 @@ export interface FactoryWaveDetail extends Omit<FactoryWave, "tasks">
 
 `waves.get` answers `{ wave: FactoryWaveDetail }`.
 
-**`FactoryWaveList`** · `src/frontend/lib/domain/factory.ts:348` · type · ×2 files · ×8 uses
+**`FactoryWaveList`** · `src/frontend/lib/domain/factory.ts:331` · type · ×2 files · ×8 uses
 
 ```ts
 export type FactoryWaveList
@@ -2874,7 +2900,7 @@ export type FactoryWaveList
 
 `waves.list`; `brainstorm` is null outside a factory session.
 
-**`FactoryWaveReview`** · `src/frontend/lib/domain/factory.ts:328` · type · ×2 files · ×5 uses
+**`FactoryWaveReview`** · `src/frontend/lib/domain/factory.ts:311` · type · ×2 files · ×5 uses
 
 ```ts
 export type FactoryWaveReview
@@ -2882,7 +2908,7 @@ export type FactoryWaveReview
 
 One review of a wave's whole diff; its model is `agent.model`.
 
-**`GraphCommit`** · `src/frontend/lib/factory-answers/answers.ts:359` · type · ×2 files · ×3 uses
+**`GraphCommit`** · `src/frontend/lib/factory-answers/answers.ts:361` · type · ×2 files · ×3 uses
 
 ```ts
 export type GraphCommit
@@ -2894,7 +2920,7 @@ A merged task's commit: git's short hash and its subject line.
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-IDLE_SESSION_STATUS)
 
-**`IDLE_SESSION_STATUS`** · `src/frontend/lib/client/state/sessionRows.ts:57` · constant · ×2 files · ×2 uses
+**`IDLE_SESSION_STATUS`** · `src/frontend/lib/client/state/sessionRows.ts:58` · constant · ×2 files · ×2 uses
 
 ```ts
 export const IDLE_SESSION_STATUS: SessionStatus
@@ -2932,7 +2958,7 @@ export const MEMORY_TOOL_NAMES
 
 The memory tools' names; the backend expands the chat's `memory` toggle into these.
 
-**`MapAgentView`** · `src/frontend/lib/factory-answers/answers.ts:1068-1076` · interface · ×2 files · ×3 uses
+**`MapAgentView`** · `src/frontend/lib/factory-answers/answers.ts:1070-1078` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface MapAgentView
@@ -2940,7 +2966,7 @@ export interface MapAgentView
 
 `note` only when the map cannot be read: then `parts` is empty.
 
-**`MapViewPart`** · `src/frontend/lib/factory-answers/answers.ts:1066` · type · ×2 files · ×5 uses
+**`MapViewPart`** · `src/frontend/lib/factory-answers/answers.ts:1068` · type · ×2 files · ×5 uses
 
 ```ts
 export type MapViewPart
@@ -2948,13 +2974,13 @@ export type MapViewPart
 
 One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always part.
 
-**`MapViewRole`** · `src/frontend/lib/factory-answers/answers.ts:1062` · type · ×2 files · ×4 uses
+**`MapViewRole`** · `src/frontend/lib/factory-answers/answers.ts:1064` · type · ×2 files · ×4 uses
 
 ```ts
 export type MapViewRole
 ```
 
-**`MaybeKnown`** · `src/frontend/lib/domain/factory.ts:395` · type · ×2 files · ×4 uses
+**`MaybeKnown`** · `src/frontend/lib/domain/factory.ts:378` · type · ×2 files · ×4 uses
 
 ```ts
 export type MaybeKnown
@@ -2962,7 +2988,7 @@ export type MaybeKnown
 
 A cost, time or token count as the factory answers it: null or absent while unknown.
 
-**`NestedCallState`** · `src/frontend/lib/domain/threads.ts:580` · type · ×2 files · ×3 uses
+**`NestedCallState`** · `src/frontend/lib/domain/threads.ts:582` · type · ×2 files · ×3 uses
 
 ```ts
 export type NestedCallState
@@ -2974,7 +3000,7 @@ export type NestedCallState
 export type NestedCanvasAttachment
 ```
 
-**`PI_HARNESS`** · `src/frontend/lib/domain/threads.ts:411` · constant · ×2 files · ×4 uses
+**`PI_HARNESS`** · `src/frontend/lib/domain/threads.ts:413` · constant · ×2 files · ×4 uses
 
 ```ts
 export const PI_HARNESS
@@ -2998,7 +3024,7 @@ export const PI_PROVIDER_LABEL
 
 Label of that row, one selector tab listing `<pi-provider>/<model>` (backend `pi_models.PROVIDER_LABEL`).
 
-**`PREVIEW_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:479` · constant · ×2 files · ×3 uses
+**`PREVIEW_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:481` · constant · ×2 files · ×3 uses
 
 ```ts
 export const PREVIEW_UI_PART_TOOL
@@ -3060,7 +3086,7 @@ What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkou
 first message creates one. Legacy: a tab naming a Pi session from before agent threads (`sessionId`), read only until that
 session is imported as a thread.
 
-**`RoleSum`** · `src/frontend/lib/factory-answers/answers.ts:513-518` · interface · ×2 files · ×3 uses
+**`RoleSum`** · `src/frontend/lib/factory-answers/answers.ts:515-520` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface RoleSum
@@ -3068,7 +3094,7 @@ export interface RoleSum
 
 Rows of one role summed: `figures` summed (`peakContext` the largest), null when no row has figures; `wallMs` and `cost` as `sumKnown`.
 
-**`SHELL_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:451` · constant · ×2 files · ×2 uses
+**`SHELL_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:453` · constant · ×2 files · ×2 uses
 
 ```ts
 export const SHELL_UI_PART_TOOL
@@ -3076,7 +3102,7 @@ export const SHELL_UI_PART_TOOL
 
 The tool name of the UI-only part a thread's `!`/`!!` run records.
 
-**`TIERS`** · `src/frontend/lib/factory-answers/answers.ts:94` · constant · ×2 files · ×2 uses
+**`TIERS`** · `src/frontend/lib/factory-answers/answers.ts:96` · constant · ×2 files · ×2 uses
 
 ```ts
 export const TIERS
@@ -3096,7 +3122,7 @@ export type ThreadStatus
 
 `waiting`: a dialog or secret request is open.
 
-**`ThreadWorkspaceState`** · `src/frontend/lib/domain/threads.ts:362` · type · ×2 files · ×2 uses
+**`ThreadWorkspaceState`** · `src/frontend/lib/domain/threads.ts:364` · type · ×2 files · ×2 uses
 
 ```ts
 export type ThreadWorkspaceState
@@ -3118,13 +3144,13 @@ The tools this build can actually offer the model.
 export interface ViewportSize
 ```
 
-**`WIDGET_ERROR_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:493` · constant · ×2 files · ×2 uses
+**`WIDGET_ERROR_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:495` · constant · ×2 files · ×2 uses
 
 ```ts
 export const WIDGET_ERROR_UI_PART_TOOL
 ```
 
-**`WIDGET_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:478` · constant · ×2 files · ×3 uses
+**`WIDGET_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:480` · constant · ×2 files · ×3 uses
 
 ```ts
 export const WIDGET_UI_PART_TOOL
@@ -3132,7 +3158,7 @@ export const WIDGET_UI_PART_TOOL
 
 The tool whose UI-only parts are widgets: HTML pages the agent shows the user.
 
-**`WorkLink`** · `src/frontend/lib/factory-answers/answers.ts:384` · type · ×2 files · ×3 uses
+**`WorkLink`** · `src/frontend/lib/factory-answers/answers.ts:386` · type · ×2 files · ×3 uses
 
 ```ts
 export type WorkLink
@@ -3176,6 +3202,18 @@ export function announceFileChange(path: string): void
 
 Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk, and this device announces its own changes through the backend (their change events never come back).
 
+**`announceFileMove`** · `src/frontend/lib/client/index.ts:22` · re-export · ×2 files · ×3 uses
+
+Defined in [`src/frontend/lib/client/state/fileEvents.ts`](lib/client/state/fileEvents.ts.md#interface-announceFileMove)
+
+**`announceFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:19-21` · function · ×2 files · ×3 uses
+
+```ts
+export function announceFileMove(move: FileMove): void
+```
+
+Tell every `onFileMove` listener that this device renamed a file, before any tab follows the new path.
+
 **`announceFileRemoval`** · `src/frontend/lib/client/index.ts:22` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/state/fileEvents.ts`](lib/client/state/fileEvents.ts.md#interface-announceFileRemoval)
@@ -3212,7 +3250,7 @@ export function apiRoot(): string
 
 What the backend's root-relative paths (`/api/assets/...`) resolve against: its origin, plus the prefix a proxy serves it under.
 
-**`appendAnswerLine`** · `src/frontend/lib/answerSegments.ts:82-87` · function · ×2 files · ×2 uses
+**`appendAnswerLine`** · `src/frontend/lib/answerSegments.ts:82-87` · function · ×2 files · ×3 uses
 
 ```ts
 export function appendAnswerLine(content: string, line: string): string
@@ -3244,7 +3282,7 @@ Apply upserts and deletes in order to a copy of `document`, touching only affect
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](lib/client/state/resources.ts.md#interface-architectureResource)
 
-**`architectureResource`** · `src/frontend/lib/client/state/resources.ts:100` · constant · ×2 files · ×6 uses
+**`architectureResource`** · `src/frontend/lib/client/state/resources.ts:100-103` · constant · ×2 files · ×6 uses
 
 ```ts
 export const architectureResource
@@ -3270,7 +3308,7 @@ export function arrowHeadPath(tip: Point, from: Point): string
 
 Arrowhead at `tip`, pointing away from `from`: 10px wings spread 0.4 rad either side.
 
-**`attachmentName`** · `src/frontend/lib/domain/canvasAttachments.ts:29-32` · function · ×2 files · ×2 uses
+**`attachmentName`** · `src/frontend/lib/domain/canvasAttachments.ts:28-31` · function · ×2 files · ×2 uses
 
 ```ts
 export function attachmentName(attachment: CanvasAttachment, shownName?: string): string
@@ -3294,7 +3332,7 @@ export function buildHistoryFile(filename: string, slug: string | null): string
 
 Inverse of `parseHistoryFile`.
 
-**`cascadeDelete`** · `src/frontend/lib/client/api/chat.ts:80-84` · function · ×2 files · ×2 uses
+**`cascadeDelete`** · `src/frontend/lib/client/api/chat.ts:85-89` · function · ×2 files · ×2 uses
 
 ```ts
 export async function cascadeDelete(filename: string): Promise<{ status: string; deleted: string[] }>
@@ -3310,7 +3348,7 @@ Defined in [`src/frontend/lib/client/api/chat.ts`](lib/client/api/chat.ts.md#int
 export const centre
 ```
 
-**`codemodeScriptOf`** · `src/frontend/lib/domain/threads.ts:575-578` · function · ×2 files · ×2 uses
+**`codemodeScriptOf`** · `src/frontend/lib/domain/threads.ts:577-580` · function · ×2 files · ×2 uses
 
 ```ts
 export function codemodeScriptOf(toolName: string, args: unknown): string | null
@@ -3410,7 +3448,7 @@ The whole persisted transcript, oldest first.
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](lib/client/api/threads.ts.md#interface-fetchThreadItems)
 
-**`filePreviewOf`** · `src/frontend/lib/domain/threads.ts:487-491` · function · ×2 files · ×3 uses
+**`filePreviewOf`** · `src/frontend/lib/domain/threads.ts:489-493` · function · ×2 files · ×3 uses
 
 ```ts
 export function filePreviewOf(content: unknown): ShownFilePreview | null
@@ -3428,7 +3466,7 @@ export const fileRootsEnabledResource
 
 Whether any file root is mounted.
 
-**`firstNamedModel`** · `src/frontend/lib/domain/threads.ts:417-419` · function · ×2 files · ×2 uses
+**`firstNamedModel`** · `src/frontend/lib/domain/threads.ts:419-421` · function · ×2 files · ×2 uses
 
 ```ts
 export function firstNamedModel(harness: Harness): Model | undefined
@@ -3436,7 +3474,7 @@ export function firstNamedModel(harness: Harness): Model | undefined
 
 A harness's first model that names a model, else its first.
 
-**`formatKnown`** · `src/frontend/lib/domain/factory.ts:398-400` · function · ×2 files · ×4 uses
+**`formatKnown`** · `src/frontend/lib/domain/factory.ts:381-383` · function · ×2 files · ×4 uses
 
 ```ts
 export function formatKnown(value: MaybeKnown, format: (known: number) => string): string
@@ -3467,7 +3505,7 @@ export const harnessesResource
 
 Every harness and its models: feeds the model picker, `capabilities` gate optional controls.
 
-**`imageFrameEmbeds`** · `src/frontend/lib/canvasRender.ts:8-12` · function · ×2 files · ×2 uses
+**`imageFrameEmbeds`** · `src/frontend/lib/canvasRender.ts:7-11` · function · ×2 files · ×2 uses
 
 ```ts
 export function imageFrameEmbeds(frames: readonly CanvasFrame[]): EmbedRect[]
@@ -3475,7 +3513,7 @@ export function imageFrameEmbeds(frames: readonly CanvasFrame[]): EmbedRect[]
 
 Embed rects of a canvas's image frames.
 
-**`injectedContextLabel`** · `src/frontend/lib/domain/threads.ts:567-569` · function · ×2 files · ×2 uses
+**`injectedContextLabel`** · `src/frontend/lib/domain/threads.ts:569-571` · function · ×2 files · ×2 uses
 
 ```ts
 export function injectedContextLabel(item: InjectedContextItem): string
@@ -3501,7 +3539,7 @@ export function interruptThread(threadId: ThreadId): Promise<void>
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](lib/client/api/threads.ts.md#interface-interruptThread)
 
-**`listAllChats`** · `src/frontend/lib/client/api/chat.ts:96-99` · function · ×2 files · ×2 uses
+**`listAllChats`** · `src/frontend/lib/client/api/chat.ts:101-104` · function · ×2 files · ×2 uses
 
 ```ts
 export async function listAllChats(signal?: AbortSignal): Promise<ChatListing[]>
@@ -3549,7 +3587,7 @@ The LaTeX project of the file at absolute *path*: its folder, root `.tex` and, w
 
 Defined in [`src/frontend/lib/client/api/latex.ts`](lib/client/api/latex.ts.md#interface-loadTexProject)
 
-**`nestedCallDepths`** · `src/frontend/lib/domain/threads.ts:589-593` · function · ×2 files · ×2 uses
+**`nestedCallDepths`** · `src/frontend/lib/domain/threads.ts:591-595` · function · ×2 files · ×2 uses
 
 ```ts
 export function nestedCallDepths(calls: readonly NestedToolCall[]): Map<string, number>
@@ -3557,7 +3595,7 @@ export function nestedCallDepths(calls: readonly NestedToolCall[]): Map<string, 
 
 Each nested call's depth below the row's own call: 0 for a call the row's tool made itself.
 
-**`nestedCallState`** · `src/frontend/lib/domain/threads.ts:583-586` · function · ×2 files · ×2 uses
+**`nestedCallState`** · `src/frontend/lib/domain/threads.ts:585-588` · function · ×2 files · ×2 uses
 
 ```ts
 export function nestedCallState(call: NestedToolCall): NestedCallState
@@ -3565,7 +3603,7 @@ export function nestedCallState(call: NestedToolCall): NestedCallState
 
 How a nested call ended: no result means it never finished (contract codemode-calls).
 
-**`newestWidgets`** · `src/frontend/lib/domain/threads.ts:524-527` · function · ×2 files · ×2 uses
+**`newestWidgets`** · `src/frontend/lib/domain/threads.ts:526-529` · function · ×2 files · ×2 uses
 
 ```ts
 export function newestWidgets(parts: readonly UiPart[]): Map<string, ThreadWidget>
@@ -3611,14 +3649,6 @@ export function orthogonalRoute(from: AttachPoint, to: AttachPoint, bend: number
 
 The unrouted elbow between two attach points; `axis` is the way a Z's middle lane slides, null for an L.
 
-**`pairMessages`** · `src/frontend/lib/domain/pairs.ts:14-21` · function · ×2 files · ×2 uses
-
-```ts
-export function pairMessages(messages: Message[]): Pair[]
-```
-
-Pair user/assistant messages, padding a missing assistant reply with an empty one.
-
 **`parseFiles`** · `src/frontend/lib/client/api/uploads.ts:96-100` · function · ×2 files · ×2 uses
 
 ```ts
@@ -3645,7 +3675,7 @@ export function penPressure(e: { pressure: number }): number
 
 Pen pressure of a pointer event, with a mid value for mice and pens that report none.
 
-**`piCustomText`** · `src/frontend/lib/domain/threads.ts:596-600` · function · ×2 files · ×2 uses
+**`piCustomText`** · `src/frontend/lib/domain/threads.ts:598-602` · function · ×2 files · ×2 uses
 
 ```ts
 export function piCustomText(content: unknown): string
@@ -3657,7 +3687,7 @@ The text of a Pi custom message's `content`: a string, or the text blocks of a b
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-pinSessionRow)
 
-**`pinSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:270-273` · function · ×2 files · ×2 uses
+**`pinSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:271-274` · function · ×2 files · ×2 uses
 
 ```ts
 export async function pinSessionRow(row: SessionRow, pinned: boolean): Promise<void>
@@ -3703,7 +3733,7 @@ Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](lib/client/api/thr
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](lib/client/state/resources.ts.md#interface-refreshProjectDocuments)
 
-**`refreshProjectDocuments`** · `src/frontend/lib/client/state/resources.ts:109-111` · function · ×2 files · ×11 uses
+**`refreshProjectDocuments`** · `src/frontend/lib/client/state/resources.ts:112-114` · function · ×2 files · ×11 uses
 
 ```ts
 export async function refreshProjectDocuments(scope: string): Promise<void>
@@ -3715,7 +3745,7 @@ Read project `scope`'s documents again (the loose notes for ""), with all docume
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](lib/client/state/resources.ts.md#interface-refreshRootTree)
 
-**`refreshRootTree`** · `src/frontend/lib/client/state/resources.ts:128-130` · function · ×2 files · ×3 uses
+**`refreshRootTree`** · `src/frontend/lib/client/state/resources.ts:131-133` · function · ×2 files · ×3 uses
 
 ```ts
 export async function refreshRootTree(): Promise<void>
@@ -3772,7 +3802,7 @@ Hand a script error of a shown widget to the thread's agent, with the next messa
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](lib/client/api/threads.ts.md#interface-reportWidgetError)
 
-**`resolveLocalFileHref`** · `src/frontend/lib/fileLinks.ts:12-25` · function · ×2 files · ×2 uses
+**`resolveLocalFileHref`** · `src/frontend/lib/fileLinks.ts:21-34` · function · ×2 files · ×2 uses
 
 ```ts
 export function resolveLocalFileHref(href: string, base: string): string | null
@@ -3781,6 +3811,14 @@ export function resolveLocalFileHref(href: string, base: string): string | null
 Absolute path a markdown link or inline code names, null for anything else (URLs, anchors, API paths).
 
 - Relative paths resolve against `base`, a trailing `:line[:col]` is dropped, `~/` stays for the file API to expand
+
+**`retryImport`** · `src/frontend/lib/retryImport.ts:8-17` · function · ×2 files · ×2 uses
+
+```ts
+export async function retryImport<T>(load: () => Promise<T>): Promise<T>
+```
+
+`load()`, called again with backoff when it rejects, up to `ATTEMPTS` times. Rejects with the last error.
 
 **`roundedPath`** · `src/frontend/lib/domain/edgeRouting.ts:282-297` · function · ×2 files · ×2 uses
 
@@ -3798,7 +3836,35 @@ export function saveBlob(blob: Blob, fileName: string)
 
 Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored.
 
-**`searchChats`** · `src/frontend/lib/client/api/chat.ts:102-105` · function · ×2 files · ×2 uses
+**`saveChat`** · `src/frontend/lib/client/api/projects.ts:82-90` · function · ×2 files · ×2 uses
+
+```ts
+export async function saveChat(
+  historyFile: string, projectSlug: string | null, messages: Message[],
+  opts: { chatId: string; title: string; usage?: Usage; expectedRevision?: string },
+): Promise<string>
+```
+
+Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.
+Resolves to the chat's new revision. With an `expectedRevision` the file no longer has, rejects with an `ApiError` of status 412.
+
+**`saveChat`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/api/projects.ts`](lib/client/api/projects.ts.md#interface-saveChat)
+
+**`saveOverBase`** · `src/frontend/lib/chatTurn.ts:189-206` · function · ×2 files · ×2 uses
+
+```ts
+export async function saveOverBase(target: ChatTarget, base: ChatBase, messages: Message[]): Promise<ChatBase>
+```
+
+Save `messages`, which this client made from `base`. Resolves to what the file holds now, the next save's base.
+
+- Turns an earlier save of this client stored, its answer lost, are not added again
+- Continued elsewhere: added messages go behind the stored ones, any other change rejects with `ChatContinuedElsewhere`
+- Rejects with the read's `ApiError` when the file is gone, and with the last 412 when the chat keeps changing
+
+**`searchChats`** · `src/frontend/lib/client/api/chat.ts:107-110` · function · ×2 files · ×2 uses
 
 ```ts
 export async function searchChats(query: string, limit = 20, signal?: AbortSignal): Promise<ChatSearchHit[]>
@@ -3816,7 +3882,7 @@ Defined in [`src/frontend/lib/client/api/chat.ts`](lib/client/api/chat.ts.md#int
 export function serializeCanvasDoc(doc: CanvasDocument): string
 ```
 
-**`shellRunOf`** · `src/frontend/lib/domain/threads.ts:465-475` · function · ×2 files · ×2 uses
+**`shellRunOf`** · `src/frontend/lib/domain/threads.ts:467-477` · function · ×2 files · ×2 uses
 
 ```ts
 export function shellRunOf(content: unknown): ShellRun | null
@@ -3824,7 +3890,7 @@ export function shellRunOf(content: unknown): ShellRun | null
 
 The run a `shell` part's content holds; null for content without a command.
 
-**`shownFiles`** · `src/frontend/lib/domain/threads.ts:530-533` · function · ×2 files · ×2 uses
+**`shownFiles`** · `src/frontend/lib/domain/threads.ts:532-535` · function · ×2 files · ×2 uses
 
 ```ts
 export function shownFiles(parts: readonly UiPart[]): ShownFilePreview[]
@@ -3840,7 +3906,7 @@ export function splitAnswer(content: string, isStreaming = false): AnswerSegment
 
 The answer's segments, never empty ones; reasoning blocks with nothing between them are one segment.
 
-**`streamChatReply`** · `src/frontend/lib/chatTurn.ts:77-139` · function · ×2 files · ×2 uses
+**`streamChatReply`** · `src/frontend/lib/chatTurn.ts:81-145` · function · ×2 files · ×2 uses
 
 ```ts
 export async function streamChatReply(request: ChatRequest, answer: Message, handlers: ChatReplyHandlers): Promise<boolean>
@@ -3848,7 +3914,8 @@ export async function streamChatReply(request: ChatRequest, answer: Message, han
 
 Stream the reply to `request` into `answer`. Resolves to whether the backend completed it (`done`).
 
-- An abort keeps what streamed; an error event or a transport failure is appended to the answer as its last text
+- An abort keeps what streamed; an error event or a transport failure is appended to the answer as its last text,
+  also when the model was still reasoning
 
 **`subscribeFactoryReads`** · `src/frontend/lib/client/index.ts:21` · re-export · ×2 files · ×3 uses
 
@@ -3879,18 +3946,6 @@ export function subscribeToCanvasMutationBatches(
 
 Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision).
 `onConnectionState` receives every change of this stream's connection state. Returns the unsubscribe.
-
-**`subscribeToChanges`** · `src/frontend/lib/client/index.ts:14` · re-export · ×2 files · ×2 uses
-
-Defined in [`src/frontend/lib/client/streams/changes.ts`](lib/client/streams/changes.ts.md#interface-subscribeToChanges)
-
-**`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:117-127` · function · ×2 files · ×2 uses
-
-```ts
-export function subscribeToChanges(listener: Listener, { ownDevice = false }: { ownDevice?: boolean } = {}): () => void
-```
-
-Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe function.
 
 **`switchColors`** · `src/frontend/lib/themeTransition.ts:29-35` · function · ×2 files · ×2 uses
 
@@ -3932,7 +3987,7 @@ export function trackPointer(move: ((event: PointerEvent) => void) | null, end: 
 
 Follows the pointer on `window` until it lifts or is cancelled, then runs `end`. The returned function ends the tracking early, as a cancel.
 
-**`uploadFactoryImage`** · `src/frontend/lib/client/api/factory.ts:50-55` · function · ×2 files · ×2 uses
+**`uploadFactoryImage`** · `src/frontend/lib/client/api/factory.ts:45-50` · function · ×2 files · ×2 uses
 
 ```ts
 export async function uploadFactoryImage(image: File): Promise<string>
@@ -3952,13 +4007,13 @@ export function useUserSettingsReady(): boolean
 
 A value is known, from this browser's cache or the server; false only on a browser's first visit until the load answers.
 
-**`widgetErrorOf`** · `src/frontend/lib/domain/threads.ts:502-506` · function · ×2 files · ×2 uses
+**`widgetErrorOf`** · `src/frontend/lib/domain/threads.ts:504-508` · function · ×2 files · ×2 uses
 
 ```ts
 export function widgetErrorOf(content: unknown): ThreadWidgetError | null
 ```
 
-**`widgetOf`** · `src/frontend/lib/domain/threads.ts:516-521` · function · ×2 files · ×3 uses
+**`widgetOf`** · `src/frontend/lib/domain/threads.ts:518-523` · function · ×2 files · ×3 uses
 
 ```ts
 export function widgetOf(content: unknown): ThreadWidget | null
@@ -3998,7 +4053,7 @@ Save the document `name`, over the stored one when it exists.
 
 Defined in [`src/frontend/lib/client/api/documents.ts`](lib/client/api/documents.ts.md#interface-writeDocument)
 
-**`AgentRow`** · `src/frontend/lib/factory-answers/answers.ts:859-875` · interface · ×1 files · ×4 uses
+**`AgentRow`** · `src/frontend/lib/factory-answers/answers.ts:861-877` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface AgentRow extends AgentRun
@@ -4096,7 +4151,7 @@ export const CANVAS_COLLECTIONS
 
 The document's id-keyed entity arrays. Order is the order mutations are derived in.
 
-**`CODEMODE_TOOL`** · `src/frontend/lib/domain/threads.ts:572` · constant · ×1 files · ×2 uses
+**`CODEMODE_TOOL`** · `src/frontend/lib/domain/threads.ts:574` · constant · ×1 files · ×2 uses
 
 ```ts
 export const CODEMODE_TOOL
@@ -4110,7 +4165,7 @@ The tool of Pi's codemode: its call runs a JavaScript script (`{ code }`) whose 
 export const COLLECTION_KIND: Record<CanvasCollection, CanvasEntityKind>
 ```
 
-**`CONTEXT_PART_KINDS`** · `src/frontend/lib/factory-answers/answers.ts:588` · constant · ×1 files · ×1 uses
+**`CONTEXT_PART_KINDS`** · `src/frontend/lib/factory-answers/answers.ts:590` · constant · ×1 files · ×1 uses
 
 ```ts
 export const CONTEXT_PART_KINDS
@@ -4137,23 +4192,13 @@ bitmap for whiteboard screenshots instead of fetching and rendering its source a
 
 Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-Capability)
 
-**`ChangeEvent`** · `src/frontend/lib/client/index.ts:14` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/streams/changes.ts`](lib/client/streams/changes.ts.md#interface-ChangeEvent)
-
-**`ChangeEvent`** · `src/frontend/lib/client/streams/changes.ts:12-22` · interface · ×1 files · ×1 uses
-
-```ts
-export interface ChangeEvent
-```
-
-**`ChatHistoryEntry`** · `src/frontend/lib/chatTurn.ts:17` · type · ×1 files · ×1 uses
+**`ChatHistoryEntry`** · `src/frontend/lib/chatTurn.ts:20` · type · ×1 files · ×1 uses
 
 ```ts
 export type ChatHistoryEntry
 ```
 
-**`ChatSearchHit`** · `src/frontend/lib/client/api/chat.ts:93` · type · ×1 files · ×1 uses
+**`ChatSearchHit`** · `src/frontend/lib/client/api/chat.ts:98` · type · ×1 files · ×1 uses
 
 ```ts
 export type ChatSearchHit
@@ -4165,7 +4210,7 @@ A chat holding the query, with its matches (capped per chat by the backend).
 
 Defined in [`src/frontend/lib/client/api/chat.ts`](lib/client/api/chat.ts.md#interface-ChatSearchHit)
 
-**`ChatSearchMatch`** · `src/frontend/lib/client/api/chat.ts:90` · type · ×1 files · ×1 uses
+**`ChatSearchMatch`** · `src/frontend/lib/client/api/chat.ts:95` · type · ×1 files · ×1 uses
 
 ```ts
 export type ChatSearchMatch
@@ -4181,7 +4226,7 @@ Defined in [`src/frontend/lib/client/api/chat.ts`](lib/client/api/chat.ts.md#int
 
 Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ContextBreakdown)
 
-**`ContextPartKind`** · `src/frontend/lib/factory-answers/answers.ts:589` · type · ×1 files · ×1 uses
+**`ContextPartKind`** · `src/frontend/lib/factory-answers/answers.ts:591` · type · ×1 files · ×1 uses
 
 ```ts
 export type ContextPartKind
@@ -4255,7 +4300,7 @@ export type EditResult
 
 Outcome of one edit, in batch order; `id` is the new fact's id of an add.
 
-**`ErrorLog`** · `src/frontend/lib/factory-answers/answers.ts:658-663` · type · ×1 files · ×3 uses
+**`ErrorLog`** · `src/frontend/lib/factory-answers/answers.ts:660-665` · type · ×1 files · ×3 uses
 
 ```ts
 export type ErrorLog
@@ -4263,7 +4308,7 @@ export type ErrorLog
 
 Provider events in scope, oldest first; `incidents` count events of kind stop_reason or slow_response, `byProvider` them per provider ("unknown" for null).
 
-**`FACTORY_REPO`** · `src/frontend/lib/domain/factory.ts:67` · constant · ×1 files · ×1 uses
+**`FACTORY_REPO`** · `src/frontend/lib/domain/factory.ts:43` · constant · ×1 files · ×1 uses
 
 ```ts
 export const FACTORY_REPO
@@ -4271,21 +4316,13 @@ export const FACTORY_REPO
 
 The factory's own repository: `release.status` and `release.promote` compare and promote its master.
 
-**`FACTORY_TIERS`** · `src/frontend/lib/domain/factory.ts:121` · constant · ×1 files · ×5 uses
+**`FACTORY_TIERS`** · `src/frontend/lib/domain/factory.ts:97` · constant · ×1 files · ×1 uses
 
 ```ts
 export const FACTORY_TIERS
 ```
 
-**`FactoryActions`** · `src/frontend/lib/domain/factory.ts:62-64` · interface · ×1 files · ×4 uses
-
-```ts
-export interface FactoryActions
-```
-
-`GET /api/factory/actions`: the core's `ACTIONS`.
-
-**`FactoryConfig`** · `src/frontend/lib/domain/factory.ts:152-157` · interface · ×1 files · ×2 uses
+**`FactoryConfig`** · `src/frontend/lib/domain/factory.ts:129-134` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface FactoryConfig
@@ -4293,7 +4330,7 @@ export interface FactoryConfig
 
 `config.get`: the repo's `factory.yaml`, or a draft of one with the files it was drawn from.
 
-**`FactoryModelList`** · `src/frontend/lib/domain/factory.ts:108-110` · interface · ×1 files · ×2 uses
+**`FactoryModelList`** · `src/frontend/lib/domain/factory.ts:84-86` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface FactoryModelList
@@ -4301,7 +4338,7 @@ export interface FactoryModelList
 
 `models.get` and `models.set`: the user's factory models (`provider/model` ids), the only ones a task may use.
 
-**`FactoryOrchestrator`** · `src/frontend/lib/domain/factory.ts:344` · type · ×1 files · ×1 uses
+**`FactoryOrchestrator`** · `src/frontend/lib/domain/factory.ts:327` · type · ×1 files · ×1 uses
 
 ```ts
 export type FactoryOrchestrator
@@ -4309,15 +4346,7 @@ export type FactoryOrchestrator
 
 A wave's orchestrator; `wave` (its wave's id) is its key.
 
-**`FactoryParamSchema`** · `src/frontend/lib/domain/factory.ts:44-51` · interface · ×1 files · ×1 uses
-
-```ts
-export interface FactoryParamSchema
-```
-
-A JSON schema of one parameter of an action, the keys the core uses.
-
-**`FactoryPlanSpecification`** · `src/frontend/lib/domain/factory.ts:364` · type · ×1 files · ×1 uses
+**`FactoryPlanSpecification`** · `src/frontend/lib/domain/factory.ts:347` · type · ×1 files · ×1 uses
 
 ```ts
 export type FactoryPlanSpecification
@@ -4325,7 +4354,7 @@ export type FactoryPlanSpecification
 
 A specification of a plan with what it cost (dollars) and its waves' tags, oldest first.
 
-**`FactoryPlanWave`** · `src/frontend/lib/domain/factory.ts:366` · type · ×1 files · ×3 uses
+**`FactoryPlanWave`** · `src/frontend/lib/domain/factory.ts:349` · type · ×1 files · ×3 uses
 
 ```ts
 export type FactoryPlanWave
@@ -4333,13 +4362,13 @@ export type FactoryPlanWave
 
 A declared wave of a plan; `cost` in dollars.
 
-**`FactoryPreview`** · `src/frontend/lib/domain/factory.ts:249` · type · ×1 files · ×1 uses
+**`FactoryPreview`** · `src/frontend/lib/domain/factory.ts:232` · type · ×1 files · ×1 uses
 
 ```ts
 export type FactoryPreview
 ```
 
-**`FactoryPromotion`** · `src/frontend/lib/domain/factory.ts:70-82` · interface · ×1 files · ×1 uses
+**`FactoryPromotion`** · `src/frontend/lib/domain/factory.ts:46-58` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryPromotion
@@ -4369,7 +4398,7 @@ export interface FactoryReadAnswers
 
 The factory reads views share, by action, with the answer each gives.
 
-**`FactoryReleaseStatus`** · `src/frontend/lib/domain/factory.ts:85-99` · interface · ×1 files · ×2 uses
+**`FactoryReleaseStatus`** · `src/frontend/lib/domain/factory.ts:61-75` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface FactoryReleaseStatus
@@ -4377,7 +4406,7 @@ export interface FactoryReleaseStatus
 
 `release.status`: the release the factory runs against its master, what runs, the last promotion.
 
-**`FactoryRepoAdd`** · `src/frontend/lib/domain/factory.ts:102-105` · interface · ×1 files · ×1 uses
+**`FactoryRepoAdd`** · `src/frontend/lib/domain/factory.ts:78-81` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryRepoAdd
@@ -4385,15 +4414,15 @@ export interface FactoryRepoAdd
 
 `repos.add`: the repo it registered (the primary checkout of the path given) and every registered one.
 
-**`FactoryRepoSettings`** · `src/frontend/lib/domain/factory.ts:145-149` · interface · ×1 files · ×5 uses
+**`FactoryRepoSettings`** · `src/frontend/lib/domain/factory.ts:121-126` · interface · ×1 files · ×6 uses
 
 ```ts
 export interface FactoryRepoSettings
 ```
 
-`settings.get` and `settings.set`.
+`settings.get`; `source` is the commit the settings are read from, null when the default branch has no `factory.yaml`.
 
-**`FactoryResolvedSettings`** · `src/frontend/lib/domain/factory.ts:130-134` · interface · ×1 files · ×2 uses
+**`FactoryResolvedSettings`** · `src/frontend/lib/domain/factory.ts:106-110` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface FactoryResolvedSettings extends Pick<FactorySettings, "maxRounds">
@@ -4401,7 +4430,7 @@ export interface FactoryResolvedSettings extends Pick<FactorySettings, "maxRound
 
 A repo's settings over the defaults, with `preview`, which only gigachad reads (the core's `ResolvedSettings`).
 
-**`FactoryRoles`** · `src/frontend/lib/domain/factory.ts:127` · type · ×1 files · ×2 uses
+**`FactoryRoles`** · `src/frontend/lib/domain/factory.ts:103` · type · ×1 files · ×2 uses
 
 ```ts
 export type FactoryRoles
@@ -4409,15 +4438,7 @@ export type FactoryRoles
 
 The tier each role runs on; `coder`: the tiers a task's model may name, the last one its default.
 
-**`FactoryStoredSettings`** · `src/frontend/lib/domain/factory.ts:137-142` · type · ×1 files · ×1 uses
-
-```ts
-export type FactoryStoredSettings
-```
-
-What a repo's settings file holds: only the keys set (the core's `StoredSettings`).
-
-**`FactoryTaskAction`** · `src/frontend/lib/domain/factory.ts:41` · type · ×1 files · ×1 uses
+**`FactoryTaskAction`** · `src/frontend/lib/domain/factory.ts:40` · type · ×1 files · ×1 uses
 
 ```ts
 export type FactoryTaskAction
@@ -4425,7 +4446,7 @@ export type FactoryTaskAction
 
 The task actions the core would accept for a task now, as `FactoryTask.actions` lists them.
 
-**`FactoryTaskCommand`** · `src/frontend/lib/domain/factory.ts:238` · type · ×1 files · ×3 uses
+**`FactoryTaskCommand`** · `src/frontend/lib/domain/factory.ts:221` · type · ×1 files · ×3 uses
 
 ```ts
 export type FactoryTaskCommand
@@ -4433,7 +4454,15 @@ export type FactoryTaskCommand
 
 Transitions the core takes with the task id alone (`tasks.<command>`).
 
-**`FactoryTaskDiff`** · `src/frontend/lib/domain/factory.ts:241` · type · ×1 files · ×2 uses
+**`FactoryTaskDetail`** · `src/frontend/lib/domain/factory.ts:185-188` · interface · ×1 files · ×1 uses
+
+```ts
+export interface FactoryTaskDetail extends FactoryTask
+```
+
+`tasks.get`: the task with what a listed one lacks.
+
+**`FactoryTaskDiff`** · `src/frontend/lib/domain/factory.ts:224` · type · ×1 files · ×2 uses
 
 ```ts
 export type FactoryTaskDiff
@@ -4441,7 +4470,7 @@ export type FactoryTaskDiff
 
 The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it branched off its target.
 
-**`FactoryTaskOverrides`** · `src/frontend/lib/domain/factory.ts:225` · type · ×1 files · ×2 uses
+**`FactoryTaskOverrides`** · `src/frontend/lib/domain/factory.ts:208` · type · ×1 files · ×2 uses
 
 ```ts
 export type FactoryTaskOverrides
@@ -4449,7 +4478,7 @@ export type FactoryTaskOverrides
 
 Settings over the repo's stored ones for one new task.
 
-**`FactoryTaskRemoval`** · `src/frontend/lib/domain/factory.ts:244-247` · interface · ×1 files · ×1 uses
+**`FactoryTaskRemoval`** · `src/frontend/lib/domain/factory.ts:227-230` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryTaskRemoval
@@ -4457,7 +4486,7 @@ export interface FactoryTaskRemoval
 
 `tasks.remove`: the removed id and, under `force`, what work it dropped.
 
-**`FactoryTaskStart`** · `src/frontend/lib/domain/factory.ts:228-235` · interface · ×1 files · ×3 uses
+**`FactoryTaskStart`** · `src/frontend/lib/domain/factory.ts:211-218` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface FactoryTaskStart
@@ -4465,13 +4494,13 @@ export interface FactoryTaskStart
 
 The params of `tasks.start`.
 
-**`FactoryTaskState`** · `src/frontend/lib/domain/factory.ts:159` · type · ×1 files · ×2 uses
+**`FactoryTaskState`** · `src/frontend/lib/domain/factory.ts:136` · type · ×1 files · ×2 uses
 
 ```ts
 export type FactoryTaskState
 ```
 
-**`FactoryTierModels`** · `src/frontend/lib/domain/factory.ts:124` · type · ×1 files · ×2 uses
+**`FactoryTierModels`** · `src/frontend/lib/domain/factory.ts:100` · type · ×1 files · ×2 uses
 
 ```ts
 export type FactoryTierModels
@@ -4479,7 +4508,7 @@ export type FactoryTierModels
 
 The model (`provider/model`) of each tier.
 
-**`FactoryTimeline`** · `src/frontend/lib/domain/factory.ts:318-321` · interface · ×1 files · ×1 uses
+**`FactoryTimeline`** · `src/frontend/lib/domain/factory.ts:301-304` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryTimeline
@@ -4487,7 +4516,7 @@ export interface FactoryTimeline
 
 `tasks.timeline`: the entries after `since`, `next` the cursor for the following read.
 
-**`FactoryTree`** · `src/frontend/lib/domain/factory.ts:339` · type · ×1 files · ×1 uses
+**`FactoryTree`** · `src/frontend/lib/domain/factory.ts:322` · type · ×1 files · ×1 uses
 
 ```ts
 export type FactoryTree
@@ -4499,7 +4528,7 @@ The factory tree, grouped by the factory.
 - `plans`: the brainstorm row, then each open plan with its architect, scouts and waves
 - `history`: closed rows, newest end first
 
-**`FactoryWaveMessage`** · `src/frontend/lib/domain/factory.ts:369-372` · interface · ×1 files · ×1 uses
+**`FactoryWaveMessage`** · `src/frontend/lib/domain/factory.ts:352-355` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryWaveMessage
@@ -4507,7 +4536,7 @@ export interface FactoryWaveMessage
 
 `waves.message {id: <wave id>, text}`: `question` is the orchestrator's open question it answers, null when none was open.
 
-**`FactoryWaveStage`** · `src/frontend/lib/domain/factory.ts:324` · type · ×1 files · ×1 uses
+**`FactoryWaveStage`** · `src/frontend/lib/domain/factory.ts:307` · type · ×1 files · ×1 uses
 
 ```ts
 export type FactoryWaveStage
@@ -4515,7 +4544,7 @@ export type FactoryWaveStage
 
 Where a wave is: a rejected wave is `blocked` with reason `rejected`.
 
-**`FactoryWaveTask`** · `src/frontend/lib/domain/factory.ts:326` · type · ×1 files · ×1 uses
+**`FactoryWaveTask`** · `src/frontend/lib/domain/factory.ts:309` · type · ×1 files · ×1 uses
 
 ```ts
 export type FactoryWaveTask
@@ -4541,7 +4570,7 @@ export interface FileMove
 
 A file that changed its path: `from` and `to` are absolute paths.
 
-**`FiveNumbers`** · `src/frontend/lib/factory-answers/answers.ts:567` · type · ×1 files · ×1 uses
+**`FiveNumbers`** · `src/frontend/lib/factory-answers/answers.ts:569` · type · ×1 files · ×1 uses
 
 ```ts
 export type FiveNumbers
@@ -4549,13 +4578,13 @@ export type FiveNumbers
 
 Five-number summary of `n` known values; quartiles interpolated linearly between closest ranks (numpy's default).
 
-**`GateKind`** · `src/frontend/lib/factory-answers/answers.ts:592` · type · ×1 files · ×1 uses
+**`GateKind`** · `src/frontend/lib/factory-answers/answers.ts:594` · type · ×1 files · ×1 uses
 
 ```ts
 export type GateKind
 ```
 
-**`GateTime`** · `src/frontend/lib/factory-answers/answers.ts:615` · type · ×1 files · ×1 uses
+**`GateTime`** · `src/frontend/lib/factory-answers/answers.ts:617` · type · ×1 files · ×1 uses
 
 ```ts
 export type GateTime
@@ -4563,13 +4592,13 @@ export type GateTime
 
 Summed over gate facts; parallel gates overlap, so not part of the partition. `failed`: runs a check failed, not those killed or on a broken environment.
 
-**`GraphNodeKind`** · `src/frontend/lib/factory-answers/answers.ts:352` · type · ×1 files · ×3 uses
+**`GraphNodeKind`** · `src/frontend/lib/factory-answers/answers.ts:354` · type · ×1 files · ×3 uses
 
 ```ts
 export type GraphNodeKind
 ```
 
-**`GraphSpan`** · `src/frontend/lib/factory-answers/answers.ts:357` · type · ×1 files · ×2 uses
+**`GraphSpan`** · `src/frontend/lib/factory-answers/answers.ts:359` · type · ×1 files · ×2 uses
 
 ```ts
 export type GraphSpan
@@ -4577,7 +4606,7 @@ export type GraphSpan
 
 ISO times; `end` null while it runs or does not rest, never earlier than `start`.
 
-**`INHERITED_MODEL`** · `src/frontend/lib/domain/threads.ts:414` · constant · ×1 files · ×1 uses
+**`INHERITED_MODEL`** · `src/frontend/lib/domain/threads.ts:416` · constant · ×1 files · ×1 uses
 
 ```ts
 export const INHERITED_MODEL
@@ -4585,7 +4614,7 @@ export const INHERITED_MODEL
 
 The model id a harness lists for "its own pick" (Pi's default): names no model, so it is never offered or chosen by itself.
 
-**`InsightLane`** · `src/frontend/lib/factory-answers/answers.ts:674` · type · ×1 files · ×6 uses
+**`InsightLane`** · `src/frontend/lib/factory-answers/answers.ts:676` · type · ×1 files · ×6 uses
 
 ```ts
 export type InsightLane
@@ -4593,7 +4622,7 @@ export type InsightLane
 
 One run of a wave on its timeline: ms since the wave began; `endMs` null when its time at work is unknown.
 
-**`InsightOutlier`** · `src/frontend/lib/factory-answers/answers.ts:571` · type · ×1 files · ×4 uses
+**`InsightOutlier`** · `src/frontend/lib/factory-answers/answers.ts:573` · type · ×1 files · ×4 uses
 
 ```ts
 export type InsightOutlier
@@ -4601,7 +4630,7 @@ export type InsightOutlier
 
 An agent row strictly above its role's `threshold` (Q3 + 1.5 × IQR within the scope); `agent`: its `<type>:<id>` handle. Never on cost.
 
-**`Insights`** · `src/frontend/lib/factory-answers/answers.ts:815-851` · interface · ×1 files · ×4 uses
+**`Insights`** · `src/frontend/lib/factory-answers/answers.ts:817-853` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface Insights
@@ -4669,7 +4698,7 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](lib/client/api/threads.ts.
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](lib/client/state/liveThread.ts.md#interface-LiveNotice)
 
-**`LiveNotice`** · `src/frontend/lib/client/state/liveThread.ts:45-50` · interface · ×1 files · ×1 uses
+**`LiveNotice`** · `src/frontend/lib/client/state/liveThread.ts:48-53` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface LiveNotice
@@ -4681,7 +4710,7 @@ A notice shown live, as a toast: from the harness or a tool server.
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](lib/client/state/liveThread.ts.md#interface-LiveThread)
 
-**`LiveThread`** · `src/frontend/lib/client/state/liveThread.ts:65-71` · interface · ×1 files · ×1 uses
+**`LiveThread`** · `src/frontend/lib/client/state/liveThread.ts:68-74` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface LiveThread
@@ -4745,7 +4774,7 @@ An opened workbench chat: its thread, the file's link, its kind, folder, for a P
 
 Defined in [`src/frontend/lib/client/api/workbench.ts`](lib/client/api/workbench.ts.md#interface-OpenedWorkbenchChat)
 
-**`OrchestrationOverhead`** · `src/frontend/lib/factory-answers/answers.ts:633-636` · type · ×1 files · ×2 uses
+**`OrchestrationOverhead`** · `src/frontend/lib/factory-answers/answers.ts:635-638` · type · ×1 files · ×2 uses
 
 ```ts
 export type OrchestrationOverhead
@@ -4767,7 +4796,7 @@ export const PI_LITELLM_ID
 
 Stored selector prefix of Pi gateway models, kept from before Pi: `litellm_proxy/<pi-provider>/<id>`.
 
-**`ParallelismInsight`** · `src/frontend/lib/factory-answers/answers.ts:640` · type · ×1 files · ×2 uses
+**`ParallelismInsight`** · `src/frontend/lib/factory-answers/answers.ts:642` · type · ×1 files · ×2 uses
 
 ```ts
 export type ParallelismInsight
@@ -4813,7 +4842,7 @@ export type ProjectData
 export type PromptMeta
 ```
 
-**`ProviderEventKind`** · `src/frontend/lib/factory-answers/answers.ts:594` · type · ×1 files · ×1 uses
+**`ProviderEventKind`** · `src/frontend/lib/factory-answers/answers.ts:596` · type · ×1 files · ×1 uses
 
 ```ts
 export type ProviderEventKind
@@ -4831,7 +4860,7 @@ export type ProviderUsageReport
 export const REASONING_LEVELS
 ```
 
-**`RUNTIME_PARTS`** · `src/frontend/lib/factory-answers/answers.ts:612` · constant · ×1 files · ×1 uses
+**`RUNTIME_PARTS`** · `src/frontend/lib/factory-answers/answers.ts:614` · constant · ×1 files · ×1 uses
 
 ```ts
 export const RUNTIME_PARTS
@@ -4885,7 +4914,7 @@ export interface ResourceFamily<T>
 
 One resource per key, created on first use, and the members created so far.
 
-**`RoleContext`** · `src/frontend/lib/factory-answers/answers.ts:604-609` · type · ×1 files · ×3 uses
+**`RoleContext`** · `src/frontend/lib/factory-answers/answers.ts:606-611` · type · ×1 files · ×3 uses
 
 ```ts
 export type RoleContext
@@ -4893,7 +4922,7 @@ export type RoleContext
 
 Context cost of a role: tokens from its table rows with figures, `launch` from its agents' launch facts; null: no launch recorded in scope.
 
-**`RoleInsight`** · `src/frontend/lib/factory-answers/answers.ts:573-586` · interface · ×1 files · ×2 uses
+**`RoleInsight`** · `src/frontend/lib/factory-answers/answers.ts:575-588` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface RoleInsight
@@ -4901,7 +4930,7 @@ export interface RoleInsight
 
 One role's rows of the scope. `tokensByKind`: its rows' tokens by kind (`reasoning` is part of `output`); `cost` a separate total.
 
-**`RoleWaiting`** · `src/frontend/lib/factory-answers/answers.ts:648` · type · ×1 files · ×3 uses
+**`RoleWaiting`** · `src/frontend/lib/factory-answers/answers.ts:650` · type · ×1 files · ×3 uses
 
 ```ts
 export type RoleWaiting
@@ -4921,7 +4950,7 @@ export type RootFile
 export interface RoutingStyle
 ```
 
-**`RuntimeBreakdown`** · `src/frontend/lib/factory-answers/answers.ts:616-622` · type · ×1 files · ×3 uses
+**`RuntimeBreakdown`** · `src/frontend/lib/factory-answers/answers.ts:618-624` · type · ×1 files · ×3 uses
 
 ```ts
 export type RuntimeBreakdown
@@ -4943,7 +4972,7 @@ export interface SandboxOutputRecord
 
 Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-SendMode)
 
-**`SendMode`** · `src/frontend/lib/domain/threads.ts:356` · type · ×1 files · ×1 uses
+**`SendMode`** · `src/frontend/lib/domain/threads.ts:358` · type · ×1 files · ×1 uses
 
 ```ts
 export type SendMode
@@ -4951,7 +4980,7 @@ export type SendMode
 
 `prompt` starts a turn, `steer` lands in the running one, `followUp` waits for it to end.
 
-**`SessionFigures`** · `src/frontend/lib/factory-answers/answers.ts:420-441` · interface · ×1 files · ×1 uses
+**`SessionFigures`** · `src/frontend/lib/factory-answers/answers.ts:422-443` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SessionFigures
@@ -4963,7 +4992,7 @@ What an agent's session files give, summed over its sessions.
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-SessionNode)
 
-**`SessionNode`** · `src/frontend/lib/client/state/sessionRows.ts:37-40` · interface · ×1 files · ×1 uses
+**`SessionNode`** · `src/frontend/lib/client/state/sessionRows.ts:38-41` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SessionNode
@@ -5003,7 +5032,7 @@ What a link opens and how. Only the resource's name is shown, never the owner's 
 
 Defined in [`src/frontend/lib/client/api/shareLinks.ts`](lib/client/api/shareLinks.ts.md#interface-SharedResource)
 
-**`ShellRun`** · `src/frontend/lib/domain/threads.ts:454-462` · interface · ×1 files · ×2 uses
+**`ShellRun`** · `src/frontend/lib/domain/threads.ts:456-464` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface ShellRun
@@ -5011,7 +5040,7 @@ export interface ShellRun
 
 A `!`/`!!` run as its `shell` UI-only part records it (contract pi-tab-threads, "Shell commands").
 
-**`SkillSummary`** · `src/frontend/lib/domain/threads.ts:353` · type · ×1 files · ×1 uses
+**`SkillSummary`** · `src/frontend/lib/domain/threads.ts:355` · type · ×1 files · ×1 uses
 
 ```ts
 export type SkillSummary
@@ -5019,7 +5048,7 @@ export type SkillSummary
 
 A skill of the user's library, called as `/skill:<name>`.
 
-**`SpecificationOutcome`** · `src/frontend/lib/factory-answers/answers.ts:666-672` · type · ×1 files · ×7 uses
+**`SpecificationOutcome`** · `src/frontend/lib/factory-answers/answers.ts:668-674` · type · ×1 files · ×7 uses
 
 ```ts
 export type SpecificationOutcome
@@ -5067,7 +5096,7 @@ export interface ThreadBrowserSession
 
 Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ThreadCommand)
 
-**`ThreadCommand`** · `src/frontend/lib/domain/threads.ts:350` · type · ×1 files · ×1 uses
+**`ThreadCommand`** · `src/frontend/lib/domain/threads.ts:352` · type · ×1 files · ×1 uses
 
 ```ts
 export type ThreadCommand
@@ -5079,7 +5108,7 @@ Narrowed: the schema allows a null `description`, the command menu expects text.
 
 Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ThreadContextFold)
 
-**`ThreadContextFold`** · `src/frontend/lib/domain/threads.ts:286-297` · type · ×1 files · ×1 uses
+**`ThreadContextFold`** · `src/frontend/lib/domain/threads.ts:288-299` · type · ×1 files · ×1 uses
 
 ```ts
 export type ThreadContextFold
@@ -5123,7 +5152,7 @@ export type ThreadUsage
 
 The thread's token and cost sums (`GET /threads/{id}/usage`); `costUsd` is null or absent when the harness reports none.
 
-**`ToolFailures`** · `src/frontend/lib/factory-answers/answers.ts:643` · type · ×1 files · ×2 uses
+**`ToolFailures`** · `src/frontend/lib/factory-answers/answers.ts:645` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolFailures
@@ -5131,7 +5160,7 @@ export type ToolFailures
 
 Failed calls of a tool, from the tool-failure logs; probes (`SessionFigures.probes`) are no failures.
 
-**`ToolInputShare`** · `src/frontend/lib/factory-answers/answers.ts:630` · type · ×1 files · ×2 uses
+**`ToolInputShare`** · `src/frontend/lib/factory-answers/answers.ts:632` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolInputShare
@@ -5155,7 +5184,7 @@ export type TopicEdit
 
 One edit of a batch; `expect` on update is the text last seen, a different stored text fails with `conflict`.
 
-**`TrendPoint`** · `src/frontend/lib/factory-answers/answers.ts:676` · type · ×1 files · ×2 uses
+**`TrendPoint`** · `src/frontend/lib/factory-answers/answers.ts:678` · type · ×1 files · ×2 uses
 
 ```ts
 export type TrendPoint
@@ -5173,7 +5202,7 @@ Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#inter
 export type TurnId
 ```
 
-**`UiPart`** · `src/frontend/lib/domain/threads.ts:332` · type · ×1 files · ×1 uses
+**`UiPart`** · `src/frontend/lib/domain/threads.ts:334` · type · ×1 files · ×1 uses
 
 ```ts
 export type UiPart
@@ -5220,13 +5249,13 @@ export interface UserSettings
 
 Every per-user setting with the value it has for the user.
 
-**`WaveTable`** · `src/frontend/lib/factory-answers/answers.ts:528-540` · interface · ×1 files · ×3 uses
+**`WaveTable`** · `src/frontend/lib/factory-answers/answers.ts:530-542` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface WaveTable
 ```
 
-**`WaveTableRow`** · `src/frontend/lib/factory-answers/answers.ts:491-511` · interface · ×1 files · ×5 uses
+**`WaveTableRow`** · `src/frontend/lib/factory-answers/answers.ts:493-513` · interface · ×1 files · ×5 uses
 
 ```ts
 export interface WaveTableRow
@@ -5234,13 +5263,13 @@ export interface WaveTableRow
 
 One agent of a wave.
 
-**`WorkKind`** · `src/frontend/lib/factory-answers/answers.ts:374` · type · ×1 files · ×2 uses
+**`WorkKind`** · `src/frontend/lib/factory-answers/answers.ts:376` · type · ×1 files · ×2 uses
 
 ```ts
 export type WorkKind
 ```
 
-**`WorkState`** · `src/frontend/lib/factory-answers/answers.ts:382` · type · ×1 files · ×6 uses
+**`WorkState`** · `src/frontend/lib/factory-answers/answers.ts:384` · type · ×1 files · ×6 uses
 
 ```ts
 export type WorkState
@@ -5256,7 +5285,7 @@ behind a dependency that is cancelled or stuck).
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-WorkspaceJob)
 
-**`WorkspaceJob`** · `src/frontend/lib/client/state/sessionRows.ts:43` · type · ×1 files · ×2 uses
+**`WorkspaceJob`** · `src/frontend/lib/client/state/sessionRows.ts:44` · type · ×1 files · ×2 uses
 
 ```ts
 export type WorkspaceJob
@@ -5286,7 +5315,7 @@ export async function addDocument(slug: string, path: string): Promise<ProjectDo
 
 Defined in [`src/frontend/lib/client/api/documents.ts`](lib/client/api/documents.ts.md#interface-addDocument)
 
-**`addProjectCard`** · `src/frontend/lib/client/api/projects.ts:41-44` · function · ×1 files · ×1 uses
+**`addProjectCard`** · `src/frontend/lib/client/api/projects.ts:42-45` · function · ×1 files · ×1 uses
 
 ```ts
 export async function addProjectCard(name: string, title: string, description: string = "", state: string = "backlog"): Promise<KanbanCard>
@@ -5331,18 +5360,6 @@ export function announceFileClosed(path: string): void
 ```
 
 Tell every `onFileClosed` listener that no tab shows the file at `path` any more.
-
-**`announceFileMove`** · `src/frontend/lib/client/index.ts:22` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/state/fileEvents.ts`](lib/client/state/fileEvents.ts.md#interface-announceFileMove)
-
-**`announceFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:19-21` · function · ×1 files · ×1 uses
-
-```ts
-export function announceFileMove(move: FileMove): void
-```
-
-Tell every `onFileMove` listener that this device renamed a file, before any tab follows the new path.
 
 **`answerThreadDialog`** · `src/frontend/lib/client/api/threads.ts:175-177` · function · ×1 files · ×1 uses
 
@@ -5488,7 +5505,7 @@ Defined in [`src/frontend/lib/client/urls.ts`](lib/client/urls.ts.md#interface-c
 export function chatFileUrl(chatId: string, filename: string, slug: string | null = null): string
 ```
 
-**`choiceOnServedHarness`** · `src/frontend/lib/domain/threads.ts:439-446` · function · ×1 files · ×1 uses
+**`choiceOnServedHarness`** · `src/frontend/lib/domain/threads.ts:441-448` · function · ×1 files · ×1 uses
 
 ```ts
 export function choiceOnServedHarness(choice: ModelRef, harnesses: Harness[]): ModelRef | null
@@ -5547,7 +5564,7 @@ Adds a source file exactly as named, empty: for writing `.c4` by hand.
 
 Defined in [`src/frontend/lib/client/api/architecture.ts`](lib/client/api/architecture.ts.md#interface-createArchitectureSource)
 
-**`createBranch`** · `src/frontend/lib/client/api/chat.ts:72-74` · function · ×1 files · ×1 uses
+**`createBranch`** · `src/frontend/lib/client/api/chat.ts:77-79` · function · ×1 files · ×1 uses
 
 ```ts
 export async function createBranch(parentFile: string, branchMessageIdx: number): Promise<{ status: string; child_file: string; chat_id: string }>
@@ -5593,7 +5610,7 @@ export function createOCRStream(
 
 Defined in [`src/frontend/lib/client/api/system.ts`](lib/client/api/system.ts.md#interface-createOCRStream)
 
-**`createProject`** · `src/frontend/lib/client/api/projects.ts:24-26` · function · ×1 files · ×1 uses
+**`createProject`** · `src/frontend/lib/client/api/projects.ts:25-27` · function · ×1 files · ×1 uses
 
 ```ts
 export async function createProject(name: string): Promise<ProjectData>
@@ -5694,7 +5711,7 @@ Defined in [`src/frontend/lib/client/http/request.ts`](lib/client/http/request.t
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-currentReadMarks)
 
-**`currentReadMarks`** · `src/frontend/lib/client/state/sessionRows.ts:137-140` · function · ×1 files · ×2 uses
+**`currentReadMarks`** · `src/frontend/lib/client/state/sessionRows.ts:138-141` · function · ×1 files · ×2 uses
 
 ```ts
 export function currentReadMarks(): Record<string, string>
@@ -5734,7 +5751,7 @@ export async function deleteAttachment(chatId: string, filename: string, slug: s
 
 Defined in [`src/frontend/lib/client/api/uploads.ts`](lib/client/api/uploads.ts.md#interface-deleteAttachment)
 
-**`deleteProject`** · `src/frontend/lib/client/api/projects.ts:28-31` · function · ×1 files · ×1 uses
+**`deleteProject`** · `src/frontend/lib/client/api/projects.ts:29-32` · function · ×1 files · ×1 uses
 
 ```ts
 export async function deleteProject(name: string): Promise<void>
@@ -5744,7 +5761,7 @@ export async function deleteProject(name: string): Promise<void>
 
 Defined in [`src/frontend/lib/client/api/projects.ts`](lib/client/api/projects.ts.md#interface-deleteProject)
 
-**`deleteProjectCard`** · `src/frontend/lib/client/api/projects.ts:51-54` · function · ×1 files · ×1 uses
+**`deleteProjectCard`** · `src/frontend/lib/client/api/projects.ts:52-55` · function · ×1 files · ×1 uses
 
 ```ts
 export async function deleteProjectCard(name: string, cardId: string): Promise<void>
@@ -6104,7 +6121,7 @@ Defined in [`src/frontend/lib/client/api/latex.ts`](lib/client/api/latex.ts.md#i
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](lib/client/state/resources.ts.md#interface-forgetProjectDocuments)
 
-**`forgetProjectDocuments`** · `src/frontend/lib/client/state/resources.ts:122-125` · function · ×1 files · ×2 uses
+**`forgetProjectDocuments`** · `src/frontend/lib/client/state/resources.ts:125-128` · function · ×1 files · ×2 uses
 
 ```ts
 export function forgetProjectDocuments(slug: string): void
@@ -6140,19 +6157,7 @@ Defined in [`src/frontend/lib/client/setup.ts`](lib/client/setup.ts.md#interface
 export function getApiBase(): string
 ```
 
-**`getFactoryActions`** · `src/frontend/lib/client/api/factory.ts:25-27` · function · ×1 files · ×1 uses
-
-```ts
-export async function getFactoryActions(): Promise<FactoryActions>
-```
-
-The core's actions with their parameter schemas, read as the domain's typed catalogue (the schema leaves them open).
-
-**`getFactoryActions`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/factory.ts`](lib/client/api/factory.ts.md#interface-getFactoryActions)
-
-**`getFactoryPreview`** · `src/frontend/lib/client/api/factory.ts:37-39` · function · ×1 files · ×2 uses
+**`getFactoryPreview`** · `src/frontend/lib/client/api/factory.ts:32-34` · function · ×1 files · ×2 uses
 
 ```ts
 export function getFactoryPreview(id: string): Promise<FactoryPreview | null>
@@ -6164,7 +6169,7 @@ The task's preview, null when none was started.
 
 Defined in [`src/frontend/lib/client/api/factory.ts`](lib/client/api/factory.ts.md#interface-getFactoryPreview)
 
-**`getFactoryTaskDiff`** · `src/frontend/lib/client/api/factory.ts:32-34` · function · ×1 files · ×1 uses
+**`getFactoryTaskDiff`** · `src/frontend/lib/client/api/factory.ts:27-29` · function · ×1 files · ×1 uses
 
 ```ts
 export function getFactoryTaskDiff(id: string): Promise<FactoryTaskDiff>
@@ -6200,7 +6205,7 @@ The held answers of `action`, whatever their params.
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](lib/client/state/resources.ts.md#interface-historiesResource)
 
-**`historiesResource`** · `src/frontend/lib/client/state/resources.ts:103-106` · constant · ×1 files · ×3 uses
+**`historiesResource`** · `src/frontend/lib/client/state/resources.ts:106-109` · constant · ×1 files · ×3 uses
 
 ```ts
 export const historiesResource
@@ -6208,7 +6213,7 @@ export const historiesResource
 
 Every chat history file and the branch metadata of each, read together.
 
-**`historyChanges`** · `src/frontend/lib/domain/canvasDocument.ts:313-320` · function · ×1 files · ×1 uses
+**`historyChanges`** · `src/frontend/lib/domain/canvasDocument.ts:313-320` · function · ×1 files · ×2 uses
 
 ```ts
 export function historyChanges(before: CanvasDocument, after: CanvasDocument): CanvasHistoryChange[]
@@ -6238,6 +6243,14 @@ export function isLeadOwed(chat: OpenedWorkbenchChat): boolean
 ```
 
 Whether the shown thread still has to be told its file: it holds no user message, or the file moved.
+
+**`isSameConversation`** · `src/frontend/lib/chatTurn.ts:167-169` · function · ×1 files · ×2 uses
+
+```ts
+export function isSameConversation(left: Message[], right: Message[]): boolean
+```
+
+Whether both hold the same turns, by role and content.
 
 **`keepLocalFile`** · `src/frontend/lib/client/api/uploads.ts:43-52` · function · ×1 files · ×1 uses
 
@@ -6342,7 +6355,7 @@ export function loadPluginPage(slug: string, name: string, signal?: AbortSignal)
 
 Defined in [`src/frontend/lib/client/api/plugins.ts`](lib/client/api/plugins.ts.md#interface-loadPluginPage)
 
-**`loadProject`** · `src/frontend/lib/client/api/projects.ts:20-22` · function · ×1 files · ×1 uses
+**`loadProject`** · `src/frontend/lib/client/api/projects.ts:21-23` · function · ×1 files · ×1 uses
 
 ```ts
 export async function loadProject(name: string): Promise<ProjectData>
@@ -6414,7 +6427,7 @@ export function memoryToolView(name: string, args: unknown): MemoryToolView | nu
 
 The summary and op lines of a memory tool call; null for another tool or arguments that cannot be read.
 
-**`mergeBranch`** · `src/frontend/lib/client/api/chat.ts:76-78` · function · ×1 files · ×1 uses
+**`mergeBranch`** · `src/frontend/lib/client/api/chat.ts:81-83` · function · ×1 files · ×1 uses
 
 ```ts
 export async function mergeBranch(childFile: string): Promise<{ status: string }>
@@ -6446,7 +6459,7 @@ Move the stored project file `path` into the file-root `folder`, every project t
 
 Defined in [`src/frontend/lib/client/api/documents.ts`](lib/client/api/documents.ts.md#interface-moveDocumentToFolder)
 
-**`moveHistoryItem`** · `src/frontend/lib/client/api/chat.ts:68-70` · function · ×1 files · ×1 uses
+**`moveHistoryItem`** · `src/frontend/lib/client/api/chat.ts:73-75` · function · ×1 files · ×1 uses
 
 ```ts
 export async function moveHistoryItem(filename: string, targetDir: string): Promise<{ status: string; new_path: string }>
@@ -6456,7 +6469,7 @@ export async function moveHistoryItem(filename: string, targetDir: string): Prom
 
 Defined in [`src/frontend/lib/client/api/chat.ts`](lib/client/api/chat.ts.md#interface-moveHistoryItem)
 
-**`moveProjectCard`** · `src/frontend/lib/client/api/projects.ts:46-49` · function · ×1 files · ×1 uses
+**`moveProjectCard`** · `src/frontend/lib/client/api/projects.ts:47-50` · function · ×1 files · ×1 uses
 
 ```ts
 export async function moveProjectCard(name: string, cardId: string, state: string): Promise<KanbanCard>
@@ -6510,7 +6523,7 @@ Defined in [`src/frontend/lib/client/api/uploads.ts`](lib/client/api/uploads.ts.
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-observeSessionThreads)
 
-**`observeSessionThreads`** · `src/frontend/lib/client/state/sessionRows.ts:243-256` · function · ×1 files · ×1 uses
+**`observeSessionThreads`** · `src/frontend/lib/client/state/sessionRows.ts:244-257` · function · ×1 files · ×1 uses
 
 ```ts
 export function observeSessionThreads(listener: (threads: ThreadSummary[]) => void): () => void
@@ -6805,7 +6818,7 @@ Defined in [`src/frontend/lib/client/api/fileroots.ts`](lib/client/api/fileroots
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-readSessionTranscript)
 
-**`readSessionTranscript`** · `src/frontend/lib/client/state/sessionRows.ts:298-308` · function · ×1 files · ×1 uses
+**`readSessionTranscript`** · `src/frontend/lib/client/state/sessionRows.ts:309-319` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readSessionTranscript(row: SessionRow, signal?: AbortSignal): Promise<Transcript>
@@ -6875,7 +6888,7 @@ host while still showing the same view.
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](lib/client/state/resources.ts.md#interface-refreshDocumentLists)
 
-**`refreshDocumentLists`** · `src/frontend/lib/client/state/resources.ts:117-119` · function · ×1 files · ×1 uses
+**`refreshDocumentLists`** · `src/frontend/lib/client/state/resources.ts:120-122` · function · ×1 files · ×1 uses
 
 ```ts
 export async function refreshDocumentLists(): Promise<void>
@@ -6934,7 +6947,7 @@ Disk path `path` after project `oldSlug` became `newSlug`, else `path` itself.
 - A project's workbench files live under `<root>/workbench/<kind>/<slug>/<stem>/`, a project rename moves that folder
 - Only a path at or below a `<stem>` folder of that shape (or a `<slug>` folder plus one segment, indistinguishable from a folder entry) changes, so a root or file merely named like the folders stays
 
-**`remarkInlineCodeFileLinks`** · `src/frontend/lib/fileLinks.ts:43-54` · function · ×1 files · ×1 uses
+**`remarkInlineCodeFileLinks`** · `src/frontend/lib/fileLinks.ts:52-63` · function · ×1 files · ×1 uses
 
 ```ts
 export function remarkInlineCodeFileLinks()
@@ -6995,7 +7008,7 @@ export async function renameDocument(slug: string, path: string, name: string): 
 
 Defined in [`src/frontend/lib/client/api/documents.ts`](lib/client/api/documents.ts.md#interface-renameDocument)
 
-**`renameProject`** · `src/frontend/lib/client/api/projects.ts:37-39` · function · ×1 files · ×1 uses
+**`renameProject`** · `src/frontend/lib/client/api/projects.ts:38-40` · function · ×1 files · ×1 uses
 
 ```ts
 export function renameProject(slug: string, name: string): Promise<{ name: string; slug: string; archived: boolean }>
@@ -7009,7 +7022,7 @@ Defined in [`src/frontend/lib/client/api/projects.ts`](lib/client/api/projects.t
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-renameSessionRow)
 
-**`renameSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:276-279` · function · ×1 files · ×1 uses
+**`renameSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:277-280` · function · ×1 files · ×1 uses
 
 ```ts
 export async function renameSessionRow(row: SessionRow, title: string): Promise<void>
@@ -7029,13 +7042,13 @@ Rename the branch of the thread's workspace; the factory refuses a taken or inva
 
 Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](lib/client/api/threadWorkspace.ts.md#interface-renameThreadWorkspace)
 
-**`renderCanvasTextToJpeg`** · `src/frontend/lib/canvasRender.ts:24-30` · function · ×1 files · ×1 uses
+**`renderCanvasTextToJpeg`** · `src/frontend/lib/canvasRender.ts:14-20` · function · ×1 files · ×1 uses
 
 ```ts
 export async function renderCanvasTextToJpeg(text: string): Promise<Blob | null>
 ```
 
-Rasterize saved canvas text into a JPEG, or null when it holds no ink, text or images.
+Rasterize saved canvas text into a JPEG without its windows, or null when it holds no ink, text or images.
 
 **`renderStrokesToJpeg`** · `src/frontend/lib/canvasExport.ts:219-226` · function · ×1 files · ×1 uses
 
@@ -7068,7 +7081,7 @@ export function resetResources(): void
 
 Forget every resource's value and read in progress without notifying, so one test's values never reach the next.
 
-**`restoreHistory`** · `src/frontend/lib/domain/canvasDocument.ts:326-360` · function · ×1 files · ×1 uses
+**`restoreHistory`** · `src/frontend/lib/domain/canvasDocument.ts:326-360` · function · ×1 files · ×2 uses
 
 ```ts
 export function restoreHistory(doc: CanvasDocument, changes: CanvasHistoryChange[], direction: "undo" | "redo"): CanvasDocument
@@ -7076,14 +7089,6 @@ export function restoreHistory(doc: CanvasDocument, changes: CanvasHistoryChange
 
 Replay a recorded delta onto the live doc. A change is skipped when its entity was edited since
 (no longer equals the expected state), and removed entities return at their recorded index.
-
-**`retryImport`** · `src/frontend/lib/retryImport.ts:8-17` · function · ×1 files · ×1 uses
-
-```ts
-export async function retryImport<T>(load: () => Promise<T>): Promise<T>
-```
-
-`load()`, called again with backoff when it rejects, up to `ATTEMPTS` times. Rejects with the last error.
 
 **`retryWhenStale`** · `src/frontend/lib/client/index.ts:24` · re-export · ×1 files · ×1 uses
 
@@ -7101,7 +7106,7 @@ Run `read` once at the next `revalidateStale`, unless `signal` aborted by then.
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](lib/client/state/resources.ts.md#interface-revalidateMounts)
 
-**`revalidateMounts`** · `src/frontend/lib/client/state/resources.ts:146-148` · function · ×1 files · ×1 uses
+**`revalidateMounts`** · `src/frontend/lib/client/state/resources.ts:151-153` · function · ×1 files · ×1 uses
 
 ```ts
 export function revalidateMounts(): void
@@ -7113,7 +7118,7 @@ Read every loaded mount tree and every mount's loaded worktrees again, which cha
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](lib/client/state/resources.ts.md#interface-revalidateOnActivation)
 
-**`revalidateOnActivation`** · `src/frontend/lib/client/state/resources.ts:138-143` · function · ×1 files · ×1 uses
+**`revalidateOnActivation`** · `src/frontend/lib/client/state/resources.ts:143-148` · function · ×1 files · ×1 uses
 
 ```ts
 export function revalidateOnActivation(): void
@@ -7122,6 +7127,8 @@ export function revalidateOnActivation(): void
 Read again what changes without a change event, once a tab comes to the front. Tabs calling it in one task share one request per value.
 
 - Every project list holding a folder entry, whose disk tree it embeds, or architecture sources, which a file mount keeps on disk
+- Every project's architecture, whose `.c4` files an agent or a git checkout can change on disk; one no longer shown is forgotten
+- The plugins of every project
 - Every value whose latest re-read failed
 
 **`reviewThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:14-16` · function · ×1 files · ×1 uses
@@ -7245,7 +7252,7 @@ Defined in [`src/frontend/lib/client/api/models.ts`](lib/client/api/models.ts.md
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-searchSessionThreads)
 
-**`searchSessionThreads`** · `src/frontend/lib/client/state/sessionRows.ts:311-314` · function · ×1 files · ×1 uses
+**`searchSessionThreads`** · `src/frontend/lib/client/state/sessionRows.ts:322-325` · function · ×1 files · ×1 uses
 
 ```ts
 export async function searchSessionThreads(query: string, signal?: AbortSignal): Promise<ThreadSearchResult[]>
@@ -7303,7 +7310,7 @@ How a send is delivered: a new turn while idle, else steered into the running on
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-sessionForest)
 
-**`sessionForest`** · `src/frontend/lib/client/state/sessionRows.ts:84-95` · function · ×1 files · ×1 uses
+**`sessionForest`** · `src/frontend/lib/client/state/sessionRows.ts:85-96` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionForest(rows: readonly SessionRow[]): SessionNode[]
@@ -7315,7 +7322,7 @@ Forks nested under the thread they branched from, newest first; a fork whose par
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-sessionRowList)
 
-**`sessionRowList`** · `src/frontend/lib/client/state/sessionRows.ts:204-212` · function · ×1 files · ×1 uses
+**`sessionRowList`** · `src/frontend/lib/client/state/sessionRows.ts:205-213` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionRowList(filter: ThreadListFilter = {}): Resource<SessionRow[]>
@@ -7327,7 +7334,7 @@ The rows of `filter`, newest first.
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-sessionStatus)
 
-**`sessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:104-115` · function · ×1 files · ×2 uses
+**`sessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:105-116` · function · ×1 files · ×2 uses
 
 ```ts
 export function sessionStatus(row: SessionRow, readMark: string | undefined): SessionStatus
@@ -7341,7 +7348,7 @@ The dot of `row`, given its read mark. An idle row's cache is warm for `PROMPT_C
 export function setAmbientCanvas(next: HTMLCanvasElement | null): void
 ```
 
-**`setProjectArchived`** · `src/frontend/lib/client/api/projects.ts:33-35` · function · ×1 files · ×1 uses
+**`setProjectArchived`** · `src/frontend/lib/client/api/projects.ts:34-36` · function · ×1 files · ×1 uses
 
 ```ts
 export async function setProjectArchived(slug: string, archived: boolean): Promise<void>
@@ -7395,7 +7402,7 @@ Shut the kernel of the notebook at `path` down, whether or not one runs.
 
 Defined in [`src/frontend/lib/client/api/jupyter.ts`](lib/client/api/jupyter.ts.md#interface-shutdownKernel)
 
-**`startFactoryPreview`** · `src/frontend/lib/client/api/factory.ts:41-43` · function · ×1 files · ×1 uses
+**`startFactoryPreview`** · `src/frontend/lib/client/api/factory.ts:36-38` · function · ×1 files · ×1 uses
 
 ```ts
 export function startFactoryPreview(id: string): Promise<FactoryPreview>
@@ -7429,6 +7436,14 @@ Start the production redeploy, the backend restarts shortly after. Host-access l
 
 Defined in [`src/frontend/lib/client/api/system.ts`](lib/client/api/system.ts.md#interface-startRedeploy)
 
+**`startsWithConversation`** · `src/frontend/lib/chatTurn.ts:162-164` · function · ×1 files · ×2 uses
+
+```ts
+export function startsWithConversation(messages: Message[], start: Message[]): boolean
+```
+
+Whether `messages` begins with the turns of `start`, by role and content.
+
 **`steerThreadMessage`** · `src/frontend/lib/client/api/threads.ts:214-216` · function · ×1 files · ×1 uses
 
 ```ts
@@ -7441,7 +7456,7 @@ Give a waiting follow-up to the running turn; refused as `takeBackThreadMessage`
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](lib/client/api/threads.ts.md#interface-steerThreadMessage)
 
-**`stopFactoryPreview`** · `src/frontend/lib/client/api/factory.ts:45-47` · function · ×1 files · ×1 uses
+**`stopFactoryPreview`** · `src/frontend/lib/client/api/factory.ts:40-42` · function · ×1 files · ×1 uses
 
 ```ts
 export function stopFactoryPreview(id: string): Promise<FactoryPreview>
@@ -7517,13 +7532,25 @@ Call `listener` whenever the aggregate `connectionState()` changes. Returns the 
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-subscribeReadMarks)
 
-**`subscribeReadMarks`** · `src/frontend/lib/client/state/sessionRows.ts:175-184` · function · ×1 files · ×1 uses
+**`subscribeReadMarks`** · `src/frontend/lib/client/state/sessionRows.ts:176-185` · function · ×1 files · ×1 uses
 
 ```ts
 export function subscribeReadMarks(listener: () => void): () => void
 ```
 
 Call `listener` whenever the read marks change, here or in another app instance. Returns the unsubscribe.
+
+**`subscribeToChanges`** · `src/frontend/lib/client/index.ts:14` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/streams/changes.ts`](lib/client/streams/changes.ts.md#interface-subscribeToChanges)
+
+**`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:117-127` · function · ×1 files · ×1 uses
+
+```ts
+export function subscribeToChanges(listener: Listener, { ownDevice = false }: { ownDevice?: boolean } = {}): () => void
+```
+
+Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe function.
 
 **`takeBackThreadMessage`** · `src/frontend/lib/client/api/threads.ts:208-211` · function · ×1 files · ×2 uses
 
@@ -7565,7 +7592,7 @@ WebSocket for one shell terminal session, see `backend/routes/terminal.py`.
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-threadOfSession)
 
-**`threadOfSession`** · `src/frontend/lib/client/state/sessionRows.ts:264-268` · function · ×1 files · ×2 uses
+**`threadOfSession`** · `src/frontend/lib/client/state/sessionRows.ts:265-269` · function · ×1 files · ×2 uses
 
 ```ts
 export async function threadOfSession(sessionId: string): Promise<ThreadSummary | null>
@@ -7657,7 +7684,7 @@ Report the plugin's events to `onEvent` until the returned function is called.
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/sessionRows.ts.md#interface-watchSessionRows)
 
-**`watchSessionRows`** · `src/frontend/lib/client/state/sessionRows.ts:231-240` · function · ×1 files · ×1 uses
+**`watchSessionRows`** · `src/frontend/lib/client/state/sessionRows.ts:232-241` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchSessionRows(): () => void
@@ -7705,15 +7732,16 @@ export const worktreesResource
 
 Worktrees of each mount, by mount path.
 
-**`writeReference`** · `src/frontend/lib/client/api/references.ts:35-53` · function · ×1 files · ×1 uses
+**`writeReference`** · `src/frontend/lib/client/api/references.ts:41-46` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeReference(path: string, content: string): Promise<void>
 ```
 
-Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`).
+Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`) and tell every open view of it.
 
-- Mount files in place, project documents (`project/<slug>/document/<name>`) and loose notes (`note/<name>`) by name, architecture sources in their workspace
+- Mount files in place, project documents (`project/<slug>/document/<name>`) and loose notes (`note/<name>`) by name, architecture sources in their workspace, whose shared value is updated
+- Stored documents are announced (`announceFileChange`), the file watch reports mount files
 - Throws for sources that are not text documents (PDFs, images), so a text edit never overwrites them
 
 **`writeReference`** · `src/frontend/lib/client/index.ts:12` · re-export · ×1 files · ×1 uses

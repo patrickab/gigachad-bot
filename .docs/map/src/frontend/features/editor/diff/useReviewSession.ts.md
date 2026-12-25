@@ -5,8 +5,8 @@ Runs a diff's review: pending notes, the open draft, and sending the review to a
 Connects the notes a person writes in a diff with whoever should act on them. The receiver is supplied by the caller, for example a factory task or an agent thread.
 
 Consumes:
-- A review target with a send function, whether it can receive now, and optionally its own text format
-- The changed files and patches, to give each note its current location when the target brings no text format of its own
+- A review target with a send function and whether it can receive now
+- The changed files and patches, to give each note its current location
 
 Provides:
 - Notes grouped by file, and the actions to write, edit and remove them
@@ -21,7 +21,7 @@ State:
 Facts:
 - A sent review removes exactly the note objects it sent, so a note added or edited while sending stays pending
 - A clipboard copy keeps the notes, and so does a failed send
-- Without a text format of the target's own, a patch whose stamp is older than the file's is not used to locate notes: they are exported as outdated
+- A patch whose stamp differs from the file's is not used to locate notes: they are exported as outdated
 - Saving an existing note with empty text deletes it
 
 ## Directory
@@ -54,7 +54,7 @@ Facts:
 | [`Draft`](#interface-Draft) | type | ×4 | ×8 | New note when noteId is null, otherwise an existing note. | `src/frontend/features/editor/diff/useReviewSession.ts:17` |
 | [`NO_NOTES`](#interface-NO_NOTES) | constant | ×4 | ×4 |  | `src/frontend/features/editor/diff/useReviewSession.ts:26` |
 | [`ReviewActions`](#interface-ReviewActions) | type | ×4 | ×10 |  | `src/frontend/features/editor/diff/useReviewSession.ts:19-24` |
-| [`ReviewTarget`](#interface-ReviewTarget) | type | ×3 | ×3 | Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text. | `src/frontend/features/editor/diff/useReviewSession.ts:14` |
+| [`ReviewTarget`](#interface-ReviewTarget) | type | ×3 | ×3 | Review delivery callback and receiver availability. | `src/frontend/features/editor/diff/useReviewSession.ts:14` |
 | [`ReviewTargetChoice`](#interface-ReviewTargetChoice) | type | ×0 | ×0 | Receivers the user picks among, `send` delivers to `chosen`. | `src/frontend/features/editor/diff/useReviewSession.ts:11` |
 
 <a id="interface-useReviewSession"></a>
@@ -101,7 +101,7 @@ export type ReviewActions
 export type ReviewTarget
 ```
 
-Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text.
+Review delivery callback and receiver availability.
 
 <a id="interface-ReviewTargetChoice"></a>
 

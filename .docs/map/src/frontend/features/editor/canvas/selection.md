@@ -48,7 +48,7 @@ The toolbar or the pen's side button switches the canvas from drawing to lasso o
 | [`CanvasSelectionActions`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasSelectionActions) | function | ×1 | ×1 | Duplicate / delete buttons, anchored just above the lasso's bounds (in screen space). | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:68-96` |
 | [`CanvasSelectionOutline`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasSelectionOutline) | function | ×1 | ×1 | Stroke selection in canvas space — highlighted outlines plus the freehand lasso fill, which is what you drag to move… | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:26-65` |
 | [`isToolButton`](selection/useRubberBand.ts.md#interface-isToolButton) | function | ×1 | ×2 | The middle mouse button or a pen's side button: both drive the hold and double-click tool gestures. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:14-16` |
-| [`useCanvasDrag`](selection/useCanvasDrag.ts.md#interface-useCanvasDrag) | function | ×1 | ×1 | Window-level pointer drags: one session at a time follows the pointer until release, which also closes the history… | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:44-87` |
+| [`useCanvasDrag`](selection/useCanvasDrag.ts.md#interface-useCanvasDrag) | function | ×1 | ×1 | Window-level pointer drags: one session at a time follows the pointer until release, which also closes the history… | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:46-90` |
 | [`useCanvasSelection`](selection/useCanvasSelection.ts.md#interface-useCanvasSelection) | function | ×1 | ×1 | Select, move, scale, duplicate and hand over strokes. A freehand lasso picks strokes by id; once released it becomes… | `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:26-139` |
 | [`useRubberBand`](selection/useRubberBand.ts.md#interface-useRubberBand) | function | ×1 | ×1 | The pointer tool and its rubber band: a lasso (select) or a rectangle (screenshot) dragged on the canvas. The pen side… | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:41-104` |
 
@@ -116,7 +116,7 @@ export function isToolButton(e: { button: number; pointerType: string }): boolea
 
 The middle mouse button or a pen's side button: both drive the hold and double-click tool gestures.
 
-**`useCanvasDrag`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:44-87` · function · ×1 files · ×1 uses
+**`useCanvasDrag`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:46-90` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasDrag({ liveRef, scaleRef, snapshotOnce, applyChange, endGesture }: CanvasDragOptions)

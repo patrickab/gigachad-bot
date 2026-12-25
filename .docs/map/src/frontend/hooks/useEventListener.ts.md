@@ -25,7 +25,6 @@ Facts:
 - [`src/frontend/components/ui/MenuPopover.tsx`](../components/ui/MenuPopover.tsx.md)
 - [`src/frontend/components/ui/PillPopover.tsx`](../components/ui/PillPopover.tsx.md)
 - [`src/frontend/components/ui/SelectionCard.tsx`](../components/ui/SelectionCard.tsx.md)
-- [`src/frontend/components/ui/StyledSelect.tsx`](../components/ui/StyledSelect.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](../components/ui/file-tree/FileTree.tsx.md)
 - [`src/frontend/features/chat/composer/DrawingCanvas.tsx`](../features/chat/composer/DrawingCanvas.tsx.md)
 - [`src/frontend/features/chat/useProjectDocuments.ts`](../features/chat/useProjectDocuments.ts.md)
@@ -35,7 +34,6 @@ Facts:
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/architecture/useNodeClipboard.ts`](../features/editor/architecture/useNodeClipboard.ts.md)
 - [`src/frontend/features/editor/architecture/useRemoveFromViewOffer.ts`](../features/editor/architecture/useRemoveFromViewOffer.ts.md)
-- [`src/frontend/features/editor/canvas/CanvasContextMenu.tsx`](../features/editor/canvas/CanvasContextMenu.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasWorkspace.tsx`](../features/editor/canvas/CanvasWorkspace.tsx.md)
 - [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../features/editor/canvas/FileCanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx`](../features/editor/canvas/attachments/CanvasAttachmentWindow.tsx.md)
@@ -47,6 +45,7 @@ Facts:
 - [`src/frontend/features/navigation/TabManager.tsx`](../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/navigation/TabPicker.tsx`](../features/navigation/TabPicker.tsx.md)
 - [`src/frontend/features/notebook/NotebookEditor.tsx`](../features/notebook/NotebookEditor.tsx.md)
+- [`src/frontend/features/pi/BrowserPanel.tsx`](../features/pi/BrowserPanel.tsx.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../features/pi/factoryView.tsx.md)
 - [`src/frontend/features/pi/searchFocus.ts`](../features/pi/searchFocus.ts.md)
 - [`src/frontend/hooks/useOutsidePress.ts`](useOutsidePress.ts.md)
@@ -57,11 +56,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEventListener`](#interface-useEventListener) | function | ×38 | ×60 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
+| [`useEventListener`](#interface-useEventListener) | function | ×37 | ×60 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
 
 <a id="interface-useEventListener"></a>
 
-**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×38 files · ×60 uses
+**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×37 files · ×60 uses
 
 ```ts
 export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void

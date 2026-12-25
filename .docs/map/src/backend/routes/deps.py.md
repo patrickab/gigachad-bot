@@ -106,8 +106,8 @@ Facts:
 | [`get_asset_store`](#interface-get_asset_store) | function | ×7 | ×16 |  | `src/backend/routes/deps.py:153-154` |
 | [`get_project_store`](#interface-get_project_store) | function | ×7 | ×27 |  | `src/backend/routes/deps.py:226-230` |
 | [`get_disk_files`](#interface-get_disk_files) | function | ×4 | ×6 |  | `src/backend/routes/deps.py:261-262` |
+| [`get_document_store`](#interface-get_document_store) | function | ×4 | ×15 |  | `src/backend/routes/deps.py:149-150` |
 | [`Configs`](#interface-Configs) | constant | ×3 | ×8 |  | `src/backend/routes/deps.py:109` |
-| [`get_document_store`](#interface-get_document_store) | function | ×3 | ×14 |  | `src/backend/routes/deps.py:149-150` |
 | [`get_model_provider_store`](#interface-get_model_provider_store) | function | ×3 | ×3 |  | `src/backend/routes/deps.py:181-182` |
 | [`get_thread_imports`](#interface-get_thread_imports) | function | ×3 | ×5 |  | `src/backend/routes/deps.py:80-81` |
 | [`get_thread_owners`](#interface-get_thread_owners) | function | ×3 | ×6 |  | `src/backend/routes/deps.py:76-77` |
@@ -180,20 +180,20 @@ def get_project_store(
 def get_disk_files(roots: FileRoots = Depends(get_file_roots), scope: UserScope = Depends(get_user_scope)) -> DiskFiles
 ```
 
+<a id="interface-get_document_store"></a>
+
+**`get_document_store`** · `src/backend/routes/deps.py:149-150` · function · ×4 files · ×15 uses
+
+```python
+def get_document_store(scope: UserScope = Depends(get_user_scope)) -> DataStore
+```
+
 <a id="interface-Configs"></a>
 
 **`Configs`** · `src/backend/routes/deps.py:109` · constant · ×3 files · ×8 uses
 
 ```python
 Configs
-```
-
-<a id="interface-get_document_store"></a>
-
-**`get_document_store`** · `src/backend/routes/deps.py:149-150` · function · ×3 files · ×14 uses
-
-```python
-def get_document_store(scope: UserScope = Depends(get_user_scope)) -> DataStore
 ```
 
 <a id="interface-get_model_provider_store"></a>

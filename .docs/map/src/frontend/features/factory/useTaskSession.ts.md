@@ -10,13 +10,14 @@ Consumes:
 
 Provides:
 - A transcript that survives failed reads, with the error beside it
+- No read for an empty session id; the first read follows once the id is known
 
 Invariants:
-- The session id is fixed at mount: an owner that changes it must remount
+- Once known the session id stays the same: an owner that changes it to another session must remount, or the old transcript stays until the new read
 - The change check must cover every way a transcript can change: a tool result fills an existing item, so answered calls are counted separately
 
 State:
-- The mark of the last shown read lives in the reader created at mount
+- The mark of the last shown read lives in the reader, which is created per session id
 
 Facts:
 - A read asked for while one is pending is dropped, not queued
@@ -59,5 +60,5 @@ The transcript of the session `sessionId`, null until the first read.
 
 - Read again whenever `revision` changes, so the read when a task stops still lands, and every `TIMELINE_POLL_MS` while `running`
 - The poll pauses while the page is hidden or the app tab is not in front, and reads once when either returns
-- `sessionId` is fixed per mount: key the owner by task
+- `sessionId` is empty until the task is known, then read at once; once known it is fixed per mount: key the owner by task
 - A failed read keeps the transcript and sets `error`, the next successful one clears it

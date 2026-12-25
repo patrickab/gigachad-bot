@@ -2,16 +2,16 @@
 
 Raises desktop notifications when an agent thread finishes, fails or waits for the user's answer
 
-The app shell starts this once. It compares successive reads of the user's thread list, notifies about threads that are not in view, and marks the thread in view as read. A click on a notification focuses the window and brings the thread's tab to the front if one is open; a thread without a tab is not opened.
+The app shell starts this once. It compares successive reads of the user's thread list, notifies about threads that are not in view, and marks the thread in view as read. A click on a notification focuses the window and asks the shell to open the thread, whether or not a tab shows it.
 
 Consumes:
-- The observed list of the user's threads with their status
-- The tab state: which thread is in front, a tab's title and how to bring an open tab to the front
+- The observed list of the user's threads with their status and title
+- The tab state: which thread is in front, a tab's own title and how to open a thread
 - The browser's Notification API and its permission
 
 Provides:
 - A start function that returns the stop
-- The pure comparison of two reads into run events
+- The pure comparison of two reads into run events, each carrying the thread's summary
 
 Invariants:
 - A thread seen for the first time raises nothing, so loading the app does not notify
@@ -21,6 +21,7 @@ State:
 - The last seen status per thread and the open notifications, in memory for as long as it runs
 
 Facts:
+- A notification is titled by the tab's own title, else the thread's title, else "Pi"
 - Notifications come only while a page is open: there is no Web Push
 - Permission is asked on the first event that would notify, not at start
 - The thread list has no abort flag, so an interrupted run reads "Finished"
@@ -43,15 +44,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`startPiNotifications`](#interface-startPiNotifications) | function | ×1 | ×1 | Notify about the runs of the user's threads; returns the stop. | `src/frontend/features/pi/notifications.ts:69-112` |
-| [`PiNotificationTabs`](#interface-PiNotificationTabs) | interface | ×0 | ×0 | What the notifications need from the tabs. | `src/frontend/features/pi/notifications.ts:23-30` |
-| [`ThreadRunEvent`](#interface-ThreadRunEvent) | interface | ×0 | ×0 |  | `src/frontend/features/pi/notifications.ts:17-20` |
-| [`ThreadRunEventType`](#interface-ThreadRunEventType) | type | ×0 | ×0 |  | `src/frontend/features/pi/notifications.ts:15` |
-| [`threadRunEvents`](#interface-threadRunEvents) | function | ×0 | ×0 | The run events between two reads: `previous` statuses by thread id, `threads` the new read. | `src/frontend/features/pi/notifications.ts:39-49` |
+| [`startPiNotifications`](#interface-startPiNotifications) | function | ×1 | ×1 | Notify about the runs of the user's threads; returns the stop. | `src/frontend/features/pi/notifications.ts:71-114` |
+| [`PiNotificationTabs`](#interface-PiNotificationTabs) | interface | ×0 | ×0 | What the notifications need from the tabs. | `src/frontend/features/pi/notifications.ts:24-31` |
+| [`ThreadRunEvent`](#interface-ThreadRunEvent) | interface | ×0 | ×0 |  | `src/frontend/features/pi/notifications.ts:18-21` |
+| [`ThreadRunEventType`](#interface-ThreadRunEventType) | type | ×0 | ×0 |  | `src/frontend/features/pi/notifications.ts:16` |
+| [`threadRunEvents`](#interface-threadRunEvents) | function | ×0 | ×0 | The run events between two reads: `previous` statuses by thread id, `threads` the new read. | `src/frontend/features/pi/notifications.ts:40-51` |
 
 <a id="interface-startPiNotifications"></a>
 
-**`startPiNotifications`** · `src/frontend/features/pi/notifications.ts:69-112` · function · ×1 files · ×1 uses
+**`startPiNotifications`** · `src/frontend/features/pi/notifications.ts:71-114` · function · ×1 files · ×1 uses
 
 ```ts
 export function startPiNotifications(tabs: PiNotificationTabs): () => void
@@ -61,7 +62,7 @@ Notify about the runs of the user's threads; returns the stop.
 
 <a id="interface-PiNotificationTabs"></a>
 
-**`PiNotificationTabs`** · `src/frontend/features/pi/notifications.ts:23-30` · interface · ×0 files · ×0 uses
+**`PiNotificationTabs`** · `src/frontend/features/pi/notifications.ts:24-31` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface PiNotificationTabs
@@ -71,7 +72,7 @@ What the notifications need from the tabs.
 
 <a id="interface-ThreadRunEvent"></a>
 
-**`ThreadRunEvent`** · `src/frontend/features/pi/notifications.ts:17-20` · interface · ×0 files · ×0 uses
+**`ThreadRunEvent`** · `src/frontend/features/pi/notifications.ts:18-21` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadRunEvent
@@ -79,7 +80,7 @@ export interface ThreadRunEvent
 
 <a id="interface-ThreadRunEventType"></a>
 
-**`ThreadRunEventType`** · `src/frontend/features/pi/notifications.ts:15` · type · ×0 files · ×0 uses
+**`ThreadRunEventType`** · `src/frontend/features/pi/notifications.ts:16` · type · ×0 files · ×0 uses
 
 ```ts
 export type ThreadRunEventType
@@ -87,7 +88,7 @@ export type ThreadRunEventType
 
 <a id="interface-threadRunEvents"></a>
 
-**`threadRunEvents`** · `src/frontend/features/pi/notifications.ts:39-49` · function · ×0 files · ×0 uses
+**`threadRunEvents`** · `src/frontend/features/pi/notifications.ts:40-51` · function · ×0 files · ×0 uses
 
 ```ts
 export function threadRunEvents(previous: ReadonlyMap<string, ThreadStatus>, threads: readonly ThreadSummary[]): ThreadRunEvent[]

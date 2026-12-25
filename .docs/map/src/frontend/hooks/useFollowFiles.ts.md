@@ -2,7 +2,7 @@
 
 React hook that reports changes to a set of files and folders, whoever made them, except moves of stored documents
 
-Open documents and builds have to react when an agent, a shell or another device edits a file. This hook joins the two sources of such changes: the disk watch for absolute paths and the sync feed for documents the backend stores under keys.
+Open documents and builds have to react when an agent, a shell, another device or another view of this device edits a file. This hook joins the sources of such changes: the disk watch for absolute paths, and for documents the backend stores under keys the sync feed and this device's own announcements.
 
 Consumes:
 - The data layer's disk file watch and its change notifications
@@ -11,9 +11,10 @@ Provides:
 - A callback per changed file that is in the set or inside a followed folder
 
 Invariants:
-- Only absolute paths are handed to the disk watch; stored keys rely on the sync feed
+- Only absolute paths are handed to the disk watch; stored keys rely on the sync feed and on announcements
 
 Facts:
+- The sync feed leaves out this device's own writes: a stored document written here is reported only when the writer announces it
 - Changes made by this device can be reported too, so callers must compare what they read with what they show
 - A folder also reports its own path once per reconnect
 - The path arrays may be new on every render: only their content decides what is watched
@@ -32,7 +33,7 @@ Facts:
 - [`src/frontend/features/editor/RawFileView.tsx`](../features/editor/RawFileView.tsx.md)
 - [`src/frontend/features/editor/diff/useDiffNeovim.ts`](../features/editor/diff/useDiffNeovim.ts.md)
 - [`src/frontend/features/editor/useWorkbenchEditor.ts`](../features/editor/useWorkbenchEditor.ts.md)
-- [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](../features/mobile/workbench/DocumentScreen.tsx.md)
+- [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](../features/mobile/files/MarkdownFileView.tsx.md)
 - [`src/frontend/hooks/useLatexBuild.ts`](useLatexBuild.ts.md)
 - [`src/frontend/hooks/useRootFileDocument.ts`](useRootFileDocument.ts.md)
 
@@ -40,11 +41,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFollowFiles`](#interface-useFollowFiles) | function | ×6 | ×6 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:16-34` |
+| [`useFollowFiles`](#interface-useFollowFiles) | function | ×6 | ×6 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:17-35` |
 
 <a id="interface-useFollowFiles"></a>
 
-**`useFollowFiles`** · `src/frontend/hooks/useFollowFiles.ts:16-34` · function · ×6 files · ×6 uses
+**`useFollowFiles`** · `src/frontend/hooks/useFollowFiles.ts:17-35` · function · ×6 files · ×6 uses
 
 ```ts
 export function useFollowFiles(files: readonly string[], onChange: (path: string) => void, folders: readonly string[] = []): void
@@ -52,7 +53,7 @@ export function useFollowFiles(files: readonly string[], onChange: (path: string
 
 Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it.
 
-- Absolute paths are watched on disk, stored keys are not watched and hear the sync feed's change events
+- Absolute paths are watched on disk, stored keys are not watched and hear the sync feed's change events and `announceFileChange`
 - A folder reports the changed file inside it, and once per reconnect its own path
 - A change made by this device can report too, so compare what is read with what is shown
 - The latest `onChange` is always called and the arrays may be fresh each render, only their content decides what is watched

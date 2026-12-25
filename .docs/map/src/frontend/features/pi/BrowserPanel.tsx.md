@@ -36,6 +36,7 @@ Facts:
 - [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
 - [`src/frontend/features/pi/useThreadBrowser.tsx`](useThreadBrowser.tsx.md)
+- [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 
 ## Imported by
@@ -46,12 +47,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrowserTab`](#interface-BrowserTab) | function | ×1 | ×1 | The browser as a tab of the file panel. | `src/frontend/features/pi/BrowserPanel.tsx:201-207` |
-| [`BrowserPanel`](#interface-BrowserPanel) | function | ×0 | ×0 | The thread's browser: status and control on top, the live page below, fitted to the panel. | `src/frontend/features/pi/BrowserPanel.tsx:173-198` |
+| [`BrowserTab`](#interface-BrowserTab) | function | ×1 | ×1 | The browser as a tab of the file panel. | `src/frontend/features/pi/BrowserPanel.tsx:211-217` |
+| [`BrowserPanel`](#interface-BrowserPanel) | function | ×0 | ×0 | The thread's browser: status and control on top, the live page below, fitted to the panel. | `src/frontend/features/pi/BrowserPanel.tsx:183-208` |
 
 <a id="interface-BrowserTab"></a>
 
-**`BrowserTab`** · `src/frontend/features/pi/BrowserPanel.tsx:201-207` · function · ×1 files · ×1 uses
+**`BrowserTab`** · `src/frontend/features/pi/BrowserPanel.tsx:211-217` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BrowserTab({ isActing, onClose, revealKey, ...props }: BrowserProps & { isActing: boolean; onClose: () => void; revealKey: string | null })
@@ -61,7 +62,7 @@ The browser as a tab of the file panel.
 
 <a id="interface-BrowserPanel"></a>
 
-**`BrowserPanel`** · `src/frontend/features/pi/BrowserPanel.tsx:173-198` · function · ×0 files · ×0 uses
+**`BrowserPanel`** · `src/frontend/features/pi/BrowserPanel.tsx:183-208` · function · ×0 files · ×0 uses
 
 ```tsx
 export function BrowserPanel({ browser, onShownChange }: BrowserProps)

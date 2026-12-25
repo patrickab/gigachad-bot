@@ -1,8 +1,8 @@
 # `src/frontend/lib/domain/canvasAttachments.ts`
 
-Defines how each kind of window on a canvas behaves: its title, default size, resizing, renaming and export
+Defines how each kind of window on a canvas behaves: its title, default size, resizing and renaming
 
-A canvas can hold live windows onto a PDF, another canvas, an architecture diagram or a document. One table here holds how these kinds differ in title, default size, resizing, renaming and export; what a window shows is chosen by kind where it is drawn.
+A canvas can hold live windows onto a PDF, another canvas, an architecture diagram or a document. One table here holds how these kinds differ in title, default size, resizing and renaming; what a window shows is chosen by kind where it is drawn.
 
 Consumes:
 - The attachment kinds and default aspects of the canvas document model
@@ -14,7 +14,6 @@ Provides:
 Facts:
 - Architecture sources have no rename: renaming such a window changes only its title, while the other kinds rename the backing file when the window has one
 - An architecture window without a title shows the generic name, never its file name
-- The image a chat gets of a canvas leaves out PDF windows; the files of other windows are tried as images, and one that does not decode is skipped
 
 ## Directory
 
@@ -32,18 +31,17 @@ Facts:
 - [`src/frontend/features/editor/canvas/selection/useCanvasDrag.ts`](../../features/editor/canvas/selection/useCanvasDrag.ts.md)
 - [`src/frontend/features/mobile/canvas/CanvasViewer.tsx`](../../features/mobile/canvas/CanvasViewer.tsx.md)
 - [`src/frontend/features/mobile/canvas/canvasGeometry.ts`](../../features/mobile/canvas/canvasGeometry.ts.md)
-- [`src/frontend/lib/canvasRender.ts`](../canvasRender.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`attachmentTraits`](#interface-attachmentTraits) | constant | ×7 | ×7 | Everything that differs between attachment kinds, in one place. | `src/frontend/lib/domain/canvasAttachments.ts:20-26` |
-| [`attachmentName`](#interface-attachmentName) | function | ×2 | ×2 | Title shown on an attachment window; `shownName` is the display name its project gives the file, if any. | `src/frontend/lib/domain/canvasAttachments.ts:29-32` |
+| [`attachmentTraits`](#interface-attachmentTraits) | constant | ×6 | ×6 | Everything that differs between attachment kinds, in one place. | `src/frontend/lib/domain/canvasAttachments.ts:19-25` |
+| [`attachmentName`](#interface-attachmentName) | function | ×2 | ×2 | Title shown on an attachment window; `shownName` is the display name its project gives the file, if any. | `src/frontend/lib/domain/canvasAttachments.ts:28-31` |
 
 <a id="interface-attachmentTraits"></a>
 
-**`attachmentTraits`** · `src/frontend/lib/domain/canvasAttachments.ts:20-26` · constant · ×7 files · ×7 uses
+**`attachmentTraits`** · `src/frontend/lib/domain/canvasAttachments.ts:19-25` · constant · ×6 files · ×6 uses
 
 ```ts
 export const attachmentTraits: Record<AttachmentKind, AttachmentTraits>
@@ -53,7 +51,7 @@ Everything that differs between attachment kinds, in one place.
 
 <a id="interface-attachmentName"></a>
 
-**`attachmentName`** · `src/frontend/lib/domain/canvasAttachments.ts:29-32` · function · ×2 files · ×2 uses
+**`attachmentName`** · `src/frontend/lib/domain/canvasAttachments.ts:28-31` · function · ×2 files · ×2 uses
 
 ```ts
 export function attachmentName(attachment: CanvasAttachment, shownName?: string): string

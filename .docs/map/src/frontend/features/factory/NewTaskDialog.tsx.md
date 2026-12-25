@@ -6,16 +6,19 @@ The way a user gives the factory work from the board, outside any wave. After St
 
 Consumes:
 - The repository's resolved settings and the user's factory models list
+- The factory's own pattern for task titles, from the copied answers module
 - The shared launch list, which carries the start after the dialog is gone
 
 Provides:
 - Only choices that differ from the repository's settings are sent as overrides
+- A typed title of the wrong form is explained under the field
 
 Invariants:
-- Start stays off until the settings are loaded and while the factory models list is empty, because the factory refuses such a start
+- Start stays off until the settings are loaded, while the factory models list is empty, and until the trimmed title is a conventional commit subject, because the factory refuses such a start
+- Start stays off while the request is blank
 
 State:
-- The form is emptied on every opening
+- The form is emptied on every opening, so a start the factory refuses loses the typed request from the form
 
 Facts:
 - With images the dialog stays open until they are stored on the host; a failed store shows here, a refused start shows only on the board
@@ -39,6 +42,7 @@ Facts:
 - [`src/frontend/hooks/useLoadWhile.ts`](../../hooks/useLoadWhile.ts.md)
 - [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
+- [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 - [`src/frontend/packages/chat-ui/src/index.ts`](../../packages/chat-ui/src/index.ts.md)
 
@@ -50,12 +54,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NewTaskDialog`](#interface-NewTaskDialog) | function | ×1 | ×1 | Modal that starts a factory task in the repo at path `repo` from a title and a request, in its own worktree. | `src/frontend/features/factory/NewTaskDialog.tsx:49-143` |
-| [`changedOverrides`](#interface-changedOverrides) | function | ×0 | ×0 | The overrides of a new task: only the choices that differ from the repo's `settings`. | `src/frontend/features/factory/NewTaskDialog.tsx:33-38` |
+| [`NewTaskDialog`](#interface-NewTaskDialog) | function | ×1 | ×1 | Modal that starts a factory task in the repo at path `repo` from a title and a request, in its own worktree. | `src/frontend/features/factory/NewTaskDialog.tsx:51-157` |
+| [`changedOverrides`](#interface-changedOverrides) | function | ×0 | ×0 | The overrides of a new task: only the choices that differ from the repo's `settings`. | `src/frontend/features/factory/NewTaskDialog.tsx:35-40` |
 
 <a id="interface-NewTaskDialog"></a>
 
-**`NewTaskDialog`** · `src/frontend/features/factory/NewTaskDialog.tsx:49-143` · function · ×1 files · ×1 uses
+**`NewTaskDialog`** · `src/frontend/features/factory/NewTaskDialog.tsx:51-157` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NewTaskDialog({ repo, open, onClose }: {
@@ -75,7 +79,7 @@ Modal that starts a factory task in the repo at path `repo` from a title and a r
 
 <a id="interface-changedOverrides"></a>
 
-**`changedOverrides`** · `src/frontend/features/factory/NewTaskDialog.tsx:33-38` · function · ×0 files · ×0 uses
+**`changedOverrides`** · `src/frontend/features/factory/NewTaskDialog.tsx:35-40` · function · ×0 files · ×0 uses
 
 ```tsx
 export function changedOverrides(settings: FactoryResolvedSettings, choices: TaskChoices): FactoryTaskOverrides

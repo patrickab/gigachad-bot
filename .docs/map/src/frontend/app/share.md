@@ -27,6 +27,7 @@ Whoever holds a link can open that one item and nothing else. The link carries i
 ## Imports from
 
 - [`src/frontend/components/ui/`](../components/ui.md)
+- [`src/frontend/contexts/`](../contexts.md)
 - [`src/frontend/features/editor/canvas/`](../features/editor/canvas.md)
 - [`src/frontend/features/sharing/`](../features/sharing.md)
 - [`src/frontend/lib/`](../lib.md)

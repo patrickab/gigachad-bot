@@ -14,12 +14,12 @@ Provides:
 Invariants:
 - Positions are computed from the values at the press plus total travel, never added up step by step
 - One drag at a time per canvas
+- A pointer release closes the open history gesture only when a drag session ran: a click inside an edited text note must not split its typing into two undo steps
 
 State:
 - The running session in a ref
 
 Facts:
-- Every pointer release in the window closes the open history gesture, also when nothing was dragged
 - Frames and PDFs keep their aspect ratio and only change width; text notes and fixed-height windows also change height
 - A press without movement writes nothing
 
@@ -42,12 +42,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DragSession`](#interface-DragSession) | interface | ×1 | ×1 | One pointer drag: `move` gets the travel since the press in canvas units, `end` the release. | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:13-16` |
-| [`useCanvasDrag`](#interface-useCanvasDrag) | function | ×1 | ×1 | Window-level pointer drags: one session at a time follows the pointer until release, which also closes the history… | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:44-87` |
+| [`DragSession`](#interface-DragSession) | interface | ×1 | ×1 | One pointer drag: `move` gets the travel since the press in canvas units, `end` the release. | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:15-18` |
+| [`useCanvasDrag`](#interface-useCanvasDrag) | function | ×1 | ×1 | Window-level pointer drags: one session at a time follows the pointer until release, which also closes the history… | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:46-90` |
 
 <a id="interface-DragSession"></a>
 
-**`DragSession`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:13-16` · interface · ×1 files · ×1 uses
+**`DragSession`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:15-18` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface DragSession
@@ -57,7 +57,7 @@ One pointer drag: `move` gets the travel since the press in canvas units, `end` 
 
 <a id="interface-useCanvasDrag"></a>
 
-**`useCanvasDrag`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:44-87` · function · ×1 files · ×1 uses
+**`useCanvasDrag`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:46-90` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasDrag({ liveRef, scaleRef, snapshotOnce, applyChange, endGesture }: CanvasDragOptions)

@@ -68,8 +68,8 @@ Facts:
 | [`ConversationColumn`](#interface-ConversationColumn) | function | ×4 | ×4 | The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header… | `src/frontend/features/conversation/ConversationColumn.tsx:172-493` |
 | [`ConversationReveal`](#interface-ConversationReveal) | interface | ×3 | ×3 | A turn to mount, open and scroll to, once per `seq`. | `src/frontend/features/conversation/ConversationColumn.tsx:49-54` |
 | [`ConversationTurn`](#interface-ConversationTurn) | interface | ×3 | ×4 | One question and its answer as the column sees it. | `src/frontend/features/conversation/ConversationColumn.tsx:37-46` |
+| [`scrollToTurn`](#interface-scrollToTurn) | function | ×2 | ×2 | Scrolls the turn `key` to the top of the view, true when it is mounted. | `src/frontend/features/conversation/ConversationColumn.tsx:114-118` |
 | [`ConversationColumnProps`](#interface-ConversationColumnProps) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/ConversationColumn.tsx:56-86` |
-| [`scrollToTurn`](#interface-scrollToTurn) | function | ×1 | ×1 | Scrolls the turn `key` to the top of the view, true when it is mounted. | `src/frontend/features/conversation/ConversationColumn.tsx:114-118` |
 | [`TURN_PAGE_SIZE`](#interface-TURN_PAGE_SIZE) | constant | ×0 | ×0 | Turns mounted at first and added per "Show earlier turns": older ones create no elements (smooth streaming). | `src/frontend/features/conversation/ConversationColumn.tsx:22` |
 
 <a id="interface-ConversationColumn"></a>
@@ -116,6 +116,16 @@ export interface ConversationTurn
 
 One question and its answer as the column sees it.
 
+<a id="interface-scrollToTurn"></a>
+
+**`scrollToTurn`** · `src/frontend/features/conversation/ConversationColumn.tsx:114-118` · function · ×2 files · ×2 uses
+
+```tsx
+export function scrollToTurn(root: HTMLElement, key: string): boolean
+```
+
+Scrolls the turn `key` to the top of the view, true when it is mounted.
+
 <a id="interface-ConversationColumnProps"></a>
 
 **`ConversationColumnProps`** · `src/frontend/features/conversation/ConversationColumn.tsx:56-86` · interface · ×1 files · ×1 uses
@@ -123,16 +133,6 @@ One question and its answer as the column sees it.
 ```tsx
 export interface ConversationColumnProps<T extends ConversationTurn>
 ```
-
-<a id="interface-scrollToTurn"></a>
-
-**`scrollToTurn`** · `src/frontend/features/conversation/ConversationColumn.tsx:114-118` · function · ×1 files · ×1 uses
-
-```tsx
-export function scrollToTurn(root: HTMLElement, key: string): boolean
-```
-
-Scrolls the turn `key` to the top of the view, true when it is mounted.
 
 <a id="interface-TURN_PAGE_SIZE"></a>
 
