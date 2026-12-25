@@ -40,6 +40,7 @@ Facts:
 - [`src/backend/routes/factory.py`](../backend/routes/factory.py.md)
 - [`src/backend/routes/file_git.py`](../backend/routes/file_git.py.md)
 - [`src/backend/routes/file_roots.py`](../backend/routes/file_roots.py.md)
+- [`src/backend/routes/pi.py`](../backend/routes/pi.py.md)
 - [`src/backend/routes/thread_workspace.py`](../backend/routes/thread_workspace.py.md)
 - [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
 - [`src/lib/app_slots.py`](app_slots.py.md)

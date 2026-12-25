@@ -10,6 +10,7 @@ Consumes:
 Provides:
 - Listing of top-level sessions, newest change first
 - A transcript of the active branch, oldest first, flagged incomplete when a line could not be parsed
+- A tool result's `details.patch` as its `diff` and `details.card` as its `card`
 - A session's last name, model, thinking level and entry time
 - The time of a file's last entry alone, read from the end of the file
 - Item ids that stay the same on every read of the same file

@@ -41,12 +41,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EXPLORATION_OPTIONS`](#interface-EXPLORATION_OPTIONS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/exploration/cli.ts:36-46` |
-| [`runExplorationCli`](#interface-runExplorationCli) | function | ×1 | ×1 | One invocation: `argv` as `memory-store` got it, its first positional `exploration`. | `packages/memory-store/ts/exploration/cli.ts:166-177` |
+| [`EXPLORATION_OPTIONS`](#interface-EXPLORATION_OPTIONS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/exploration/cli.ts:42-55` |
+| [`runExplorationCli`](#interface-runExplorationCli) | function | ×1 | ×1 | One invocation: `argv` as `memory-store` got it, its first positional `exploration`. | `packages/memory-store/ts/exploration/cli.ts:193-204` |
 
 <a id="interface-EXPLORATION_OPTIONS"></a>
 
-**`EXPLORATION_OPTIONS`** · `packages/memory-store/ts/exploration/cli.ts:36-46` · constant · ×1 files · ×1 uses
+**`EXPLORATION_OPTIONS`** · `packages/memory-store/ts/exploration/cli.ts:42-55` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EXPLORATION_OPTIONS
@@ -54,7 +54,7 @@ export const EXPLORATION_OPTIONS
 
 <a id="interface-runExplorationCli"></a>
 
-**`runExplorationCli`** · `packages/memory-store/ts/exploration/cli.ts:166-177` · function · ×1 files · ×1 uses
+**`runExplorationCli`** · `packages/memory-store/ts/exploration/cli.ts:193-204` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runExplorationCli(argv: readonly string[], readStdin: () => Promise<string>): Promise<Output>

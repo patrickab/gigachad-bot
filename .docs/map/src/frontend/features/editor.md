@@ -93,8 +93,8 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`PinnedPanel`](editor/FilePanel.tsx.md#interface-PinnedPanel) | function | ×7 | ×16 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:349-381` |
 | [`BranchDiffFile`](editor/diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×6 | ×14 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:10-21` |
-| [`PinnedPanel`](editor/FilePanel.tsx.md#interface-PinnedPanel) | function | ×6 | ×14 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:349-381` |
 | [`FilePanel`](editor/FilePanel.tsx.md#interface-FilePanel) | function | ×5 | ×10 | Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then… | `src/frontend/features/editor/FilePanel.tsx:311-340` |
 | [`useReviewSession`](editor/diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×4 | ×4 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
 | [`NeovimEditor`](editor/NeovimEditor.tsx.md#interface-NeovimEditor) | function | ×3 | ×3 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:310-323` |
@@ -105,6 +105,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`ReviewTarget`](editor/diff/useReviewSession.ts.md#interface-ReviewTarget) | type | ×2 | ×2 | Review delivery callback and receiver availability. | `src/frontend/features/editor/diff/useReviewSession.ts:14` |
 | [`useCanvasView`](editor/canvas/useCanvasView.ts.md#interface-useCanvasView) | function | ×2 | ×2 | Own which canvas or architecture a tab's canvas mode shows; selecting one clears the other. | `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` |
 | [`useNeovimTerminal`](editor/NeovimEditor.tsx.md#interface-useNeovimTerminal) | function | ×2 | ×2 | Run one backend Neovim session for `document`, which is its first buffer. | `src/frontend/features/editor/NeovimEditor.tsx:95-301` |
+| [`usePanelTabShown`](editor/FilePanel.tsx.md#interface-usePanelTabShown) | function | ×2 | ×2 | Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content… | `src/frontend/features/editor/FilePanel.tsx:99-102` |
 | [`ARTIFACT_FILL`](editor/useEditorView.ts.md#interface-ARTIFACT_FILL) | constant | ×1 | ×1 | Classes that let a tool artifact's figure take its container: `cqh` is the container's height, which the map and… | `src/frontend/features/editor/useEditorView.ts:24` |
 | [`BranchDiff`](editor/diff/BranchDiff.tsx.md#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes as the editor's diff view shows a checkout's: the changed files as a tree, one section per file,… | `src/frontend/features/editor/diff/BranchDiff.tsx:51-116` |
 | [`CanvasCaptureContext`](editor/canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not… | `src/frontend/features/editor/canvas/LazyCanvas.ts:7` |
@@ -136,20 +137,11 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`isToolArtifact`](editor/useEditorView.ts.md#interface-isToolArtifact) | function | ×1 | ×1 | Plots, mind maps and diagrams open rendered, their text is the secondary view. | `src/frontend/features/editor/useEditorView.ts:19-21` |
 | [`locateNote`](editor/diff/review.ts.md#interface-locateNote) | function | ×1 | ×1 | Resolve by line text and adjacent same-side context, leaving ambiguous matches outdated. | `src/frontend/features/editor/diff/review.ts:48-82` |
 | [`openAgentTerminal`](editor/ShellTerminal.tsx.md#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on the running processes of agent thread `threadId`. | `src/frontend/features/editor/ShellTerminal.tsx:23-25` |
-| [`usePanelTabShown`](editor/FilePanel.tsx.md#interface-usePanelTabShown) | function | ×1 | ×1 | Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content… | `src/frontend/features/editor/FilePanel.tsx:99-102` |
 | [`usePreviewEdits`](editor/usePreviewEdits.ts.md#interface-usePreviewEdits) | function | ×1 | ×1 | The text a preview shows and its `edit` handler. Pass stable callbacks: `edit` changes with them, and the preview… | `src/frontend/features/editor/usePreviewEdits.ts:39-81` |
 | [`useRevealPanelTab`](editor/FilePanel.tsx.md#interface-useRevealPanelTab) | function | ×1 | ×1 | Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is. | `src/frontend/features/editor/FilePanel.tsx:94-96` |
 | [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:69-250` |
 
-**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:10-21` · interface · ×6 files · ×14 uses
-
-```ts
-export interface BranchDiffFile
-```
-
-One file of a branch's diff, shaped like a changed file of a root diff.
-
-**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:349-381` · function · ×6 files · ×14 uses
+**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:349-381` · function · ×7 files · ×16 uses
 
 ```tsx
 export function PinnedPanel({ id, label, icon, order, isActive = false, onClose, revealKey = null, children }: {
@@ -169,6 +161,14 @@ Keep `children` in the tab's file panel as pinned tab `id`, before whatever `Fil
 - Pinned tabs sort by `order`; with `onClose` the tab has a close button
 - Opening a file switches to the file's tab, the pinned tabs stay one click away
 - A new non-null `revealKey` (the newest `/btw` question) shows this tab and expands the panel
+
+**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:10-21` · interface · ×6 files · ×14 uses
+
+```ts
+export interface BranchDiffFile
+```
+
+One file of a branch's diff, shaped like a changed file of a root diff.
 
 **`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:311-340` · function · ×5 files · ×10 uses
 
@@ -281,6 +281,14 @@ Run one backend Neovim session for `document`, which is its first buffer.
 - Unmounting or a new `document.key` discards unsaved edits
 - A `notebook` document's buffer is virtual (never read from or written to disk), `:w` still calls `save`. Shift+Enter and Ctrl+Enter are sent as `<S-CR>` and `<C-CR>`, the cell they ran arrives as `run_cell`
 - App events (`NeovimEvent`) go to their handler in `options.on`
+
+**`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:99-102` · function · ×2 files · ×2 uses
+
+```tsx
+export function usePanelTabShown(id: string): boolean
+```
+
+Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content asks here before it loads.
 
 **`ARTIFACT_FILL`** · `src/frontend/features/editor/useEditorView.ts:24` · constant · ×1 files · ×1 uses
 
@@ -555,14 +563,6 @@ export function openAgentTerminal(threadId: string)
 ```
 
 Open the active tab's terminal on the running processes of agent thread `threadId`.
-
-**`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:99-102` · function · ×1 files · ×1 uses
-
-```tsx
-export function usePanelTabShown(id: string): boolean
-```
-
-Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content asks here before it loads.
 
 **`usePreviewEdits`** · `src/frontend/features/editor/usePreviewEdits.ts:39-81` · function · ×1 files · ×1 uses
 

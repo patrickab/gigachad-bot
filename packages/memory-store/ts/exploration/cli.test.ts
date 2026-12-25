@@ -11,7 +11,7 @@ const PROPOSAL = {
   title: "Lock leaks", kind: "bug", area: "store", file: "src/store.ts", line: 42, evidence: "no `finally`, \"never\" freed",
   proposed_change: "add a finally", expected_gain: "no blocked writes", added_complexity: "none", rank: "high",
 };
-const CONFIRMED = { status: "confirmed", status_reason: "reproduced" };
+const CONFIRMED = { status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small" };
 
 let root: string;
 beforeEach(async () => {
@@ -46,21 +46,34 @@ test("findings added by several processes at once all stay, each under its own i
   }
 }, 30_000);
 
-test("resolve, list, report and reopen", async () => {
+test("settle, close and reopen take many findings by number, all or none", async () => {
   await exploration(["start", EXPLORATION], START);
-  await exploration(["add", EXPLORATION], PROPOSAL);
-  await exploration(["judge", EXPLORATION, "finding-1", "--seq", "1"], CONFIRMED);
+  for (const title of ["one", "two", "three"]) await exploration(["add", EXPLORATION], { ...PROPOSAL, title });
+  for (const id of ["1", "2", "3"]) await exploration(["judge", EXPLORATION, id, "--seq", id], CONFIRMED);
+  const openFindings = async () => (await exploration(["list", EXPLORATION])).stdout.match(/finding-\d+/g) ?? [];
 
-  const resolved = await exploration(["resolve", EXPLORATION, "finding-1"], { resolution: "fixed", commit: "abc1234", reason: "closed" });
-  expect(resolved.exitCode).toBe(0);
-  expect((await exploration(["list", EXPLORATION])).stdout).not.toContain("finding-1");
-  expect((await exploration(["list", EXPLORATION, "--all"])).stdout).toContain("finding-1");
+  const withUnknown = await exploration(["settle", EXPLORATION, "1", "99", "--commit", "abc1234", "--reason", "gone"]);
+  expect(withUnknown).toEqual({ exitCode: 1, stdout: "", stderr: expect.stringContaining("finding-99") });
+  expect(await openFindings()).toHaveLength(3);
+
+  const withoutCommit = await exploration(["settle", EXPLORATION, "1", "--reason", "gone"]);
+  expect(withoutCommit).toMatchObject({ exitCode: 2, stderr: expect.stringContaining("settle needs --commit") });
+
+  const settled = await exploration(["settle", EXPLORATION, "1", "finding-2", "--commit", "abc1234", "--reason", "gone"]);
+  expect(settled).toEqual({ exitCode: 0, stdout: "settled finding-1, finding-2\n", stderr: "" });
+  expect((await exploration(["close", EXPLORATION, "3", "--reason", "not wanted"])).exitCode).toBe(0);
+  expect(await openFindings()).toEqual([]);
   expect((await exploration(["report", EXPLORATION])).stdout).not.toContain("finding-1");
   expect((await exploration(["report", EXPLORATION, "--all"])).stdout).toContain("abc1234");
 
-  expect((await exploration(["reopen", EXPLORATION, "finding-1"])).exitCode).toBe(0);
-  expect((await exploration(["list", EXPLORATION])).stdout).toContain("finding-1");
-  expect((await exploration(["resolve", EXPLORATION])).exitCode).toBe(2);
+  const overview = (await exploration(["overview", EXPLORATION])).stdout;
+  expect(overview).toContain("- Now: 0 open, 2 settled, 1 closed");
+  expect(overview).toContain("not wanted");
+
+  expect((await exploration(["reopen", EXPLORATION, "2", "3"])).exitCode).toBe(0);
+  expect(await openFindings()).toEqual(["finding-2", "finding-3"]);
+  expect((await exploration(["settle", EXPLORATION, "--commit", "abc1234", "--reason", "gone"])).exitCode).toBe(2);
+  expect((await exploration(["close", EXPLORATION, "3"])).exitCode).toBe(2);
 }, 30_000);
 
 test("start, add, list, judge and report", async () => {
@@ -102,4 +115,12 @@ const usageErrors: string[][] = [
 test.each(usageErrors)("exit 2: %p", async (...argv) => {
   expect(await exploration(argv)).toEqual({ exitCode: 2, stdout: "", stderr: expect.stringMatching(/^usage:/) });
   expect(await readdir(root)).toEqual([]);
+});
+
+test("a former duplicate that is confirmed keeps no link to its original", async () => {
+  await exploration(["start", EXPLORATION], START);
+  for (const title of ["one", "two"]) await exploration(["add", EXPLORATION], { ...PROPOSAL, title });
+  await exploration(["judge", EXPLORATION, "2", "--seq", "2"], { status: "duplicate", status_reason: "same", duplicate_of: "finding-1" });
+  expect((await exploration(["judge", EXPLORATION, "2", "--seq", "3"], CONFIRMED)).exitCode).toBe(0);
+  expect((await exploration(["list", EXPLORATION, "2"])).stdout).not.toContain("finding-1");
 });

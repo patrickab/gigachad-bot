@@ -9,6 +9,7 @@
 - Provides `running_terminal`: the tmux server and session a thread's `terminal` tool processes run in, which only genai-host knows
 - Provides the Memory window's calls (`memory_tree`, `memory_topic`, `memory_edit`): genai-host's `/memory/*` routes on
   memory-store's user memory plugin (contract user-memory-wiring); a refusal keeps genai-host's `{code, message}` body
+- Provides the Findings panel's reads: genai-host's `/explorations` routes on memory-store's explorations
 - Provides `open_browser_stream`: genai-host's `/browser/stream` socket of a thread's browser (contract session-browser),
   opened with the full token; the backend relays it and never reaches an agent-browser port
 - Answers are validated against the contract models below, a changed shape fails loudly with the field name
@@ -272,6 +273,28 @@ async def memory_topic(path: str | None) -> Topic:
 async def memory_edit(edits: list[object]) -> EditResults:
     """Apply the Memory window's *edits* as the user; genai-host's plugin validates them."""
     return await _request("POST", "/memory/edit", EditResults, json={"edits": edits})
+
+
+class Explorations(BaseModel):
+    """The explorations kept for a repository as memory_store paths, the last changed first."""
+
+    explorations: list[str]
+
+
+class FindingsOverview(BaseModel):
+    """The findings of one exploration as Markdown."""
+
+    markdown: str
+
+
+async def explorations(repository: str) -> Explorations:
+    """The explorations of *repository*, the name of its memory_store."""
+    return await _request("GET", "/explorations", Explorations, params={"repository": repository})
+
+
+async def findings_overview(path: str) -> FindingsOverview:
+    """The findings of the exploration at *path*: open ones by priority, then what was closed or settled."""
+    return await _request("GET", "/explorations/overview", FindingsOverview, params={"path": path})
 
 
 async def open_browser_stream(thread_id: str) -> ClientConnection:

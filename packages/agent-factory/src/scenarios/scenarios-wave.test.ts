@@ -26,8 +26,9 @@ scenario(
     const [doneA, doneB] = [(await c.act("waves.get", { id: a.id })).wave, (await c.act("waves.get", { id: b.id })).wave];
     expect([doneA.stage, doneB.stage]).toEqual(["merged", "merged"]);
     // A lands as one commit on the target, its task commits kept under its ref; B is on the same line.
+    // When B landed first, A's ref also holds the merge that brought B in.
     expect(c.git("rev-list", "--count", `${doneA.merge.from}..${doneA.merge.to}`)).toBe("1");
-    expect(c.git("rev-list", "--count", `${doneA.merge.from}..${doneA.merge.ref}`)).toBe("2");
+    expect(c.git("rev-list", "--no-merges", "--count", `${doneA.merge.from}..${doneA.merge.ref}`)).toBe("2");
     for (const file of ["b.txt", "c.txt", "d.txt"]) expect(c.git("show", `main:${file}`)).toBe(file);
     expect(c.git("rev-list", "--merges", "--count", "main")).toBe("0");
     // Exactly the two merges: no `interrupted` for a task or wave whose runner ended after its last state.

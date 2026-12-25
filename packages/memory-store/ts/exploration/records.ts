@@ -3,8 +3,11 @@
  * it, proposed by a finder and settled by a judge.
  * - The descriptions are what agents read in the generated tool. It lists no options for a choice, so each choice's
  *   description names them
- * - A resolution says what became of a finding afterwards. It stands beside the verdict and never changes it; its four
- *   fields are set together and emptied together. A finding stored before they existed lacks them
+ * - A confirmed finding carries the judge's `gain` and `complexity`; a small gain at high complexity is never confirmed.
+ *   A finding judged before these fields existed lacks them
+ * - A resolution says what became of a finding afterwards. It stands beside the verdict and never changes it; its
+ *   fields are set together and emptied together, only a dropped finding needs no commit. A finding stored before they
+ *   existed lacks them
  * - The reason of a verdict is named `status_reason`: a log's tool keeps `reason` for the why of any write and never
  *   passes it on as a field
  * - Rules that hold on every write path live in `validate`, not in a role's schema: a direct write to the log passes no
@@ -18,6 +21,15 @@ export const FINDING_KINDS = ["bug", "security", "performance", "structure", "ma
 export const RANKS = ["critical", "high", "medium"] as const;
 export const STATUSES = ["proposed", "confirmed", "rejected", "duplicate"] as const;
 export const RESOLUTIONS = ["fixed", "obsolete", "dropped"] as const;
+/** How much a change gains and how much complexity it adds, from the most to the least. */
+export const LEVELS = ["high", "medium", "small"] as const;
+
+/** What the levels of a judge's assessment mean: judges never see each other's work, and the overview sorts by them. */
+export const GAIN_SCALE = "high: users or every agent run notice it, medium: noticeable on one path, small: local tidiness";
+export const COMPLEXITY_SCALE = "high: a new concept or several modules change, medium: one module changes, small: a few lines, or less code than before";
+
+/** The judge's assessment of a finding that has none. */
+export const UNASSESSED = { gain: null, complexity: null };
 
 /** The resolution fields of a finding that has none. */
 export const OPEN_RESOLUTION = { resolution: null, resolved_commit: "", resolved_on: "", resolution_reason: "" };
@@ -54,12 +66,20 @@ const FINDING_FIELDS = {
     describe: `one of ${STATUSES.join(", ")}; a finding starts as proposed, the others are verdicts`,
   }),
   status_reason: text({ describe: "why the finding has its verdict; every verdict brings its own" }),
+  gain: choice(LEVELS, {
+    nullable: true,
+    describe: `the judge's assessment of what the change gains, ${GAIN_SCALE}; required to confirm a finding`,
+  }),
+  complexity: choice(LEVELS, {
+    nullable: true,
+    describe: `the judge's assessment of the complexity the change adds, ${COMPLEXITY_SCALE}; required to confirm a finding, high for a small gain is a reason to reject it`,
+  }),
   duplicate_of: line({ describe: "the id of the finding it repeats, for status duplicate; that finding must not be a duplicate itself" }),
   resolution: choice(RESOLUTIONS, {
     nullable: true,
     describe: `one of ${RESOLUTIONS.join(", ")}; what became of the finding, dropped: dropped on purpose; null while it is open`,
   }),
-  resolved_commit: line({ describe: "the commit the resolution was checked at" }),
+  resolved_commit: line({ describe: "the commit the resolution was checked at; may be empty for dropped" }),
   resolved_on: line({ describe: "the date of the resolution" }),
   resolution_reason: line({ describe: "why the finding has its resolution" }),
 };
@@ -89,9 +109,16 @@ function refuseWrongResolution(values: Partial<Finding>): void {
   const isOpen = resolution === null && resolved_commit === "" && resolved_on === "" && resolution_reason === "";
   if (isOpen) return;
   if (resolution === null) refuse("resolution", "is required with a commit, date or reason of a resolution");
-  if (!COMMIT.test(resolved_commit)) refuse("resolved_commit", `must be 7 to 40 hex digits, got ${JSON.stringify(resolved_commit)}`);
+  const needsCommit = resolution !== "dropped" || resolved_commit !== "";
+  if (needsCommit && !COMMIT.test(resolved_commit)) refuse("resolved_commit", `must be 7 to 40 hex digits, got ${JSON.stringify(resolved_commit)}`);
   if (!DATE.test(resolved_on)) refuse("resolved_on", `must be a date YYYY-MM-DD, got ${JSON.stringify(resolved_on)}`);
   if (isBlank(resolution_reason)) refuse("resolution_reason", "must say why the finding is resolved");
+}
+
+function refuseWrongAssessment({ gain, complexity }: Pick<Finding, "gain" | "complexity">): void {
+  if (!gain) refuse("gain", "is required to confirm a finding");
+  if (!complexity) refuse("complexity", "is required to confirm a finding");
+  if (gain === "small" && complexity === "high") refuse("status", "cannot be confirmed for a small gain at high complexity: reject it");
 }
 
 /**
@@ -128,6 +155,9 @@ function validateFinding({ id, values, changes, items }: RecordWrite<typeof FIND
   if (isEditOfStatus && changes.status_reason === undefined) refuse("status_reason", "is required with every new status");
   if (values.status !== "proposed" && isBlank(values.status_reason)) refuse("status_reason", `must say why the finding is ${values.status}`);
 
+  const changesAssessment = changes.status !== undefined || changes.gain !== undefined || changes.complexity !== undefined;
+  if (isEdit && changesAssessment && values.status === "confirmed") refuseWrongAssessment(values);
+
   if (values.status !== "duplicate") return;
   const original = items.find((item) => item.id === values.duplicate_of && item.id !== id);
   if (original === undefined) {
@@ -154,3 +184,11 @@ export const FINDING_RECORD = record("finding", {
 
 export type Exploration = Item<typeof EXPLORATION_RECORD.fields>;
 export type Finding = Item<typeof FINDING_RECORD.fields>;
+
+/** Whether `finding` needs a verdict: it is open, and proposed or a duplicate whose original among `findings` is rejected. */
+export function isJudgementDue(finding: Finding, findings: readonly Finding[]): boolean {
+  if (isResolved(finding, findings)) return false;
+  if (finding.status !== "duplicate") return finding.status === "proposed";
+  const original = findings.find(({ id }) => id === finding.duplicate_of);
+  return original?.status === "rejected";
+}

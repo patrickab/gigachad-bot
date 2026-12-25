@@ -3,11 +3,11 @@
  * reports of findings and verdicts, and resolving and reopening findings.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  addFindings, explorationTool, findingProposal, isJudgementDue, readFindings, renderReport, reopenFinding, resolveFinding,
+  addFindings, explorationTool, listExplorations, findingProposal, isJudgementDue, readFindings, renderReport, reopenFindings, resolveFindings,
   settleFindings, startExploration, type ExplorationRole, type FindingProposal, type FindingVerdict, type Resolution,
 } from "./index.ts";
 
@@ -84,7 +84,7 @@ test.each(refusedVerdicts)("a verdict is refused naming %s: %p", async (field, v
 
 test("a new verdict needs its own reason, and keeps the finding from being proposed again", async () => {
   await add();
-  await judge("finding-1", 1, { status: "confirmed", status_reason: "reproduced" });
+  await judge("finding-1", 1, { status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small" });
   await expectRefused(() => judge("finding-1", 2, { status: "rejected" }), "status_reason");
   await expectRefused(() => judge("finding-1", 2, { status: "proposed", status_reason: "unsure" }), "status");
   expect((await judge("finding-1", 2, { status: "rejected", status_reason: "guarded by the caller" })).isError).toBe(false);
@@ -147,7 +147,7 @@ test("a missing boundary reads as [], also of a finding stored before the field 
   expect(storedBefore).not.toContain("boundary");
   await writeFile(join(root, EXPLORATION, "findings.jsonl"), storedBefore);
 
-  expect(await settleAll([{ id: "finding-1", status: "confirmed", status_reason: "reproduced" }])).toEqual([]);
+  expect(await settleAll([{ id: "finding-1", status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small" }])).toEqual([]);
   expect(await readFindings(EXPLORATION, { root })).toMatchObject([{ status: "confirmed", boundary: [] }]);
   expect(await shownInFull("finding-1")).not.toContain("undefined");
 });
@@ -160,11 +160,11 @@ test("one faulty proposal adds none", async () => {
 test("settling applies the valid verdicts and answers the refused ones with their reason", async () => {
   await addAll([1, 2, 3, 4].map((line) => proposalOf({ line })));
   const refused = await settleAll([
-    { id: "finding-1", status: "confirmed", status_reason: "reproduced", rank: "medium", duplicate_of: undefined },
+    { id: "finding-1", status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small", rank: "medium", duplicate_of: undefined },
     { id: "finding-2", status: "rejected", status_reason: " " },
     { id: "finding-3", status: "duplicate", status_reason: "same lock", duplicate_of: "finding-1" },
     { id: "finding-4", status: "duplicate", status_reason: "same lock", duplicate_of: "finding-3" },
-    { id: "finding-9", status: "confirmed", status_reason: "reproduced" },
+    { id: "finding-9", status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small" },
   ]);
   expect(refused).toEqual([
     { id: "finding-2", refusal: expect.stringContaining("status_reason") },
@@ -172,7 +172,7 @@ test("settling applies the valid verdicts and answers the refused ones with thei
     { id: "finding-9", refusal: expect.stringContaining("finding-9") },
   ]);
   expect(await readFindings(EXPLORATION, { root })).toMatchObject([
-    { status: "confirmed", status_reason: "reproduced", rank: "medium", by: "judge-1" },
+    { status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small", rank: "medium", by: "judge-1" },
     { status: "proposed" },
     { status: "duplicate", duplicate_of: "finding-1", rank: "high" },
     { status: "proposed" },
@@ -181,7 +181,7 @@ test("settling applies the valid verdicts and answers the refused ones with thei
 
 test("a verdict on a finding that has one already changes nothing and is not refused", async () => {
   await addAll([proposalOf()]);
-  await settleAll([{ id: "finding-1", status: "confirmed", status_reason: "reproduced" }]);
+  await settleAll([{ id: "finding-1", status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small" }]);
   const before = await findingsFile();
   expect(await settleAll([{ id: "finding-1", status: "rejected", status_reason: "guarded" }])).toEqual([]);
   expect(await findingsFile()).toBe(before);
@@ -194,25 +194,25 @@ test("a duplicate of a rejected finding takes a new verdict, one of a confirmed 
     ofRejected,
     { id: "finding-4", status: "duplicate", status_reason: "same lock", duplicate_of: "finding-2" },
     { id: "finding-1", status: "rejected", status_reason: "guarded" },
-    { id: "finding-2", status: "confirmed", status_reason: "reproduced" },
+    { id: "finding-2", status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small" },
   ]);
   const before = await findingsFile();
-  expect(await settleAll([ofRejected, { id: "finding-4", status: "confirmed", status_reason: "seen" }])).toEqual([]);
+  expect(await settleAll([ofRejected, { id: "finding-4", status: "confirmed", status_reason: "seen", gain: "high", complexity: "small" }])).toEqual([]);
   expect(await findingsFile()).toBe(before);
 
-  expect(await settleAll([{ id: "finding-3", status: "confirmed", status_reason: "seen" }])).toEqual([]);
+  expect(await settleAll([{ id: "finding-3", status: "confirmed", status_reason: "seen", gain: "high", complexity: "small" }])).toEqual([]);
   expect(await readFindings(EXPLORATION, { root })).toMatchObject([
     { status: "rejected" },
     { status: "confirmed" },
-    { status: "confirmed", status_reason: "seen", duplicate_of: "" },
+    { status: "confirmed", status_reason: "seen", gain: "high", complexity: "small", duplicate_of: "" },
     { status: "duplicate", duplicate_of: "finding-2" },
   ]);
 });
 
 const RESOLUTION: Resolution = { resolution: "fixed", commit: "abc1234", reason: "closed in a finally" };
 const resolve = (id: string, resolution: Record<string, unknown> = {}) =>
-  resolveFinding(EXPLORATION, id, { ...RESOLUTION, ...resolution } as Resolution, "supervisor", { root });
-const reopen = (id: string) => reopenFinding(EXPLORATION, id, "supervisor", { root });
+  resolveFindings(EXPLORATION, [id], { ...RESOLUTION, ...resolution } as Resolution, "supervisor", { root });
+const reopen = (id: string) => reopenFindings(EXPLORATION, [id], "supervisor", { root });
 const listedIds = async (data: Record<string, unknown> = {}) =>
   (await call("finder", { op: "list", data })).text.match(/^finding-\d+/gm) ?? [];
 const dueIds = async () => {
@@ -282,7 +282,7 @@ test("a finding stored before resolutions existed reads as open, and can be judg
 
   expect(await readFindings(EXPLORATION, { root })).toMatchObject([{ resolution: null, resolved_commit: "" }]);
   expect(await shownInFull("finding-1")).not.toContain("undefined");
-  expect(await settleAll([{ id: "finding-1", status: "confirmed", status_reason: "reproduced" }])).toEqual([]);
+  expect(await settleAll([{ id: "finding-1", status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small" }])).toEqual([]);
   await resolve("finding-1");
   expect(await readFindings(EXPLORATION, { root })).toMatchObject([{ status: "confirmed", resolution: "fixed" }]);
 });
@@ -299,7 +299,7 @@ test("duplicates of a resolved finding, also through a chain, are neither listed
   expect(await listedIds({ all: true })).toEqual(["finding-1", "finding-2", "finding-3"]);
   expect(await shownInFull("finding-2")).toContain("finding-2");
   expect(await dueIds()).toEqual([]);
-  expect((await call("finder", { op: "list" })).text).toContain("bug: 0 open, 3 resolved");
+  expect((await call("finder", { op: "list" })).text).toContain("bug: 0 unresolved, 3 resolved");
   await expect(reopen("finding-2")).rejects.toMatchObject({ code: "refused", message: expect.stringContaining("finding-3") });
 
   await reopen("finding-3");
@@ -310,7 +310,7 @@ test("duplicates of a resolved finding, also through a chain, are neither listed
 test("list narrows by rank, kind, area and status", async () => {
   await add();
   await add({ rank: "critical", kind: "security", area: "login" });
-  await judge("finding-2", 2, { status: "confirmed", status_reason: "reproduced" });
+  await judge("finding-2", 2, { status: "confirmed", status_reason: "reproduced", gain: "high", complexity: "small" });
   for (const filter of [{ rank: "critical" }, { kind: "security" }, { area: "login" }, { status: "confirmed" }]) {
     const { text } = await call("finder", { op: "list", data: filter });
     expect(text).toContain("finding-2");
@@ -340,4 +340,31 @@ test("a path without an exploration is not_found and stays absent", async () => 
   expect(await readdir(root)).not.toContain("absent");
   // A memory_store that holds something else is no exploration either.
   await expect(renderReport("shop/explorations", { root })).rejects.toMatchObject({ code: "not_found" });
+});
+
+test.each([
+  ["no gain", { complexity: "small" }, /gain/],
+  ["no complexity", { gain: "high" }, /complexity/],
+  ["a small gain at high complexity", { gain: "small", complexity: "high" }, /reject it/],
+])("a verdict with %s confirms nothing", async (_name, assessment, refusal) => {
+  await addFindings(EXPLORATION, [findingProposal(PROPOSAL)], "finder", { root });
+  const verdict = { id: "finding-1", status: "confirmed", status_reason: "seen", ...assessment } as FindingVerdict;
+  expect(await settleAll([verdict])).toEqual([{ id: "finding-1", refusal: expect.stringMatching(refusal) }]);
+  expect(await readFindings(EXPLORATION, { root })).toMatchObject([{ status: "proposed" }]);
+});
+
+test("the explorations of a repository are listed, the last changed first", async () => {
+  expect(await listExplorations("absent", { root })).toEqual([]);
+  expect(await listExplorations(".os", { root })).toEqual([]);
+  const other = "shop/explorations/caching";
+  await startExploration(other, START, { root });
+  const dateFile = (path: string, file: string, seconds: number) => utimes(join(root, path, file), seconds, seconds);
+  await dateFile(EXPLORATION, "exploration.jsonl", 100);
+  await dateFile(other, "exploration.jsonl", 200);
+  await mkdir(join(root, "shop/explorations/never-started"));
+  expect(await listExplorations("shop", { root })).toEqual([other, EXPLORATION]);
+
+  await addFindings(EXPLORATION, [findingProposal(PROPOSAL)], "finder", { root });
+  await dateFile(EXPLORATION, "findings.jsonl", 300);
+  expect(await listExplorations("shop", { root })).toEqual([EXPLORATION, other]);
 });

@@ -20,7 +20,7 @@ import { readScoutLog, recordStartedScout } from "./records.ts";
 import type { ExplorePassOptions } from "./types.ts";
 
 const OPEN_SCOUT = "open-scout";
-const CONFIRMED = { status: "confirmed", reason: "seen in the source", rank: "medium" };
+const CONFIRMED = { status: "confirmed", reason: "seen in the source", rank: "medium", gain: "medium", complexity: "small" };
 const REJECTED = { status: "rejected", reason: "a caller guards it", rank: "medium" };
 
 const PROPOSAL: FindingProposal = {

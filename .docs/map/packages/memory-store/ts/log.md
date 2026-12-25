@@ -46,7 +46,7 @@ A change is decided under a file lock and appended to the log file as a line; a 
 | [`RecordTool`](log/records.ts.md#interface-RecordTool) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:284-290` |
 | [`RecordWrite`](log/records.ts.md#interface-RecordWrite) | type | ×1 | ×1 | An add or edit as a record's `validate` sees it; it is an edit when `items` holds `id`. | `packages/memory-store/ts/log/records.ts:121-130` |
 | [`Role`](log/records.ts.md#interface-Role) | class | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:752-818` |
-| [`choice`](log/records.ts.md#interface-choice) | function | ×1 | ×4 |  | `packages/memory-store/ts/log/records.ts:81-84` |
+| [`choice`](log/records.ts.md#interface-choice) | function | ×1 | ×6 |  | `packages/memory-store/ts/log/records.ts:81-84` |
 | [`number`](log/records.ts.md#interface-number) | constant | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:75` |
 | [`schema`](log/records.ts.md#interface-schema) | function | ×1 | ×3 | What one audience sees and may edit. The owning record is known once a Log binds the schema. | `packages/memory-store/ts/log/records.ts:207-273` |
 
@@ -136,7 +136,7 @@ An add or edit as a record's `validate` sees it; it is an edit when `items` hold
 export class Role
 ```
 
-**`choice`** · `packages/memory-store/ts/log/records.ts:81-84` · function · ×1 files · ×4 uses
+**`choice`** · `packages/memory-store/ts/log/records.ts:81-84` · function · ×1 files · ×6 uses
 
 ```ts
 export function choice<const Options extends readonly string[], O extends FieldOptions = {}>(options: Options, fieldOptions = {} as O): Field<Typed<Options[number], O>>

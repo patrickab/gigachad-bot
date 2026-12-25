@@ -2248,6 +2248,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pi/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Explorations
+         * @description The explorations of the repository at folder *repo*, a worktree's under the repository it belongs to.
+         */
+        get: operations["get_explorations_api_pi_findings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pi/findings/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Findings Overview
+         * @description The findings of the exploration at *path* as Markdown.
+         */
+        get: operations["get_findings_overview_api_pi_findings_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/harnesses": {
         parameters: {
             query?: never;
@@ -4577,6 +4617,14 @@ export interface components {
             known: string[];
         };
         /**
+         * Explorations
+         * @description The explorations kept for a repository as memory_store paths, the last changed first.
+         */
+        Explorations: {
+            /** Explorations */
+            explorations: string[];
+        };
+        /**
          * FactoryActionSpec
          * @description One core action; the core's other keys (`help`, `repair`, ...) pass through unchanged.
          */
@@ -4716,6 +4764,14 @@ export interface components {
             enabled: boolean;
             /** Tree */
             tree: components["schemas"]["FileTreeNode"][];
+        };
+        /**
+         * FindingsOverview
+         * @description The findings of one exploration as Markdown.
+         */
+        FindingsOverview: {
+            /** Markdown */
+            markdown: string;
         };
         /**
          * FollowUp
@@ -11807,6 +11863,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EditResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_explorations_api_pi_findings_get: {
+        parameters: {
+            query: {
+                repo: string;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Explorations"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_findings_overview_api_pi_findings_overview_get: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingsOverview"];
                 };
             };
             /** @description Validation Error */

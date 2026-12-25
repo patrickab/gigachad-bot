@@ -42,23 +42,34 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`kindCounts`](#interface-kindCounts) | function | ×1 | ×1 | One line per kind among `counted`: how many are open and resolved, judged by all `findings` of the exploration. With… | `packages/memory-store/ts/exploration/report.ts:89-98` |
-| [`reportMarkdown`](#interface-reportMarkdown) | function | ×1 | ×1 | The report of `exploration` over `findings`, given in the order they were added; `all` shows the resolved ones too. | `packages/memory-store/ts/exploration/report.ts:189-204` |
+| [`kindCounts`](#interface-kindCounts) | function | ×1 | ×1 | One line per kind among `counted`: how many are unresolved and resolved, judged by all `findings` of the exploration.… | `packages/memory-store/ts/exploration/report.ts:92-101` |
+| [`overviewMarkdown`](#interface-overviewMarkdown) | function | ×1 | ×1 | The findings of `exploration` by phase: what is open to decide on, what waits for a judge, what was settled or closed. | `packages/memory-store/ts/exploration/report.ts:239-266` |
+| [`reportMarkdown`](#interface-reportMarkdown) | function | ×1 | ×1 | The report of `exploration` over `findings`, given in the order they were added; `all` shows the resolved ones too. | `packages/memory-store/ts/exploration/report.ts:194-209` |
 
 <a id="interface-kindCounts"></a>
 
-**`kindCounts`** · `packages/memory-store/ts/exploration/report.ts:89-98` · function · ×1 files · ×1 uses
+**`kindCounts`** · `packages/memory-store/ts/exploration/report.ts:92-101` · function · ×1 files · ×1 uses
 
 ```ts
 export function kindCounts(counted: readonly Finding[], findings: readonly Finding[], { showsConfirmed = false } = {}): string[]
 ```
 
-One line per kind among `counted`: how many are open and resolved, judged by all `findings` of the exploration.
-With `showsConfirmed` also how many of the open ones are confirmed.
+One line per kind among `counted`: how many are unresolved and resolved, judged by all `findings` of the exploration.
+With `showsConfirmed` also how many of the unresolved ones are confirmed, which are the open findings.
+
+<a id="interface-overviewMarkdown"></a>
+
+**`overviewMarkdown`** · `packages/memory-store/ts/exploration/report.ts:239-266` · function · ×1 files · ×1 uses
+
+```ts
+export function overviewMarkdown(exploration: Exploration, findings: readonly Finding[]): string
+```
+
+The findings of `exploration` by phase: what is open to decide on, what waits for a judge, what was settled or closed.
 
 <a id="interface-reportMarkdown"></a>
 
-**`reportMarkdown`** · `packages/memory-store/ts/exploration/report.ts:189-204` · function · ×1 files · ×1 uses
+**`reportMarkdown`** · `packages/memory-store/ts/exploration/report.ts:194-209` · function · ×1 files · ×1 uses
 
 ```ts
 export function reportMarkdown(exploration: Exploration, findings: readonly Finding[], { all = false } = {}): string

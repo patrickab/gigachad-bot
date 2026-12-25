@@ -669,7 +669,7 @@ function exploringReport(kind: ExploringScoutKind, params: ScoutParams): string 
       return items.some(isOmitted) ? "" : blockReport(findingsBy(kind, params));
     case "judge": {
       const judgedIds = items.filter((id) => !isOmitted(id));
-      return blockReport({ judgements: judgedIds.map((id) => ({ id, status: "confirmed", reason: "Seen.", rank: "high" })) });
+      return blockReport({ judgements: judgedIds.map((id) => ({ id, status: "confirmed", reason: "Seen.", rank: "high", gain: "high", complexity: "small" })) });
     }
   }
 }
