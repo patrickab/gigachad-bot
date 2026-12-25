@@ -63,10 +63,10 @@ export function planStageText({ stage, landed, landingFailure }: PlanStageFields
   return "open";
 }
 
-/** The ids of `declared` that are specifications of the plan: an id removed from the brainstorm since serves none. */
-export function servedSpecifications(declared: string[] | undefined, specifications: readonly { id: string }[]): string[] {
+/** The ids of `served` that are specifications of the plan: an id removed from the brainstorm since serves none. */
+export function servedSpecifications(served: string[] | undefined, specifications: readonly { id: string }[]): string[] {
   const known = new Set(specifications.map((specification) => specification.id));
-  return (declared ?? []).filter((id) => known.has(id));
+  return (served ?? []).filter((id) => known.has(id));
 }
 
 /** A wave counts whole in every specification it serves, so their costs need not add up to the plan's total. */
@@ -95,7 +95,7 @@ export async function planAnswer(store: string): Promise<PlanAnswer> {
       unknown.push(...unknownRuns(runs));
       const declaredFiles = new Map(fold.tasks.map((task) => [task.key, task.files ?? []]));
       const tasks = view.tasks.map(({ key, title, state, merged }) => ({ key, title, state, commit: merged, files: declaredFiles.get(key) ?? [] }));
-      return { id: declaration.id, tag: declaration.tag, title: declaration.title, stage: view.stage, specifications: servedSpecifications(declaration.specifications, specifications), cost: cost(runs), tasks };
+      return { id: declaration.id, tag: declaration.tag, title: declaration.title, stage: view.stage, specifications: servedSpecifications(fold.specifications, specifications), cost: cost(runs), tasks };
     }),
   );
   const specificationStates = specifications.map((specification) => ({ ...specification, ...specificationState(specification, states) }));

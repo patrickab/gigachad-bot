@@ -6,12 +6,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { AgentDefinition, Engine, EngineEvent, HarnessId, ModelId, SessionId } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
 import liveProgress from "../../src/pi/service/liveProgress";
 import { isLiveEvent } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
-import { FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, reply, toolCall } from "../support/fakePi";
+import { FAKE_PI_MODEL, fakePiPrompt, reply, toolCall } from "../support/fakePi";
+import { connectQuietPi } from "../support/quietService";
 
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -25,7 +25,7 @@ beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), "pi-live-progress-"));
   const [agentDir, workspace] = [join(root, "agent"), join(root, "workspace")];
   await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectPi({ agentDir, stateDir: join(root, "state"), piCommand: fakePiNativeCommand() });
+  engine = await connectQuietPi({ agentDir, stateDir: join(root, "state") });
   session = (await engine.createSession({ agent: AGENT, harness: "pi-bare" as HarnessId, model: MODEL, workspace })).id;
 });
 

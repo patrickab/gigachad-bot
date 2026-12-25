@@ -1,22 +1,32 @@
 # `src/frontend/features/editor/architecture/useCardFit.ts`
 
-Keeps an architecture card large enough for its text and sets the smallest size it can be resized to.
+Grows an architecture card to the text its user types and sets how small it can be resized.
+
+Diagrams must open exactly as saved, so this measures what the text needs but changes a card only after an edit or a resize. While the user types, only the diagram on the screen grows; the size is saved together with the text.
 
 Consumes:
-- The card's text drafts and rendered size, measured in the page
+- The count of the user's unsaved text edits from the card's text editor
+- The stylesheet rule for `data-measuring`, which lays the text out uncut while it is measured
+- React Flow's node changes, through which the local copy of the node is resized as by its own resizer
 
 Provides:
-- Growth of the card, saved as a size change, while the user types
-- The minimum width and height for resizing, and the autosized height of the bullet fields
+- Growth of the card on the screen while its text is typed, which its connections follow
+- The size to save with an edited text, and a way back to the saved size when nothing is saved
+- The minimum height for resizing, and the height a resized card needs for its text
 
 Invariants:
-- A card only grows by itself and never shrinks, so a size the user chose stays until the text needs more
-- While a resize is running, overflow of the text does not change the card, so the drag is not fought
+- This file never writes to the model: the card saves the size
+- A card is never shown or saved smaller than its saved size because of its text
+- The resize floor is never above the card's own height: React Flow would shrink a card that starts below it
+
+State:
+- Whether the card is currently shown larger than saved, per card
 
 Facts:
-- Content height is added up from the rows, because the body stretches to fill the card and its own height says nothing
-- Measuring the content's height and overflow waits for the next frame, to avoid a forced layout on every keystroke; the width of a new title is measured at once, during render
-- A word too long to wrap widens the card
+- Measuring waits for the next frame, so a burst of keystrokes forces one layout
+- The width grows only until no word breaks; everything else wraps
+- New node data rebuilds the nodes at their saved size, so the growth is applied again when the data changes during an edit
+- A frame around a growing card grows only once the edit is saved, since frames are computed from the graph
 
 ## Directory
 
@@ -25,7 +35,6 @@ Facts:
 ## Imports
 
 - [`src/frontend/features/editor/architecture/architectureFlow.ts`](architectureFlow.ts.md)
-- [`src/frontend/features/editor/architecture/architectureLabelWidth.ts`](architectureLabelWidth.ts.md)
 
 ## Imported by
 
@@ -35,24 +44,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCardFit`](#interface-useCardFit) | function | ×1 | ×1 | Auto-fit: the content's natural size is a floor for the card. The card grows when text stops fitting (vertically or… | `src/frontend/features/editor/architecture/useCardFit.ts:12-60` |
+| [`useCardFit`](#interface-useCardFit) | function | ×1 | ×1 | Shows the card at the size its text needs, never below its saved one, while `textEditCount` says the text has unsaved… | `src/frontend/features/editor/architecture/useCardFit.ts:39-84` |
 
 <a id="interface-useCardFit"></a>
 
-**`useCardFit`** · `src/frontend/features/editor/architecture/useCardFit.ts:12-60` · function · ×1 files · ×1 uses
+**`useCardFit`** · `src/frontend/features/editor/architecture/useCardFit.ts:39-84` · function · ×1 files · ×1 uses
 
 ```ts
-export function useCardFit(data: ArchitectureNodeData, { titleDraft, bulletDrafts, editingTitle, bulletRefs, cardSize }: {
+export function useCardFit(data: ArchitectureNodeData, { textRef, textEditCount, titleDraft, bulletDrafts, cardSize, selected }: {
+  textRef: RefObject<HTMLElement | null>
+  textEditCount: number
   titleDraft: string
   bulletDrafts: readonly string[]
-  editingTitle: boolean
-  bulletRefs: RefObject<Array<HTMLTextAreaElement | null>>
-  cardSize: { width: number, height: number }
+  cardSize: CardSize
+  selected: boolean
 })
 ```
 
-Auto-fit: the content's natural size is a floor for the card. The card
-grows when text stops fitting (vertically or horizontally) and never
-shrinks on its own, so a size the user chose sticks until the text needs more.
-Also autosizes the bullet textareas. `fitHeight` and `minNodeWidth` are the resize floors;
-while `resizingRef` is set the card only measures, so a resize drag is not fought.
+Shows the card at the size its text needs, never below its saved one, while `textEditCount`
+says the text has unsaved edits. `minHeight` is the resize floor, `heightForText` what a card
+of a new width needs, `sizeForText` the size to save with the text, and `discardGrowth` shows
+the saved size again.

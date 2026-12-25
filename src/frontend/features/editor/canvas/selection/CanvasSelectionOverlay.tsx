@@ -4,6 +4,7 @@
 
 import { Copy, Trash2 } from "lucide-react"
 import type { Poly, SelBox } from "@/features/editor/canvas/selection/canvasSelection"
+import type { DragPress } from "@/features/editor/canvas/selection/useCanvasDrag"
 import type { Point } from "@/lib/domain/edgeRouting"
 import { inkColor, strokePath, type StrokeData } from "@/lib/drawing"
 
@@ -15,7 +16,7 @@ interface CanvasSelectionOutlineProps {
   /** Strokes of an in-flight drag; the committed layer hides them, so they are drawn here instead. */
   preview: StrokeData[] | null
   scale: number
-  onDragStart: (handle: "move" | "resize", clientX: number, clientY: number) => void
+  onDragStart: (handle: "move" | "resize", press: DragPress) => void
 }
 
 /**
@@ -47,11 +48,11 @@ export function CanvasSelectionOutline({ lasso, bounds: b, strokes, selectedIds,
         fill="var(--ink-faint)" fillOpacity={0.08}
         stroke="var(--ink-muted)" strokeWidth={u} strokeDasharray={`${4 * u} ${4 * u}`}
         style={{ cursor: "grab", pointerEvents: "all" }}
-        onPointerDown={(e) => { e.stopPropagation(); onDragStart("move", e.clientX, e.clientY) }}
+        onPointerDown={(e) => { e.stopPropagation(); onDragStart("move", e) }}
       />
       <g
         style={{ cursor: "nwse-resize" }}
-        onPointerDown={(e) => { e.stopPropagation(); onDragStart("resize", e.clientX, e.clientY) }}
+        onPointerDown={(e) => { e.stopPropagation(); onDragStart("resize", e) }}
       >
         <rect x={b.x + b.w - hit / 2} y={b.y + b.h - hit / 2} width={hit} height={hit} fill="transparent" />
         <rect

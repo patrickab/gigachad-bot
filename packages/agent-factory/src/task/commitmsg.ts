@@ -13,10 +13,9 @@
  */
 
 import { entryText } from "memory-store/changelog";
+import { COMMIT_TITLE_RE } from "../answers.ts";
 import { FactoryError } from "../base/util.ts";
 
-/** A conventional commit title. */
-export const COMMIT_TITLE_RE = /^(feat|fix|refactor|perf|docs|test|chore|build|ci|style|revert)(\([^)]+\))?!?: .+/;
 /** The longest commit title taken from a coder, the committer or an agreed message. */
 export const COMMIT_TITLE_MAX_CHARS = 72;
 /** The longest commit body taken from any of them: it goes to `git commit -m` as one argument. */

@@ -25,7 +25,7 @@ import { splitIntoGroups } from "../scouting/split.ts";
 import type { SizedFile } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { readCouplingFacts, type CoChange, type CouplingFacts, type FolderImports, type InternalImport } from "./coupling.ts";
-import { FINDING_RULES, FINDINGS_FORM, findingsAt, MAP_RULES } from "./findings.ts";
+import { FINDING_RULES, FINDINGS_FORM, findingsAt, knownFindingsRules, MAP_RULES } from "./findings.ts";
 import { collectOpenJobs, runRecordedJobs } from "./recorded-jobs.ts";
 import { readScoutLog } from "./records.ts";
 import type { DecouplingOutcome, DecouplingPlan, ExplorePassOptions, RecordedPass } from "./types.ts";
@@ -84,20 +84,22 @@ export async function planDecoupling({ repositoryDir, scope, exploration }: Plan
 
 /** `earlierReasons`: folder -> why the scout an aborted run left open did not count. */
 function recordedPass(
-  { repositoryDir, factoryCommand, exploration }: ExplorePassOptions,
+  { repositoryDir, factoryCommand, exploration, workDirectory }: ExplorePassOptions,
   store: ResolvedStore,
   facts: CouplingFacts,
   earlierReasons: ReadonlyMap<string, string>,
   countAdded: (addedCount: number) => void,
 ): RecordedPass {
+  let knownRules: Promise<string[]> | undefined;
   return {
     repositoryDir,
     factoryCommand,
     store,
     exploration,
-    prepare: (folders, deliveryDirectory, refusedBefore) => {
+    prepare: async (folders, deliveryDirectory, refusedBefore) => {
       const reasons = new Map([...earlierReasons, ...refusedBefore]);
-      return prepareRequest(facts, folders, exploration, deliveryDirectory, reasons);
+      knownRules ??= knownFindingsRules(store, workDirectory);
+      return prepareRequest(facts, folders, exploration, deliveryDirectory, reasons, await knownRules);
     },
     jobOf: (folders) => ({ kind: "decoupling", folders: [...folders] }),
     accept: async (_job, report, scoutId) => {
@@ -155,6 +157,7 @@ async function prepareRequest(
   exploration: string,
   deliveryDirectory: string,
   refusedBefore: ReadonlyMap<string, string>,
+  knownRules: readonly string[],
 ): Promise<ScoutRequest> {
   const factsText = factLines(factsTouching(facts, new Set(folders))).join("\n");
   const isShort = factsText.length <= MAX_CONCERN_FACTS_CHARACTERS;
@@ -170,6 +173,7 @@ async function prepareRequest(
     ...EXAMINING_RULES,
     ...MAP_RULES,
     ...FINDING_RULES,
+    ...knownRules,
     ...REPORT_SHAPE_RULES,
     ...FINDINGS_FORM,
   ].join("\n");

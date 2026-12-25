@@ -19,7 +19,7 @@ skills: [../skills/gigachad-plugin]
 tools: [read, bash, edit, write]
 # gigachad's tool server (genai-host `src/tools/`), the thread's own browser among its tools.
 serverTools:
-  gigachad: [terminal, web_search, web_fetch, intercom, request_secret, list_secrets, browser, show_widget, show_preview, plugin_list, plugin_call]
+  gigachad: [terminal, web_search, web_fetch, intercom, request_secret, list_secrets, browser, show_widget, show_preview, plugin_list, plugin_call, request_gpu_runner, request_cpu_runner, request_ci_runner]
 harness:
   pi-bare:
     # Pi's codemode tool: scripts batch tool calls so only what they return reaches the context. Only the Pi engine honours it.

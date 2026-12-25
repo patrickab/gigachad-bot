@@ -5,7 +5,8 @@
 // - While a pinch runs, the frame is CSS-scaled for feedback; the width follows once the zoom rests, then the
 //   horizontal scroll keeps the pinch centre in place (the viewer keeps the top edge's spot itself)
 // - Zoom stops where pages reach the viewer's largest render width, beyond that a wider frame would only add margin
-// - Used by `/m/file` for a canvas's PDF window and by `/m/document` for a workbench PDF; takes only a path
+// - Used by `/m/file` for a canvas's PDF window and by `/m/document` for a workbench PDF, whose every build has a new path:
+//   under the same `documentKey` the viewer swaps the new PDF in and keeps page and zoom
 "use client"
 
 import { useLayoutEffect, useRef, useState } from "react"
@@ -23,8 +24,8 @@ const ZOOM_STEP = 0.5
 const ZOOM_SETTLE_MS = 150
 const WIDEST_FRAME_PX = RENDER_WIDTH + 2 * PAGE_SIDE_GAP
 
-/** A PDF at phone width with pinch and button zoom. */
-export function PdfFileView({ path }: { path: string }) {
+/** A PDF at phone width with pinch and button zoom. `documentKey` names the document when its `path` changes with its content. */
+export function PdfFileView({ path, documentKey = path }: { path: string; documentKey?: string }) {
   const frameHostRef = useRef<HTMLDivElement>(null)
   const { width: hostWidth } = useElementSize(frameHostRef)
   const maxZoom = hostWidth > 0 ? Math.max(MIN_ZOOM, WIDEST_FRAME_PX / hostWidth) : MIN_ZOOM
@@ -63,7 +64,7 @@ export function PdfFileView({ path }: { path: string }) {
           className="h-full"
           style={{ width: hostWidth * settledZoom || "100%", transform: `scale(${previewScale})`, transformOrigin: previewOrigin }}
         >
-          <LazyPdfViewer url={fileViewerRawUrl(path)} documentKey={path} />
+          <LazyPdfViewer url={fileViewerRawUrl(path)} documentKey={documentKey} />
         </div>
       </div>
       <ViewControls>

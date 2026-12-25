@@ -21,6 +21,7 @@ function fakeStream() {
     abort,
     token: (data: string) => controller.enqueue({ event: "token", data }),
     done: () => controller.enqueue({ event: "done", data: "" }),
+    fail: (message: string) => controller.error(new TypeError(message)),
   }
 }
 
@@ -116,6 +117,28 @@ it("updates nothing after an unmount", async () => {
   await passTime(PAST_THE_INTERVAL_MS)
   expect(stream.abort).toHaveBeenCalled()
   expect(shown).toEqual(shownBefore)
+})
+
+it("tells in the text that the connection failed", async () => {
+  const stream = fakeStream()
+  const { result } = renderOcr()
+  stream.token("x^2")
+  await passTime(PAST_THE_INTERVAL_MS)
+  stream.fail("connection lost")
+  await passTime(PAST_THE_INTERVAL_MS)
+  expect(result.current.streaming).toBe(false)
+  expect(result.current.output).toContain("x^2")
+  expect(result.current.output).toContain("connection lost")
+})
+
+it("keeps an abort out of the text", async () => {
+  const stream = fakeStream()
+  const { result } = renderOcr()
+  stream.token("x^2")
+  await passTime(PAST_THE_INTERVAL_MS)
+  stream.abort()
+  await passTime(PAST_THE_INTERVAL_MS)
+  expect(result.current).toMatchObject({ output: "x^2", streaming: false })
 })
 
 it("leaves a model's reasoning out of the text, also while its tags arrive in pieces", async () => {

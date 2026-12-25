@@ -1,8 +1,9 @@
-"""Attaching file-root files to chats and projects as live references.
+"""Attaching file-root files to chats and projects, and stored project PDFs to chats, as live references.
 
 Attach copies nothing: the returned `path` is stored on the Attachment and content is
-read from (and written back to) the actual file. Handlers are plain `def` because they
-read files synchronously, so FastAPI runs them in its threadpool.
+read from (and written back to) the actual file. A PDF's text is the one exception:
+it comes from the shared library, which holds one PDF per name and is synced to the attached one first.
+Handlers are plain `def` because they read files synchronously, so FastAPI runs them in its threadpool.
 """
 
 from functools import partial
@@ -12,15 +13,30 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from backend.http_plumbing import http_errors
-from backend.routes.deps import ExtractionPublisher, get_asset_store, get_extraction_publisher, get_file_roots, get_project_store
+from backend.routes.deps import (
+    ExtractionPublisher,
+    get_asset_store,
+    get_document_store,
+    get_extraction_publisher,
+    get_file_roots,
+    get_project_store,
+)
 from backend.routes.schemas import FileListResponse, FileMeta, file_meta, folder_meta
 from lib.asset_store import AssetStore
-from lib.attachments import AttachResult, attach_host_file, attach_library_pdf, kind_of, read_text_or_none, sync_pdf
-from lib.data_store import StorageNotFoundError
+from lib.attachments import (
+    AttachResult,
+    attach_host_file,
+    attach_library_pdf,
+    attach_project_pdf,
+    kind_of,
+    read_text_or_none,
+    sync_pdf,
+)
+from lib.data_store import DataStore, InvalidStorageKey, StorageNotFoundError
 from lib.file_roots import FileRoots
 from lib.latex import holds_root_document
 from lib.project_store import ProjectStore
-from lib.storage_namespace import pdf_stem
+from lib.references import is_project_document
 
 router = APIRouter(prefix="/api/fileroots", tags=["fileroots"])
 
@@ -34,6 +50,7 @@ class AddToProjectBody(BaseModel):
 def attach_file(
     path: str = Query(...),
     roots: FileRoots = Depends(get_file_roots),
+    docs: DataStore = Depends(get_document_store),
     assets: AssetStore = Depends(get_asset_store),
 ) -> AttachResult:
     """Attach a file as a live reference: validate the path, return current content.
@@ -42,9 +59,15 @@ def attach_file(
     - A file that moved inside its mount is followed, the returned `path` is where it is now
     - PDFs are synced into the shared library (`PDFs/<name>`), which drops the cached extraction when the file changed
     - `extractionFailed` tells a PDF whose extraction failed recently from one that is still extracted
+    - A stored project PDF (`project/<slug>/document/<name>`) is synced the same way and keeps its key as `path`
     - A library key (`PDFs/<name>`, what older chats stored) is still accepted and reads the library copy
     """
-    if kind_of(path) == "pdf" and not Path(path).is_absolute():
+    is_stored_pdf = kind_of(path) == "pdf" and not Path(path).is_absolute()
+    if is_stored_pdf and is_project_document(path):
+        with http_errors(((StorageNotFoundError, InvalidStorageKey), 404, None)):
+            content, _ = docs.read_bytes(path)
+        return attach_project_pdf(assets, path, content)
+    if is_stored_pdf:
         with http_errors((StorageNotFoundError, 404, None)):
             return attach_library_pdf(assets, path)
 
@@ -80,12 +103,14 @@ def add_to_project(
         store.add_file(body.slug, str(folder))
         added.append(folder_meta(folder, folder.name))
     for file in files:
-        if kind_of(file.name) == "pdf":
-            sync_pdf(assets, file.name, file.read_bytes(), partial(publish, body.slug, pdf_stem(file.name)))
-        elif read_text_or_none(file) is None:
+        is_pdf = kind_of(file.name) == "pdf"
+        if not is_pdf and read_text_or_none(file) is None:
             continue
         key = str(file)
         store.add_file(body.slug, key)
+        # After listing: a cached Markdown is published at once, and marked only for a listed PDF
+        if is_pdf:
+            sync_pdf(assets, file.name, file.read_bytes(), partial(publish, body.slug, key))
         added.append(file_meta(key))
     return FileListResponse(documents=added)
 

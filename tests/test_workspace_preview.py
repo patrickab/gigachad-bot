@@ -1,6 +1,7 @@
 """A workspace's live preview runs in its worktree, keeps its ports while stopped, restarts after a crash and is forgotten clean.
 
-- A workspace is a scratch folder with a `factory.yaml`, its processes `python -m http.server` or a shell line
+- A workspace is a scratch folder with a `factory.yaml`, its processes a small file server or a shell line
+- Tests without a machine file of their own share one reading of the defaults, each reading starts `bun`
 - State goes to a scratch `XDG_STATE_HOME`, ports come from a few free ones instead of 8100-8199, and whatever a test
   leaves running is forgotten after it
 - The database tests need the test server (`POSTGRES_TEST_DATABASE_URL`), without one they skip. A copy is made by the
@@ -11,10 +12,10 @@ from collections.abc import Callable, Iterator
 import os
 from pathlib import Path
 import pwd
+import shlex
 import shutil
 import signal
 import socket
-import sys
 import time
 from typing import Any
 from uuid import uuid4
@@ -27,17 +28,15 @@ import yaml
 
 from lib import factory_preview, workspace_preview
 from lib.factory_preview import PreviewError
+from lib.machine_settings import MachineSettings, machine_settings
 from lib.workspace_preview import WorkspacePreview, forget, select, status
 from tests.conftest import requires_proc, still_running
+from tests.test_app_slots import file_server
 
 pytestmark = requires_proc
 
-SERVER = f"exec {sys.executable} -m http.server {{port.web}} --bind 127.0.0.1"
-GATE = {
-    "name": "gate",
-    "argv": [sys.executable, "-m", "http.server", "{port.gate}", "--bind", "127.0.0.1"],
-    "ready_url": "http://127.0.0.1:{port.gate}/",
-}
+SERVER = f"exec {shlex.join(file_server('{port.web}'))}"
+GATE = {"name": "gate", "argv": file_server("{port.gate}"), "ready_url": "http://127.0.0.1:{port.gate}/"}
 
 
 def _free_port() -> int:
@@ -46,10 +45,16 @@ def _free_port() -> int:
         return probe.getsockname()[1]
 
 
+@pytest.fixture(scope="module")
+def default_settings() -> MachineSettings:
+    return machine_settings()
+
+
 @pytest.fixture(autouse=True)
-def previews(tmp_path, monkeypatch) -> Path:
+def previews(tmp_path, monkeypatch, default_settings) -> Path:
     """The scratch state root. Previews take ports from twelve free ones, and none outlives the test."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    monkeypatch.setattr(workspace_preview, "machine_settings", lambda: default_settings)
     first = _free_port()
     monkeypatch.setattr(factory_preview, "PREVIEW_PORTS", range(first, first + 12))
     root = tmp_path / "state" / "gigachad-bot" / "factory-previews"
@@ -153,7 +158,8 @@ def _workspace(tmp_path: Path, name: str, preview: dict[str, Any] | None) -> Pat
 
 @pytest.fixture
 def set_warm_previews(tmp_path, monkeypatch) -> Callable[[object], None]:
-    """Gives the machine a file whose only entry is `warmPreviews`."""
+    """Gives the machine a file whose only entry is `warmPreviews`, read as the app reads it."""
+    monkeypatch.setattr(workspace_preview, "machine_settings", machine_settings)
     machine_file = tmp_path / "machine.yaml"
     monkeypatch.setenv("GIGACHAD_MACHINE_FILE", str(machine_file))
     return lambda count: machine_file.write_text(f"warmPreviews: {count}\n")
@@ -286,7 +292,7 @@ def test_a_preview_whose_process_died_after_ready_restarts_on_the_next_status_wi
 
     restarted = status("ws-crash")
     assert restarted.state in ("starting", "ready")
-    assert restarted.error.startswith("The preview process web is not running:\nserving\n")
+    assert restarted.error == "The preview process web is not running:\nserving"
     assert _pids("ws-crash") != [pid]
     assert _wait_for("ws-crash", "ready").error == restarted.error
 

@@ -85,6 +85,7 @@ Facts:
 | [`unreachableTasks`](#interface-unreachableTasks) | function | ×2 | ×2 | The pending tasks that never can start: a task they wait for, directly or through others, is cancelled. | `packages/agent-factory/src/views/cards.ts:134-147` |
 | [`waveCard`](#interface-waveCard) | function | ×2 | ×12 | A wave: tag, id, stage, cost, progress, its tasks, every fact of its stage; the open findings. | `packages/agent-factory/src/views/cards.ts:280-322` |
 | [`waveState`](#interface-waveState) | function | ×2 | ×2 |  | `packages/agent-factory/src/views/cards.ts:149-153` |
+| [`workspaceCard`](#interface-workspaceCard) | function | ×2 | ×9 | A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and idle expiry. | `packages/agent-factory/src/views/cards.ts:369-390` |
 | [`blockedTasksCard`](#interface-blockedTasksCard) | function | ×1 | ×1 | Several tasks blocked by one cause (`failureExcerpt`'s first two lines of each): one card naming each and its log. | `packages/agent-factory/src/views/cards.ts:204-216` |
 | [`changeRow`](#interface-changeRow) | function | ×1 | ×1 | The row naming a changed part: added, removed or changed, by path and section. | `packages/agent-factory/src/views/cards.ts:892-895` |
 | [`contractCard`](#interface-contractCard) | function | ×1 | ×2 | `contracts.apply` changed a contract the wave's done tasks worked by. | `packages/agent-factory/src/views/cards.ts:900-907` |
@@ -97,7 +98,6 @@ Facts:
 | [`taskState`](#interface-taskState) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:95-97` |
 | [`waveNoticeCard`](#interface-waveNoticeCard) | function | ×1 | ×3 | A wave as a notice shows it: one status row (its tasks by state), only the tasks named by `changed` (their keys;… | `packages/agent-factory/src/views/cards.ts:251-277` |
 | [`waveTableCard`](#interface-waveTableCard) | function | ×1 | ×1 | A wave's table: one CSV line per agent, then the sums by role; the flow and the estimate note as rows. | `packages/agent-factory/src/views/cards.ts:577-602` |
-| [`workspaceCard`](#interface-workspaceCard) | function | ×1 | ×8 | A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and idle expiry. | `packages/agent-factory/src/views/cards.ts:369-390` |
 | [`workspaceSyncCard`](#interface-workspaceSyncCard) | function | ×1 | ×1 | A workspace's sync: what merged, the conflict it left, the packages reinstalled. | `packages/agent-factory/src/views/cards.ts:400-410` |
 | [`workspacesCard`](#interface-workspacesCard) | function | ×1 | ×1 | The workspaces that hold a worktree, one row each. | `packages/agent-factory/src/views/cards.ts:393-397` |
 | [`BriefOptions`](#interface-BriefOptions) | type | ×0 | ×0 | How a notice's brief departs from its card: `withText` keeps the card's text verbatim (a question or message the… | `packages/agent-factory/src/views/cards.ts:1032` |
@@ -231,6 +231,16 @@ A wave: tag, id, stage, cost, progress, its tasks, every fact of its stage; the 
 export function waveState(view: WaveView): string
 ```
 
+<a id="interface-workspaceCard"></a>
+
+**`workspaceCard`** · `packages/agent-factory/src/views/cards.ts:369-390` · function · ×2 files · ×9 uses
+
+```ts
+export function workspaceCard(workspace: WorkspaceView, title: string): FactoryCard
+```
+
+A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and idle expiry.
+
 <a id="interface-blockedTasksCard"></a>
 
 **`blockedTasksCard`** · `packages/agent-factory/src/views/cards.ts:204-216` · function · ×1 files · ×1 uses
@@ -352,16 +362,6 @@ export function waveTableCard(table: WaveTable): FactoryCard
 ```
 
 A wave's table: one CSV line per agent, then the sums by role; the flow and the estimate note as rows.
-
-<a id="interface-workspaceCard"></a>
-
-**`workspaceCard`** · `packages/agent-factory/src/views/cards.ts:369-390` · function · ×1 files · ×8 uses
-
-```ts
-export function workspaceCard(workspace: WorkspaceView, title: string): FactoryCard
-```
-
-A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and idle expiry.
 
 <a id="interface-workspaceSyncCard"></a>
 

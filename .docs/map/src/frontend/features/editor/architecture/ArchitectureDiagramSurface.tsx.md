@@ -2,16 +2,20 @@
 
 The interactive architecture diagram canvas: draw, move, connect, label and delete boxes and connections.
 
-The architecture window mounts it for the view a LikeC4 file (`.c4`, architecture written as text) opens in. It knows nothing about LikeC4 or the server: it takes a graph, and hands an edit back as a whole new graph for its host to save, except the removal of elements from a saved view, which it hands over as their ids.
+The architecture window mounts it for the view a LikeC4 file (`.c4`, architecture written as text) opens in. It draws on the shared diagram surface, which owns the camera, and shows the one selected element or connection in the shared details panel. It knows nothing about LikeC4 or the server: it takes a graph, and hands an edit back as a whole new graph for its host to save, except the removal of elements from a saved view, which it hands over as their ids.
 
 Consumes:
 - A graph with absolute node positions; the host must feed the edited graph back, since the surface keeps no saved copy of its own
-- The top bar's `drawing` and `view` slots when both exist; without them the toolbar is drawn above the diagram
+- The `drawing` and `view` slots of the surrounding slot provider; without them its controls are not shown
+- A `hostScale` only while the diagram is embedded in a drawing canvas: with one, the camera follows every resize of its box, also the one of the details panel
+- React Flow's pane element, whose box on the screen tells which part of the diagram is visible
 
 Provides:
 - Every edit of the graph as one complete graph through `onChange`; with `onRemoveFromView`, removed elements are not such an edit
 - Removal from the current view instead of from the model when the host passes `onRemoveFromView`
 - Selection of the node named by `select` whenever that value changes
+- Details of a lone selected element or connection while the host keeps `detailsShown` true; none for a draft or several selected items
+- A `readOnly` surface that hands its cards no change, removal or title-edit callback and moves no card, also not one selected through `select`
 
 Invariants:
 - Callbacks read the graph through a ref, so they edit the latest graph and do not change with it; they do change whenever the host passes a new `onChange`
@@ -22,11 +26,15 @@ Invariants:
 
 State:
 - React Flow's nodes and edges are a local copy re-synced from the graph; selection lives only there
-- The id of the node just created, claimed once by its card to open title editing
+- The id of the node just created, claimed once by its card, which opens title editing and brings the card into view
 
 Facts:
-- Only a selected card is draggable; a mouse or touch drag on any other card pans the canvas, a pen draws on it unless the surface is read-only
-- Switching the connection style clears every saved bend, because the bend of an unrouted connection means a different offset in each style; once libavoid has routed it, it means the same in both
+- A node's own `draggable` overrides the surface's view mode in React Flow, so it must stay false when read-only
+- The toolbar adds a node without a parent in a free place of the visible part; a drawn node instead lands in the element under its centre
+- Only a selected card of an editable surface is draggable; a mouse or touch drag on any other card pans the canvas, a pen draws on it unless the surface is read-only
+- Revealing the selected card and refitting after a return into the drawing canvas wait two frames: the camera's own move for the resized box comes first and would cut them short
+- A selection made before React Flow is ready reveals nothing, so the first view of the whole graph stays
+- Switching the connection style keeps the saved bends, which mean the same in both styles
 - Where top-level drawing is off (a saved view), a node drawn outside every element is silently dropped
 - Deleting a connection is a model edit even in a saved view, where deleting a node only removes it from the view
 - Nodes are filled in a layout effect because their callbacks read refs, which render must not touch
@@ -37,8 +45,11 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/diagram/DiagramDetails.tsx`](../../../components/diagram/DiagramDetails.tsx.md)
+- [`src/frontend/components/diagram/DiagramSurface.tsx`](../../../components/diagram/DiagramSurface.tsx.md)
 - [`src/frontend/components/diagram/nestedNodes.ts`](../../../components/diagram/nestedNodes.ts.md)
-- [`src/frontend/components/diagram/useSurfaceCamera.ts`](../../../components/diagram/useSurfaceCamera.ts.md)
+- [`src/frontend/components/ui/IconButton.tsx`](../../../components/ui/IconButton.tsx.md)
+- [`src/frontend/features/editor/architecture/ArchitectureDetails.tsx`](ArchitectureDetails.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureEdge.tsx`](ArchitectureEdge.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureMenu.tsx`](ArchitectureMenu.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureNodeCard.tsx`](ArchitectureNodeCard.tsx.md)
@@ -48,7 +59,6 @@ Facts:
 - [`src/frontend/features/editor/architecture/useEdgeGeometry.ts`](useEdgeGeometry.ts.md)
 - [`src/frontend/features/editor/architecture/useNodeClipboard.ts`](useNodeClipboard.ts.md)
 - [`src/frontend/features/editor/architecture/useSurfaceDrawing.ts`](useSurfaceDrawing.ts.md)
-- [`src/frontend/features/editor/canvas/CanvasToolbar.tsx`](../canvas/CanvasToolbar.tsx.md)
 - [`src/frontend/features/navigation/TopBarSlots.tsx`](../../navigation/TopBarSlots.tsx.md)
 - [`src/frontend/lib/domain/edgeRouting.ts`](../../../lib/domain/edgeRouting.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
@@ -61,22 +71,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureDiagramSurface`](#interface-ArchitectureDiagramSurface) | function | ×1 | ×1 | Sketch-style editor for a `DiagramGraph`: every edit is emitted through `onChange` as a whole new graph. | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:66-244` |
-| [`ArchitectureDiagramSurfaceProps`](#interface-ArchitectureDiagramSurfaceProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:29-52` |
+| [`ArchitectureDiagramSurface`](#interface-ArchitectureDiagramSurface) | function | ×1 | ×1 | Editor for a `DiagramGraph`: every edit is emitted through `onChange` as a whole new graph. | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:87-299` |
+| [`ArchitectureDiagramSurfaceProps`](#interface-ArchitectureDiagramSurfaceProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:32-57` |
 
 <a id="interface-ArchitectureDiagramSurface"></a>
 
-**`ArchitectureDiagramSurface`** · `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:66-244` · function · ×1 files · ×1 uses
+**`ArchitectureDiagramSurface`** · `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:87-299` · function · ×1 files · ×1 uses
 
 ```tsx
-export function ArchitectureDiagramSurface({ graph, onChange, className, readOnly = false, edgeStyle, onEdgeStyleChange, autoFit = false, hostScale = 1, toolbar, onRemoveFromView, select = null, kinds = NO_KINDS, topLevelDrawing = true }: ArchitectureDiagramSurfaceProps)
+export function ArchitectureDiagramSurface({ graph, onChange, className, readOnly = false, edgeStyle, onEdgeStyleChange, detailsShown, onDetailsShownChange, autoFit = false, hostScale, toolbar, onRemoveFromView, select = null, kinds = NO_KINDS, topLevelDrawing = true }: ArchitectureDiagramSurfaceProps)
 ```
 
-Sketch-style editor for a `DiagramGraph`: every edit is emitted through `onChange` as a whole new graph.
+Editor for a `DiagramGraph`: every edit is emitted through `onChange` as a whole new graph.
 
 <a id="interface-ArchitectureDiagramSurfaceProps"></a>
 
-**`ArchitectureDiagramSurfaceProps`** · `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:29-52` · interface · ×0 files · ×0 uses
+**`ArchitectureDiagramSurfaceProps`** · `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:32-57` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ArchitectureDiagramSurfaceProps

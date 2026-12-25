@@ -73,17 +73,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CALL_PATH`](#interface-CALL_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:112` |
-| [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:129` |
-| [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:144-163` |
-| [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `genai-host/src/engine/index.ts:138-140` |
-| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:193-484` |
-| [`warnWhenSlow`](#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:487-490` |
-| [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 | A bridge over `connect`, called lazily on first use and again after it failed or an event stream failed `unavailable`;… | `genai-host/src/engine/index.ts:182-191` |
+| [`CALL_PATH`](#interface-CALL_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:113` |
+| [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:130` |
+| [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:145-164` |
+| [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×4 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `genai-host/src/engine/index.ts:139-141` |
+| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:194-485` |
+| [`warnWhenSlow`](#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:488-491` |
+| [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 | A bridge over `connect`, called lazily on first use and again after it failed or an event stream failed `unavailable`;… | `genai-host/src/engine/index.ts:183-192` |
 
 <a id="interface-CALL_PATH"></a>
 
-**`CALL_PATH`** · `genai-host/src/engine/index.ts:112` · constant · ×1 files · ×1 uses
+**`CALL_PATH`** · `genai-host/src/engine/index.ts:113` · constant · ×1 files · ×1 uses
 
 ```ts
 export const CALL_PATH
@@ -91,7 +91,7 @@ export const CALL_PATH
 
 <a id="interface-EVENTS_PATH"></a>
 
-**`EVENTS_PATH`** · `genai-host/src/engine/index.ts:129` · constant · ×1 files · ×1 uses
+**`EVENTS_PATH`** · `genai-host/src/engine/index.ts:130` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EVENTS_PATH
@@ -99,7 +99,7 @@ export const EVENTS_PATH
 
 <a id="interface-EngineBridge"></a>
 
-**`EngineBridge`** · `genai-host/src/engine/index.ts:144-163` · type · ×1 files · ×1 uses
+**`EngineBridge`** · `genai-host/src/engine/index.ts:145-164` · type · ×1 files · ×1 uses
 
 ```ts
 export type EngineBridge
@@ -107,7 +107,7 @@ export type EngineBridge
 
 <a id="interface-EngineSocketData"></a>
 
-**`EngineSocketData`** · `genai-host/src/engine/index.ts:138-140` · type · ×1 files · ×4 uses
+**`EngineSocketData`** · `genai-host/src/engine/index.ts:139-141` · type · ×1 files · ×4 uses
 
 ```ts
 export type EngineSocketData
@@ -118,7 +118,7 @@ engine iteration.
 
 <a id="interface-createEngineBridge"></a>
 
-**`createEngineBridge`** · `genai-host/src/engine/index.ts:193-484` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `genai-host/src/engine/index.ts:194-485` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge({
@@ -135,7 +135,7 @@ export function createEngineBridge({
 
 <a id="interface-warnWhenSlow"></a>
 
-**`warnWhenSlow`** · `genai-host/src/engine/index.ts:487-490` · function · ×1 files · ×1 uses
+**`warnWhenSlow`** · `genai-host/src/engine/index.ts:488-491` · function · ×1 files · ×1 uses
 
 ```ts
 export function warnWhenSlow(label: string, started: number, outcome: string | number): void
@@ -145,7 +145,7 @@ Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `perfo
 
 <a id="interface-EngineBridgeOptions"></a>
 
-**`EngineBridgeOptions`** · `genai-host/src/engine/index.ts:182-191` · interface · ×0 files · ×0 uses
+**`EngineBridgeOptions`** · `genai-host/src/engine/index.ts:183-192` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface EngineBridgeOptions

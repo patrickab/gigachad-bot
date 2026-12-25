@@ -1,31 +1,36 @@
 # `src/backend/routes/terminal.py`
 
-WebSocket that runs a login shell on the host for the app's terminal tab, or shows a repository's agent processes.
+WebSocket that runs a login shell on the host for the app's terminal, or shows an agent thread's running processes.
 
-Each connection gets its own shell in the tab's working directory, which ends with the connection. The same socket can show the background agent processes of a repository, which the `agent-proc` tool keeps in tmux, or browse the logs of finished ones.
+Each connection gets its own shell in the tab's working directory, which ends with the connection. When the page names an agent thread instead, the socket attaches to the tmux session in which that thread's terminal tool runs its processes.
 
 Consumes:
-- `agent-proc` and tmux on the host; the running view relies on agent-proc naming its tmux session after the git top-level folder
+- tmux on the host, and genai-host's answer which tmux socket and session hold a thread's running processes
 - The websocket gate that checks origin and host access
 - The page's reports of how many terminal bytes it has processed
+- The record of which user owns a thread
 
 Provides:
 - Terminal bytes as binary frames both ways, control messages (open, resize, escape, processed, leave, exit) as JSON text frames
 - Flow control: output waits while more than 1 MB is sent but not processed by the page
+- A close reason meant for the user when a thread's processes cannot be shown: not the login's thread, none running, or genai-host failed
 
 Invariants:
 - This is code execution on the host: the origin and host-access check must run before the socket is accepted
 - The first message must be a valid `open`, otherwise the socket closes with 1003
 - When either direction ends, both relays are cancelled and the shell is closed
 - A page that never reports progress is not held back: an older desktop app sends no reports and would stop for good
+- It only attaches to an existing tmux session and never creates one: an ended process must not turn into an empty shell
+- Thread ownership is checked before genai-host is asked
 
 State:
 - One shell process and the page's progress per connection, held only by its handler
 
 Facts:
 - Escape is a control message, not a byte: a program the shell runs in the foreground receives it; at the shell's own prompt, and in the running view, where tmux itself holds the terminal, the browser is told to leave
-- The running view attaches a grouped tmux session with `destroy-unattached`, so closing the tab ends only the view and not the agents
+- Closing the connection ends only the attached tmux client, not the agent's processes
 - A missing, relative or non-directory working directory silently falls back to the home directory
+- The preview gate's relay drops close codes and reasons, so in a preview a refusal reads as a lost connection
 
 ## Directory
 
@@ -34,8 +39,12 @@ Facts:
 ## Imports
 
 - [`src/backend/identity.py`](../identity.py.md)
+- [`src/backend/routes/deps.py`](deps.py.md)
 - [`src/backend/websocket_origin.py`](../websocket_origin.py.md)
+- [`src/lib/genai_host.py`](../../lib/genai_host.py.md)
 - [`src/lib/pty_process.py`](../../lib/pty_process.py.md)
+- [`src/lib/thread_owners.py`](../../lib/thread_owners.py.md)
+- [`src/lib/upstream.py`](../../lib/upstream.py.md)
 
 ## Imported by
 
@@ -45,34 +54,54 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OpenMessage`](#interface-OpenMessage) | class | ×0 | ×0 |  | `src/backend/routes/terminal.py:47-52` |
-| [`agent_session_command`](#interface-agent_session_command) | function | ×0 | ×0 | tmux attaching a throwaway session grouped with `directory`'s agent-proc session (its windows are the running… | `src/backend/routes/terminal.py:55-59` |
-| [`login_shell`](#interface-login_shell) | function | ×0 | ×0 | `$SHELL`, else the shell of the backend's user account. | `src/backend/routes/terminal.py:62-64` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/terminal.py:42` |
-| [`start_directory`](#interface-start_directory) | function | ×0 | ×0 | `requested` when it is an existing directory, else the home directory. | `src/backend/routes/terminal.py:67-73` |
-| [`terminal_session`](#interface-terminal_session) | function | ×0 | ×0 |  | `src/backend/routes/terminal.py:133-162` |
+| [`AttachRefused`](#interface-AttachRefused) | class | ×0 | ×0 | The thread's processes cannot be shown: the close code and the reason the user reads. | `src/backend/routes/terminal.py:60-66` |
+| [`OpenMessage`](#interface-OpenMessage) | class | ×0 | ×0 |  | `src/backend/routes/terminal.py:52-57` |
+| [`attach_command`](#interface-attach_command) | function | ×0 | ×0 | tmux attaching to the running processes of the login's thread *thread_id*, `AttachRefused` when there is nothing to… | `src/backend/routes/terminal.py:69-81` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/terminal.py:47` |
+| [`login_shell`](#interface-login_shell) | function | ×0 | ×0 | `$SHELL`, else the shell of the backend's user account. | `src/backend/routes/terminal.py:84-86` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/terminal.py:45` |
+| [`start_directory`](#interface-start_directory) | function | ×0 | ×0 | `requested` when it is an existing directory, else the home directory. | `src/backend/routes/terminal.py:89-95` |
+| [`terminal_session`](#interface-terminal_session) | function | ×0 | ×0 |  | `src/backend/routes/terminal.py:155-182` |
+
+<a id="interface-AttachRefused"></a>
+
+**`AttachRefused`** · `src/backend/routes/terminal.py:60-66` · class · ×0 files · ×0 uses
+
+```python
+class AttachRefused(Exception)
+```
+
+The thread's processes cannot be shown: the close code and the reason the user reads.
 
 <a id="interface-OpenMessage"></a>
 
-**`OpenMessage`** · `src/backend/routes/terminal.py:47-52` · class · ×0 files · ×0 uses
+**`OpenMessage`** · `src/backend/routes/terminal.py:52-57` · class · ×0 files · ×0 uses
 
 ```python
 class OpenMessage(BaseModel)
 ```
 
-<a id="interface-agent_session_command"></a>
+<a id="interface-attach_command"></a>
 
-**`agent_session_command`** · `src/backend/routes/terminal.py:55-59` · function · ×0 files · ×0 uses
+**`attach_command`** · `src/backend/routes/terminal.py:69-81` · function · ×0 files · ×0 uses
 
 ```python
-def agent_session_command(directory: Path) -> list[str]
+async def attach_command(thread_id: str, identity: RequestIdentity) -> list[str]
 ```
 
-tmux attaching a throwaway session grouped with `directory`'s agent-proc session (its windows are the running processes).
+tmux attaching to the running processes of the login's thread *thread_id*, `AttachRefused` when there is nothing to show.
+
+<a id="interface-log"></a>
+
+**`log`** · `src/backend/routes/terminal.py:47` · constant · ×0 files · ×0 uses
+
+```python
+log
+```
 
 <a id="interface-login_shell"></a>
 
-**`login_shell`** · `src/backend/routes/terminal.py:62-64` · function · ×0 files · ×0 uses
+**`login_shell`** · `src/backend/routes/terminal.py:84-86` · function · ×0 files · ×0 uses
 
 ```python
 def login_shell() -> str
@@ -82,7 +111,7 @@ def login_shell() -> str
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/terminal.py:42` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/terminal.py:45` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -90,7 +119,7 @@ router
 
 <a id="interface-start_directory"></a>
 
-**`start_directory`** · `src/backend/routes/terminal.py:67-73` · function · ×0 files · ×0 uses
+**`start_directory`** · `src/backend/routes/terminal.py:89-95` · function · ×0 files · ×0 uses
 
 ```python
 def start_directory(requested: str | None) -> Path
@@ -100,7 +129,7 @@ def start_directory(requested: str | None) -> Path
 
 <a id="interface-terminal_session"></a>
 
-**`terminal_session`** · `src/backend/routes/terminal.py:133-162` · function · ×0 files · ×0 uses
+**`terminal_session`** · `src/backend/routes/terminal.py:155-182` · function · ×0 files · ×0 uses
 
 ```python
 async def terminal_session(websocket: WebSocket, identity: RequestIdentity = Depends(get_request_identity)) -> None

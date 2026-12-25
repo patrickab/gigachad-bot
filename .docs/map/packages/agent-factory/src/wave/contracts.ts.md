@@ -88,7 +88,7 @@ Facts:
 | [`applyContract`](#interface-applyContract) | function | ×1 | ×1 | `contracts.apply`: one memory-store op on one fact of the contract `name` of the store `plan`, under the contracts… | `packages/agent-factory/src/wave/contracts.ts:451-468` |
 | [`changesNote`](#interface-changesNote) | function | ×1 | ×1 | The changed parts, each with its old and new text, under `firstLine`. | `packages/agent-factory/src/wave/contracts.ts:194-201` |
 | [`contractChanges`](#interface-contractChanges) | function | ×1 | ×1 | The parts that differ between `before` and `after`: whole facts added or gone, else runs of a line diff. | `packages/agent-factory/src/wave/contracts.ts:210-219` |
-| [`contractCheck`](#interface-contractCheck) | function | ×1 | ×1 | The task runner's look before a coder turn of the task in session `sessionId`: the follow-ups left on its record and… | `packages/agent-factory/src/wave/contracts.ts:341-372` |
+| [`contractCheck`](#interface-contractCheck) | function | ×1 | ×1 | The task runner's look before a coder turn of the task `taskId`: the follow-ups left on its record and one per contract… | `packages/agent-factory/src/wave/contracts.ts:341-372` |
 | [`contractKind`](#interface-contractKind) | function | ×1 | ×1 | Whether the contract `name` is a directory of facts, one document, or does not exist (null). | `packages/agent-factory/src/wave/contracts.ts:72-75` |
 | [`contractNote`](#interface-contractNote) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/contracts.ts:189-191` |
 | [`contractsForLaunch`](#interface-contractsForLaunch) | function | ×1 | ×1 | What a task's launch needs of its contracts: the prefix of its first message and a stamp per contract read. | `packages/agent-factory/src/wave/contracts.ts:161-175` |
@@ -220,10 +220,10 @@ The parts that differ between `before` and `after`: whole facts added or gone, e
 **`contractCheck`** · `packages/agent-factory/src/wave/contracts.ts:341-372` · function · ×1 files · ×1 uses
 
 ```ts
-export async function contractCheck(sessionId: string): Promise<string | null>
+export async function contractCheck(taskId: string): Promise<string | null>
 ```
 
-The task runner's look before a coder turn of the task in session `sessionId`: the follow-ups left on its record and
+The task runner's look before a coder turn of the task `taskId`: the follow-ups left on its record and
 one per contract whose stamp differs from the store's now (the facts that differ, their old text not known). Stores
 the new stamps and clears the notes. Null when nothing changed or the task has no contracts.
 

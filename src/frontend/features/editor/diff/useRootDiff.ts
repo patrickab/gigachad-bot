@@ -1,4 +1,6 @@
 // Polls the changed files of a root and fetches each file's patch whenever its stamp changes.
+// - A failed patch is asked for again by a later poll: an equal listing then counts as new, which reruns the patch fetch
+// - A rerun cancels the fetch before it, so a retry waits until every patch of that fetch is shown
 import { useEffect, useRef, useState } from "react"
 import { fetchRootDiffFiles, fetchRootFileDiff } from "@/lib/client"
 import type { RootDiffFiles } from "@/lib/domain/files"
@@ -17,6 +19,7 @@ const PATCH_BATCH_MS = 50
  * Poll the changed files of `root` and fetch each file's patch whenever its stamp changes.
  *
  * - `changes` is undefined while loading and null when the directory cannot be read
+ * - A patch that failed to load is fetched again by the later polls until it loads
  * - `root` must stay constant for one mount: callers key the viewer by root
  * - A `revision` change restarts polling with an immediate run
  * - Polls only while its tab is frontmost or the tab picker previews it (always outside a tab); showing again starts with a run
@@ -27,9 +30,16 @@ export function useRootDiff(root: string, revision: number): { changes: RootDiff
   const isShown = useTabShown()
   const patchesRef = useRef(patches)
   useEffect(() => { patchesRef.current = patches }, [patches])
+  const unshownPatchCountRef = useRef(0)
+
+  const isRetryDue = (listing: RootDiffFiles) =>
+    unshownPatchCountRef.current === 0 && listing.files.some((file) => patchesRef.current[file.path]?.failed)
 
   usePolling(() => fetchRootDiffFiles(root).then(
-    (result) => setChanges((previous) => previous && JSON.stringify(previous) === JSON.stringify(result) ? previous : result),
+    (result) => setChanges((previous) => {
+      const isUnchanged = previous && JSON.stringify(previous) === JSON.stringify(result)
+      return isUnchanged && !isRetryDue(previous) ? previous : result
+    }),
     () => setChanges((previous) => previous ?? null),
   ), { intervalMs: POLL_INTERVAL_MS, active: isShown, refreshOnFocus: true, restartKey: revision })
 
@@ -37,7 +47,11 @@ export function useRootDiff(root: string, revision: number): { changes: RootDiff
     if (!changes) return
     let cancelled = false
     const known = patchesRef.current
-    const queue = changes.files.filter((file) => known[file.path]?.stamp !== file.stamp)
+    const queue = changes.files.filter((file) => {
+      const patch = known[file.path]
+      return !patch || patch.failed || patch.stamp !== file.stamp
+    })
+    unshownPatchCountRef.current = queue.length
     let index = 0
     let arrived: Record<string, FilePatch> = {}
     let batchTimer: ReturnType<typeof setTimeout> | undefined
@@ -45,6 +59,7 @@ export function useRootDiff(root: string, revision: number): { changes: RootDiff
       const batch = arrived
       arrived = {}
       batchTimer = undefined
+      unshownPatchCountRef.current -= Object.keys(batch).length
       setPatches((previous) => ({ ...previous, ...batch }))
     }
     const load = async () => {

@@ -13,7 +13,8 @@ Consumes:
 Provides:
 - The hooks the extension runs while the session holds a task
 - The coder's tools: feedback, asking the supervisor, notes and the map
-- The wave of a task session with the reason its merge must not land, and the retitling of a task, both used by the task runner too
+- The wave of a task with the reason its merge must not land, and the retitling of a task, both used by the task runner too
+- The task's change signal after every `factory-*` entry, once it can be read in the session file
 
 Invariants:
 - Once a wave's review began, none of its tasks merges until the wave builds or is orchestrated again: the reviewed tree is what lands
@@ -31,6 +32,8 @@ Facts:
 - A task found in a state that does not rest at session start was interrupted: it ends blocked, unless its merge had already landed, which is then recorded
 - The model is not set again when it is already current: the switch event could make an extension persist it into the worktree
 - The coder's turn end waits for its scouts' reports, which carry the run on, except after an error, an abort or an output stop and while a commit message is asked for
+- Pi writes the entries a turn's end returns only after that handler, so their signal waits for the next `agent_start` or `agent_settled`
+- The task's record is read by the id in the Pi's assignment; only a user's own Pi, which has none, finds it by its session
 
 ## Directory
 
@@ -73,16 +76,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ASK_PARAMS`](#interface-ASK_PARAMS) | constant | ×1 | ×2 | The coder's `factory_ask_supervisor` parameters, shared with its thread tool (`agent-tools.ts`). | `packages/agent-factory/src/pi/task-session.ts:106-109` |
-| [`NOTE_PARAMS`](#interface-NOTE_PARAMS) | constant | ×1 | ×2 | The coder's `factory_note` parameters, shared with its thread tool (`agent-tools.ts`). | `packages/agent-factory/src/pi/task-session.ts:112-117` |
-| [`createTaskSession`](#interface-createTaskSession) | function | ×1 | ×1 | The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task. | `packages/agent-factory/src/pi/task-session.ts:205-484` |
-| [`retitleSessionTask`](#interface-retitleSessionTask) | function | ×1 | ×1 | Sets the title of the task in the Pi session `sessionId`: its record and, for a wave's task, the wave's `update` event. | `packages/agent-factory/src/pi/task-session.ts:148-161` |
-| [`sessionWave`](#interface-sessionWave) | function | ×1 | ×1 | The wave of the task in the Pi session `sessionId` (null: none) and why the task's merge must not land now… | `packages/agent-factory/src/pi/task-session.ts:128-145` |
-| [`TaskSession`](#interface-TaskSession) | interface | ×0 | ×0 | The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's. | `packages/agent-factory/src/pi/task-session.ts:185-202` |
+| [`ASK_PARAMS`](#interface-ASK_PARAMS) | constant | ×1 | ×2 | The coder's `factory_ask_supervisor` parameters, shared with its thread tool (`agent-tools.ts`). | `packages/agent-factory/src/pi/task-session.ts:111-114` |
+| [`NOTE_PARAMS`](#interface-NOTE_PARAMS) | constant | ×1 | ×2 | The coder's `factory_note` parameters, shared with its thread tool (`agent-tools.ts`). | `packages/agent-factory/src/pi/task-session.ts:117-122` |
+| [`createTaskSession`](#interface-createTaskSession) | function | ×1 | ×1 | The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task. | `packages/agent-factory/src/pi/task-session.ts:220-524` |
+| [`retitleTask`](#interface-retitleTask) | function | ×1 | ×1 | Sets the title of the task `taskId`: its record and, for a wave's task, the wave's `update` event. | `packages/agent-factory/src/pi/task-session.ts:164-176` |
+| [`taskWave`](#interface-taskWave) | function | ×1 | ×1 | The wave of the task `record` (null: none) and why the task's merge must not land now (`mergeRefusal`, null when it… | `packages/agent-factory/src/pi/task-session.ts:145-161` |
+| [`TaskSession`](#interface-TaskSession) | interface | ×0 | ×0 | The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's. | `packages/agent-factory/src/pi/task-session.ts:200-217` |
+| [`sessionWave`](#interface-sessionWave) | function | ×0 | ×0 | `taskWave` of the task in this Pi's session `sessionId`. | `packages/agent-factory/src/pi/task-session.ts:131-134` |
 
 <a id="interface-ASK_PARAMS"></a>
 
-**`ASK_PARAMS`** · `packages/agent-factory/src/pi/task-session.ts:106-109` · constant · ×1 files · ×2 uses
+**`ASK_PARAMS`** · `packages/agent-factory/src/pi/task-session.ts:111-114` · constant · ×1 files · ×2 uses
 
 ```ts
 export const ASK_PARAMS
@@ -92,7 +96,7 @@ The coder's `factory_ask_supervisor` parameters, shared with its thread tool (`a
 
 <a id="interface-NOTE_PARAMS"></a>
 
-**`NOTE_PARAMS`** · `packages/agent-factory/src/pi/task-session.ts:112-117` · constant · ×1 files · ×2 uses
+**`NOTE_PARAMS`** · `packages/agent-factory/src/pi/task-session.ts:117-122` · constant · ×1 files · ×2 uses
 
 ```ts
 export const NOTE_PARAMS
@@ -102,7 +106,7 @@ The coder's `factory_note` parameters, shared with its thread tool (`agent-tools
 
 <a id="interface-createTaskSession"></a>
 
-**`createTaskSession`** · `packages/agent-factory/src/pi/task-session.ts:205-484` · function · ×1 files · ×1 uses
+**`createTaskSession`** · `packages/agent-factory/src/pi/task-session.ts:220-524` · function · ×1 files · ×1 uses
 
 ```ts
 export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSession
@@ -110,25 +114,25 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
 
 The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task.
 
-<a id="interface-retitleSessionTask"></a>
+<a id="interface-retitleTask"></a>
 
-**`retitleSessionTask`** · `packages/agent-factory/src/pi/task-session.ts:148-161` · function · ×1 files · ×1 uses
-
-```ts
-export async function retitleSessionTask(sessionId: string, title: string): Promise<void>
-```
-
-Sets the title of the task in the Pi session `sessionId`: its record and, for a wave's task, the wave's `update` event.
-
-<a id="interface-sessionWave"></a>
-
-**`sessionWave`** · `packages/agent-factory/src/pi/task-session.ts:128-145` · function · ×1 files · ×1 uses
+**`retitleTask`** · `packages/agent-factory/src/pi/task-session.ts:164-176` · function · ×1 files · ×1 uses
 
 ```ts
-export async function sessionWave(sessionId: string): Promise<{ id: string; mergeRefusal: string | null; testFiles: string[]; key: string | null; plan: string | null } | null>
+export async function retitleTask(taskId: string, title: string): Promise<void>
 ```
 
-The wave of the task in the Pi session `sessionId` (null: none) and why the task's merge must not land now
+Sets the title of the task `taskId`: its record and, for a wave's task, the wave's `update` event.
+
+<a id="interface-taskWave"></a>
+
+**`taskWave`** · `packages/agent-factory/src/pi/task-session.ts:145-161` · function · ×1 files · ×1 uses
+
+```ts
+export async function taskWave(record: TaskRecord): Promise<{ id: string; mergeRefusal: string | null; testFiles: string[]; key: string | null; plan: string | null } | null>
+```
+
+The wave of the task `record` (null: none) and why the task's merge must not land now
 (`mergeRefusal`, null when it may; invariant 2): a task of a wave whose review began (`reviewBegan`) would bring commits
 onto the wave's central branch that its gates and reviewer never saw, or that are lost once it merged. The plugin asks right before a task merges, so
 no path (an action, a `/factory` command typed into the session, a resume) gets past it. A task outside a wave
@@ -138,10 +142,20 @@ in the run facts.
 
 <a id="interface-TaskSession"></a>
 
-**`TaskSession`** · `packages/agent-factory/src/pi/task-session.ts:185-202` · interface · ×0 files · ×0 uses
+**`TaskSession`** · `packages/agent-factory/src/pi/task-session.ts:200-217` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface TaskSession
 ```
 
 The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's.
+
+<a id="interface-sessionWave"></a>
+
+**`sessionWave`** · `packages/agent-factory/src/pi/task-session.ts:131-134` · function · ×0 files · ×0 uses
+
+```ts
+export async function sessionWave(sessionId: string): ReturnType<typeof taskWave>
+```
+
+`taskWave` of the task in this Pi's session `sessionId`.

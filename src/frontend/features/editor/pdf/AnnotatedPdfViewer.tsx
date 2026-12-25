@@ -200,7 +200,7 @@ const PdfInk = memo(function PdfInk({ path, canvasKey, scroller, pen, clipToPage
   useEscapeLayer(ink.clearTool, hasToolbar && tool !== null)
 
   // Undo and redo belong to the top-bar owner, a canvas host keeps its own.
-  useUndoRedoKeys(undo, redo, hasToolbar && active, true)
+  useUndoRedoKeys(undo, redo, hasToolbar && active)
 
   const renderPageOverlay = useCallback((page: number, pageWidth: number) => (
     <PageInk

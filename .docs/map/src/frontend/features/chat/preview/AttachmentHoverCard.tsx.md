@@ -6,12 +6,14 @@ Used by the chips above the message box, by attachments in sent messages and by 
 
 Consumes:
 - An attachment, or plain text to show instead
-- The message box on the page (marked `data-composer`), whose size sets the card's width and height budget
+- The message box (marked `data-composer`) of the attachment's own tab (`.workspace-tab`), whose size sets the card's width and height budget; outside a tab, the first message box of the page
 
 Provides:
 - Properties for the hovered element and the card to render
 
 Facts:
+- Hidden tabs stay mounted, so a page-wide search for the message box can find one that is zero wide
+- Without a message box, or with one of no width, the card takes a fixed default width
 - The card is rendered into the page's body, but React events still bubble to where it is placed: do not put it inside the button
 - A short delay before hiding lets the pointer move onto the card to scroll it
 - Space for the scrollbar is always reserved, so content laid out at the measured width never overflows sideways
@@ -40,11 +42,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useAttachmentHoverCard`](#interface-useAttachmentHoverCard) | function | ×3 | ×3 | Peek at an attachment: hovering or focusing the anchor shows a scrollable preview card centered above it after a short… | `src/frontend/features/chat/preview/AttachmentHoverCard.tsx:100-146` |
+| [`useAttachmentHoverCard`](#interface-useAttachmentHoverCard) | function | ×3 | ×3 | Peek at an attachment: hovering or focusing the anchor shows a scrollable preview card centered above it after a short… | `src/frontend/features/chat/preview/AttachmentHoverCard.tsx:108-154` |
 
 <a id="interface-useAttachmentHoverCard"></a>
 
-**`useAttachmentHoverCard`** · `src/frontend/features/chat/preview/AttachmentHoverCard.tsx:100-146` · function · ×3 files · ×3 uses
+**`useAttachmentHoverCard`** · `src/frontend/features/chat/preview/AttachmentHoverCard.tsx:108-154` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useAttachmentHoverCard(attachment: Attachment, text?: string)

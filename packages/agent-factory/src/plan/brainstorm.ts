@@ -6,8 +6,9 @@
  * `from` is the only link of origin: every `from` id is checked to name a live record when written; a question is answered
  * while a live decision's `from` names it (`brainstorm-graph.ts` derives it), so nothing is kept in step by hand.
  * A plan's `after` names the plans it waits for (contract plan-links, checked by `plan-links.ts`), not where it comes from.
- * `withPlanRecordsLock` keeps a plan's start apart from writes of plan links and approvals; such a write takes it itself,
+ * `withPlanRecordsLock` keeps a plan's start apart from writes of plan links, approvals and names; such a write takes it itself,
  * so its holder must make none, only writes of other fields (the approval's `factory_plans`).
+ * A plan's specifications belong to it by name: the plan log's `edit` moves them with a new name, under that lock.
  * `sessions` names the factory sessions a record belongs to, set on add: the writing session's own, else the union of
  * its `from` records'; absent on records older than the field until a session's edit adopts them. No role's schema shows
  * or writes it.
@@ -113,12 +114,23 @@ const decisionRecord = formattedRecord("decision", {
   },
 });
 
-/** Refuses wrong links, and new links or a withdrawn approval of a plan that has started. */
+/** Whether the plan record names a plan store: its start was claimed. */
+const isStartedPlan = (plan: Record<string, unknown> | undefined): boolean => ((plan?.factory_plans as string[] | undefined) ?? []).length > 0;
+
+/**
+ * Refuses wrong links, and new links, a withdrawn approval or a new name of a plan that has started: its stores and waves are found by its name.
+ * For the same reason no plan is renamed to the name of a started one, whose specifications it would join.
+ */
 function validatePlanWrite({ id, changes, items }: Pick<RecordWrite, "id" | "changes" | "items">): void {
   const after = changes.after as string[] | undefined;
-  const startedStores = (items.find((plan) => plan.id === id)?.factory_plans as string[] | undefined) ?? [];
+  const current = items.find((plan) => plan.id === id);
+  const isStarted = isStartedPlan(current);
   const isHistoryChange = after !== undefined || changes.approved === "no";
-  if (startedStores.length > 0 && isHistoryChange) throw new FactoryError("refused", `${id} has started: its links and its approval can no longer change`);
+  if (isStarted && isHistoryChange) throw new FactoryError("refused", `${id} has started: its links and its approval can no longer change`);
+  const isRename = changes.plan_name !== undefined && changes.plan_name !== current?.plan_name;
+  if (isStarted && isRename) throw new FactoryError("refused", `${id} has started: its name ${current?.plan_name} can no longer change, its stores and waves are found by it`);
+  const isNameOfStartedPlan = items.some((plan) => plan.plan_name === changes.plan_name && isStartedPlan(plan));
+  if (current && isRename && isNameOfStartedPlan) throw new FactoryError("refused", `${id} can not be renamed to ${changes.plan_name}: a started plan has that name`);
   if (after !== undefined) requirePlanLinks(id, after, items);
 }
 
@@ -200,7 +212,7 @@ class LinkedLog<F extends Fields> extends Log<F> {
     owner: RecordType<F>,
     file: string,
     schemas: ConstructorParameters<typeof Log<F>>[2],
-    private readonly logOf: LogOf,
+    protected readonly logOf: LogOf,
     private readonly origin: string | null,
   ) {
     super(owner, file, schemas);
@@ -216,9 +228,14 @@ class LinkedLog<F extends Fields> extends Log<F> {
   override async edit(id: string, changes: Changes<F>, by: string, based_on_seq: number, reason?: string): Promise<Item<F>> {
     this.requireFormats(changes, { op: "edit", id, based_on_seq });
     await this.requireLinkedItems(changes);
-    const isAdopted = this.origin !== null && sessionsOf(await this.get(id)).length === 0;
-    const ownedChanges = isAdopted ? { ...changes, sessions: [this.origin] } : changes;
+    const ownedChanges = { ...changes, ...this.adoption(await this.get(id)) };
     return super.edit(id, ownedChanges as Changes<F>, by, based_on_seq, reason);
+  }
+
+  /** The fields by which this log's session becomes the owner of an edited record that has none. */
+  protected adoption(item: Item | undefined): { sessions?: string[] } {
+    const isAdopted = this.origin !== null && sessionsOf(item).length === 0;
+    return isAdopted ? { sessions: [this.origin!] } : {};
   }
 
   /** Refuses a value of the wrong format, naming its field and the call with every such value made valid; unknown fields are left to `Log`. */
@@ -249,7 +266,11 @@ class LinkedLog<F extends Fields> extends Log<F> {
   }
 }
 
-/** The log of the plan records: a write of links or of an approval waits for a plan's start, and a start for it. */
+/**
+ * The log of the plan records: a write of links, an approval or a name waits for a plan's start, and a start for it.
+ * A new name moves the plan's specifications before the lock is released, so no start sees the plan without them.
+ * Plan names are not unique: while a started plan has the old name too, the specifications stay with it.
+ */
 class PlanLog extends LinkedLog<typeof planRecord.fields> {
   constructor(
     file: string,
@@ -265,9 +286,28 @@ class PlanLog extends LinkedLog<typeof planRecord.fields> {
   }
 
   override edit(...write: Parameters<LinkedLog<typeof planRecord.fields>["edit"]>) {
-    const [, changes] = write;
-    const setsStartCondition = "after" in changes || "approved" in changes;
-    return setsStartCondition ? withPlanRecordsLock(this.repo, () => super.edit(...write)) : super.edit(...write);
+    const [id, changes, by, , reason] = write;
+    const setsStartCondition = "after" in changes || "approved" in changes || "plan_name" in changes;
+    if (!setsStartCondition) return super.edit(...write);
+    return withPlanRecordsLock(this.repo, async () => {
+      const oldName = (await this.get(id))?.plan_name;
+      const plan = await super.edit(...write);
+      const isRename = plan.plan_name !== oldName;
+      const isOldNameStarted = (await this.state()).some((other) => other.plan_name === oldName && isStartedPlan(other));
+      if (isRename && !isOldNameStarted) await this.moveSpecifications(oldName as string, plan.plan_name as string, by, reason);
+      return plan;
+    });
+  }
+
+  /** Moves every specification of the plan `oldName` to `newName` in one append, which no concurrent edit makes stale. */
+  private async moveSpecifications(oldName: string, newName: string, by: string, reason: string | undefined): Promise<void> {
+    await this.logOf("specification").appendWith(
+      ({ items }) =>
+        items
+          .filter((specification) => specification.plan_name === oldName)
+          .map((specification) => ({ op: "edit", id: specification.id, data: { plan_name: newName, ...this.adoption(specification) }, reason })),
+      by,
+    );
   }
 }
 
@@ -306,7 +346,7 @@ export function brainstormStore(repo: string): string {
 
 const runDirectory = (repo: string): string => join(memoryStoreRoot(), brainstormStore(repo), "run");
 
-/** Runs `run` while no other process starts a plan of `repo`'s brainstorm or writes a plan's links or approval; not reentrant. */
+/** Runs `run` while no other process starts a plan of `repo`'s brainstorm or writes a plan's links, approval or name; not reentrant. */
 export function withPlanRecordsLock<T>(repo: string, run: () => Promise<T>): Promise<T> {
   return withLock(join(runDirectory(repo), "plan-records.lock"), `the plans of ${brainstormStore(repo)} are being changed or started`, Infinity, run);
 }

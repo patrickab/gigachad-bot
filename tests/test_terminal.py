@@ -1,18 +1,28 @@
-"""Tests of the terminal socket and its sessions."""
+"""Tests of the terminal socket and its sessions.
+
+- Output costs CPU per line, so only `test_unread_output_stays_bounded_and_arrives_complete` prints past the real limits.
+  The tests of a page's progress lower them
+"""
 
 import asyncio
 import hashlib
 from pathlib import Path
 import random
+import subprocess
 import time
+from uuid import UUID
 
+import httpx
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
 from backend import websocket_origin
-from backend.identity import get_request_identity
+from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import terminal as terminal_route
+from lib import genai_host, pty_process
 from lib.pty_process import PtyProcess
+from lib.thread_owners import ThreadOwners
+from tests.conftest import create_user
 from tests.support.routes import request_identity, route_client
 
 TRUSTED_ORIGIN = {"origin": "http://localhost:2999"}
@@ -84,6 +94,82 @@ def test_escape_leaves_at_the_prompt_and_reaches_a_running_program(shell_home):
             pass
 
 
+TMUX_SESSION = "gc-0123456789ab"
+
+
+@pytest.fixture
+def pool(clean_database, postgres_pool, monkeypatch):
+    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
+    return postgres_pool
+
+
+@pytest.fixture
+def terminal_answer(tmp_path, monkeypatch):
+    """What genai-host answers for the running processes of `alice-thread`, to be set by the test."""
+    answer = {"terminal": None}
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        assert (request.url.path, request.url.params["session"]) == ("/tools/running-terminal", "alice-thread")
+        return httpx.Response(200, json=answer)
+
+    token_file = tmp_path / "genai-host.token"
+    token_file.write_text("token")
+    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(token_file))
+    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(handle))
+    return answer
+
+
+def _tmux(socket_path: Path, *arguments: str) -> str:
+    return subprocess.run(["tmux", "-S", socket_path, *arguments], capture_output=True, text=True, check=True).stdout
+
+
+@pytest.fixture
+def process_socket(tmp_path):
+    """The tmux socket of a running process `agent-nap` in `TMUX_SESSION`, as the `terminal` tool starts it."""
+    socket_path = tmp_path / "tmux.sock"
+    _tmux(socket_path, "-f", "/dev/null", "new-session", "-d", "-s", TMUX_SESSION, "-n", "agent-nap", "sleep 600")
+    yield socket_path
+    _tmux(socket_path, "kill-server")
+
+
+def _alice(pool) -> UUID:
+    alice = create_user(pool)
+    ThreadOwners(pool, alice).register("alice-thread")
+    return alice
+
+
+def _thread_terminal(user_id: UUID):
+    """The socket `/api/terminal/session` of the login *user_id*."""
+    identity = RequestIdentity(user_id, "user@example.test", None, has_host_access=True)
+    client = route_client(terminal_route.router, overrides={get_request_identity: identity})
+    return client.websocket_connect("/api/terminal/session", headers=TRUSTED_ORIGIN)
+
+
+OPEN_ALICES_THREAD = {"type": "open", "rows": 24, "cols": 80, "thread": "alice-thread"}
+
+
+def test_a_threads_running_processes_are_attached_on_the_tools_own_tmux_server(shell_home, pool, terminal_answer, process_socket):
+    terminal_answer["terminal"] = {"socketPath": str(process_socket), "session": TMUX_SESSION}
+    with _thread_terminal(_alice(pool)) as socket:
+        socket.send_json(OPEN_ALICES_THREAD)
+        _read_until(socket, b"agent-nap")
+        assert _tmux(process_socket, "list-clients", "-F", "#{session_name}/#{window_name}") == f"{TMUX_SESSION}/agent-nap\n"
+        assert _tmux(process_socket, "list-sessions", "-F", "#{session_name}") == f"{TMUX_SESSION}\n"
+
+
+@pytest.mark.parametrize(
+    ("is_owner", "code", "reason"),
+    [(False, 1008, "Thread not found"), (True, 1000, "The agent's processes have ended.")],
+    ids=["another user's thread", "no running process"],
+)
+def test_a_login_without_running_processes_gets_no_terminal(shell_home, pool, terminal_answer, is_owner, code, reason):
+    alice = _alice(pool)
+    with _thread_terminal(alice if is_owner else create_user(pool)) as socket, pytest.raises(WebSocketDisconnect) as closed:
+        socket.send_json(OPEN_ALICES_THREAD)
+        socket.receive_bytes()
+    assert (closed.value.code, closed.value.reason) == (code, reason)
+
+
 async def test_close_ends_a_shell_that_ignores_sigterm(tmp_path):
     ready = tmp_path / "ready"
     shell = PtyProcess.spawn(["/bin/sh", "-c", f"trap '' TERM; touch {ready}; sleep 30"], cwd=Path(tmp_path), rows=24, cols=80)
@@ -97,7 +183,9 @@ async def test_close_ends_a_shell_that_ignores_sigterm(tmp_path):
 
 STALLED_SECONDS = 0.5
 MAX_WAITING_BYTES = 1024 * 1024
-PRINTED_ROUND = "".join(f"{number}\r\n" for number in range(1, 1001)).encode()  # what `seq 1 1000` prints on a terminal
+LOWERED_LIMIT_BYTES = 64 * 1024
+LINES_PER_ROUND = 2000
+PRINTED_ROUND = "".join(f"{number}\r\n" for number in range(1, LINES_PER_ROUND + 1)).encode()  # what `seq` prints on a terminal
 
 
 async def _read_to_end(shell: PtyProcess) -> bytes:
@@ -123,7 +211,7 @@ async def _printed_rounds(progress: Path, rounds: int, stalled_seconds: float = 
 async def _spawn_unread_printer(tmp_path: Path, rounds: int) -> tuple[PtyProcess, int]:
     """A program printing `PRINTED_ROUND` *rounds* times, left unread until it stops advancing, and the rounds it got to."""
     progress = tmp_path / "progress"
-    script = f'round=0; while [ $round -lt {rounds} ]; do round=$((round+1)); echo $round >> {progress}; seq 1 1000; done; exit 7'
+    script = f"for round in $(seq {rounds}); do echo $round >> {progress}; seq {LINES_PER_ROUND}; done; exit 7"
     shell = PtyProcess.spawn(["/bin/sh", "-c", script], cwd=tmp_path, rows=24, cols=80)
     return shell, await _printed_rounds(progress, rounds)
 
@@ -151,10 +239,12 @@ async def test_close_ends_a_program_held_back(tmp_path):
 
 
 @pytest.mark.parametrize("reports_progress", [True, False])
-def test_only_a_page_that_reports_its_progress_holds_the_program_back(shell_home, reports_progress):
-    rounds = 3 * MAX_WAITING_BYTES // len(PRINTED_ROUND)
+def test_only_a_page_that_reports_its_progress_holds_the_program_back(shell_home, monkeypatch, reports_progress):
+    monkeypatch.setattr(terminal_route, "_MAX_UNPROCESSED_BYTES", LOWERED_LIMIT_BYTES)
+    monkeypatch.setattr(pty_process, "_PAUSE_READING_BYTES", LOWERED_LIMIT_BYTES)
+    rounds = 6 * LOWERED_LIMIT_BYTES // len(PRINTED_ROUND)
     progress, script = shell_home / "progress", shell_home / "print.sh"
-    script.write_text(f"for round in $(seq 1 {rounds}); do echo $round >> {progress}; seq 1 1000; done; echo end-$((1+1))")
+    script.write_text(f"for round in $(seq 1 {rounds}); do echo $round >> {progress}; seq {LINES_PER_ROUND}; done; echo end-$((1+1))")
     client = route_client(terminal_route.router, overrides={get_request_identity: request_identity()})
     with client.websocket_connect("/api/terminal/session", headers=TRUSTED_ORIGIN) as socket:
         socket.send_json({"type": "open", "rows": 24, "cols": 80})
@@ -164,8 +254,8 @@ def test_only_a_page_that_reports_its_progress_holds_the_program_back(shell_home
         # A program that is not held back only pauses when the machine is busy, so it gets longer
         stalled_seconds = STALLED_SECONDS if reports_progress else 10
         printed_rounds = asyncio.run(_printed_rounds(progress, rounds, stalled_seconds))
-        # What the program printed is at least what the page got: the unacknowledged output plus what waits in `PtyProcess`
-        is_held_back = printed_rounds * len(PRINTED_ROUND) < 2 * MAX_WAITING_BYTES
+        # What the program printed: the unacknowledged output, what waits in `PtyProcess` and what the terminal itself holds
+        is_held_back = printed_rounds * len(PRINTED_ROUND) < 4 * LOWERED_LIMIT_BYTES
         assert is_held_back == reports_progress
         assert reports_progress or printed_rounds == rounds
 

@@ -63,7 +63,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`choice`](#interface-choice) | function | ×3 | ×30 |  | `packages/agent-factory/src/wave/wave-process.ts:55-57` |
-| [`log`](#interface-log) | function | ×3 | ×31 |  | `packages/agent-factory/src/wave/wave-process.ts:39-41` |
+| [`log`](#interface-log) | function | ×3 | ×32 |  | `packages/agent-factory/src/wave/wave-process.ts:39-41` |
 | [`runner`](#interface-runner) | constant | ×3 | ×21 |  | `packages/agent-factory/src/wave/wave-process.ts:29` |
 | [`stopping`](#interface-stopping) | constant | ×3 | ×8 |  | `packages/agent-factory/src/wave/wave-process.ts:31` |
 | [`Chooser`](#interface-Chooser) | type | ×2 | ×6 | Chooses a stage change from the wave's fold read under its log lock. | `packages/agent-factory/src/wave/wave-process.ts:53` |
@@ -94,7 +94,7 @@ export function choice(to: WaveStage, reason: WaveReason | null, detail: string 
 
 <a id="interface-log"></a>
 
-**`log`** · `packages/agent-factory/src/wave/wave-process.ts:39-41` · function · ×3 files · ×31 uses
+**`log`** · `packages/agent-factory/src/wave/wave-process.ts:39-41` · function · ×3 files · ×32 uses
 
 ```ts
 export function log(id: string, text: string): void

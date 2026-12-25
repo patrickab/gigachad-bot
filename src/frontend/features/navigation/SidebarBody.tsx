@@ -14,7 +14,7 @@ import { useFileTree, usePathTree } from "@/components/ui/file-tree/useFileTree"
 import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { useInlineRename } from "@/components/ui/file-tree/useInlineRename"
 import { useProject } from "@/contexts/ProjectContext"
-import { fileItem, itemOf, scratchItem, tabSurface, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { fileItem, itemOf, tabSurface, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { SessionInbox } from "@/features/pi/SessionInbox"
 import { useMemoryViewer } from "@/features/memory/MemoryViewerContext"
@@ -58,12 +58,7 @@ export interface SidebarBodyProps {
 export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { onAddFileMount: () => void }) {
   const { onNewChat, renderSettings } = props
   const { toggleCollapsed } = useSidebar()
-  const { tab, setWorkspaceItem, dropItem } = useTab()
-  const onCanvasDeleted = (path: string) => {
-    if (tab.workspaceItem?.kind !== "canvas" || tab.workspaceItem.path !== path) return
-    if (tab.itemHidden) dropItem()
-    else setWorkspaceItem(scratchItem(tab.projectSlug))
-  }
+  const { tab } = useTab()
   const front = {
     appMode: tabSurface(tab), activeCanvasPath: itemOf(tab, "canvas")?.path ?? null, activeDocumentPath: (itemOf(tab, "document") ?? itemOf(tab, "workbench"))?.path,
     activePlugin: itemOf(tab, "plugin")?.path ?? null,
@@ -93,7 +88,7 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
   }
   const projectActions = useProjectActions(props.onProjectRenamed)
   const { renameOf } = useInlineRename()
-  const documents = useWorkspaceDocuments({ ...props, onCanvasDeleted, projects, moveHistory: branches.moveHistory })
+  const documents = useWorkspaceDocuments({ ...props, projects, moveHistory: branches.moveHistory })
   const code = useCodeMounts(props)
   const plugins = useResource(null, pluginsResource, code.hostAccess) ?? NO_PLUGINS
   // Agents write plugins as folders on disk, which no change event reports

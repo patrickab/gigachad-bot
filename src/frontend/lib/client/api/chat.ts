@@ -58,10 +58,15 @@ interface SaveChatHistoryOptions {
   chatId?: string
   title?: string
   usage?: Usage
+  /** Refuse the save (412) unless the stored chat still has this revision. */
+  expectedRevision?: string
 }
 
-export async function saveChatHistory(filename: string, messages: Message[] = [], opts: SaveChatHistoryOptions = {}): Promise<{ status: string; filename: string }> {
-  const body = { messages, chat_id: opts.chatId ?? null, title: opts.title ?? null, usage: opts.usage ?? null }
+export async function saveChatHistory(filename: string, messages: Message[] = [], opts: SaveChatHistoryOptions = {}): Promise<Schemas["SavedChat"]> {
+  const body = {
+    messages, chat_id: opts.chatId ?? null, title: opts.title ?? null, usage: opts.usage ?? null,
+    expected_revision: opts.expectedRevision ?? null,
+  }
   return dataOf(apiClient.PUT("/api/chat-histories/{filename}", { params: { path: { filename } }, pathSerializer: historyFilePath, body }))
 }
 

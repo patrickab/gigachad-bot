@@ -8,7 +8,7 @@ import pytest
 from backend.routes import chat as chat_route
 from config import MODEL_DEFAULT_KEYS, TEST_MODEL
 from lib import completions, toolcalling, tools
-from tests.fakes import text_chunk, tool_chunk
+from tests.fakes import streamed, text_chunk, tool_chunk
 from tests.support.routes import route_client
 
 
@@ -40,8 +40,8 @@ def _sse_events(body: str) -> list[tuple[str, str]]:
 def test_chat_route_streams_tool_events_over_sse(monkeypatch: pytest.MonkeyPatch) -> None:
     """End to end over the wire: a tool call reaches the browser as its own SSE events."""
     rounds = [
-        iter([tool_chunk(0, "call_a", "web_search", '{"query": "cheesecake"}')]),
-        iter([text_chunk("Try [ap]")]),
+        streamed([tool_chunk(0, "call_a", "web_search", '{"query": "cheesecake"}')]),
+        streamed([text_chunk("Try [ap]")]),
     ]
     monkeypatch.setattr(completions, "stream", lambda *_, **__: rounds.pop(0))
 
@@ -71,7 +71,7 @@ def test_chat_route_streams_tool_events_over_sse(monkeypatch: pytest.MonkeyPatch
 
 def test_chat_route_streams_plain_turn_without_proxy_buffering(monkeypatch: pytest.MonkeyPatch) -> None:
     """The ordinary chat path uses the same unbuffered SSE contract as tool turns."""
-    monkeypatch.setattr(completions, "stream_text", lambda *_, **__: iter(["First", " answer"]))
+    monkeypatch.setattr(completions, "stream_text", lambda *_, **__: streamed(["First", " answer"]))
 
     response = _chat_client(monkeypatch).post(
         "/api/chat",
@@ -107,7 +107,7 @@ def test_a_request_naming_the_retired_memory_toggle_is_answered_without_it(monke
     def fake_stream(_model: str, messages: list[dict[str, Any]], **kwargs: Any) -> Any:
         offers.append([spec["function"]["name"] for spec in kwargs.get("tools") or []])
         system_prompts.append(next(m["content"] for m in messages if m["role"] == "system"))
-        return iter([text_chunk("Hi")])
+        return streamed([text_chunk("Hi")])
 
     monkeypatch.setattr(completions, "stream", fake_stream)
 

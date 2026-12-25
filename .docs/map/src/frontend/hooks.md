@@ -36,7 +36,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useDebouncedValue.ts`](hooks/useDebouncedValue.ts.md)     | React hook that returns a value only after it has stayed unchanged for a given delay |
 | [`useDocumentChat.ts`](hooks/useDocumentChat.ts.md)         | React hook that opens and tracks the agent chat thread belonging to one file, LaTeX project or canvas |
 | [`useElementSize.ts`](hooks/useElementSize.ts.md)           | React hook that measures an element's rendered size and follows its resizes without a stale frame |
-| [`useEscapeLayer.ts`](hooks/useEscapeLayer.ts.md)           | React hook that gives the Escape key to the innermost open modal, form or overlay only |
+| [`useEscapeLayer.ts`](hooks/useEscapeLayer.ts.md)           | React hooks that give the Escape key to the innermost open modal, form, panel or overlay only |
 | [`useEventListener.ts`](hooks/useEventListener.ts.md)       | React hook that listens to a DOM event on the window, the document or an element while active |
 | [`useFactoryRead.ts`](hooks/useFactoryRead.ts.md)           | React hook through which a view reads a list of the agent factory and keeps it current while visible |
 | [`useFollowFiles.ts`](hooks/useFollowFiles.ts.md)           | React hook that reports changes to a set of files and folders, whoever made them, except moves of stored documents |
@@ -83,6 +83,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 - [`src/frontend/features/ambient/`](features/ambient.md)
 - [`src/frontend/features/chat/`](features/chat.md)
 - [`src/frontend/features/chat/composer/`](features/chat/composer.md)
+- [`src/frontend/features/chat/preview/`](features/chat/preview.md)
 - [`src/frontend/features/conversation/`](features/conversation.md)
 - [`src/frontend/features/conversation/tools/`](features/conversation/tools.md)
 - [`src/frontend/features/editor/`](features/editor.md)
@@ -121,56 +122,58 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×35 | ×37 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:28-44` |
-| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×35 | ×53 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
+| [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×38 | ×40 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
+| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×33 | ×53 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×23 | ×27 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
-| [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×18 | ×20 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
+| [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×19 | ×21 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×15 | ×15 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×15 | ×17 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
-| [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×13 | ×17 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
-| [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×11 | ×21 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
+| [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×14 | ×18 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
+| [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×12 | ×22 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
+| [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×9 | ×10 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×9 | ×12 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
-| [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×8 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
+| [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×8 | ×11 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
+| [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×8 | ×8 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×8 | ×9 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
-| [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×7 | ×8 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
 | [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×7 | ×9 | The answer of the factory's `action` with `params` (null reads nothing), kept current while the reader is visible: page… | `src/frontend/hooks/useFactoryRead.ts:26-43` |
-| [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×7 | ×7 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
 | [`useModeLabel`](hooks/useModeLabel.ts.md#interface-useModeLabel) | function | ×5 | ×5 | Announce `label` to the host through `onModeLabel` whenever `label` changes or `enabled` turns true. | `src/frontend/hooks/useModeLabel.ts:6-9` |
 | [`useResetOnOpen`](hooks/useResetOnChange.ts.md#interface-useResetOnOpen) | function | ×5 | ×5 | Call `reset()` during render each time `open` turns true. | `src/frontend/hooks/useResetOnChange.ts:15-17` |
-| [`useRootFileDocument`](hooks/useRootFileDocument.ts.md#interface-useRootFileDocument) | function | ×5 | ×5 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:54-177` |
+| [`useRootFileDocument`](hooks/useRootFileDocument.ts.md#interface-useRootFileDocument) | function | ×5 | ×5 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:65-235` |
 | [`useTwoFingerGesture`](hooks/useTwoFingerGesture.ts.md#interface-useTwoFingerGesture) | function | ×5 | ×5 | Two-finger pinch-zoom + pan, the one touch behaviour shared by every canvas. Pointer events, not TouchEvents: some… | `src/frontend/hooks/useTwoFingerGesture.ts:22-93` |
-| [`FileLoadFailure`](hooks/useRootFileDocument.ts.md#interface-FileLoadFailure) | type | ×4 | ×5 |  | `src/frontend/hooks/useRootFileDocument.ts:11` |
-| [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×4 | ×4 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:16-34` |
+| [`FileLoadFailure`](hooks/useRootFileDocument.ts.md#interface-FileLoadFailure) | type | ×4 | ×5 |  | `src/frontend/hooks/useRootFileDocument.ts:13` |
+| [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×4 | ×4 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:17-35` |
 | [`useOutsidePress`](hooks/useOutsidePress.ts.md#interface-useOutsidePress) | function | ×4 | ×4 | Call `onOutside` on a document press outside `ref` while `active`; no Escape handling. | `src/frontend/hooks/useOutsidePress.ts:7-15` |
 | [`useResourceFamily`](hooks/useResource.ts.md#interface-useResourceFamily) | function | ×4 | ×4 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:95-101` |
 | [`useSelectionAction`](hooks/useSelectionAction.ts.md#interface-useSelectionAction) | function | ×4 | ×4 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`. | `src/frontend/hooks/useSelectionAction.ts:19-57` |
 | [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×4 | ×6 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
-| [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×3 | ×3 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:20` |
+| [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×3 | ×3 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:22` |
+| [`isRefusedOverStored`](hooks/useRootFileDocument.ts.md#interface-isRefusedOverStored) | function | ×3 | ×3 | Whether a write failed because the store holds text it cannot merge with the written one. | `src/frontend/hooks/useRootFileDocument.ts:43-45` |
 | [`useDebouncedSearch`](hooks/useDebouncedSearch.ts.md#interface-useDebouncedSearch) | function | ×3 | ×3 | Hits of `query` (used as given), asked once typing pauses `delayMs`; a blank query asks nothing. `hits` is null until… | `src/frontend/hooks/useDebouncedSearch.ts:10-24` |
 | [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×3 | ×3 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:6-13` |
 | [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:50-125` |
+| [`useEscapeWithin`](hooks/useEscapeLayer.ts.md#interface-useEscapeWithin) | function | ×3 | ×4 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:66-68` |
 | [`useLatestRequest`](hooks/useLatestRequest.ts.md#interface-useLatestRequest) | function | ×3 | ×5 | Only the latest of a series of requests may act: `run(request, onResult, onFailure?)` drops the answer of a request a… | `src/frontend/hooks/useLatestRequest.ts:11-32` |
 | [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×3 | ×4 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
-| [`useStoredString`](hooks/useStoredString.ts.md#interface-useStoredString) | function | ×3 | ×5 | The `localStorage` string under `key` (null when missing or `key` is null), kept in sync across components and tabs.… | `src/frontend/hooks/useStoredString.ts:26-32` |
+| [`useStoredString`](hooks/useStoredString.ts.md#interface-useStoredString) | function | ×3 | ×4 | The `localStorage` string under `key` (null when missing or `key` is null), kept in sync across components and tabs.… | `src/frontend/hooks/useStoredString.ts:26-32` |
 | [`useViewportReframe`](hooks/useViewportReframe.ts.md#interface-useViewportReframe) | function | ×3 | ×3 | Keep the world point at the center of a top-left pinned viewport centered while its frame resizes, and magnify it with… | `src/frontend/hooks/useViewportReframe.ts:28-61` |
 | [`DocumentChat`](hooks/useDocumentChat.ts.md#interface-DocumentChat) | interface | ×2 | ×3 | What `DocumentChat` and the chat's owner share about one file's chat thread. | `src/frontend/hooks/useDocumentChat.ts:24-39` |
-| [`DocumentCodec`](hooks/useRootFileDocument.ts.md#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:14-17` |
+| [`DocumentCodec`](hooks/useRootFileDocument.ts.md#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:16-19` |
 | [`lastLineBounds`](hooks/useSelectionAction.ts.md#interface-lastLineBounds) | function | ×2 | ×2 | Bounds of the last line `range` selects, where a floating action goes. | `src/frontend/hooks/useSelectionAction.ts:7-9` |
 | [`useLatexBuild`](hooks/useLatexBuild.ts.md#interface-useLatexBuild) | function | ×2 | ×2 | Build the project's `root` `.tex` on demand, and again whenever a file in its `folder` changes. | `src/frontend/hooks/useLatexBuild.ts:47-74` |
 | [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×2 | ×2 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 | [`useResourceState`](hooks/useResource.ts.md#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:39-43` |
-| [`useUndoRedoKeys`](hooks/useUndoRedoKeys.ts.md#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled`. `skipEditable` leaves presses inside text… | `src/frontend/hooks/useUndoRedoKeys.ts:7-21` |
+| [`useUndoRedoKeys`](hooks/useUndoRedoKeys.ts.md#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled` and only for presses whose target… | `src/frontend/hooks/useUndoRedoKeys.ts:9-28` |
 | [`LatexBuildState`](hooks/useLatexBuild.ts.md#interface-LatexBuildState) | interface | ×1 | ×2 |  | `src/frontend/hooks/useLatexBuild.ts:20-27` |
-| [`loadFailureOf`](hooks/useRootFileDocument.ts.md#interface-loadFailureOf) | function | ×1 | ×1 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:37-43` |
+| [`loadFailureOf`](hooks/useRootFileDocument.ts.md#interface-loadFailureOf) | function | ×1 | ×1 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:48-54` |
 | [`useBusyCount`](hooks/useBusyCount.ts.md#interface-useBusyCount) | function | ×1 | ×1 | Count of in-flight `track`ed tasks: `busy` while at least one runs, whether it resolves or throws. | `src/frontend/hooks/useBusyCount.ts:6-17` |
 | [`useConnectionState`](hooks/useConnectionState.ts.md#interface-useConnectionState) | function | ×1 | ×1 | The aggregate state of the data layer's streams; `open` on the server and before hydration. | `src/frontend/hooks/useConnectionState.ts:11-13` |
 | [`useDebouncedCall`](hooks/useDebouncedSave.ts.md#interface-useDebouncedCall) | function | ×1 | ×1 | Run the latest scheduled action once `delayMs` passed without another `schedule`, for sources that change outside React… | `src/frontend/hooks/useDebouncedSave.ts:12-37` |
 | [`useDebouncedSave`](hooks/useDebouncedSave.ts.md#interface-useDebouncedSave) | function | ×1 | ×1 | Autosave `value` once it has been quiet for `delayMs`, and once more on unmount. | `src/frontend/hooks/useDebouncedSave.ts:45-62` |
 | [`useIsBackendDown`](hooks/useConnectionState.ts.md#interface-useIsBackendDown) | function | ×1 | ×1 | Whether the backend itself is down, not just one stream. | `src/frontend/hooks/useConnectionState.ts:21-46` |
 | [`useSmoothText`](hooks/useSmoothText.ts.md#interface-useSmoothText) | function | ×1 | ×1 | `text` growing steadily while it streams in, instead of jumping with every update; whole as soon as it has caught up. | `src/frontend/hooks/useSmoothText.ts:18-32` |
-| [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictate into `text` through the backend's voxtype. | `src/frontend/hooks/useSpeechInput.ts:133-242` |
+| [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictate into `text` through the backend's voxtype. | `src/frontend/hooks/useSpeechInput.ts:133-257` |
 
-**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:28-44` · function · ×35 files · ×37 uses
+**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×38 files · ×40 uses
 
 ```ts
 export function useEscapeLayer(onEscape: () => void, active = true)
@@ -178,11 +181,9 @@ export function useEscapeLayer(onEscape: () => void, active = true)
 
 Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key.
 
-- A modal registers when it opens, an inline form inside it registers when editing starts, so the form closes first
-- Window capture phase, so document and React handlers below an open layer never fire
-- Layers in a hidden tab unregister, so Escape reaches the visible tab only
+A modal registers when it opens, an inline form inside it registers when editing starts, so the form closes first.
 
-**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×35 files · ×53 uses
+**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×33 files · ×53 uses
 
 ```ts
 export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void
@@ -199,7 +200,7 @@ export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { 
 What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and for a null key.
  `error` is the failure of the current read, else null. A result for an earlier key or load is dropped. Pass a stable `load`.
 
-**`useAsyncAction`** · `src/frontend/hooks/useAsyncAction.ts:7-31` · function · ×18 files · ×20 uses
+**`useAsyncAction`** · `src/frontend/hooks/useAsyncAction.ts:7-31` · function · ×19 files · ×21 uses
 
 ```ts
 export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Promise<unknown>, fallback: string | ((...args: A) => string)): {
@@ -228,7 +229,7 @@ export function useResource<T>(label: string | null, resource: Resource<T>, enab
 
 `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded.
 
-**`useResetOnChange`** · `src/frontend/hooks/useResetOnChange.ts:6-12` · function · ×13 files · ×17 uses
+**`useResetOnChange`** · `src/frontend/hooks/useResetOnChange.ts:6-12` · function · ×14 files · ×18 uses
 
 ```ts
 export function useResetOnChange<T>(value: T, reset: (value: T) => void): void
@@ -236,13 +237,23 @@ export function useResetOnChange<T>(value: T, reset: (value: T) => void): void
 
 Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect.
 
-**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:51-70` · function · ×11 files · ×21 uses
+**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:51-70` · function · ×12 files · ×22 uses
 
 ```ts
 export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null; retry: () => void }
 ```
 
 `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds, `retry` loads again.
+
+**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:15-33` · function · ×9 files · ×10 uses
+
+```ts
+export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE): Size
+```
+
+Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`; `initial` until the first measurement.
+A resize commits synchronously (`flushSync`) inside the observer callback, which runs before paint: layouts derived from the size (the composer dock's lift) never show one frame stale, e.g. while zooming.
+`ref` may also be the element itself, from a callback ref kept in state.
 
 **`useThemeName`** · `src/frontend/hooks/useThemeName.ts:14-16` · function · ×9 files · ×12 uses
 
@@ -252,7 +263,7 @@ export function useThemeName(): ThemeName
 
 Active theme from the `<html>` class, re-rendering only when it flips.
 
-**`useLoadWhile`** · `src/frontend/hooks/useLoadWhile.ts:12-25` · function · ×8 files · ×12 uses
+**`useLoadWhile`** · `src/frontend/hooks/useLoadWhile.ts:12-25` · function · ×8 files · ×11 uses
 
 ```ts
 export function useLoadWhile<T>(active: boolean, load: () => Promise<T>, onValue: (value: T) => void, onError?: (cause: unknown) => void): void
@@ -264,6 +275,18 @@ Run `load` each time `active` turns true (or `load` changes while active) and ha
 - Pass a stable `load` (a module function or a `useCallback` over its inputs); `onValue` and `onError` may be inline
 - Without `onError` a failure is ignored
 
+**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-67` · function · ×8 files · ×8 uses
+
+```ts
+export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void
+```
+
+Run `load` at once and then every `intervalMs` while polling, never twice at the same time.
+
+- Each start (activation, `intervalMs` or `restartKey` change, the page showing again) begins with a run and a fresh in-flight guard
+- `load` gets a signal that aborts when that polling run stops, so a late result can be dropped
+- The latest `load` is always called, so it may be an inline closure
+
 **`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:6-10` · function · ×8 files · ×9 uses
 
 ```ts
@@ -271,16 +294,6 @@ export function useRequiredContext<T>(context: Context<T | null>, message: strin
 ```
 
 Value of `context`, throwing `message` when used outside its provider.
-
-**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:15-33` · function · ×7 files · ×8 uses
-
-```ts
-export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE): Size
-```
-
-Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`; `initial` until the first measurement.
-A resize commits synchronously (`flushSync`) inside the observer callback, which runs before paint: layouts derived from the size (the composer dock's lift) never show one frame stale, e.g. while zooming.
-`ref` may also be the element itself, from a callback ref kept in state.
 
 **`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:26-43` · function · ×7 files · ×9 uses
 
@@ -298,18 +311,6 @@ visible, app tab in front, `isShown`.
 - A failed read keeps the last `answer` and sets `error`, the next good one clears it
 - `refresh` settles once a read begun after the call ended, and never rejects
 
-**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-67` · function · ×7 files · ×7 uses
-
-```ts
-export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void
-```
-
-Run `load` at once and then every `intervalMs` while polling, never twice at the same time.
-
-- Each start (activation, `intervalMs` or `restartKey` change, the page showing again) begins with a run and a fresh in-flight guard
-- `load` gets a signal that aborts when that polling run stops, so a late result can be dropped
-- The latest `load` is always called, so it may be an inline closure
-
 **`useModeLabel`** · `src/frontend/hooks/useModeLabel.ts:6-9` · function · ×5 files · ×5 uses
 
 ```ts
@@ -326,7 +327,7 @@ export function useResetOnOpen(open: boolean, reset: () => void): void
 
 Call `reset()` during render each time `open` turns true.
 
-**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:54-177` · function · ×5 files · ×5 uses
+**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:65-235` · function · ×5 files · ×5 uses
 
 ```ts
 export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, readBackAfterSave = false, onSaved, onFollowed }: RootFileDocumentOptions<T>)
@@ -334,8 +335,8 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, r
 
 Load, edit and save one file the backend serves, as `codec` reads its text.
 
-- Saves are chained so an earlier slow write can never resolve after, and clobber, a newer one, and a followed disk change is read behind them, so the echo of an own write is recognised
-- Follows the file: a change of an absolute `path` on disk (by anyone) and a remote change event of a stored key reload the value unless it holds an unsaved edit
+- Saves are chained so an earlier slow write can never resolve after, and clobber, a newer one, and a followed change is read behind them, so the echo of an own write is recognised
+- Follows the file (`useFollowFiles`): a change of `path` replaces the value unless it holds an unsaved edit
 - The caller starts the first load, `reload()` in an effect. One that calls `setValue` is mounted once per path: an edit belongs to the file it was made in
 - Any failure of the first load except a tolerated 404 leaves `value` null, so nothing can save a blank document over the stored file
 - While `loadError` is set the caller must not save: `value` may be older than what the file holds now
@@ -351,13 +352,13 @@ Pointer events, not TouchEvents: some Linux browsers (Firefox) never deliver
 TouchEvents though touch pointer events fire fine. Observe-only, so one-finger
 interaction underneath is untouched.
 
-**`FileLoadFailure`** · `src/frontend/hooks/useRootFileDocument.ts:11` · type · ×4 files · ×5 uses
+**`FileLoadFailure`** · `src/frontend/hooks/useRootFileDocument.ts:13` · type · ×4 files · ×5 uses
 
 ```ts
 export type FileLoadFailure
 ```
 
-**`useFollowFiles`** · `src/frontend/hooks/useFollowFiles.ts:16-34` · function · ×4 files · ×4 uses
+**`useFollowFiles`** · `src/frontend/hooks/useFollowFiles.ts:17-35` · function · ×4 files · ×4 uses
 
 ```ts
 export function useFollowFiles(files: readonly string[], onChange: (path: string) => void, folders: readonly string[] = []): void
@@ -365,8 +366,8 @@ export function useFollowFiles(files: readonly string[], onChange: (path: string
 
 Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it.
 
-- Absolute paths are watched on disk, stored keys are not watched and hear the sync feed's change events
-- A folder reports the changed file inside it, and once per reconnect its own path
+- Absolute paths are watched on disk, stored keys are not watched and hear the sync feed's change events and `announceFileChange`
+- A folder reports the changed file inside it, and its own path once it is watched and once per reconnect
 - A change made by this device can report too, so compare what is read with what is shown
 - The latest `onChange` is always called and the arrays may be fresh each render, only their content decides what is watched
 
@@ -415,13 +416,21 @@ export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, s
 
 `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds, never a new object.
 
-**`TEXT_CODEC`** · `src/frontend/hooks/useRootFileDocument.ts:20` · constant · ×3 files · ×3 uses
+**`TEXT_CODEC`** · `src/frontend/hooks/useRootFileDocument.ts:22` · constant · ×3 files · ×3 uses
 
 ```ts
 export const TEXT_CODEC: DocumentCodec<string>
 ```
 
 Plain text documents edit the stored text itself.
+
+**`isRefusedOverStored`** · `src/frontend/hooks/useRootFileDocument.ts:43-45` · function · ×3 files · ×3 uses
+
+```ts
+export function isRefusedOverStored(error: unknown): boolean
+```
+
+Whether a write failed because the store holds text it cannot merge with the written one.
 
 **`useDebouncedSearch`** · `src/frontend/hooks/useDebouncedSearch.ts:10-24` · function · ×3 files · ×3 uses
 
@@ -454,6 +463,17 @@ The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the f
 - A thread the item names that the user or the engine no longer has (404) falls back to the file's active one
 - Nothing opens (no thread starts) while `enabled` is false, e.g. while a workbench's chat drawer is closed. A thread already open stays
 
+**`useEscapeWithin`** · `src/frontend/hooks/useEscapeLayer.ts:66-68` · function · ×3 files · ×4 uses
+
+```ts
+export function useEscapeWithin(boxRef: RefObject<HTMLElement | null>, active: boolean)
+```
+
+Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the box.
+
+- For a box that closes something on Escape itself, after the menus open in it had their turn
+- Pressed outside the box, Escape goes to the layers beneath as if this one were not there
+
 **`useLatestRequest`** · `src/frontend/hooks/useLatestRequest.ts:11-32` · function · ×3 files · ×5 uses
 
 ```ts
@@ -477,7 +497,7 @@ JSON value under `key` in `localStorage`, kept in sync across components and tab
 - `update` re-reads storage first, so a write from another tab since the last render is not lost
 - `T` must survive `JSON.stringify`
 
-**`useStoredString`** · `src/frontend/hooks/useStoredString.ts:26-32` · function · ×3 files · ×5 uses
+**`useStoredString`** · `src/frontend/hooks/useStoredString.ts:26-32` · function · ×3 files · ×4 uses
 
 ```ts
 export function useStoredString(key: string | null): [string | null, (next: string | null) => void]
@@ -504,7 +524,7 @@ export interface DocumentChat
 
 What `DocumentChat` and the chat's owner share about one file's chat thread.
 
-**`DocumentCodec`** · `src/frontend/hooks/useRootFileDocument.ts:14-17` · interface · ×2 files · ×2 uses
+**`DocumentCodec`** · `src/frontend/hooks/useRootFileDocument.ts:16-19` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface DocumentCodec<T>
@@ -550,13 +570,18 @@ export function useResourceState<T>(label: string | null, resource: Resource<T>,
 
 `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded.
 
-**`useUndoRedoKeys`** · `src/frontend/hooks/useUndoRedoKeys.ts:7-21` · function · ×2 files · ×2 uses
+**`useUndoRedoKeys`** · `src/frontend/hooks/useUndoRedoKeys.ts:9-28` · function · ×2 files · ×2 uses
 
 ```ts
-export function useUndoRedoKeys(undo: () => void, redo: () => void, enabled: boolean, skipEditable = false)
+export function useUndoRedoKeys(
+  undo: () => void,
+  redo: () => void,
+  enabled: boolean,
+  isOwnTarget: (target: EventTarget | null) => boolean = () => true,
+)
 ```
 
-Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled`. `skipEditable` leaves presses inside text fields alone.
+Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled` and only for presses whose target `isOwnTarget` accepts.
 
 **`LatexBuildState`** · `src/frontend/hooks/useLatexBuild.ts:20-27` · interface · ×1 files · ×2 uses
 
@@ -564,7 +589,7 @@ Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled`. `skipE
 export interface LatexBuildState
 ```
 
-**`loadFailureOf`** · `src/frontend/hooks/useRootFileDocument.ts:37-43` · function · ×1 files · ×1 uses
+**`loadFailureOf`** · `src/frontend/hooks/useRootFileDocument.ts:48-54` · function · ×1 files · ×1 uses
 
 ```ts
 export function loadFailureOf(error: unknown): FileLoadFailure
@@ -632,7 +657,7 @@ export function useSmoothText(text: string): string
 
 A text first seen shows whole, so does one that changed other than by growing, and every one under reduced motion.
 
-**`useSpeechInput`** · `src/frontend/hooks/useSpeechInput.ts:133-242` · function · ×1 files · ×1 uses
+**`useSpeechInput`** · `src/frontend/hooks/useSpeechInput.ts:133-257` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSpeechInput(text: string, setText: (text: string) => void, onResult?: () => void)

@@ -15,10 +15,10 @@ import type {
   SessionId,
   TokenCount,
 } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
-import { FAKE_PI_MESSAGE_USAGE, FAKE_PI_MODEL, fakePiNativeCommand, reply } from "../support/fakePi";
+import { FAKE_PI_MESSAGE_USAGE, FAKE_PI_MODEL, reply } from "../support/fakePi";
+import { connectQuietPi } from "../support/quietService";
 
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
@@ -38,7 +38,7 @@ beforeAll(async () => {
   stateDir = join(root, "state");
   workspace = join(root, "workspace");
   await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  engine = await connectQuietPi({ agentDir, stateDir });
   const [harness] = await engine.harnesses();
   windowTokens = harness!.models.find((model) => model.id === MODEL)!.contextWindow;
 });
@@ -121,7 +121,7 @@ test("the breakdown sizes the stored definition's parts, before and after a turn
 
   await engine.close();
   await stopService(stateDir);
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  engine = await connectQuietPi({ agentDir, stateDir });
   expect(await engine.contextBreakdown(session)).toEqual(afterTurn);
   expect(await engine.contextUsage(session)).toEqual({ usedTokens: FAKE_PI_MESSAGE_USAGE.totalTokens, windowTokens });
 });

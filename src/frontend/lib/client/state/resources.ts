@@ -97,7 +97,10 @@ export const worktreesResource = resourceFamily((mount) => fetchWorktrees(mount)
 export const templateSetsResource = createResource(() => loadTemplateSets())
 
 /** A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. */
-export const architectureResource = resourceFamily((slug) => syncCursorReady().then(() => readArchitecture(slug)))
+export const architectureResource = resourceFamily(async (slug) => {
+  await syncCursorReady()
+  return readArchitecture(slug)
+}, KEEP_EQUAL)
 
 /** Every chat history file and the branch metadata of each, read together. */
 export const historiesResource = createResource(async (signal) => {
@@ -133,11 +136,13 @@ export async function refreshRootTree(): Promise<void> {
  * Read again what changes without a change event, once a tab comes to the front. Tabs calling it in one task share one request per value.
  *
  * - Every project list holding a folder entry, whose disk tree it embeds, or architecture sources, which a file mount keeps on disk
+ * - Every project's architecture, whose `.c4` files an agent or a git checkout can change on disk; one no longer shown is forgotten
+ * - The plugins of every project
  * - Every value whose latest re-read failed
  */
 export function revalidateOnActivation(): void {
   const diskBacked = projectDocumentsResource.members().filter((list) => list.get()?.some((doc) => doc.children || isArchitecturePath(doc.path)))
-  for (const resource of diskBacked) resource.invalidate()
+  for (const resource of [...diskBacked, ...architectureResource.members()]) resource.invalidate()
   pluginsResource.invalidate()
   revalidateStale()
 }
@@ -153,6 +158,18 @@ const PROJECT_KEY = /^chat\/([^/]+)(\/project\.json)?$/
 /** Prefix of the loose notes' keys. */
 const NOTE_PREFIX = "note/"
 
+/** Path of the chat stored under `key`, none for the project catalog, a project's file list or any other file. */
+function chatPath(key: string): string | undefined {
+  const [, path, name] = /^chat\/((?:.*\/)?([^/]+\.json))$/.exec(key) ?? []
+  return name === "project.json" || name === "projects-meta.json" ? undefined : path
+}
+
+/** Whether the chat histories hold the chat at `path`: `files` has those outside projects, `branchMeta` also the projects'. */
+function isListedChat(path: string): boolean {
+  const histories = historiesResource.get()
+  return histories !== undefined && (histories.files.includes(path) || path in histories.branchMeta)
+}
+
 /** `documents` without the entries at or inside the deleted `path`, the same array when none is. */
 function withoutRemoved(documents: ProjectDocument[], path: string): ProjectDocument[] {
   const kept = documents.filter((doc) => !isInside(doc.path, path))
@@ -162,6 +179,7 @@ function withoutRemoved(documents: ProjectDocument[], path: string): ProjectDocu
 /**
  * Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe.
  *
+ * - A chat created, moved or deleted on any device reads the chat histories again, not the save of a listed one
  * - A mount added or removed, on any device or by listing Pi sessions (which mounts their repositories), reads the mounts again
  * - A change to the project catalog, on any device, reads the projects again
  * - A change to a project's file list, on any device, reads that project's documents and all documents again
@@ -186,6 +204,9 @@ export function watchDocumentLists(): () => void {
       const key = event.resource_key
       // Creates, renames and deletes of projects all rewrite the catalog.
       if (key === "chat/projects-meta.json") projectsResource.invalidate()
+      const chat = chatPath(key)
+      // Every answer autosaves its chat, which changes nothing the histories list.
+      if (chat && !(event.operation === "write" && isListedChat(chat))) historiesResource.invalidate()
       if (key.startsWith("graph/") && event.device_id !== getDeviceId()) architectureResource(key.split("/")[1]).invalidate()
       const [, project, catalog] = PROJECT_KEY.exec(key) ?? []
       if (project && event.operation === "delete") {

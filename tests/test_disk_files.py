@@ -8,6 +8,7 @@ import pytest
 
 from lib.disk_files import DiskFiles
 from lib.naming import segment
+from lib.text_merge import TextMergeConflict
 from tests.support.file_roots import mounted_roots
 from tests.support.scope import RecordingScope
 
@@ -73,6 +74,28 @@ def test_a_write_keeps_the_mode_and_a_symlink(vault):
     assert link.is_symlink() and link.resolve() == script
     assert script.read_text() == "new"
     assert stat.S_IMODE(script.stat().st_mode) == 0o750
+
+
+@pytest.mark.parametrize("name", ["board.canvas", "analysis.ipynb", "Board.CANVAS"])
+def test_a_canvas_or_notebook_changed_since_its_base_is_refused_even_when_the_changes_are_apart(vault, name):
+    scope = RecordingScope()
+    file = vault / name
+    file.write_text("a\nb\nc\nd changed\n")
+
+    with pytest.raises(TextMergeConflict):
+        DiskFiles(mounted_roots(vault), scope).write_over(str(file), "a changed\nb\nc\nd\n", "a\nb\nc\nd\n")
+
+    assert file.read_text() == "a\nb\nc\nd changed\n"
+    assert scope.changes == []
+
+
+def test_a_text_file_changed_apart_since_its_base_is_merged(vault):
+    note = vault / "note.md"
+    note.write_text("a\nb\nc\nd changed\n")
+
+    stored = DiskFiles(mounted_roots(vault), RecordingScope()).write_over(str(note), "a changed\nb\nc\nd\n", "a\nb\nc\nd\n")
+
+    assert stored == note.read_text() == "a changed\nb\nc\nd changed\n"
 
 
 def test_a_write_protected_file_is_refused(vault):

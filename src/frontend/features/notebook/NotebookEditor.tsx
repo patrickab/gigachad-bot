@@ -1,3 +1,9 @@
+// The notebook editor: JupyterLab's notebook panel wired to this app's file, kernel, theme and toolbar.
+// - Each mounted editor has a random id of its own, its key in the library's page-wide store: two editors of one tab, also of one file, never act on each other
+// - The library also names its session on the Jupyter Server after that id, one session per name: an id that repeats in another
+//   window or after a reload (`useId`) would take over a session there
+// - `webpackGlobals` comes before the library, else it throws while loading
+// Works with ./useNotebookFile (content), ./useNotebookKernel (kernel), ./NotebookToolbar and ./notebookTextStore (Neovim).
 "use client"
 
 import "./webpackGlobals"
@@ -46,9 +52,9 @@ function useNotebookServiceManager(): ServiceManager {
   return manager
 }
 
-/** Make the cell at `index` of the notebook of tab `tabId` active, scroll it into view and run it, without taking the focus. */
-function runCellOf(tabId: string, index: number) {
-  const adapter = notebookStore.getState().notebooks.get(tabId)?.adapter
+/** Make the cell at `index` of the notebook `notebookId` active, scroll it into view and run it, without taking the focus. */
+function runCellOf(notebookId: string, index: number) {
+  const adapter = notebookStore.getState().notebooks.get(notebookId)?.adapter
   if (!adapter || index >= adapter.notebook.widgets.length) return
   adapter.notebook.activeCellIndex = index
   adapter.notebook.deselectAll()
@@ -56,8 +62,9 @@ function runCellOf(tabId: string, index: number) {
   void adapter.commands.execute(NotebookCommandIds.run)
 }
 
-/** One notebook of the file at `path`, shown by the tab `tabId`: JupyterLab's notebook panel on this app's file, kernel and theme. Its model is bound into `textStore` for Neovim. */
-export function NotebookEditor({ path, tabId, textStore }: { path: string; tabId: string; textStore: NotebookTextStore }) {
+/** One notebook of the file at `path`: JupyterLab's notebook panel on this app's file, kernel and theme. Its model is bound into `textStore` for Neovim. */
+export function NotebookEditor({ path, textStore }: { path: string; textStore: NotebookTextStore }) {
+  const [notebookId] = useState(() => crypto.randomUUID())
   const file = useNotebookFile(path)
   const kernel = useNotebookKernel(path, file.initial !== null)
   const theme = useThemeName()
@@ -80,7 +87,7 @@ export function NotebookEditor({ path, tabId, textStore }: { path: string; tabId
     fileRef.current.bindModel(next)
     setShared(next)
   }, [])
-  useEffect(() => (shared ? textStore.bind(shared, () => fileRef.current.save(), (index) => runCellOf(tabId, index)) : undefined), [shared, textStore, tabId])
+  useEffect(() => (shared ? textStore.bind(shared, () => fileRef.current.save(), (index) => runCellOf(notebookId, index)) : undefined), [shared, textStore, notebookId])
 
   const sessionRef = useRef<Session.ISessionConnection | undefined>(undefined)
   const onSession = useCallback((session: Session.ISessionConnection | undefined) => { sessionRef.current = session }, [])
@@ -113,7 +120,7 @@ export function NotebookEditor({ path, tabId, textStore }: { path: string; tabId
   return (
     <div ref={rootRef} className="flex h-full min-h-0 flex-col bg-page">
       <NotebookToolbar
-        notebookId={tabId}
+        notebookId={notebookId}
         specs={kernel.specs}
         kernelName={kernel.kernelName}
         kernelFailed={kernel.error !== null}
@@ -126,7 +133,7 @@ export function NotebookEditor({ path, tabId, textStore }: { path: string; tabId
           <div className="gc-nb absolute inset-0">
             <JupyterReactTheme colormode={theme} useBaseStyles={false} backgroundColor="var(--page)">
               <Notebook
-                id={tabId}
+                id={notebookId}
                 nbformat={initial}
                 serviceManager={serviceManager}
                 kernelId={kernel.kernelId ?? undefined}

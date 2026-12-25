@@ -1,5 +1,5 @@
 /**
- * Tests of ./judge-pass.ts on a temporary repository and store, with a fake `factory` command that plays judges.
+ * Tests of ./judge-pass.ts on a temporary repository and store, with a `factory` that plays judges within the test's process.
  *
  * - The fake factory answers a `scouts.start` with the plan's judgements on the findings listed in the concern: `first`
  *   for a finding no judge was started for before, else `retry`; a finding without an entry is left out of the report
@@ -8,10 +8,11 @@
  * - `scouts.get` answers the judges an aborted run left open; any other one fails, so that scout may still run
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { addFindings, readFindings, settleFindings, type Finding, type FindingProposal } from "memory-store/exploration";
 import { cleanUpTestWorld, createRepository, createTemporaryDirectory } from "../module-map/test-support.ts";
+import { blockReport, finishedScoutReply, listedItemsOf, playFactory, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { explorationPath, openRunExploration } from "./findings.ts";
 import { judgeFindings, planJudgement } from "./judge-pass.ts";
@@ -48,16 +49,19 @@ let world: string;
 let repositoryDir: string;
 let store: ResolvedStore;
 let exploration: string;
+let scoutPlan: FakePlan;
+/** In start order. */
+let startedJudges: StartedJudge[];
 
 beforeEach(async () => {
   world = createTemporaryDirectory();
   process.env.MEMORY_STORE_ROOT = createTemporaryDirectory();
-  writePlan({});
+  scoutPlan = {};
+  startedJudges = [];
   repositoryDir = createRepository();
   store = await resolveStore(repositoryDir);
   exploration = await openRunExploration(store, "first");
-  writeFileSync(join(world, "factory"), fakeFactorySource());
-  chmodSync(join(world, "factory"), 0o755);
+  playFactory(join(world, "factory"), judgeByPlan, answerOpenScout);
 });
 
 afterEach(() => {
@@ -70,7 +74,7 @@ describe("judgeFindings", () => {
   test("verdicts set status, reason, final rank and the link of a duplicate", async () => {
     const [confirmed, rejected, duplicate] = await propose({}, {}, {});
     const duplicateJudgement = { status: "duplicate", reason: "the same lock", rank: "high", duplicate_of: confirmed };
-    writePlan({ first: { [confirmed]: CONFIRMED, [rejected]: REJECTED, [duplicate]: duplicateJudgement } });
+    scoutPlan = { first: { [confirmed]: CONFIRMED, [rejected]: REJECTED, [duplicate]: duplicateJudgement } };
 
     const outcome = await judgeFindings(options());
 
@@ -92,14 +96,14 @@ describe("judgeFindings", () => {
   ];
   test.each(faults)("a finding %s alone gets one retry and is then unjudged", async (_case, judgements, reason) => {
     const [sound, faulty] = await propose({}, {});
-    writePlan({ first: { [sound]: CONFIRMED, [faulty]: judgements }, retry: { [faulty]: judgements } });
+    scoutPlan = { first: { [sound]: CONFIRMED, [faulty]: judgements }, retry: { [faulty]: judgements } };
 
     const outcome = await judgeFindings(options());
 
     expect(outcome).toMatchObject({ confirmed: [sound], unjudged: [{ name: faulty }] });
     const [{ reason: unjudgedReason }] = outcome.unjudged;
     expect(unjudgedReason).toContain(reason);
-    const judges = startedJudges();
+    const judges = startedJudges;
     expect(judges.map(({ findingIds }) => findingIds)).toEqual([[sound, faulty], [faulty]]);
     expect(judges[1].concern).toContain(unjudgedReason);
     expect(await storedFindings()).toMatchObject([{ status: "confirmed" }, { status: "proposed" }]);
@@ -107,7 +111,7 @@ describe("judgeFindings", () => {
 
   test("a report with a fault in its form settles nothing, and the retry does", async () => {
     const [first, second] = await propose({}, {});
-    writePlan({ first: { [first]: REJECTED, [second]: { ...CONFIRMED, rank: "low" } }, retry: { [first]: CONFIRMED, [second]: CONFIRMED } });
+    scoutPlan = { first: { [first]: REJECTED, [second]: { ...CONFIRMED, rank: "low" } }, retry: { [first]: CONFIRMED, [second]: CONFIRMED } };
 
     expect(await judgeFindings(options())).toMatchObject({ confirmed: [first, second], rejected: [], unjudged: [] });
   });
@@ -116,13 +120,13 @@ describe("judgeFindings", () => {
     const [rejectedBefore, rejectedNow, ofStored, ofReported] = await propose({}, {}, {}, {});
     await settleFindings(exploration, [{ id: rejectedBefore, status: "rejected", status_reason: "no" }], "judge", { root: store.root });
     const duplicateOf = (original: string) => ({ status: "duplicate", reason: "the same lock", rank: "high", duplicate_of: original });
-    writePlan({
+    scoutPlan = {
       first: { [rejectedNow]: REJECTED, [ofStored]: duplicateOf(rejectedBefore), [ofReported]: duplicateOf(rejectedNow) },
       retry: { [ofStored]: CONFIRMED, [ofReported]: CONFIRMED },
-    });
+    };
 
     expect(await judgeFindings(options())).toMatchObject({ confirmed: [ofStored, ofReported], rejected: [rejectedNow], duplicates: [], unjudged: [] });
-    expect(startedJudges().map(({ findingIds }) => findingIds)).toEqual([[rejectedNow, ofStored, ofReported], [ofStored, ofReported]]);
+    expect(startedJudges.map(({ findingIds }) => findingIds)).toEqual([[rejectedNow, ofStored, ofReported], [ofStored, ofReported]]);
   });
 
   describe("a duplicate whose original another judge of the run rejects afterwards", () => {
@@ -142,24 +146,24 @@ describe("judgeFindings", () => {
     });
 
     test("gets a judgement of its own", async () => {
-      writePlan({ ...plan, retry: { [duplicate]: CONFIRMED } });
+      scoutPlan = { ...plan, retry: { [duplicate]: CONFIRMED } };
 
       const outcome = await judgeFindings(options());
 
       expect(outcome).toMatchObject({ confirmed: expect.arrayContaining([duplicate]), rejected: [original], duplicates: [], unjudged: [] });
       expect(outcome.scoutRuns).toHaveLength(3);
-      const secondLook = startedJudges()[2];
+      const secondLook = startedJudges[2];
       expect(secondLook.findingIds).toEqual([duplicate]);
       expect(secondLook.concern).toContain(`${original}, which is rejected`);
     });
 
     test("is unjudged when its new judges give no verdict, and the run ends", async () => {
-      writePlan(plan);
+      scoutPlan = plan;
 
       const outcome = await judgeFindings(options());
 
       expect(outcome).toMatchObject({ rejected: [original], duplicates: [], unjudged: [{ name: duplicate, reason: expect.stringContaining("no judgement") }] });
-      expect(startedJudges().slice(2).map(({ findingIds }) => findingIds)).toEqual([[duplicate], [duplicate]]);
+      expect(startedJudges.slice(2).map(({ findingIds }) => findingIds)).toEqual([[duplicate], [duplicate]]);
     });
   });
 
@@ -171,11 +175,11 @@ describe("judgeFindings", () => {
       { ...verdict, id: duplicate, status: "duplicate", duplicate_of: rejected },
       { ...verdict, id: rejected, status: "rejected" },
     ], "judge", { root: store.root });
-    writePlan({ first: { [duplicate]: REJECTED, [ofDuplicate]: CONFIRMED } });
+    scoutPlan = { first: { [duplicate]: REJECTED, [ofDuplicate]: CONFIRMED } };
 
     expect(await planJudgement(options())).toEqual({ groups: [[duplicate]] });
     expect(await judgeFindings(options())).toMatchObject({ confirmed: [ofDuplicate], rejected: [duplicate], duplicates: [], unjudged: [] });
-    expect(startedJudges().map(({ findingIds }) => findingIds)).toEqual([[duplicate], [ofDuplicate]]);
+    expect(startedJudges.map(({ findingIds }) => findingIds)).toEqual([[duplicate], [ofDuplicate]]);
   });
 
   test("of two duplicates that lost their original, one report can make the later one the original", async () => {
@@ -186,15 +190,15 @@ describe("judgeFindings", () => {
       { ...verdict, id: second, status: "duplicate", duplicate_of: rejected },
       { ...verdict, id: rejected, status: "rejected" },
     ], "judge", { root: store.root });
-    writePlan({ first: { [first]: { ...CONFIRMED, status: "duplicate", duplicate_of: second }, [second]: CONFIRMED } });
+    scoutPlan = { first: { [first]: { ...CONFIRMED, status: "duplicate", duplicate_of: second }, [second]: CONFIRMED } };
 
     expect(await judgeFindings(options())).toMatchObject({ confirmed: [second], duplicates: [first], unjudged: [] });
-    expect(startedJudges()).toHaveLength(1);
+    expect(startedJudges).toHaveLength(1);
   });
 
   test("a judge settles no finding outside its group", async () => {
     const [own, foreign] = await propose({}, { file: "docs/a.md" });
-    writePlan({ first: { [own]: [{ ...CONFIRMED }, { ...REJECTED, id: foreign }] } });
+    scoutPlan = { first: { [own]: [{ ...CONFIRMED }, { ...REJECTED, id: foreign }] } };
 
     expect(await judgeFindings(options({ scope: ["src"] }))).toMatchObject({ confirmed: [own], rejected: [], unjudged: [] });
     expect(await storedFindings()).toMatchObject([{ status: "confirmed" }, { status: "proposed" }]);
@@ -203,12 +207,12 @@ describe("judgeFindings", () => {
   test("settled findings and those outside the scope are given to no judge", async () => {
     const [settled, outside, open] = await propose({}, { file: "src/storefront.ts" }, {});
     await settleFindings(exploration, [{ id: settled, status: "rejected", status_reason: "no" }], "judge", { root: store.root });
-    writePlan({ first: { [open]: CONFIRMED } });
+    scoutPlan = { first: { [open]: CONFIRMED } };
 
     const outcome = await judgeFindings(options({ scope: ["src/store"] }));
 
     expect(outcome).toMatchObject({ confirmed: [open], rejected: [], unjudged: [] });
-    expect(startedJudges().map(({ findingIds }) => findingIds)).toEqual([[open]]);
+    expect(startedJudges.map(({ findingIds }) => findingIds)).toEqual([[open]]);
     expect((await storedFindings()).find(({ id }) => id === outside)?.status).toBe("proposed");
   });
 
@@ -218,21 +222,21 @@ describe("judgeFindings", () => {
     // The aborted run had applied the report's verdict and not yet settled the scout
     await settleFindings(exploration, [{ id: settledBefore, status: "rejected", status_reason: "no" }], OPEN_SCOUT, { root: store.root });
     const report = reportOf([{ id: settledBefore, ...REJECTED }]);
-    writePlan({ first: { [missed]: CONFIRMED }, openReports: { [OPEN_SCOUT]: report } });
+    scoutPlan = { first: { [missed]: CONFIRMED }, openReports: { [OPEN_SCOUT]: report } };
 
     expect(await judgeFindings(options())).toMatchObject({ confirmed: [missed], unjudged: [] });
 
-    expect(startedJudges()).toMatchObject([{ findingIds: [missed], concern: expect.stringContaining("no judgement") }]);
+    expect(startedJudges).toMatchObject([{ findingIds: [missed], concern: expect.stringContaining("no judgement") }]);
     expect((await readScoutLog(store, exploration)).open).toEqual([]);
   });
 
   test("a finding whose judge may still run gets no other one and is unjudged", async () => {
     const [held, free] = await propose({}, {});
     await recordStartedScout(store, { scoutId: OPEN_SCOUT, exploration, job: { kind: "judge", findingIds: [held] } });
-    writePlan({ first: { [free]: CONFIRMED } });
+    scoutPlan = { first: { [free]: CONFIRMED } };
 
     expect(await judgeFindings(options())).toMatchObject({ confirmed: [free], unjudged: [{ name: held }] });
-    expect(startedJudges().map(({ findingIds }) => findingIds)).toEqual([[free]]);
+    expect(startedJudges.map(({ findingIds }) => findingIds)).toEqual([[free]]);
   });
 });
 
@@ -247,7 +251,7 @@ describe("planJudgement", () => {
     const { groups } = await planJudgement(options());
 
     expect(groups).toEqual([[...agents, ...chats], editor, routes]);
-    expect(startedJudges()).toEqual([]);
+    expect(startedJudges).toEqual([]);
     expect((await storedFindings()).every(({ status }) => status === "proposed")).toBe(true);
   });
 
@@ -286,53 +290,31 @@ const storedFindings = (): Promise<Finding[]> => readFindings(exploration, { roo
 
 const reportOf = (judgements: Judgement[]): string => ["```json", JSON.stringify({ judgements }), "```"].join("\n");
 
-function writePlan(plan: FakePlan): void {
-  writeFileSync(join(world, "plan.json"), JSON.stringify(plan));
-}
-
-/** In start order. */
-function startedJudges(): StartedJudge[] {
-  const logPath = join(world, "started.jsonl");
-  if (!existsSync(logPath)) return [];
-  return readFileSync(logPath, "utf8").trim().split("\n").map((line) => JSON.parse(line) as StartedJudge);
-}
-
-/** A bun script playing `factory scouts.start` and `scouts.get`; the paths of the test world and the findings are baked in. */
-function fakeFactorySource(): string {
-  return `#!${process.execPath}
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-
-const world = ${JSON.stringify(world)};
-const findingsPath = ${JSON.stringify(join(process.env.MEMORY_STORE_ROOT!, exploration, "findings.jsonl"))};
-const plan = JSON.parse(readFileSync(join(world, "plan.json"), "utf8"));
-const params = JSON.parse(await Bun.stdin.text());
-const answer = (id, report) =>
-  console.log(JSON.stringify({ result: { scout: { id, state: "done", error: null, interrupted: false, usage: null, report } } }));
-
-if (process.argv[2] === "scouts.get") {
-  const report = plan.openReports?.[params.id];
-  if (report === undefined) process.exit(1);
-  answer(params.id, report);
-} else {
-  const logPath = join(world, "started.jsonl");
-  const judgesBefore = existsSync(logPath) ? readFileSync(logPath, "utf8").trim().split("\\n").map((line) => JSON.parse(line)) : [];
-  const taskList = params.concern.split("\\n\\n")[0];
-  const findingIds = [...taskList.matchAll(/^- (finding-\\d+)$/gm)].map((match) => match[1]);
-  appendFileSync(logPath, JSON.stringify({ findingIds, concern: params.concern }) + "\\n");
+async function judgeByPlan({ params }: FactoryCall): Promise<FactoryReply> {
+  const judgesBefore = [...startedJudges];
+  const findingIds = listedItemsOf(params);
+  startedJudges.push({ findingIds, concern: params.concern });
   const judgements = findingIds.flatMap((id) => {
     const isRetry = judgesBefore.some((judge) => judge.findingIds.includes(id));
-    const planned = (isRetry ? plan.retry : plan.first)?.[id] ?? [];
+    const planned = (isRetry ? scoutPlan.retry : scoutPlan.first)?.[id] ?? [];
     return [planned].flat().map((judgement) => ({ id, ...judgement }));
   });
-  if (findingIds.includes(plan.answersAfterDuplicate)) {
-    const deadline = Date.now() + 4000;
-    while (!readFileSync(findingsPath, "utf8").includes('"status":"duplicate"')) {
-      if (Date.now() > deadline) process.exit(1);
-      await Bun.sleep(10);
-    }
-  }
-  answer("scout-" + (judgesBefore.length + 1), ["\`\`\`json", JSON.stringify({ judgements }), "\`\`\`"].join("\\n"));
+  const { answersAfterDuplicate } = scoutPlan;
+  if (answersAfterDuplicate !== undefined && findingIds.includes(answersAfterDuplicate)) await storedDuplicate();
+  return finishedScoutReply({ id: `scout-${judgesBefore.length + 1}`, report: blockReport({ judgements }) });
 }
-`;
+
+async function storedDuplicate(): Promise<void> {
+  const findingsPath = join(process.env.MEMORY_STORE_ROOT!, exploration, "findings.jsonl");
+  const deadlineMs = Date.now() + 4000;
+  while (!readFileSync(findingsPath, "utf8").includes('"status":"duplicate"')) {
+    if (Date.now() > deadlineMs) throw new Error("no duplicate was stored");
+    await Bun.sleep(10);
+  }
+}
+
+async function answerOpenScout(scoutId: string): Promise<FactoryReply> {
+  const report = scoutPlan.openReports?.[scoutId];
+  if (report === undefined) throw new Error(`scout ${scoutId} is not known`);
+  return finishedScoutReply({ id: scoutId, report });
 }

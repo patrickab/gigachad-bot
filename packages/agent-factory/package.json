@@ -17,6 +17,7 @@
     "promote": "bun src/release.ts promote .",
     "rollback": "bun src/release.ts rollback .",
     "release-status": "bun src/release.ts status .",
+    "measure-looks": "bun scripts/measure-looks.ts",
     "types": "../../node_modules/typescript-7/bin/tsc --noEmit"
   },
   "devDependencies": {

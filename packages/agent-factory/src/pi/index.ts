@@ -19,9 +19,10 @@ import { registerCardRenderers } from "./cards-tui.ts";
 import { registerAgentTools } from "./agent-tools.ts";
 import { isFactoryPi } from "./agent-values.ts";
 import { registerSupervisorMapRead } from "./map-tools.ts";
+import { registerFactoryTool } from "./register-factory-tool.ts";
 import { createSupervisorSession, SUPERVISOR_VERBS } from "./supervisor-session.ts";
 import { createTaskSession } from "./task-session.ts";
-import { isTaskSession, registerFactoryTool } from "./tool.ts";
+import { isTaskSession } from "./tool.ts";
 import { createWorkspaceSession } from "./workspace-session.ts";
 
 type SessionKind = "task" | "supervisor";
@@ -83,7 +84,7 @@ export default function (pi: ExtensionAPI) {
   pi.on("session_shutdown", async () => {
     await workspace.rest();
     if (kind === "task") task.shutdown();
-    else supervisor.shutdown();
+    else await supervisor.shutdown();
   });
   pi.on("turn_end", async (event, ctx) => {
     if (kind === "task") return task.turnEnd(event, ctx);

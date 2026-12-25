@@ -9,6 +9,7 @@ from psycopg.types.json import Jsonb
 
 from lib.changes import UserScope, like_prefix
 from lib.data_store import (
+    ABSENT,
     Entry,
     Meta,
     Revision,
@@ -102,8 +103,14 @@ class PostgresDataStore:
                 params,
             )
 
-    def _write(self, connection: Connection, key: str, content: bytes, expected: Revision | None, meta: Meta | None) -> Revision:
-        """Upsert when *expected* is None, otherwise update only if the stored version matches, else raise StorageConflictError."""
+    def _write(
+        self, connection: Connection, key: str, content: bytes, expected: Revision | None, meta: Meta | None,
+        continued: Revision | None = None,
+    ) -> Revision:
+        """Upsert when *expected* is None, otherwise write only if the stored version matches, else raise StorageConflictError.
+
+        `ABSENT` matches a key that is not stored. Its version starts at 1, or behind *continued*, the revision of a file moved there.
+        """
         key = validate_key(key)
         stored = _jsonb(meta)
         # Meta is stamped with the version this statement writes, see `read_meta`.
@@ -120,11 +127,20 @@ class PostgresDataStore:
                 """,
                 (self._scope.user_id, key, content, stored),
             ).fetchone()
+        elif expected == ABSENT:
+            first_version = 1 if continued is None else _version(key, continued) + 1
+            row = connection.execute(
+                """
+                INSERT INTO documents (user_id, key, content, is_dir, version, meta)
+                VALUES (%s, %s, %s, false, %s, %s::jsonb || jsonb_build_object('version', %s::bigint))
+                ON CONFLICT (user_id, key) DO NOTHING
+                RETURNING version
+                """,
+                (self._scope.user_id, key, content, first_version, stored, first_version),
+            ).fetchone()
+            if row is None:
+                raise StorageConflictError(f"{key} was created on another device; reload before saving")
         else:
-            try:
-                expected_version = int(expected.token)
-            except ValueError as exc:
-                raise StorageConflictError(f"Invalid revision for {key}") from exc
             row = connection.execute(
                 """
                 UPDATE documents
@@ -133,7 +149,7 @@ class PostgresDataStore:
                 WHERE user_id = %s AND key = %s AND NOT is_dir AND version = %s
                 RETURNING version
                 """,
-                (content, stored, self._scope.user_id, key, expected_version),
+                (content, stored, self._scope.user_id, key, _version(key, expected)),
             ).fetchone()
             if row is None:
                 raise StorageConflictError(f"{key} changed on another device; reload before saving")
@@ -141,8 +157,10 @@ class PostgresDataStore:
         self._scope.record(connection, kind="document", key=key, operation="write", version=version)
         return self._revision(version)
 
-    def _delete(self, connection: Connection, key: str, recursive: bool) -> None:
+    def _delete(self, connection: Connection, key: str, recursive: bool, expected: Revision | None = None) -> None:
+        """Delete *key*, only in the version *expected* names when given, else raise StorageConflictError."""
         key = validate_key(key)
+        expected_version = None if expected is None else _version(key, expected)
         if not recursive:
             child = connection.execute(
                 "SELECT 1 FROM documents WHERE user_id = %s AND key LIKE %s ESCAPE '\\' LIMIT 1",
@@ -151,10 +169,13 @@ class PostgresDataStore:
             if child is not None:
                 raise OSError(f"Directory not empty: {key}")
         # Non-recursive deletes only the exact key, since an empty LIKE pattern matches nothing.
-        connection.execute(
-            "DELETE FROM documents WHERE user_id = %s AND (key = %s OR key LIKE %s ESCAPE '\\')",
-            (self._scope.user_id, key, like_prefix(key) if recursive else ""),
+        deleted = connection.execute(
+            "DELETE FROM documents WHERE user_id = %s AND (key = %s OR key LIKE %s ESCAPE '\\')"
+            " AND version = COALESCE(%s, version)",
+            (self._scope.user_id, key, like_prefix(key) if recursive else "", expected_version),
         )
+        if expected is not None and deleted.rowcount == 0:
+            raise StorageConflictError(f"{key} changed on another device; reload before deleting")
         self._scope.record(connection, kind="document", key=key, operation="delete")
 
     def write_bytes(self, key: str, content: bytes, *, expected: Revision | None = None, meta: Meta | None = None) -> Revision:
@@ -179,13 +200,20 @@ class PostgresDataStore:
             return self._revision(row[0])
 
     def apply(
-        self, writes: list[tuple[str, bytes, Revision | None]], deletes: list[str], *, meta: Mapping[str, Meta] | None = None
+        self, writes: list[tuple[str, bytes, Revision | None]], deletes: list[str], *,
+        meta: Mapping[str, Meta] | None = None, expected_deletes: Mapping[str, Revision] | None = None,
+        continued: Mapping[str, Revision] | None = None,
     ) -> list[Revision]:
         meta = meta or {}
+        expected_deletes = expected_deletes or {}
+        continued = continued or {}
         with self._scope.connection() as connection, connection.transaction():
-            revisions = [self._write(connection, key, content, expected, meta.get(key)) for key, content, expected in writes]
+            revisions = [
+                self._write(connection, key, content, expected, meta.get(key), continued.get(key))
+                for key, content, expected in writes
+            ]
             for key in deletes:
-                self._delete(connection, key, recursive=False)
+                self._delete(connection, key, recursive=False, expected=expected_deletes.get(key))
             return revisions
 
     def list(self, prefix: str = "", *, recursive: bool = False) -> list[Entry]:
@@ -319,6 +347,14 @@ class PostgresDataStore:
     def delete(self, key: str, *, recursive: bool = False) -> None:
         with self._scope.connection() as connection, connection.transaction():
             self._delete(connection, key, recursive)
+
+
+def _version(key: str, revision: Revision) -> int:
+    """The stored version *revision* names. StorageConflictError when it names none."""
+    try:
+        return int(revision.token)
+    except ValueError as exc:
+        raise StorageConflictError(f"Invalid revision for {key}") from exc
 
 
 def _jsonb(meta: Meta | None) -> Jsonb | None:

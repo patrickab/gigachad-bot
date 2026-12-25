@@ -357,6 +357,15 @@ def test_a_thread_that_does_not_start_releases_its_workspace(client, folders, fa
     assert preview.forgotten == [WORKSPACE_ID]
 
 
+def test_a_thread_whose_preview_gets_no_port_answers_503_with_the_reason(client, folders, fake_engine, factory, preview):
+    preview.prepare_failure = PreviewError("No free preview port for backend in 8100-8199")
+
+    response = client.post("/api/threads", json={"cwd": str(folders[0])})
+
+    assert (response.status_code, response.json()) == (503, {"detail": "No free preview port for backend in 8100-8199"})
+    assert (fake_engine.created, factory.actions()) == ([], ["workspaces.open", "workspaces.release"])
+
+
 def test_a_folder_in_no_registered_repository_starts_the_thread_there(client, folders, fake_engine, factory):
     factory.open_refusal = FactoryCallError("not_found", "not a registered repository")
 

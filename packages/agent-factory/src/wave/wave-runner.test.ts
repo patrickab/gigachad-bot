@@ -1,15 +1,18 @@
 /**
  * The wave runner over real git repos in a temp dir: the wave's tasks are records whose sessions say `done`, their
- * work commits on the wave's central branch, and the reviewer is a fake `pi` on PATH (`--mode json`, an approving `submit_verdict`
- * call). `runWave` runs in this process; the poke tests start real detached runners.
+ * work commits on the wave's central branch. `runWave` and the approving reviewer run in this process
+ * (`in-process-agents-test-kit.ts`); the tests that call `isolated` start real detached runners, whose reviewer is the
+ * fake `pi` in a real host.
  */
 import { describe, expect, spyOn } from "bun:test";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import * as spawns from "../base/spawn.ts";
 import { callAction } from "../core.ts";
+import { openBrainstorm } from "../plan/brainstorm.ts";
+import { appendPlanEvent } from "../plan/plan-state.ts";
 import { git, noted, runnerHolding, until } from "../task/core-test-kit.ts";
-import { liveWaveRunners, pokeWave, waveLockPath, wavePokePath, waveReviewsDir, appendWaveEvent, createWave, readWaveSyncs } from "./wave-store.ts";
+import { liveWaveRunners, pokeWave, waveLockPath, wavePokePath, waveReviewsDir, appendWaveEvent, createWave, readWave, readWaveSyncs } from "./wave-store.ts";
 import { listTasks, writeTask } from "../task/tasks.ts";
 import { lookWave } from "./wave-views.ts";
 import { runWave } from "./wave-runner.ts";
@@ -18,7 +21,9 @@ import { BRANCH, caseDir, commit, declaration, expectLandedAsOne, getWave, holdi
 import type { WaveView } from "../answers.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
+import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 
+useInProcessAgents();
 const runners = useInProcessRunners();
 const test = useWaveFixture();
 
@@ -149,6 +154,23 @@ describe("a wave never waits silently (invariant 8)", () => {
     expect((await timeline()).find((event) => event.kind === "task" && event.key === "x")?.taskId).toBe(record.id);
     expect(await waveHeldSlots()).toEqual([]);
     expectLandedAsOne(repo, "init");
+  }, 30_000);
+});
+
+describe("a final wave whose plan has no record in the brainstorm", () => {
+  test("notes the supervisor once that the plan cannot land, and its runner ends", async () => {
+    process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
+    const store = "repo/p";
+    const repo = await waveRepo(undefined, "done", {}, store);
+    await openBrainstorm(repo);
+    await appendPlanEvent(store, { kind: "declared", repo, planName: "p", branch: "plan", worktree: repo, target: "main", brainstormRepo: repo, origin: null });
+    await appendWaveEvent(WAVE(), { kind: "stage", stage: "merged", reason: null });
+
+    for (let run = 1; run <= 2; run++) expect(await runWave(WAVE())).toBe(0);
+
+    const { events } = await readWave(WAVE());
+    const failures = events.flatMap((event) => (event.kind === "note" && event.by === "plan_failed" ? [event.text] : []));
+    expect(failures).toEqual([expect.stringContaining("has no plan record p")]);
   }, 30_000);
 });
 

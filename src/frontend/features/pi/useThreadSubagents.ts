@@ -4,7 +4,8 @@
 import { useMemo } from "react"
 import { useThreadSelector } from "@/features/threads/useThread"
 import type { LiveThreadState } from "@/lib/client"
-import { isTurnInProgress, rowsFromThreadItems, type SubagentRow } from "./subagents"
+import { isTurnInProgress } from "@/lib/domain/threads"
+import { rowsFromThreadItems, type SubagentRow } from "./subagents"
 
 const selectItems = (state: LiveThreadState) => state.thread.transcript.items
 const selectIsTurnInProgress = (state: LiveThreadState) => isTurnInProgress(state.thread.transcript.status)

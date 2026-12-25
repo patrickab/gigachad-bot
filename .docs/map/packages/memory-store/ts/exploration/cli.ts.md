@@ -1,23 +1,26 @@
 # `packages/memory-store/ts/exploration/cli.ts`
 
-The `memory-store exploration` command: start a search for problems in a repository, record, judge and report findings.
+The `memory-store exploration` command: search a repository for problems, then judge, resolve and report findings.
 
-It lets a person or an agent with a shell work on an exploration, a shared collection of problems found in one repository. Adding, listing and judging go through the same tool that agents get, so shell and tool give the same answers and refusals.
+It lets a person or an agent with a shell work on an exploration, a shared collection of problems found in one repository. Adding, listing and judging go through the same tool that agents get, so shell and tool give the same answers and refusals; resolving and reopening have no tool and call the library.
 
 Consumes:
 - The exploration plugin's role tools: `add` and `list` act as a finder, `judge` acts as a judge
-- Data for start, add and judge as one JSON object, from `--data` or else from stdin
+- The library's start, report, resolve and reopen functions
+- Data for start, add, judge and resolve as one JSON object, from `--data` or else from stdin
 
 Provides:
 - One invocation as exit code, stdout and stderr, which the memory-store command line passes on
-- Exit 2 with the usage text for a wrong call, exit 1 for invalid JSON, a refusal of the tool or an error of the store
+- Exit 2 with the usage text for a wrong call, exit 1 for invalid JSON, a refusal or an error of the store
 
 Invariants:
 - An option a command does not take is refused, not ignored
 
 Facts:
 - Data is one JSON object instead of a flag per field, because evidence holds backticks and quotes that break in a shell
+- `list` drops `--all` when a finding id is given, since the tool refuses an id together with other data
 - `judge` needs `--seq`, the sequence number at which `list` last showed the finding
+- Changes by `resolve` and `reopen` are recorded as by `cli`
 - Errors other than usage, command and memory-store errors are thrown to the caller
 - `-h` or `--help` anywhere in the arguments shows the usage and runs nothing
 
@@ -38,12 +41,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EXPLORATION_OPTIONS`](#interface-EXPLORATION_OPTIONS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/exploration/cli.ts:28-37` |
-| [`runExplorationCli`](#interface-runExplorationCli) | function | ×1 | ×1 | One invocation: `argv` as `memory-store` got it, its first positional `exploration`. | `packages/memory-store/ts/exploration/cli.ts:138-149` |
+| [`EXPLORATION_OPTIONS`](#interface-EXPLORATION_OPTIONS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/exploration/cli.ts:36-46` |
+| [`runExplorationCli`](#interface-runExplorationCli) | function | ×1 | ×1 | One invocation: `argv` as `memory-store` got it, its first positional `exploration`. | `packages/memory-store/ts/exploration/cli.ts:166-177` |
 
 <a id="interface-EXPLORATION_OPTIONS"></a>
 
-**`EXPLORATION_OPTIONS`** · `packages/memory-store/ts/exploration/cli.ts:28-37` · constant · ×1 files · ×1 uses
+**`EXPLORATION_OPTIONS`** · `packages/memory-store/ts/exploration/cli.ts:36-46` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EXPLORATION_OPTIONS
@@ -51,7 +54,7 @@ export const EXPLORATION_OPTIONS
 
 <a id="interface-runExplorationCli"></a>
 
-**`runExplorationCli`** · `packages/memory-store/ts/exploration/cli.ts:138-149` · function · ×1 files · ×1 uses
+**`runExplorationCli`** · `packages/memory-store/ts/exploration/cli.ts:166-177` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runExplorationCli(argv: readonly string[], readStdin: () => Promise<string>): Promise<Output>

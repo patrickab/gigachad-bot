@@ -34,6 +34,7 @@ Facts:
 - [`packages/harness-bridge/src/places/layer.ts`](layer.ts.md)
 - [`packages/harness-bridge/src/places/layerFile.ts`](layerFile.ts.md)
 - [`packages/harness-bridge/src/places/merge.ts`](merge.ts.md)
+- [`packages/harness-bridge/src/places/piExtras.ts`](piExtras.ts.md)
 - [`packages/harness-bridge/src/places/projectFile.ts`](projectFile.ts.md)
 - [`packages/harness-bridge/src/places/resolvePlace.ts`](resolvePlace.ts.md)
 - [`packages/harness-bridge/src/roles/role.ts`](../roles/role.ts.md)
@@ -45,12 +46,12 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`PlaceError`](#interface-PlaceError) | class | ×4 | ×6 | A place file or role file a place needs that is missing, invalid or unreadable; `issues` lists every problem, each… | `packages/harness-bridge/src/places/types.ts:93-102` |
 | [`PlaceHide`](#interface-PlaceHide) | type | ×4 | ×8 | `contextFiles`: absolute paths (the `item` of a provenance entry), or `workspace:&lt;path>`. | `packages/harness-bridge/src/places/types.ts:14-21` |
+| [`ResolvedPlace`](#interface-ResolvedPlace) | type | ×4 | ×5 |  | `packages/harness-bridge/src/places/types.ts:66-81` |
 | [`PlaceSource`](#interface-PlaceSource) | type | ×3 | ×8 |  | `packages/harness-bridge/src/places/types.ts:6-11` |
-| [`ResolvedPlace`](#interface-ResolvedPlace) | type | ×3 | ×4 |  | `packages/harness-bridge/src/places/types.ts:66-81` |
+| [`ProvenanceEntry`](#interface-ProvenanceEntry) | type | ×2 | ×8 |  | `packages/harness-bridge/src/places/types.ts:45-64` |
 | [`ResolveOptions`](#interface-ResolveOptions) | type | ×2 | ×3 |  | `packages/harness-bridge/src/places/types.ts:83-88` |
 | [`ThreadDeviations`](#interface-ThreadDeviations) | type | ×2 | ×5 | A thread's own deviations; paths absolute, same merge rules as a file layer. | `packages/harness-bridge/src/places/types.ts:24-40` |
 | [`ConfigVersion`](#interface-ConfigVersion) | type | ×1 | ×2 | Opaque; compare with === only. Deterministic hash of the committed layers. | `packages/harness-bridge/src/places/types.ts:43` |
-| [`ProvenanceEntry`](#interface-ProvenanceEntry) | type | ×1 | ×7 |  | `packages/harness-bridge/src/places/types.ts:45-64` |
 | [`PlaceErrorCode`](#interface-PlaceErrorCode) | type | ×0 | ×0 |  | `packages/harness-bridge/src/places/types.ts:90` |
 | [`PlaceName`](#interface-PlaceName) | type | ×0 | ×0 |  | `packages/harness-bridge/src/places/types.ts:5` |
 
@@ -74,6 +75,14 @@ export type PlaceHide
 
 `contextFiles`: absolute paths (the `item` of a provenance entry), or `workspace:<path>`.
 
+<a id="interface-ResolvedPlace"></a>
+
+**`ResolvedPlace`** · `packages/harness-bridge/src/places/types.ts:66-81` · type · ×4 files · ×5 uses
+
+```ts
+export type ResolvedPlace
+```
+
 <a id="interface-PlaceSource"></a>
 
 **`PlaceSource`** · `packages/harness-bridge/src/places/types.ts:6-11` · type · ×3 files · ×8 uses
@@ -82,12 +91,12 @@ export type PlaceHide
 export type PlaceSource
 ```
 
-<a id="interface-ResolvedPlace"></a>
+<a id="interface-ProvenanceEntry"></a>
 
-**`ResolvedPlace`** · `packages/harness-bridge/src/places/types.ts:66-81` · type · ×3 files · ×4 uses
+**`ProvenanceEntry`** · `packages/harness-bridge/src/places/types.ts:45-64` · type · ×2 files · ×8 uses
 
 ```ts
-export type ResolvedPlace
+export type ProvenanceEntry
 ```
 
 <a id="interface-ResolveOptions"></a>
@@ -117,14 +126,6 @@ export type ConfigVersion
 ```
 
 Opaque; compare with === only. Deterministic hash of the committed layers.
-
-<a id="interface-ProvenanceEntry"></a>
-
-**`ProvenanceEntry`** · `packages/harness-bridge/src/places/types.ts:45-64` · type · ×1 files · ×7 uses
-
-```ts
-export type ProvenanceEntry
-```
 
 <a id="interface-PlaceErrorCode"></a>
 

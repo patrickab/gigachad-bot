@@ -81,6 +81,38 @@ describe("user settings", () => {
     expect(cache()).toEqual({ plan_tree_view: "figures" })
   })
 
+  it("shows another tab's values and theme without writing the cache back", () => {
+    const { result } = renderHook(() => useUserSetting("theme"))
+    const otherTabsCache = JSON.stringify({ theme: "light" })
+    const write = vi.spyOn(localStorage, "setItem")
+    act(() => { window.dispatchEvent(new StorageEvent("storage", { key: "user-settings", newValue: otherTabsCache })) })
+    expect(result.current[0]).toBe("light")
+    expect(document.documentElement.classList.contains("light")).toBe(true)
+    expect(write).not.toHaveBeenCalled()
+  })
+
+  it("reads another device's picks when the page becomes visible, so adding picks keeps them", async () => {
+    await loadUserSettings()
+    const { result } = renderHook(() => useUserSetting("harness_models"))
+    vi.mocked(fetchUserSettings).mockResolvedValue({ harness_models: { codex: ["gpt"] } })
+    act(() => { document.dispatchEvent(new Event("visibilitychange")) })
+    await waitFor(() => expect(result.current[0]).toEqual({ codex: ["gpt"] }))
+    act(() => result.current[1]({ ...result.current[0], claudeAgent: ["opus"] }))
+    await waitFor(() => expect(updateUserSettings).toHaveBeenCalledWith({ harness_models: { codex: ["gpt"], claudeAgent: ["opus"] } }))
+  })
+
+  it("keeps a change still being stored over a load that starts meanwhile", async () => {
+    let answerStore: (value: object) => void = () => {}
+    vi.mocked(updateUserSettings).mockReturnValue(new Promise((resolve) => { answerStore = resolve }))
+    await act(async () => setUserSetting("diff_layout", "split"))
+    vi.mocked(fetchUserSettings).mockResolvedValue({ diff_layout: "unified" })
+    await loadUserSettings()
+    expect(cache()).toEqual({ diff_layout: "split" })
+    await act(async () => answerStore({ diff_layout: "split" }))
+    await loadUserSettings()
+    expect(cache()).toEqual({ diff_layout: "unified" })
+  })
+
   it("uploads settings this browser kept before they moved to the server, once, and drops their keys", async () => {
     localStorage.setItem("theme", "light")
     localStorage.setItem("harness-models:claudeAgent", JSON.stringify(["claude-opus-5-5"]))

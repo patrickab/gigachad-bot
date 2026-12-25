@@ -12,16 +12,17 @@ The package's one expansion of a leading `~`, used for place and role files, ext
 - [`packages/harness-bridge/src/places/layerFile.ts`](layerFile.ts.md)
 - [`packages/harness-bridge/src/places/merge.ts`](merge.ts.md)
 - [`packages/harness-bridge/src/places/piAgentDir.ts`](piAgentDir.ts.md)
+- [`packages/harness-bridge/src/places/piExtras.ts`](piExtras.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`expandHome`](#interface-expandHome) | function | ×4 | ×5 | `path` with a leading `~` or `~/` replaced by the home directory; any other path, `~name` included, as written. | `packages/harness-bridge/src/places/expandHome.ts:9-12` |
+| [`expandHome`](#interface-expandHome) | function | ×5 | ×6 | `path` with a leading `~` or `~/` replaced by the home directory; any other path, `~name` included, as written. | `packages/harness-bridge/src/places/expandHome.ts:9-12` |
 
 <a id="interface-expandHome"></a>
 
-**`expandHome`** · `packages/harness-bridge/src/places/expandHome.ts:9-12` · function · ×4 files · ×5 uses
+**`expandHome`** · `packages/harness-bridge/src/places/expandHome.ts:9-12` · function · ×5 files · ×6 uses
 
 ```ts
 export function expandHome(path: string): string

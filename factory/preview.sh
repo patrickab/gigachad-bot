@@ -5,6 +5,8 @@
 #   start  runs the checked-out commit's app (the `preview` section: genai-host, backend, frontend, plus its own preview
 #          gate) on free loopback ports, blocks until it serves and prints its URL as the last stdout line
 #   stop   frees what `start` took; exit 0 also when nothing runs
+#   plans  <preview url> shows the owner's present plans in a running preview or claimed app (src/lib/preview_plans.py);
+#          needs no FACTORY_TASK_ID. `start` does it too: a failure is reported and leaves the preview without them
 #   app    passes its arguments to src/lib/app_slots.py (claim, refresh, release, ...), which names its worktree and
 #          holder in them and needs no FACTORY_TASK_ID
 #
@@ -16,13 +18,19 @@
 #   factory adds itself has none)
 set -euo pipefail
 
+# `start` has this long left once the app serves, before the factory's `ready_timeout_s` ends it.
+FEED_TIMEOUT_SECONDS=12
+
 if [[ "${1:-}" == app ]]; then
     module=(lib.app_slots "${@:2}")
+elif [[ $# -eq 2 && "$1" == plans ]]; then
+    module=(lib.preview_plans "$2")
 elif [[ $# -eq 1 && "$1" =~ ^(start|stop)$ ]]; then
     : "${FACTORY_TASK_ID:?FACTORY_TASK_ID is required}"
     module=(lib.factory_preview "review-$1")
 else
-    printf 'usage: FACTORY_TASK_ID=<wave id> %s start|stop\n       %s app <action> [options]\n' "${BASH_SOURCE[0]}" "${BASH_SOURCE[0]}" >&2
+    printf 'usage: FACTORY_TASK_ID=<wave id> %s start|stop\n       %s plans <preview url>\n       %s app <action> [options]\n' \
+        "${BASH_SOURCE[0]}" "${BASH_SOURCE[0]}" "${BASH_SOURCE[0]}" >&2
     exit 2
 fi
 
@@ -36,4 +44,12 @@ export PGPASSWORD="${!password_var:?the development database password ($password
 export GIGACHAD_DATABASE_URL="postgresql://$(whoami)@${pg_host}:${pg_port}/gigachad"
 
 cd -- "$worktree_dir"
-PYTHONPATH="$worktree_dir/src" exec "$main_dir/.venv/bin/python3" -m "${module[@]}"
+export PYTHONPATH="$worktree_dir/src"
+python="$main_dir/.venv/bin/python3"
+if [[ "$1" == start ]]; then
+    url="$("$python" -m "${module[@]}")"
+    timeout "$FEED_TIMEOUT_SECONDS" "$python" -m lib.preview_plans "$url" >&2 || echo "The review preview shows no plans" >&2
+    printf '%s\n' "$url"
+else
+    exec "$python" -m "${module[@]}"
+fi

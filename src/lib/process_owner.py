@@ -1,5 +1,8 @@
-"""Host processes the backend starts never outlive it: each carries its owner, which stops what is left of them.
+"""What host processes the backend starts inherit from it, and the end of those it owns: they never outlive it.
 
+- `user_program_environment` is the environment of every program started for a user (terminal, Neovim, Jupyter, plugins, `!`
+  commands, the factory CLI): the backend's without `BACKEND_ONLY_ENV` and without its virtualenv on PATH. What a program
+  needs on top its starter adds. Previews build their own (`lib.factory_preview`)
 - `owned_environment` marks a child's environment with `GIGACHAD_PROCESS_OWNER=<pid>:<start time>` of the calling process.
   The child's own children (kernels, language servers, programs a notebook or Neovim runs) inherit the mark
 - Children end with the backend by themselves where they can (see the Jupyter Server bootstrap and Neovim's PTY hangup).
@@ -14,6 +17,7 @@ import contextlib
 import os
 from pathlib import Path
 import signal
+import sys
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -21,6 +25,25 @@ if TYPE_CHECKING:
 
 OWNER_VARIABLE = "GIGACHAD_PROCESS_OWNER"
 _PROC = Path("/proc")
+
+# What run-backend.sh sets for the backend alone, never in genai-host's environment: a program inheriting them would
+# reach the backend's database (production's, from the production unit) and believe it is the backend.
+BACKEND_ONLY_ENV = frozenset({
+    "GIGACHAD_DATABASE_URL",
+    "GIGACHAD_PREVIEW_DATABASE_URL",
+    "POSTGRES_PASSWORD",
+    "PGPASSWORD",
+    "POSTGRES_USER",
+    "POSTGRES_HOST",
+    "POSTGRES_PORT",
+    "GIGACHAD_ENV",
+    "GIGACHAD_DEV_USER",
+    "GIGACHAD_JUPYTER_SOCKET",
+    "GIGACHAD_PLUGINS_SOCKET",
+    "C4_SERVICE_URL",
+    "GIGACHAD_SESSION_OWNER_LOGIN",
+    "VIRTUAL_ENV",  # the backend's .venv: uv and other tools would use it in the program's other repository
+})
 
 
 def _status(pid: int) -> list[str] | None:
@@ -36,6 +59,22 @@ def _identity(pid: int) -> str | None:
     """*pid* with its start time (clock ticks after boot), which a reused pid never repeats."""
     status = _status(pid)
     return None if status is None else f"{pid}:{status[19]}"
+
+
+def user_program_environment() -> dict[str, str]:
+    """The backend's environment without what only the backend has, for a program started for a user."""
+    environment = {name: value for name, value in os.environ.items() if name not in BACKEND_ONLY_ENV}
+    if "PATH" in environment:
+        environment["PATH"] = _path_without_backend_virtualenv(environment["PATH"])
+    return environment
+
+
+def _path_without_backend_virtualenv(path: str) -> str:
+    """*path* without the backend's virtualenv `bin`: a program's bare `python` must not resolve to gigachad's."""
+    virtualenv_roots = {sys.prefix, os.environ.get("VIRTUAL_ENV", sys.prefix)}
+    virtualenv_bins = {os.path.abspath(os.path.join(root, "bin")) for root in virtualenv_roots}
+    entries = [entry for entry in path.split(os.pathsep) if os.path.abspath(entry) not in virtualenv_bins]
+    return os.pathsep.join(entries)
 
 
 def owned_environment(environment: Mapping[str, str]) -> dict[str, str]:

@@ -5,11 +5,11 @@ The one rule that decides whether a directory's overview is out of date, and why
 An overview describes how a directory's parts fit together, so it goes stale when those parts change. The rule compares a fingerprint of the directory taken when the overview was written with one taken now.
 
 Consumes:
-- The directory's own files with their header comments, and the latest overview texts of its child directories
+- The directory's own files with their header comments, and the overview texts chosen for its child directories in the same tree
 
 Provides:
 - The fingerprint stored with each overview version
-- The sorted list of stale reasons: files or directories added or removed, headers changed, child overviews replaced
+- The sorted list of stale reasons: files or directories added or removed, headers changed, child overviews replaced; an empty list also marks a version as fitting the tree when one is chosen
 
 Invariants:
 - Pure: no file access
@@ -30,14 +30,25 @@ Facts:
 
 ## Imported by
 
+- [`packages/memory-store/ts/repo_map/pages/overviews.ts`](overviews.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/page.ts`](page.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`pageBaseline`](#interface-pageBaseline) | function | ×1 | ×1 | The baseline of a page: its own files with their headers, its children with their latest overview texts. | `packages/memory-store/ts/repo_map/pages/staleness.ts:31-35` |
-| [`staleReasons`](#interface-staleReasons) | function | ×1 | ×1 | Why an overview written against `stored` is stale for a page whose baseline is `current`; empty = current. | `packages/memory-store/ts/repo_map/pages/staleness.ts:60-66` |
+| [`staleReasons`](#interface-staleReasons) | function | ×2 | ×2 | Why an overview written against `stored` is stale for a page whose baseline is `current`; empty = current. | `packages/memory-store/ts/repo_map/pages/staleness.ts:60-66` |
+| [`pageBaseline`](#interface-pageBaseline) | function | ×1 | ×1 | The baseline of a page: its own files with their headers, its children with the texts of the overviews chosen for the… | `packages/memory-store/ts/repo_map/pages/staleness.ts:31-35` |
+
+<a id="interface-staleReasons"></a>
+
+**`staleReasons`** · `packages/memory-store/ts/repo_map/pages/staleness.ts:60-66` · function · ×2 files · ×2 uses
+
+```ts
+export function staleReasons(stored: Baseline, current: Baseline): StaleReason[]
+```
+
+Why an overview written against `stored` is stale for a page whose baseline is `current`; empty = current.
 
 <a id="interface-pageBaseline"></a>
 
@@ -47,14 +58,4 @@ Facts:
 export function pageBaseline(files: readonly PageFile[], childOverviewTexts: ReadonlyMap<DirectoryPath, string | null>): Baseline
 ```
 
-The baseline of a page: its own files with their headers, its children with their latest overview texts.
-
-<a id="interface-staleReasons"></a>
-
-**`staleReasons`** · `packages/memory-store/ts/repo_map/pages/staleness.ts:60-66` · function · ×1 files · ×1 uses
-
-```ts
-export function staleReasons(stored: Baseline, current: Baseline): StaleReason[]
-```
-
-Why an overview written against `stored` is stale for a page whose baseline is `current`; empty = current.
+The baseline of a page: its own files with their headers, its children with the texts of the overviews chosen for the same tree.

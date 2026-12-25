@@ -215,15 +215,14 @@ describe("session writer lock", () => {
 
 describe("Pi service core", () => {
   test("two connections reach one service and the second starts none", async () => {
-    const launch = await throwawayLaunch();
-    const first = await connect(launch);
-    const second = await connect(launch);
+    const first = await connect(sharedLaunch);
+    const second = await connect(sharedLaunch);
 
     expect(second.service.pid).toBe(first.service.pid);
-    expect(await serviceProcessesOf(launch.stateDir)).toEqual([String(first.service.pid)]);
+    expect(await serviceProcessesOf(sharedLaunch.stateDir)).toEqual([String(first.service.pid)]);
   });
 
-  test("a start race leaves only the service both connections reach, and none after its stop", async () => {
+  test("a start race leaves only the service both connections reach, and neither it nor its socket after its stop", async () => {
     const launch = await throwawayLaunch();
     const [first, second] = await Promise.all([connect(launch), connect(launch)]);
 
@@ -231,6 +230,8 @@ describe("Pi service core", () => {
     expect(await serviceProcessesOf(launch.stateDir)).toEqual([String(first.service.pid)]);
     await stopService(launch.stateDir);
     expect(await serviceProcessesOf(launch.stateDir)).toEqual([]);
+    expect(isProcessAlive(first.service.pid)).toBe(false);
+    expect(existsSync(servicePaths(launch.stateDir).socket)).toBe(false);
   });
 
   test("concurrent starts over a stale socket file give exactly one serving service", async () => {
@@ -280,21 +281,20 @@ describe("Pi service core", () => {
   });
 
   test("events appended while a client is gone are read from its earlier cursor, in order, each once", async () => {
-    const launch = await throwawayLaunch();
-    const before = await connect(launch);
+    const before = await connect(sharedLaunch);
     const live = iterate(before, { session: sessionA });
     await append(before, turnStarted(sessionA, "1"));
     const [first] = await take(live, 1);
     await before.close();
 
-    const meanwhile = await connect(launch);
+    const meanwhile = await connect(sharedLaunch);
     await append(meanwhile, turnStarted(sessionA, "2"), turnStarted(sessionA, "3"), turnStarted(sessionA, "4"));
     await meanwhile.close();
 
-    const resumer = await connect(launch);
+    const resumer = await connect(sharedLaunch);
     const resumed = iterate(resumer, { session: sessionA }, first!.cursor);
     const missed = await take(resumed, 3);
-    const appender = await connect(launch);
+    const appender = await connect(sharedLaunch);
     await append(appender, turnStarted(sessionA, "5"));
     const [next] = await take(resumed, 1);
 
@@ -347,7 +347,7 @@ describe("Pi service core", () => {
     const resumed = iterate(afterRestart, { session: sessionA }, first!.cursor);
     await append(afterRestart, turnStarted(sessionA, "2"));
     const [next] = await take(resumed, 1);
-    const otherService = await connect(await throwawayLaunch());
+    const otherService = await connect(sharedLaunch);
     const foreignCursor = await rejection(iterate(otherService, { session: sessionA }, first!.cursor).next());
 
     expect(afterRestart.service.pid).not.toBe(beforeRestart.service.pid);
@@ -553,12 +553,11 @@ describe("Pi service core", () => {
   });
 
   test("the socket is private to the user and the service keeps the inherited umask", async () => {
-    const launch = await throwawayLaunch();
-    const connection = await connect(launch);
+    const connection = await connect(sharedLaunch);
 
     expect(await connection.call("test.umask")).toBe(process.umask());
-    expect(statSync(servicePaths(launch.stateDir).socket).mode & 0o777).toBe(0o600);
-    expect(statSync(launch.stateDir).mode & 0o777).toBe(0o700);
+    expect(statSync(servicePaths(sharedLaunch.stateDir).socket).mode & 0o777).toBe(0o600);
+    expect(statSync(sharedLaunch.stateDir).mode & 0o777).toBe(0o700);
   });
 
   test("the socket path stays below 108 bytes for a 200-character state dir", async () => {
@@ -570,16 +569,5 @@ describe("Pi service core", () => {
     expect(longStateDir.length).toBe(LONG_STATE_DIR_LENGTH);
     expect(Buffer.byteLength(servicePaths(longStateDir).socket)).toBeLessThan(SOCKET_PATH_LIMIT_BYTES);
     expect(connection.service.pid).toBeGreaterThan(0);
-  });
-
-  test("after a stop no service process and no socket is left", async () => {
-    const launch = await throwawayLaunch();
-    const connection = await connect(launch);
-
-    await stopService(launch.stateDir);
-
-    expect(await serviceProcessesOf(launch.stateDir)).toEqual([]);
-    expect(isProcessAlive(connection.service.pid)).toBe(false);
-    expect(existsSync(servicePaths(launch.stateDir).socket)).toBe(false);
   });
 });

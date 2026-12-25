@@ -173,7 +173,7 @@ vi.stubGlobal("localStorage", {
 const { AppShell } = await import("../AppShell")
 const { resetResources } = await import("@/lib/client")
 
-const tab = (id: string): Tab => ({ id, chatId: `chat-${id}`, historyFile: `${id}.json`, title: id, config: DEFAULT_TAB_CONFIG, projectSlug: null, workspaceItem: null, itemHidden: false })
+const tab = (id: string): Tab => ({ id, chatId: `chat-${id}`, historyFile: `${id}.json`, title: id, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false })
 /** Settle until a whole round passes without an answered read: a commit's effects may begin the next one. */
 const flush = async () => {
   let answeredBefore: number

@@ -14,7 +14,7 @@ Provides:
 - Which read opens which note logs, overview logs and source, and so which read a damaged log fails
 - When the viewer's server rereads a repository and how often an open page fetches
 - Command line usage with exit codes, and the error codes each operation throws
-- How to try, run, continue and read an exploration of the code
+- How to try, run, continue and read an exploration of the code, including that finders get the known findings and that the report shows the open ones
 - The measured reasoning behind parallel parsing and the parse cache, needed before changing either
 - Install, update and hand-check steps for the explorer service and the desktop app
 

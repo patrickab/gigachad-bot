@@ -4,7 +4,7 @@ Shared views and editors for files and documents in the desktop app: text, canva
 
 Tabs, chats and workbenches open files, the factory screens show a task's changes, and this directory gives them shared views and editors for it. A path is either absolute, meaning a file on the host's disk, or the key of a document stored by the app; that difference decides how its text is saved and followed for changes, and which editor a canvas opens in. Text documents are edited in Neovim, which runs on the backend and is shown through a browser terminal, when the user turned it on (it is off by default) and the backend offers it to the login. Otherwise documents open in a plain browser code editor, and the side panel shows text read-only.
 
-`DocumentEditor.tsx` picks the view for a document by its path, while a file link in an agent thread goes to `FilePanel.tsx`, the panel beside a tab's chat, which renders it through `RootFileView.tsx`; in read-only session transcripts file links open nothing. With Neovim, `NeovimEditor.tsx` runs the session that holds the unsaved text; `useWorkbenchEditor.ts` keeps several files as buffers of one session and hands changes made on disk to the backend, which merges them into unsaved edits. Terminals live outside React, so hiding or moving a view does not end the session, but closing the document discards unsaved edits. In the plain editor, a save of a file on the host's disk is merged with changes made there since the text was read; when both changed the same lines it is refused with a message, and a further save replaces the file. A text document that fails to load shows an error, and its stored content stays untouched; one that does not exist opens blank in the document editor.
+`DocumentEditor.tsx` picks the view for a document by its path, while a file link in an agent thread goes to `FilePanel.tsx`, the panel beside a tab's chat, which renders it through `RootFileView.tsx`; in read-only session transcripts file links open nothing. With Neovim, `NeovimEditor.tsx` runs the session that holds the unsaved text; `useWorkbenchEditor.ts` keeps several files as buffers of one session and hands changes made on disk to the backend, which merges them into unsaved edits. Terminals live outside React, so hiding or moving a view does not end the session, but closing the document discards unsaved edits. In the plain text editor, a save names the text the edit was made from, so the backend merges in changes made elsewhere since; when both changed the same lines it is refused with a message, and a further save replaces the stored text. A text document that fails to load shows an error, and its stored content stays untouched; one that does not exist opens blank in the document editor.
 
 ## Boundaries
 
@@ -56,6 +56,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`terminalTheme.ts`](editor/terminalTheme.ts.md)                   | Derives terminal colours and fonts from the app theme, for the Neovim and shell terminals. |
 | [`useEditorView.ts`](editor/useEditorView.ts.md)                   | Decides whether a text document opens as source or rendered, and recognises plots, mind maps and diagrams. |
 | [`useOcrStream.ts`](editor/useOcrStream.ts.md)                     | Streams the LaTeX a model reads from an image into editable text. |
+| [`usePreviewEdits.ts`](editor/usePreviewEdits.ts.md)               | Edits made in a rendered Markdown preview, written straight to the file: for the workbench and for the document editor… |
 | [`useWorkbenchEditor.ts`](editor/useWorkbenchEditor.ts.md)         | Edits several files in one Neovim session, keeping its buffers in step with the disk, renames and the shown file. |
 
 ## Imports from
@@ -92,21 +93,19 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BranchDiffFile`](editor/diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×6 | ×14 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:11-20` |
+| [`BranchDiffFile`](editor/diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×6 | ×14 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:10-21` |
 | [`PinnedPanel`](editor/FilePanel.tsx.md#interface-PinnedPanel) | function | ×6 | ×14 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:349-381` |
 | [`FilePanel`](editor/FilePanel.tsx.md#interface-FilePanel) | function | ×5 | ×10 | Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then… | `src/frontend/features/editor/FilePanel.tsx:311-340` |
-| [`useOpenFile`](editor/FilePanel.tsx.md#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:89-91` |
 | [`useReviewSession`](editor/diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×4 | ×4 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
 | [`NeovimEditor`](editor/NeovimEditor.tsx.md#interface-NeovimEditor) | function | ×3 | ×3 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:310-323` |
-| [`formatBranchReview`](editor/diff/branchPatch.ts.md#interface-formatBranchReview) | function | ×3 | ×3 | The message of a review: a first line, then one block per comment in path and line order: `path:line`, the quoted line… | `src/frontend/features/editor/diff/branchPatch.ts:83-91` |
-| [`parseBranchDiff`](editor/diff/branchPatch.ts.md#interface-parseBranchDiff) | function | ×3 | ×3 | The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the diff… | `src/frontend/features/editor/diff/branchPatch.ts:59-71` |
-| [`FilePatch`](editor/diff/useRootDiff.ts.md#interface-FilePatch) | type | ×2 | ×2 |  | `src/frontend/features/editor/diff/useRootDiff.ts:9` |
+| [`parseBranchDiff`](editor/diff/branchPatch.ts.md#interface-parseBranchDiff) | function | ×3 | ×3 | The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the diff… | `src/frontend/features/editor/diff/branchPatch.ts:65-79` |
+| [`useOpenFile`](editor/FilePanel.tsx.md#interface-useOpenFile) | function | ×3 | ×3 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:89-91` |
+| [`FilePatch`](editor/diff/useRootDiff.ts.md#interface-FilePatch) | type | ×2 | ×2 |  | `src/frontend/features/editor/diff/useRootDiff.ts:11` |
 | [`LazyDocumentEditor`](editor/LazyDocumentEditor.ts.md#interface-LazyDocumentEditor) | constant | ×2 | ×2 | Own module, like LazyAnnotatedPdfViewer: a static import would put every document viewer and editor in the start page's… | `src/frontend/features/editor/LazyDocumentEditor.ts:6-9` |
-| [`ReviewTarget`](editor/diff/useReviewSession.ts.md#interface-ReviewTarget) | type | ×2 | ×2 | Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text. | `src/frontend/features/editor/diff/useReviewSession.ts:14` |
+| [`ReviewTarget`](editor/diff/useReviewSession.ts.md#interface-ReviewTarget) | type | ×2 | ×2 | Review delivery callback and receiver availability. | `src/frontend/features/editor/diff/useReviewSession.ts:14` |
 | [`useCanvasView`](editor/canvas/useCanvasView.ts.md#interface-useCanvasView) | function | ×2 | ×2 | Own which canvas or architecture a tab's canvas mode shows; selecting one clears the other. | `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` |
 | [`useNeovimTerminal`](editor/NeovimEditor.tsx.md#interface-useNeovimTerminal) | function | ×2 | ×2 | Run one backend Neovim session for `document`, which is its first buffer. | `src/frontend/features/editor/NeovimEditor.tsx:95-301` |
 | [`ARTIFACT_FILL`](editor/useEditorView.ts.md#interface-ARTIFACT_FILL) | constant | ×1 | ×1 | Classes that let a tool artifact's figure take its container: `cqh` is the container's height, which the map and… | `src/frontend/features/editor/useEditorView.ts:24` |
-| [`AgentView`](editor/ShellTerminal.tsx.md#interface-AgentView) | type | ×1 | ×1 | The running processes (their tmux session) or a picker over the logs of finished ones. | `src/frontend/features/editor/ShellTerminal.tsx:22` |
 | [`BranchDiff`](editor/diff/BranchDiff.tsx.md#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes as the editor's diff view shows a checkout's: the changed files as a tree, one section per file,… | `src/frontend/features/editor/diff/BranchDiff.tsx:51-116` |
 | [`CanvasCaptureContext`](editor/canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not… | `src/frontend/features/editor/canvas/LazyCanvas.ts:7` |
 | [`DocumentPicker`](editor/DocumentPicker.tsx.md#interface-DocumentPicker) | function | ×1 | ×1 | Searchable document list scoped to the project or all documents. Left arrow toggles scope. | `src/frontend/features/editor/DocumentPicker.tsx:21-70` |
@@ -130,18 +129,19 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`NeovimStopped`](editor/NeovimEditor.tsx.md#interface-NeovimStopped) | function | ×1 | ×1 | Neovim's stopped page: an optional `message` over one button, filling its positioned parent. | `src/frontend/features/editor/NeovimEditor.tsx:326-335` |
 | [`RawFileView`](editor/RawFileView.tsx.md#interface-RawFileView) | function | ×1 | ×1 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:12-22` |
 | [`ReviewActions`](editor/diff/useReviewSession.ts.md#interface-ReviewActions) | type | ×1 | ×4 |  | `src/frontend/features/editor/diff/useReviewSession.ts:19-24` |
-| [`ReviewNote`](editor/diff/review.ts.md#interface-ReviewNote) | interface | ×1 | ×4 |  | `src/frontend/features/editor/diff/review.ts:20-23` |
-| [`ShellTerminals`](editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:222-264` |
-| [`anchorAt`](editor/diff/review.ts.md#interface-anchorAt) | function | ×1 | ×1 | Anchor at `lines[index]`, quoting neighbours within the same hunk. | `src/frontend/features/editor/diff/review.ts:30-41` |
+| [`ReviewNote`](editor/diff/review.ts.md#interface-ReviewNote) | interface | ×1 | ×4 |  | `src/frontend/features/editor/diff/review.ts:24-27` |
+| [`ShellTerminals`](editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:231-273` |
+| [`anchorAt`](editor/diff/review.ts.md#interface-anchorAt) | function | ×1 | ×1 | Anchor at `lines[index]`, quoting neighbours within the same hunk. | `src/frontend/features/editor/diff/review.ts:34-45` |
 | [`followFileLink`](editor/useEditorView.ts.md#interface-followFileLink) | function | ×1 | ×1 | A click on a rendered `#file:&lt;path>` link hands `&lt;path>` to `onNavigate` instead of changing the URL hash. | `src/frontend/features/editor/useEditorView.ts:27-32` |
 | [`isToolArtifact`](editor/useEditorView.ts.md#interface-isToolArtifact) | function | ×1 | ×1 | Plots, mind maps and diagrams open rendered, their text is the secondary view. | `src/frontend/features/editor/useEditorView.ts:19-21` |
-| [`locateNote`](editor/diff/review.ts.md#interface-locateNote) | function | ×1 | ×1 | Resolve by line text and adjacent same-side context, leaving ambiguous matches outdated. | `src/frontend/features/editor/diff/review.ts:44-78` |
-| [`openAgentTerminal`](editor/ShellTerminal.tsx.md#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on its repo's agent processes. | `src/frontend/features/editor/ShellTerminal.tsx:25-27` |
+| [`locateNote`](editor/diff/review.ts.md#interface-locateNote) | function | ×1 | ×1 | Resolve by line text and adjacent same-side context, leaving ambiguous matches outdated. | `src/frontend/features/editor/diff/review.ts:48-82` |
+| [`openAgentTerminal`](editor/ShellTerminal.tsx.md#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on the running processes of agent thread `threadId`. | `src/frontend/features/editor/ShellTerminal.tsx:23-25` |
 | [`usePanelTabShown`](editor/FilePanel.tsx.md#interface-usePanelTabShown) | function | ×1 | ×1 | Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content… | `src/frontend/features/editor/FilePanel.tsx:99-102` |
+| [`usePreviewEdits`](editor/usePreviewEdits.ts.md#interface-usePreviewEdits) | function | ×1 | ×1 | The text a preview shows and its `edit` handler. Pass stable callbacks: `edit` changes with them, and the preview… | `src/frontend/features/editor/usePreviewEdits.ts:39-81` |
 | [`useRevealPanelTab`](editor/FilePanel.tsx.md#interface-useRevealPanelTab) | function | ×1 | ×1 | Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is. | `src/frontend/features/editor/FilePanel.tsx:94-96` |
-| [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:66-251` |
+| [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:69-250` |
 
-**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:11-20` · interface · ×6 files · ×14 uses
+**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:10-21` · interface · ×6 files · ×14 uses
 
 ```ts
 export interface BranchDiffFile
@@ -188,14 +188,6 @@ Show `children` in the tab's file panel. The header holds the collapse toggle in
 - `width` px replaces the half-share open width
 - `bare` keeps only the toggle and `actions`, the toggle then closes through `onClose`, for owners with their own reopen control (PDF chat, workbench chat)
 
-**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:89-91` · function · ×4 files · ×4 uses
-
-```tsx
-export function useOpenFile(): (path: string, line?: number) => void
-```
-
-Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim).
-
 **`useReviewSession`** · `src/frontend/features/editor/diff/useReviewSession.ts:29-81` · function · ×4 files · ×4 uses
 
 ```ts
@@ -217,26 +209,25 @@ export function NeovimEditor({ terminal, status, onRestart, className }: {
 
 Show `terminal` here. Keys stop at this element, so app shortcuts never steal them.
 
-**`formatBranchReview`** · `src/frontend/features/editor/diff/branchPatch.ts:83-91` · function · ×3 files · ×3 uses
+**`parseBranchDiff`** · `src/frontend/features/editor/diff/branchPatch.ts:65-79` · function · ×3 files · ×3 uses
 
 ```ts
-export function formatBranchReview(notes: readonly ReviewNote[]): string
-```
-
-The message of a review: a first line, then one block per comment in path and line order: `path:line`, the quoted
-line as a fenced snippet, the comment. A comment keeps the line it was written on, also when the diff moved since.
-
-**`parseBranchDiff`** · `src/frontend/features/editor/diff/branchPatch.ts:59-71` · function · ×3 files · ×3 uses
-
-```ts
-export function parseBranchDiff({ diff, files }: Pick<FactoryTaskDiff, "diff" | "files">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[]
+export function parseBranchDiff({ diff, files, omitted = [] }: Pick<FactoryTaskDiff, "diff" | "files" | "omitted">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[]
 ```
 
 The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the
-diff without renames, so one path names one section). A file equal to one in `previous` (path, counts, section) is
-that same object, so its rendered lines are not rebuilt.
+diff without renames, so one path names one section). Files in `omitted` are too large to show.
+A file equal to one in `previous` (path, counts, stamp) is that same object, so its rendered lines are not rebuilt.
 
-**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:9` · type · ×2 files · ×2 uses
+**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:89-91` · function · ×3 files · ×3 uses
+
+```tsx
+export function useOpenFile(): (path: string, line?: number) => void
+```
+
+Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim).
+
+**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:11` · type · ×2 files · ×2 uses
 
 ```ts
 export type FilePatch
@@ -256,7 +247,7 @@ Own module, like LazyAnnotatedPdfViewer: a static import would put every documen
 export type ReviewTarget
 ```
 
-Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text.
+Review delivery callback and receiver availability.
 
 **`useCanvasView`** · `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` · function · ×2 files · ×2 uses
 
@@ -298,14 +289,6 @@ export const ARTIFACT_FILL
 ```
 
 Classes that let a tool artifact's figure take its container: `cqh` is the container's height, which the map and diagram read as their own, instead of the inline chat size.
-
-**`AgentView`** · `src/frontend/features/editor/ShellTerminal.tsx:22` · type · ×1 files · ×1 uses
-
-```tsx
-export type AgentView
-```
-
-The running processes (their tmux session) or a picker over the logs of finished ones.
 
 **`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:51-116` · function · ×1 files · ×1 uses
 
@@ -512,13 +495,13 @@ Image and PDF render from the raw file URL, the way the file finder previews the
 export type ReviewActions
 ```
 
-**`ReviewNote`** · `src/frontend/features/editor/diff/review.ts:20-23` · interface · ×1 files · ×4 uses
+**`ReviewNote`** · `src/frontend/features/editor/diff/review.ts:24-27` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface ReviewNote extends NoteAnchor
 ```
 
-**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:222-264` · function · ×1 files · ×1 uses
+**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:231-273` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | null; tabIds: readonly string[] })
@@ -531,9 +514,9 @@ Floating login shells on the backend host, one per tab, for logins with host acc
 - Esc at the prompt or a click beside it hides it, the shell keeps running and `t` shows it again. While a program runs (vim,
   less) Esc is the program's, a double Esc hides the window
 - `exit` ends the shell and closes the window, closing its tab hangs it up
-- `openAgentTerminal(view)` replaces it with a view of the repo's agent processes (running: tmux, finished: log picker), `t` then shows that view again
+- `openAgentTerminal(threadId)` replaces it with the thread's running processes (their tmux session), `t` then shows them again
 
-**`anchorAt`** · `src/frontend/features/editor/diff/review.ts:30-41` · function · ×1 files · ×1 uses
+**`anchorAt`** · `src/frontend/features/editor/diff/review.ts:34-45` · function · ×1 files · ×1 uses
 
 ```ts
 export function anchorAt(path: string, lines: PatchLine[], index: number, side: ReviewSide): NoteAnchor | null
@@ -557,7 +540,7 @@ export function isToolArtifact(path: string, content: string): boolean
 
 Plots, mind maps and diagrams open rendered, their text is the secondary view.
 
-**`locateNote`** · `src/frontend/features/editor/diff/review.ts:44-78` · function · ×1 files · ×1 uses
+**`locateNote`** · `src/frontend/features/editor/diff/review.ts:48-82` · function · ×1 files · ×1 uses
 
 ```ts
 export function locateNote(anchor: NoteAnchor, lines: PatchLine[]): number | null
@@ -565,13 +548,13 @@ export function locateNote(anchor: NoteAnchor, lines: PatchLine[]): number | nul
 
 Resolve by line text and adjacent same-side context, leaving ambiguous matches outdated.
 
-**`openAgentTerminal`** · `src/frontend/features/editor/ShellTerminal.tsx:25-27` · function · ×1 files · ×1 uses
+**`openAgentTerminal`** · `src/frontend/features/editor/ShellTerminal.tsx:23-25` · function · ×1 files · ×1 uses
 
 ```tsx
-export function openAgentTerminal(view: AgentView)
+export function openAgentTerminal(threadId: string)
 ```
 
-Open the active tab's terminal on its repo's agent processes.
+Open the active tab's terminal on the running processes of agent thread `threadId`.
 
 **`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:99-102` · function · ×1 files · ×1 uses
 
@@ -581,6 +564,19 @@ export function usePanelTabShown(id: string): boolean
 
 Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content asks here before it loads.
 
+**`usePreviewEdits`** · `src/frontend/features/editor/usePreviewEdits.ts:39-81` · function · ×1 files · ×1 uses
+
+```ts
+export function usePreviewEdits({ text, write, refresh, report }: PreviewEditsOptions)
+```
+
+The text a preview shows and its `edit` handler. Pass stable callbacks: `edit` changes with them, and the preview renders again.
+
+- Writes run one at a time, overlapping ones could leave the older text on disk
+- An edit made on top of one that failed carries both, so it is written over the text the failed one was made from
+- After the last write the preview shows the file's text again. While `text` did not follow, it keeps showing what was stored
+- When the last write failed, the preview goes back to the file's text at once
+
 **`useRevealPanelTab`** · `src/frontend/features/editor/FilePanel.tsx:94-96` · function · ×1 files · ×1 uses
 
 ```tsx
@@ -589,7 +585,7 @@ export function useRevealPanelTab(): (id: string) => void
 
 Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is.
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:66-251` · function · ×1 files · ×1 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:69-250` · function · ×1 files · ×1 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor
@@ -603,6 +599,7 @@ One Neovim session over the files of a workbench: the shown file and every other
 - Saves go to the path Neovim names, one write at a time
 - A file this device renames (`onFileMove`) or any device does (a change event with `moved_to`) is renamed in Neovim, unsaved edits stay
 - A restart keeps the first file and the shown one, the other buffers are gone
-- Every change of an open file from outside Neovim (the agent, a terminal, another device) is read and pushed into Neovim when it differs from its synced text, the backend merges it into unsaved edits
+- Every change of an open file from outside Neovim (the agent, a terminal, another device) is read and, when it differs from its synced text, becomes that text and is pushed into Neovim, the backend merges it into unsaved edits
+- Without a running session the change still becomes the synced text, which the rendered pane shows and a restart opens
 - A file closed or renamed while it was read is not pushed
-- A failed read or a push Neovim could not take yet is left to the file's next change
+- A failed read is left to the file's next change

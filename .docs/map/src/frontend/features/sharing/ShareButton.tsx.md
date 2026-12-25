@@ -25,15 +25,19 @@ Facts:
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
+## Imported by
+
+- [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
+
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ShareButton`](#interface-ShareButton) | function | ×0 | ×0 | Opens the share panel of one resource: create, copy, replace or revoke its link. `className` matches the trigger to its… | `src/frontend/features/sharing/ShareButton.tsx:20-26` |
+| [`ShareButton`](#interface-ShareButton) | function | ×1 | ×1 | Opens the share panel of one resource: create, copy, replace or revoke its link. `className` matches the trigger to its… | `src/frontend/features/sharing/ShareButton.tsx:20-26` |
 
 <a id="interface-ShareButton"></a>
 
-**`ShareButton`** · `src/frontend/features/sharing/ShareButton.tsx:20-26` · function · ×0 files · ×0 uses
+**`ShareButton`** · `src/frontend/features/sharing/ShareButton.tsx:20-26` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ShareButton({ target, className }: { target: ShareTarget; className?: string })

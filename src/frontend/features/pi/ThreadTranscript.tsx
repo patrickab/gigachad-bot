@@ -155,8 +155,8 @@ function toolRunOf(item: ToolCallItem, isTurnRunning: boolean): ToolRun | undefi
     const output = item.liveOutput === undefined ? undefined : { content: [{ type: "text" as const, text: item.liveOutput }] }
     return isTurnRunning ? { result: output, isError: false, running: true, ...(item.startedAt !== undefined && { startedAt: item.startedAt }) } : undefined
   }
-  const { content, diff, durationMs, isError } = item.result
-  const result = { content: [{ type: "text" as const, text: content }], ...(diff !== undefined && { details: { diff } }) }
+  const { content, diff, card, durationMs, isError } = item.result
+  const result = { content: [{ type: "text" as const, text: content }], details: { diff, card } }
   return { result, isError, running: false, ...(durationMs !== undefined && { durationMs }) }
 }
 

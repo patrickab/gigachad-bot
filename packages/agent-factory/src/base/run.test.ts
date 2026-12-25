@@ -27,6 +27,20 @@ test("a command started inside a booked command sees the booking, so it does not
   expect(result.stdout.trim()).toBe("1 4");
 });
 
+test.each([
+  ["its input", "größe\nlast line", "größe\nlast line"],
+  ["an empty input", "", ""],
+  ["no input", undefined, ""],
+])("a command run with %s reads just that on its standard input", async (_, input, read) => {
+  const result = await runCommand(["cat"], { cwd: "/", input, maxStdoutChars: 1000 });
+  expect(result).toMatchObject({ exitCode: 0, stdout: read });
+});
+
+test("a command that ends without reading its input keeps its own exit code", async () => {
+  const moreThanAPipeHolds = "x".repeat(1_000_000);
+  expect(await runCommand(["sh", "-c", "exit 3"], { cwd: "/", input: moreThanAPipeHolds })).toMatchObject({ exitCode: 3, killed: false });
+});
+
 describe("CommandRunner", () => {
   test("cancel kills the whole process group, a member that ignores SIGTERM too, and never reports exit 0", async () => {
     const own = new CommandRunner();

@@ -150,6 +150,10 @@ What agents find when they search a repository for problems, each finding judged
   - `readFindings` answers all findings in the order added
   - `settleFindings` applies each verdict on its own and answers the refused ones with the reason; a finding already settled stays as it is, except a duplicate whose original is rejected (`isJudgementDue`)
 - Roles: a `finder` adds and lists findings; a `judge` can also set a finding's status with the reason for it, its rank and which finding it duplicates
+- A **resolution** says what became of a finding, beside its verdict: `resolveFinding` marks it `fixed`, `obsolete` or `dropped` (on purpose) with the commit it was checked at, a reason and the date; `reopenFinding` takes it away
+  - A duplicate of a resolved finding, also through a chain, is resolved with it (`isResolved`)
+  - A resolved finding is not due for judgement
+  - The report, `list` and the `list` op of the tools show open findings, and resolved ones too on request (`--all`, in a tool `data: {"all": true}`); they count open and resolved per kind
 - The report shows confirmed findings in full, by rank and area, and rejected ones in one line each; proposed and duplicate ones only count
 - `boundary` on a finding of kind `structure` names the folders between which a line is to be drawn, at least two, in any order
 - Two groups of confirmed findings stand after the ranks instead of under them:
@@ -160,12 +164,15 @@ What agents find when they search a repository for problems, each finding judged
 ```
 memory-store [--root <dir>] exploration start <exploration> [--data <json>]
 memory-store [--root <dir>] exploration add <exploration> [--data <json>]
-memory-store [--root <dir>] exploration list <exploration> [<finding id>] [--rank <rank>] [--kind <kind>] [--area <area>] [--status <status>]
+memory-store [--root <dir>] exploration list <exploration> [<finding id>] [--rank <rank>] [--kind <kind>] [--area <area>] [--status <status>] [--all]
 memory-store [--root <dir>] exploration judge <exploration> <finding id> --seq <n> [--data <json>]
-memory-store [--root <dir>] exploration report <exploration>
+memory-store [--root <dir>] exploration resolve <exploration> <finding id> [--data <json>]
+memory-store [--root <dir>] exploration reopen <exploration> <finding id>
+memory-store [--root <dir>] exploration report <exploration> [--all]
 ```
 
-- `start`, `add` and `judge` take one JSON object from `--data`, else stdin; a quoted heredoc keeps backticks and quotes intact
+- `resolve` takes `resolution`, `commit` and `reason`
+- `start`, `add`, `judge` and `resolve` take one JSON object from `--data`, else stdin; a quoted heredoc keeps backticks and quotes intact
 - `add` and `list` act as the finder, `judge` as the judge
 - `--seq` is the seq the finding was last seen at (`list` shows it): a verdict on a finding changed meanwhile is refused
 - Exit codes as in [CLI](#cli)

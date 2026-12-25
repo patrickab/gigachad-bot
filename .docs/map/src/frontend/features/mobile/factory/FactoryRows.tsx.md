@@ -36,7 +36,7 @@ The rows of the phone's factory: a wave with its progress and a task, each leadi
 **`WaveRow`** · `src/frontend/features/mobile/factory/FactoryRows.tsx:25-42` · function · ×2 files · ×5 uses
 
 ```tsx
-export function WaveRow({ wave }: { wave: FactoryWave })
+export function WaveRow({ wave }: { wave: FactoryWaveRow })
 ```
 
 <a id="interface-isWaveFinal"></a>
@@ -60,5 +60,5 @@ export function TaskRow({ task }: { task: FactoryTask })
 **`waveTone`** · `src/frontend/features/mobile/factory/FactoryRows.tsx:18-23` · function · ×1 files · ×1 uses
 
 ```tsx
-export function waveTone(wave: FactoryWave): StatusTone
+export function waveTone(wave: FactoryWaveRow): StatusTone
 ```

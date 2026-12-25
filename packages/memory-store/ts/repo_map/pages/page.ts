@@ -5,10 +5,13 @@
  *   the stored versions of ts/pages/overviews.ts, the staleness rule of ts/pages/staleness.ts, `resolveStore` of
  *   ts/store.ts and the read of some paths of ts/notes/read.ts (a page's files with their notes and states)
  * - Provides the operations `readPage` and `writeOverview` of the contract repo-map-pages, `checkAuthor` to the note writers,
- *   and `directoryContentsOf` and `overviewWithReasons` to ts/notes/snapshot.ts, so a snapshot's stale reasons are the page's
+ *   and `directoriesFrom`, `directoryContentsOf`, `overviewsForTree` and `overviewWithReasons` to ts/notes/snapshot.ts,
+ *   so a snapshot shows the versions and stale reasons the pages show
  * - Reads the tree of a commit, never the working tree; a read creates nothing in the store but the checkout record of `resolveStore` and its directory
  * - Both operations resolve their store through `resolveStore` (the store under the memory-store root,
- *   whatever the checkout holds); they open the overview logs of the page's directory and its children only
+ *   whatever the checkout holds)
+ * - Which version a directory shows depends on the texts chosen for its children, theirs on their children's and so on:
+ *   both operations read the headers and overview logs of the directory and everything below it, never those beside it
  * - An overview is free prose (`text`) or structured (`parts`, validated and refused with `invalid_overview` before any
  *   append); a structured version stores the rendering of its parts with the where-to-change rows as text, whose first
  *   line is the summary; the parents' baselines compare that stored text, so unchanged parts render the same text and
@@ -25,7 +28,7 @@ import { headCommit } from "../git.ts";
 import { MAX_LINE_CHARS, readHeadersAt } from "../module-map/module-lines.ts";
 import { readTreeAt, type ModuleTree } from "../module-map/tree.ts";
 import { readEntries } from "../notes/read.ts";
-import { resolveStore } from "../store.ts";
+import { resolveStore, type ResolvedStore } from "../store.ts";
 import {
   RepoMapError,
   type Author,
@@ -40,7 +43,7 @@ import {
   type StoreOptions,
   type WriteResult,
 } from "../types.ts";
-import { appendOverview, latestOverviews, type Baseline, type StoredOverview } from "./overviews.ts";
+import { appendOverview, overviewVersions, versionForBaseline, type Baseline, type StoredOverview } from "./overviews.ts";
 import { pageBaseline, staleReasons } from "./staleness.ts";
 
 const MAX_TEXT_CHARACTERS = 4_000;
@@ -57,6 +60,8 @@ interface DirectoryAt extends DirectoryContents {
   directory: DirectoryPath;
   commit: string;
   tree: ModuleTree;
+  /** Of every file in or below the directory that has one. */
+  headers: ReadonlyMap<string, string>;
 }
 
 /** The directory a tree path sits in; a folder path ends in '/'. */
@@ -101,6 +106,15 @@ function ownPathsOf(tree: ModuleTree, directory: DirectoryPath): OwnPaths {
   return groups.get(directory) ?? NO_OWN_PATHS;
 }
 
+const isBelow = (directory: DirectoryPath, path: string): boolean =>
+  directory === ROOT_DIRECTORY || path.startsWith(`${directory}/`);
+
+/** `directory` and every directory of `tree` below it, sorted. */
+export function directoriesFrom(tree: ModuleTree, directory: DirectoryPath): DirectoryPath[] {
+  const folders = tree.paths.filter((path) => path.endsWith("/")).map((path) => path.slice(0, -1));
+  return [directory, ...folders.filter((path) => isBelow(directory, path))].sort();
+}
+
 /** The contents of `directory` in `tree`, each own file with its header from `headers` (absent or null: none). */
 export function directoryContentsOf(
   tree: ModuleTree,
@@ -118,14 +132,42 @@ async function readDirectoryAt(repositoryDir: string, directory: DirectoryPath, 
   if (!isDirectoryOfTree) {
     throw new RepoMapError("no_such_directory", `"${directory}" is no directory of the module tree at ${commit}`);
   }
-  const headers = await readHeadersAt(repositoryDir, commit, ownPathsOf(tree, directory).filePaths);
-  return { directory, commit, tree, ...directoryContentsOf(tree, directory, headers) };
+  const filePaths = tree.paths.filter((path) => !path.endsWith("/") && isBelow(directory, path));
+  const headers = await readHeadersAt(repositoryDir, commit, filePaths);
+  return { directory, commit, tree, headers, ...directoryContentsOf(tree, directory, headers) };
 }
 
-/** The baseline of `contents` with the latest overviews of its children. */
+/** The baseline of `contents` with the overviews chosen for its children. */
 function baselineOf(contents: DirectoryContents, overviews: Map<DirectoryPath, StoredOverview>): Baseline {
   const childOverviewTexts = new Map(contents.childPaths.map((path) => [path, overviews.get(path)?.text ?? null]));
   return pageBaseline(contents.files, childOverviewTexts);
+}
+
+/**
+ * The overview each directory of `versionsByDirectory` shows in `tree`.
+ *
+ * `versionsByDirectory` must cover every directory below each of its directories: a parent's choice follows its children's.
+ */
+export function overviewsForTree(
+  tree: ModuleTree,
+  headers: ReadonlyMap<string, string | null>,
+  versionsByDirectory: ReadonlyMap<DirectoryPath, readonly StoredOverview[]>,
+): Map<DirectoryPath, StoredOverview> {
+  const overviews = new Map<DirectoryPath, StoredOverview>();
+  // A path sorts before every path below it, so the reverse order chooses children before their parent.
+  const childrenFirst = [...versionsByDirectory].sort(([first], [second]) => (first < second ? 1 : -1));
+  for (const [directory, versions] of childrenFirst) {
+    const baseline = baselineOf(directoryContentsOf(tree, directory, headers), overviews);
+    const overview = versionForBaseline(versions, baseline);
+    if (overview !== undefined) overviews.set(directory, overview);
+  }
+  return overviews;
+}
+
+/** The overviews shown for a directory and everything below it, at its commit. */
+async function overviewsAt({ directory, tree, headers }: DirectoryAt, store: ResolvedStore): Promise<Map<DirectoryPath, StoredOverview>> {
+  const versionsByDirectory = await overviewVersions(store, directoriesFrom(tree, directory));
+  return overviewsForTree(tree, headers, versionsByDirectory);
 }
 
 /** The stored parts; a free-prose version reads with its text as description and no summary. */
@@ -144,7 +186,7 @@ function overviewOf(stored: StoredOverview, pageBaselineNow: Baseline): Overview
   };
 }
 
-/** The latest overview of `directory` with its stale reasons for `contents`; null when it has none. */
+/** The overview of `directory` in `overviews` with its stale reasons for `contents`; null when it has none. */
 export function overviewWithReasons(
   directory: DirectoryPath,
   contents: DirectoryContents,
@@ -184,7 +226,7 @@ export async function readPage(
   const commit = options.commit ?? (await headCommit(repositoryDir));
   const store = await resolveStore(repositoryDir, options);
   const directoryAt = await readDirectoryAt(repositoryDir, directory, commit);
-  const overviews = await latestOverviews(store, [directory, ...directoryAt.childPaths]);
+  const overviews = await overviewsAt(directoryAt, store);
   const files = await filesWithNotes(repositoryDir, directoryAt, store);
   const children = directoryAt.childPaths.map((path) => {
     const childText = overviews.get(path)?.text;
@@ -261,8 +303,7 @@ function checkedParts(parts: OverviewPartsWrite): OverviewParts {
 /** True when `path` is a file or a non-root directory of `tree` strictly below `directory`, in the map's form. */
 function isMapPathBelow(tree: ModuleTree, directory: DirectoryPath, path: string): boolean {
   const isMapPath = !path.endsWith("/") && (tree.paths.includes(path) || tree.paths.includes(`${path}/`));
-  const isBelow = directory === ROOT_DIRECTORY || path.startsWith(`${directory}/`);
-  return isMapPath && isBelow;
+  return isMapPath && isBelow(directory, path);
 }
 
 /** Throws `invalid_overview` for the first row path that is no file or directory of the map inside the directory. */
@@ -310,9 +351,9 @@ function checkedContent(write: OverviewWrite): { text?: string; parts?: Overview
 }
 
 /**
- * Store a new version of the overview of `write.directory` when `write.base` is its latest.
+ * Store a new version of the overview of `write.directory` when `write.base` is the one its page shows at `commit`.
  *
- * - `text` writes free prose, `parts` a structured overview, neither confirms the latest version
+ * - `text` writes free prose, `parts` a structured overview, neither confirms the shown version
  * - Checks run author, text/parts, directory, then the rows' paths at `commit`; a refusal stores nothing
  */
 export async function writeOverview(write: OverviewWrite): Promise<WriteResult> {
@@ -322,7 +363,7 @@ export async function writeOverview(write: OverviewWrite): Promise<WriteResult> 
   const directoryAt = await readDirectoryAt(write.repositoryDir, write.directory, commit);
   if (parts !== undefined) checkRowPaths(parts, directoryAt);
   const store = await resolveStore(write.repositoryDir, { store: write.store, root: write.root });
-  const baseline = baselineOf(directoryAt, await latestOverviews(store, directoryAt.childPaths));
+  const baseline = baselineOf(directoryAt, await overviewsAt(directoryAt, store));
 
   const result = await appendOverview(store, {
     directory: write.directory,

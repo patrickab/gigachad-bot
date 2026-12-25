@@ -57,6 +57,7 @@ Facts:
 
 - [`src/frontend/app/_components/AppShell.tsx`](../../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/AppSidebar.tsx`](../../app/_components/AppSidebar.tsx.md)
+- [`src/frontend/app/_components/TabContent.tsx`](../../app/_components/TabContent.tsx.md)
 - [`src/frontend/app/_components/useTabChat.ts`](../../app/_components/useTabChat.ts.md)
 - [`src/frontend/app/page.tsx`](../../app/page.tsx.md)
 - [`src/frontend/app/present/page.tsx`](../../app/present/page.tsx.md)
@@ -102,6 +103,7 @@ Facts:
 - [`src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`](../../features/editor/canvas/attachments/CanvasAddMenu.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`](../../features/editor/canvas/attachments/CanvasDocumentAttachment.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx`](../../features/editor/canvas/attachments/CanvasFrameView.tsx.md)
+- [`src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts`](../../features/editor/canvas/attachments/useCanvasAttachments.ts.md)
 - [`src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts`](../../features/editor/canvas/attachments/useCanvasInsert.ts.md)
 - [`src/frontend/features/editor/canvas/exportCanvasPdf.ts`](../../features/editor/canvas/exportCanvasPdf.ts.md)
 - [`src/frontend/features/editor/canvas/useCollaborativeCanvas.ts`](../../features/editor/canvas/useCollaborativeCanvas.ts.md)
@@ -111,6 +113,7 @@ Facts:
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../../features/editor/pdf/PdfAssistant.tsx.md)
 - [`src/frontend/features/editor/useOcrStream.ts`](../../features/editor/useOcrStream.ts.md)
+- [`src/frontend/features/editor/usePreviewEdits.ts`](../../features/editor/usePreviewEdits.ts.md)
 - [`src/frontend/features/editor/useWorkbenchEditor.ts`](../../features/editor/useWorkbenchEditor.ts.md)
 - [`src/frontend/features/factory/AgentPanel.tsx`](../../features/factory/AgentPanel.tsx.md)
 - [`src/frontend/features/factory/AgentWindow.tsx`](../../features/factory/AgentWindow.tsx.md)
@@ -191,6 +194,7 @@ Facts:
 - [`src/frontend/features/pi/FactoryRelease.tsx`](../../features/pi/FactoryRelease.tsx.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](../../features/pi/FactorySidebar.tsx.md)
 - [`src/frontend/features/pi/FoldedContext.tsx`](../../features/pi/FoldedContext.tsx.md)
+- [`src/frontend/features/pi/HostPicker.tsx`](../../features/pi/HostPicker.tsx.md)
 - [`src/frontend/features/pi/InjectedContext.tsx`](../../features/pi/InjectedContext.tsx.md)
 - [`src/frontend/features/pi/LegacySessionTab.tsx`](../../features/pi/LegacySessionTab.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../features/pi/PiComposer.tsx.md)
@@ -231,6 +235,8 @@ Facts:
 - [`src/frontend/features/plugins/PluginTab.tsx`](../../features/plugins/PluginTab.tsx.md)
 - [`src/frontend/features/plugins/hostApi.ts`](../../features/plugins/hostApi.ts.md)
 - [`src/frontend/features/projects/ProjectDashboard.tsx`](../../features/projects/ProjectDashboard.tsx.md)
+- [`src/frontend/features/settings/MachinesWindow.tsx`](../../features/settings/MachinesWindow.tsx.md)
+- [`src/frontend/features/settings/NetworkMap.tsx`](../../features/settings/NetworkMap.tsx.md)
 - [`src/frontend/features/settings/PiPackageGallery.tsx`](../../features/settings/PiPackageGallery.tsx.md)
 - [`src/frontend/features/settings/PromptEditor.tsx`](../../features/settings/PromptEditor.tsx.md)
 - [`src/frontend/features/settings/ReasoningSelector.tsx`](../../features/settings/ReasoningSelector.tsx.md)
@@ -271,19 +277,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callFactory`](api/factory.ts.md#interface-callFactory) | re-export | ×20 | ×33 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
-| [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×18 | ×45 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
-| [`ApiError`](http/request.ts.md#interface-ApiError) | re-export | ×12 | ×17 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
-| [`ThreadItem`](../domain/threads.ts.md#interface-ThreadItem) | re-export | ×12 | ×56 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`fileViewerRawUrl`](urls.ts.md#interface-fileViewerRawUrl) | re-export | ×11 | ×16 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
+| [`callFactory`](api/factory.ts.md#interface-callFactory) | re-export | ×20 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
+| [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×18 | ×44 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
+| [`ApiError`](http/request.ts.md#interface-ApiError) | re-export | ×16 | ×24 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
+| [`ThreadItem`](../domain/threads.ts.md#interface-ThreadItem) | re-export | ×12 | ×57 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
+| [`fileViewerRawUrl`](urls.ts.md#interface-fileViewerRawUrl) | re-export | ×11 | ×15 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`liveThread`](state/liveThread.ts.md#interface-liveThread) | re-export | ×9 | ×10 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
-| [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×9 | ×14 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
-| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | re-export | ×7 | ×39 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
+| [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×9 | ×15 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
+| [`ThreadSummary`](../domain/threads.ts.md#interface-ThreadSummary) | re-export | ×8 | ×14 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
+| [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | re-export | ×7 | ×41 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
+| [`TakenBackMessage`](../domain/threads.ts.md#interface-TakenBackMessage) | re-export | ×7 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`writeRootFile`](api/fileroots.ts.md#interface-writeRootFile) | re-export | ×7 | ×7 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
-| [`ModelRef`](../domain/threads.ts.md#interface-ModelRef) | re-export | ×6 | ×16 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`OutgoingImage`](../domain/threads.ts.md#interface-OutgoingImage) | re-export | ×6 | ×10 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`TakenBackMessage`](../domain/threads.ts.md#interface-TakenBackMessage) | re-export | ×6 | ×7 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`ThreadSummary`](../domain/threads.ts.md#interface-ThreadSummary) | re-export | ×6 | ×9 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
+| [`ModelRef`](../domain/threads.ts.md#interface-ModelRef) | re-export | ×6 | ×15 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
+| [`OutgoingImage`](../domain/threads.ts.md#interface-OutgoingImage) | re-export | ×6 | ×9 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | re-export | ×6 | ×9 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/lib/client/index.ts:28` |
 | [`fetchBytes`](http/bytes.ts.md#interface-fetchBytes) | re-export | ×6 | ×6 | from src/frontend/lib/client/http/bytes.ts | `src/frontend/lib/client/index.ts:7` |
 | [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | re-export | ×6 | ×6 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
@@ -299,9 +305,10 @@ Facts:
 | [`configureClient`](setup.ts.md#interface-configureClient) | re-export | ×4 | ×4 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:5` |
 | [`factoryRead`](state/factoryReads.ts.md#interface-factoryRead) | re-export | ×4 | ×4 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:21` |
 | [`listRootFiles`](api/fileroots.ts.md#interface-listRootFiles) | re-export | ×4 | ×4 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
-| [`loadChatHistory`](api/chat.ts.md#interface-loadChatHistory) | re-export | ×4 | ×5 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
+| [`loadChatHistory`](api/chat.ts.md#interface-loadChatHistory) | re-export | ×4 | ×6 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`mediaSource`](api/uploads.ts.md#interface-mediaSource) | re-export | ×4 | ×7 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`modelsResource`](state/resources.ts.md#interface-modelsResource) | re-export | ×4 | ×5 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
+| [`onFileMove`](state/fileEvents.ts.md#interface-onFileMove) | re-export | ×4 | ×4 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
 | [`rootTreeResource`](state/resources.ts.md#interface-rootTreeResource) | re-export | ×4 | ×6 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`syncCursorReady`](streams/changes.ts.md#interface-syncCursorReady) | re-export | ×4 | ×4 | from src/frontend/lib/client/streams/changes.ts | `src/frontend/lib/client/index.ts:14` |
 | [`threadWorkspaceResource`](state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | re-export | ×4 | ×9 | from src/frontend/lib/client/state/threadWorkspace.ts | `src/frontend/lib/client/index.ts:30` |
@@ -309,28 +316,29 @@ Facts:
 | [`CheckpointId`](../domain/threads.ts.md#interface-CheckpointId) | re-export | ×3 | ×4 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`Harness`](../domain/threads.ts.md#interface-Harness) | re-export | ×3 | ×5 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`ThreadImage`](../domain/threads.ts.md#interface-ThreadImage) | re-export | ×3 | ×5 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`archiveSessionRow`](state/sessionRows.ts.md#interface-archiveSessionRow) | re-export | ×3 | ×4 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
+| [`archiveSessionRow`](state/sessionRows.ts.md#interface-archiveSessionRow) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
 | [`deleteSessionRow`](state/sessionRows.ts.md#interface-deleteSessionRow) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
 | [`markThreadRead`](state/sessionRows.ts.md#interface-markThreadRead) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
 | [`notesResource`](state/resources.ts.md#interface-notesResource) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
-| [`onFileMove`](state/fileEvents.ts.md#interface-onFileMove) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
 | [`prepareWorkbench`](api/workbench.ts.md#interface-prepareWorkbench) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`promptsResource`](state/resources.ts.md#interface-promptsResource) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`refresh`](state/resource.ts.md#interface-refresh) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:24` |
 | [`rewriteImages`](urls.ts.md#interface-rewriteImages) | re-export | ×3 | ×3 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
-| [`saveChat`](api/projects.ts.md#interface-saveChat) | re-export | ×3 | ×4 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
+| [`saveChat`](api/projects.ts.md#interface-saveChat) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`watchDocumentLists`](state/resources.ts.md#interface-watchDocumentLists) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`writeBinaryDocument`](api/documents.ts.md#interface-writeBinaryDocument) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
 | [`BrowserPage`](streams/threadBrowser.ts.md#interface-BrowserPage) | re-export | ×2 | ×3 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
 | [`BrowserStatus`](streams/threadBrowser.ts.md#interface-BrowserStatus) | re-export | ×2 | ×4 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
 | [`CanvasEndpoint`](api/canvases.ts.md#interface-CanvasEndpoint) | re-export | ×2 | ×5 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
+| [`HostChoice`](api/system.ts.md#interface-HostChoice) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`IDLE_SESSION_STATUS`](state/sessionRows.ts.md#interface-IDLE_SESSION_STATUS) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
+| [`MachineStatus`](api/system.ts.md#interface-MachineStatus) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`OpenedWorkbenchChat`](api/workbench.ts.md#interface-OpenedWorkbenchChat) | re-export | ×2 | ×6 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`PendingMessage`](../domain/threads.ts.md#interface-PendingMessage) | re-export | ×2 | ×4 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`PiFileScope`](api/pi.ts.md#interface-PiFileScope) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/index.ts:11` |
-| [`ThreadStatus`](../domain/threads.ts.md#interface-ThreadStatus) | re-export | ×2 | ×3 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`addFileRoot`](api/fileroots.ts.md#interface-addFileRoot) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`announceFileChange`](state/fileEvents.ts.md#interface-announceFileChange) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
+| [`announceFileMove`](state/fileEvents.ts.md#interface-announceFileMove) | re-export | ×2 | ×3 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
 | [`announceFileRemoval`](state/fileEvents.ts.md#interface-announceFileRemoval) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
 | [`answerAsk`](api/decisions.ts.md#interface-answerAsk) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:11` |
 | [`apiRoot`](urls.ts.md#interface-apiRoot) | re-export | ×2 | ×2 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
@@ -340,9 +348,12 @@ Facts:
 | [`cascadeDelete`](api/chat.ts.md#interface-cascadeDelete) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createChatStream`](api/chat.ts.md#interface-createChatStream) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createDocument`](api/documents.ts.md#interface-createDocument) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
+| [`createResource`](state/resource.ts.md#interface-createResource) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:24` |
 | [`createThread`](state/threadLists.ts.md#interface-createThread) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/threadLists.ts | `src/frontend/lib/client/index.ts:27` |
 | [`currentConnectionPool`](http/request.ts.md#interface-currentConnectionPool) | re-export | ×2 | ×2 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
+| [`fetchHosts`](api/system.ts.md#interface-fetchHosts) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchLegacySessionItems`](api/threads.ts.md#interface-fetchLegacySessionItems) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
+| [`fetchPiRepositories`](api/pi.ts.md#interface-fetchPiRepositories) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchRootDiffFiles`](api/git.ts.md#interface-fetchRootDiffFiles) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadBranches`](api/threads.ts.md#interface-fetchThreadBranches) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadDefaults`](api/threads.ts.md#interface-fetchThreadDefaults) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
@@ -355,6 +366,7 @@ Facts:
 | [`listOpenAsks`](api/decisions.ts.md#interface-listOpenAsks) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadCanvasSnapshot`](api/canvases.ts.md#interface-loadCanvasSnapshot) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadTexProject`](api/latex.ts.md#interface-loadTexProject) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
+| [`onFileRemoval`](state/fileEvents.ts.md#interface-onFileRemoval) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
 | [`onForeground`](setup.ts.md#interface-onForeground) | re-export | ×2 | ×2 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:5` |
 | [`parseFiles`](api/uploads.ts.md#interface-parseFiles) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`pinSessionRow`](state/sessionRows.ts.md#interface-pinSessionRow) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
@@ -364,9 +376,9 @@ Facts:
 | [`removeDocument`](api/documents.ts.md#interface-removeDocument) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
 | [`reportWidgetError`](api/threads.ts.md#interface-reportWidgetError) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`searchChats`](api/chat.ts.md#interface-searchChats) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
-| [`subscribeFactoryReads`](state/factoryReads.ts.md#interface-subscribeFactoryReads) | re-export | ×2 | ×3 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:21` |
+| [`searchSessionThreads`](state/sessionRows.ts.md#interface-searchSessionThreads) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
+| [`subscribeFactoryReads`](state/factoryReads.ts.md#interface-subscribeFactoryReads) | re-export | ×2 | ×4 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:21` |
 | [`subscribeToCanvasMutationBatches`](streams/canvas.ts.md#interface-subscribeToCanvasMutationBatches) | re-export | ×2 | ×2 | from src/frontend/lib/client/streams/canvas.ts | `src/frontend/lib/client/index.ts:13` |
-| [`subscribeToChanges`](streams/changes.ts.md#interface-subscribeToChanges) | re-export | ×2 | ×2 | from src/frontend/lib/client/streams/changes.ts | `src/frontend/lib/client/index.ts:14` |
 | [`threadWidgetPageUrl`](urls.ts.md#interface-threadWidgetPageUrl) | re-export | ×2 | ×2 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`uploadFactoryImage`](api/factory.ts.md#interface-uploadFactoryImage) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`writeArchitectureSource`](api/architecture.ts.md#interface-writeArchitectureSource) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/index.ts:11` |
@@ -375,7 +387,6 @@ Facts:
 | [`BrowserFrame`](streams/threadBrowser.ts.md#interface-BrowserFrame) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
 | [`BrowserInput`](streams/threadBrowser.ts.md#interface-BrowserInput) | re-export | ×1 | ×2 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
 | [`Capability`](../domain/threads.ts.md#interface-Capability) | re-export | ×1 | ×3 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`ChangeEvent`](streams/changes.ts.md#interface-ChangeEvent) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/changes.ts | `src/frontend/lib/client/index.ts:14` |
 | [`ChatSearchHit`](api/chat.ts.md#interface-ChatSearchHit) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ChatSearchMatch`](api/chat.ts.md#interface-ChatSearchMatch) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ClientPlatform`](setup.ts.md#interface-ClientPlatform) | re-export | ×1 | ×1 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:5` |
@@ -388,6 +399,7 @@ Facts:
 | [`LegacySessionItems`](api/threads.ts.md#interface-LegacySessionItems) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`LiveNotice`](state/liveThread.ts.md#interface-LiveNotice) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
 | [`LiveThread`](state/liveThread.ts.md#interface-LiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
+| [`Machine`](api/system.ts.md#interface-Machine) | re-export | ×1 | ×12 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`MouseButton`](streams/threadBrowser.ts.md#interface-MouseButton) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
 | [`NestedToolCall`](../domain/threads.ts.md#interface-NestedToolCall) | re-export | ×1 | ×2 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`NoticeAction`](../domain/threads.ts.md#interface-NoticeAction) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
@@ -406,20 +418,20 @@ Facts:
 | [`ThreadCommand`](../domain/threads.ts.md#interface-ThreadCommand) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`ThreadContextFold`](../domain/threads.ts.md#interface-ThreadContextFold) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`ThreadListFilter`](api/threads.ts.md#interface-ThreadListFilter) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
+| [`ThreadStatus`](../domain/threads.ts.md#interface-ThreadStatus) | re-export | ×1 | ×2 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`ThreadUsage`](../domain/threads.ts.md#interface-ThreadUsage) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`TurnId`](../domain/threads.ts.md#interface-TurnId) | re-export | ×1 | ×2 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`UserSettingsData`](api/system.ts.md#interface-UserSettingsData) | re-export | ×1 | ×16 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
+| [`UserSettingsData`](api/system.ts.md#interface-UserSettingsData) | re-export | ×1 | ×21 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`WorkspaceJob`](state/sessionRows.ts.md#interface-WorkspaceJob) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
 | [`addDocument`](api/documents.ts.md#interface-addDocument) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
 | [`addProjectCard`](api/projects.ts.md#interface-addProjectCard) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`addRootFilesToProject`](api/documents.ts.md#interface-addRootFilesToProject) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
 | [`allDocumentsResource`](state/resources.ts.md#interface-allDocumentsResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`announceFileClosed`](state/fileEvents.ts.md#interface-announceFileClosed) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
-| [`announceFileMove`](state/fileEvents.ts.md#interface-announceFileMove) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
 | [`answerThreadDialog`](api/threads.ts.md#interface-answerThreadDialog) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`answerThreadSecret`](api/threads.ts.md#interface-answerThreadSecret) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`apiWsUrl`](urls.ts.md#interface-apiWsUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
-| [`applyChatStreamEvent`](http/streaming.ts.md#interface-applyChatStreamEvent) | re-export | ×1 | ×2 | from src/frontend/lib/client/http/streaming.ts | `src/frontend/lib/client/index.ts:10` |
+| [`applyChatStreamEvent`](http/streaming.ts.md#interface-applyChatStreamEvent) | re-export | ×1 | ×1 | from src/frontend/lib/client/http/streaming.ts | `src/frontend/lib/client/index.ts:10` |
 | [`backendConfigResource`](state/resources.ts.md#interface-backendConfigResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`browseDirectories`](api/fileroots.ts.md#interface-browseDirectories) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`buildLatex`](api/latex.ts.md#interface-buildLatex) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
@@ -434,7 +446,6 @@ Facts:
 | [`createOCRStream`](api/system.ts.md#interface-createOCRStream) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createProject`](api/projects.ts.md#interface-createProject) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createPrompt`](api/models.ts.md#interface-createPrompt) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
-| [`createResource`](state/resource.ts.md#interface-createResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:24` |
 | [`createShare`](api/shareLinks.ts.md#interface-createShare) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createTexProjectFile`](api/latex.ts.md#interface-createTexProjectFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createWorkbenchDocument`](api/workbench.ts.md#interface-createWorkbenchDocument) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
@@ -452,11 +463,12 @@ Facts:
 | [`deviceHeaders`](http/deviceId.ts.md#interface-deviceHeaders) | re-export | ×1 | ×1 | from src/frontend/lib/client/http/deviceId.ts | `src/frontend/lib/client/index.ts:8` |
 | [`editTopics`](api/memory.ts.md#interface-editTopics) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/memory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchKernelSpecs`](api/jupyter.ts.md#interface-fetchKernelSpecs) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/jupyter.ts | `src/frontend/lib/client/index.ts:11` |
+| [`fetchMachineStatuses`](api/system.ts.md#interface-fetchMachineStatuses) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
+| [`fetchMachines`](api/system.ts.md#interface-fetchMachines) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchModels`](api/models.ts.md#interface-fetchModels) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchPiCatalog`](api/models.ts.md#interface-fetchPiCatalog) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchPiFiles`](api/pi.ts.md#interface-fetchPiFiles) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchPiPackages`](api/pi.ts.md#interface-fetchPiPackages) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/index.ts:11` |
-| [`fetchPiRepositories`](api/pi.ts.md#interface-fetchPiRepositories) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchPromptBlocks`](api/models.ts.md#interface-fetchPromptBlocks) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchPromptList`](api/models.ts.md#interface-fetchPromptList) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchPromptRaw`](api/models.ts.md#interface-fetchPromptRaw) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
@@ -478,10 +490,9 @@ Facts:
 | [`forgetProjectDocuments`](state/resources.ts.md#interface-forgetProjectDocuments) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`forkListedThread`](state/threadLists.ts.md#interface-forkListedThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/threadLists.ts | `src/frontend/lib/client/index.ts:27` |
 | [`getApiBase`](setup.ts.md#interface-getApiBase) | re-export | ×1 | ×1 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:5` |
-| [`getFactoryActions`](api/factory.ts.md#interface-getFactoryActions) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`getFactoryPreview`](api/factory.ts.md#interface-getFactoryPreview) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`getFactoryTaskDiff`](api/factory.ts.md#interface-getFactoryTaskDiff) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
-| [`heldFactoryAnswers`](state/factoryReads.ts.md#interface-heldFactoryAnswers) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:21` |
+| [`heldFactoryAnswers`](state/factoryReads.ts.md#interface-heldFactoryAnswers) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:21` |
 | [`historiesResource`](state/resources.ts.md#interface-historiesResource) | re-export | ×1 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`isBackendReachable`](api/system.ts.md#interface-isBackendReachable) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`keepLocalFile`](api/uploads.ts.md#interface-keepLocalFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
@@ -506,7 +517,6 @@ Facts:
 | [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadSocket.ts | `src/frontend/lib/client/index.ts:20` |
 | [`onFileChange`](state/fileEvents.ts.md#interface-onFileChange) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
 | [`onFileClosed`](state/fileEvents.ts.md#interface-onFileClosed) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
-| [`onFileRemoval`](state/fileEvents.ts.md#interface-onFileRemoval) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
 | [`onOnline`](setup.ts.md#interface-onOnline) | re-export | ×1 | ×1 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:5` |
 | [`onResourcesReset`](state/resource.ts.md#interface-onResourcesReset) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:24` |
 | [`openDefaultWorktree`](api/git.ts.md#interface-openDefaultWorktree) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:11` |
@@ -548,13 +558,12 @@ Facts:
 | [`runThreadCommand`](api/threads.ts.md#interface-runThreadCommand) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`runThreadShell`](api/threads.ts.md#interface-runThreadShell) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`sandboxAssetUrl`](urls.ts.md#interface-sandboxAssetUrl) | re-export | ×1 | ×2 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
+| [`saveMachines`](api/system.ts.md#interface-saveMachines) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`saveModelDefaults`](api/models.ts.md#interface-saveModelDefaults) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
 | [`saveModelProviders`](api/models.ts.md#interface-saveModelProviders) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
 | [`saveModelTabOrder`](api/models.ts.md#interface-saveModelTabOrder) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
 | [`savePrompt`](api/models.ts.md#interface-savePrompt) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
 | [`savePromptOrder`](api/models.ts.md#interface-savePromptOrder) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
-| [`searchSessionThreads`](state/sessionRows.ts.md#interface-searchSessionThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
-| [`searchThreads`](api/threads.ts.md#interface-searchThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`selectThreadPreview`](api/threadWorkspace.ts.md#interface-selectThreadPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
 | [`sessionForest`](state/sessionRows.ts.md#interface-sessionForest) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
 | [`sessionRowList`](state/sessionRows.ts.md#interface-sessionRowList) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
@@ -575,6 +584,7 @@ Facts:
 | [`submitCanvasMutations`](api/canvases.ts.md#interface-submitCanvasMutations) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
 | [`subscribeConnectionState`](streams/connection.ts.md#interface-subscribeConnectionState) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/connection.ts | `src/frontend/lib/client/index.ts:15` |
 | [`subscribeReadMarks`](state/sessionRows.ts.md#interface-subscribeReadMarks) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
+| [`subscribeToChanges`](streams/changes.ts.md#interface-subscribeToChanges) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/changes.ts | `src/frontend/lib/client/index.ts:14` |
 | [`takeBackThreadMessage`](api/threads.ts.md#interface-takeBackThreadMessage) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`templateSetsResource`](state/resources.ts.md#interface-templateSetsResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`terminalSessionUrl`](urls.ts.md#interface-terminalSessionUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
@@ -592,31 +602,31 @@ Facts:
 
 <a id="interface-callFactory"></a>
 
-**`callFactory`** · `src/frontend/lib/client/index.ts:11` · re-export · ×20 files · ×33 uses
+**`callFactory`** · `src/frontend/lib/client/index.ts:11` · re-export · ×20 files · ×34 uses
 
 Defined in [`src/frontend/lib/client/api/factory.ts`](api/factory.ts.md#interface-callFactory)
 
 <a id="interface-LiveThreadState"></a>
 
-**`LiveThreadState`** · `src/frontend/lib/client/index.ts:23` · re-export · ×18 files · ×45 uses
+**`LiveThreadState`** · `src/frontend/lib/client/index.ts:23` · re-export · ×18 files · ×44 uses
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](state/liveThread.ts.md#interface-LiveThreadState)
 
 <a id="interface-ApiError"></a>
 
-**`ApiError`** · `src/frontend/lib/client/index.ts:11` · re-export · ×12 files · ×17 uses
+**`ApiError`** · `src/frontend/lib/client/index.ts:11` · re-export · ×16 files · ×24 uses
 
 Defined in [`src/frontend/lib/client/http/request.ts`](http/request.ts.md#interface-ApiError)
 
 <a id="interface-ThreadItem"></a>
 
-**`ThreadItem`** · `src/frontend/lib/client/index.ts:28` · re-export · ×12 files · ×56 uses
+**`ThreadItem`** · `src/frontend/lib/client/index.ts:28` · re-export · ×12 files · ×57 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-ThreadItem)
 
 <a id="interface-fileViewerRawUrl"></a>
 
-**`fileViewerRawUrl`** · `src/frontend/lib/client/index.ts:6` · re-export · ×11 files · ×16 uses
+**`fileViewerRawUrl`** · `src/frontend/lib/client/index.ts:6` · re-export · ×11 files · ×15 uses
 
 Defined in [`src/frontend/lib/client/urls.ts`](urls.ts.md#interface-fileViewerRawUrl)
 
@@ -628,15 +638,27 @@ Defined in [`src/frontend/lib/client/state/liveThread.ts`](state/liveThread.ts.m
 
 <a id="interface-loadFileViewerText"></a>
 
-**`loadFileViewerText`** · `src/frontend/lib/client/index.ts:11` · re-export · ×9 files · ×14 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/index.ts:11` · re-export · ×9 files · ×15 uses
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](api/fileroots.ts.md#interface-loadFileViewerText)
 
+<a id="interface-ThreadSummary"></a>
+
+**`ThreadSummary`** · `src/frontend/lib/client/index.ts:28` · re-export · ×8 files · ×14 uses
+
+Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-ThreadSummary)
+
 <a id="interface-SessionRow"></a>
 
-**`SessionRow`** · `src/frontend/lib/client/index.ts:26` · re-export · ×7 files · ×39 uses
+**`SessionRow`** · `src/frontend/lib/client/index.ts:26` · re-export · ×7 files · ×41 uses
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](state/sessionRows.ts.md#interface-SessionRow)
+
+<a id="interface-TakenBackMessage"></a>
+
+**`TakenBackMessage`** · `src/frontend/lib/client/index.ts:28` · re-export · ×7 files · ×8 uses
+
+Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-TakenBackMessage)
 
 <a id="interface-writeRootFile"></a>
 
@@ -646,27 +668,15 @@ Defined in [`src/frontend/lib/client/api/fileroots.ts`](api/fileroots.ts.md#inte
 
 <a id="interface-ModelRef"></a>
 
-**`ModelRef`** · `src/frontend/lib/client/index.ts:28` · re-export · ×6 files · ×16 uses
+**`ModelRef`** · `src/frontend/lib/client/index.ts:28` · re-export · ×6 files · ×15 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-ModelRef)
 
 <a id="interface-OutgoingImage"></a>
 
-**`OutgoingImage`** · `src/frontend/lib/client/index.ts:28` · re-export · ×6 files · ×10 uses
+**`OutgoingImage`** · `src/frontend/lib/client/index.ts:28` · re-export · ×6 files · ×9 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-OutgoingImage)
-
-<a id="interface-TakenBackMessage"></a>
-
-**`TakenBackMessage`** · `src/frontend/lib/client/index.ts:28` · re-export · ×6 files · ×7 uses
-
-Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-TakenBackMessage)
-
-<a id="interface-ThreadSummary"></a>
-
-**`ThreadSummary`** · `src/frontend/lib/client/index.ts:28` · re-export · ×6 files · ×9 uses
-
-Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-ThreadSummary)
 
 <a id="interface-Transcript"></a>
 
@@ -760,7 +770,7 @@ Defined in [`src/frontend/lib/client/api/fileroots.ts`](api/fileroots.ts.md#inte
 
 <a id="interface-loadChatHistory"></a>
 
-**`loadChatHistory`** · `src/frontend/lib/client/index.ts:11` · re-export · ×4 files · ×5 uses
+**`loadChatHistory`** · `src/frontend/lib/client/index.ts:11` · re-export · ×4 files · ×6 uses
 
 Defined in [`src/frontend/lib/client/api/chat.ts`](api/chat.ts.md#interface-loadChatHistory)
 
@@ -775,6 +785,12 @@ Defined in [`src/frontend/lib/client/api/uploads.ts`](api/uploads.ts.md#interfac
 **`modelsResource`** · `src/frontend/lib/client/index.ts:25` · re-export · ×4 files · ×5 uses
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](state/resources.ts.md#interface-modelsResource)
+
+<a id="interface-onFileMove"></a>
+
+**`onFileMove`** · `src/frontend/lib/client/index.ts:22` · re-export · ×4 files · ×4 uses
+
+Defined in [`src/frontend/lib/client/state/fileEvents.ts`](state/fileEvents.ts.md#interface-onFileMove)
 
 <a id="interface-rootTreeResource"></a>
 
@@ -820,7 +836,7 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interf
 
 <a id="interface-archiveSessionRow"></a>
 
-**`archiveSessionRow`** · `src/frontend/lib/client/index.ts:26` · re-export · ×3 files · ×4 uses
+**`archiveSessionRow`** · `src/frontend/lib/client/index.ts:26` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](state/sessionRows.ts.md#interface-archiveSessionRow)
 
@@ -841,12 +857,6 @@ Defined in [`src/frontend/lib/client/state/sessionRows.ts`](state/sessionRows.ts
 **`notesResource`** · `src/frontend/lib/client/index.ts:25` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](state/resources.ts.md#interface-notesResource)
-
-<a id="interface-onFileMove"></a>
-
-**`onFileMove`** · `src/frontend/lib/client/index.ts:22` · re-export · ×3 files · ×3 uses
-
-Defined in [`src/frontend/lib/client/state/fileEvents.ts`](state/fileEvents.ts.md#interface-onFileMove)
 
 <a id="interface-prepareWorkbench"></a>
 
@@ -874,7 +884,7 @@ Defined in [`src/frontend/lib/client/urls.ts`](urls.ts.md#interface-rewriteImage
 
 <a id="interface-saveChat"></a>
 
-**`saveChat`** · `src/frontend/lib/client/index.ts:11` · re-export · ×3 files · ×4 uses
+**`saveChat`** · `src/frontend/lib/client/index.ts:11` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/api/projects.ts`](api/projects.ts.md#interface-saveChat)
 
@@ -908,11 +918,23 @@ Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](streams/threadBr
 
 Defined in [`src/frontend/lib/client/api/canvases.ts`](api/canvases.ts.md#interface-CanvasEndpoint)
 
+<a id="interface-HostChoice"></a>
+
+**`HostChoice`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×4 uses
+
+Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-HostChoice)
+
 <a id="interface-IDLE_SESSION_STATUS"></a>
 
 **`IDLE_SESSION_STATUS`** · `src/frontend/lib/client/index.ts:26` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](state/sessionRows.ts.md#interface-IDLE_SESSION_STATUS)
+
+<a id="interface-MachineStatus"></a>
+
+**`MachineStatus`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×4 uses
+
+Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-MachineStatus)
 
 <a id="interface-OpenedWorkbenchChat"></a>
 
@@ -932,12 +954,6 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interf
 
 Defined in [`src/frontend/lib/client/api/pi.ts`](api/pi.ts.md#interface-PiFileScope)
 
-<a id="interface-ThreadStatus"></a>
-
-**`ThreadStatus`** · `src/frontend/lib/client/index.ts:28` · re-export · ×2 files · ×3 uses
-
-Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-ThreadStatus)
-
 <a id="interface-addFileRoot"></a>
 
 **`addFileRoot`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
@@ -949,6 +965,12 @@ Defined in [`src/frontend/lib/client/api/fileroots.ts`](api/fileroots.ts.md#inte
 **`announceFileChange`** · `src/frontend/lib/client/index.ts:22` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/state/fileEvents.ts`](state/fileEvents.ts.md#interface-announceFileChange)
+
+<a id="interface-announceFileMove"></a>
+
+**`announceFileMove`** · `src/frontend/lib/client/index.ts:22` · re-export · ×2 files · ×3 uses
+
+Defined in [`src/frontend/lib/client/state/fileEvents.ts`](state/fileEvents.ts.md#interface-announceFileMove)
 
 <a id="interface-announceFileRemoval"></a>
 
@@ -1004,6 +1026,12 @@ Defined in [`src/frontend/lib/client/api/chat.ts`](api/chat.ts.md#interface-crea
 
 Defined in [`src/frontend/lib/client/api/documents.ts`](api/documents.ts.md#interface-createDocument)
 
+<a id="interface-createResource"></a>
+
+**`createResource`** · `src/frontend/lib/client/index.ts:24` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/state/resource.ts`](state/resource.ts.md#interface-createResource)
+
 <a id="interface-createThread"></a>
 
 **`createThread`** · `src/frontend/lib/client/index.ts:27` · re-export · ×2 files · ×2 uses
@@ -1016,11 +1044,23 @@ Defined in [`src/frontend/lib/client/state/threadLists.ts`](state/threadLists.ts
 
 Defined in [`src/frontend/lib/client/http/request.ts`](http/request.ts.md#interface-currentConnectionPool)
 
+<a id="interface-fetchHosts"></a>
+
+**`fetchHosts`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-fetchHosts)
+
 <a id="interface-fetchLegacySessionItems"></a>
 
 **`fetchLegacySessionItems`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-fetchLegacySessionItems)
+
+<a id="interface-fetchPiRepositories"></a>
+
+**`fetchPiRepositories`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/api/pi.ts`](api/pi.ts.md#interface-fetchPiRepositories)
 
 <a id="interface-fetchRootDiffFiles"></a>
 
@@ -1094,6 +1134,12 @@ Defined in [`src/frontend/lib/client/api/canvases.ts`](api/canvases.ts.md#interf
 
 Defined in [`src/frontend/lib/client/api/latex.ts`](api/latex.ts.md#interface-loadTexProject)
 
+<a id="interface-onFileRemoval"></a>
+
+**`onFileRemoval`** · `src/frontend/lib/client/index.ts:22` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/state/fileEvents.ts`](state/fileEvents.ts.md#interface-onFileRemoval)
+
 <a id="interface-onForeground"></a>
 
 **`onForeground`** · `src/frontend/lib/client/index.ts:5` · re-export · ×2 files · ×2 uses
@@ -1148,9 +1194,15 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interfac
 
 Defined in [`src/frontend/lib/client/api/chat.ts`](api/chat.ts.md#interface-searchChats)
 
+<a id="interface-searchSessionThreads"></a>
+
+**`searchSessionThreads`** · `src/frontend/lib/client/index.ts:26` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/state/sessionRows.ts`](state/sessionRows.ts.md#interface-searchSessionThreads)
+
 <a id="interface-subscribeFactoryReads"></a>
 
-**`subscribeFactoryReads`** · `src/frontend/lib/client/index.ts:21` · re-export · ×2 files · ×3 uses
+**`subscribeFactoryReads`** · `src/frontend/lib/client/index.ts:21` · re-export · ×2 files · ×4 uses
 
 Defined in [`src/frontend/lib/client/state/factoryReads.ts`](state/factoryReads.ts.md#interface-subscribeFactoryReads)
 
@@ -1159,12 +1211,6 @@ Defined in [`src/frontend/lib/client/state/factoryReads.ts`](state/factoryReads.
 **`subscribeToCanvasMutationBatches`** · `src/frontend/lib/client/index.ts:13` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/streams/canvas.ts`](streams/canvas.ts.md#interface-subscribeToCanvasMutationBatches)
-
-<a id="interface-subscribeToChanges"></a>
-
-**`subscribeToChanges`** · `src/frontend/lib/client/index.ts:14` · re-export · ×2 files · ×2 uses
-
-Defined in [`src/frontend/lib/client/streams/changes.ts`](streams/changes.ts.md#interface-subscribeToChanges)
 
 <a id="interface-threadWidgetPageUrl"></a>
 
@@ -1213,12 +1259,6 @@ Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](streams/threadBr
 **`Capability`** · `src/frontend/lib/client/index.ts:28` · re-export · ×1 files · ×3 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-Capability)
-
-<a id="interface-ChangeEvent"></a>
-
-**`ChangeEvent`** · `src/frontend/lib/client/index.ts:14` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/streams/changes.ts`](streams/changes.ts.md#interface-ChangeEvent)
 
 <a id="interface-ChatSearchHit"></a>
 
@@ -1291,6 +1331,12 @@ Defined in [`src/frontend/lib/client/state/liveThread.ts`](state/liveThread.ts.m
 **`LiveThread`** · `src/frontend/lib/client/index.ts:23` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](state/liveThread.ts.md#interface-LiveThread)
+
+<a id="interface-Machine"></a>
+
+**`Machine`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×12 uses
+
+Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-Machine)
 
 <a id="interface-MouseButton"></a>
 
@@ -1400,6 +1446,12 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interf
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-ThreadListFilter)
 
+<a id="interface-ThreadStatus"></a>
+
+**`ThreadStatus`** · `src/frontend/lib/client/index.ts:28` · re-export · ×1 files · ×2 uses
+
+Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-ThreadStatus)
+
 <a id="interface-ThreadUsage"></a>
 
 **`ThreadUsage`** · `src/frontend/lib/client/index.ts:28` · re-export · ×1 files · ×1 uses
@@ -1414,7 +1466,7 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interf
 
 <a id="interface-UserSettingsData"></a>
 
-**`UserSettingsData`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×16 uses
+**`UserSettingsData`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×21 uses
 
 Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-UserSettingsData)
 
@@ -1454,12 +1506,6 @@ Defined in [`src/frontend/lib/client/state/resources.ts`](state/resources.ts.md#
 
 Defined in [`src/frontend/lib/client/state/fileEvents.ts`](state/fileEvents.ts.md#interface-announceFileClosed)
 
-<a id="interface-announceFileMove"></a>
-
-**`announceFileMove`** · `src/frontend/lib/client/index.ts:22` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/state/fileEvents.ts`](state/fileEvents.ts.md#interface-announceFileMove)
-
 <a id="interface-answerThreadDialog"></a>
 
 **`answerThreadDialog`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
@@ -1480,7 +1526,7 @@ Defined in [`src/frontend/lib/client/urls.ts`](urls.ts.md#interface-apiWsUrl)
 
 <a id="interface-applyChatStreamEvent"></a>
 
-**`applyChatStreamEvent`** · `src/frontend/lib/client/index.ts:10` · re-export · ×1 files · ×2 uses
+**`applyChatStreamEvent`** · `src/frontend/lib/client/index.ts:10` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/http/streaming.ts`](http/streaming.ts.md#interface-applyChatStreamEvent)
 
@@ -1567,12 +1613,6 @@ Defined in [`src/frontend/lib/client/api/projects.ts`](api/projects.ts.md#interf
 **`createPrompt`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/models.ts`](api/models.ts.md#interface-createPrompt)
-
-<a id="interface-createResource"></a>
-
-**`createResource`** · `src/frontend/lib/client/index.ts:24` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/state/resource.ts`](state/resource.ts.md#interface-createResource)
 
 <a id="interface-createShare"></a>
 
@@ -1676,6 +1716,18 @@ Defined in [`src/frontend/lib/client/api/memory.ts`](api/memory.ts.md#interface-
 
 Defined in [`src/frontend/lib/client/api/jupyter.ts`](api/jupyter.ts.md#interface-fetchKernelSpecs)
 
+<a id="interface-fetchMachineStatuses"></a>
+
+**`fetchMachineStatuses`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-fetchMachineStatuses)
+
+<a id="interface-fetchMachines"></a>
+
+**`fetchMachines`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-fetchMachines)
+
 <a id="interface-fetchModels"></a>
 
 **`fetchModels`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
@@ -1699,12 +1751,6 @@ Defined in [`src/frontend/lib/client/api/pi.ts`](api/pi.ts.md#interface-fetchPiF
 **`fetchPiPackages`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/pi.ts`](api/pi.ts.md#interface-fetchPiPackages)
-
-<a id="interface-fetchPiRepositories"></a>
-
-**`fetchPiRepositories`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/pi.ts`](api/pi.ts.md#interface-fetchPiRepositories)
 
 <a id="interface-fetchPromptBlocks"></a>
 
@@ -1832,12 +1878,6 @@ Defined in [`src/frontend/lib/client/state/threadLists.ts`](state/threadLists.ts
 
 Defined in [`src/frontend/lib/client/setup.ts`](setup.ts.md#interface-getApiBase)
 
-<a id="interface-getFactoryActions"></a>
-
-**`getFactoryActions`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/factory.ts`](api/factory.ts.md#interface-getFactoryActions)
-
 <a id="interface-getFactoryPreview"></a>
 
 **`getFactoryPreview`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×2 uses
@@ -1852,7 +1892,7 @@ Defined in [`src/frontend/lib/client/api/factory.ts`](api/factory.ts.md#interfac
 
 <a id="interface-heldFactoryAnswers"></a>
 
-**`heldFactoryAnswers`** · `src/frontend/lib/client/index.ts:21` · re-export · ×1 files · ×1 uses
+**`heldFactoryAnswers`** · `src/frontend/lib/client/index.ts:21` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/state/factoryReads.ts`](state/factoryReads.ts.md#interface-heldFactoryAnswers)
 
@@ -1999,12 +2039,6 @@ Defined in [`src/frontend/lib/client/state/fileEvents.ts`](state/fileEvents.ts.m
 **`onFileClosed`** · `src/frontend/lib/client/index.ts:22` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/state/fileEvents.ts`](state/fileEvents.ts.md#interface-onFileClosed)
-
-<a id="interface-onFileRemoval"></a>
-
-**`onFileRemoval`** · `src/frontend/lib/client/index.ts:22` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/state/fileEvents.ts`](state/fileEvents.ts.md#interface-onFileRemoval)
 
 <a id="interface-onOnline"></a>
 
@@ -2252,6 +2286,12 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interfac
 
 Defined in [`src/frontend/lib/client/urls.ts`](urls.ts.md#interface-sandboxAssetUrl)
 
+<a id="interface-saveMachines"></a>
+
+**`saveMachines`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-saveMachines)
+
 <a id="interface-saveModelDefaults"></a>
 
 **`saveModelDefaults`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
@@ -2281,18 +2321,6 @@ Defined in [`src/frontend/lib/client/api/models.ts`](api/models.ts.md#interface-
 **`savePromptOrder`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/models.ts`](api/models.ts.md#interface-savePromptOrder)
-
-<a id="interface-searchSessionThreads"></a>
-
-**`searchSessionThreads`** · `src/frontend/lib/client/index.ts:26` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/state/sessionRows.ts`](state/sessionRows.ts.md#interface-searchSessionThreads)
-
-<a id="interface-searchThreads"></a>
-
-**`searchThreads`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-searchThreads)
 
 <a id="interface-selectThreadPreview"></a>
 
@@ -2413,6 +2441,12 @@ Defined in [`src/frontend/lib/client/streams/connection.ts`](streams/connection.
 **`subscribeReadMarks`** · `src/frontend/lib/client/index.ts:26` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](state/sessionRows.ts.md#interface-subscribeReadMarks)
+
+<a id="interface-subscribeToChanges"></a>
+
+**`subscribeToChanges`** · `src/frontend/lib/client/index.ts:14` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/streams/changes.ts`](streams/changes.ts.md#interface-subscribeToChanges)
 
 <a id="interface-takeBackThreadMessage"></a>
 

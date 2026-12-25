@@ -60,7 +60,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DirectoryPath`](#interface-DirectoryPath) | type | ×13 | ×58 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". | `packages/memory-store/ts/repo_map/types.ts:10` |
+| [`DirectoryPath`](#interface-DirectoryPath) | type | ×13 | ×64 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". | `packages/memory-store/ts/repo_map/types.ts:10` |
 | [`RepoMapError`](#interface-RepoMapError) | class | ×11 | ×27 |  | `packages/memory-store/ts/repo_map/types.ts:129-150` |
 | [`StoreOptions`](#interface-StoreOptions) | interface | ×11 | ×18 | Root: memory-store root, passed through. | `packages/memory-store/ts/repo_map/types.ts:104-107` |
 | [`Overview`](#interface-Overview) | interface | ×9 | ×13 |  | `packages/memory-store/ts/repo_map/types.ts:58-73` |
@@ -78,7 +78,7 @@ Facts:
 
 <a id="interface-DirectoryPath"></a>
 
-**`DirectoryPath`** · `packages/memory-store/ts/repo_map/types.ts:10` · type · ×13 files · ×58 uses
+**`DirectoryPath`** · `packages/memory-store/ts/repo_map/types.ts:10` · type · ×13 files · ×64 uses
 
 ```ts
 export type DirectoryPath

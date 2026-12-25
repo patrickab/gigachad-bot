@@ -1,6 +1,6 @@
 /**
- * The orchestrator's turns (`orchestrator.ts`) with the kit's fake `pi` as the child: the messages they are given and the
- * brief. The last test runs a turn as an engine thread (the Pi engine on harness-bridge's fake native Pi): a connected engine stays cached
+ * The orchestrator's turns (`orchestrator.ts`): the messages they are given and the brief. The agent is played in the test
+ * process (`in-process-agents-test-kit.ts`), but for the first test, whose turns run the fake `pi` in a real host. The last test runs a turn as an engine thread (the Pi engine on harness-bridge's fake native Pi): a connected engine stays cached
  * per process, so it must stay last.
  */
 import { beforeEach, expect } from "bun:test";
@@ -24,7 +24,9 @@ import { facts } from "../base/store.ts";
 import { toolServerPaths } from "../agents/tool-server.ts";
 import { CONTRACT_DIR, waveContractName } from "./contracts.ts";
 import { relayReason } from "./wave-build.ts";
+import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 
+const agents = useInProcessAgents();
 useCoreFixture();
 beforeEach(() => {
   Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores"), FAKE_ORCHESTRATION: "orchestrated" });
@@ -67,6 +69,7 @@ const toldEvents = async (id: string) => (await readWave(id)).events.filter((eve
 const lastLaunchedTurn = async (id: string) => (await readWave(id)).events.findLast((event): event is Extract<WaveEvent, { kind: "orchestrator_launch" }> => event.kind === "orchestrator_launch")?.turn;
 
 test("messages reach the next turn once, with the question they answer", async () => {
+  agents.isolated();
   const { id, repo } = await orchestrateableWave("GOAL", [
     { kind: "note", text: "QUESTION-1", taskId: null, by: "orchestrator" },
     { kind: "message", text: "ANSWER-1" },

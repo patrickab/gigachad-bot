@@ -1,22 +1,23 @@
 // The Pi tab's composer: `ChatInput` wired to a Pi session (prompts, `!` commands, steering and follow-ups, dialogs,
 // pasted videos). Its draft and chips live under `piDraftKey(sessionKey)`, which deleting the session forgets.
 // - Images are never dropped: a send that cannot carry them (`!`, `/compact`, a dialog's answer) is refused with a notice
+// - `ChatInput` counts a `!` command as sent whatever its outcome, else its restore would stage the unused chips a second time
 // - A message that left another composer and failed comes back as an insertion (`returnedMessage`)
 "use client"
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react"
-import { History, Loader2, X } from "lucide-react"
-import { openAgentTerminal, type AgentView } from "@/features/editor/ShellTerminal"
+import { Loader2, X } from "lucide-react"
+import { openAgentTerminal } from "@/features/editor/ShellTerminal"
 import { ChatInput, type ChatInputHandle } from "@/features/chat/composer/ChatInput"
 import type { DraftPicker } from "@/features/chat/composer/CompletionMenu"
-import { stageChip, useComposerChips } from "@/features/chat/composer/composerChips"
-import { piDraftKey } from "@/features/chat/composer/useComposerDraft"
+import { stageChip, useComposerChips, type ComposerChip } from "@/features/chat/composer/composerChips"
+import { piDraftKey, useComposerDraft } from "@/features/chat/composer/useComposerDraft"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useLoaded } from "@/hooks/useLoaded"
 import { fetchBytes, fetchPiFiles, keepLocalFile, localFile, pastePiVideo, type PiFileScope, type TakenBackMessage } from "@/lib/client"
 import type { Attachment } from "@/lib/domain/types"
 import { describeError } from "@/lib/utils"
-import { composerAction, type ComposerAction } from "./composerInput"
+import { composerAction, draftOf, type ComposerAction } from "./composerInput"
 import { useSkillCommands } from "./useSkillCommands"
 import type { ExtensionDialog, ImageContent, PiCommand } from "./types"
 
@@ -147,6 +148,9 @@ function useInsertion(insertion: PiInsertion | null, enabled: boolean, draftKey:
 }
 
 interface PiComposerProps {
+  /** The composer's input, for an owner that reads its draft. */
+  inputRef?: RefObject<ChatInputHandle | null>
+  /** The thread's id, or a launcher's `new:<repo>`. */
   sessionKey: string
   /** Whose files `@` completes: a repo under `~/git`, or the session's folder. */
   files: PiFileScope
@@ -184,19 +188,17 @@ interface PiComposerProps {
  * - A pasted, dropped or attached video is stored in the session folder's `.pi/pastes/`, attached, and mentioned as `@<path>` after the text at send,
  *   the user's Pi extension `~/.pi/agent/extensions/video-paste.ts` (from `~/.os`) turns the mention into frames
  */
-// Extension statuses shown inline next to the repo: the agent-proc extension's "<n> running" and "<n> finished",
-// each opening the floating terminal on that view of the repo's agent processes
-const INLINE_STATUSES: Record<string, { view: AgentView; title: string; icon: ReactNode }> = {
-  "agent-proc": { view: "running", title: "Show the running agent processes", icon: <Loader2 className="h-3 w-3 shrink-0 animate-spin text-[var(--md-link)]" /> },
-  "agent-proc-finished": { view: "finished", title: "Read the logs of finished agent processes", icon: <History className="h-3 w-3 shrink-0" /> },
-}
+// The `terminal` tool's status line, "<n> running": shown inline next to the repo, it opens the floating terminal on the thread's processes
+const RUNNING_PROCESSES_STATUS = "agent-proc"
 
-export function PiComposer({ sessionKey, files: fileScope, running, disabled, commands, dialog, pending, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
-  const inputRef = useRef<ChatInputHandle>(null)
+export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, dialog, pending, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
+  const ownInputRef = useRef<ChatInputHandle>(null)
+  const inputRef = ownerInputRef ?? ownInputRef
   const draftKey = piDraftKey(sessionKey)
   // A launcher's key holds its repo's path, and the backend refuses slashes in an upload's conversation
   const uploadFolder = draftKey.replaceAll("/", "-")
   const chips = useComposerChips(draftKey)
+  const [, setDraft] = useComposerDraft(draftKey)
   const files = useScopeFiles(fileScope)
   const { complete, commandNames } = useSkillCommands(commands, files)
   const picker = useMemo(() => dialogPicker(dialog, onAnswerDialog), [dialog, onAnswerDialog])
@@ -221,11 +223,22 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
 
   useEffect(() => {
     if (editorText) inputRef.current?.updateText(() => editorText.text)
-  }, [editorText])
+  }, [editorText, inputRef])
 
   useEffect(() => {
     if (textDialog?.method === "editor" && textDialog.prefill) inputRef.current?.updateText(() => textDialog.prefill ?? "")
-  }, [textDialog])
+  }, [textDialog, inputRef])
+
+  /** Send a `!` command: the `staged` chips stay for the next message, `draft` and `attachments` come back when it fails. */
+  const sendShellCommand = async (submit: PiSubmit, staged: readonly ComposerChip[], draft: string, attachments: Attachment[]) => {
+    // `ChatInput` clears its chips and draft right after this send
+    await Promise.resolve()
+    staged.forEach((chip) => stageChip(draftKey, chip))
+    const isSent = await Promise.resolve(onSubmit(submit)).catch(() => false)
+    if (isSent !== false) return
+    setDraft((current) => (current ? `${draft}\n\n${current}` : draft))
+    attachments.forEach((attachment) => inputRef.current?.addAttachment(attachment))
+  }
 
   const handleSend = async (typed: string, attachments: Attachment[]): Promise<boolean | void> => {
     const mentions = attachments.filter(({ url }) => url.startsWith(PASTED_VIDEO_SCHEME)).map(({ url }) => `@${url.slice(PASTED_VIDEO_SCHEME.length)}`)
@@ -241,11 +254,14 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
       return onAnswerDialog(textDialog.id, { value: text })
     }
     const staged = chips.chips
-    const action = composerAction(text, staged.map((chip) => chip.text))
+    const chipTexts = staged.map((chip) => chip.text)
+    const action = composerAction(text, chipTexts)
     if (action.kind !== "prompt" && imageAttachments.length > 0) return refuseImages(action.kind === "compact" ? "/compact" : "A shell command")
-    // `ChatInput` clears the chips right after this send: a command did not use them, so they wait for the next message
-    if (action.kind === "bash" && staged.length > 0) queueMicrotask(() => staged.forEach((chip) => stageChip(draftKey, chip)))
     setRefusal(null)
+    if (action.kind === "bash") {
+      void sendShellCommand({ action, images: [], mode }, staged, draftOf(typed, chipTexts), attachments)
+      return true
+    }
     let images: AttachedImage[]
     try {
       images = await Promise.all(imageAttachments.map(imageOf))
@@ -272,9 +288,9 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
     }
   }
 
-  // Statuses keyed here render beside the workspace label inside the composer, the rest above it
-  const inlineStatuses = Object.entries(statusLines).filter(([key]) => key in INLINE_STATUSES)
-  const statuses = Object.entries(statusLines).filter(([key]) => !(key in INLINE_STATUSES))
+  // The running processes render beside the workspace label inside the composer, the other statuses above it
+  const { [RUNNING_PROCESSES_STATUS]: runningProcesses, ...otherStatusLines } = statusLines
+  const statuses = Object.entries(otherStatusLines)
 
   return (
     <div onKeyDownCapture={handleKeyDownCapture} onKeyDown={() => { followUpRef.current = false }}>
@@ -320,8 +336,8 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
         storeVideo={storeVideo}
         accept={acceptsFile}
         onRefused={refuse}
-        leading={inlineStatuses.length > 0
-          ? <span className="flex min-w-0 items-center">{leading}{inlineStatuses.map(([key, text]) => <button key={key} type="button" onClick={() => openAgentTerminal(INLINE_STATUSES[key].view)} title={INLINE_STATUSES[key].title} className="flex min-w-0 items-center gap-1 rounded px-1 text-xs text-ink-faint hover:bg-hover hover:text-ink transition-colors">{INLINE_STATUSES[key].icon}<span className="truncate">{text}</span></button>)}</span>
+        leading={runningProcesses
+          ? <span className="flex min-w-0 items-center">{leading}<button type="button" onClick={() => openAgentTerminal(sessionKey)} title="Show the running agent processes" className="flex min-w-0 items-center gap-1 rounded px-1 text-xs text-ink-faint hover:bg-hover hover:text-ink transition-colors"><Loader2 className="h-3 w-3 shrink-0 animate-spin text-[var(--md-link)]" /><span className="truncate">{runningProcesses}</span></button></span>
           : leading}
         trailing={trailing}
       />

@@ -1,16 +1,20 @@
+// The workbench of one Markdown file: Neovim, its rendered preview and the agent chat.
+// - The preview's edits go to the file through `usePreviewEdits`, which names the text each was made from
+// - The page is keyed by path: an edit not yet answered belongs to the file it was made in
 "use client"
 
-import { useCallback, useRef } from "react"
+import { useCallback } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { useDisplayName } from "@/contexts/ProjectContext"
 import { ARTIFACT_FILL, followFileLink, isToolArtifact } from "@/features/editor/useEditorView"
+import { usePreviewEdits } from "@/features/editor/usePreviewEdits"
 import { useModeLabel } from "@/hooks/useModeLabel"
 import { writeRootFile } from "@/lib/client"
 import { baseName } from "@/lib/paths"
-import { cn, errorMessage } from "@/lib/utils"
+import { cn } from "@/lib/utils"
 import { PREVIEW_PAGE } from "./pages"
-import { useWorkbenchNotice } from "./useWorkbenchNotice"
+import { useWorkbenchNotice, type ReportNotice } from "./useWorkbenchNotice"
 import { Workbench, type WorkbenchPane, type WorkbenchProps } from "./Workbench"
 
 interface MarkdownWorkbenchProps extends Omit<WorkbenchProps, "renderPane" | "status" | "project" | "notices" | "onSaved" | "quoteLanguage"> {
@@ -24,14 +28,20 @@ interface MarkdownWorkbenchProps extends Omit<WorkbenchProps, "renderPane" | "st
 const CENTERED_NOTE = "flex h-full items-center justify-center text-xs text-ink-faint"
 
 /** The rendered Markdown on a page like a PDF page, lined up with the editor. Pages longer than the pane scroll, artifacts fill the page. */
-function MarkdownPage({ path, layout, text, loadError, onNavigate, onEdit }: WorkbenchPane & {
+function MarkdownPage({ path, layout, text, loadError, refresh, onNavigate, onNotice }: WorkbenchPane & {
   path: string
   onNavigate: (path: string) => void
-  onEdit: (next: string) => void
+  onNotice: ReportNotice
 }) {
+  const { shownText, edit } = usePreviewEdits({
+    text,
+    write: useCallback((next, base) => writeRootFile(path, next, base), [path]),
+    refresh: useCallback(() => refresh(path), [path, refresh]),
+    report: useCallback((notice) => onNotice("preview", notice), [onNotice]),
+  })
   if (loadError) return <div className={CENTERED_NOTE}>{loadError}</div>
-  if (text === null) return <LoadingPlaceholder size="fill" />
-  const artifact = isToolArtifact(path, text)
+  if (shownText === null) return <LoadingPlaceholder size="fill" />
+  const artifact = isToolArtifact(path, shownText)
   return (
     <div className="h-full overflow-y-auto" onClick={(event) => followFileLink(event, onNavigate)}>
       <div style={{ paddingTop: layout.top, paddingBottom: layout.bottom }}>
@@ -39,7 +49,7 @@ function MarkdownPage({ path, layout, text, loadError, onNavigate, onEdit }: Wor
           className={cn("mx-auto", PREVIEW_PAGE, artifact && ARTIFACT_FILL)}
           style={{ width: layout.width, minHeight: layout.height, height: artifact ? layout.height : undefined }}
         >
-          {artifact ? <LaTeXMarkdown content={text} /> : <LaTeXMarkdown outline content={text} onContentChange={onEdit} />}
+          {artifact ? <LaTeXMarkdown content={shownText} /> : <LaTeXMarkdown outline content={shownText} onContentChange={edit} />}
         </div>
       </div>
     </div>
@@ -50,7 +60,8 @@ function MarkdownPage({ path, layout, text, loadError, onNavigate, onEdit }: Wor
  * One `.md` file in the workbench: Neovim, its rendered preview and the Pi chat drawer.
  *
  * - The preview renders the synced text, so it follows every save and every agent edit
- * - An edit in the preview is written to the file; Neovim takes it like any change from outside, merged into unsaved edits
+ * - An edit in the preview is written to the file, merged with changes made there meanwhile; Neovim takes it like any change from outside, merged into unsaved edits
+ * - An edit refused because the same lines changed is told in the notice
  * - Mermaid and markmap documents fill the page height
  * - `#file:` links in the preview go to `onNavigate`, the file's shown name to `onModeLabel`
  */
@@ -58,20 +69,10 @@ export function MarkdownWorkbench({ projectSlug, onNavigate, onModeLabel, ...pro
   const shownName = useDisplayName()(projectSlug, props.path) ?? baseName(props.path)
   useModeLabel(shownName, true, onModeLabel)
   const notices = useWorkbenchNotice()
-  const { report } = notices
-  const { path } = props
-  // One write at a time: overlapping ones could finish out of order and leave the older text on disk
-  const saveChain = useRef<Promise<unknown>>(Promise.resolve())
-  const saveEdit = useCallback((next: string) => {
-    saveChain.current = saveChain.current.then(() => writeRootFile(path, next)).then(
-      () => report("preview", null),
-      (cause: unknown) => report("preview", errorMessage(cause, "The edit was not saved")),
-    )
-  }, [path, report])
   return (
     <Workbench
       {...props}
-      renderPane={(pane) => <MarkdownPage path={path} onNavigate={onNavigate} onEdit={saveEdit} {...pane} />}
+      renderPane={(pane) => <MarkdownPage key={props.path} path={props.path} onNavigate={onNavigate} onNotice={notices.report} {...pane} />}
       notices={notices}
       quoteLanguage="markdown"
     />

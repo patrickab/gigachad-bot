@@ -1,6 +1,6 @@
 """In-memory stand-ins for the document and asset stores, sandbox and LLM client that tests share."""
 
-from collections.abc import Iterable
+from collections.abc import AsyncGenerator, Iterable
 import dataclasses
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -17,7 +17,7 @@ from agent_sandbox.manifest import MANIFEST_SCHEMA_VERSION, Execution, Outputs, 
 from config import TEST_MODEL
 from lib import sandbox_plot, tools
 from lib.agent_sandbox_adapter import SandboxScriptError
-from lib.data_store import Entry, Revision, StorageConflictError, StorageNotFoundError
+from lib.data_store import ABSENT, Entry, Revision, StorageConflictError, StorageNotFoundError
 from lib.sandbox_service import SandboxRuntimeState, SandboxService, SandboxToolResult, write_temp_tar
 from lib.tool_context import ToolContext, ToolOptions
 
@@ -39,23 +39,30 @@ class MemoryDataStore:
     def read_many(self, keys: Iterable[str]) -> dict[str, tuple[bytes, Revision]]:
         return {key: self.read_bytes(key) for key in keys if key in self._documents}
 
+    def _require_revision(self, key: str, expected: Revision | None) -> None:
+        current = self.read_bytes(key)[1] if key in self._documents else ABSENT
+        if expected is not None and current != expected:
+            raise StorageConflictError(key)
+
     def write_bytes(
         self, key: str, content: bytes, *, expected: Revision | None = None, meta: dict[str, Any] | None = None
     ) -> Revision:
         del meta
-        if expected is not None and (key not in self._documents or self.read_bytes(key)[1] != expected):
-            raise StorageConflictError(key)
+        self._require_revision(key, expected)
         self._documents[key] = content
         self._modified[key] = datetime.now(UTC)
         return Revision(hashlib.sha256(content).hexdigest())
 
     def apply(
-        self, writes: list[tuple[str, bytes, Revision | None]], deletes: list[str], *, meta: dict[str, dict[str, Any]] | None = None
+        self, writes: list[tuple[str, bytes, Revision | None]], deletes: list[str], *,
+        meta: dict[str, dict[str, Any]] | None = None, expected_deletes: dict[str, Revision] | None = None,
+        continued: dict[str, Revision] | None = None,
     ) -> list[Revision]:
-        del meta
+        del meta, continued
         for key, _content, expected in writes:
-            if expected is not None and (key not in self._documents or self.read_bytes(key)[1] != expected):
-                raise StorageConflictError(key)
+            self._require_revision(key, expected)
+        for key, expected in (expected_deletes or {}).items():
+            self._require_revision(key, expected)
         revisions = [self.write_bytes(key, content, expected=expected) for key, content, expected in writes]
         for key in deletes:
             self.delete(key)
@@ -253,6 +260,12 @@ def native_manifest(
         pi_sessions={"main": PiSessionState(session_id="main", state_asset_id=None)},
         execution=Execution(run_id=run_id or manifest_id, status="completed", exit_code=0, created_at=""),
     )
+
+
+async def streamed[T](items: Iterable[T]) -> AsyncGenerator[T, None]:
+    """What a faked ``completions.stream`` or ``stream_text`` returns: *items*, one by one."""
+    for item in items:
+        yield item
 
 
 def text_chunk(text: str) -> SimpleNamespace:

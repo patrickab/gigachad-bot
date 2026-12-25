@@ -50,12 +50,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadWorkspace`](#interface-useThreadWorkspace) | function | ×1 | ×1 |  | `src/frontend/features/pi/useThreadWorkspace.tsx:104-113` |
+| [`useThreadWorkspace`](#interface-useThreadWorkspace) | function | ×1 | ×1 |  | `src/frontend/features/pi/useThreadWorkspace.tsx:103-112` |
 | [`ThreadWorkspace`](#interface-ThreadWorkspace) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadWorkspace.tsx:27-32` |
 
 <a id="interface-useThreadWorkspace"></a>
 
-**`useThreadWorkspace`** · `src/frontend/features/pi/useThreadWorkspace.tsx:104-113` · function · ×1 files · ×1 uses
+**`useThreadWorkspace`** · `src/frontend/features/pi/useThreadWorkspace.tsx:103-112` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadWorkspace(threadId: string): ThreadWorkspace

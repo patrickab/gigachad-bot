@@ -54,6 +54,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/scripts/migrate-task-starts.ts`](../../scripts/migrate-task-starts.ts.md)
 - [`packages/agent-factory/src/actions/actions-waves.ts`](../actions/actions-waves.ts.md)
 - [`packages/agent-factory/src/central/central-test-kit.ts`](../central/central-test-kit.ts.md)
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
@@ -76,6 +77,7 @@ Facts:
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
+- [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
 - [`packages/agent-factory/src/views/plan-answer.ts`](../views/plan-answer.ts.md)
 - [`packages/agent-factory/src/views/task-detail.ts`](../views/task-detail.ts.md)
 - [`packages/agent-factory/src/views/tree-input.ts`](../views/tree-input.ts.md)
@@ -116,14 +118,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`waveFinal`](#interface-waveFinal) | constant | ×25 | ×46 |  | `packages/agent-factory/src/wave/wave-record.ts:70` |
-| [`WaveFile`](#interface-WaveFile) | interface | ×24 | ×70 |  | `packages/agent-factory/src/wave/wave-record.ts:215-219` |
-| [`WaveFold`](#interface-WaveFold) | interface | ×22 | ×143 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:248-294` |
-| [`NewWaveEvent`](#interface-NewWaveEvent) | type | ×12 | ×34 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:213` |
-| [`WaveEvent`](#interface-WaveEvent) | type | ×11 | ×35 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:112-179` |
+| [`waveFinal`](#interface-waveFinal) | constant | ×29 | ×52 |  | `packages/agent-factory/src/wave/wave-record.ts:70` |
+| [`WaveFile`](#interface-WaveFile) | interface | ×27 | ×75 |  | `packages/agent-factory/src/wave/wave-record.ts:215-219` |
+| [`WaveFold`](#interface-WaveFold) | interface | ×23 | ×150 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:248-294` |
+| [`NewWaveEvent`](#interface-NewWaveEvent) | type | ×12 | ×35 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:213` |
+| [`WaveEvent`](#interface-WaveEvent) | type | ×12 | ×37 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:112-179` |
 | [`WaveTaskReview`](#interface-WaveTaskReview) | type | ×5 | ×7 | One review of a task of a wave (`review-each.ts`): `key`/`taskId` the task, `round` the task's round judged, `tree` the… | `packages/agent-factory/src/wave/wave-record.ts:96` |
 | [`waveCentral`](#interface-waveCentral) | constant | ×5 | ×8 | The wave's central branch as the shared code of `central/` takes it. | `packages/agent-factory/src/wave/wave-record.ts:297` |
-| [`FoldedTask`](#interface-FoldedTask) | type | ×4 | ×11 | A wave's task as the log knows it: `started` and `sessionId` set by the `task` event that started it. `dropped`: never… | `packages/agent-factory/src/wave/wave-record.ts:225-245` |
+| [`FoldedTask`](#interface-FoldedTask) | type | ×4 | ×12 | A wave's task as the log knows it: `started` and `sessionId` set by the `task` event that started it. `dropped`: never… | `packages/agent-factory/src/wave/wave-record.ts:225-245` |
 | [`waveClosed`](#interface-waveClosed) | constant | ×4 | ×4 |  | `packages/agent-factory/src/wave/wave-record.ts:72` |
 | [`waveTasksMerged`](#interface-waveTasksMerged) | constant | ×4 | ×5 | A wave whose tasks are all merged into its central branch: a wave after it may start on its change (`afterLook`). | `packages/agent-factory/src/wave/wave-record.ts:74` |
 | [`EndedFold`](#interface-EndedFold) | type | ×3 | ×9 | An ended wave's fold with its kept record. | `packages/agent-factory/src/wave/wave-record.ts:311` |
@@ -165,7 +167,7 @@ Facts:
 
 <a id="interface-waveFinal"></a>
 
-**`waveFinal`** · `packages/agent-factory/src/wave/wave-record.ts:70` · constant · ×25 files · ×46 uses
+**`waveFinal`** · `packages/agent-factory/src/wave/wave-record.ts:70` · constant · ×29 files · ×52 uses
 
 ```ts
 export const waveFinal
@@ -173,7 +175,7 @@ export const waveFinal
 
 <a id="interface-WaveFile"></a>
 
-**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:215-219` · interface · ×24 files · ×70 uses
+**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:215-219` · interface · ×27 files · ×75 uses
 
 ```ts
 export interface WaveFile
@@ -181,7 +183,7 @@ export interface WaveFile
 
 <a id="interface-WaveFold"></a>
 
-**`WaveFold`** · `packages/agent-factory/src/wave/wave-record.ts:248-294` · interface · ×22 files · ×143 uses
+**`WaveFold`** · `packages/agent-factory/src/wave/wave-record.ts:248-294` · interface · ×23 files · ×150 uses
 
 ```ts
 export interface WaveFold extends WaveDeclaration
@@ -191,7 +193,7 @@ Everything of a `WaveView` that needs no task state, and the last stage event's 
 
 <a id="interface-NewWaveEvent"></a>
 
-**`NewWaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:213` · type · ×12 files · ×34 uses
+**`NewWaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:213` · type · ×12 files · ×35 uses
 
 ```ts
 export type NewWaveEvent
@@ -201,7 +203,7 @@ An event to append; `at` defaults to now.
 
 <a id="interface-WaveEvent"></a>
 
-**`WaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:112-179` · type · ×11 files · ×35 uses
+**`WaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:112-179` · type · ×12 files · ×37 uses
 
 ```ts
 export type WaveEvent
@@ -234,7 +236,7 @@ The wave's central branch as the shared code of `central/` takes it.
 
 <a id="interface-FoldedTask"></a>
 
-**`FoldedTask`** · `packages/agent-factory/src/wave/wave-record.ts:225-245` · type · ×4 files · ×11 uses
+**`FoldedTask`** · `packages/agent-factory/src/wave/wave-record.ts:225-245` · type · ×4 files · ×12 uses
 
 ```ts
 export type FoldedTask

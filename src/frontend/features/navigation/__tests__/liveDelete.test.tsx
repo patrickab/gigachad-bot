@@ -1,4 +1,4 @@
-// The sidebar, the tabs and the tab picker together: deletions here and elsewhere, reads retried on a tab switch, closing the front tab.
+// The sidebar, the tabs and the tab picker together: deletions and moves here and elsewhere, reads retried on a tab switch, closing the front tab.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createRef, type RefObject } from "react"
 import { act, cleanup, fireEvent, render, waitFor, within, type RenderResult } from "@testing-library/react"
@@ -9,7 +9,7 @@ import { nextTab } from "@/features/navigation/tabs"
 import { showingItem, type WorkspaceItem } from "@/contexts/TabContext"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import { useResource } from "@/hooks/useResource"
-import { notesResource, resetResources, watchDocumentLists, type ChangeEvent } from "@/lib/client"
+import { notesResource, onFileMove, resetResources, watchDocumentLists, type ChangeEvent } from "@/lib/client"
 
 const FOLDER = "/data/workbench/latex/proj/paper"
 const TREE = [
@@ -18,12 +18,14 @@ const TREE = [
 ]
 const ENTRY = { path: FOLDER, name: "paper", mime: "inode/directory", children: TREE }
 const NOTE = { path: "project/proj/document/notes.md", name: "notes.md", mime: "text/markdown" }
+const CANVAS = { path: "project/proj/document/board.canvas", name: "board.canvas", mime: "application/json" }
 
 const fixtures = vi.hoisted(() => ({ documents: [] as { path: string }[], listeners: new Set<(event: ChangeEvent) => void>() }))
 const api = vi.hoisted(() => ({
   listNotes: vi.fn(async () => []),
   listProjectDocuments: vi.fn<(slug: string) => Promise<unknown[]>>(),
   removeDocument: vi.fn<(slug: string, path: string) => Promise<string[]>>(),
+  moveDocument: vi.fn<(path: string, fromSlug: string, toSlug: string) => Promise<{ path: string }>>(),
   fileRootTree: vi.fn(async () => ({ enabled: true, tree: [] })),
   fetchWorktrees: vi.fn(async () => ({ is_clone: false, default_base: null, branches: [], worktrees: [] })),
   callFactory: vi.fn(async () => ({ repos: [] })),
@@ -47,7 +49,7 @@ vi.mock("@/features/navigation/BranchContext", async (importOriginal) => ({
 }))
 vi.mock("@/contexts/ProjectContext", async () => {
   const { displayName } = await import("@/lib/domain/projects")
-  const projects = [{ slug: "proj", name: "Proj", tabs: [] }]
+  const projects = [{ slug: "proj", name: "Proj", tabs: [] }, { slug: "next", name: "Next", tabs: [] }]
   return {
     useProject: () => ({ projects, createProject: vi.fn(), deleteProject: vi.fn(), renameProject: vi.fn() }),
     useRenameDocument: () => vi.fn(),
@@ -84,6 +86,8 @@ async function renderWorkspace(openTabs = true) {
   const image = tabShowing({ kind: "document", path: `${FOLDER}/imgs/figure.png`, projectSlug: "proj" })
   const note = tabShowing({ kind: "document", path: NOTE.path, projectSlug: "proj" })
   if (openTabs) act(() => { for (const tab of [workbench, image, note]) manager.current!.openTab(tab) })
+  // As the app shell does: the tabs follow every announced move
+  stopFollowingMoves = onFileMove(({ from, to }) => manager.current?.relocateDocument(from, to))
   fireEvent.click(view.getByRole("button", { name: "Expand Proj" }))
   return { manager, view, initial, workbench, image, note }
 }
@@ -94,13 +98,14 @@ const sidebar = (view: RenderResult) => within(view.getByLabelText("Proj content
 
 /** The app shell's one subscription that keeps the shared lists current. */
 let stopWatching = () => {}
+let stopFollowingMoves = () => {}
 
 beforeEach(() => {
   // The project's Files section open, where folder entries list
   const stored = new Map<string, string>([["expanded_workspace_projects", JSON.stringify({ "project:proj:chats": false, "project:proj:files": true })]])
   vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) } })
   fixtures.documents = [ENTRY, NOTE]
-  api.listProjectDocuments.mockImplementation(async () => fixtures.documents)
+  api.listProjectDocuments.mockImplementation(async (slug) => slug === "proj" ? fixtures.documents : [])
   api.removeDocument.mockImplementation(async (_slug, path) => {
     fixtures.documents = fixtures.documents.filter((doc) => doc.path !== path)
     return [path]
@@ -110,6 +115,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   stopWatching()
+  stopFollowingMoves()
   cleanup()
   vi.useRealTimers()
   vi.unstubAllGlobals()
@@ -171,6 +177,46 @@ describe("deleting a folder entry", () => {
 
     expect(sidebar(view).getByRole("button", { name: "paper" })).toBeInTheDocument()
     expect(manager.current!.getTabs()).toHaveLength(4)
+  })
+})
+
+describe("deleting a canvas", () => {
+  it("leaves a document opened in its tab during the undo time shown", async () => {
+    fixtures.documents = [CANVAS, NOTE]
+    const { manager, view } = await renderWorkspace(false)
+    fireEvent.click(sidebar(view).getByRole("button", { name: "Canvases" }))
+    fireEvent.click(await sidebar(view).findByRole("button", { name: "board" }))
+    expect(shownPaths(manager)).toEqual([CANVAS.path])
+
+    fireEvent.click(sidebar(view).getByRole("button", { name: "Delete board" }))
+    fireEvent.click(sidebar(view).getByRole("button", { name: "Files" }))
+    fireEvent.click(await sidebar(view).findByRole("button", { name: "notes.md" }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(6000) })
+
+    expect(api.removeDocument).toHaveBeenCalledWith("proj", CANVAS.path)
+    expect(shownPaths(manager)).toEqual([NOTE.path])
+  })
+})
+
+describe("moving a document to another project", () => {
+  const MOVED = "project/next/document/notes.md"
+
+  it("points its open tab at the new file and project", async () => {
+    api.moveDocument.mockResolvedValue({ path: MOVED })
+    const { manager, view, note } = await renderWorkspace()
+    const payload = new Map<string, string>()
+    const dataTransfer = {
+      get types() { return [...payload.keys()] },
+      setData: (type: string, value: string) => { payload.set(type, value) },
+      getData: (type: string) => payload.get(type) ?? "",
+    }
+
+    fireEvent.dragStart(await sidebar(view).findByRole("button", { name: "notes.md" }), { dataTransfer })
+    fireEvent.drop(view.getByRole("button", { name: "Next" }), { dataTransfer })
+
+    await waitFor(() => expect(manager.current!.getTabs().find((tab) => tab.id === note.id))
+      .toMatchObject({ projectSlug: "next", workspaceItem: { path: MOVED, projectSlug: "next" } }))
+    expect(api.moveDocument).toHaveBeenCalledWith(NOTE.path, "proj", "next")
   })
 })
 

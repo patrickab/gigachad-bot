@@ -39,6 +39,7 @@ Facts:
 - [`src/c4/ops/apply.ts`](ops/apply.ts.md)
 - [`src/c4/ops/context.ts`](ops/context.ts.md)
 - [`src/c4/ops/operation.ts`](ops/operation.ts.md)
+- [`src/c4/ops/plan-delete.ts`](ops/plan-delete.ts.md)
 - [`src/c4/ops/plan-views.ts`](ops/plan-views.ts.md)
 - [`src/c4/ops/text.ts`](ops/text.ts.md)
 - [`src/c4/payload.ts`](payload.ts.md)
@@ -48,13 +49,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Workspace`](#interface-Workspace) | class | ×5 | ×16 | One parsed workspace: LikeC4's model plus the syntax-tree nodes `ops/` edits. Dispose when done. | `src/c4/workspace.ts:25-163` |
-| [`Sources`](#interface-Sources) | type | ×4 | ×7 |  | `src/c4/workspace.ts:10` |
+| [`Workspace`](#interface-Workspace) | class | ×6 | ×18 | One parsed workspace: LikeC4's model plus the syntax-tree nodes `ops/` edits. Dispose when done. | `src/c4/workspace.ts:25-163` |
+| [`Sources`](#interface-Sources) | type | ×5 | ×9 |  | `src/c4/workspace.ts:10` |
 | [`WorkspaceError`](#interface-WorkspaceError) | interface | ×1 | ×1 |  | `src/c4/workspace.ts:12-17` |
 
 <a id="interface-Workspace"></a>
 
-**`Workspace`** · `src/c4/workspace.ts:25-163` · class · ×5 files · ×16 uses
+**`Workspace`** · `src/c4/workspace.ts:25-163` · class · ×6 files · ×18 uses
 
 ```ts
 export class Workspace
@@ -64,7 +65,7 @@ One parsed workspace: LikeC4's model plus the syntax-tree nodes `ops/` edits. Di
 
 <a id="interface-Sources"></a>
 
-**`Sources`** · `src/c4/workspace.ts:10` · type · ×4 files · ×7 uses
+**`Sources`** · `src/c4/workspace.ts:10` · type · ×5 files · ×9 uses
 
 ```ts
 export type Sources

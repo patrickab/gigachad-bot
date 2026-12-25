@@ -2,8 +2,8 @@
 
 import asyncio
 import base64
-from collections.abc import AsyncIterator, Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterator
+from contextlib import aclosing, contextmanager
 import gzip
 import hashlib
 import json
@@ -17,7 +17,6 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from lib import completions
-from lib.async_utils import aiter_in_thread
 
 # `(exception or exceptions, status, detail)`, a `None` detail uses `str(exc)`.
 Rule = tuple[type[Exception] | tuple[type[Exception], ...], int, str | None]
@@ -57,13 +56,17 @@ _SSE_HEADERS = {
 }
 
 
-def _sse(events: AsyncIterator[tuple[str, str]]) -> EventSourceResponse:
-    """Forward `(event, data)` pairs, then `done`, or an `error` event when the stream fails."""
+def _sse(events: AsyncGenerator[tuple[str, str], None]) -> EventSourceResponse:
+    """Forward `(event, data)` pairs, then `done`, or an `error` event when the stream fails.
+
+    A client that leaves closes *events*, which ends the model call and the tool behind them.
+    """
 
     async def event_stream() -> AsyncIterator[dict[str, str]]:
         try:
-            async for event, data in events:
-                yield {"event": event, "data": data}
+            async with aclosing(events):
+                async for event, data in events:
+                    yield {"event": event, "data": data}
             yield {"event": "done", "data": ""}
         except Exception as e:  # noqa: BLE001 - a failed turn must reach the UI as an error event
             yield {"event": "error", "data": str(e)}
@@ -74,19 +77,21 @@ def _sse(events: AsyncIterator[tuple[str, str]]) -> EventSourceResponse:
 def stream_completion(model: str, messages: list[dict[str, Any]], **kwargs: Any) -> EventSourceResponse:  # noqa: ANN401 - completion options
     """Stream a completion as SSE: text becomes `token` events, the usage dict a `usage` event, a failure an `error` event."""
 
-    async def events() -> AsyncIterator[tuple[str, str]]:
-        async for chunk in aiter_in_thread(completions.stream_text(model, messages, **kwargs)):
-            yield ("usage", json.dumps(chunk)) if isinstance(chunk, dict) else ("token", chunk)
+    async def events() -> AsyncGenerator[tuple[str, str], None]:
+        async with aclosing(completions.stream_text(model, messages, **kwargs)) as chunks:
+            async for chunk in chunks:
+                yield ("usage", json.dumps(chunk)) if isinstance(chunk, dict) else ("token", chunk)
 
     return _sse(events())
 
 
-def sse_tool_event_stream(events: AsyncIterator[tuple[str, Any]]) -> EventSourceResponse:
+def sse_tool_event_stream(events: AsyncGenerator[tuple[str, Any], None]) -> EventSourceResponse:
     """Forward a tool-loop event stream. `token` data stays raw text, everything else is JSON."""
 
-    async def tagged() -> AsyncIterator[tuple[str, str]]:
-        async for name, data in events:
-            yield name, data if isinstance(data, str) else json.dumps(data)
+    async def tagged() -> AsyncGenerator[tuple[str, str], None]:
+        async with aclosing(events):
+            async for name, data in events:
+                yield name, data if isinstance(data, str) else json.dumps(data)
 
     return _sse(tagged())
 

@@ -1,4 +1,5 @@
-// A factory task opened by its address on the phone: its session is read once the task list arrived, never without an id.
+// A factory task opened by its address on the phone: its session is read once the task list arrived, never without an id,
+// and a finished task opens on the core's last message.
 import { render, screen, waitFor } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import type { FactoryTask } from "@/lib/domain/factory"
@@ -11,6 +12,7 @@ const api = vi.hoisted(() => ({
     if (action === "tasks.list") { await list.arrived.promise; return { tasks: list.tasks } }
     if (action === "waves.list") return { waves: [], orchestrators: [], agents: { rows: [] } }
     if (action === "tasks.timeline") return { entries: [], next: 0 }
+    if (action === "tasks.get") return { lastMessage: "All fixed" }
     return {}
   }),
 }))
@@ -32,4 +34,11 @@ it("reads the task's session when the list arrives after the screen opened", asy
   await waitFor(() => expect(api.fetchLegacySessionItems).toHaveBeenCalled())
   expect(new Set(api.fetchLegacySessionItems.mock.calls.map(([id]) => id))).toEqual(new Set(["s-t1"]))
   expect(screen.queryByText(/could not be read/)).toBeNull()
+})
+
+it("opens a finished task on the last message the core answers", async () => {
+  list.tasks = [factoryTask("t2", { state: "done", running: false })]
+  list.arrived.resolve()
+  render(<TaskScreen repo="/git/other" taskId="t2" />)
+  expect(await screen.findByText("All fixed")).toBeInTheDocument()
 })

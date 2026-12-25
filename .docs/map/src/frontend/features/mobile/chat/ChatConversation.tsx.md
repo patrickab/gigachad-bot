@@ -50,11 +50,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatConversation`](#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:94-138` |
+| [`ChatConversation`](#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:101-145` |
 
 <a id="interface-ChatConversation"></a>
 
-**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:94-138` · function · ×1 files · ×1 uses
+**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:101-145` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatConversation({ session }: { session: ChatSession })

@@ -11,7 +11,7 @@ import { runCommand } from "../base/run.ts";
 import type { WaveReason } from "../answers.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import { waveTasksMerged, type WaveFile, type WaveFold } from "./wave-record.ts";
-import { appendWaveEvents, listWaves, readWave, liveWaveRunners, pokeWave } from "./wave-store.ts";
+import { appendWaveEvents, listWaves, readWave, liveWaveRunners, pokeWave, UnreadableWave } from "./wave-store.ts";
 import { wavesAfter } from "./wave-views.ts";
 
 type AfterLook = { waiting: string[]; stackedOn: string[]; never: string | null };
@@ -33,7 +33,7 @@ export async function queueStalled(fold: WaveFold, look: AfterLook, running: boo
  * (tasks not merged); `stackedOn`: those it would start on, or for a started wave every one not merged (its stack);
  * `never`: why it can never start or merge (a named wave cancelled, or removed before it started), else null. A
  * removed wave counts as merged for a started wave: the removal guard lets only a merged wave go under it. `all`: the
- * waves read already (else each is read).
+ * waves a view read already (else each is read); only with it an unreadable named wave counts as not merged, else it throws.
  */
 export async function afterLook(fold: WaveFold, all?: readonly WaveFile[]): Promise<AfterLook> {
   const waiting: string[] = [];
@@ -45,6 +45,10 @@ export async function afterLook(fold: WaveFold, all?: readonly WaveFile[]): Prom
       try {
         file = await readWave(id);
       } catch (error) {
+        if (all !== undefined && error instanceof UnreadableWave) {
+          (fold.started ? stackedOn : waiting).push(id);
+          continue;
+        }
         if (!(error instanceof FactoryError && error.code === "not_found")) throw error;
         if (fold.started) continue;
         return { waiting, stackedOn, never: `it waits for wave ${shown}, which was removed: it can never start; waves.cancel or waves.remove it` };

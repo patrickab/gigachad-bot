@@ -45,7 +45,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readStorage`](#interface-readStorage) | function | ×12 | ×15 | `localStorage.getItem(key)`, null when storage is unavailable. | `src/frontend/lib/storage.ts:8-14` |
+| [`readStorage`](#interface-readStorage) | function | ×12 | ×16 | `localStorage.getItem(key)`, null when storage is unavailable. | `src/frontend/lib/storage.ts:8-14` |
 | [`writeStorage`](#interface-writeStorage) | function | ×9 | ×11 | `localStorage.setItem(key, value)`, silently skipped when storage is unavailable or full. | `src/frontend/lib/storage.ts:17-23` |
 | [`readStorageOrMemory`](#interface-readStorageOrMemory) | function | ×4 | ×4 | The value under `key`: the one this tab could not store, else the stored one. | `src/frontend/lib/storage.ts:48-50` |
 | [`removeStorage`](#interface-removeStorage) | function | ×4 | ×5 | `localStorage.removeItem(key)`, silently skipped when storage is unavailable. | `src/frontend/lib/storage.ts:26-32` |
@@ -54,7 +54,7 @@ Facts:
 
 <a id="interface-readStorage"></a>
 
-**`readStorage`** · `src/frontend/lib/storage.ts:8-14` · function · ×12 files · ×15 uses
+**`readStorage`** · `src/frontend/lib/storage.ts:8-14` · function · ×12 files · ×16 uses
 
 ```ts
 export function readStorage(key: string): string | null

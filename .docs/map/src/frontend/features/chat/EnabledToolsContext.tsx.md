@@ -10,6 +10,7 @@ Consumes:
 
 Provides:
 - The enabled tools of the enclosing tab's chat and a toggle for them
+- Whether Deep Research and web search are enabled, which decides if the settings menu shows their sections
 
 Invariants:
 - A choice belongs to a tab and the chat it shows: another chat in the same tab starts anew
@@ -45,12 +46,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEnabledTools`](#interface-useEnabledTools) | function | ×3 | ×3 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's: a toggle stays in its chat. | `src/frontend/features/chat/EnabledToolsContext.tsx:35-43` |
-| [`EnabledToolsProvider`](#interface-EnabledToolsProvider) | function | ×1 | ×2 |  | `src/frontend/features/chat/EnabledToolsContext.tsx:60-101` |
+| [`useEnabledTools`](#interface-useEnabledTools) | function | ×3 | ×3 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's: a toggle stays in its chat. | `src/frontend/features/chat/EnabledToolsContext.tsx:40-53` |
+| [`EnabledToolsProvider`](#interface-EnabledToolsProvider) | function | ×1 | ×2 |  | `src/frontend/features/chat/EnabledToolsContext.tsx:70-111` |
 
 <a id="interface-useEnabledTools"></a>
 
-**`useEnabledTools`** · `src/frontend/features/chat/EnabledToolsContext.tsx:35-43` · function · ×3 files · ×3 uses
+**`useEnabledTools`** · `src/frontend/features/chat/EnabledToolsContext.tsx:40-53` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useEnabledTools(): EnabledToolsState
@@ -60,7 +61,7 @@ The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in
 
 <a id="interface-EnabledToolsProvider"></a>
 
-**`EnabledToolsProvider`** · `src/frontend/features/chat/EnabledToolsContext.tsx:60-101` · function · ×1 files · ×2 uses
+**`EnabledToolsProvider`** · `src/frontend/features/chat/EnabledToolsContext.tsx:70-111` · function · ×1 files · ×2 uses
 
 ```tsx
 export function EnabledToolsProvider({ children }: { children: ReactNode })

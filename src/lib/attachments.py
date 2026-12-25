@@ -1,4 +1,4 @@
-"""Chat attachments: uploads, parsed to markdown on demand, and mounted files attached as live references.
+"""Chat attachments: uploads, parsed to markdown on demand, and mounted files and project PDFs as live references.
 
 PDFs also go into the shared library (``attachment_materialize``), which caches their MinerU markdown.
 """
@@ -7,7 +7,6 @@ import asyncio
 import logging
 from pathlib import Path, PurePosixPath
 import tempfile
-import threading
 from typing import Literal
 
 from pydantic import BaseModel
@@ -23,6 +22,7 @@ from lib.attachment_materialize import (
     sync_library_pdf,
 )
 from lib.data_store import StorageNotFoundError, validate_key
+from lib.file_lock import file_lock
 from lib.mime import mime_for
 from lib.mineru import parse_pdf, should_cancel
 from lib.storage_namespace import chat_upload_prefix, library_pdf
@@ -98,6 +98,13 @@ def attach_host_file(assets: AssetStore, file: Path) -> AttachResult:
     return result
 
 
+def attach_project_pdf(assets: AssetStore, key: str, content: bytes) -> AttachResult:
+    """The stored project PDF *key* with its cached markdown, its bytes *content* first synced into the shared library."""
+    result = AttachResult(name=PurePosixPath(key).name, mime=mime_for(key), path=key)
+    _add_markdown(assets, result, sync_library_pdf(assets, result.name, content))
+    return result
+
+
 def attach_library_pdf(assets: AssetStore, path: str) -> AttachResult:
     """A library PDF key (`PDFs/<name>`, what older chats stored) with its cached markdown. Raises StorageNotFoundError."""
     name = Path(path).name
@@ -110,8 +117,9 @@ def attach_library_pdf(assets: AssetStore, path: str) -> AttachResult:
     return result
 
 
-# A free name is found by listing the taken ones: uploads sent together must not find the same one
-_STORE_LOCK = threading.Lock()
+# A free name is found by listing the taken ones: uploads sent together must not find the same one.
+# One lock for all chats, as they share the PDF library that `store` also writes.
+_STORE_LOCK = "chat-uploads"
 
 
 class ChatUploads:
@@ -155,7 +163,7 @@ class ChatUploads:
         A PDF is mirrored into the library at once: it must reach Nextcloud whether or not
         the user ever sends or parses it, and MinerU needs a real file to read.
         """
-        with _STORE_LOCK:
+        with file_lock(_STORE_LOCK):
             return self._store(filename, content, mime, overwrite=overwrite)
 
     def _store(self, filename: str, content: bytes, mime: str, *, overwrite: bool) -> AttachResult:

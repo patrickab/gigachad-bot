@@ -53,7 +53,8 @@
 import { stat } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 
-import { parseStreamingJson } from "@earendil-works/pi-ai";
+// Not from the package's main entry: that loads the whole model library at every service start and client import.
+import { parseStreamingJson } from "@earendil-works/pi-ai/utils/json-parse";
 
 import type { AgentDefinition, ModelId, SessionId, ThinkingLevel, TranscriptItem, TurnId, TurnResult } from "harness-bridge";
 

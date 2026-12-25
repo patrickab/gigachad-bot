@@ -42,13 +42,14 @@ import {
 } from "../base/git.ts";
 import { targetMoved } from "../central/central.ts";
 import { pushLanded, startLandHook } from "./land-hook.ts";
+import { refreshTarget } from "./upstream.ts";
 import { confirmCarriedNotes, mapGaps } from "./map-gaps.ts";
 import { mergeTask, prepareTaskBranch, rebaseWorktree, type MergeRecord } from "./merge.ts";
 import { commitAnswerDrafts, messageRoundDrafts, reviewedDrafts, runMerge, runRound, type PipelineSteps, type RoundResult } from "./pipeline.ts";
 import { CommandRunner, runCommand, type Exec } from "../base/run.ts";
 import type { DecisionAsk, MergeData, State } from "../answers.ts";
 import { applyEntry, conflictFeedback, customDraft, FEEDBACK_TYPE, isFinal, isResting, mergeFailedPrompt, parseStartPayload, RETRY_PROMPT, stateDraft, type CustomEntry, type Draft, type EntryData, type EntryType, type FeedbackDraft, type MergeIntentData, type Snapshot, type ReviewData, type Task, type Trigger } from "./state.ts";
-import { sessionTask } from "./tasks.ts";
+import type { TaskRecord } from "./tasks.ts";
 import { errorText, outputTail } from "../base/util.ts";
 
 /** Shows what the pipeline does: set while a round, a review or a merge runs. */
@@ -80,6 +81,7 @@ export interface TaskSession {
 export interface OpsDeps {
   session: TaskSession;
   cwd: string;
+  /** Appends the entry to the task's log and signals the task's change once it can be read there (`signalTaskChanged`). */
   appendEntry<K extends EntryType>(customType: K, data: EntryData[K]): void;
   sendUserMessage(text: string): void;
   sendMessage(message: CoderMessage, options: { triggerTurn: boolean }): void;
@@ -92,6 +94,8 @@ export interface OpsDeps {
   sessionId(): string;
   /** The session the task's context record belongs to: the session file's dir and the session id. */
   contextSession(): { dir: string; id: string };
+  /** The task's record as it is now; undefined when the session holds a task the factory has no record of. */
+  taskRecord(): Promise<TaskRecord | undefined>;
   /**
    * The wave this task belongs to, null outside a wave, and why the task's merge must not land now (its wave's review
    * began: invariant 2), null when it may. A wave's task merges into the wave's central branch with `gates` and `task_gates`
@@ -249,7 +253,7 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
   };
   /** Whose this task's gate runs and merge are in the run facts: a wave's task by its key, any other by its id. */
   const scope = async (): Promise<Omit<MergeRecord, "kind">> => {
-    const [wave, record] = await Promise.all([deps.wave(), sessionTask(deps.sessionId())]);
+    const [wave, record] = await Promise.all([deps.wave(), deps.taskRecord()]);
     const taskId = record?.id ?? null;
     return { wave: wave?.id ?? null, plan: wave?.plan ?? null, task: wave?.key ?? taskId, taskId };
   };
@@ -282,7 +286,7 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
       const gates = { gates: mergeGates, baseEnv: true, ownTests: wave !== null, ...roundGates };
       const recordAs: MergeRecord = { ...(await scope()), kind: "merge" };
       const changelog = [{ title: message.title, text: changelogText(message), origin: "Factory task" }];
-      const render = wave === null && renderFailed ? { renderFailed, changelog } : {};
+      const render = wave === null && renderFailed ? { renderFailed, changelog, refreshTarget: refreshTarget(root, task.mainBranch, config) } : {};
       const outcome = await mergeTask({ recordAs, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, intent, status: mergeStatus, message, stop: () => runner.cancelled, ...gates, ...render });
       // No worktree but the wave's own lands on a wave's central branch.
       if (wave === null && outcome.result.kind === "merged") await targetMoved(root, task.mainBranch);
@@ -301,7 +305,7 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
     testFiles: async () => (await deps.wave())?.testFiles ?? [],
     mapGaps: async (paths) => {
       const store = await repoStoreName(root);
-      const record = await sessionTask(deps.sessionId());
+      const record = await deps.taskRecord();
       if (record !== undefined) {
         const author = { role: record.role ?? "coder", id: record.id };
         // Never blocks the task: a note left carried is confirmed after the next turn, a failed log write is dropped.
@@ -454,8 +458,9 @@ async function withLandHook(deps: OpsDeps, current: Snapshot, drafts: Draft[], r
     const branch = current.task.mainBranch;
     if (renderFailure !== null) landedDrafts = withDoneFailure(landedDrafts, renderFailure);
     const push = await pushLanded(primary, branch, commit, config);
+    if (push?.isTargetMoved) await targetMoved(primary, branch);
     if (push !== null) landedDrafts = landedDrafts.flatMap((draft): Draft[] => (isMergeDraft(draft) ? [draft, customDraft("factory-push", { line: push.line })] : [draft]));
-    const origin = (await sessionTask(deps.sessionId()))?.origin ?? null;
+    const origin = (await deps.taskRecord())?.origin ?? null;
     await startLandHook({ repo: primary, branch, commit, plan: null, origin, commands: config.hooks.after_land, pushError: push?.error ?? null }, process.env);
     return landedDrafts;
   } catch (error) {

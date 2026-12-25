@@ -37,7 +37,6 @@ from lib.postgres_data_store import PostgresDataStore
 from lib.process_owner import OWNER_VARIABLE, reap_orphans
 from tests.support.repositories import MemoryRepositoryStore
 
-TRUNCATE_ALL = "TRUNCATE changes, assets, vault_roots, devices, documents, users CASCADE"
 SRC = Path(__file__).resolve().parents[1] / "src"
 requires_proc = pytest.mark.skipif(not Path("/proc/self/environ").exists(), reason="reads processes from /proc (Linux)")
 
@@ -80,26 +79,35 @@ def idle_all_threads_events(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(engine, "open_all_events", open_silent_events)
 
 
+@pytest.fixture
+def scratch_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """One folder for all scratch folders of a test: `mktemp` lists every folder made before to number the next one."""
+    return tmp_path_factory.mktemp("scratch")
+
+
 @pytest.fixture(autouse=True)
-def scratch_state_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+def scratch_state_home(scratch_root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A scratch state home, so registering threads never appends to the real record of created threads."""
-    state_home = tmp_path_factory.mktemp("state-home")
+    state_home = scratch_root / "state-home"
+    state_home.mkdir()
     monkeypatch.setenv("XDG_STATE_HOME", str(state_home))
     return state_home
 
 
 @pytest.fixture(autouse=True)
-def scratch_pi_agent_dir(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+def scratch_pi_agent_dir(scratch_root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A scratch Pi agent dir, so no test writes the user's `~/.pi/agent` (Ollama's `models.json` sync)."""
-    agent_dir = tmp_path_factory.mktemp("pi-agent")
+    agent_dir = scratch_root / "pi-agent"
+    agent_dir.mkdir()
     monkeypatch.setenv("PI_CODING_AGENT_DIR", str(agent_dir))
     return agent_dir
 
 
 @pytest.fixture(autouse=True)
-def scratch_memory_store(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+def scratch_memory_store(scratch_root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A scratch memory store, so no test reads the user's `~/.pi/memory_store`."""
-    store_root = tmp_path_factory.mktemp("memory-store")
+    store_root = scratch_root / "memory-store"
+    store_root.mkdir()
     monkeypatch.setenv("MEMORY_STORE_ROOT", str(store_root))
     return store_root
 
@@ -178,9 +186,12 @@ def postgres_pool(database_url: str):
 @pytest.fixture
 def clean_database(postgres_pool: ConnectionPool) -> None:
     """Empty every user-owned table. Modules that want it for every test apply it with
-    ``pytestmark = pytest.mark.usefixtures("clean_database")``."""
-    with postgres_pool.connection() as connection, connection.transaction():
-        connection.execute(TRUNCATE_ALL)
+    ``pytestmark = pytest.mark.usefixtures("clean_database")``.
+
+    Each of these tables cascades from `users`. A DELETE of the few rows a test leaves takes 1 ms, a TRUNCATE 14 ms.
+    """
+    with postgres_pool.connection() as connection:
+        connection.execute("DELETE FROM users")
 
 
 @pytest.fixture

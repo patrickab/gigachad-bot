@@ -21,6 +21,8 @@ import subprocess
 import termios
 from typing import TYPE_CHECKING
 
+from lib.process_owner import user_program_environment
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
@@ -47,8 +49,8 @@ def is_hung_up(terminal_fd: int) -> bool:
 
 
 def terminal_environment() -> dict[str, str]:
-    """The backend's environment for a terminal program, true color on."""
-    environment = {**os.environ, "TERM": "xterm-256color", "COLORTERM": "truecolor"}
+    """The environment of a user's terminal program, true color on."""
+    environment = {**user_program_environment(), "TERM": "xterm-256color", "COLORTERM": "truecolor"}
     environment.pop("NVIM", None)  # set when the backend itself runs inside a Neovim terminal
     return environment
 

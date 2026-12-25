@@ -1,15 +1,18 @@
 """Thread ownership: one owner per thread, foreign and unknown threads refused alike, and the `owned_thread` route guard."""
 
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 import threading
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
+import psycopg
 import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes.deps import owned_thread
-from lib.thread_owners import ThreadNotOwned, ThreadOwners
+from lib.thread_owners import CHANGES_CHANNEL, ThreadNotOwned, ThreadOwners
 from tests.conftest import create_user
 from tests.support.routes import route_client
 
@@ -70,6 +73,34 @@ def test_of_two_adoptions_at_the_same_time_exactly_one_succeeds(pool):
     assert sorted(results) == [False, True]
     assert owners.owned() == ["terminal"]
     assert records == [("terminal",)]
+
+
+class _PoolOfOneConnection:
+    """Lends out one open connection, so its transaction encloses those of the code under test."""
+
+    def __init__(self, connection: psycopg.Connection) -> None:
+        self._connection = connection
+
+    @contextmanager
+    def connection(self) -> Iterator[psycopg.Connection]:
+        yield self._connection
+
+
+@pytest.mark.parametrize("write", [ThreadOwners.register, ThreadOwners.adopt], ids=["register", "adopt"])
+def test_a_new_thread_reaches_a_listener_on_another_connection_once_committed(
+    pool, database_url, write: Callable[[ThreadOwners, str], object]
+):
+    alice = create_user(pool)
+    with psycopg.connect(database_url, autocommit=True) as listener:
+        listener.execute(f"LISTEN {CHANGES_CHANNEL}")
+
+        with pool.connection() as connection, connection.transaction(force_rollback=True):
+            write(ThreadOwners(_PoolOfOneConnection(connection), alice), "rolled-back")
+        write(ThreadOwners(pool, alice), "committed")
+
+        # Notifications come in commit order: the committed thread being first means the other was never announced.
+        announced = [notification.payload for notification in listener.notifies(timeout=5, stop_after=1)]
+    assert announced == ["committed"]
 
 
 def _thread_client(identity: RequestIdentity):

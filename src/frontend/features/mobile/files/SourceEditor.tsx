@@ -1,6 +1,8 @@
 // A text file edited in place at phone width: a plain text field with line wrapping, saved by its button.
 // - Follows the file on disk while the user has no unsaved edit; an edit is never overwritten by a change from elsewhere, it
 //   says so and offers the file's version
+// - A save names the text the edit began from: changes in other lines are merged. One in the same lines refuses it with a
+//   message, then a further save keeps the user's text and discarding takes the file's
 // - An unsaved edit is kept per file on the device with the version it began from: leaving the view, going back or a
 //   closed page loses nothing, and coming back restores it
 "use client"
@@ -9,7 +11,7 @@ import { useEffect, useRef, useState } from "react"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { TEXT_CODEC, useRootFileDocument, type FileLoadFailure } from "@/hooks/useRootFileDocument"
-import { writeRootFile } from "@/lib/client"
+import { ApiError, writeRootFile } from "@/lib/client"
 import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
 import { describeError } from "@/lib/utils"
 import { EmptyNote, PRIMARY_BUTTON, QUIET_BUTTON } from "../ui"
@@ -41,9 +43,9 @@ export function SourceEditor({ path }: { path: string }) {
   const [isSaving, setSaving] = useState(false)
   const [isRereading, setRereading] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const { value, setValue, reload, persist, saved, loadError } = useRootFileDocument({
+  const { value, setValue, restoreEdit, reload, persist, saved, loadError } = useRootFileDocument({
     path, codec: TEXT_CODEC, blankWhenMissing: false,
-    write: (text) => writeRootFile(path, text),
+    write: (text, base) => writeRootFile(path, text, base),
     onFollowed: () => { if (isEdited) setChangedOnDisk(true) },
   })
   useEffect(() => { void reload() }, [reload])
@@ -57,11 +59,11 @@ export function SourceEditor({ path }: { path: string }) {
     if (!edit) return
     // The file already holds the edit: kept, it would come back over a later change
     if (edit.text === stored) return storeEdit(path, null)
-    setValue(edit.text)
+    restoreEdit(edit.text, edit.base)
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the restore writes the document's edit, which must follow the commit of its first text
     setEdited(true)
     setChangedOnDisk(edit.base !== stored)
-  }, [path, value, saved, setValue])
+  }, [path, value, saved, restoreEdit])
 
   // Also over a value read before: saving it could replace what the file holds now
   if (loadError) return <EmptyNote>{LOAD_MESSAGES[loadError]}</EmptyNote>
@@ -97,12 +99,15 @@ export function SourceEditor({ path }: { path: string }) {
       setChangedOnDisk(false)
     } catch (reason) {
       setSaveError(describeError(reason))
+      // The message says what a further save does, the note would contradict it
+      if (reason instanceof ApiError && reason.status === 409) setChangedOnDisk(false)
     } finally {
       setSaving(false)
     }
   }
   const discard = () => {
     storeEdit(path, null)
+    setSaveError(null)
     setEdited(false)
     setChangedOnDisk(false)
     setValue(saved() ?? value)
@@ -115,7 +120,7 @@ export function SourceEditor({ path }: { path: string }) {
       {(isEdited || saveError) && (
         <div className="flex shrink-0 flex-col gap-2 border-t border-divider bg-surface px-3 py-2">
           <ErrorText>{saveError}</ErrorText>
-          {hasChangedOnDisk && <p role="status" className="px-1 text-xs text-warning">The file changed on disk since you began. Saving replaces that version.</p>}
+          {hasChangedOnDisk && <p role="status" className="px-1 text-xs text-warning">The file changed on disk since you began. Saving merges your edit into that version.</p>}
           <div className="flex gap-2">
             <button type="button" disabled={isSaving} onClick={discard} className={QUIET_BUTTON}>Discard</button>
             <button type="button" disabled={isSaving} onClick={() => void save()} className={`${PRIMARY_BUTTON} flex-1`}>{isSaving ? "Saving…" : "Save"}</button>

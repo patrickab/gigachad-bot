@@ -8,10 +8,14 @@ function fileNameOfUrl(url: string): string {
   return baseName(searchParams.get("path") ?? decodeURIComponent(pathname))
 }
 
+/** Whether pdf.js reports the file as gone: its `ResponseException` sets `missing` for a 404. */
+function isMissingFileError(error: Error | null): boolean {
+  // By name: pdf.js is only loaded with the viewers, its class is not importable here
+  return error?.name === "ResponseException" && "missing" in error && error.missing === true
+}
+
 /** `error` is what react-pdf's `onLoadError` got for `url`. */
 export function PdfLoadFailure({ url, error }: { url: string; error: Error | null }) {
-  // By name: pdf.js is only loaded with the viewers, its class is not importable here
-  const isMissing = error?.name === "MissingPDFException"
-  if (!isMissing) return <>Failed to load PDF file.</>
+  if (!isMissingFileError(error)) return <>Failed to load PDF file.</>
   return <MissingFile name={fileNameOfUrl(url)} className="flex w-full py-6" />
 }

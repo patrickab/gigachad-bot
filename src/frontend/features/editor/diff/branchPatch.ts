@@ -1,10 +1,9 @@
 // A branch's changes as the diff components show them: one unified diff with per-file line counts (a factory task's, a thread
-// workspace's) parsed into files (`parseBranchDiff`), and the message a review of it sends (`formatBranchReview`).
-// - Consumes the backend's `TaskDiff` shape (the changed files with line counts, one diff without renames)
+// workspace's) parsed into files (`parseBranchDiff`).
+// - Consumes the backend's `TaskDiff` shape (the changed files with line counts, one diff without renames, the files left out of it for size)
 import type { FactoryTaskDiff } from "@/lib/domain/factory"
 import type { DiffStatus } from "@/lib/domain/files"
 import { parsePatch } from "@/lib/diff"
-import type { ReviewNote } from "./review"
 import type { FilePatch } from "./useRootDiff"
 
 /** One file of a branch's diff, shaped like a changed file of a root diff. */
@@ -14,7 +13,9 @@ export interface BranchDiffFile {
   /** Line counts as git counts them (0 for a binary file). */
   added: number | null
   removed: number | null
-  /** The file's section of the diff text, "" when the diff was cut before it: an unchanged file keeps its parsed lines across refetches. */
+  /** The diff leaves the file out because of its size. */
+  isTooLarge: boolean
+  /** The file's section of the diff text, its status when it is too large: an unchanged file keeps its parsed lines across refetches. */
   stamp: string
   patch: FilePatch
 }
@@ -44,48 +45,35 @@ function sectionStatus(section: string): DiffStatus {
   return "modified"
 }
 
-function fileOf({ path, added, removed }: FactoryTaskDiff["files"][number], section: string | undefined): BranchDiffFile {
+function stampOf(section: string | undefined, omittedStatus: DiffStatus | undefined): string {
+  return section ?? omittedStatus ?? ""
+}
+
+function fileOf({ path, added, removed }: FactoryTaskDiff["files"][number], section: string | undefined, omittedStatus: DiffStatus | undefined): BranchDiffFile {
+  const status = omittedStatus ?? (section === undefined ? "modified" : sectionStatus(section))
   const parsed = section === undefined ? [] : parsePatch(section)
   const lines = parsed.length > 0 ? parsed : null
-  const stamp = section ?? ""
-  return { path, status: section === undefined ? "modified" : sectionStatus(section), added, removed, stamp, patch: { lines, failed: false, stamp } }
+  const stamp = stampOf(section, omittedStatus)
+  return { path, status, added, removed, isTooLarge: omittedStatus !== undefined, stamp, patch: { lines, failed: false, stamp } }
 }
 
 /**
  * The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the
- * diff without renames, so one path names one section). A file equal to one in `previous` (path, counts, section) is
- * that same object, so its rendered lines are not rebuilt.
+ * diff without renames, so one path names one section). Files in `omitted` are too large to show.
+ * A file equal to one in `previous` (path, counts, stamp) is that same object, so its rendered lines are not rebuilt.
  */
-export function parseBranchDiff({ diff, files }: Pick<FactoryTaskDiff, "diff" | "files">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[] {
+export function parseBranchDiff({ diff, files, omitted = [] }: Pick<FactoryTaskDiff, "diff" | "files" | "omitted">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[] {
   const sections = new Map(diff
     .split(/^(?=diff --git )/m)
     .filter((section) => section.startsWith(FILE_HEADER))
     .map((section) => [sectionPath(section), section]))
+  const omittedStatuses = new Map(omitted.map(({ path, status }) => [path, status]))
   const known = new Map(previous.map((file) => [file.path, file]))
   return files.map((file) => {
     const section = sections.get(file.path)
     const shown = known.get(file.path)
-    const same = shown && shown.stamp === (section ?? "") && shown.added === file.added && shown.removed === file.removed
-    return same ? shown : fileOf(file, section)
+    const omittedStatus = omittedStatuses.get(file.path)
+    const same = shown && shown.stamp === stampOf(section, omittedStatus) && shown.added === file.added && shown.removed === file.removed
+    return same ? shown : fileOf(file, section, omittedStatus)
   })
-}
-
-/** A fence longer than any backtick run in `text`, so the quoted line cannot close it. */
-function fenceFor(text: string): string {
-  const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length))
-  return "`".repeat(Math.max(3, longest + 1))
-}
-
-/**
- * The message of a review: a first line, then one block per comment in path and line order: `path:line`, the quoted
- * line as a fenced snippet, the comment. A comment keeps the line it was written on, also when the diff moved since.
- */
-export function formatBranchReview(notes: readonly ReviewNote[]): string {
-  const blocks = [...notes]
-    .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line)
-    .map((note) => {
-      const fence = fenceFor(note.lineText)
-      return [`${note.path}:${note.line}`, fence, note.lineText, fence, note.comment].join("\n")
-    })
-  return ["Review of the diff:", ...blocks].join("\n\n")
 }

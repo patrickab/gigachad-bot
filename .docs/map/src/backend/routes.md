@@ -42,7 +42,7 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`documents.py`](routes/documents.py.md)               | HTTP API for the documents of projects and for loose notes: list, write, upload, move, rename and remove. |
 | [`factory.py`](routes/factory.py.md)                   | HTTP access to the agent factory, which runs coding agents in the background: actions, task diffs, images, changes. |
 | [`factory_preview.py`](routes/factory_preview.py.md)   | Starts, reads and stops a running preview of a factory task's code, so its changes can be tried before merging. |
-| [`file_attach.py`](routes/file_attach.py.md)           | Attaches files from mounted host folders to chats and projects as live references, without copying them. |
+| [`file_attach.py`](routes/file_attach.py.md)           | Attaches files from mounted host folders to chats and projects, and stored project PDFs to chats, as live references. |
 | [`file_git.py`](routes/file_git.py.md)                 | Git API for mounted folders: changed files and their diffs, and creating or removing worktrees of a clone. |
 | [`file_roots.py`](routes/file_roots.py.md)             | HTTP API for the host folders a user mounts into the app: mount, clone, browse, list, read and write files. |
 | [`file_watch.py`](routes/file_watch.py.md)             | WebSocket that tells the browser when files or folders it has open change on disk. |
@@ -51,6 +51,7 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`histories.py`](routes/histories.py.md)               | HTTP API for a user's saved chats: list, search, load, save, move, branch, merge and delete. |
 | [`jupyter.py`](routes/jupyter.py.md)                   | Lets the browser run notebooks: starts and stops a notebook's kernel and relays traffic to the Jupyter server. |
 | [`latex.py`](routes/latex.py.md)                       | HTTP API for LaTeX work: build a PDF, jump between source and PDF, find project roots, offer slide templates. |
+| [`machines.py`](routes/machines.py.md)                 | `/api/machines`: the machines whose compute agents may use (`lib.machines`), for the settings. Host access only. |
 | [`models.py`](routes/models.py.md)                     | HTTP API for choosing models and prompts: model catalog, default models, provider usage limits and saved prompts. |
 | [`neovim.py`](routes/neovim.py.md)                     | WebSocket that runs a real Neovim on the host as an editor in the browser, one process per connection. |
 | [`ocr.py`](routes/ocr.py.md)                           | Streams the text and LaTeX formulas a vision model reads out of an image. |
@@ -61,12 +62,12 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`schemas.py`](routes/schemas.py.md)                   | Request and response shapes that several backend route files share: acknowledgements, chats, file listings and canvases. |
 | [`share_links.py`](routes/share_links.py.md)           | HTTP routes for share links: owners create and revoke them, guests open the one shared file or canvas without a login. |
 | [`sync.py`](routes/sync.py.md)                         | Live stream that tells a user's open devices which of their documents and other resources changed. |
-| [`terminal.py`](routes/terminal.py.md)                 | WebSocket that runs a login shell on the host for the app's terminal tab, or shows a repository's agent processes. |
+| [`terminal.py`](routes/terminal.py.md)                 | WebSocket that runs a login shell on the host for the app's terminal, or shows an agent thread's running processes. |
 | [`theme.py`](routes/theme.py.md)                       | Serves the host's desktop color scheme as a stylesheet, so the web app matches the user's system theme. |
 | [`thread_workspace.py`](routes/thread_workspace.py.md) | HTTP routes for an agent thread's own git worktree: its state, live preview, diff, rename, review and merge. |
 | [`threads.py`](routes/threads.py.md)                   | The web app's API for agent chats: create, list, send to, fork and delete threads, and follow them live over a socket. |
 | [`tool_server.py`](routes/tool_server.py.md)           | Internal API that gives agents' tools what only the backend has: secrets, widgets, plugins, thread settings and merging. |
-| [`upstream.py`](routes/upstream.py.md)                 | Turns failures of the services the backend depends on into HTTP error answers, for routes that let them escape. |
+| [`upstream.py`](routes/upstream.py.md)                 | Turns failures of previews and of services the backend uses into HTTP errors, for routes that let them escape. |
 | [`workbench.py`](routes/workbench.py.md)               | HTTP routes of the workbench: open LaTeX, Markdown and PDF files, create the first two, each with its own agent chats. |
 
 ## Imports from
@@ -85,10 +86,10 @@ Most routes get stores limited to the requesting user, and the access checks on 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UPSTREAM_ERRORS`](routes/upstream.py.md#interface-UPSTREAM_ERRORS) | constant | ×2 | ×2 |  | `src/backend/routes/upstream.py:14` |
+| [`UPSTREAM_ERRORS`](routes/upstream.py.md#interface-UPSTREAM_ERRORS) | constant | ×2 | ×2 |  | `src/backend/routes/upstream.py:20-22` |
 | [`is_foreign_thread`](routes/deps.py.md#interface-is_foreign_thread) | function | ×1 | ×1 | Whether this process is a preview that did not create the thread; an unreadable list makes every thread foreign. | `src/backend/routes/deps.py:123-134` |
 
-**`UPSTREAM_ERRORS`** · `src/backend/routes/upstream.py:14` · constant · ×2 files · ×2 uses
+**`UPSTREAM_ERRORS`** · `src/backend/routes/upstream.py:20-22` · constant · ×2 files · ×2 uses
 
 ```python
 UPSTREAM_ERRORS

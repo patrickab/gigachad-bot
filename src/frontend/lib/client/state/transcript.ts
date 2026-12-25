@@ -156,7 +156,8 @@ function toolCallItem(
   }
   const toolResult = result && {
     content: result.output, isError: result.isError, images: result.images,
-    ...(result.diff !== undefined && { diff: result.diff }), ...(result.durationMs !== undefined && { durationMs: result.durationMs }),
+    ...(result.diff !== undefined && { diff: result.diff }), ...(result.card !== undefined && { card: result.card }),
+    ...(result.durationMs !== undefined && { durationMs: result.durationMs }),
   }
   return {
     kind: "toolCall", itemId: call.id, callId, toolName: call.name, args: call.input,
@@ -364,7 +365,7 @@ class ThreadDraft {
       }
       case "tool_result": {
         const images = (item.images ?? []).map((image) => this.image(image))
-        const result = { output: item.output, isError: item.isError, images, diff: item.diff, durationMs: item.durationMs }
+        const result = { output: item.output, isError: item.isError, images, diff: item.diff, card: item.card, durationMs: item.durationMs }
         this.toolCalls.set(item.callId, { ...this.toolCalls.get(item.callId), result })
         return this.showToolCall(item.callId)
       }

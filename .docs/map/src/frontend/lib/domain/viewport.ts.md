@@ -29,15 +29,16 @@ Facts:
 ## Imported by
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/diagram/DiagramSurface.tsx`](../../components/diagram/DiagramSurface.tsx.md)
+- [`src/frontend/components/diagram/useSurfaceCamera.ts`](../../components/diagram/useSurfaceCamera.ts.md)
 - [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](../../features/editor/canvas/camera/useCanvasCamera.ts.md)
-- [`src/frontend/features/pi/planGraph/PlanGraphSurface.tsx`](../../features/pi/planGraph/PlanGraphSurface.tsx.md)
 - [`src/frontend/hooks/useViewportReframe.ts`](../../hooks/useViewportReframe.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ViewportSize`](#interface-ViewportSize) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/viewport.ts:3-6` |
+| [`ViewportSize`](#interface-ViewportSize) | interface | ×3 | ×5 |  | `src/frontend/lib/domain/viewport.ts:3-6` |
 | [`offsetToCamera`](#interface-offsetToCamera) | function | ×2 | ×4 | Inverse of `cameraToOffset` at a given scale. | `src/frontend/lib/domain/viewport.ts:25-31` |
 | [`ZoomAnchor`](#interface-ZoomAnchor) | type | ×1 | ×1 |  | `src/frontend/lib/domain/viewport.ts:14` |
 | [`cameraToOffset`](#interface-cameraToOffset) | function | ×1 | ×3 | Screen offset of the world origin for a camera centered on `centerX/centerY`. | `src/frontend/lib/domain/viewport.ts:17-22` |
@@ -48,7 +49,7 @@ Facts:
 
 <a id="interface-ViewportSize"></a>
 
-**`ViewportSize`** · `src/frontend/lib/domain/viewport.ts:3-6` · interface · ×2 files · ×3 uses
+**`ViewportSize`** · `src/frontend/lib/domain/viewport.ts:3-6` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface ViewportSize

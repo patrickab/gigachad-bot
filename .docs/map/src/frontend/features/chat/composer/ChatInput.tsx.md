@@ -58,19 +58,20 @@ Facts:
 - [`src/frontend/features/chat/useFilePicker.ts`](../useFilePicker.ts.md)
 - [`src/frontend/features/chat/useProjectDocuments.ts`](../useProjectDocuments.ts.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../pi/PiComposer.tsx.md)
+- [`src/frontend/features/pi/PiTab.tsx`](../../pi/PiTab.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatInputHandle`](#interface-ChatInputHandle) | interface | ×6 | ×7 |  | `src/frontend/features/chat/composer/ChatInput.tsx:79-86` |
+| [`ChatInputHandle`](#interface-ChatInputHandle) | interface | ×7 | ×9 |  | `src/frontend/features/chat/composer/ChatInput.tsx:79-90` |
 | [`AttachMenuItem`](#interface-AttachMenuItem) | interface | ×3 | ×3 |  | `src/frontend/features/chat/composer/ChatInput.tsx:73-77` |
-| [`ChatInput`](#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/chat/composer/ChatInput.tsx:88-337` |
+| [`ChatInput`](#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/chat/composer/ChatInput.tsx:92-343` |
 | [`ChatContext`](#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/chat/composer/ChatInput.tsx:66-71` |
 
 <a id="interface-ChatInputHandle"></a>
 
-**`ChatInputHandle`** · `src/frontend/features/chat/composer/ChatInput.tsx:79-86` · interface · ×6 files · ×7 uses
+**`ChatInputHandle`** · `src/frontend/features/chat/composer/ChatInput.tsx:79-90` · interface · ×7 files · ×9 uses
 
 ```tsx
 export interface ChatInputHandle
@@ -86,7 +87,7 @@ export interface AttachMenuItem
 
 <a id="interface-ChatInput"></a>
 
-**`ChatInput`** · `src/frontend/features/chat/composer/ChatInput.tsx:88-337` · constant · ×2 files · ×2 uses
+**`ChatInput`** · `src/frontend/features/chat/composer/ChatInput.tsx:92-343` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const ChatInput

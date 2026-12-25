@@ -24,6 +24,10 @@ function finding(id: string, fields: Partial<Finding> = {}): Finding {
     status: "confirmed",
     status_reason: "reproduced",
     duplicate_of: "",
+    resolution: null,
+    resolved_commit: "",
+    resolved_on: "",
+    resolution_reason: "",
     ...fields,
   };
 }
@@ -121,6 +125,32 @@ test("proposed and duplicate findings appear in the counts only", () => {
   expect(report).toContain("1 proposed, 0 confirmed, 0 rejected, 1 duplicate");
   expect(report).not.toContain("finding-");
   expect(headings(report)).toEqual(["# Exploration report"]);
+});
+
+const fixed = { resolution: "fixed", resolved_commit: "abc1234", resolved_on: "2026-02-03", resolution_reason: "guarded now" } as const;
+const resolvedAndOpen = [
+  finding("finding-1", fixed),
+  finding("finding-2", { status: "duplicate", duplicate_of: "finding-1" }),
+  finding("finding-3", { status: "rejected", ...fixed }),
+  finding("finding-4", { kind: "map error", ...fixed }),
+  finding("finding-5", { kind: "structure", boundary: ["src/a", "src/b"], ...fixed }),
+  finding("finding-6"),
+  finding("finding-7", { status: "proposed" }),
+];
+
+test("by default resolved findings and their duplicates are in no section but counted per kind", () => {
+  const report = reportMarkdown(exploration, resolvedAndOpen);
+  expect(headings(report)).toEqual(["# Exploration report", "## High", "### cart", "#### finding-6: title of finding-6"]);
+  expect(report).toContain("- bug: 2 open (1 confirmed), 3 resolved");
+  expect(report).toContain("- map error: 0 open (0 confirmed), 1 resolved");
+  expect(report).toContain("- structure: 0 open (0 confirmed), 1 resolved");
+});
+
+test("with all a rejected finding that was fixed shows its verdict and its resolution", () => {
+  const report = reportMarkdown(exploration, resolvedAndOpen, { all: true });
+  const rejected = report.slice(report.indexOf("## Rejected"));
+  expect(rejected).toContain("reproduced [fixed at abc1234 on 2026-02-03: guarded now]");
+  expect(report).toContain("- Resolution: fixed at abc1234 on 2026-02-03: guarded now");
 });
 
 test("a rejected finding is one line with its reason", () => {

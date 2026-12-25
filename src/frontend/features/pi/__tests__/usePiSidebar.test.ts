@@ -92,6 +92,15 @@ describe("Pi sidebar grouping", () => {
     expect(tree(childrenOf())).toEqual([["orphan", []], ["parent", [["fork", []]]]])
   })
 
+  it("leaves archived sessions out of the Sessions folders", async () => {
+    backend.repositories = repositories
+    backend.threads = [thread("kept", "/git/proj"), thread("gone", "/git/proj", { archived: true })]
+    const { result } = renderHook(() => usePiSidebar({}))
+    const labels = () => result.current.directoryCode("/git/proj", "proj", null).children?.map((item) => item.label)
+    await waitFor(() => expect(labels()).toContain("kept"))
+    expect(labels()).toEqual(["kept"])
+  })
+
   it("resolves each session's checkout once per list refresh, not once per directory", async () => {
     backend.repositories = repositories
     backend.threads = Array.from({ length: 50 }, (_, index) => thread(`s${index}`, `/git/proj/${"abcd"[index % 4]}`))

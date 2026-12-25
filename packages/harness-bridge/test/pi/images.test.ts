@@ -20,11 +20,11 @@ import {
   type SessionId,
   type SessionSummary,
 } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import { decodeImageId, encodeImageId } from "../../src/pi/ids";
-import { FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, reply } from "../support/fakePi";
+import { FAKE_PI_MODEL, fakePiPrompt, reply } from "../support/fakePi";
+import { connectQuietPi } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -47,7 +47,7 @@ beforeAll(async () => {
   stateDir = join(root, "state");
   workspace = join(root, "workspace");
   await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  engine = await connectQuietPi({ agentDir, stateDir });
   session = await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace });
 });
 
@@ -85,7 +85,7 @@ test("image answers the bytes while the session's Pi process runs", async () => 
 test("image answers the bytes from the session file once no Pi process runs", async () => {
   await engine.close();
   await stopService(stateDir);
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  engine = await connectQuietPi({ agentDir, stateDir });
 
   expect(new Uint8Array(await engine.image(sentImage.id))).toEqual(IMAGE_BYTES);
 });

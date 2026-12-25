@@ -70,7 +70,7 @@ async function landPlanStores(plan: PlanState, fold: WaveFold, callTool: Factory
   const waves = (await Promise.all(storeStates.map(wavesOfPlan))).flat();
   const isEveryWaveFinal = waves.every((wave) => waveFinal(wave.fold.stage));
   const mergedWaves = waves.filter((wave) => wave.fold.stage === "merged");
-  const merged = new Set(mergedWaves.flatMap((wave) => wave.declaration.specifications ?? []));
+  const merged = new Set(mergedWaves.flatMap((wave) => wave.fold.specifications ?? []));
   const isEverySpecificationMerged = shares.every((share) => share.specifications.every((id) => merged.has(id)));
   if (!isEveryWaveFinal || mergedWaves.length === 0 || !isEverySpecificationMerged) return false;
 

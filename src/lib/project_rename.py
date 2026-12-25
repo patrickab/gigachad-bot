@@ -1,14 +1,18 @@
 """Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk path.
 
-A project rename also moves the project's workbench folders (`lib.workbench`) and rewrites absolute paths into them.
+A project rename also moves the project's workbench folders (`lib.workbench`) and rewrites absolute paths into them, when
+the folders are the renaming user's to move (`lib.project_store.may_move_project_folders`) and no other user's
+document names a path into them.
 Only documents and canvas log values whose stored text holds the old key or slug (the needle) are fetched, so a new
 kind of reference must name it literally or percent-encoded.
+What changes in a stored canvas is also logged as its next revision (`lib.canvas_store.log_rewrite`): an open canvas
+would otherwise keep the old path and write it back with its next edit.
 """
 from __future__ import annotations
 
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import re
-from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator, LiteralString
 from urllib.parse import quote
 
 from psycopg.errors import UniqueViolation
@@ -16,10 +20,12 @@ from psycopg.types.json import Jsonb
 
 import config
 from lib import workbench
+from lib.canvas_store import InvalidCanvasSnapshot, canonical_snapshot, is_canvas_key, log_rewrite
 from lib.changes import UserScope
 from lib.clock import utc_now_iso
 from lib.data_store import StorageConflictError
 from lib.json_io import dump_json, load_json
+from lib.project_store import may_move_project_folders
 from lib.storage_namespace import (
     ATTACHMENT,
     CHAT,
@@ -134,6 +140,19 @@ class KeyReference:
         return _rewrite_content(key, content, self.text, self.value)
 
 
+def _parsed(key: str, content: bytes) -> Any:  # noqa: ANN401 - any stored JSON value
+    """The JSON value of a document, a canvas in its canonical shape.
+
+    - A canvas without stored entity IDs derives them from its paths: rewriting must keep the ones open clients hold
+    """
+    if is_canvas_key(key):
+        try:
+            return canonical_snapshot(content)
+        except InvalidCanvasSnapshot:
+            pass  # No client can open it, its references are rewritten like those of any JSON document.
+    return load_json(content)
+
+
 def _rewrite_content(key: str, content: bytes, text: Callable[[str], str], value: Callable[[Any], Any]) -> bytes:
     """Rewrite JSON and text documents of app namespaces, leave anything else untouched.
 
@@ -144,7 +163,7 @@ def _rewrite_content(key: str, content: bytes, text: Callable[[str], str], value
     try:
         if key.endswith(TEXT_SUFFIXES):
             return text(content.decode()).encode()
-        data = load_json(content)
+        data = _parsed(key, content)
     except ValueError:
         return content
     updated = value(data)
@@ -158,7 +177,7 @@ def _is_escaped_in_json(needle: str) -> bool:
     return any(char in '"\\' or char < " " for char in needle)
 
 
-def _documents_naming(needle: str) -> tuple[str, tuple[Any, ...]]:
+def _documents_naming(needle: str) -> tuple[LiteralString, tuple[Any, ...]]:
     """SQL condition on `documents`, with its parameters, for the rewritable ones whose stored bytes may hold *needle*.
 
     - Stored JSON may also escape non-ASCII characters (`\\u00fc`): a needle JSON can escape selects every rewritable document
@@ -167,6 +186,22 @@ def _documents_naming(needle: str) -> tuple[str, tuple[Any, ...]]:
         return REWRITABLE_SQL, REWRITABLE_PARAMS
     # CASE fixes the order: PostgreSQL would run the cheaper-looking byte search first, also through large binary files.
     return f"CASE WHEN {REWRITABLE_SQL} THEN position(%s IN content) > 0 ELSE false END", (*REWRITABLE_PARAMS, needle.encode())
+
+
+def _is_named_by_other_users(scope: UserScope, slug: str, directory_moves: list[tuple[str, str]]) -> bool:
+    """Whether a document of another user holds a path into a folder of *directory_moves*, which end in *slug*.
+
+    - Their owner may have renamed the project since, so the slug's current owners do not tell
+    """
+    paths = ProjectReferences(slug, slug, directory_moves)  # Keeps the slug: only paths into the folders change.
+    naming_slug, naming_params = _documents_naming(slug)
+    with scope.pool.connection() as connection:
+        rows = connection.execute(
+            f"SELECT key, content FROM documents WHERE ({naming_slug}) AND NOT is_dir AND user_id IS DISTINCT FROM %s",
+            (*naming_params, scope.user_id),
+            binary=True,
+        ).fetchall()
+    return any(paths.content(key, bytes(content)) != bytes(content) for key, content in rows)
 
 
 def _rewrite_canvas_mutations(connection: Connection, user_id: UUID, value: Callable[[Any], Any], needle: str) -> None:
@@ -219,21 +254,28 @@ def renamed_documents(
 class PostgresProjectRenamer:
     """Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations.
 
-    Workbench folders under `config.WORKBENCH` move first and move back when the transaction fails.
+    Workbench folders under `config.WORKBENCH` that may move with the project do so first and move back when the transaction fails.
     """
 
-    def __init__(self, scope: UserScope) -> None:
+    def __init__(self, scope: UserScope, *, has_host_access: bool) -> None:
         self._scope = scope
+        self._has_host_access = has_host_access
 
     def rename(self, slug: str, new_slug: str, name: str) -> None:
         """Move a project's workbench folders, documents and assets to `new_slug` and rewrite references to them, in one transaction.
 
         - A folder that cannot move aborts the rename before the database changes, a taken one with StorageConflictError
+        - Folders that may not move stay where they are, and so do the stored paths into them
         """
         root = config.WORKBENCH
-        refs = ProjectReferences(slug, new_slug, workbench.directory_moves(root, slug, new_slug))
+        directory_moves = workbench.directory_moves(root, slug, new_slug)
+        may_move_folders = may_move_project_folders(
+            self._scope.pool, slug, user_id=self._scope.user_id, has_host_access=self._has_host_access,
+        )
+        moves_folders = may_move_folders and not _is_named_by_other_users(self._scope, slug, directory_moves)
+        refs = ProjectReferences(slug, new_slug, directory_moves if moves_folders else ())
         try:
-            moves = workbench.move_project_directories(root, slug, new_slug)
+            moves = workbench.move_project_directories(root, slug, new_slug) if moves_folders else []
         except FileExistsError as exc:
             raise StorageConflictError(str(exc)) from exc
         try:
@@ -262,6 +304,7 @@ class PostgresProjectRenamer:
                     "SELECT path FROM vault_roots WHERE user_id = %s ORDER BY created_at, path", (user_id,),
                 ).fetchall()]
                 documents = [(key, None if content is None else bytes(content), is_dir) for key, content, is_dir in rows]
+                stored = {key: content for key, content, _ in documents}
                 for source, target, content in renamed_documents(documents, refs, name, roots):
                     # A row whose content cannot change moves by key only: its content is neither sent nor re-hashed.
                     written = "" if content is None else ", content = %s"
@@ -271,6 +314,9 @@ class PostgresProjectRenamer:
                         (target, *([] if content is None else [content]), user_id, source),
                     ).fetchone()[0]
                     # Canvas shares and log keys follow the document FK ON UPDATE CASCADE.
+                    previous = stored[source]
+                    if previous is not None and content is not None and is_canvas_key(target):
+                        log_rewrite(connection, user_id, target, previous, content)
                     if source != target:
                         self._scope.record(connection, kind="document", key=source, operation="move")
                     self._scope.record(
@@ -306,7 +352,8 @@ class PostgresKeyRelocator:
           and the paths a JSON document uses as object keys (the chat links of workbench files)
         - A disk path `new` makes `old` a mounted file everywhere, so it is read from disk from then on
         - A disk path `old` has no row to rekey, it is renamed on disk by the caller and only its references and change events move
-        - Renaming within one directory records where `old` went (`moved_to`), so devices showing it follow
+        - The change event of `old` records where it went (`moved_to`), so devices showing it follow
+        - A taken key `new`, or a stored `old` that is gone when it is rekeyed, raises StorageConflictError and changes nothing
         """
         refs = KeyReference(old, new)
         user_id = self._scope.user_id
@@ -329,6 +376,8 @@ class PostgresKeyRelocator:
                         " WHERE user_id = %s AND key = %s RETURNING version",
                         (updated, user_id, key),
                     ).fetchone()[0]
+                    if is_canvas_key(key):
+                        log_rewrite(connection, user_id, key, content, updated)
                     self._scope.record(connection, kind="document", key=key, operation="write", version=version)
                 _rewrite_canvas_mutations(connection, user_id, refs.value, old)
                 if Path(old).is_absolute():
@@ -336,16 +385,17 @@ class PostgresKeyRelocator:
                     self._scope.record(connection, kind="document", key=new, operation="move")
                 elif Path(new).is_absolute():
                     connection.execute("DELETE FROM documents WHERE user_id = %s AND key = %s", (user_id, old))
-                    self._scope.record(connection, kind="document", key=old, operation="move")
+                    self._scope.record(connection, kind="document", key=old, operation="move", moved_to=new)
                 else:
                     # Canvas shares and log keys follow the document FK ON UPDATE CASCADE.
-                    version = connection.execute(
+                    moved = connection.execute(
                         "UPDATE documents SET key = %s, version = version + 1, updated_at = now()"
                         " WHERE user_id = %s AND key = %s RETURNING version",
                         (new, user_id, old),
-                    ).fetchone()[0]
-                    renamed = PurePosixPath(old).parent == PurePosixPath(new).parent
-                    self._scope.record(connection, kind="document", key=old, operation="move", moved_to=new if renamed else None)
-                    self._scope.record(connection, kind="document", key=new, operation="move", version=version)
+                    ).fetchone()
+                    if moved is None:
+                        raise StorageConflictError(f"{old} was moved or deleted on another device; reload before moving it")
+                    self._scope.record(connection, kind="document", key=old, operation="move", moved_to=new)
+                    self._scope.record(connection, kind="document", key=new, operation="move", version=moved[0])
         except UniqueViolation as exc:
             raise StorageConflictError(f"Destination already exists: {new}") from exc

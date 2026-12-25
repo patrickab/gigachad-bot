@@ -6,8 +6,10 @@
  *   itself when the caller dies
  * - What the command left running, such as a watcher that cleans up after it, gets `LEFTOVER_GRACE_MS` to end, then the
  *   kernel kills it. That time is in neither the figures nor the fact's `endedAt`
+ * - The user manager is found with `XDG_RUNTIME_DIR` unset or empty too (`userRuntimeDirectory`). `systemd-run` needs the
+ *   variable: it gets it, the command sees it as the caller had it
  * - No scope (no user manager, or `systemd-run` failed before the wrapper left its mark): the command runs plainly, every
- *   figure null, and what it leaves behind stays
+ *   figure null, `limited` false, and what it leaves behind stays
  * - Work the command hands to a service manager or container daemon runs outside its group, unseen
  * - What readers of the facts share with it: the name a command is recorded under (`commandName`) and the cores a
  *   recorded one used (`coresUsed`)
@@ -18,7 +20,7 @@ import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CommandFact, CommandUse, CoreBooking, MachineUsage, UsageSubject } from "../answers.ts";
-import { countProcesses, HEAVY_SLICE, isUserManagerReachable, readCpuWeight, readGroupUsage, sliceControlGroup, unitsInGroup } from "./control-group.ts";
+import { countProcesses, HEAVY_SLICE, isUserManagerReachable, readCpuWeight, readGroupUsage, sliceControlGroup, unitsInGroup, userRuntimeDirectory } from "./control-group.ts";
 import { launchedSubject, recordRunFact } from "./run-facts.ts";
 import { runCommand, type CommandOptions, type CommandResult, type Exec } from "./run.ts";
 import { holdFactoryCpuWeight, onPath } from "./spawn.ts";
@@ -36,7 +38,9 @@ export type MeasuredOptions = CommandOptions & {
   exec?: Exec;
 };
 
+/** `limited`: the kernel held the command to its `cores`; true for a measured one without `cores`. */
 type Measurement = { usage: MachineUsage; limited: boolean };
+export type MeasuredResult = CommandResult & Measurement;
 
 const UNMEASURED: Measurement = {
   usage: { cpuUserMs: null, cpuSystemMs: null, cpuStalledMs: null, memoryPeakBytes: null, pidsPeak: null },
@@ -62,9 +66,10 @@ case "$group" in */"\${1##*/}") (setsid tail --pid="$2" -f /dev/null </dev/null 
 shift 2
 exec "$@"`;
 
-export async function runMeasured(argv: string[], options: MeasuredOptions): Promise<CommandResult & { usage: MachineUsage }> {
+export async function runMeasured(argv: string[], options: MeasuredOptions): Promise<MeasuredResult> {
   const { use, command, cores, booking, subject, exec = runCommand, ...commandOptions } = options;
-  const isScopePossible = canStart(argv, commandOptions) && (await isUserManagerReachable());
+  const runtimeDirectory = userRuntimeDirectory({ ...process.env, ...commandOptions.env });
+  const isScopePossible = canStart(argv, commandOptions) && (await isUserManagerReachable(runtimeDirectory));
   const systemdRun = isScopePossible ? onPath("systemd-run") : null;
 
   const startedAt = new Date().toISOString();
@@ -83,7 +88,7 @@ export async function runMeasured(argv: string[], options: MeasuredOptions): Pro
     const result = run?.result ?? (await timedExec(argv, commandOptions));
     exit = result.exitCode;
     measurement = run?.measurement ?? UNMEASURED;
-    return { ...result, usage: measurement.usage };
+    return { ...result, ...measurement };
   } finally {
     await recordRunFact({
       fact: "command",
@@ -139,11 +144,17 @@ async function runInScope(argv: string[], options: CommandOptions, exec: Exec, s
   const unit = `factory-command-${randomUUID()}.scope`;
   const startedMark = join(tmpdir(), unit);
   let isScopeAsked = false;
+  const commandEnvironment = { ...process.env, ...options.env };
+  const runtimeDirectory = userRuntimeDirectory(commandEnvironment);
+  const isRuntimeDirectoryAdded = !commandEnvironment.XDG_RUNTIME_DIR;
+  const restoreRuntimeDirectory = commandEnvironment.XDG_RUNTIME_DIR === undefined ? "unset XDG_RUNTIME_DIR" : "XDG_RUNTIME_DIR=";
+  const wrapperScript = isRuntimeDirectoryAdded ? `${restoreRuntimeDirectory}\n${WRAPPER_SCRIPT}` : WRAPPER_SCRIPT;
   const spawnAs = (command: string[]) => {
     isScopeAsked = true;
-    return [...scopeArguments(systemdRun, unit, cores), "/bin/sh", "-c", WRAPPER_SCRIPT, "sh", startedMark, String(process.pid), ...command];
+    const scope = ["/usr/bin/env", `XDG_RUNTIME_DIR=${runtimeDirectory}`, ...scopeArguments(systemdRun, unit, cores)];
+    return [...scope, "/bin/sh", "-c", wrapperScript, "sh", startedMark, String(process.pid), ...command];
   };
-  holdFactoryCpuWeight();
+  holdFactoryCpuWeight({ ...commandEnvironment, XDG_RUNTIME_DIR: runtimeDirectory });
   let measurement = UNMEASURED;
   try {
     const result = await exec(argv, { ...options, spawnAs });

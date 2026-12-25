@@ -1,0 +1,297 @@
+"""No write of a stored chat removes a turn another device added.
+
+- Both chat saves are guarded by the revision the client read: `PUT /api/chat-histories/...` and `/api/projects/<slug>/tabs/...`
+- The store's own rewrites (listing, branch, merge, move, delete) meet a turn saved between their read and their write
+"""
+
+from collections.abc import Callable
+import json
+from typing import Any
+
+from fastapi.testclient import TestClient
+import pytest
+
+from backend.routes import histories, projects
+from backend.routes.deps import get_chat_store, get_project_store
+from lib.chat_store import ChatStore, ParentDiverged
+from lib.data_store import StorageConflictError
+from lib.postgres_data_store import PostgresDataStore
+from lib.project_store import ProjectStore
+from lib.storage_namespace import project_json
+from tests.support.routes import route_client
+
+SLUG = "proj"
+HISTORY_FILE = f"{SLUG}/chat.json"
+SAVE_URLS = [f"/api/chat-histories/{HISTORY_FILE}", f"/api/projects/{SLUG}/tabs/chat.json"]
+
+both_saves = pytest.mark.parametrize("url", SAVE_URLS, ids=["history", "project tab"])
+
+
+@pytest.fixture
+def client(data_store: PostgresDataStore) -> TestClient:
+    """A client of a login whose project holds one chat with its tab."""
+    chat_store = ChatStore(data_store=data_store)
+    project_store = ProjectStore(chat_store, rename=lambda *_: None)
+    project_store.create_project(SLUG)
+    project_store.save_tab(SLUG, "chat.json", chat("first"))
+    return route_client(histories.router, projects.router, overrides={get_chat_store: chat_store, get_project_store: project_store})
+
+
+@pytest.fixture
+def stored(data_store: PostgresDataStore) -> Callable[[], tuple[Any, Any]]:
+    """Reads the stored chat and the stored project."""
+    return lambda: tuple(json.loads(data_store.read_bytes(key)[0]) for key in (f"chat/{HISTORY_FILE}", project_json(SLUG)))
+
+
+def chat(question: str, *, chat_id: str = "chat-1", **fields: str) -> dict[str, Any]:
+    return {"chat_id": chat_id, "title": question, "messages": [{"role": "user", "content": question}], **fields}
+
+
+def loaded(client: TestClient) -> dict[str, Any]:
+    return client.get(f"/api/chat-histories/{HISTORY_FILE}").json()
+
+
+@both_saves
+def test_a_stale_save_answers_412_and_writes_neither_chat_nor_tab(client, stored, url) -> None:
+    read_revision = loaded(client)["revision"]
+    client.put(url, json=chat("theirs"))
+    before = stored()
+
+    response = client.put(url, json=chat("mine", expected_revision=read_revision))
+
+    assert response.status_code == 412
+    assert stored() == before
+
+
+@both_saves
+def test_a_save_over_the_current_revision_is_stored_and_answers_the_new_one(client, stored, url) -> None:
+    read_revision = loaded(client)["revision"]
+
+    response = client.put(url, json=chat("mine", expected_revision=read_revision))
+
+    assert response.status_code == 200, response.text
+    after = loaded(client)
+    assert after["messages"] == chat("mine")["messages"]
+    assert response.json()["revision"] == after["revision"] != read_revision
+    assert "expected_revision" not in stored()[0]
+
+
+@both_saves
+def test_a_save_without_a_revision_overwrites(client, url) -> None:
+    client.put(url, json=chat("theirs"))
+
+    response = client.put(url, json=chat("mine"))
+
+    assert response.status_code == 200, response.text
+    after = loaded(client)
+    assert after["messages"] == chat("mine")["messages"]
+    assert response.json()["revision"] == after["revision"]
+
+
+@both_saves
+def test_a_guarded_save_does_not_recreate_a_deleted_chat(client, data_store, url) -> None:
+    read_revision = loaded(client)["revision"]
+    ChatStore(data_store=data_store).delete(HISTORY_FILE)
+    project_before = data_store.read_bytes(project_json(SLUG))
+
+    response = client.put(url, json=chat("mine", expected_revision=read_revision))
+
+    assert response.status_code == 412
+    assert not data_store.exists(f"chat/{HISTORY_FILE}")
+    assert data_store.read_bytes(project_json(SLUG)) == project_before
+
+
+@both_saves
+@pytest.mark.parametrize("is_guarded", [False, True])
+def test_a_name_taken_by_another_chat_stays_409(client, stored, url, is_guarded) -> None:
+    guard = {"expected_revision": loaded(client)["revision"]} if is_guarded else {}
+    before = stored()
+
+    response = client.put(url, json=chat("other", chat_id="chat-2", **guard))
+
+    assert response.status_code == 409
+    assert stored() == before
+
+
+ROOT = "root.json"
+
+
+@pytest.fixture
+def chats(data_store: PostgresDataStore) -> ChatStore:
+    """A store with the chat `root.json` of two turns and a project to move it to."""
+    store = ChatStore(data_store=data_store)
+    ProjectStore(store, rename=lambda *_: None).create_project(SLUG)
+    store.save(ROOT, {"chat_id": "root", "messages": turns("a", "b")})
+    return store
+
+
+@pytest.fixture
+def before_next_write(data_store: PostgresDataStore, monkeypatch: pytest.MonkeyPatch) -> Callable[[Callable[[], object]], None]:
+    """Has another device act once, right before the next write of the data store: after everything that write was made from."""
+    waiting: list[Callable[[], object]] = []
+
+    def after_waiting(write: Callable[..., Any]) -> Callable[..., Any]:
+        def run(*args: object, **kwargs: object) -> object:
+            while waiting:
+                waiting.pop()()
+            return write(*args, **kwargs)
+        return run
+
+    for name in ("apply", "write_bytes"):
+        monkeypatch.setattr(data_store, name, after_waiting(getattr(data_store, name)))
+    return waiting.append
+
+
+def turns(*questions: str) -> list[dict[str, str]]:
+    return [
+        message for question in questions
+        for message in ({"role": "user", "content": question}, {"role": "assistant", "content": f"re {question}"})
+    ]
+
+
+def add_turn(data_store: PostgresDataStore, filename: str, question: str = "theirs") -> None:
+    """Another device adds a turn to the chat, with a store of its own."""
+    store = ChatStore(data_store=data_store)
+    store.save(filename, {"messages": store.load(filename)["messages"] + turns(question)})
+
+
+def questions(store: ChatStore, filename: str) -> list[str]:
+    return [message["content"] for message in store.load(filename)["messages"] if message["role"] == "user"]
+
+
+def test_a_listing_that_prunes_a_dead_child_keeps_a_turn_saved_meanwhile(chats, data_store, before_next_write) -> None:
+    child = chats.branch(ROOT, 1)["child_file"]
+    data_store.delete(f"chat/{child}")
+    before_next_write(lambda: add_turn(data_store, ROOT))
+
+    listed = ChatStore(data_store=data_store).get_branch_meta()
+
+    assert listed[ROOT]["children"] == []
+    assert questions(chats, ROOT) == ["a", "b", "theirs"]
+
+
+def test_a_branch_keeps_a_turn_saved_meanwhile_in_its_parent(chats, data_store, before_next_write) -> None:
+    before_next_write(lambda: add_turn(data_store, ROOT))
+
+    branched = chats.branch(ROOT, 0)
+
+    assert questions(chats, ROOT) == ["a", "b", "theirs"]
+    assert questions(chats, branched["child_file"]) == ["a"]
+    assert [child["chat_id"] for child in chats.load(ROOT)["children"]] == [branched["chat_id"]]
+
+
+def test_two_branches_made_at_once_are_both_kept(chats, data_store, before_next_write) -> None:
+    others: list[dict[str, Any]] = []
+    before_next_write(lambda: others.append(ChatStore(data_store=data_store).branch(ROOT, 1)))
+
+    mine = chats.branch(ROOT, 0)
+
+    assert {child["chat_id"] for child in chats.load(ROOT)["children"]} == {mine["chat_id"], others[0]["chat_id"]}
+    assert (questions(chats, mine["child_file"]), questions(chats, others[0]["child_file"])) == (["a"], ["a", "b"])
+
+
+def test_a_merge_takes_a_turn_saved_meanwhile_in_the_branch(chats, data_store, before_next_write) -> None:
+    child = chats.branch(ROOT, 1)["child_file"]
+    before_next_write(lambda: add_turn(data_store, child))
+
+    chats.merge(child)
+
+    assert questions(chats, ROOT) == ["a", "b", "theirs"]
+    assert chats.load(child) is None
+
+
+def test_a_merge_is_refused_when_its_parent_went_on_meanwhile(chats, data_store, before_next_write) -> None:
+    child = chats.branch(ROOT, 1)["child_file"]
+    before_next_write(lambda: add_turn(data_store, ROOT))
+
+    with pytest.raises(ParentDiverged):
+        chats.merge(child)
+
+    assert questions(chats, ROOT) == ["a", "b", "theirs"]
+    assert questions(chats, child) == ["a", "b"]
+
+
+def test_a_merge_keeps_a_turn_saved_meanwhile_in_a_branch_of_the_merged_one(chats, data_store, before_next_write) -> None:
+    child = chats.branch(ROOT, 1)["child_file"]
+    grandchild = chats.branch(child, 1)["child_file"]
+    before_next_write(lambda: add_turn(data_store, grandchild))
+
+    chats.merge(child)
+
+    assert questions(chats, grandchild) == ["a", "b", "theirs"]
+    assert chats.load(grandchild)["parent_id"] == "root"
+
+
+@pytest.mark.parametrize("continued", ["root", "branch"])
+def test_a_move_takes_a_turn_saved_meanwhile_along(chats, data_store, before_next_write, continued) -> None:
+    files = {"root": ROOT, "branch": chats.branch(ROOT, 1)["child_file"]}
+    before_next_write(lambda: add_turn(data_store, files[continued]))
+
+    chats.move(ROOT, SLUG)
+
+    assert questions(chats, f"{SLUG}/{files[continued]}") == ["a", "b", "theirs"]
+    assert chats.load(files[continued]) is None
+
+
+def test_a_move_does_not_replace_a_chat_created_meanwhile_under_its_new_name(chats, data_store, before_next_write) -> None:
+    other = {"chat_id": "other", "messages": turns("other")}
+    before_next_write(lambda: ChatStore(data_store=data_store).save(f"{SLUG}/{ROOT}", other))
+
+    moved = chats.move(ROOT, SLUG)["new_path"]
+
+    assert questions(chats, f"{SLUG}/{ROOT}") == ["other"]
+    assert questions(chats, moved) == ["a", "b"]
+
+
+@pytest.mark.parametrize("targets", [[SLUG], [SLUG, ""]], ids=["moved", "moved away and back"])
+@pytest.mark.parametrize("moved_chat", ["root", "branch"])
+def test_a_revision_read_before_a_move_never_matches_a_later_state(chats, data_store, targets, moved_chat) -> None:
+    files = {"root": ROOT, "branch": chats.branch(ROOT, 1)["child_file"]}
+    for _ in range(3):
+        add_turn(data_store, files[moved_chat], "ours")
+    read = chats.load(files[moved_chat])
+
+    root = ROOT
+    for target in targets:
+        root = chats.move(root, target)["new_path"]
+    path = f"{root.removesuffix(ROOT)}{files[moved_chat]}"
+
+    # More turns than writes before the move: a count that starts again passes the revision read before it
+    for index in range(6):
+        add_turn(data_store, path, f"theirs {index}")
+        with pytest.raises(StorageConflictError):
+            chats.save(path, {"messages": turns("mine"), "expected_revision": read["revision"]})
+
+
+def test_a_moved_chat_keeps_its_stored_listing_meta(chats, data_store) -> None:
+    add_turn(data_store, ROOT)
+
+    chats.move(ROOT, SLUG)
+
+    assert data_store.list_meta(f"chat/{SLUG}")[f"chat/{SLUG}/{ROOT}"]["qa_count"] == 3
+
+
+def test_deleting_a_branch_keeps_a_turn_saved_meanwhile_in_its_parent(chats, data_store, before_next_write) -> None:
+    child = chats.branch(ROOT, 1)["child_file"]
+    before_next_write(lambda: add_turn(data_store, ROOT))
+
+    chats.delete(child)
+
+    assert questions(chats, ROOT) == ["a", "b", "theirs"]
+    assert chats.load(ROOT)["children"] == []
+
+
+def test_a_deleted_chat_takes_a_branch_made_meanwhile_along(chats, data_store, before_next_write) -> None:
+    before_next_write(lambda: ChatStore(data_store=data_store).branch(ROOT, 1))
+
+    chats.cascade_delete(ROOT)
+
+    assert chats.list_histories()["files"] == []
+
+
+def test_a_save_without_messages_keeps_a_turn_saved_meanwhile(chats, data_store, before_next_write) -> None:
+    before_next_write(lambda: add_turn(data_store, ROOT))
+
+    chats.save(ROOT, {"title": "Renamed"})
+
+    assert questions(chats, ROOT) == ["a", "b", "theirs"]

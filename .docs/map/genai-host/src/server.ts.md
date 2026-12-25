@@ -15,6 +15,7 @@ Provides:
 - The model gateway and usage, agent engine routes and events, memory routes, tool secrets and the browser stream
 - A health answer with Pi's version, which redeploy.sh compares with the installed Pi
 - Log lines for requests over five seconds and for an event loop blocked for more than one second
+- The tmux socket and session of a thread's running terminal processes, null when none runs, for the backend's floating terminal
 
 Invariants:
 - Every route, health and sockets included, passes the origin and token check first; the gateway token opens the model gateway's `/v1/*` only
@@ -30,7 +31,8 @@ Facts:
 - Slow engine calls are missing from the request log here, because the engine bridge logs them itself by method
 - One websocket handler serves engine events and the browser stream; the socket's data decides which one gets a frame
 - The config versions file is named for Pi so that versions recorded under the retired engine never count as applied
-- Deleting a thread also closes its browser; idle browsers are looked for once a minute
+- Deleting a thread also closes its browser and ends its terminal processes, after the deletion answered; a failure of either is only logged
+- Idle browsers are looked for once a minute
 
 ## Directory
 
@@ -57,15 +59,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Health`](#interface-Health) | type | ×0 | ×0 | What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. | `genai-host/src/server.ts:52` |
-| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:54-63` |
-| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 | The version `piBin --version` reports (its last word). | `genai-host/src/server.ts:99-104` |
-| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `genai-host/src/server.ts:107-154` |
-| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a synchronous… | `genai-host/src/server.ts:86-96` |
+| [`Health`](#interface-Health) | type | ×0 | ×0 | What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. | `genai-host/src/server.ts:54` |
+| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:56-65` |
+| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 | The version `piBin --version` reports (its last word). | `genai-host/src/server.ts:102-107` |
+| [`startServer`](#interface-startServer) | function | ×0 | ×0 | Serve every route behind the Origin and bearer check (C3, C1). | `genai-host/src/server.ts:110-160` |
+| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a synchronous… | `genai-host/src/server.ts:89-99` |
 
 <a id="interface-Health"></a>
 
-**`Health`** · `genai-host/src/server.ts:52` · type · ×0 files · ×0 uses
+**`Health`** · `genai-host/src/server.ts:54` · type · ×0 files · ×0 uses
 
 ```ts
 export type Health
@@ -75,7 +77,7 @@ What `GET /health` answers: redeploy.sh compares `piVersion` with the installed 
 
 <a id="interface-ServerOptions"></a>
 
-**`ServerOptions`** · `genai-host/src/server.ts:54-63` · type · ×0 files · ×0 uses
+**`ServerOptions`** · `genai-host/src/server.ts:56-65` · type · ×0 files · ×0 uses
 
 ```ts
 export type ServerOptions
@@ -83,7 +85,7 @@ export type ServerOptions
 
 <a id="interface-piVersion"></a>
 
-**`piVersion`** · `genai-host/src/server.ts:99-104` · function · ×0 files · ×0 uses
+**`piVersion`** · `genai-host/src/server.ts:102-107` · function · ×0 files · ×0 uses
 
 ```ts
 export async function piVersion(piBin: string): Promise<string>
@@ -93,7 +95,7 @@ The version `piBin --version` reports (its last word).
 
 <a id="interface-startServer"></a>
 
-**`startServer`** · `genai-host/src/server.ts:107-154` · function · ×0 files · ×0 uses
+**`startServer`** · `genai-host/src/server.ts:110-160` · function · ×0 files · ×0 uses
 
 ```ts
 export function startServer({
@@ -111,7 +113,7 @@ Serve every route behind the Origin and bearer check (C3, C1).
 
 <a id="interface-watchEventLoop"></a>
 
-**`watchEventLoop`** · `genai-host/src/server.ts:86-96` · function · ×0 files · ×0 uses
+**`watchEventLoop`** · `genai-host/src/server.ts:89-99` · function · ×0 files · ×0 uses
 
 ```ts
 export function watchEventLoop(log: (message: string) => void = console.warn, clock: () => number = () => performance.now()): () => void

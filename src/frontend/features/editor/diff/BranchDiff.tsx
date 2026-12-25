@@ -95,7 +95,7 @@ export function BranchDiff({ files, root, review }: { files: BranchDiffFile[] | 
           : files.length === 0 ? <Placeholder>No changes</Placeholder>
           : <div data-chat-column className="mx-auto flex w-full flex-col gap-4" style={{ maxWidth: columnWidth }}>
             {files.map((file) => <FileSection
-              key={file.path} path={file.path} added={file.added} removed={file.removed} patch={file.patch}
+              key={file.path} path={file.path} added={file.added} removed={file.removed} patch={file.patch} isTooLarge={file.isTooLarge}
               editable={false} opening={false} openingThis={false} onEdit={noEdit} register={registerSection}
               split={split} notes={notesByPath.get(file.path) ?? NO_NOTES} draft={draft?.anchor.path === file.path ? draft : null}
               actions={actions} onResizeStart={startResize}

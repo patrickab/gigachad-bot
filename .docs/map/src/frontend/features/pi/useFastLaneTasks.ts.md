@@ -14,6 +14,7 @@ Provides:
 
 Facts:
 - The read's error is not handed on: a failed read keeps the last tasks and shows nothing to the user
+- The default task list suffices: its 7 days for finished tasks outside waves are the tab's own window
 
 ## Directory
 
@@ -33,7 +34,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFastLaneTasks`](#interface-useFastLaneTasks) | function | ×1 | ×1 | The tasks of `repo` as of the last read, none until the first answer; read only while `isShown`. | `src/frontend/features/pi/useFastLaneTasks.ts:13-16` |
+| [`useFastLaneTasks`](#interface-useFastLaneTasks) | function | ×1 | ×1 | The tasks of `repo` in the default window of `tasks.list`, which holds all `fastLaneSections` shows, as of the last… | `src/frontend/features/pi/useFastLaneTasks.ts:13-16` |
 | [`ReadTasks`](#interface-ReadTasks) | interface | ×0 | ×0 | The tasks of a repo and when they were read (ms), the clock the 7-day window counts from. | `src/frontend/features/pi/useFastLaneTasks.ts:8` |
 
 <a id="interface-useFastLaneTasks"></a>
@@ -44,7 +45,7 @@ Facts:
 export function useFastLaneTasks(repo: string, isShown = true): ReadTasks
 ```
 
-The tasks of `repo` as of the last read, none until the first answer; read only while `isShown`.
+The tasks of `repo` in the default window of `tasks.list`, which holds all `fastLaneSections` shows, as of the last read, none until the first answer; read only while `isShown`.
 
 <a id="interface-ReadTasks"></a>
 

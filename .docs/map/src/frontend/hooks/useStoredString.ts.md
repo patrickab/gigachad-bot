@@ -33,11 +33,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useStoredString`](#interface-useStoredString) | function | ×4 | ×6 | The `localStorage` string under `key` (null when missing or `key` is null), kept in sync across components and tabs.… | `src/frontend/hooks/useStoredString.ts:26-32` |
+| [`useStoredString`](#interface-useStoredString) | function | ×4 | ×5 | The `localStorage` string under `key` (null when missing or `key` is null), kept in sync across components and tabs.… | `src/frontend/hooks/useStoredString.ts:26-32` |
 
 <a id="interface-useStoredString"></a>
 
-**`useStoredString`** · `src/frontend/hooks/useStoredString.ts:26-32` · function · ×4 files · ×6 uses
+**`useStoredString`** · `src/frontend/hooks/useStoredString.ts:26-32` · function · ×4 files · ×5 uses
 
 ```ts
 export function useStoredString(key: string | null): [string | null, (next: string | null) => void]

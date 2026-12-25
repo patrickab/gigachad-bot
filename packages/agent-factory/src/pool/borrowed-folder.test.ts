@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { linkDependencies } from "../base/dependency-checkouts.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { assignAgentValues, caseDir, git, makeRepo, setMachine, useCoreFixture } from "../task/core-test-kit.ts";
+import { borrowOwner } from "../pi/agent-values.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
 import { withBorrowedFolder } from "./borrowed-folder.ts";
 import { acquireSlot, lookPiSlots, type SlotOwner } from "./pi-slots.ts";
@@ -85,25 +86,27 @@ describe("factory borrow", () => {
     ["a scout", { FACTORY_SCOUT_ID: "s1", FACTORY_SCOUT_MAP_STORE: "p1" }, { kind: "scout", id: "s1" }],
   ];
   for (const [caller, values, owner] of owners) {
-    test(`${caller} borrows for the ${owner.kind} it works for`, async () => {
-      const { repo, commit } = repoWithOlderCommit();
+    test(`${caller} borrows for the ${owner.kind} it works for`, () => {
       const undo = assignAgentValues(values);
-      const states = join(process.env.PI_CODING_AGENT_DIR!, "factory", "pi-slots");
-      const { stdout } = await borrow(readingWorktree(repo, commit), `cat ${states}/*/slot.json`);
-      undo();
-      expect(JSON.parse(stdout).owner).toEqual(owner);
+      try {
+        expect(borrowOwner()).toEqual(owner);
+      } finally {
+        undo();
+      }
     });
   }
 
-  test("runs the command in another folder at the same commit, relative directory and links, holding its cores; its exit code passes", async () => {
+  test("runs the command in another folder at the same commit, relative directory and links, leased to its caller's owner and holding its cores; its exit code passes and one command fact of use probe is left", async () => {
     const { repo, commit } = repoWithOlderCommit();
     const library = makeRepo(false, "library");
     const worktree = readingWorktree(repo, commit);
     await linkDependencies(worktree, "team/plan-1", [{ repo: library, commit: head(library) }]);
     const undo = assignAgentValues({ FACTORY_REVIEW_WAVE: "w1" });
-    const run = await borrow(join(worktree, "sub"), "/bin/pwd; git rev-parse HEAD; echo $FACTORY_SLOT_HELD; realpath ../.deps/library; exit 7");
+    const states = join(process.env.PI_CODING_AGENT_DIR!, "factory", "pi-slots");
+    const run = await borrow(join(worktree, "sub"), `/bin/pwd; git rev-parse HEAD; echo $FACTORY_SLOT_HELD; realpath ../.deps/library; cat ${states}/*/slot.json; exit 7`);
     undo();
-    const [folder, commitThere, held, link] = run.stdout.trim().split("\n");
+    const [folder, commitThere, held, link, ...slotState] = run.stdout.trim().split("\n");
+    expect(JSON.parse(slotState.join("\n")).owner).toEqual(WAVE);
     const [{ slot, owner }] = (await lookPiSlots()).slots as [Awaited<ReturnType<typeof lookPiSlots>>["slots"][number]];
     expect({ exitCode: run.exitCode, folder, commitThere, held, link, owner }).toEqual({
       exitCode: 7,
@@ -114,15 +117,8 @@ describe("factory borrow", () => {
       owner: null,
     });
     expect(slot.dir).not.toBe(worktree);
-  });
-
-  test("the command leaves one command fact of use probe with its booking", async () => {
-    const { repo, commit } = repoWithOlderCommit();
-    const undo = assignAgentValues({ FACTORY_REVIEW_WAVE: "w1" });
-    await borrow(readingWorktree(repo, commit), "exit 5");
-    undo();
     const { commands } = await readRunFacts("all");
-    expect(commands).toMatchObject([{ use: "probe", command: "sh -c", exit: 5, booking: { cores: expect.any(Number) } }]);
+    expect(commands).toMatchObject([{ use: "probe", command: "sh -c", exit: 7, booking: { cores: expect.any(Number) } }]);
   });
 
   test("outside a factory agent it is refused, naming factory slot, and borrows nothing", async () => {

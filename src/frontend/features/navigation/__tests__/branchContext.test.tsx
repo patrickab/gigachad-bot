@@ -1,15 +1,20 @@
 import { afterEach, expect, it, vi } from "vitest"
-import { act, cleanup, render, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { BranchProvider, useBranches } from "@/features/navigation/BranchContext"
+import { ChatBranchPreview } from "@/features/navigation/ChatBranchPreview"
 import { useResource } from "@/hooks/useResource"
-import { projectsResource, watchDocumentLists } from "@/lib/client"
+import { ApiError, projectsResource, watchDocumentLists } from "@/lib/client"
 
 const api = vi.hoisted(() => ({
   listChatHistories: vi.fn(async () => ({ files: ["b.json", "a.json"] })),
-  fetchBranchMeta: vi.fn(async () => ({ "a.json": { chat_id: "a" }, "b.json": { chat_id: "b", parent_id: "a" } })),
+  fetchBranchMeta: vi.fn(async () => ({
+    "a.json": { chat_id: "a", qa_count: 1, children: [{ chat_id: "b", branch_message_idx: 0 }] }, "b.json": { chat_id: "b", parent_id: "a" },
+  })),
+  mergeBranch: vi.fn(),
   listProjects: vi.fn(async () => []),
 }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client/api")>(), ...api }))
+vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => ({ schedule: () => {}, pending: () => false }) }))
 vi.mock("@/lib/client/streams/changes", () => ({ subscribeToChanges: () => () => {}, syncCursorReady: async () => {} }))
 
 afterEach(() => {
@@ -37,4 +42,13 @@ it("reads histories and branch metadata together, and a refresh reads the projec
   expect(api.fetchBranchMeta).toHaveBeenCalledTimes(1)
   await waitFor(() => expect(api.listProjects).toHaveBeenCalledTimes(1))
   stop()
+})
+
+it("says in the branch's row why its merge was refused", async () => {
+  api.mergeBranch.mockRejectedValue(new ApiError("Parent has diverged past the branch point", 409))
+  render(<BranchProvider onFileClick={() => {}}><ChatBranchPreview file="a.json" activeFile="a.json" activeQaIndex={null} /></BranchProvider>)
+
+  fireEvent.click(await screen.findByRole("button", { name: "Merge b.json" }))
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Parent has diverged past the branch point")
 })

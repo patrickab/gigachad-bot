@@ -1,6 +1,7 @@
 /**
  * The hooks of a session in a workspace, called in Pi's order against a throwaway repo: the turn lock, how it and a
- * landing or release keep each other out, and what the end of a step hands the agent.
+ * landing or release keep each other out, and what the end of a step hands the agent. The detached runners do their work
+ * in this process (`runner-test-kit.ts`); the catch-up of an aborted turn keeps the real one.
  */
 import { expect, mock, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -9,11 +10,13 @@ import type { ExtensionContext, TurnEndEvent } from "@earendil-works/pi-coding-a
 import { callAction } from "../actions/namespaces.ts";
 import { registerRepo } from "../base/settings.ts";
 import { git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
+import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { syncMovedTarget } from "../workspace/target-moved-runner.ts";
 import { landWorkspace } from "../workspace/workspace-land.ts";
 import { findWorkspace, isTurnRunning, updateWorkspace } from "../workspace/workspaces.ts";
 import { createWorkspaceSession } from "./workspace-session.ts";
 
+const runners = useInProcessRunners();
 useCoreFixture();
 
 const contextIn = (cwd: string) => ({ cwd, sessionManager: { getSessionId: () => "session" } }) as unknown as ExtensionContext;
@@ -141,6 +144,7 @@ test("the last of two sessions to rest catches up with a move both turns kept aw
 }, 30_000);
 
 test("a turn that ended aborted catches up once it rests", async () => {
+  runners.isolated();
   const { repo, path } = await openWorkspace();
   const ctx = contextIn(path);
   const session = createWorkspaceSession();

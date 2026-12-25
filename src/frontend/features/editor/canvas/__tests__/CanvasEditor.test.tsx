@@ -17,14 +17,14 @@ import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import type { CanvasAttachment, CanvasDocument } from "@/lib/domain/canvasDocument"
-import { type ChangeEvent, watchDocumentLists, onFileChange, onFileMove, type FileMove } from "@/lib/client"
+import { type ChangeEvent, watchDocumentLists, onFileChange, onFileMove, announceFileMove, announceFileRemoval, type FileMove } from "@/lib/client"
 
 const noop = () => {}
 
 /** Provides a tab whose frontmost state is `value`. */
 function TabActiveProvider({ value, children }: { value: boolean; children: React.ReactNode }) {
   const tab: TabContextValue = {
-    tab: { id: "t1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, workspaceItem: { kind: "scratch", path: "", projectSlug: null }, itemHidden: false },
+    tab: { id: "t1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: { kind: "scratch", path: "", projectSlug: null }, itemHidden: false },
     isActive: value,
     setModeLabel: noop,
     updateConfig: noop,
@@ -63,6 +63,7 @@ vi.mock("@/features/editor/DocumentEditor", () => ({
 }))
 const api = vi.hoisted(() => ({
   canvasEndpoint: (key: string) => key,
+  sharedCanvasEndpoint: (secret: string) => secret,
   writeBinaryDocument: vi.fn(),
   listProjectDocuments: vi.fn(async () => [{ path: "project/proj/document/notes.canvas", name: "notes.canvas", mime: "application/json" }]),
   loadFileViewerText: vi.fn(async () => ""),
@@ -110,6 +111,7 @@ vi.mock("@/lib/client/streams/changes", () => ({
 }))
 
 import { CanvasEditor } from "@/features/editor/canvas/CanvasEditor"
+import { SharedCanvas } from "@/features/editor/canvas/SharedCanvas"
 import { FileCanvasEditor } from "@/features/editor/canvas/FileCanvasEditor"
 import { emptyCanvasDoc, parseCanvasDoc, serializeCanvasDoc } from "@/lib/domain/canvasDocument"
 
@@ -130,6 +132,22 @@ function Harness({ seen, slug, active = true, initialDoc = emptyCanvasDoc() }: {
       </TabActiveProvider>
     </UndoDeleteProvider>
   )
+}
+
+/** A canvas with a text field beside it that takes image pastes itself, as the chat composer does. */
+function ComposerHarness({ seen }: { seen: CanvasDocument[] }) {
+  return (
+    <>
+      <Harness seen={seen} slug="proj" />
+      <textarea data-testid="composer" onPaste={(e) => e.preventDefault()} />
+    </>
+  )
+}
+
+function pasteImage(target: EventTarget) {
+  const item = { type: "image/png", getAsFile: () => new File(["fake"], "pasted.png", { type: "image/png" }) }
+  const paste = Object.assign(new Event("paste", { bubbles: true, cancelable: true }), { clipboardData: { items: [item] } })
+  return act(async () => { target.dispatchEvent(paste) })
 }
 
 function CollaborativeHarness({ seen }: { seen: CanvasDocument[] }) {
@@ -344,6 +362,22 @@ describe("keyboard text entry", () => {
     expect(latest(seen).texts).toHaveLength(0)
   })
 
+  it("puts the caret behind the first letter of a new note, and leaves it at the start of a reopened one", () => {
+    const { container } = render(<Harness seen={[]} />)
+    const surface = container.querySelector("[tabindex=\"0\"]") as HTMLDivElement
+
+    act(() => { fireEvent.keyDown(surface, { key: "h" }) })
+    const note = container.querySelector("textarea") as HTMLTextAreaElement
+    expect(note).toHaveFocus()
+    expect([note.selectionStart, note.selectionEnd]).toEqual([1, 1])
+
+    act(() => { fireEvent.keyDown(note, { key: "Enter" }) })
+    act(() => { fireEvent.click(container.querySelector("[data-testid=\"document-markdown\"]") as HTMLElement) })
+    const reopened = container.querySelector("textarea") as HTMLTextAreaElement
+    expect(reopened).toHaveFocus()
+    expect([reopened.selectionStart, reopened.selectionEnd]).toEqual([0, 0])
+  })
+
   it("leaves Space and Tab to the tab picker and tab switching", () => {
     const seen: CanvasDocument[] = []
     const { container } = render(<Harness seen={seen} />)
@@ -425,6 +459,53 @@ describe("nested canvas", () => {
     expect(ofKind(latest(seen).attachments[0], "canvas").canvas!.frames).toHaveLength(1)
   })
 
+  const nestedDoc = (seen: CanvasDocument[]) => ofKind(latest(seen).attachments[0], "canvas").canvas!
+  const renderNested = () => {
+    const seen: CanvasDocument[] = []
+    const { container } = render(<Harness seen={seen} />)
+    const hostSurface = container.querySelector<HTMLElement>("[tabindex='0']")!
+    addCanvas(container)
+    const nested = container.querySelector<HTMLElement>("[data-canvas-attachment]")!
+    const nestedSurface = nested.querySelector<HTMLElement>("[tabindex='0']")!
+    return { seen, container, hostSurface, nested, nestedSurface }
+  }
+
+  it("starts a typed note on the nested canvas only", () => {
+    const { seen, nestedSurface } = renderNested()
+
+    act(() => { fireEvent.keyDown(nestedSurface, { key: "H" }) })
+
+    expect(latest(seen).texts).toHaveLength(0)
+    expect(nestedDoc(seen).texts).toMatchObject([{ text: "H" }])
+  })
+
+  it("adds no note to the host for a key pressed on the nested toolbar", () => {
+    const { seen, nested } = renderNested()
+
+    act(() => { fireEvent.keyDown(toolbarButton(nested, "Undo"), { key: "H" }) })
+
+    expect(latest(seen).texts).toHaveLength(0)
+  })
+
+  it.each([
+    { pressedOn: "nested", hostFrames: 1, nestedFrames: 0 },
+    { pressedOn: "host", hostFrames: 0, nestedFrames: 1 },
+    { pressedOn: "page body", hostFrames: 0, nestedFrames: 1 },
+  ])("undoes and redoes one canvas when pressed on the $pressedOn", ({ pressedOn, hostFrames, nestedFrames }) => {
+    const { seen, container, hostSurface, nested, nestedSurface } = renderNested()
+    addPage(nested)
+    addPage(container)
+    const target = pressedOn === "nested" ? nestedSurface : pressedOn === "host" ? hostSurface : document.body
+
+    act(() => { fireEvent.keyDown(target, { key: "z", ctrlKey: true }) })
+    expect(latest(seen).frames).toHaveLength(hostFrames)
+    expect(nestedDoc(seen).frames).toHaveLength(nestedFrames)
+
+    act(() => { fireEvent.keyDown(target, { key: "y", ctrlKey: true }) })
+    expect(latest(seen).frames).toHaveLength(1)
+    expect(nestedDoc(seen).frames).toHaveLength(1)
+  })
+
   it("survives a save/load round-trip", () => {
     const seen: CanvasDocument[] = []
     const { container } = render(<Harness seen={seen} />)
@@ -434,6 +515,39 @@ describe("nested canvas", () => {
 
     const reloaded = parseCanvasDoc(serializeCanvasDoc(latest(seen)))
     expect(ofKind(reloaded.attachments[0], "canvas").canvas!.frames).toHaveLength(1)
+  })
+})
+
+describe("text fields and the canvas's window keys", () => {
+  beforeEach(() => {
+    api.writeBinaryDocument.mockReset()
+    api.writeBinaryDocument.mockResolvedValue({ path: "project/proj/document/pasted.png", name: "pasted.png", mime: "image/png" })
+  })
+
+  it("leaves undo and a handled image paste to a composer beside the canvas", async () => {
+    const seen: CanvasDocument[] = []
+    const { container, getByTestId } = render(<ComposerHarness seen={seen} />)
+    addPage(container)
+    const composer = getByTestId("composer")
+
+    expect(fireEvent.keyDown(composer, { key: "z", ctrlKey: true })).toBe(true)
+    await pasteImage(composer)
+
+    expect(latest(seen).frames).toMatchObject([{ kind: "page" }])
+    expect(api.writeBinaryDocument).not.toHaveBeenCalled()
+  })
+
+  it("leaves undo to a focused text note but still takes its image paste", async () => {
+    const seen: CanvasDocument[] = []
+    const { container } = render(<Harness seen={seen} slug="proj" />)
+    act(() => { fireEvent.keyDown(container.querySelector("[tabindex='0']")!, { key: "H" }) })
+    const note = container.querySelector("textarea")!
+
+    expect(fireEvent.keyDown(note, { key: "z", ctrlKey: true })).toBe(true)
+    expect(latest(seen).texts).toHaveLength(1)
+
+    await pasteImage(note)
+    expect(latest(seen).frames).toMatchObject([{ kind: "image", path: "project/proj/document/pasted.png" }])
   })
 })
 
@@ -494,6 +608,84 @@ describe("PDF attachments", () => {
     const restored = parseCanvasDoc(serializeCanvasDoc(latest(seen)))
     const reopened = render(<Harness seen={[]} initialDoc={restored} />)
     expect(reopened.container.querySelector("[data-testid=\"pdf-viewer\"]")).toHaveTextContent("4")
+  })
+})
+
+describe("followed files", () => {
+  const folder = "project/proj/document/sub"
+  const initialDoc: CanvasDocument = {
+    ...emptyCanvasDoc(),
+    frames: [{ id: "image", kind: "image", x: 0, y: 0, width: 300, path: `${folder}/old.png` }],
+    attachments: [{ id: "pdf", kind: "pdf", path: `${folder}/old.pdf`, x: 0, y: 400, width: 300 }],
+    texts: [{ id: "note", x: 500, y: 0, width: 240, height: 80, text: "note", color: "#000", size: 16 }],
+  }
+  const announceChange = (event: Pick<ChangeEvent, "resource_key" | "operation" | "moved_to">) => {
+    for (const listener of changes.listeners) listener({ seq: 1, resource_kind: "document", version: null, device_id: "other", ...event })
+  }
+
+  it.each([
+    ["this device", (from: string, to: string) => announceFileMove({ from, to })],
+    ["another device", (from: string, to: string) => announceChange({ resource_key: from, operation: "move", moved_to: to })],
+  ])("follows a rename announced by %s, outside undo", (_, rename) => {
+    const seen: CanvasDocument[] = []
+    const { container, getByTestId } = render(<Harness seen={seen} slug="proj" initialDoc={initialDoc} />)
+    // A reopened note holds a gesture that has not written yet
+    act(() => { fireEvent.click(getByTestId("document-markdown")) })
+
+    act(() => {
+      rename(`${folder}/old.pdf`, `${folder}/new.pdf`)
+      rename(`${folder}/old.png`, `${folder}/new.png`)
+    })
+    expect(toolbarButton(container, "Undo")).toBeDisabled()
+    act(() => { fireEvent.click(getByTestId("pdf-viewer")) })
+
+    expect(latest(seen).attachments[0]).toMatchObject({ path: `${folder}/new.pdf`, page: 4 })
+    expect(latest(seen).frames[0]!.path).toBe(`${folder}/new.png`)
+  })
+
+  it.each([
+    ["file, removed on this device", () => { announceFileRemoval(`${folder}/old.pdf`); announceFileRemoval(`${folder}/old.png`) }],
+    ["folder, removed on another device", () => announceChange({ resource_key: folder, operation: "delete" })],
+  ])("drops the windows and frames of a removed %s", (_, remove) => {
+    const seen: CanvasDocument[] = []
+    render(<Harness seen={seen} slug="proj" initialDoc={initialDoc} />)
+
+    act(() => { remove() })
+
+    expect(latest(seen).attachments).toEqual([])
+    expect(latest(seen).frames).toEqual([])
+  })
+
+  it("drops the window of a file the add menu deletes, also one only unlinked from the project", async () => {
+    const path = "project/proj/document/kept.md"
+    api.listProjectDocuments.mockResolvedValueOnce([{ path, name: "kept.md", mime: "text/markdown" }])
+    api.removeDocument.mockResolvedValueOnce([])
+    api.removeDocument.mockClear()
+    const seen: CanvasDocument[] = []
+    const { container, getByLabelText } = render(<Harness seen={seen} slug="proj" initialDoc={{ ...emptyCanvasDoc(), attachments: [{ id: "kept", kind: "document", path, x: 0, y: 0, width: 720 }] }} />)
+    act(() => { toolbarButton(container, "Add to canvas").click() })
+    await act(async () => {})
+
+    vi.useFakeTimers()
+    try {
+      fireEvent.click(getByLabelText("Delete kept.md"))
+      await act(async () => { vi.advanceTimersByTime(6000) })
+    } finally {
+      vi.useRealTimers()
+    }
+
+    expect(latest(seen).attachments).toEqual([])
+    api.removeDocument.mockClear()
+  })
+
+  it("leaves a share link's visitor off the owner's change feed", () => {
+    changes.listeners.clear()
+    render(
+      <UndoDeleteProvider>
+        <SharedCanvas secret="secret" />
+      </UndoDeleteProvider>,
+    )
+    expect(changes.listeners.size).toBe(0)
   })
 })
 
@@ -668,6 +860,20 @@ describe("document attachments", () => {
     expect(changed).toEqual(["/work/paper.tex"])
     stopMoves()
     stopChanges()
+  })
+
+  it("offers the project's stored canvases, none that lies on disk", async () => {
+    api.listProjectDocuments.mockResolvedValueOnce([
+      { path: "project/proj/document/board.canvas", name: "board.canvas", mime: "application/json" },
+      { path: "/home/u/notes/disk.canvas", name: "disk.canvas", mime: "application/json" },
+    ])
+    const { container } = render(<Harness seen={[]} slug="proj" />)
+
+    act(() => { toolbarButton(container, "Add to canvas").click() })
+    await act(async () => {})
+
+    expect(container.textContent).toContain("board.canvas")
+    expect(container.textContent).not.toContain("disk.canvas")
   })
 
   it("lists notes-scoped artifacts when the canvas has no project slug", async () => {

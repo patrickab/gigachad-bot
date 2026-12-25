@@ -1,10 +1,10 @@
 // Tests of `useSessionWaves`: the waves.list answer it exposes, the early display from `localStorage` and the bounds of
-// that store, one read and one stored entry for several hooks, the brainstorm and the task models. The factory API and the
+// that store, one read and one stored entry for several hooks, the brainstorm. The factory API and the
 // change notices are stubbed; each call answers a new object, as a parsed response does.
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, render, waitFor } from "@testing-library/react"
-import type { FactoryAgentRow, FactoryWave, FactoryWaveList } from "@/lib/domain/factory"
+import type { FactoryAgentRow, FactoryWaveListParts, FactoryWaveRow } from "@/lib/domain/factory"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 const notices = vi.hoisted(() => ({ listeners: new Set<() => unknown>() }))
@@ -19,7 +19,7 @@ vi.mock("@/lib/client/streams/factoryChanges", () => ({
   },
 }))
 
-import { MAX_STORED_ANSWER_CHARS, MAX_STORED_SESSIONS, taskModels, useSessionWaves, type SessionFactory } from "../useSessionWaves"
+import { MAX_STORED_ANSWER_CHARS, MAX_STORED_SESSIONS, useSessionWaves, type SessionFactory } from "../useSessionWaves"
 
 afterEach(() => {
   cleanup()
@@ -30,29 +30,15 @@ afterEach(() => {
 const STORE_KEY = "gigachad:session-waves:me"
 
 const SAMPLE = ANSWER_SAMPLES["waves.list"]
-const wave: FactoryWave = { ...SAMPLE.waves[0], id: "w1", repo: "/git/repo", tag: "p/w1", origin: "me", stage: "building", tasks: [] }
-
-const LIST: FactoryWaveList = {
-  waves: [wave],
-  orchestrators: [{ wave: "w1", tag: "p/w1", plan: "team/plan", agent: null, usage: null, context: null, time: 0, doing: null, contracts: [], tasks: [], questions: [] }],
-  plans: [{ ...SAMPLE.plans[0], plan: "team/plan", architect: null, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, agents: [] }],
-  tree: {
-    header: { active: 1, cost: 1.25, perTask: { window: { kind: "all" }, plans: 0, tasks: 0, cost: null, allInCost: null, time: null, throughput: null } },
-    now: [{ ...SAMPLE.tree.now[0], id: "now/wave:w1", kind: "wave", mark: "working", time: 1000, context: null, tier: null, count: null, type: "wave", name: "w1", description: "grouped tree", prefix: "feat(ui)", step: "building", facts: [], cost: 1.25, status: "building", open: true, detail: null, map: null, rows: [] }],
-    plans: [],
-    history: [],
-    unknown: [],
-  },
-  agents: { rows: [], window: { kind: "all" }, foot: [], totals: [] },
-  brainstormRef: null,
-  brainstorm: null,
+const wave: FactoryWaveRow = {
+  id: "w1", tag: "p/w1", repo: "/git/repo", title: "feat: w1", stage: "building", reason: null, running: true, interrupted: false, attention: false,
+  counts: { done: 1, total: 2 }, tasks: [{ id: "t1", state: "done" }, { id: "t2", state: "running" }],
 }
+const activeAgent: FactoryAgentRow = { ...SAMPLE.agents.rows[0], active: true }
 
-/** The same answer as an older build stored it: a flat tree of `rows` with the old header. */
-const OLD_SHAPE_LIST = {
-  ...LIST,
-  tree: { header: { time: 1000, count: { done: 0, total: 1, of: "waves" }, cost: 1.25, active: 1, tasks: 0, costPerTask: null, timePerTask: null }, rows: LIST.tree.now },
-}
+const LIST: FactoryWaveListParts = { waveRows: [wave], activeAgents: [activeAgent], cost: 1.25, brainstormRef: null }
+/** What the hook shows of `LIST`. */
+const SHOWN = { waves: [wave], activeAgents: [activeAgent], cost: 1.25, brainstorm: null }
 
 /** Renders the hook for session `sessionId`, its latest result in `latest.current`. */
 function renderHook(sessionId = "me"): { current: SessionFactory | null } {
@@ -82,26 +68,26 @@ function stubWritableStorage(entries: Record<string, string> = {}): Record<strin
 }
 
 describe("useSessionWaves", () => {
-  it("keeps the whole waves.list answer of its session", async () => {
+  it("asks only for the parts its readers show and answers them", async () => {
     api.callFactory.mockResolvedValue(LIST)
     const result = renderHook()
-    await waitFor(() => expect(result.current?.tree).toEqual(LIST.tree))
-    expect(api.callFactory.mock.calls).toEqual([["waves.list", { origin: "me", brief: true }]])
-    expect(result.current).toMatchObject({ waves: LIST.waves, agents: LIST.agents, orchestrators: LIST.orchestrators, plans: LIST.plans })
+    await waitFor(() => expect(result.current?.isRead).toBe(true))
+    expect(api.callFactory.mock.calls).toEqual([["waves.list", { origin: "me", parts: ["waveRows", "activeAgents", "cost", "brainstormRef"] }]])
+    expect(result.current).toMatchObject(SHOWN)
   })
 
   it.each([
     ["a whole stored list", JSON.stringify(LIST), true],
     ["an array of waves of an older build", JSON.stringify([wave]), false],
-    ["a list with the old flat tree", JSON.stringify(OLD_SHAPE_LIST), false],
+    ["a full list of an older build", JSON.stringify(SAMPLE), false],
     ["broken JSON", "{", false],
     ["nothing", null, false],
   ])("shows %s until the first read answers", (_name, stored, isShown) => {
     stubStorage(stored)
     api.callFactory.mockImplementation(() => new Promise(() => {}))
     const result = renderHook()
-    if (isShown) expect(result.current).toMatchObject({ waves: LIST.waves, tree: LIST.tree })
-    else expect(result.current).toMatchObject({ waves: [], tree: null, agents: null })
+    if (isShown) expect(result.current).toMatchObject(SHOWN)
+    else expect(result.current).toMatchObject({ waves: [], activeAgents: [], cost: null, isRead: false })
   })
 })
 
@@ -113,32 +99,41 @@ describe("several hooks of one session", () => {
     const readCount = () => api.callFactory.mock.calls.length
     api.callFactory.mockResolvedValue(LIST)
     const hooks = [renderHook(), renderHook(), renderHook()]
-    await waitFor(() => expect(hooks.map((hook) => hook.current?.tree)).toEqual([LIST.tree, LIST.tree, LIST.tree]))
+    await waitFor(() => expect(hooks.map((hook) => hook.current?.waves)).toEqual([[wave], [wave], [wave]]))
     expect([readCount(), storedCount()]).toEqual([1, 1])
 
-    const changed: FactoryWaveList = { ...LIST, waves: [{ ...wave, id: "w2" }] }
+    const changed: FactoryWaveListParts = { ...LIST, waveRows: [{ ...wave, id: "w2" }] }
     api.callFactory.mockResolvedValue(changed)
     act(() => notices.listeners.forEach((listener) => { void listener() }))
     await waitFor(() => expect(hooks.map((hook) => hook.current?.waves[0].id)).toEqual(["w2", "w2", "w2"]))
     expect([readCount(), storedCount()]).toEqual([2, 2])
-    expect(JSON.parse(entries[STORE_KEY]).waves[0].id).toBe("w2")
+    expect(JSON.parse(entries[STORE_KEY]).waveRows[0].id).toBe("w2")
   })
 })
 
 describe("useSessionWaves store", () => {
-  it("stores an answer of the grouped tree and shows it early on the next mount", async () => {
+  it("stores the answer of a session with many waves and shows it early on the next mount", async () => {
     const stored = stubWritableStorage()
-    api.callFactory.mockResolvedValue(LIST)
+    const tasks = Array.from({ length: 20 }, (_, index) => ({ id: `4ae7325b-1111-4222-8333-0000000000${index + 10}`, state: "done" as const }))
+    const waveRows = Array.from({ length: 100 }, (_, index) => ({ ...wave, id: `w${index}`, title: "feat(factory): " + "a long title ".repeat(6), tasks }))
+    api.callFactory.mockResolvedValue({ ...LIST, waveRows })
     renderHook()
     await waitFor(() => expect(stored[STORE_KEY]).toBeDefined())
     cleanup()
     api.callFactory.mockImplementation(() => new Promise(() => {}))
-    expect(renderHook().current).toMatchObject({ waves: LIST.waves, tree: LIST.tree })
+    expect(renderHook().current).toMatchObject({ ...SHOWN, waves: waveRows })
   })
 
-  it("removes the stored entry when every group, the waves and the brainstorm are empty", async () => {
+  it("stores the cost of a session whose waves all ended long ago", async () => {
+    const stored = stubWritableStorage()
+    api.callFactory.mockResolvedValue({ ...LIST, waveRows: [], activeAgents: [] })
+    renderHook()
+    await waitFor(() => expect(stored[STORE_KEY]).toBeDefined())
+  })
+
+  it("removes the stored entry when the session has no factory work", async () => {
     const stored = stubWritableStorage({ [STORE_KEY]: JSON.stringify(LIST) })
-    const empty: FactoryWaveList = { ...LIST, waves: [], tree: { ...LIST.tree, now: [] } }
+    const empty: FactoryWaveListParts = { waveRows: [], activeAgents: [], cost: null, brainstormRef: null }
     api.callFactory.mockResolvedValue(empty)
     renderHook()
     await waitFor(() => expect(stored[STORE_KEY]).toBeUndefined())
@@ -160,18 +155,17 @@ describe("useSessionWaves store", () => {
 
   it("does not store an answer too large for the quota, and drops its older entry", async () => {
     const stored = stubWritableStorage({ [STORE_KEY]: JSON.stringify(LIST) })
-    const longRow = { ...LIST.tree.now[0], description: "x".repeat(MAX_STORED_ANSWER_CHARS) }
-    const huge: FactoryWaveList = { ...LIST, tree: { ...LIST.tree, now: [longRow] } }
+    const huge: FactoryWaveListParts = { ...LIST, waveRows: [{ ...wave, title: "x".repeat(MAX_STORED_ANSWER_CHARS) }] }
     api.callFactory.mockResolvedValue(huge)
     const result = renderHook()
-    await waitFor(() => expect(result.current?.tree).toEqual(huge.tree))
+    await waitFor(() => expect(result.current?.waves).toEqual(huge.waveRows))
     expect(stored[STORE_KEY]).toBeUndefined()
   })
 })
 
 describe("useSessionWaves brainstorm", () => {
   const BRAINSTORM_REF = { repo: "/git/repo", store: "repo/brainstorm" }
-  const BRAINSTORM_LIST: FactoryWaveList = { ...LIST, waves: [], tree: { ...LIST.tree, now: [] }, brainstormRef: BRAINSTORM_REF }
+  const BRAINSTORM_LIST: FactoryWaveListParts = { waveRows: [], activeAgents: [], cost: null, brainstormRef: BRAINSTORM_REF }
 
   it.each([
     ["with a brainstorm", BRAINSTORM_LIST, BRAINSTORM_REF],
@@ -180,7 +174,7 @@ describe("useSessionWaves brainstorm", () => {
     const stored = stubWritableStorage()
     api.callFactory.mockResolvedValue(answer)
     const result = renderHook()
-    await waitFor(() => expect(result.current?.tree).toEqual(answer.tree))
+    await waitFor(() => expect(result.current?.waves).toEqual(answer.waveRows))
     expect(result.current?.brainstorm).toEqual(brainstormRef)
     expect(JSON.parse(stored[STORE_KEY]).brainstormRef).toEqual(answer.brainstormRef)
   })
@@ -194,14 +188,14 @@ describe("useSessionWaves failed reads", () => {
 
   it.each([
     ["a failed call", new Error("502 upstream"), "waves.list failed: 502 upstream"],
-    ["an answer of an unknown shape", { waves: [], brainstorm: { repo: "/r", store: "r/b" } }, "waves.list: orchestrators is missing"],
+    ["an answer of an unknown shape", { waves: [], brainstorm: { repo: "/r", store: "r/b" } }, "waves.list: brainstormRef is missing"],
   ])("reports %s and keeps the stored list", async (_name, answer, message) => {
     stubStorage(JSON.stringify(LIST))
     vi.spyOn(console, "error").mockImplementation(() => {})
     api.callFactory.mockImplementation(answerWith(answer))
     const result = renderHook()
     await waitFor(() => expect(result.current?.error).toContain(message))
-    expect(result.current).toMatchObject({ waves: LIST.waves, brainstorm: null })
+    expect(result.current).toMatchObject(SHOWN)
   })
 
   it("reports an answer of a newer version as the parser's line and keeps the last good answer", async () => {
@@ -210,34 +204,19 @@ describe("useSessionWaves failed reads", () => {
     let waveList: unknown = LIST
     api.callFactory.mockImplementation(async () => waveList)
     const result = renderHook()
-    await waitFor(() => expect(result.current?.tree).toEqual(LIST.tree))
+    await waitFor(() => expect(result.current?.waves).toEqual([wave]))
 
     waveList = { ...LIST, version: 2 }
     act(() => result.current?.refresh())
     await waitFor(() => expect(result.current?.error).toBe("waves.list: answer version 2, this frontend knows 1: the frontend is older than the factory"))
-    expect(result.current).toMatchObject({ waves: LIST.waves, tree: LIST.tree })
+    expect(result.current).toMatchObject(SHOWN)
   })
 
   it("drops a stored answer the parser rejects and removes its entry", () => {
     const stored = stubWritableStorage({ [STORE_KEY]: JSON.stringify({ ...LIST, version: 2 }) })
     vi.spyOn(console, "error").mockImplementation(() => {})
     api.callFactory.mockImplementation(() => new Promise(() => {}))
-    expect(renderHook().current).toMatchObject({ waves: [], tree: null })
+    expect(renderHook().current).toMatchObject({ waves: [], isRead: false })
     expect(stored[STORE_KEY]).toBeUndefined()
-  })
-})
-
-describe("taskModels", () => {
-  it("names each task's coder model without its provider, from its coder's launch", () => {
-    const launch = (model: string) => ({ tier: "big" as const, model, thinking: null })
-    const coderRow = SAMPLE.agents.rows[0]
-    const rows: FactoryAgentRow[] = [
-      { ...coderRow, type: "coder", task: "t-a", agent: launch("anthropic/claude-opus-5-5") },
-      { ...coderRow, type: "coder", task: "t-b", agent: launch("x/y/z") },
-      { ...coderRow, type: "coder", task: "t-c", agent: null },
-      { ...coderRow, type: "reviewer", task: "t-d", agent: launch("anthropic/claude-sonnet-5-5") },
-      { ...coderRow, type: "coder", task: null, agent: launch("anthropic/claude-sonnet-5-5") },
-    ]
-    expect(taskModels(rows)).toEqual({ "t-a": "claude-opus-5-5", "t-b": "z" })
   })
 })

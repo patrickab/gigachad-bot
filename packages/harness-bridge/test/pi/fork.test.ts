@@ -16,7 +16,6 @@ import type {
   SessionSummary,
   TurnId,
 } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import { decodeTurnId, encodeCheckpointId } from "../../src/pi/ids";
@@ -24,12 +23,12 @@ import { activeBranch, parseSessionFile } from "../../src/pi/sessionFile";
 import {
   busyUntilAborted,
   FAKE_PI_MODEL,
-  fakePiNativeCommand,
   fakePiPrompt,
   loadedDefinition,
   reply,
   revealConversation,
 } from "../support/fakePi";
+import { connectQuietPi, showProcess } from "../support/quietService";
 
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
@@ -57,7 +56,7 @@ beforeAll(async () => {
   stateDir = join(root, "state");
   workspace = join(root, "workspace");
   await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  engine = await connectQuietPi({ agentDir, stateDir });
   source = (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace })).id;
   sourceTurns = [];
   for (const answer of ANSWERS) sourceTurns.push(await runTurn(source, reply(answer)));
@@ -128,6 +127,7 @@ test("a source held by a Pi outside the service rejects conflict open_elsewhere"
   });
   try {
     await waitFor(async () => (await commandLineOf(outsidePi.pid)).includes(source), "the outside Pi runs");
+    await showProcess(stateDir, outsidePi.pid);
     await expect(engine.fork(source)).rejects.toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
   } finally {
     outsidePi.kill();

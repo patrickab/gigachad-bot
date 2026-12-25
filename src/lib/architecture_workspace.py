@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
 
 from lib.atomic_write import write_atomically
 from lib.data_store import (
+    ABSENT,
     ByteStore,
     DataStore,
     Entry,
@@ -108,7 +109,7 @@ class DirectoryFiles:
             try:
                 current = self.read_bytes(key)[1]
             except StorageNotFoundError:
-                current = None
+                current = ABSENT
             if current != expected:
                 raise StorageConflictError(f"{key} changed on disk; reload before saving")
         revisions = []
@@ -222,8 +223,8 @@ class ArchitectureStore:
     def commit(self, snapshot: Snapshot, sources: dict[str, str], snapshots: dict[str, str], deleted: Iterable[str] = ()) -> None:
         """Write what changed since *snapshot* in one transaction; StorageConflictError when a changed file moved on.
 
-        Only files that existed in *snapshot* and changed are revision-checked. New files
-        overwrite whatever appeared meanwhile. The *deleted* sources and the layouts of
+        Changed files are revision-checked, new sources only if nothing appeared meanwhile.
+        New layouts overwrite whatever appeared. The *deleted* sources and the layouts of
         views that no longer exist are deleted afterwards, one by one and unchecked. A
         leftover layout is harmless, as nothing reads one without its view.
         """
@@ -233,7 +234,7 @@ class ArchitectureStore:
         for relative, text in sorted(sources.items()):
             if snapshot.sources.get(relative) != text:
                 key = self.source_key(relative)
-                writes.append((key, text.encode("utf-8"), snapshot.revisions.get(key)))
+                writes.append((key, text.encode("utf-8"), snapshot.revisions.get(key, ABSENT)))
         for relative, text in sorted(snapshots.items()):
             if not (relative.startswith(SNAPSHOT_DIR) and relative.endswith(SNAPSHOT_SUFFIX)):
                 raise ArchitectureError(f"Not a layout file: {relative}")

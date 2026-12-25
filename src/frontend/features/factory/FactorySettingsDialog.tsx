@@ -1,15 +1,13 @@
-// A repository's factory settings dialog: rounds, preview, the tier models and the tier of each role.
-// - Each select's "" value is the factory's default and resets it; save sends only the repository's own values
-// - Save keeps the stored settings the dialog does not show only where `settings.set` declares them, so a legacy or foreign key is dropped
-//   instead of refused; it stays disabled until the actions (that schema and the `maxRounds` bounds) are loaded
-// - A legacy `models.reviewer` is neither shown nor written
-// - Tiers and roles are the factory's (`agent-factory/answers` `TIERS`, `ModelRole`); consumes `settings.get|set`, `models.get`, the core's actions and the gateway's model list
+// The factory settings dialog: a repository's settings to read, and the user's factory models list to edit.
+// - The settings are read-only: the factory takes them only from the repository's committed `factory.yaml`, so the dialog says where they live
+// - Save stores the models list, which every repository shares, and only when it changed
+// - The new-task dialog borrows the model options and the loaders
+// - Consumes `settings.get`, `models.get|set` and the gateway's model list
 "use client"
 
 import { useCallback, useState } from "react"
 import { Settings, X } from "lucide-react"
 import { Dialog } from "@/components/ui/Dialog"
-import { Switch } from "@/components/ui/Switch"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
@@ -17,51 +15,22 @@ import { errorMessage } from "@/lib/utils"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { useResetOnOpen } from "@/hooks/useResetOnChange"
-import { callFactory, fetchModels, getFactoryActions } from "@/lib/client"
+import { callFactory, fetchModels } from "@/lib/client"
 import type { ModelsResponse } from "@/lib/domain/types"
 import { gatewayModelId, qualifiedModelIds } from "@/lib/models"
-import type { FactoryActions, FactoryModelList, FactoryParamSchema, FactoryRepoSettings, FactoryRoles, FactoryStoredSettings, FactoryTier } from "@/lib/domain/factory"
+import type { FactoryModelList, FactoryRepoSettings, FactoryRoles, FactoryTier } from "@/lib/domain/factory"
 import { FACTORY_TIERS } from "@/lib/domain/factory"
 import { Field } from "@/components/ui/Field"
-import { COMPACT_FIELD_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
+import { PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
 
-/** The labels of the tier model selects. */
 const TIER_MODEL_LABELS: Record<FactoryTier, string> = { mini: "Mini model", small: "Small model", big: "Big model", huge: "Huge model" }
 
-/** The roles with a single tier, with their select's label. */
-const SINGLE_TIER_ROLES = [{ key: "reviewer", label: "Reviewer" }, { key: "orchestrator", label: "Orchestrator" }, { key: "scout", label: "Scout" }, { key: "architect", label: "Architect" }] as const
-type SingleTierRole = (typeof SINGLE_TIER_ROLES)[number]["key"]
-
-/** A select's value: "" for the factory's default, else the repository's own. */
-type TierModelDraft = Record<FactoryTier, string>
-type RoleDraft = Record<SingleTierRole | "coder", string>
-
-/** The tiers of a coder list as its select value (joined by `,`) or label (joined by `, `). */
-const coderValue = (tiers: readonly FactoryTier[]) => tiers.join(",")
-const coderLabel = (tiers: readonly FactoryTier[]) => tiers.join(", ")
-
-/** Every coder tier list that differs in what matters (its members and its last tier): the others in tier order, the default last. */
-const CODER_TIER_LISTS: FactoryTier[][] = FACTORY_TIERS.flatMap((_, index) => index + 1)
-  .flatMap((size) => tierSubsets(size))
-  .flatMap((subset) => subset.map((last) => [...subset.filter((tier) => tier !== last), last]))
-
-function tierSubsets(size: number): FactoryTier[][] {
-  const subsetsFrom = (start: number, left: number): FactoryTier[][] =>
-    left === 0 ? [[]] : FACTORY_TIERS.slice(start).flatMap((tier, offset) => subsetsFrom(start + offset + 1, left - 1).map((rest) => [tier, ...rest]))
-  return subsetsFrom(0, size)
+const ROLE_LABELS: Record<keyof FactoryRoles, string> = {
+  coder: "Coder tiers, default last", reviewer: "Reviewer", orchestrator: "Orchestrator", scout: "Scout", architect: "Architect",
 }
+const ROLES = Object.keys(ROLE_LABELS) as (keyof FactoryRoles)[]
 
-/** The select value of a stored coder list: the generated list with its members and last tier, "" when none is stored. */
-function coderDraftOf(stored: readonly FactoryTier[] | undefined): string {
-  if (!stored?.length) return ""
-  const members = new Set(stored)
-  const last = stored[stored.length - 1]
-  const matching = CODER_TIER_LISTS.find((tiers) => tiers.length === members.size && tiers.every((tier) => members.has(tier)) && tiers[tiers.length - 1] === last)
-  return matching ? coderValue(matching) : coderValue(stored)
-}
-
-const CODER_OPTIONS = CODER_TIER_LISTS.map((tiers) => ({ value: coderValue(tiers), label: coderLabel(tiers) }))
-const TIER_OPTIONS = FACTORY_TIERS.map((tier) => ({ value: tier, label: tier }))
+const SHORT_COMMIT_LENGTH = 7
 
 /** Every model of the chat model selector the gateway serves, sorted, as the `<provider>/<id>` Pi's registry resolves: what the factory models list can add. */
 export function factoryModelIds(catalog: ModelsResponse | null): string[] {
@@ -94,94 +63,45 @@ export function loadRepoSettings(repo: string): Promise<FactoryRepoSettings> {
   return callFactory<FactoryRepoSettings>("settings.get", { repo })
 }
 
-/** The schema of `settings.set`'s `settings`, none while the actions are unknown. */
-function settingsSchemaOf(actions: FactoryActions | null): FactoryParamSchema | undefined {
-  return actions?.actions["settings.set"]?.params.properties.settings
+interface SettingRow {
+  label: string
+  value: string
+  /** The repository does not set it, so it follows the factory's defaults. */
+  isDefault: boolean
 }
 
-/** The bounds of `maxRounds` the core's `settings.set` declares, none while unknown. */
-export function maxRoundsLimits(actions: FactoryActions | null): { min?: number; max?: number } {
-  const schema = settingsSchemaOf(actions)?.properties?.maxRounds
-  return { min: schema?.minimum, max: schema?.maximum }
+function settingRows({ stored, resolved }: FactoryRepoSettings): SettingRow[] {
+  return [
+    ...FACTORY_TIERS.map((tier) => ({ label: TIER_MODEL_LABELS[tier], value: resolved.models[tier], isDefault: stored.models?.[tier] === undefined })),
+    ...ROLES.map((role) => ({ label: ROLE_LABELS[role], value: [resolved.roles[role]].flat().join(", "), isDefault: stored.roles?.[role] === undefined })),
+    { label: "Preview", value: resolved.preview ? "on" : "off", isDefault: stored.preview === undefined },
+    { label: "Max rounds", value: String(resolved.maxRounds), isDefault: stored.maxRounds === undefined },
+  ]
 }
 
-/** The keys `settings.set` takes in `settings`. */
-function declaredSettingKeys(actions: FactoryActions): Set<string> {
-  return new Set(Object.keys(settingsSchemaOf(actions)?.properties ?? {}))
+/** Where the settings come from and how they change. */
+function sourceHint(source: FactoryRepoSettings["source"]): string {
+  if (source === null) return "The factory's defaults: the default branch has no factory.yaml. Commit one there to change them."
+  return `From ${source.path} on ${source.branch} (${source.commit.slice(0, SHORT_COMMIT_LENGTH)}). Change them by a commit there.`
 }
 
-/** What the dialog edits: every setting at its resolved value; tier models and roles only as stored ("" for the default). */
-interface SettingsDraft {
-  maxRounds: number
-  preview: boolean
-  models: TierModelDraft
-  roles: RoleDraft
-  /** The settings as loaded: what the file holds and what they resolve to. */
-  loaded: FactoryRepoSettings
-}
-
-/** The draft of loaded settings: a tier or role the file does not hold is "", the factory's default. */
-function draftOf({ stored, resolved, defaults }: FactoryRepoSettings): SettingsDraft {
-  return {
-    maxRounds: resolved.maxRounds,
-    preview: resolved.preview,
-    models: Object.fromEntries(FACTORY_TIERS.map((tier) => [tier, stored.models?.[tier] ?? ""])) as TierModelDraft,
-    roles: {
-      coder: coderDraftOf(stored.roles?.coder),
-      reviewer: stored.roles?.reviewer ?? "",
-      orchestrator: stored.roles?.orchestrator ?? "",
-      architect: stored.roles?.architect ?? "",
-      scout: stored.roles?.scout ?? "",
-    },
-    loaded: { stored, resolved, defaults },
-  }
-}
-
-/** Keys the dialog shows at their resolved value. */
-const RESOLVED_KEYS = ["maxRounds", "preview"] as const
-
-/** Stored keys the draft rebuilds instead of carrying over: tier models and roles. */
-const DRAFT_BUILT_KEYS = new Set(["models", "roles"])
-
-/** The entries of `values` that are the repository's own (not ""). */
-function ownValues<Key extends string>(values: Record<Key, string>): Partial<Record<Key, string>> {
-  return Object.fromEntries(Object.entries<string>(values).filter(([, value]) => value !== "")) as Partial<Record<Key, string>>
-}
-
-/**
- * The settings file `draft` saves: the stored settings the dialog does not show as they are where `settings.set` declares them (`declaredKeys`),
- * a setting the file held or the user changed (one left at its default stays unset, so it follows the defaults), only the tier models and roles
- * that are the repository's own (built from the draft alone, so a reset or legacy one is dropped).
- */
-function storedOf(draft: SettingsDraft, declaredKeys: Set<string>): FactoryStoredSettings {
-  const { stored, resolved } = draft.loaded
-  const isCarriedOver = (key: string) => declaredKeys.has(key) && !DRAFT_BUILT_KEYS.has(key)
-  const models = ownValues(draft.models)
-  const { coder, ...singleTierRoles } = ownValues(draft.roles)
-  const roles: Partial<FactoryRoles> = { ...(coder ? { coder: coder.split(",") as FactoryTier[] } : {}), ...(singleTierRoles as Partial<FactoryRoles>) }
-  const kept = RESOLVED_KEYS.filter((key) => stored[key] !== undefined || draft[key] !== resolved[key])
-  return {
-    ...Object.fromEntries(Object.entries(stored).filter(([key]) => isCarriedOver(key))),
-    ...Object.fromEntries(kept.map((key) => [key, draft[key]])),
-    ...(Object.keys(models).length ? { models } : {}),
-    ...(Object.keys(roles).length ? { roles } : {}),
-  }
-}
-
-function validRounds(rounds: number, { min, max }: { min?: number; max?: number }): boolean {
-  return Number.isInteger(rounds) && (min === undefined || rounds >= min) && (max === undefined || rounds <= max)
-}
-
-/** The label of a choice row: one width, so the switches of a column line up. */
-const CHOICE_LABEL_CLASS = "w-20 shrink-0 text-[11px] text-ink-subtle"
-
-/** A labelled on/off choice of the factory dialogs, the app's `Switch`. */
-export function SwitchChoice({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
+function RepoSettings({ settings }: { settings: FactoryRepoSettings }) {
   return (
-    <div className="flex h-7 items-center">
-      <span aria-hidden className={CHOICE_LABEL_CLASS}>{label}</span>
-      <Switch label={label} checked={checked} disabled={disabled} onToggle={() => onChange(!checked)} />
-    </div>
+    <section aria-label="Repository settings" className="flex flex-col gap-3">
+      <p className="text-xs text-ink-subtle">{sourceHint(settings.source)}</p>
+      {/* Scrolls by itself, so Save stays in reach in a short window. The faded edge shows that rows follow; the padding
+          lifts the last row out of it */}
+      <dl className="-mb-6 grid max-h-[30vh] grid-cols-2 gap-x-3 gap-y-2 overflow-y-auto pb-10 [mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)]">
+        {settingRows(settings).map(({ label, value, isDefault }) => (
+          <div key={label} className="flex min-w-0 flex-col gap-0.5">
+            <dt className="text-[11px] text-ink-subtle">{label}</dt>
+            <dd className="break-words text-xs text-ink-muted">
+              {value}{isDefault && <span className="text-ink-faint"> (default)</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   )
 }
 
@@ -216,135 +136,60 @@ function FactoryModelsField({ models, known, onChange }: { models: readonly stri
   )
 }
 
-/**
- * Modal that edits the factory settings of the repo at path `repo` (rounds, preview, a model per
- * tier and a tier per role, each at the factory's default or the repository's own) and the user's factory models list, which every repo shares: Save stores a changed list before the settings.
- */
+/** Modal that shows the factory settings of the repo at path `repo` and edits the user's factory models list. */
 export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; open: boolean; onClose: () => void }) {
-  const [draft, setDraft] = useState<SettingsDraft | null>(null)
+  const [settings, setSettings] = useState<FactoryRepoSettings | null>(null)
+  const [settingsError, setSettingsError] = useState("")
   const [catalog, setCatalog] = useState<ModelsResponse | null>(null)
   const [modelError, setModelError] = useState("")
   /** The factory models list as edited and as the core holds it, null until loaded. */
   const [factoryModels, setFactoryModels] = useState<string[] | null>(null)
   const [savedFactoryModels, setSavedFactoryModels] = useState<string[] | null>(null)
   const [factoryModelsError, setFactoryModelsError] = useState("")
-  const [actions, setActions] = useState<FactoryActions | null>(null)
-  const [actionsError, setActionsError] = useState("")
-  const { run: persist, pending: busy, error, setError } = useAsyncAction(async () => {
-    if (!draft || !actions) return
-    if (factoryModels !== null && factoryModels.join("\n") !== savedFactoryModels?.join("\n")) {
-      const saved = await callFactory<FactoryModelList>("models.set", { models: factoryModels })
-      setSavedFactoryModels(saved.models)
-    }
-    await callFactory<FactoryRepoSettings>("settings.set", { repo, settings: storedOf(draft, declaredSettingKeys(actions)) })
+  const { run: persist, pending: isSaving, error: saveError, setError: setSaveError } = useAsyncAction(async () => {
+    const isModelsListChanged = factoryModels?.join("\n") !== savedFactoryModels?.join("\n")
+    if (isModelsListChanged) await callFactory<FactoryModelList>("models.set", { models: factoryModels })
     onClose()
-  }, "Could not save the settings")
+  }, "Could not save the factory models")
 
-  // Every opening reloads the saved settings, so a discarded edit never lingers.
+  // Every opening reloads, so a discarded edit never lingers.
   useResetOnOpen(open, () => {
-    setDraft(null)
+    setSettings(null)
+    setSettingsError("")
     setCatalog(null)
     setModelError("")
     setFactoryModels(null)
     setSavedFactoryModels(null)
     setFactoryModelsError("")
-    setActionsError("")
-    setError("")
+    setSaveError("")
   })
 
-  const loadSettings = useCallback(async () => draftOf(await loadRepoSettings(repo)), [repo])
-  useLoadWhile(open, loadSettings, setDraft, (cause) => setError(errorMessage(cause, "Could not load the settings")))
+  const loadSettings = useCallback(() => loadRepoSettings(repo), [repo])
+  useLoadWhile(open, loadSettings, setSettings, (cause) => setSettingsError(errorMessage(cause, "Could not load the settings")))
   useLoadWhile(open, fetchModels, setCatalog, (cause) => setModelError(errorMessage(cause, "Could not load Pi models")))
   useLoadWhile(open, loadFactoryModels, (models) => {
     setFactoryModels(models)
     setSavedFactoryModels(models)
   }, (cause) => setFactoryModelsError(errorMessage(cause, "Could not load the factory models")))
-  useLoadWhile(open, getFactoryActions, setActions, (cause) => setActionsError(errorMessage(cause, "Could not load the factory actions")))
-  const roundsLimits = maxRoundsLimits(actions)
 
-  const change = (changed: Partial<SettingsDraft>) => setDraft((current) => current && { ...current, ...changed })
-  const changeModel = (tier: FactoryTier, selector: string) =>
-    setDraft((current) => current && { ...current, models: { ...current.models, [tier]: selector } })
-  const changeRole = (role: keyof RoleDraft, tiers: string) =>
-    setDraft((current) => current && { ...current, roles: { ...current.roles, [role]: tiers } })
-
-  const canSave = draft !== null && actions !== null && !busy && validRounds(draft.maxRounds, roundsLimits)
+  const isLoadingSettings = settings === null && settingsError === ""
   const save = () => {
-    if (canSave) void persist()
+    if (!isSaving) void persist()
   }
 
   return (
     <Dialog open={open} onClose={onClose} icon={Settings} title="Factory settings" widthClassName="max-w-lg">
       <form onSubmit={(event) => { event.preventDefault(); save() }} className="flex flex-col gap-4 px-5 pb-5">
-        {draft ? (
-          <>
-            <div className="grid grid-cols-2 gap-3">
-              {FACTORY_TIERS.map((tier) => {
-                const label = TIER_MODEL_LABELS[tier]
-                const selected = draft.models[tier]
-                return (
-                  <Field key={tier} label={label}>
-                    <StyledSelect
-                      quiet
-                      ariaLabel={label}
-                      value={selected}
-                      onChange={(value) => changeModel(tier, value)}
-                      options={agentModelOptions(`Default (${draft.loaded.defaults.models[tier]})`, factoryModels ?? [], selected)}
-                    />
-                  </Field>
-                )
-              })}
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Coder tiers, default last">
-                <StyledSelect
-                  quiet
-                  ariaLabel="Coder tiers"
-                  value={draft.roles.coder}
-                  onChange={(value) => changeRole("coder", value)}
-                  options={[{ value: "", label: `Default (${coderLabel(draft.loaded.defaults.roles.coder)})` }, ...CODER_OPTIONS]}
-                />
-              </Field>
-              {SINGLE_TIER_ROLES.map(({ key, label }) => (
-                <Field key={key} label={label}>
-                  <StyledSelect
-                    quiet
-                    ariaLabel={label}
-                    value={draft.roles[key]}
-                    onChange={(value) => changeRole(key, value)}
-                    options={[{ value: "", label: `Default (${draft.loaded.defaults.roles[key]})` }, ...TIER_OPTIONS]}
-                  />
-                </Field>
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-              <SwitchChoice label="Preview" checked={draft.preview} onChange={(preview) => change({ preview })} />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Max rounds">
-                <input
-                  type="number"
-                  aria-label="Max rounds"
-                  min={roundsLimits.min}
-                  max={roundsLimits.max}
-                  value={Number.isNaN(draft.maxRounds) ? "" : draft.maxRounds}
-                  onChange={(event) => change({ maxRounds: event.target.valueAsNumber })}
-                  className={COMPACT_FIELD_CLASS}
-                />
-              </Field>
-            </div>
-            {factoryModels && <FactoryModelsField models={factoryModels} known={factoryModelIds(catalog)} onChange={setFactoryModels} />}
-            <ErrorText>{factoryModelsError}</ErrorText>
-            <ErrorText>{modelError}</ErrorText>
-          </>
-        ) : (
-          !error && <div role="status" className="py-8 text-center text-xs text-ink-faint">Loading settings</div>
-        )}
-        <ErrorText>{actionsError}</ErrorText>
-        <ErrorText>{error}</ErrorText>
+        {isLoadingSettings && <div role="status" className="py-8 text-center text-xs text-ink-faint">Loading settings</div>}
+        {settings && <RepoSettings settings={settings} />}
+        <ErrorText>{settingsError}</ErrorText>
+        {factoryModels && <FactoryModelsField models={factoryModels} known={factoryModelIds(catalog)} onChange={setFactoryModels} />}
+        <ErrorText>{factoryModelsError}</ErrorText>
+        <ErrorText>{modelError}</ErrorText>
+        <ErrorText>{saveError}</ErrorText>
         <div className="flex items-center justify-end gap-2">
           <button type="button" onClick={onClose} className={QUIET_BUTTON_CLASS}>Cancel</button>
-          <button type="submit" disabled={!canSave} className={PRIMARY_BUTTON_CLASS}>Save</button>
+          <button type="submit" disabled={isSaving} className={PRIMARY_BUTTON_CLASS}>Save</button>
         </div>
       </form>
     </Dialog>

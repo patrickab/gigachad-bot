@@ -1,0 +1,129 @@
+# `src/lib/preview_plans.py`
+
+Feed a running preview with the owner's present plans, so that the plan graph is judged in the real app.
+
+## Directory
+
+- [`src/lib/`](../lib.md)
+
+## Imports
+
+- [`src/config.py`](../config.py.md)
+- [`src/lib/factory_preview.py`](factory_preview.py.md)
+- [`src/lib/git.py`](git.py.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`BACKEND`](#interface-BACKEND) | constant | ×0 | ×0 |  | `src/lib/preview_plans.py:49` |
+| [`BACKEND_TIMEOUT_SECONDS`](#interface-BACKEND_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/preview_plans.py:51` |
+| [`FACTORY_CALLERS`](#interface-FACTORY_CALLERS) | constant | ×0 | ×0 |  | `src/lib/preview_plans.py:50` |
+| [`FED_FOLDER`](#interface-FED_FOLDER) | constant | ×0 | ×0 |  | `src/lib/preview_plans.py:47` |
+| [`FedFolders`](#interface-FedFolders) | class | ×0 | ×0 | Where a preview with the data folder *data_dir* and the memory stores *stores* keeps what it is fed. | `src/lib/preview_plans.py:66-86` |
+| [`PlanSource`](#interface-PlanSource) | class | ×0 | ×0 | Whose plans are shown: a repository's brainstorm in *stores*, read by the factory's CLI *command* from *agent_dir*. | `src/lib/preview_plans.py:56-62` |
+| [`STAND_IN`](#interface-STAND_IN) | constant | ×0 | ×0 |  | `src/lib/preview_plans.py:45` |
+| [`STAND_IN_CONFIG`](#interface-STAND_IN_CONFIG) | constant | ×0 | ×0 |  | `src/lib/preview_plans.py:46` |
+| [`feed_preview`](#interface-feed_preview) | function | ×0 | ×0 | Feed the preview at *preview_url* with the plans of *repository*'s brainstorm; what was fed, for a person to read. | `src/lib/preview_plans.py:89-108` |
+| [`remove_fed_data`](#interface-remove_fed_data) | function | ×0 | ×0 | Remove all a feeding wrote, the stand-in last: while fed data is there, it guards it. | `src/lib/preview_plans.py:130-137` |
+| [`write_fed_data`](#interface-write_fed_data) | function | ×0 | ×0 | Put the stand-in in place, then the copy of *source*'s plans; the number of plans copied. | `src/lib/preview_plans.py:111-127` |
+
+<a id="interface-BACKEND"></a>
+
+**`BACKEND`** · `src/lib/preview_plans.py:49` · constant · ×0 files · ×0 uses
+
+```python
+BACKEND
+```
+
+<a id="interface-BACKEND_TIMEOUT_SECONDS"></a>
+
+**`BACKEND_TIMEOUT_SECONDS`** · `src/lib/preview_plans.py:51` · constant · ×0 files · ×0 uses
+
+```python
+BACKEND_TIMEOUT_SECONDS
+```
+
+<a id="interface-FACTORY_CALLERS"></a>
+
+**`FACTORY_CALLERS`** · `src/lib/preview_plans.py:50` · constant · ×0 files · ×0 uses
+
+```python
+FACTORY_CALLERS
+```
+
+<a id="interface-FED_FOLDER"></a>
+
+**`FED_FOLDER`** · `src/lib/preview_plans.py:47` · constant · ×0 files · ×0 uses
+
+```python
+FED_FOLDER
+```
+
+<a id="interface-FedFolders"></a>
+
+**`FedFolders`** · `src/lib/preview_plans.py:66-86` · class · ×0 files · ×0 uses
+
+```python
+class FedFolders
+```
+
+Where a preview with the data folder *data_dir* and the memory stores *stores* keeps what it is fed.
+
+<a id="interface-PlanSource"></a>
+
+**`PlanSource`** · `src/lib/preview_plans.py:56-62` · class · ×0 files · ×0 uses
+
+```python
+class PlanSource
+```
+
+Whose plans are shown: a repository's brainstorm in *stores*, read by the factory's CLI *command* from *agent_dir*.
+
+<a id="interface-STAND_IN"></a>
+
+**`STAND_IN`** · `src/lib/preview_plans.py:45` · constant · ×0 files · ×0 uses
+
+```python
+STAND_IN
+```
+
+<a id="interface-STAND_IN_CONFIG"></a>
+
+**`STAND_IN_CONFIG`** · `src/lib/preview_plans.py:46` · constant · ×0 files · ×0 uses
+
+```python
+STAND_IN_CONFIG
+```
+
+<a id="interface-feed_preview"></a>
+
+**`feed_preview`** · `src/lib/preview_plans.py:89-108` · function · ×0 files · ×0 uses
+
+```python
+def feed_preview(preview_url: str, repository: Path) -> str
+```
+
+Feed the preview at *preview_url* with the plans of *repository*'s brainstorm; what was fed, for a person to read.
+
+`PreviewError` when no fed state could be reached that keeps the owner's data safe; nothing fed is left then.
+
+<a id="interface-remove_fed_data"></a>
+
+**`remove_fed_data`** · `src/lib/preview_plans.py:130-137` · function · ×0 files · ×0 uses
+
+```python
+def remove_fed_data(folders: FedFolders) -> None
+```
+
+Remove all a feeding wrote, the stand-in last: while fed data is there, it guards it.
+
+<a id="interface-write_fed_data"></a>
+
+**`write_fed_data`** · `src/lib/preview_plans.py:111-127` · function · ×0 files · ×0 uses
+
+```python
+def write_fed_data(source: PlanSource, folders: FedFolders) -> int
+```
+
+Put the stand-in in place, then the copy of *source*'s plans; the number of plans copied.

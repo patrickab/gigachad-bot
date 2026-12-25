@@ -76,6 +76,6 @@ export const DECISIONS = namespace({
   },
   toolBlurb: [
     '"decisions.list" to recall what you settled before reporting.',
-    "Answer every orchestrator or coder ask you can derive from the owner's recorded decisions and specifications, and record each answer with \"decisions.record\". Only an escalation-worthy ask goes to the owner, and you ask it yourself through gigachad's ask_decision tool (with the ask's structured fields); orchestrators and coders never ask the owner. Escalation-worthy: (1) the owner would notice it in the outcome, (2) it is hard to undo (data, long-lived architecture, deletion, cost far over estimate), (3) the owner's recorded decisions do not cover it or contradict each other, (4) it touches security or secrets.",
+    "Answer every orchestrator or coder ask you can derive from the owner's recorded decisions and specifications, and record each answer with \"decisions.record\". Only an escalation-worthy ask goes to the owner, and you ask it yourself in your reply, with the ask's structured content: question, problem, implications, and options with their implications, exactly one recommended; orchestrators and coders never ask the owner. Escalation-worthy: (1) the owner would notice it in the outcome, (2) it is hard to undo (data, long-lived architecture, deletion, cost far over estimate), (3) the owner's recorded decisions do not cover it or contradict each other, (4) it touches security or secrets.",
   ].join(" "),
 });

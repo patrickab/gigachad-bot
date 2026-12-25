@@ -4,7 +4,7 @@ The infinite drawing canvas: handwriting, text notes, pages, images and live doc
 
 The same editing surface serves every place a canvas is edited on the desktop: an unsaved scratch canvas in the browser, a canvas in the database, one kept as a file on disk, one opened through a share link, and canvases nested inside others.
 
-A wrapper per case loads the document and mounts `CanvasEditor.tsx`, which holds no document itself: it joins camera, ink, selection and attachments and reports each edit to its owner. Local edits pass through `useCanvasHistory.ts`, which records gestures so that undo spares changes other people made afterwards. For database and shared canvases, and for nested ones that refer to a canvas in the database, `useCollaborativeCanvas.ts` shows the edit at once, sends it as small changes and applies the server's ordered stream of accepted ones; when the network fails it retries a limited number of times and keeps the canvas editable. A canvas file opened on its own has no live sync: it is autosaved as a whole and read again when it changes on disk while nothing is unsaved. Zoom, selection and undo steps live in the open editor and are lost when it closes.
+`CanvasEditor.tsx` holds no document itself: it joins camera, ink, selection and attachments and reports each edit to its owner. Local edits pass through `useCanvasHistory.ts`, which records gestures so that undo spares changes other people made afterwards. For database and shared canvases, and for nested ones that refer to a canvas in the database, the collaboration-bound editor in the same file takes the document from `useCollaborativeCanvas.ts`, which shows the edit at once, sends it as small changes and applies the server's ordered stream of accepted ones. When the network fails it retries a limited number of times and keeps the canvas editable, and the editor shows a line with Retry while the sync is interrupted or offline. A canvas file opened on its own has no live sync: it is autosaved as a whole and read again when it changes on disk while nothing is unsaved. Zoom, selection and undo steps live in the open editor and are lost when it closes.
 
 ## Boundaries
 
@@ -33,7 +33,6 @@ A wrapper per case loads the document and mounts `CanvasEditor.tsx`, which holds
 | [`camera/`](canvas/camera.md)                                      | Pan and zoom of the drawing canvas, with the dotted background grid that moves along. |
 | [`ink/`](canvas/ink.md)                                            | Handwriting on the canvas: turns pen, mouse and eraser input into strokes and draws the finished ones. |
 | [`selection/`](canvas/selection.md)                                | Selecting, moving and resizing things on the canvas: lasso for ink, drags for frames, windows and text notes. |
-| [`CanvasContextMenu.tsx`](canvas/CanvasContextMenu.tsx.md)         | The canvas's long-press menu, offering to paste a clipboard image at the pressed point. |
 | [`CanvasDocumentEditor.tsx`](canvas/CanvasDocumentEditor.tsx.md)   | Full-screen editor for a canvas stored in the database, synced live with other clients. |
 | [`CanvasEditor.tsx`](canvas/CanvasEditor.tsx.md)                   | The infinite pan and zoom canvas itself: assembles ink, frames, attachment windows, text notes and toolbar. |
 | [`CanvasResizeHandle.tsx`](canvas/CanvasResizeHandle.tsx.md)       | The corner grip that resizes text notes and attachment windows on the canvas. |
@@ -44,7 +43,7 @@ A wrapper per case loads the document and mounts `CanvasEditor.tsx`, which holds
 | [`LazyCanvas.ts`](canvas/LazyCanvas.ts.md)                         | Loads the canvas editors on demand, so pages that only might show a canvas stay small. |
 | [`SharedCanvas.tsx`](canvas/SharedCanvas.tsx.md)                   | The canvas a visitor sees and edits after opening a share link. |
 | [`exportCanvasPdf.ts`](canvas/exportCanvasPdf.ts.md)               | Exports a canvas's pages as a PDF file into its project; currently not reachable from the UI. |
-| [`useCanvasHistory.ts`](canvas/useCanvasHistory.ts.md)             | Undo and redo for one canvas, built so that undoing spares the edits other people make after the undone step. |
+| [`useCanvasHistory.ts`](canvas/useCanvasHistory.ts.md)             | Undo and redo for one canvas, built so that undoing spares the edits other people make during or after the step. |
 | [`useCanvasPointer.ts`](canvas/useCanvasPointer.ts.md)             | Decides what a press on the canvas background does: pan, clear the selection or trigger the pen button's tools. |
 | [`useCanvasTextNotes.ts`](canvas/useCanvasTextNotes.ts.md)         | Creates and edits the canvas's text notes: typing on the bare canvas starts one at the pointer. |
 | [`useCanvasView.ts`](canvas/useCanvasView.ts.md)                   | Tracks what a tab's canvas mode shows: a canvas, the scratch canvas or a project's architecture diagram. |
@@ -76,9 +75,7 @@ A wrapper per case loads the document and mounts `CanvasEditor.tsx`, which holds
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SEPARATOR`](canvas/CanvasToolbar.tsx.md#interface-SEPARATOR) | constant | ×3 | ×4 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:16` |
-| [`ToolButton`](canvas/CanvasToolbar.tsx.md#interface-ToolButton) | function | ×2 | ×5 | Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also reports that as aria-pressed. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:156-167` |
-| [`toolButton`](canvas/CanvasToolbar.tsx.md#interface-toolButton) | constant | ×2 | ×2 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:153` |
+| [`SEPARATOR`](canvas/CanvasToolbar.tsx.md#interface-SEPARATOR) | constant | ×2 | ×3 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:16` |
 | [`useCanvasView`](canvas/useCanvasView.ts.md#interface-useCanvasView) | function | ×2 | ×2 | Own which canvas or architecture a tab's canvas mode shows; selecting one clears the other. | `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` |
 | [`CanvasCaptureContext`](canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not… | `src/frontend/features/editor/canvas/LazyCanvas.ts:7` |
 | [`ERASER_RADIUS_PX`](canvas/ink/canvasInk.ts.md#interface-ERASER_RADIUS_PX) | constant | ×1 | ×1 | Eraser radius in screen px. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:33` |
@@ -94,33 +91,14 @@ A wrapper per case loads the document and mounts `CanvasEditor.tsx`, which holds
 | [`pointerInkRole`](canvas/ink/canvasInk.ts.md#interface-pointerInkRole) | function | ×1 | ×1 | What a press does with ink, shared by the canvas and the PDF viewer. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:73-79` |
 | [`pointerSample`](canvas/ink/canvasInk.ts.md#interface-pointerSample) | function | ×1 | ×1 | Stroke sample at a pointer position: its point in stroke units plus the pen pressure. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:46-49` |
 | [`strokesAfterErase`](canvas/ink/canvasInk.ts.md#interface-strokesAfterErase) | function | ×1 | ×1 | Strokes that survive an eraser of radius `threshold` centred at (ex, ey), all in canvas units. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:113-124` |
-| [`useCanvasHistory`](canvas/useCanvasHistory.ts.md#interface-useCanvasHistory) | function | ×1 | ×1 | Undo/redo for one canvas, one entry per local gesture: the doc before it and its latest write. Travelling diffs the two… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:19-95` |
-| [`useCollaborativeCanvas`](canvas/useCollaborativeCanvas.ts.md#interface-useCollaborativeCanvas) | function | ×1 | ×1 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:76-233` |
+| [`useCanvasHistory`](canvas/useCanvasHistory.ts.md#interface-useCanvasHistory) | function | ×1 | ×1 | Undo/redo for one canvas, one entry per local gesture: the doc before it and its latest write. Travelling diffs the two… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-124` |
+| [`useCollaborativeCanvas`](canvas/useCollaborativeCanvas.ts.md#interface-useCollaborativeCanvas) | function | ×1 | ×1 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:78-235` |
 | [`useInkSettings`](canvas/CanvasToolbar.tsx.md#interface-useInkSettings) | function | ×1 | ×1 | Ink tool state: pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:103-118` |
 
-**`SEPARATOR`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:16` · constant · ×3 files · ×4 uses
+**`SEPARATOR`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:16` · constant · ×2 files · ×3 uses
 
 ```tsx
 export const SEPARATOR
-```
-
-**`ToolButton`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:156-167` · function · ×2 files · ×5 uses
-
-```tsx
-export function ToolButton({ icon: Icon, label, active = false, toggle = false, ...props }: {
-  icon: LucideIcon
-  label: string
-  active?: boolean
-  toggle?: boolean
-} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "aria-pressed" | "className" | "children">)
-```
-
-Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also reports that as aria-pressed.
-
-**`toolButton`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:153` · constant · ×2 files · ×2 uses
-
-```tsx
-export const toolButton
 ```
 
 **`useCanvasView`** · `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` · function · ×2 files · ×2 uses
@@ -249,7 +227,7 @@ export function strokesAfterErase<Stroke extends StrokeData>(strokes: Stroke[], 
 
 Strokes that survive an eraser of radius `threshold` centred at (ex, ey), all in canvas units.
 
-**`useCanvasHistory`** · `src/frontend/features/editor/canvas/useCanvasHistory.ts:19-95` · function · ×1 files · ×1 uses
+**`useCanvasHistory`** · `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-124` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocument) => void)
@@ -260,7 +238,7 @@ Travelling diffs the two and replays only that delta against the live document, 
 entities (and later remote edits) stay intact — and a drag costs nothing extra per pointermove.
 `undo` and `redo` return whether they travelled.
 
-**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:76-233` · function · ×1 files · ×1 uses
+**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:78-235` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeCanvas

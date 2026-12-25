@@ -196,15 +196,30 @@ export function applyReferenceReads(messages: Message[], reads: ReferenceReads):
     : m)
 }
 
+/** The text of `attachment` that an edit changes: `parsedMd` wins over `content`. */
+export function attachmentText(attachment: Attachment): string | undefined {
+  return attachment.parsedMd ?? attachment.content
+}
+
+async function saveToSource(attachment: Attachment, path: string, text: string): Promise<string> {
+  try {
+    return await writeReference(path, text, attachmentText(attachment))
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 409)) throw error
+    // The route's own message may offer saving again, which here would be refused again
+    throw new ApiError(`${attachment.name} changed meanwhile and cannot be merged, so your edit was not saved. Open it again to edit its current text.`, 409)
+  }
+}
+
 /**
- * `attachment` with `text` as its edited text (`parsedMd` wins over `content`), saved to its source first when it is a reference.
+ * `attachment` with `text` as its edited text, saved to its source first when it is a reference, then holding what was stored.
  *
  * - A missing reference is a read-only snapshot: saving it would recreate the deleted file
  */
 export async function saveAttachmentEdit(attachment: Attachment, text: string): Promise<Attachment> {
   if (attachment.missing) throw new Error(`${attachment.name} no longer exists`)
-  if (attachment.vaultPath) await writeReference(attachment.vaultPath, text)
-  return attachment.parsedMd != null ? { ...attachment, parsedMd: text } : { ...attachment, content: text }
+  const stored = attachment.vaultPath ? await saveToSource(attachment, attachment.vaultPath, text) : text
+  return attachment.parsedMd != null ? { ...attachment, parsedMd: stored } : { ...attachment, content: stored }
 }
 
 const CHAT_UPLOAD_KEY = /^attachment\/(?:project\/([^/]+)\/)?chat\/([^/]+)\/(.+)$/

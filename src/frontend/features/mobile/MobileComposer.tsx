@@ -2,7 +2,8 @@
 // dictation, Stop while a run streams, and Send. Where the session allows sending into a run, the user picks steer (into
 // the running turn) or follow-up (after it).
 // - Send is a button, never Enter: the phone keyboard's Enter writes a new line
-// - The draft lives in `drafts.ts`, which also carries the send: a rejection of `onSend` puts the message back with the reason
+// - The draft lives in `drafts.ts`, which also carries the send: the field empties at once and stays editable, and a rejection
+//   of `onSend` puts the message back in front of what was typed since, with the reason
 // - What `onInterrupt` hands back (held follow-ups) goes in front of the draft
 // - Dictation shows only where the browser gives a page the microphone (a secure address)
 "use client"
@@ -28,7 +29,7 @@ export interface MobileComposerProps {
   isRunning: boolean
   /** Nothing can be sent or stopped yet, e.g. before the session is read. */
   disabled?: boolean
-  /** Rejects to keep the draft; the rejection's message is shown. */
+  /** Rejects to put the message back into the draft; the rejection's message is shown. */
   onSend: (text: string, mode: ComposerSendMode, files: readonly File[]) => Promise<void>
   /** Stops the run; resolves what to put back into the draft. Absent: the composer has nothing to stop. */
   onInterrupt?: () => Promise<DraftMessage>

@@ -113,6 +113,7 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 - Markdown and LaTeX files open as Neovim, rendered view and agent chat. That needs host access, Neovim and the "Neovim editor" setting, which is off by default; otherwise they open in the regular editor.
 - A project document moves to disk the first time, so the agent can edit it. Mounted files stay where they are.
 - Edits by an agent or another device merge into your unsaved text. On the same lines the incoming text wins without notice: save before an agent edits lines you are changing.
+- An edit in the rendered view, like a save in the phone's text editor, merges with what an agent wrote meanwhile. On the same lines it is refused with a message.
 - LaTeX rebuilds on every change and keeps the last good PDF when a build fails. Double-click the PDF to jump to the source.
 - A LaTeX project is a folder. Each root document in it builds on its own, and all its files share their chats.
 - Presentations start from a template set. Add slides from its primitives, then present with a presenter and an audience window.

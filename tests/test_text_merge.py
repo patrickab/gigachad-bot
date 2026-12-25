@@ -5,7 +5,7 @@ import subprocess
 import pytest
 
 from lib import text_merge
-from lib.text_merge import TextMergeError, merge_theirs
+from lib.text_merge import TextMergeConflict, TextMergeError, merge_separate, merge_theirs
 
 
 @pytest.mark.parametrize(
@@ -32,6 +32,35 @@ def test_a_final_newline_only_one_side_has_is_not_an_edit():
     assert merge_theirs("a\nb\nc\nd\n", "a\nb\nC\nd\n", "a\nb\nc\nd") == "a\nb\nC\nd\n"
 
 
+@pytest.mark.parametrize(
+    ("base", "ours", "theirs", "merged"),
+    [
+        pytest.param("a\nb\nc\n", "A\nb\nc\n", "a\nb\nC\n", "A\nb\nC\n", id="both-sides-kept"),
+        pytest.param("a\n", "b\n", "b\n", "b\n", id="same-edit-on-both-sides"),
+        pytest.param("a\nb\nc", "A\nb\nc", "a\nb\nC", "A\nb\nC", id="no-final-newline-stays-missing"),
+        pytest.param("a\nb\nc", "A\nb\nc\n", "a\nb\nC", "A\nb\nC\n", id="we-added-the-final-newline"),
+        pytest.param("a\nb\nc\n", "A\nb\nc\n", "a\nb\nc", "A\nb\nc", id="they-dropped-the-final-newline"),
+        pytest.param("", "", "theirs\n", "theirs\n", id="empty-base-only-theirs-changed"),
+    ],
+)
+def test_separate_changes_merge(base, ours, theirs, merged):
+    assert merge_separate(base, ours, theirs) == merged
+
+
+@pytest.mark.parametrize(
+    ("base", "ours", "theirs"),
+    [
+        pytest.param("a\nb\nc\n", "ours\nb\nc\n", "theirs\nb\nc\n", id="same-line"),
+        pytest.param("a\nb\n", "a\n", "a\nB\n", id="removed-line-changed-by-the-other"),
+        pytest.param("a\nb\nc\nd\ne\n", "1\nb\nc\nd\n2\n", "3\nb\nc\nd\n4\n", id="several-conflicts"),
+        pytest.param("", "ours\n", "theirs\n", id="empty-base"),
+    ],
+)
+def test_changes_to_the_same_lines_are_refused(base, ours, theirs):
+    with pytest.raises(TextMergeConflict):
+        merge_separate(base, ours, theirs)
+
+
 def git_is_missing(command: list[str], **_options: object) -> subprocess.CompletedProcess[bytes]:
     raise FileNotFoundError(2, "No such file or directory", command[0])
 
@@ -44,8 +73,9 @@ def git_fails_after_partial_output(command: list[str], **_options: object) -> su
     return subprocess.CompletedProcess(command, 255, stdout=b"half a mer", stderr=b"error: cannot merge")
 
 
+@pytest.mark.parametrize("merge", [merge_theirs, merge_separate])
 @pytest.mark.parametrize("run_git", [git_is_missing, git_times_out, git_fails_after_partial_output])
-def test_a_git_that_cannot_merge_raises(monkeypatch: pytest.MonkeyPatch, run_git):
+def test_a_git_that_cannot_merge_raises(monkeypatch: pytest.MonkeyPatch, run_git, merge):
     monkeypatch.setattr(text_merge.subprocess, "run", run_git)
     with pytest.raises(TextMergeError):
-        merge_theirs("a\n", "ours\n", "theirs\n")
+        merge("a\n", "ours\n", "theirs\n")

@@ -71,8 +71,8 @@ function send(session: SessionId, text: string): Promise<TurnId> {
 }
 
 /** A session's events read on demand: `until` pulls only as far as it needs, `seen` holds everything pulled. */
-function readEvents(session: SessionId) {
-  const iterator = engine.events({ session })[Symbol.asyncIterator]();
+function readEvents(session: SessionId, client: Engine = engine) {
+  const iterator = client.events({ session })[Symbol.asyncIterator]();
   const seen: EngineEvent[] = [];
   return {
     seen,
@@ -116,6 +116,32 @@ function endsOf(events: EngineEvent[], request: DialogRequest): string[] {
     event.type === "dialog.ended" && event.requestId === request.requestId ? [event.outcome] : [],
   );
 }
+
+test(
+  "a client subscribing without a cursor gets the open dialog and can answer it, and no longer gets it once ended",
+  async () => {
+    const { session, turn, events, request } = await openDialog(CONFIRM);
+    const laterClient = await connectPi({ agentDir: join(root, "agent"), stateDir, piCommand: fakePiNativeCommand() });
+    try {
+      const whileOpen = readEvents(session, laterClient);
+      const replayed = await whileOpen.until((event) => event.type === "dialog.requested");
+      expect(replayed).toMatchObject({ request });
+      await laterClient.answerDialog(request.requestId, { confirmed: true });
+      expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+      await whileOpen.close();
+
+      const afterEnd = readEvents(session, laterClient);
+      await send(session, fakePiPrompt(reply("done")));
+      await afterEnd.until((event) => event.type === "turn.ended");
+      expect(afterEnd.seen.filter((event) => event.type === "dialog.requested")).toEqual([]);
+      await afterEnd.close();
+    } finally {
+      await events.close();
+      await laterClient.close();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
 
 test(
   "a dialog whose Pi process ends is no longer listed and ends cancelled",

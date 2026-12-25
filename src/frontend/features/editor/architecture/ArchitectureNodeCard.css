@@ -1,0 +1,113 @@
+/* What a zoomed out card shows of its text, the title's line limit and the controls around an architecture card. The selectors outweigh React Flow's stylesheet, whichever loads first. */
+.architecture-card {
+  /* The square that takes the pointer around a control's small dot; it lies mostly outside the card, to leave the text free.
+     --control-scale comes from the card and keeps the controls at their size on the screen when zoomed out. */
+  --hit-size: calc(28px * var(--control-scale));
+  --hit-inside: calc(8px * var(--control-scale));
+  --hit-outside: calc(var(--hit-size) - var(--hit-inside));
+  /* From the middle of that square back to the card's edge. */
+  --hit-shift: calc(var(--hit-size) / 2 - var(--hit-inside));
+}
+@media (pointer: coarse) {
+  .architecture-card { --hit-size: calc(44px * var(--control-scale)); --hit-inside: calc(10px * var(--control-scale)); }
+}
+
+/* React Flow draws children above their frame; an open kind list has to lie above both. It sets its own z-index inline. */
+.react-flow__node:has(> .architecture-card [role="listbox"]) { z-index: 2000 !important; }
+
+/* Cut to whole lines, with an ellipsis. */
+.architecture-card-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--title-line-count);
+}
+/* Zoomed out: the title alone, larger the further out, so that an overview can be read. Not while useCardFit measures the full text. */
+.architecture-card-text:not([data-detail="full"], [data-measuring]) { padding-block: 4px; }
+.architecture-card-text:not([data-detail="full"], [data-measuring]) > :not(:first-child) { display: none; }
+.architecture-card-text[data-detail="compact"]:not([data-measuring]) > :first-child { font-size: 24px; line-height: 28px; }
+.architecture-card-text[data-detail="minimal"]:not([data-measuring]) > :first-child { font-size: 40px; line-height: 44px; }
+
+/* While useCardFit measures, the text takes the room it needs. */
+.architecture-card-text[data-measuring] { height: auto; }
+.architecture-card-text[data-measuring] .architecture-card-title { display: block; }
+
+/* The dot of a connection handle and of a resize grip, drawn on the card's edge. */
+.architecture-card .architecture-card-handle::after,
+.architecture-card .react-flow__resize-control.handle::after {
+  content: "";
+  position: absolute;
+  top: calc(50% + var(--dot-y, 0px));
+  left: calc(50% + var(--dot-x, 0px));
+  box-sizing: border-box;
+  width: calc(9px * var(--control-scale));
+  height: calc(9px * var(--control-scale));
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--paper);
+  border-radius: 50%;
+  background: var(--ink-muted);
+  pointer-events: none;
+}
+.architecture-card .architecture-card-handle:hover::after,
+.architecture-card .architecture-card-handle.connectingto::after { width: calc(13px * var(--control-scale)); height: calc(13px * var(--control-scale)); background: var(--ink); }
+
+.architecture-card .architecture-card-handle {
+  z-index: 2;
+  width: var(--hit-size);
+  height: var(--hit-size);
+  border: 0;
+  background: transparent;
+  opacity: 0;
+  cursor: crosshair;
+}
+.architecture-card[data-controls-visible] .architecture-card-handle { opacity: 1; }
+/* Hidden, not removed: React Flow anchors the connections to them. */
+.architecture-card[data-without-handles] .architecture-card-handle { visibility: hidden; }
+.architecture-card .react-flow__handle-top { top: calc(-1 * var(--hit-shift)); --dot-y: var(--hit-shift); }
+.architecture-card .react-flow__handle-bottom { bottom: calc(-1 * var(--hit-shift)); --dot-y: calc(-1 * var(--hit-shift)); }
+.architecture-card .react-flow__handle-left { left: calc(-1 * var(--hit-shift)); --dot-x: var(--hit-shift); }
+.architecture-card .react-flow__handle-right { right: calc(-1 * var(--hit-shift)); --dot-x: calc(-1 * var(--hit-shift)); }
+
+/* Resizing: invisible strips along the edges and dots at the corners, above the text and below the connection handles. */
+.architecture-card .react-flow__resize-control { z-index: 1; }
+.architecture-card .react-flow__resize-control.line { border: 0; }
+.architecture-card .react-flow__resize-control.line.left,
+.architecture-card .react-flow__resize-control.line.right { width: calc(28px * var(--control-scale)); }
+.architecture-card .react-flow__resize-control.line.top,
+.architecture-card .react-flow__resize-control.line.bottom { height: calc(28px * var(--control-scale)); }
+.architecture-card .react-flow__resize-control.line.left { transform: translateX(calc(-100% + var(--hit-inside))); }
+.architecture-card .react-flow__resize-control.line.right { transform: translateX(calc(-1 * var(--hit-inside))); }
+.architecture-card .react-flow__resize-control.line.top { transform: translateY(calc(-100% + var(--hit-inside))); }
+.architecture-card .react-flow__resize-control.line.bottom { transform: translateY(calc(-1 * var(--hit-inside))); }
+.architecture-card .react-flow__resize-control.handle {
+  /* The corner is rounded, so its dot sits on the curve instead of the corner point. */
+  --corner-shift: calc(var(--hit-shift) + 2px);
+  transform: translate(var(--grip-x), var(--grip-y));
+  width: var(--hit-size);
+  height: var(--hit-size);
+  border: 0;
+  background: transparent;
+}
+.architecture-card .react-flow__resize-control.handle.left { --grip-x: calc(-1 * var(--hit-shift)); --dot-x: var(--corner-shift); }
+.architecture-card .react-flow__resize-control.handle.right { --grip-x: var(--hit-shift); --dot-x: calc(-1 * var(--corner-shift)); }
+.architecture-card .react-flow__resize-control.handle.top { --grip-y: calc(-1 * var(--hit-shift)); --dot-y: var(--corner-shift); }
+.architecture-card .react-flow__resize-control.handle.bottom { --grip-y: var(--hit-shift); --dot-y: calc(-1 * var(--corner-shift)); }
+
+/* The corner X lies above the top right resize grip. For a finger it reaches past the corner, to leave the title free. */
+.architecture-card-remove {
+  --remove-outside: 0px;
+  position: absolute;
+  z-index: 3;
+  top: calc(-1 * var(--remove-outside));
+  right: calc(-1 * var(--remove-outside));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--hit-size);
+  height: var(--hit-size);
+  outline: none;
+}
+@media (pointer: coarse) {
+  .architecture-card-remove { --remove-outside: calc(12px * var(--control-scale)); }
+}
+.architecture-card-remove-icon { transform: scale(var(--control-scale)); }

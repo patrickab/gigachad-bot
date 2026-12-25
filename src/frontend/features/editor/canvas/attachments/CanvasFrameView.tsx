@@ -3,6 +3,7 @@
 "use client"
 
 import { frameFontSize, MissingFile, useLoadFailure } from "@/components/content/MissingFile"
+import type { DragPress } from "@/features/editor/canvas/selection/useCanvasDrag"
 import { fileViewerRawUrl } from "@/lib/client"
 import type { CanvasFrame } from "@/lib/domain/canvasDocument"
 import { baseName } from "@/lib/paths"
@@ -13,7 +14,7 @@ interface CanvasFrameViewProps {
   aspect: number
   /** Effective canvas zoom; all chrome is sized in one screen px (`u = 1 / scale`) so it stays constant at any zoom. */
   scale: number
-  onDragStart: (mode: "move" | "resize", clientX: number, clientY: number) => void
+  onDragStart: (mode: "move" | "resize", press: DragPress) => void
   onRemove: () => void
   /** Reports an image frame's measured height / width. */
   onAspect: (aspect: number) => void
@@ -68,7 +69,7 @@ export function CanvasFrameView({ frame: f, aspect, scale, onDragStart, onRemove
       <rect
         x={f.x} y={f.y} width={w} height={band}
         fill="transparent" style={{ cursor: "grab" }}
-        onPointerDown={(e) => { e.stopPropagation(); onDragStart("move", e.clientX, e.clientY) }}
+        onPointerDown={(e) => { e.stopPropagation(); onDragStart("move", e) }}
       />
       {/* grip handle — the minimal drag affordance, dim until hover */}
       <rect
@@ -81,7 +82,7 @@ export function CanvasFrameView({ frame: f, aspect, scale, onDragStart, onRemove
       {/* resize handle (bottom-right) — subtle corner ticks */}
       <g
         style={{ cursor: "nwse-resize" }}
-        onPointerDown={(e) => { e.stopPropagation(); onDragStart("resize", e.clientX, e.clientY) }}
+        onPointerDown={(e) => { e.stopPropagation(); onDragStart("resize", e) }}
       >
         <rect x={f.x + w - 16 * u} y={f.y + h - 16 * u} width={16 * u} height={16 * u} fill="transparent" />
         <path

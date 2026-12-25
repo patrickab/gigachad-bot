@@ -1,11 +1,13 @@
-// What a share link opens: undefined while loading, null for an unknown, rotated or revoked link.
+// What a share link opens. Only the backend's 404 means an unknown, rotated or revoked link; any other failure
+// leaves the link's state open. A retry is the caller's remount.
 "use client"
 
 import { useLoaded } from "@/hooks/useLoaded"
-import { readSharedResource, type SharedResource } from "@/lib/client"
+import { ApiError, readSharedResource, type SharedResource } from "@/lib/client"
 
-/** What a share link opens: undefined while loading, null for an unknown, rotated or revoked link. */
-export function useSharedResource(secret: string): SharedResource | null | undefined {
+/** `resource` is undefined while loading or after a failed load, null for a link that opens nothing. */
+export function useSharedResource(secret: string): { resource: SharedResource | null | undefined; hasFailed: boolean } {
   const { value, error } = useLoaded(secret, readSharedResource)
-  return error ? null : value
+  if (error instanceof ApiError && error.status === 404) return { resource: null, hasFailed: false }
+  return { resource: value, hasFailed: error !== null }
 }

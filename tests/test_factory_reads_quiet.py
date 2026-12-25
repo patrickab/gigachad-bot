@@ -30,7 +30,7 @@ import { registerRepo } from "./src/base/settings.ts";
 import { writeAtomic } from "./src/base/util.ts";
 import { openBrainstorm } from "./src/plan/brainstorm.ts";
 import { createPlanStore } from "./src/plan/plan-store.ts";
-import { writeTask } from "./src/task/tasks.ts";
+import { tasksDir, writeTask } from "./src/task/tasks.ts";
 import { appendWaveEvent, createWave } from "./src/wave/wave-store.ts";
 import { workspacesDir } from "./src/workspace/workspaces.ts";
 
@@ -54,6 +54,9 @@ await createWave({
 });
 const taskSpec = { key: "a", title: "feat: Task a", request: "r", after: [], review: true, id: task };
 await appendWaveEvent(wave, { kind: "tasks", tasks: [taskSpec] });
+
+// The first read ever makes this folder, which is a notice once; its file, written by later reads, is none.
+await mkdir(`${tasksDir()}/index`, { recursive: true });
 
 await mkdir(workspacesDir(), { recursive: true });
 const record = {
@@ -135,9 +138,13 @@ async def test_the_reads_of_open_pages_cause_no_notice(tmp_path):
         for action, params in reads.items():
             answers[action] = await asyncio.to_thread(factory.read, action, params)
             counts_so_far[action] = notices.count
+        await asyncio.to_thread(factory.read, "waves.list", repo | {"origin": "session-a"})
+        counts_so_far["waves.list of a session"] = notices.count
         notice_count = await notices.quiet_count()
 
         assert notice_count == 0, f"notices counted when each read ended: {counts_so_far}"
+        assert (factory.root / "tasks" / "index" / "records.jsonl").exists()
+        assert (factory.root / "waves" / "index" / "origins.jsonl").exists()
         assert [wave["id"] for wave in answers["waves.list"]["waves"]] == [WAVE_ID]
         assert [task["id"] for task in answers["tasks.list"]["tasks"]] == [TASK_ID]
         assert [workspace["id"] for workspace in answers["workspaces.list"]["workspaces"]] == [WORKSPACE_ID]

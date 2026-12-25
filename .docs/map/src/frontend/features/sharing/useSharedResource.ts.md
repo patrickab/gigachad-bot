@@ -1,15 +1,16 @@
 # `src/frontend/features/sharing/useSharedResource.ts`
 
-Loads what a share link points to, or reports that the link does not work.
+Loads what a share link points to, telling a dead link apart from a failed load.
 
 Consumes:
 - The secret from the share link, which the backend exchanges for the shared resource
+- The backend's 404 as the answer for an unknown, rotated or revoked link
 
 Provides:
-- Three outcomes: undefined while loading, null for a link that does not work, else the resource
+- The resource, undefined while loading, null after a 404, and a failure flag for any other error
 
 Facts:
-- Every failed read counts as a dead link, a network failure included
+- It has no retry of its own: the caller remounts to read the link again
 
 ## Directory
 
@@ -28,14 +29,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSharedResource`](#interface-useSharedResource) | function | ×1 | ×1 | What a share link opens: undefined while loading, null for an unknown, rotated or revoked link. | `src/frontend/features/sharing/useSharedResource.ts:8-11` |
+| [`useSharedResource`](#interface-useSharedResource) | function | ×1 | ×1 | `resource` is undefined while loading or after a failed load, null for a link that opens nothing. | `src/frontend/features/sharing/useSharedResource.ts:9-13` |
 
 <a id="interface-useSharedResource"></a>
 
-**`useSharedResource`** · `src/frontend/features/sharing/useSharedResource.ts:8-11` · function · ×1 files · ×1 uses
+**`useSharedResource`** · `src/frontend/features/sharing/useSharedResource.ts:9-13` · function · ×1 files · ×1 uses
 
 ```ts
-export function useSharedResource(secret: string): SharedResource | null | undefined
+export function useSharedResource(secret: string): { resource: SharedResource | null | undefined; hasFailed: boolean }
 ```
 
-What a share link opens: undefined while loading, null for an unknown, rotated or revoked link.
+`resource` is undefined while loading or after a failed load, null for a link that opens nothing.

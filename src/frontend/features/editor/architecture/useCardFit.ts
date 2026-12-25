@@ -1,60 +1,84 @@
-import { useEffect, useRef, useState, type RefObject } from "react"
-import { nodeMinWidth } from "./architectureLabelWidth"
+// How much room an architecture card's text needs: the card grows to it, and a resize stops at it.
+// - Diagrams must open unchanged, so a card is only ever changed after the user typed in it or
+//   resized it: one that is too small otherwise stays as it is and cuts its text
+// - While the user types, only React Flow's copy of the node grows, which its connections follow.
+//   The model gets the size with the text when the focus leaves the card (useCardText)
+import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react"
+import { useStore } from "@xyflow/react"
 import { GRID_SIZE, NODE_MIN_HEIGHT, type ArchitectureNodeData } from "./architectureFlow"
 
+interface CardSize { width: number, height: number }
+
+/** The card's left and right border. */
+const BORDERS_WIDTH = 2
+const ceilToGrid = (value: number) => Math.ceil(value / GRID_SIZE) * GRID_SIZE
+
+/** Reads from the text laid out at `width` without being cut (see ArchitectureNodeCard.css), then puts it back. */
+function measureText(text: HTMLElement, width: string, read: (text: HTMLElement) => number): number {
+  text.dataset.measuring = ""
+  text.style.width = width
+  const size = read(text)
+  delete text.dataset.measuring
+  text.style.width = ""
+  return size
+}
+
+/** The narrowest card that breaks no word of the text. */
+const cardWidthForText = (text: HTMLElement) =>
+  ceilToGrid(measureText(text, "min-content", (element) => element.offsetWidth) + BORDERS_WIDTH)
+/** The lowest card of that width which shows all of the text. */
+const cardHeightForText = (text: HTMLElement, cardWidth: number) =>
+  ceilToGrid(measureText(text, `${cardWidth - BORDERS_WIDTH}px`, (element) => element.offsetHeight) + BORDERS_WIDTH)
+
 /**
- * Auto-fit: the content's natural size is a floor for the card. The card
- * grows when text stops fitting (vertically or horizontally) and never
- * shrinks on its own, so a size the user chose sticks until the text needs more.
- * Also autosizes the bullet textareas. `fitHeight` and `minNodeWidth` are the resize floors;
- * while `resizingRef` is set the card only measures, so a resize drag is not fought.
+ * Shows the card at the size its text needs, never below its saved one, while `textEditCount`
+ * says the text has unsaved edits. `minHeight` is the resize floor, `heightForText` what a card
+ * of a new width needs, `sizeForText` the size to save with the text, and `discardGrowth` shows
+ * the saved size again.
  */
-export function useCardFit(data: ArchitectureNodeData, { titleDraft, bulletDrafts, editingTitle, bulletRefs, cardSize }: {
+export function useCardFit(data: ArchitectureNodeData, { textRef, textEditCount, titleDraft, bulletDrafts, cardSize, selected }: {
+  textRef: RefObject<HTMLElement | null>
+  textEditCount: number
   titleDraft: string
   bulletDrafts: readonly string[]
-  editingTitle: boolean
-  bulletRefs: RefObject<Array<HTMLTextAreaElement | null>>
-  cardSize: { width: number, height: number }
+  cardSize: CardSize
+  selected: boolean
 }) {
-  const { id: nodeId, width: nodeWidth, height: nodeHeight, onChange: changeNode } = data
-  // A title bar wider than the card would truncate the heading and push the kind
-  // label past the edge, so their width is a resize floor (and grows the card while typing).
-  const minNodeWidth = nodeMinWidth(titleDraft, data.kind)
-  const titlebarRef = useRef<HTMLDivElement>(null)
-  const bodyRef = useRef<HTMLDivElement>(null)
-  const resizingRef = useRef(false)
-  const [fitHeight, setFitHeight] = useState(NODE_MIN_HEIGHT)
+  const heightForText = (cardWidth: number) => textRef.current ? cardHeightForText(textRef.current, cardWidth) : NODE_MIN_HEIGHT
+
+  const sizeForText = (): CardSize => {
+    if (!textRef.current) return { width: data.width, height: data.height }
+    const width = Math.max(data.width, cardWidthForText(textRef.current))
+    return { width, height: Math.max(data.height, heightForText(width)) }
+  }
+
+  const triggerNodeChanges = useStore((state) => state.triggerNodeChanges)
+  const isGrownRef = useRef(false)
+  const showSize = ({ width, height }: CardSize) => {
+    const isGrown = width > data.width || height > data.height
+    if (!isGrown && !isGrownRef.current) return
+    isGrownRef.current = isGrown
+    triggerNodeChanges([{ id: data.id, type: "dimensions", setAttributes: true, dimensions: { width, height } }])
+  }
+  const discardGrowth = () => showSize(data)
+  const growToText = useEffectEvent(() => showSize(sizeForText()))
   useEffect(() => {
-    if (minNodeWidth > nodeWidth) changeNode(nodeId, { width: minNodeWidth })
-  }, [minNodeWidth, nodeWidth, nodeId, changeNode])
+    if (textEditCount === 0) return
+    // Measuring forces a layout; the next frame has one for all keystrokes before it.
+    const frame = requestAnimationFrame(() => growToText())
+    return () => cancelAnimationFrame(frame)
+    // New data means the surface put the node back to its saved size, e.g. for another device's change.
+  }, [textEditCount, data])
+
+  const [textHeight, setTextHeight] = useState(NODE_MIN_HEIGHT)
+  const measureHeight = useEffectEvent(() => setTextHeight(heightForText(cardSize.width)))
   useEffect(() => {
-    // scrollHeight forces a sync reflow; defer to next frame to avoid one per keystroke.
-    const id = requestAnimationFrame(() => {
-      for (const textarea of bulletRefs.current) {
-        if (!textarea) continue
-        textarea.style.height = "auto"
-        textarea.style.height = `${textarea.scrollHeight}px`
-      }
-      const titlebar = titlebarRef.current
-      const body = bodyRef.current
-      if (!titlebar || !body) return
-      // The body stretches to fill the card, so its own height says nothing
-      // about its content: add the rows up instead.
-      const style = getComputedStyle(body)
-      const rows = Array.from(body.children, (row) => (row as HTMLElement).offsetHeight)
-      const needed = titlebar.offsetHeight + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
-        + rows.reduce((sum, height) => sum + height, 0) + (parseFloat(style.rowGap) || 0) * Math.max(0, rows.length - 1)
-      const fit = Math.max(NODE_MIN_HEIGHT, Math.ceil(needed / GRID_SIZE) * GRID_SIZE)
-      setFitHeight(fit)
-      if (resizingRef.current) return
-      // A word wider than the text box can't wrap, so it clips; widen the card until it fits.
-      const overflowX = bulletRefs.current.reduce((most, textarea) => textarea ? Math.max(most, textarea.scrollWidth - textarea.clientWidth) : most, 0)
-      const nextWidth = overflowX > 0 ? Math.ceil((nodeWidth + overflowX) / GRID_SIZE) * GRID_SIZE : nodeWidth
-      const growHeight = fit > nodeHeight
-      if (!growHeight && nextWidth === nodeWidth) return
-      changeNode(nodeId, { ...(growHeight ? { height: fit } : {}), ...(nextWidth !== nodeWidth ? { width: nextWidth } : {}) })
-    })
-    return () => cancelAnimationFrame(id)
-  }, [bulletDrafts, titleDraft, editingTitle, cardSize, nodeHeight, nodeWidth, nodeId, changeNode, bulletRefs])
-  return { titlebarRef, bodyRef, resizingRef, fitHeight, minNodeWidth }
+    if (!selected) return
+    const frame = requestAnimationFrame(() => measureHeight())
+    return () => cancelAnimationFrame(frame)
+  }, [selected, cardSize, titleDraft, bulletDrafts])
+
+  // Never above the card's own height: React Flow would shrink a card that starts below the floor.
+  const minHeight = Math.min(Math.max(NODE_MIN_HEIGHT, textHeight), data.height)
+  return { minHeight, heightForText, sizeForText, discardGrowth }
 }

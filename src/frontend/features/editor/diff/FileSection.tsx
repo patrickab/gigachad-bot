@@ -1,3 +1,6 @@
+// One file of a diff, unified or split, with its review comments under their lines; built into ./DiffViewer and ./BranchDiff.
+// - Memoized: callers pass primitives or stable references, or every poll renders the large line lists again
+// - The `data-*` attributes of a code cell are what ./diffSelection turns a text selection into a comment with
 import { Fragment, memo, useMemo } from "react"
 import { toSplitRows, type PatchLine } from "@/lib/diff"
 import { cn } from "@/lib/utils"
@@ -86,8 +89,8 @@ const PatchView = memo(function PatchView({ path, lines, split, placed, draft, a
 })
 
 /** One file of the diff, props are primitives or stable references so unchanged files skip re-rendering. */
-export const FileSection = memo(function FileSection({ path, added, removed, patch, editable, opening, openingThis, onEdit, register, split, notes, draft, actions, onResizeStart }: {
-  path: string; added: number | null; removed: number | null; patch: FilePatch | undefined
+export const FileSection = memo(function FileSection({ path, added, removed, patch, isTooLarge = false, editable, opening, openingThis, onEdit, register, split, notes, draft, actions, onResizeStart }: {
+  path: string; added: number | null; removed: number | null; patch: FilePatch | undefined; isTooLarge?: boolean
   editable: boolean; opening: boolean; openingThis: boolean
   onEdit: (path: string) => void; register: (path: string, element: HTMLElement | null) => void
   split: boolean; notes: ReviewNote[]; draft: Draft | null; actions: ReviewActions
@@ -113,7 +116,7 @@ export const FileSection = memo(function FileSection({ path, added, removed, pat
     />}
     <ResizeEdges onResizeStart={onResizeStart} />
     {lines ? <div className="overflow-x-auto"><PatchView path={path} lines={lines} split={split} placed={placed} draft={draft} actions={actions} /></div> : <div className="px-3 py-6 text-xs text-ink-faint">
-      {!patch ? "Loading diff" : patch.failed ? "Could not load diff" : "No text diff for this file"}
+      {!patch ? "Loading diff" : patch.failed ? "Could not load diff" : isTooLarge ? "Too large to show here" : "No text diff for this file"}
     </div>}
   </section>
 })

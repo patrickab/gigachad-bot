@@ -1,16 +1,16 @@
 /**
  * The notices namespace: the notifier's look in the core (contract plugin-calls). `notices.pending` claims what is due
  * to a session and answers it with what the plugin draws and watches (`lookNotices`, `notify/notice-look.ts`);
- * `notices.claim` claims a waited scout's report.
+ * `notices.release` undoes the claims of what the plugin could not deliver; `notices.claim` claims a waited scout's report.
  * - The plugin sends what it is answered and keeps no notice of its own; it retries claimed interrupted work through its
  *   own `factoryCall` and looks again, so the retried work is read afresh
  * - What only the plugin process knows comes in as params and goes back in the answer
- * - Neither action has a view: no role's `factory` tool offers them
+ * - No action here has a view: no role's `factory` tool offers them
  * - Built by `noticesNamespace`: the namespaces' notices come in from `namespaces.ts`, which imports this module
  */
-import { arr, obj, opt, str } from "@earendil-works/pi-schema";
+import { arr, bool, obj, opt, str } from "@earendil-works/pi-schema";
 import { action, namespace } from "./action.ts";
-import { claimNotices } from "../notify/notified.ts";
+import { claimNotices, releaseSendings } from "../notify/notified.ts";
 import { scoutNoticeKey, type NamespaceNotices } from "../notify/notify.ts";
 import { lookNotices } from "../notify/notice-look.ts";
 
@@ -26,13 +26,17 @@ export function noticesNamespace(namespaceNotices: NamespaceNotices) {
         help: [
           "- `origin`: the session; `repo`: its primary checkout, whose origin-less plan waves report to it",
           "- `lastTurnAt`: informing notices of older states come folded",
+          "- `tree`: true for a session that draws the waves widget; else the answer's `tree` is null and no brainstorm is watched",
           "- `skip`: ids not read again (final tasks and waves, settled peers' tasks, reported and waited scouts)",
-          "- Answers `{retries, notices, tree, tasks, settled, scouts, watch}`: every notice answered is claimed, so no other call answers it again",
+          "- Answers `{retries, notices, tree, tasks, settled, scouts, watch, lookAgainAt}`: every notice answered is claimed, so no other call answers it again",
+          "- `lookAgainAt`: when a notice held back now is due, though no watched file changes; null: none is held",
+          "- A notice's `sendings`: what `notices.release` takes when it could not be delivered",
         ].join("\n"),
         params: {
           origin: str({ minLength: 1 }),
           repo: opt(str()),
           lastTurnAt: opt(str()),
+          tree: opt(bool()),
           skip: opt(obj({ tasks: IDS, waves: IDS, peers: IDS, scouts: IDS })),
         },
         mutates: true,
@@ -42,10 +46,21 @@ export function noticesNamespace(namespaceNotices: NamespaceNotices) {
               origin: params.origin,
               repo: params.repo ?? null,
               lastTurnAt: params.lastTurnAt ?? null,
+              hasTree: params.tree === true,
               skip: { tasks: new Set(params.skip?.tasks), waves: new Set(params.skip?.waves), peers: new Set(params.skip?.peers), scouts: new Set(params.skip?.scouts) },
             },
             namespaceNotices,
           ),
+      }),
+      "notices.release": action({
+        summary: "Undo the claims of notices that were not delivered: the next look answers them again",
+        help: "- `sendings`: of the undelivered notices, as `notices.pending` answered them; one released already is skipped",
+        params: { sendings: arr(str({ minLength: 1 })) },
+        mutates: true,
+        run: async (params) => {
+          await releaseSendings(params.sendings);
+          return {};
+        },
       }),
       "notices.claim": action({
         summary: "Claim a waited scout's report notice for a session",

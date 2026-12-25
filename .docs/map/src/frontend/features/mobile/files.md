@@ -1,18 +1,21 @@
 # `src/frontend/features/mobile/files`
 
-Read-only, full-screen views of a file on the phone: architecture diagram, Markdown document, saved plot or PDF.
+Files on the phone: browse mounted folders and projects, read a file full screen, and edit text files.
 
-The phone page for a canvas attachment and the phone's workbench document page both show files through these views. The desktop's diagram editor may not be imported by the phone UI, and the shared PDF viewer offers its zoom controls only on mouse hover, so diagrams are drawn and PDFs are zoomed here with touch in mind. Each view gets a path and loads its content itself. The Markdown view follows changes of its file and replaces the shown content in place; the architecture view reads once. The PDF view does not follow its file: a caller whose PDF gets a new path with every build passes a key naming the document, and the new PDF then replaces the old one without losing the reader's place.
+The phone's files section and its document pages are built from these parts, so a user can find, read and correct a file without the desktop app. The desktop's diagram editor may not be imported by the phone UI, and the shared PDF viewer offers its zoom controls only on mouse hover, so diagrams are drawn and PDFs are zoomed here with touch in mind.
+
+`FileBrowser.tsx` lists the mounted folders and projects, one folder or one project, with a file search in the first two, and links to a file's page. `DiskFileScreen.tsx` is that page for a mounted file: it shows the file through `FileReader.tsx` and, for text, offers `SourceEditor.tsx` beside it. The editor saves over the text the edit began from: the backend merges changes made elsewhere in other lines and refuses the save when the same lines changed, after which the user saves again to keep their text or discards it for the file's. An unsaved edit stays on the device per file until it is saved or discarded. The Markdown view follows its file, the architecture view reads once, and the PDF view does not follow: a caller whose PDF gets a new path with every build passes a key naming the document, so the reader's place is kept.
 
 ## Boundaries
 
 - Must not import the desktop's architecture editor; from the shared connection routing module it takes geometry helpers and does not start the router
-- Views need nothing but a path, so any phone page can show a file
+- The file views and the source editor need nothing but a path, so any phone page can show them
 
 ## Where to change
 
 - Make connections or the initial fit of a diagram look different on the phone: `src/frontend/features/mobile/files/architectureGeometry.ts`
-- Show another kind of file on the phone: `src/frontend/features/mobile/files/MarkdownFileView.tsx`, `src/frontend/features/mobile/files/index.ts`
+- Show another kind of mounted file on the phone: `src/frontend/features/mobile/files/DiskFileScreen.tsx`, `src/frontend/features/mobile/files/FileReader.tsx`
+- Change what happens to a phone edit when the file changed meanwhile: `src/frontend/features/mobile/files/SourceEditor.tsx`
 
 ## Parent
 
@@ -57,9 +60,9 @@ The phone page for a canvas attachment and the phone's workbench document page b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MarkdownFileView`](files/MarkdownFileView.tsx.md#interface-MarkdownFileView) | function | ×2 | ×2 | A document at full width: rendered markdown, or the figure of a plot document. | `src/frontend/features/mobile/files/MarkdownFileView.tsx:31-41` |
+| [`MarkdownFileView`](files/MarkdownFileView.tsx.md#interface-MarkdownFileView) | function | ×2 | ×2 | A document at full width: rendered markdown, or the figure of a plot document. | `src/frontend/features/mobile/files/MarkdownFileView.tsx:51-59` |
 | [`MarkdownFileView`](files/MarkdownFileView.tsx.md#interface-MarkdownFileView) | re-export | ×2 | ×2 | from src/frontend/features/mobile/files/MarkdownFileView.tsx | `src/frontend/features/mobile/files/index.ts:3` |
-| [`PdfFileView`](files/PdfFileView.tsx.md#interface-PdfFileView) | function | ×2 | ×2 | A PDF at phone width with pinch and button zoom. | `src/frontend/features/mobile/files/PdfFileView.tsx:27-80` |
+| [`PdfFileView`](files/PdfFileView.tsx.md#interface-PdfFileView) | function | ×2 | ×2 | A PDF at phone width with pinch and button zoom. `documentKey` names the document when its `path` changes with its… | `src/frontend/features/mobile/files/PdfFileView.tsx:28-81` |
 | [`PdfFileView`](files/PdfFileView.tsx.md#interface-PdfFileView) | re-export | ×2 | ×2 | from src/frontend/features/mobile/files/PdfFileView.tsx | `src/frontend/features/mobile/files/index.ts:4` |
 | [`ArchitectureFileView`](files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | function | ×1 | ×1 | An architecture window's saved view, read-only, at full size. | `src/frontend/features/mobile/files/ArchitectureFileView.tsx:30-37` |
 | [`ArchitectureFileView`](files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | re-export | ×1 | ×1 | from src/frontend/features/mobile/files/ArchitectureFileView.tsx | `src/frontend/features/mobile/files/index.ts:2` |
@@ -68,9 +71,9 @@ The phone page for a canvas attachment and the phone's workbench document page b
 | [`FilesHome`](files/FileBrowser.tsx.md#interface-FilesHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:83-100` |
 | [`FolderScreen`](files/FileBrowser.tsx.md#interface-FolderScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:117-123` |
 | [`ProjectScreen`](files/FileBrowser.tsx.md#interface-ProjectScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:153-177` |
-| [`SourceEditor`](files/SourceEditor.tsx.md#interface-SourceEditor) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/SourceEditor.tsx:38-127` |
+| [`SourceEditor`](files/SourceEditor.tsx.md#interface-SourceEditor) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/SourceEditor.tsx:40-132` |
 
-**`MarkdownFileView`** · `src/frontend/features/mobile/files/MarkdownFileView.tsx:31-41` · function · ×2 files · ×2 uses
+**`MarkdownFileView`** · `src/frontend/features/mobile/files/MarkdownFileView.tsx:51-59` · function · ×2 files · ×2 uses
 
 ```tsx
 export function MarkdownFileView({ path }: { path: string })
@@ -82,13 +85,13 @@ A document at full width: rendered markdown, or the figure of a plot document.
 
 Defined in [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](files/MarkdownFileView.tsx.md#interface-MarkdownFileView)
 
-**`PdfFileView`** · `src/frontend/features/mobile/files/PdfFileView.tsx:27-80` · function · ×2 files · ×2 uses
+**`PdfFileView`** · `src/frontend/features/mobile/files/PdfFileView.tsx:28-81` · function · ×2 files · ×2 uses
 
 ```tsx
-export function PdfFileView({ path }: { path: string })
+export function PdfFileView({ path, documentKey = path }: { path: string; documentKey?: string })
 ```
 
-A PDF at phone width with pinch and button zoom.
+A PDF at phone width with pinch and button zoom. `documentKey` names the document when its `path` changes with its content.
 
 **`PdfFileView`** · `src/frontend/features/mobile/files/index.ts:4` · re-export · ×2 files · ×2 uses
 
@@ -136,7 +139,7 @@ export function FolderScreen({ path }: { path: string })
 export function ProjectScreen({ slug }: { slug: string })
 ```
 
-**`SourceEditor`** · `src/frontend/features/mobile/files/SourceEditor.tsx:38-127` · function · ×1 files · ×1 uses
+**`SourceEditor`** · `src/frontend/features/mobile/files/SourceEditor.tsx:40-132` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SourceEditor({ path }: { path: string })

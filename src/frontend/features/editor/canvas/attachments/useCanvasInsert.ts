@@ -79,21 +79,9 @@ export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, a
     addImageFrameAt(res.path, x, y)
   }, [slug, addImageFrameAt])
 
-  // Paste via the long-press menu: read the image off the async clipboard.
-  const pasteImageAtPoint = useCallback(async (canvasX: number, canvasY: number) => {
-    if (!slug) return
-    try {
-      for (const item of await navigator.clipboard.read()) {
-        const imageType = item.types.find((t) => t.startsWith("image/"))
-        if (!imageType) continue
-        await uploadPastedImage(await item.getType(imageType), imageType, canvasX, canvasY)
-        return
-      }
-    } catch { /* clipboard empty or no permission */ }
-  }, [slug, uploadPastedImage])
-
   // Ctrl+V
   useEventListener("window", "paste", (e) => {
+    if (e.defaultPrevented) return // another field, such as the chat composer, already took it
     // every canvas window listens on `window`; only the outermost, active one may act
     if (!active || !slug || depth > 0) return
     for (const item of e.clipboardData?.items ?? []) {
@@ -107,5 +95,5 @@ export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, a
     }
   })
 
-  return { addPage, addImage, addPdf, addNewCanvas, addCanvasFile, addArchitecture, addDocument, pasteImageAtPoint }
+  return { addPage, addImage, addPdf, addNewCanvas, addCanvasFile, addArchitecture, addDocument }
 }

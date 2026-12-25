@@ -81,48 +81,60 @@ A message starts in the message box (`composer/`), which, unless an empty chat h
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatReveal`](chat/ChatContainer.tsx.md#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:37-42` |
-| [`piDraftKey`](chat/composer/useComposerDraft.ts.md#interface-piDraftKey) | function | ×3 | ×4 | The draft key of Pi session `sessionKey`, also its chips' key. | `src/frontend/features/chat/composer/useComposerDraft.ts:45-47` |
-| [`ChatInputHandle`](chat/composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×2 | ×3 |  | `src/frontend/features/chat/composer/ChatInput.tsx:79-86` |
-| [`ChatRevealHit`](chat/ChatContainer.tsx.md#interface-ChatRevealHit) | interface | ×2 | ×2 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:27-31` |
+| [`piDraftKey`](chat/composer/useComposerDraft.ts.md#interface-piDraftKey) | function | ×6 | ×8 | The draft key of Pi session `sessionKey`, also its chips' key. | `src/frontend/features/chat/composer/useComposerDraft.ts:45-47` |
+| [`ChatReveal`](chat/ChatContainer.tsx.md#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:38-43` |
+| [`ChatInputHandle`](chat/composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×3 | ×5 |  | `src/frontend/features/chat/composer/ChatInput.tsx:79-90` |
+| [`ChatRevealHit`](chat/ChatContainer.tsx.md#interface-ChatRevealHit) | interface | ×2 | ×2 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:28-32` |
 | [`ChatStore`](chat/chatStore.ts.md#interface-ChatStore) | interface | ×2 | ×2 |  | `src/frontend/features/chat/chatStore.ts:13-26` |
 | [`CompleteDraft`](chat/composer/CompletionMenu.tsx.md#interface-CompleteDraft) | type | ×2 | ×2 | Suggestions for `text` with the caret at `caret`, empty for none. | `src/frontend/features/chat/composer/CompletionMenu.tsx:29` |
 | [`ComposerDock`](chat/ComposerDock.tsx.md#interface-ComposerDock) | function | ×2 | ×4 | The composer `children` floating at the bottom of `dock`'s column, with the greeting above it while lifted. The dock… | `src/frontend/features/chat/ComposerDock.tsx:66-85` |
 | [`forgetComposerDraft`](chat/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the stored draft and chips of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/chat/composer/useComposerDraft.ts:50-53` |
 | [`stageChip`](chat/composer/composerChips.ts.md#interface-stageChip) | function | ×2 | ×3 | Stage `chip` above the composer of `conversationKey`, after the chips already there. Returns the new chip's id. | `src/frontend/features/chat/composer/composerChips.ts:79-83` |
 | [`useComposerDock`](chat/ComposerDock.tsx.md#interface-useComposerDock) | function | ×2 | ×2 | The layout of a conversation column's floating composer, shared by chats and Pi sessions. | `src/frontend/features/chat/ComposerDock.tsx:37-63` |
+| [`useComposerDraft`](chat/composer/useComposerDraft.ts.md#interface-useComposerDraft) | function | ×2 | ×2 | The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading. | `src/frontend/features/chat/composer/useComposerDraft.ts:81-93` |
 | [`AttachMenuItem`](chat/composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:73-77` |
 | [`AttachmentPreview`](chat/preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×1 | ×1 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/chat/preview/AttachmentPreview.tsx:90-98` |
-| [`ChatContainer`](chat/ChatContainer.tsx.md#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:136-338` |
-| [`ChatContainerProps`](chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:68-101` |
+| [`ChatContainer`](chat/ChatContainer.tsx.md#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:137-346` |
+| [`ChatContainerProps`](chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:69-102` |
 | [`ChatContextUsage`](chat/ContextUsage.tsx.md#interface-ChatContextUsage) | function | ×1 | ×1 | A chat's readout, `12.3k \| 1%`: the last turn's tokens against the selected model's context window, tokens only when it… | `src/frontend/features/chat/ContextUsage.tsx:23-42` |
-| [`ChatInput`](chat/composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:88-337` |
+| [`ChatInput`](chat/composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:92-343` |
 | [`ChatPicker`](chat/ChatPicker.tsx.md#interface-ChatPicker) | function | ×1 | ×1 | Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's… | `src/frontend/features/chat/ChatPicker.tsx:68-71` |
+| [`ComposerChip`](chat/composer/composerChips.ts.md#interface-ComposerChip) | interface | ×1 | ×1 |  | `src/frontend/features/chat/composer/composerChips.ts:22-26` |
 | [`ComposerCompletion`](chat/composer/CompletionMenu.tsx.md#interface-ComposerCompletion) | interface | ×1 | ×3 | One suggestion for the draft. Applying it replaces `text.slice(from, to)` with `insert`, caret at `from + caretOffset`. | `src/frontend/features/chat/composer/CompletionMenu.tsx:21-26` |
 | [`DraftPicker`](chat/composer/CompletionMenu.tsx.md#interface-DraftPicker) | interface | ×1 | ×1 | A choice the draft filters, shown in the menu instead of suggestions, e.g. a Pi extension's `select`. | `src/frontend/features/chat/composer/CompletionMenu.tsx:115-120` |
-| [`EnabledToolsProvider`](chat/EnabledToolsContext.tsx.md#interface-EnabledToolsProvider) | function | ×1 | ×2 |  | `src/frontend/features/chat/EnabledToolsContext.tsx:60-101` |
+| [`EnabledToolsProvider`](chat/EnabledToolsContext.tsx.md#interface-EnabledToolsProvider) | function | ×1 | ×2 |  | `src/frontend/features/chat/EnabledToolsContext.tsx:70-111` |
 | [`MessageAttachments`](chat/messages/MessageAttachments.tsx.md#interface-MessageAttachments) | constant | ×1 | ×1 |  | `src/frontend/features/chat/messages/MessageAttachments.tsx:90` |
-| [`buildAttachedSend`](chat/attachments.ts.md#interface-buildAttachedSend) | function | ×1 | ×1 | Pure attachment-intake transform: parses unparsed non-image attachments (via injected `parse`), merges results back,… | `src/frontend/features/chat/attachments.ts:243-270` |
-| [`chatUnsaved`](chat/useChatTurns.ts.md#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:64` |
+| [`appendComposerDraft`](chat/composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×1 | ×1 | Put `text` behind the draft of `draftKey`. | `src/frontend/features/chat/composer/useComposerDraft.ts:56-59` |
+| [`buildAttachedSend`](chat/attachments.ts.md#interface-buildAttachedSend) | function | ×1 | ×1 | Pure attachment-intake transform: parses unparsed non-image attachments (via injected `parse`), merges results back,… | `src/frontend/features/chat/attachments.ts:258-285` |
+| [`chatUnsaved`](chat/useChatTurns.ts.md#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:67` |
 | [`compactTokens`](chat/ContextUsage.tsx.md#interface-compactTokens) | function | ×1 | ×2 |  | `src/frontend/features/chat/ContextUsage.tsx:12-14` |
+| [`composerDraftText`](chat/composer/useComposerDraft.ts.md#interface-composerDraftText) | function | ×1 | ×1 | The message `draftKey`'s composer would send now, without its attachments. | `src/frontend/features/chat/composer/useComposerDraft.ts:71-73` |
 | [`contextTone`](chat/ContextUsage.tsx.md#interface-contextTone) | function | ×1 | ×1 | Context readout tone, by tokens not share: long contexts get slow, costly and forgetful whatever the window. Bold past… | `src/frontend/features/chat/ContextUsage.tsx:17-20` |
 | [`createChatStore`](chat/chatStore.ts.md#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:37-104` |
-| [`deactivateSentImages`](chat/attachments.ts.md#interface-deactivateSentImages) | function | ×1 | ×1 | Switch off the images a request named in its `img_paths`. | `src/frontend/features/chat/attachments.ts:273-289` |
+| [`deactivateSentImages`](chat/attachments.ts.md#interface-deactivateSentImages) | function | ×1 | ×1 | Switch off the images a request named in its `img_paths`. | `src/frontend/features/chat/attachments.ts:288-304` |
 | [`liveReferencePaths`](chat/attachments.ts.md#interface-liveReferencePaths) | function | ×1 | ×1 | Paths a send re-reads: active references found last time. Inactive ones never reach the model, a missing one keeps its… | `src/frontend/features/chat/attachments.ts:162-164` |
-| [`newChatDraftKey`](chat/composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×1 | ×1 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/chat/composer/useComposerDraft.ts:35-37` |
+| [`moveComposerDraft`](chat/composer/useComposerDraft.ts.md#interface-moveComposerDraft) | function | ×1 | ×1 | Move the unsent text and chips of `from` behind those of `to`, e.g. when a new chat gets its file. | `src/frontend/features/chat/composer/useComposerDraft.ts:62-68` |
+| [`newChatDraftKey`](chat/composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×1 | ×2 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/chat/composer/useComposerDraft.ts:35-37` |
 | [`normalizeMessageAttachments`](chat/attachments.ts.md#interface-normalizeMessageAttachments) | function | ×1 | ×1 |  | `src/frontend/features/chat/attachments.ts:72-75` |
 | [`tabDraftKey`](chat/composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×1 | ×1 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/chat/composer/useComposerDraft.ts:40-42` |
 | [`useChatConfig`](chat/useChatConfig.ts.md#interface-useChatConfig) | function | ×1 | ×1 | The model and prompt config every tab shares. | `src/frontend/features/chat/useChatConfig.ts:22-26` |
-| [`useChatPersistence`](chat/useChatPersistence.ts.md#interface-useChatPersistence) | function | ×1 | ×1 | Save a tab's chat: explicit save-as, quick save, and autosaves once it has a history file. | `src/frontend/features/chat/useChatPersistence.ts:37-137` |
-| [`useChatTurns`](chat/useChatTurns.ts.md#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:74-271` |
-| [`useComposerChips`](chat/composer/composerChips.ts.md#interface-useComposerChips) | function | ×1 | ×1 | The chips of `conversationKey` and the key they live under; a null key gets a private in-memory one. | `src/frontend/features/chat/composer/composerChips.ts:121-138` |
-| [`useComposerDraft`](chat/composer/useComposerDraft.ts.md#interface-useComposerDraft) | function | ×1 | ×1 | The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading. | `src/frontend/features/chat/composer/useComposerDraft.ts:73-85` |
-| [`useEnabledTools`](chat/EnabledToolsContext.tsx.md#interface-useEnabledTools) | function | ×1 | ×1 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's: a toggle stays in its chat. | `src/frontend/features/chat/EnabledToolsContext.tsx:35-43` |
+| [`useChatPersistence`](chat/useChatPersistence.ts.md#interface-useChatPersistence) | function | ×1 | ×1 | Save a tab's chat: explicit save-as, quick save, and autosaves once it has a history file. | `src/frontend/features/chat/useChatPersistence.ts:49-182` |
+| [`useChatTurns`](chat/useChatTurns.ts.md#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:80-294` |
+| [`useComposerChips`](chat/composer/composerChips.ts.md#interface-useComposerChips) | function | ×1 | ×1 | The chips of `conversationKey` and the key they live under; a null key gets a private in-memory one. | `src/frontend/features/chat/composer/composerChips.ts:126-143` |
+| [`useEnabledTools`](chat/EnabledToolsContext.tsx.md#interface-useEnabledTools) | function | ×1 | ×1 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's: a toggle stays in its chat. | `src/frontend/features/chat/EnabledToolsContext.tsx:40-53` |
 | [`useFilePicker`](chat/useFilePicker.ts.md#interface-useFilePicker) | function | ×1 | ×1 | Own the mounted-file picker: the root file listing, standalone opening in an empty chat, and staging on the composer… | `src/frontend/features/chat/useFilePicker.ts:21-71` |
-| [`useProjectDocuments`](chat/useProjectDocuments.ts.md#interface-useProjectDocuments) | function | ×1 | ×1 | Own the document picker: project and global lists, selection into chat attachments, and the Alt+X shortcut. | `src/frontend/features/chat/useProjectDocuments.ts:22-106` |
+| [`useProjectDocuments`](chat/useProjectDocuments.ts.md#interface-useProjectDocuments) | function | ×1 | ×1 | Own the document picker: project and global lists, selection into chat attachments, and the Alt+X shortcut. | `src/frontend/features/chat/useProjectDocuments.ts:22-110` |
 | [`withAttachments`](chat/attachments.ts.md#interface-withAttachments) | function | ×1 | ×1 | Replace a message's attachments and rebuild the model-facing `hiddenContent` from them. | `src/frontend/features/chat/attachments.ts:91-93` |
 
-**`ChatReveal`** · `src/frontend/features/chat/ChatContainer.tsx:37-42` · interface · ×4 files · ×4 uses
+**`piDraftKey`** · `src/frontend/features/chat/composer/useComposerDraft.ts:45-47` · function · ×6 files · ×8 uses
+
+```ts
+export function piDraftKey(sessionKey: string): string
+```
+
+The draft key of Pi session `sessionKey`, also its chips' key.
+
+**`ChatReveal`** · `src/frontend/features/chat/ChatContainer.tsx:38-43` · interface · ×4 files · ×4 uses
 
 ```tsx
 export interface ChatReveal
@@ -131,21 +143,13 @@ export interface ChatReveal
 Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires it for the same index.
 With a `hit` it scrolls to the match and paints the query's matches until a reveal without one, or another chat.
 
-**`piDraftKey`** · `src/frontend/features/chat/composer/useComposerDraft.ts:45-47` · function · ×3 files · ×4 uses
-
-```ts
-export function piDraftKey(sessionKey: string): string
-```
-
-The draft key of Pi session `sessionKey`, also its chips' key.
-
-**`ChatInputHandle`** · `src/frontend/features/chat/composer/ChatInput.tsx:79-86` · interface · ×2 files · ×3 uses
+**`ChatInputHandle`** · `src/frontend/features/chat/composer/ChatInput.tsx:79-90` · interface · ×3 files · ×5 uses
 
 ```tsx
 export interface ChatInputHandle
 ```
 
-**`ChatRevealHit`** · `src/frontend/features/chat/ChatContainer.tsx:27-31` · interface · ×2 files · ×2 uses
+**`ChatRevealHit`** · `src/frontend/features/chat/ChatContainer.tsx:28-32` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface ChatRevealHit
@@ -203,6 +207,17 @@ The layout of a conversation column's floating composer, shared by chats and Pi 
 - A conversation known to be `empty` lifts the composer to just below the column's middle, under the greeting. A loading one keeps it at the bottom
 - A lifted composer anchors the ambient backdrop's scene: the horizon just below its box, the light behind the box's middle
 
+**`useComposerDraft`** · `src/frontend/features/chat/composer/useComposerDraft.ts:81-93` · function · ×2 files · ×2 uses
+
+```ts
+export function useComposerDraft(draftKey: string | null): [string, (update: SetStateAction<string>) => void]
+```
+
+The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading.
+
+- `draftKey` names the conversation (a chat's history file, a Pi session), null keeps the text in memory only
+- An empty draft removes its key
+
 **`AttachMenuItem`** · `src/frontend/features/chat/composer/ChatInput.tsx:73-77` · interface · ×1 files · ×1 uses
 
 ```tsx
@@ -225,7 +240,7 @@ Show `attachment`, nothing while it is null: an image in a floating window, anyt
 - Text attachments switch between Neovim (setting on, the default then) and rendered markdown
 - `onContentChange` stores edits of text attachments: Neovim `:w`, markdown task-list checkboxes
 
-**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:136-338` · function · ×1 files · ×1 uses
+**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:137-346` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatContainer({
@@ -234,6 +249,7 @@ export function ChatContainer({
   historyFile = null,
   messages,
   historyLoading = false,
+  loadFailure = null,
   isStreaming,
   onSend,
   onCancel,
@@ -247,13 +263,12 @@ export function ChatContainer({
   attachmentActions,
   attachMenuItems,
   composerLeading,
-  composerCommands,
   composerNotice,
   onChatColumnChange,
 }: ChatContainerProps)
 ```
 
-**`ChatContainerProps`** · `src/frontend/features/chat/ChatContainer.tsx:68-101` · interface · ×1 files · ×1 uses
+**`ChatContainerProps`** · `src/frontend/features/chat/ChatContainer.tsx:69-102` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ChatContainerProps
@@ -267,7 +282,7 @@ export function ChatContextUsage({ chat, model }: { chat: ChatStore; model: stri
 
 A chat's readout, `12.3k | 1%`: the last turn's tokens against the selected model's context window, tokens only when it is unknown. Hidden before the first turn. Styled like the model chip's label.
 
-**`ChatInput`** · `src/frontend/features/chat/composer/ChatInput.tsx:88-337` · constant · ×1 files · ×1 uses
+**`ChatInput`** · `src/frontend/features/chat/composer/ChatInput.tsx:92-343` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const ChatInput
@@ -285,6 +300,12 @@ Panel over every chat of the login, opened by Alt+C in the active tab and docked
 - No query: the chats grouped by project, the group with the newest chat first, chats newest first
 - A query: chats whose title holds every word, each followed by its own content hits, then every content hit of the other chats, one row each
 - Picking a chat opens it in the active tab, picking a hit reveals its pair and paints its match (`onOpenChat`)
+
+**`ComposerChip`** · `src/frontend/features/chat/composer/composerChips.ts:22-26` · interface · ×1 files · ×1 uses
+
+```ts
+export interface ComposerChip
+```
 
 **`ComposerCompletion`** · `src/frontend/features/chat/composer/CompletionMenu.tsx:21-26` · interface · ×1 files · ×3 uses
 
@@ -309,7 +330,7 @@ label : string
 items : (query: string) => PickerItem[]
     Rows matching the draft, best first.
 
-**`EnabledToolsProvider`** · `src/frontend/features/chat/EnabledToolsContext.tsx:60-101` · function · ×1 files · ×2 uses
+**`EnabledToolsProvider`** · `src/frontend/features/chat/EnabledToolsContext.tsx:70-111` · function · ×1 files · ×2 uses
 
 ```tsx
 export function EnabledToolsProvider({ children }: { children: ReactNode })
@@ -321,7 +342,15 @@ export function EnabledToolsProvider({ children }: { children: ReactNode })
 export const MessageAttachments
 ```
 
-**`buildAttachedSend`** · `src/frontend/features/chat/attachments.ts:243-270` · function · ×1 files · ×1 uses
+**`appendComposerDraft`** · `src/frontend/features/chat/composer/useComposerDraft.ts:56-59` · function · ×1 files · ×1 uses
+
+```ts
+export function appendComposerDraft(draftKey: string, text: string): void
+```
+
+Put `text` behind the draft of `draftKey`.
+
+**`buildAttachedSend`** · `src/frontend/features/chat/attachments.ts:258-285` · function · ×1 files · ×1 uses
 
 ```ts
 export async function buildAttachedSend(
@@ -342,7 +371,7 @@ Pure attachment-intake transform: parses unparsed non-image attachments (via inj
 paths. The optimistic placeholder and post-parse patch stay in the caller. Throws if
 `parse` throws or an extraction failed, and the caller renders the failure.
 
-**`chatUnsaved`** · `src/frontend/features/chat/useChatTurns.ts:64` · constant · ×1 files · ×1 uses
+**`chatUnsaved`** · `src/frontend/features/chat/useChatTurns.ts:67` · constant · ×1 files · ×1 uses
 
 ```ts
 export const chatUnsaved
@@ -355,6 +384,14 @@ What the reader is told when saving the chat to its file failed.
 ```tsx
 export function compactTokens(tokens: number): string
 ```
+
+**`composerDraftText`** · `src/frontend/features/chat/composer/useComposerDraft.ts:71-73` · function · ×1 files · ×1 uses
+
+```ts
+export function composerDraftText(draftKey: string): string
+```
+
+The message `draftKey`'s composer would send now, without its attachments.
 
 **`contextTone`** · `src/frontend/features/chat/ContextUsage.tsx:17-20` · function · ×1 files · ×1 uses
 
@@ -372,7 +409,7 @@ export function createChatStore(): ChatStore
 
 A chat's messages and usage, and the one assistant reply streaming into them at a time.
 
-**`deactivateSentImages`** · `src/frontend/features/chat/attachments.ts:273-289` · function · ×1 files · ×1 uses
+**`deactivateSentImages`** · `src/frontend/features/chat/attachments.ts:288-304` · function · ×1 files · ×1 uses
 
 ```ts
 export function deactivateSentImages(messages: Message[], sentPaths: string[]): Message[]
@@ -388,7 +425,15 @@ export function liveReferencePaths(attachments: Attachment[]): string[]
 
 Paths a send re-reads: active references found last time. Inactive ones never reach the model, a missing one keeps its last known text.
 
-**`newChatDraftKey`** · `src/frontend/features/chat/composer/useComposerDraft.ts:35-37` · function · ×1 files · ×1 uses
+**`moveComposerDraft`** · `src/frontend/features/chat/composer/useComposerDraft.ts:62-68` · function · ×1 files · ×1 uses
+
+```ts
+export function moveComposerDraft(from: string, to: string): void
+```
+
+Move the unsent text and chips of `from` behind those of `to`, e.g. when a new chat gets its file.
+
+**`newChatDraftKey`** · `src/frontend/features/chat/composer/useComposerDraft.ts:35-37` · function · ×1 files · ×2 uses
 
 ```ts
 export function newChatDraftKey(tabId: string): string
@@ -418,7 +463,7 @@ export function useChatConfig()
 
 The model and prompt config every tab shares.
 
-**`useChatPersistence`** · `src/frontend/features/chat/useChatPersistence.ts:37-137` · function · ×1 files · ×1 uses
+**`useChatPersistence`** · `src/frontend/features/chat/useChatPersistence.ts:49-182` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatPersistence({
@@ -442,7 +487,7 @@ export function useChatPersistence({
 
 Save a tab's chat: explicit save-as, quick save, and autosaves once it has a history file.
 
-**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:74-271` · function · ×1 files · ×1 uses
+**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:80-294` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatTurns({
@@ -452,8 +497,9 @@ export function useChatTurns({
   config,
   reasoningEffort,
   prompts,
+  historyLoading,
+  track,
   save,
-  saveUnfinished,
 }: {
   chat: ChatStore
   chatId: string
@@ -461,19 +507,21 @@ export function useChatTurns({
   config: TabConfig
   reasoningEffort: string
   prompts: Record<string, string>
-  save: (messages: Message[], usage: Usage) => Promise<void>
-  saveUnfinished: (messages: Message[], usage: Usage) => Promise<void>
+  /** The chat's saved history has not arrived, also after a failed load. */
+  historyLoading: boolean
+  track: <T>(work: () => Promise<T>) => Promise<T>
+  save: (messages: Message[], usage: Usage, ready?: Promise<unknown>) => Promise<void>
 })
 ```
 
 Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal.
 
-- `save` writes the file the chat has by then (a no-op without one) and rejects when it fails; `saveUnfinished` also rejects when
-  another device continued the chat
+- `track` counts a send as busy while its attachments are read and extracted
+- `save` writes the file the chat has by then (a no-op without one), once `ready` is settled; it rejects when it fails
 - `turnError`: why the last edit left its pair in place or the last autosave failed, null once a later edit or a send
   goes through. The tab reports a failed branch or save there too (`setTurnError`)
 
-**`useComposerChips`** · `src/frontend/features/chat/composer/composerChips.ts:121-138` · function · ×1 files · ×1 uses
+**`useComposerChips`** · `src/frontend/features/chat/composer/composerChips.ts:126-143` · function · ×1 files · ×1 uses
 
 ```ts
 export function useComposerChips(conversationKey: string | null)
@@ -481,18 +529,7 @@ export function useComposerChips(conversationKey: string | null)
 
 The chips of `conversationKey` and the key they live under; a null key gets a private in-memory one.
 
-**`useComposerDraft`** · `src/frontend/features/chat/composer/useComposerDraft.ts:73-85` · function · ×1 files · ×1 uses
-
-```ts
-export function useComposerDraft(draftKey: string | null): [string, (update: SetStateAction<string>) => void]
-```
-
-The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading.
-
-- `draftKey` names the conversation (a chat's history file, a Pi session), null keeps the text in memory only
-- An empty draft removes its key
-
-**`useEnabledTools`** · `src/frontend/features/chat/EnabledToolsContext.tsx:35-43` · function · ×1 files · ×1 uses
+**`useEnabledTools`** · `src/frontend/features/chat/EnabledToolsContext.tsx:40-53` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useEnabledTools(): EnabledToolsState
@@ -514,7 +551,7 @@ export function useFilePicker({ hasMessages, chatInputRef, track, onOpenItem }: 
 
 Own the mounted-file picker: the root file listing, standalone opening in an empty chat, and staging on the composer otherwise.
 
-**`useProjectDocuments`** · `src/frontend/features/chat/useProjectDocuments.ts:22-106` · function · ×1 files · ×1 uses
+**`useProjectDocuments`** · `src/frontend/features/chat/useProjectDocuments.ts:22-110` · function · ×1 files · ×1 uses
 
 ```ts
 export function useProjectDocuments({

@@ -39,6 +39,8 @@ export interface WorkbenchPane {
   text: string | null
   /** Why the file could not load, null otherwise. */
   loadError: string | null
+  /** Read the file at `path` again, `text` then holds what the disk does. Never rejects. */
+  refresh: (path: string) => Promise<void>
   /** Null while Neovim is not enabled. */
   editor: WorkbenchEditorActions | null
 }
@@ -131,6 +133,7 @@ export function Workbench({ path, project, onPathChange, onClose, renderPane, st
         layout,
         text: editor.shownText,
         loadError: loadError ? LOAD_MESSAGES[loadError] : null,
+        refresh: editor.refresh,
         editor: actions,
       })}
       chat={<WorkbenchChat state={chat} {...chatProps} />}

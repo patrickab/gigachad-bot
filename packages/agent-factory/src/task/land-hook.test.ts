@@ -6,6 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseFactoryYaml } from "../base/config.ts";
 import { until } from "./core-test-kit.ts";
+import { runCommand } from "../base/run.ts";
+import { isAfterMergeOwed, runAfterMerge } from "./merge.ts";
+import { bringUpstreamIn, gatesOnMerge, refreshTarget } from "./upstream.ts";
 import { endedLandHooksOf, landHookEnv, landHooksDir, pushLanded, startLandHook, type LandHook } from "./land-hook.ts";
 
 const landing = { repo: "/repos/app", branch: "main", commit: "abc123", origin: "session-1", commands: [["deploy.sh"]], pushError: null };
@@ -84,6 +87,147 @@ describe("pushLanded", () => {
 
     expect(push?.error).toBeNull();
     expect(run(remote, "rev-parse", "main")).toBe(laterCommit);
+  });
+
+  /** Another host's landing on `remote`: a commit of `file` from a clone of its own. */
+  function landElsewhere(remote: string, file: string): string {
+    const other = realpathSync(mkdtempSync(join(tmpdir(), "factory-other-host-")));
+    run(other, "clone", "--quiet", remote, ".");
+    writeFileSync(join(other, file), "theirs\n");
+    run(other, "add", file);
+    commitEmpty(other, "landed elsewhere");
+    run(other, "push", "--quiet", "origin", "main");
+    return run(other, "rev-parse", "main");
+  }
+
+  test("a push that another host's landing beat takes that landing in and pushes both", async () => {
+    const { repo, remote, commit } = landedRepo("tracked");
+    const theirs = landElsewhere(remote, "theirs.txt");
+
+    const push = await pushLanded(repo, "main", commit, parseFactoryYaml("push: true\n"));
+
+    expect(push?.error).toBeNull();
+    const pushed = run(remote, "rev-parse", "main");
+    expect(run(repo, "rev-parse", "main")).toBe(pushed);
+    expect(run(repo, "rev-parse", `${pushed}^1`, `${pushed}^2`).split("\n")).toEqual([commit, theirs]);
+    expect(readFileSync(join(repo, "theirs.txt"), "utf8")).toBe("theirs\n");
+  });
+
+  test("two landings that pass alone and fail together are not pushed, nor kept on the branch", async () => {
+    const { repo, remote, commit } = landedRepo("tracked");
+    const theirs = landElsewhere(remote, "theirs.txt");
+    const config = parseFactoryYaml("push: true\ngates:\n  - [sh, -c, 'test ! -e theirs.txt']\n");
+
+    const push = await pushLanded(repo, "main", commit, config);
+
+    expect(push?.error).toContain("fails on both landings together");
+    expect(run(remote, "rev-parse", "main")).toBe(theirs);
+    expect(run(repo, "rev-parse", "main")).toBe(commit);
+  });
+
+  test("a landing is still pushed when a catch-up brings the other host's in while the gates run", async () => {
+    const { repo, remote, commit } = landedRepo("tracked");
+    const theirs = landElsewhere(remote, "theirs.txt");
+    // The first gate run waits for the catch-up, a second later: in the same second both merges would be one commit.
+    const caughtUp = join(repo, "..", "caught-up");
+    const catchUp = `sleep 1.1; touch ${caughtUp}; bun ${join(import.meta.dirname, "upstream-runner.ts")} ${repo} main`;
+    const gate = `test -e ${caughtUp} || { ${catchUp}; }`;
+
+    const push = await pushLanded(repo, "main", commit, parseFactoryYaml("push: true\n"), [["sh", "-c", gate]]);
+
+    expect(push?.error).toBeNull();
+    const pushed = run(remote, "rev-parse", "main");
+    expect(run(repo, "rev-parse", "main")).toBe(pushed);
+    expect(run(repo, "rev-parse", `${pushed}^1`, `${pushed}^2`).split("\n")).toEqual([commit, theirs]);
+  });
+
+  test("a catch-up does not move the branch to two landings that fail together", async () => {
+    const { repo, remote, commit } = landedRepo("tracked");
+    landElsewhere(remote, "theirs.txt");
+    const config = parseFactoryYaml("push: true\ngates:\n  - [sh, -c, 'test ! -e theirs.txt']\n");
+
+    const { problem } = await bringUpstreamIn(repo, "main", config, gatesOnMerge(repo, config));
+
+    expect(problem).toContain("fails on both landings together");
+    expect(run(repo, "rev-parse", "main")).toBe(commit);
+  });
+
+  test("two landings that failed together are tested again only once either side changed", async () => {
+    const { repo, remote } = landedRepo("tracked");
+    landElsewhere(remote, "theirs.txt");
+    const ranLog = join(repo, "..", "gates.log");
+    const config = parseFactoryYaml("push: true\n");
+    // Fails on both runs of a gate, the rerun included.
+    const gate = [["sh", "-c", `git rev-parse 'HEAD^{tree}' >> ${ranLog}; exit 1`]];
+    const catchUp = () => bringUpstreamIn(repo, "main", config, gatesOnMerge(repo, config, gate));
+    const testedMerges = () => new Set(readFileSync(ranLog, "utf8").trim().split("\n")).size;
+    const runs = () => readFileSync(ranLog, "utf8").trim().split("\n").length;
+
+    await catchUp();
+    const runsOfFirst = runs();
+    const { problem } = await catchUp();
+    expect(problem).toContain("not tested again until either side changes");
+    expect(runs()).toBe(runsOfFirst);
+
+    landElsewhere(remote, "more.txt");
+    await catchUp();
+    expect(testedMerges()).toBe(2);
+  });
+
+  test("a merge's look at the upstream leaves a branch with commits of its own where it is", async () => {
+    const { repo, remote, commit } = landedRepo("tracked");
+    landElsewhere(remote, "theirs.txt");
+    const logged: string[] = [];
+
+    await refreshTarget(repo, "main", parseFactoryYaml("push: true\n"), (text) => logged.push(text))();
+
+    expect(run(repo, "rev-parse", "main")).toBe(commit);
+    expect(logged).toHaveLength(1);
+  });
+
+  test("an install that succeeds does not clear what an overlapping one owes", async () => {
+    const { repo } = landedRepo("tracked");
+    const checkout = { primary: repo, gitDir: join(repo, ".git") };
+    const config = (command: string) => parseFactoryYaml(`hooks:\n  after_merge:\n    - [sh, -c, '${command}']\n`);
+
+    const [passing, failing] = await Promise.all([
+      runAfterMerge(runCommand, checkout, config("sleep 0.3")),
+      runAfterMerge(runCommand, checkout, config("exit 1")),
+    ]);
+
+    expect([passing.failure, failing.failure === null]).toEqual([null, false]);
+    expect(isAfterMergeOwed(checkout.gitDir)).toBe(true);
+  });
+
+  test("an install that failed after another host's landing came in runs again at the next look", async () => {
+    const { repo, remote } = landedRepo("tracked");
+    landElsewhere(remote, "bun.lock");
+    const installed = join(repo, "..", "installed");
+    const config = (command: string) => parseFactoryYaml(`push: true\nhooks:\n  after_merge:\n    - [sh, -c, '${command}']\n`);
+
+    const bringIn = (command: string) => bringUpstreamIn(repo, "main", config(command), gatesOnMerge(repo, config(command)));
+    const failed = await bringIn("exit 1");
+    const repeated = await bringIn(`echo ran >> ${installed}`);
+    const settled = await bringIn(`echo ran >> ${installed}`);
+
+    expect(failed.problem).toContain("after_merge failed");
+    expect([repeated.problem, settled.problem]).toEqual([null, null]);
+    expect(readFileSync(installed, "utf8")).toBe("ran\n");
+  });
+
+  test("a push that conflicts with another host's landing changes nothing and names the file", async () => {
+    const { repo, remote } = landedRepo("tracked");
+    writeFileSync(join(repo, "same.txt"), "ours\n");
+    run(repo, "add", "same.txt");
+    commitEmpty(repo, "ours");
+    const commit = run(repo, "rev-parse", "main");
+    const theirs = landElsewhere(remote, "same.txt");
+
+    const push = await pushLanded(repo, "main", commit, parseFactoryYaml("push: true\n"));
+
+    expect(push?.error).toContain("conflict in same.txt");
+    expect(run(repo, "rev-parse", "main")).toBe(commit);
+    expect(run(remote, "rev-parse", "main")).toBe(theirs);
   });
 
   test.each([

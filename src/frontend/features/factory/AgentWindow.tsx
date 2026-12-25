@@ -22,7 +22,7 @@ import { errorMessage } from "@/lib/utils"
 import { taskBrief } from "./taskBrief"
 import { TaskSession } from "./TaskSession"
 import { taskRevision } from "./states"
-import { useFactoryTask, useFactoryTasks, useTaskRepo } from "./useFactoryTasks"
+import { useFactoryTask, useFactoryTasks, useTaskLastMessage, useTaskRepo } from "./useFactoryTasks"
 import { useTaskSession } from "./useTaskSession"
 import { useTaskTimeline } from "./useTaskTimeline"
 
@@ -66,7 +66,8 @@ async function readWaveList(scope: Record<string, string>): Promise<FactoryWaveL
   await read.refresh()
   const failure = read.failure()
   if (failure !== null) throw failure
-  return read.resource.get()!
+  // SAFETY: read without `parts`, so the parser found every part
+  return read.resource.get() as FactoryWaveList
 }
 
 async function readPlan(store: string): Promise<FactoryPlan> {
@@ -228,11 +229,13 @@ function isInTextField(element: EventTarget | null): boolean {
 function Brief({ taskId, loadError }: { taskId: string; loadError: string | null }) {
   const task = useFactoryTask(taskId)
   const timeline = useTaskTimeline(taskId, taskRevision(task), task?.running ?? false)
+  const { lastMessage, error: lastMessageError } = useTaskLastMessage(taskId, taskRevision(task))
   if (!task) return loadError ? <ErrorText>{loadError}</ErrorText> : <p className="text-ink-faint">Loading…</p>
   return (
     <>
       {timeline.error && <ErrorText>{timeline.error}</ErrorText>}
-      <LaTeXMarkdown outline content={taskBrief(task, timeline.entries)} />
+      {lastMessageError && <ErrorText>{lastMessageError}</ErrorText>}
+      <LaTeXMarkdown outline content={taskBrief(task, lastMessage, timeline.entries)} />
     </>
   )
 }

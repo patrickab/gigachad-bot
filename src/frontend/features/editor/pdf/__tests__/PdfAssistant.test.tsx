@@ -62,9 +62,9 @@ it("stops polling once an extraction found no text", async () => {
   expect(screen.queryByRole("status")).toBeNull()
 })
 
-it("reads a stored project PDF's text by its library copy", async () => {
+it("asks for a stored project PDF's text by its own project key", async () => {
   attach.mockResolvedValue({ parsedMd: "text" })
   mount("project/proj/document/Paper.pdf")
   await screen.findByRole("button", { name: "Text" })
-  expect(attach).toHaveBeenCalledWith("PDFs/Paper.pdf")
+  expect(attach).toHaveBeenCalledWith("project/proj/document/Paper.pdf")
 })

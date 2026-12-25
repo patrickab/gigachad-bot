@@ -1,22 +1,35 @@
 // A card of the plan graph as a React Flow node: one look for plans, waves and tasks, closed as a box, open as the header of its frame.
+// - All it shows comes in `data`, which the surface keeps the same object while its content is: the card renders again only for a new one
+//   or when zooming reaches another level of detail
+// - Zoomed out it shows less in larger type: first title and state, then the state's sign and the title, on a tint where
+//   somebody is needed
+// - The frame around it, with selection and emphasis, is the shared DiagramCard
 // - Its two buttons are all that takes the pointer: the body of an open frame belongs to the surface, so pressing it clears the selection
 // - The open control sits at the left edge, the one spot that stays in place when the card grows into a frame
-// - Sizes come from planGraphLayout, never from the content: the title is cut to the lines that fit
-// - The line at its edge is the share that is done; the title is shortened (`shortTitle`), its buttons are named by the full one
-// - The state's words and tone come from planGraphModel; the tone also draws the border, readable when zoomed far out
+// - Sizes come from planGraphLayout, never from the content: every text is cut to the lines that fit
+// - The line at its edge is the share that is done; the title is shortened (`shortTitle`), the open control is named by the full one
+// - Words and tones come from planGraphModel; an issue takes the border and a sign beside the state, never the state's place
+// - The content stays in place in the tree when the card opens (not DiagramCard's `header`), else the pressed button would lose the focus
 "use client"
 
 import { createContext, memo, useContext, type FocusEvent } from "react"
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react"
 import { ChevronDown, ChevronRight } from "lucide-react"
+import { DiagramCard } from "@/components/diagram/DiagramCard"
+import { useDiagramDetail } from "@/components/diagram/useDiagramDetail"
 import { cn } from "@/lib/utils"
-import type { WorkNode } from "agent-factory/answers"
 import { CARD_SIZE, FRAME_HEADER_HEIGHT } from "./planGraphLayout"
-import { figuresOf, shortTitle, stateLook, waitLabel, type GraphCard, type NodeFacts, type StateTone } from "./planGraphModel"
+import { shortTitle, type CardSummary, type GraphCard, type StateTone } from "./planGraphModel"
 import { StateDot } from "./StateDot"
 
-/** `isDimmed`: another card is selected and this one is not in its chain. */
-export type PlanGraphCardNode = Node<{ card: GraphCard; isSelected: boolean; isDimmed: boolean }, "plan-graph-card">
+export type PlanGraphCardNode = Node<{
+  card: GraphCard
+  /** In finished words, so that the clock renders only the cards whose words change. */
+  summary: CardSummary
+  isSelected: boolean
+  /** `lit`: linked to the selected card; `dimmed`: another card is selected and this one is not in its chain. */
+  emphasis: "normal" | "lit" | "dimmed"
+}, "plan-graph-card">
 
 export interface CardActions {
   onSelect: (id: string) => void
@@ -28,77 +41,159 @@ export interface CardActions {
 /** What a card's buttons do, provided by the surface. */
 export const CardActionsContext = createContext<CardActions>({ onSelect: () => {}, onToggle: () => {}, onReach: () => {} })
 
-/** The figures the cards show beside `work`; apart from the node data, so that the clock does not lay the graph out again. */
-export const CardFactsContext = createContext<{
-  factsById: ReadonlyMap<string, NodeFacts>; nodeById: ReadonlyMap<string, WorkNode>; nowMs: number
-}>({ factsById: new Map(), nodeById: new Map(), nowMs: 0 })
-
 const BORDER_CLASS: Record<StateTone, string> = {
   done: "border-divider",
-  running: "border-ink-muted",
-  waiting: "border-dashed border-ink-subtle",
-  owner: "border-warning",
+  running: "border-ink-muted [--diagram-card-ink:var(--ink-muted)]",
+  waiting: "border-dashed border-ink-subtle [--diagram-card-ink:var(--divider-strong)]",
+  owner: "border-warning [--diagram-card-ink:var(--warning)]",
+  blocked: "border-danger [--diagram-card-ink:var(--danger)]",
   quiet: "border-divider",
+}
+/** Work under way lies raised, work to come and finished work flat on the canvas. */
+const FILL_CLASS: Record<StateTone, string> = {
+  done: "bg-paper", running: "bg-surface-elevated", waiting: "bg-paper", owner: "bg-card", blocked: "bg-card", quiet: "bg-paper",
+}
+/** Zoomed far out, where signs shrink to a few pixels, the whole card tells what is blocked or needs the owner. */
+const FAR_FILL_CLASS: Partial<Record<StateTone, string>> = { owner: "bg-warning/25", blocked: "bg-danger/35" }
+const TITLE_CLASS: Record<StateTone, string> = {
+  done: "text-ink-subtle", running: "text-ink", waiting: "text-ink-muted", owner: "text-ink", blocked: "text-ink", quiet: "text-ink-subtle",
 }
 const LABEL_CLASS: Record<StateTone, string> = {
   done: "text-ink-subtle",
-  running: "text-ink",
-  waiting: "text-ink-muted",
+  running: "text-ink-muted",
+  waiting: "text-ink-subtle",
   owner: "text-warning",
+  blocked: "text-danger",
   quiet: "text-ink-subtle",
 }
+const ISSUE_LABELS = { owner: "Needs you", blocked: "Blocked" } as const
 const BUTTON_CLASS = "pointer-events-auto h-full touch-none rounded-lg transition-colors hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-muted"
 
-export const PlanGraphCard = memo(function PlanGraphCard({ data: { card, isSelected, isDimmed } }: NodeProps<PlanGraphCardNode>) {
+/** Not by its other props: those tell where it lies, which is React Flow's affair. */
+const hasSameData = (previous: NodeProps<PlanGraphCardNode>, next: NodeProps<PlanGraphCardNode>) => previous.data === next.data
+
+export const PlanGraphCard = memo(function PlanGraphCard({ data: { card, summary, isSelected, emphasis } }: NodeProps<PlanGraphCardNode>) {
   const { onSelect, onToggle, onReach } = useContext(CardActionsContext)
-  const { factsById, nodeById, nowMs } = useContext(CardFactsContext)
+  const detail = useDiagramDetail()
   const { id, node, isOpen, canOpen } = card
-  const { label, tone } = stateLook(node.state)
-  const facts = factsById.get(id)
-  const isEnded = tone === "done" || tone === "quiet"
+  const { tone, issueTone, doneShare } = summary
+  // Zoomed far out it would be a target of a few pixels
+  const hasOpenControl = canOpen && detail !== "minimal"
   const Chevron = isOpen ? ChevronDown : ChevronRight
-  const figures = figuresOf(facts, nowMs).join(" · ")
+  const Content = CONTENTS[detail]
   const handleFocus = (event: FocusEvent) => {
     if (event.target.matches(":focus-visible")) onReach(id)
   }
 
   return (
-    <div data-plan-graph-card onFocus={handleFocus} className={cn(
-      "relative box-border h-full w-full overflow-hidden rounded-lg border text-xs transition-opacity motion-reduce:transition-none",
-      isOpen ? "bg-hover" : "bg-card",
-      BORDER_CLASS[tone],
-      isSelected && "outline outline-2 outline-offset-2 outline-ink",
-      isDimmed && "opacity-30",
-    )}>
+    <DiagramCard data-plan-graph-card={id} onFocus={handleFocus} kind={isOpen ? "frame" : "card"} selected={isSelected} emphasis={emphasis}
+      className={cn(!isOpen && FILL_CLASS[tone], !isOpen && detail === "minimal" && FAR_FILL_CLASS[issueTone ?? tone], emphasis !== "lit" && BORDER_CLASS[issueTone ?? tone])}>
       {/* React Flow draws no edge without them; where a connection meets the card follows from its route */}
       <Handle type="target" position={Position.Left} isConnectable={false} className="invisible" />
       <Handle type="source" position={Position.Right} isConnectable={false} className="invisible" />
-      <div className="flex min-w-0" style={{ height: (isOpen ? FRAME_HEADER_HEIGHT : CARD_SIZE.height) - 2 }}>
-        {canOpen && (
+      <div className={cn("flex min-w-0", isOpen && "border-b border-divider")} style={{ height: (isOpen ? FRAME_HEADER_HEIGHT : CARD_SIZE.height) - 2 }}>
+        {hasOpenControl && (
           <button type="button" aria-label={`${isOpen ? "Close" : "Open"} ${node.title}`} aria-expanded={isOpen} onClick={() => onToggle(id)}
-            className={cn(BUTTON_CLASS, "flex w-7 shrink-0 justify-center pt-2.5 text-ink-subtle hover:text-ink")}>
-            <Chevron aria-hidden className="h-3.5 w-3.5" />
+            className={cn(BUTTON_CLASS, "flex shrink-0 justify-center text-ink-subtle hover:text-ink", detail === "full" ? "w-7 pt-2.5" : "w-9 pt-3")}>
+            <Chevron aria-hidden className={detail === "full" ? "h-3.5 w-3.5" : "h-6 w-6"} />
           </button>
         )}
         <button type="button" aria-pressed={isSelected} onClick={() => onSelect(id)}
-          className={cn(BUTTON_CLASS, "flex min-w-0 flex-1 flex-col justify-between py-2 pr-2.5 text-left", canOpen ? "pl-0.5" : "pl-2.5")}>
-          <span className={cn("break-words leading-4", isOpen ? "w-full truncate" : "line-clamp-2", isEnded ? "text-ink-muted" : "font-medium text-ink")}>
-            {shortTitle(node)}
-          </span>
-          <span className={cn("flex w-full min-w-0 text-[11px] leading-4", isOpen ? "items-center gap-3" : "flex-col")}>
-            <span className={cn("flex min-w-0 items-center gap-1.5", !isOpen && "w-full")}>
-              <StateDot tone={tone} />
-              <span className={cn("min-w-0 truncate", LABEL_CLASS[tone])}>{waitLabel(node, nodeById) ?? facts?.phase ?? label}</span>
-              {node.progress && <span className={cn("shrink-0 tabular-nums text-ink-subtle", !isOpen && "ml-auto")}>{node.progress.done}/{node.progress.total}</span>}
-            </span>
-            {figures && <span className={cn("min-w-0 truncate tabular-nums text-ink-subtle", !isOpen && "pl-3.5")}>{figures}</span>}
-          </span>
+          className={cn(BUTTON_CLASS, "flex min-w-0 flex-1 flex-col overflow-hidden py-2 pr-3 text-left", hasOpenControl ? "pl-0.5" : "pl-3",
+            isOpen && detail !== "full" && "justify-center py-0")}>
+          <Content title={shortTitle(node)} summary={summary} isOpen={isOpen} />
         </button>
       </div>
-      {!isEnded && !!facts?.doneShare && (
-        <span aria-hidden className={cn("pointer-events-none absolute left-0 h-0.5 bg-diff-added transition-[width] duration-500 motion-reduce:transition-none", isOpen ? "top-0" : "bottom-0")}
-          style={{ width: `${facts.doneShare * 100}%` }} />
+      {!!doneShare && (
+        // Cuts the line at the card's round corners
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+          <span className={cn("absolute left-0 h-[calc(2px*var(--diagram-stroke-scale,1))] bg-diff-added transition-[width] duration-500 motion-reduce:transition-none", isOpen ? "top-0" : "bottom-0")}
+            style={{ width: `${doneShare * 100}%` }} />
+        </div>
       )}
-    </div>
+    </DiagramCard>
   )
-})
+}, hasSameData)
+
+interface CardContentProps { title: string; summary: CardSummary; isOpen: boolean }
+
+function FullContent({ title, summary: { label, tone, issueTone, detail, progress, figures }, isOpen }: CardContentProps) {
+  const isDetailIssue = issueTone !== null || tone === "owner" || tone === "blocked"
+  const detailLine = detail && (
+    <span className={cn(
+      "min-w-0 break-words", issueTone ? LABEL_CLASS[issueTone] : "text-ink-muted",
+      isOpen ? "truncate" : "line-clamp-1 [@container(min-height:32px)]:line-clamp-2",
+    )}>
+      {issueTone && <StateDot tone={issueTone} className="mr-1.5 align-[-2px]" />}
+      {detail}
+    </span>
+  )
+  const figuresLine = figures && <span className="min-w-0 truncate tabular-nums text-ink-subtle">{figures}</span>
+  const state = (
+    <span className={cn("flex min-w-0 items-center gap-1.5", isOpen && "shrink-0")}>
+      <StateDot tone={tone} />
+      <span className={cn("min-w-0 truncate", LABEL_CLASS[tone])}>{label}</span>
+      {progress && <span className={cn("shrink-0 tabular-nums text-ink-muted", !isOpen && "ml-auto")}>{progress}</span>}
+    </span>
+  )
+  const titleClass = cn("text-sm font-medium leading-[18px]", TITLE_CLASS[tone])
+
+  // What runs in an open card is in sight below its header, a cause deeper down may not be
+  if (isOpen) return <>
+    <span className={cn("w-full truncate", titleClass)}>{title}</span>
+    <span className="mt-auto flex w-full min-w-0 gap-4 leading-4">{state}{isDetailIssue && detailLine}{figuresLine}</span>
+  </>
+  return (
+    <span className="flex h-full w-full min-w-0 flex-col leading-4">
+      {state}
+      <span className={cn("mt-1 line-clamp-2 break-words", titleClass)}>{title}</span>
+      {/* A title of one line leaves room for a second one here */}
+      <span className="my-0.5 min-h-0 flex-1 [container-type:size]">{detailLine}</span>
+      {figuresLine}
+    </span>
+  )
+}
+
+/** Readable from zoom 0.35: the title and what matters most of the state. */
+function CompactContent({ title, summary: { label, tone, issueTone, progress }, isOpen }: CardContentProps) {
+  const isRunning = tone === "running"
+  // Open, the state is a sign alone
+  return <>
+    <ReducedTitle title={title} tones={[tone]} isOpen={isOpen} className="text-2xl leading-[27px]" dotClassName="h-5 w-5" />
+    {isOpen ? <SpokenState label={label} issueTone={issueTone} /> : (
+      <span className="mt-auto flex w-full min-w-0 items-center gap-2 text-[22px] leading-7">
+        {issueTone && <StateDot tone={issueTone} className="h-5 w-5" />}
+        <span className={cn("min-w-0 truncate", LABEL_CLASS[issueTone ?? tone])}>{issueTone ? ISSUE_LABELS[issueTone] : label}</span>
+        {isRunning && progress && <span className="ml-auto shrink-0 tabular-nums text-ink-muted">{progress}</span>}
+      </span>
+    )}
+  </>
+}
+
+/** A map of the work: the sign of the state, that of an issue, and the title. */
+function MinimalContent({ title, summary: { label, tone, issueTone }, isOpen }: CardContentProps) {
+  return <>
+    <ReducedTitle title={title} tones={issueTone ? [tone, issueTone] : [tone]} isOpen={isOpen}
+      className="text-[40px] leading-[44px]" dotClassName={(issueTone ?? tone) in FAR_FILL_CLASS ? "h-10 w-10" : "h-7 w-7"} />
+    <SpokenState label={label} issueTone={issueTone} />
+  </>
+}
+
+/** State and issue in words for screen readers, where the card shows them as signs only. */
+function SpokenState({ label, issueTone }: Pick<CardSummary, "label" | "issueTone">) {
+  return <span className="sr-only">{issueTone ? `${label}, ${ISSUE_LABELS[issueTone]}` : label}</span>
+}
+
+const CONTENTS = { full: FullContent, compact: CompactContent, minimal: MinimalContent }
+
+/** The title with the signs in its first line, so that its second one has the card's whole width. */
+function ReducedTitle({ title, tones, isOpen, className, dotClassName }: {
+  title: string; tones: readonly StateTone[]; isOpen: boolean; className: string; dotClassName: string
+}) {
+  return (
+    <span className={cn("w-full font-medium", isOpen ? "truncate" : "line-clamp-2 break-words", TITLE_CLASS[tones[0]], className)}>
+      {tones.map((tone) => <StateDot key={tone} tone={tone} className={cn("mr-2 align-[-0.1em]", dotClassName)} />)}
+      {title}
+    </span>
+  )
+}

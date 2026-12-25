@@ -48,11 +48,11 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`GraphAgentInput`](#interface-GraphAgentInput) | type | ×2 | ×3 | An agent's run belongs to its plan (`planName`) or to the wave or task `parentId`. `lastFact`: the time of the last… | `packages/agent-factory/src/plan/brainstorm-graph.ts:38` |
-| [`GraphTaskInput`](#interface-GraphTaskInput) | type | ×2 | ×2 | `span` null before the task started; `commit` once its change merged. | `packages/agent-factory/src/plan/brainstorm-graph.ts:25` |
+| [`GraphTaskInput`](#interface-GraphTaskInput) | type | ×2 | ×3 | `span` null before the task started; `commit` once its change merged. | `packages/agent-factory/src/plan/brainstorm-graph.ts:25` |
 | [`brainstormGraph`](#interface-brainstormGraph) | function | ×2 | ×2 |  | `packages/agent-factory/src/plan/brainstorm-graph.ts:60-198` |
 | [`recordGraph`](#interface-recordGraph) | function | ×2 | ×2 | The graph of the brainstorm records alone, without the work they reached. | `packages/agent-factory/src/plan/brainstorm-graph.ts:201-203` |
 | [`GraphPlanInput`](#interface-GraphPlanInput) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm-graph.ts:33` |
-| [`GraphWaveInput`](#interface-GraphWaveInput) | type | ×1 | ×1 | `span` null before the wave started. | `packages/agent-factory/src/plan/brainstorm-graph.ts:27` |
+| [`GraphWaveInput`](#interface-GraphWaveInput) | type | ×1 | ×2 | `span` null before the wave started. | `packages/agent-factory/src/plan/brainstorm-graph.ts:27` |
 | [`PlanStatus`](#interface-PlanStatus) | type | ×1 | ×1 | A plan's status from its stores: `planned` names none, `building` names some not all landed, `landed` all landed,… | `packages/agent-factory/src/plan/brainstorm-graph.ts:32` |
 | [`waveTitle`](#interface-waveTitle) | constant | ×1 | ×1 | A wave's title, alike in the relation graph and the work graph (`work-graph.ts`). | `packages/agent-factory/src/plan/brainstorm-graph.ts:58` |
 | [`BrainstormGraphInput`](#interface-BrainstormGraphInput) | type | ×0 | ×0 |  | `packages/agent-factory/src/plan/brainstorm-graph.ts:39` |
@@ -70,7 +70,7 @@ fact its records hold of its run, null when they hold none.
 
 <a id="interface-GraphTaskInput"></a>
 
-**`GraphTaskInput`** · `packages/agent-factory/src/plan/brainstorm-graph.ts:25` · type · ×2 files · ×2 uses
+**`GraphTaskInput`** · `packages/agent-factory/src/plan/brainstorm-graph.ts:25` · type · ×2 files · ×3 uses
 
 ```ts
 export type GraphTaskInput
@@ -106,7 +106,7 @@ export type GraphPlanInput
 
 <a id="interface-GraphWaveInput"></a>
 
-**`GraphWaveInput`** · `packages/agent-factory/src/plan/brainstorm-graph.ts:27` · type · ×1 files · ×1 uses
+**`GraphWaveInput`** · `packages/agent-factory/src/plan/brainstorm-graph.ts:27` · type · ×1 files · ×2 uses
 
 ```ts
 export type GraphWaveInput

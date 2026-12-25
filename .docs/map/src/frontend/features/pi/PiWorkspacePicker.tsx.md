@@ -46,18 +46,19 @@ Facts:
 ## Imported by
 
 - [`src/frontend/app/_components/TabContent.tsx`](../../app/_components/TabContent.tsx.md)
+- [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiWorkspacePicker`](#interface-PiWorkspacePicker) | function | ×1 | ×1 | Dropdown that picks the directory a chat's first message starts a Pi session in, `None` keeps a plain chat. | `src/frontend/features/pi/PiWorkspacePicker.tsx:69-205` |
+| [`PiWorkspacePicker`](#interface-PiWorkspacePicker) | function | ×2 | ×2 | Dropdown that picks the directory a Pi session starts in, `None` is a plain chat. | `src/frontend/features/pi/PiWorkspacePicker.tsx:69-205` |
 | [`PiStartDirectory`](#interface-PiStartDirectory) | interface | ×0 | ×0 | A directory a Pi session can be asked to start in, with the newest session that ran in it or below it. | `src/frontend/features/pi/PiWorkspacePicker.tsx:20-24` |
-| [`piStartDirectories`](#interface-piStartDirectories) | function | ×0 | ×0 | Directories a chat's first message can start a Pi session in: every checkout under `~/git` and every file mount, the… | `src/frontend/features/pi/PiWorkspacePicker.tsx:43-59` |
+| [`piStartDirectories`](#interface-piStartDirectories) | function | ×0 | ×0 | Directories a Pi session can start in: every checkout under `~/git` and every file mount, the most recently used first,… | `src/frontend/features/pi/PiWorkspacePicker.tsx:43-59` |
 
 <a id="interface-PiWorkspacePicker"></a>
 
-**`PiWorkspacePicker`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:69-205` · function · ×1 files · ×1 uses
+**`PiWorkspacePicker`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:69-205` · function · ×2 files · ×2 uses
 
 ```tsx
 export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
@@ -67,7 +68,7 @@ export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
 })
 ```
 
-Dropdown that picks the directory a chat's first message starts a Pi session in, `None` keeps a plain chat.
+Dropdown that picks the directory a Pi session starts in, `None` is a plain chat.
 
 - Lists the checkouts under `~/git` (`/api/pi/repos`) and the file mounts, the most recently used first by their coding sessions, searched with a fuzzy finder
 - A row shows how long ago its newest session ran, hovering it lists its newest sessions beside the list, a click on one opens its thread (importing a file first)
@@ -92,6 +93,6 @@ A directory a Pi session can be asked to start in, with the newest session that 
 export function piStartDirectories(repositories: readonly PiRepository[], mounts: readonly string[], sessions: readonly SessionRow[]): PiStartDirectory[]
 ```
 
-Directories a chat's first message can start a Pi session in: every checkout under `~/git` and every file mount, the most recently used first, the rest by name.
+Directories a Pi session can start in: every checkout under `~/git` and every file mount, the most recently used first, the rest by name.
 
 - A checkout counts as used when a session ran in it, below it or in one of its worktrees, a mount when a session ran in it or below it

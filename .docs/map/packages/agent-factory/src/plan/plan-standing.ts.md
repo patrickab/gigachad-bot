@@ -14,6 +14,7 @@ Consumes:
 Provides:
 - The standing of every plan of a brainstorm, with its links and whether each is fulfilled
 - A plan's coarse status for the relation graph, from its stores, their waves and its specifications
+- The failed landing of a plan that no later wave end made obsolete
 
 Invariants:
 - Writes nothing
@@ -25,6 +26,7 @@ Facts:
 - A link is fulfilled once every store of the linked plan, leftover ones aside, recorded a landing, also when a later wave reopened that plan; the plan's own `done` needs no wave declared since
 - A store still to land whose repository folder is gone makes the plan stuck even while a wave is open or an architect works
 - Any other obstacle of a started plan is hidden while a wave is open, an architect's runner lives, or an asked-for architect has not begun its first turn; a failed turn or one whose runner died hides nothing
+- A store without waves whose architect was cut off reads running until as many turns in a row were cut off as allowed, then stuck: until then the due plans' sweep starts it again
 - A specification whose repository no longer resolves is matched to its store by the folder name of its recorded path, so judging does not throw
 - A failed landing counts only while no wave of the plan ended after it, since a later end lands the plan again
 - A specification without any wave does not make a plan stuck: its wave may still be declared after another landing
@@ -63,14 +65,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanStanding`](#interface-PlanStanding) | type | ×4 | ×5 | `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: its links to live plans. | `packages/agent-factory/src/plan/plan-standing.ts:38` |
-| [`planStandings`](#interface-planStandings) | function | ×4 | ×4 | The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of every… | `packages/agent-factory/src/plan/plan-standing.ts:164-227` |
-| [`planStoreWaves`](#interface-planStoreWaves) | function | ×4 | ×4 | The waves of every store the plan records of `look` name, whatever their age or stage, by store. | `packages/agent-factory/src/plan/plan-standing.ts:47-50` |
-| [`planStatusOf`](#interface-planStatusOf) | function | ×1 | ×1 | The status of `plan` in the relation graph, its stores each with their waves in `wavesOfStore`. | `packages/agent-factory/src/plan/plan-standing.ts:82-92` |
+| [`PlanStanding`](#interface-PlanStanding) | type | ×5 | ×6 | `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: its links to live plans. | `packages/agent-factory/src/plan/plan-standing.ts:39` |
+| [`planStandings`](#interface-planStandings) | function | ×4 | ×4 | The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of every… | `packages/agent-factory/src/plan/plan-standing.ts:167-230` |
+| [`planStoreWaves`](#interface-planStoreWaves) | function | ×4 | ×4 | The waves of every store the plan records of `look` name, whatever their age or stage, by store. | `packages/agent-factory/src/plan/plan-standing.ts:48-51` |
+| [`planStatusOf`](#interface-planStatusOf) | function | ×1 | ×1 | The status of `plan` in the relation graph, its stores each with their waves in `wavesOfStore`. | `packages/agent-factory/src/plan/plan-standing.ts:83-93` |
+| [`standingLandingFailure`](#interface-standingLandingFailure) | function | ×1 | ×1 | The failed landing no later wave end made obsolete; undefined when there is none. | `packages/agent-factory/src/plan/plan-standing.ts:96-99` |
 
 <a id="interface-PlanStanding"></a>
 
-**`PlanStanding`** · `packages/agent-factory/src/plan/plan-standing.ts:38` · type · ×4 files · ×5 uses
+**`PlanStanding`** · `packages/agent-factory/src/plan/plan-standing.ts:39` · type · ×5 files · ×6 uses
 
 ```ts
 export type PlanStanding
@@ -80,7 +83,7 @@ export type PlanStanding
 
 <a id="interface-planStandings"></a>
 
-**`planStandings`** · `packages/agent-factory/src/plan/plan-standing.ts:164-227` · function · ×4 files · ×4 uses
+**`planStandings`** · `packages/agent-factory/src/plan/plan-standing.ts:167-230` · function · ×4 files · ×4 uses
 
 ```ts
 export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook, wavesOfStore: WavesOfStore): Promise<Map<string, PlanStanding>>
@@ -91,7 +94,7 @@ every store the records name (`planStoreWaves`).
 
 <a id="interface-planStoreWaves"></a>
 
-**`planStoreWaves`** · `packages/agent-factory/src/plan/plan-standing.ts:47-50` · function · ×4 files · ×4 uses
+**`planStoreWaves`** · `packages/agent-factory/src/plan/plan-standing.ts:48-51` · function · ×4 files · ×4 uses
 
 ```ts
 export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, WaveFile[]>>
@@ -101,10 +104,20 @@ The waves of every store the plan records of `look` name, whatever their age or 
 
 <a id="interface-planStatusOf"></a>
 
-**`planStatusOf`** · `packages/agent-factory/src/plan/plan-standing.ts:82-92` · function · ×1 files · ×1 uses
+**`planStatusOf`** · `packages/agent-factory/src/plan/plan-standing.ts:83-93` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planStatusOf(brainstorm: Brainstorm, plan: PlanParts, wavesOfStore: WavesOfStore): Promise<PlanStatus>
 ```
 
 The status of `plan` in the relation graph, its stores each with their waves in `wavesOfStore`.
+
+<a id="interface-standingLandingFailure"></a>
+
+**`standingLandingFailure`** · `packages/agent-factory/src/plan/plan-standing.ts:96-99` · function · ×1 files · ×1 uses
+
+```ts
+export function standingLandingFailure(states: readonly (PlanState | null)[], waves: WaveFile[]): PlanState["landingFailure"] | undefined
+```
+
+The failed landing no later wave end made obsolete; undefined when there is none.

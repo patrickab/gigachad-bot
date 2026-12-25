@@ -28,7 +28,10 @@ describe("usePillPopover", () => {
     expect(onClose).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole("button", { name: "Model" }))
-    expect(documentListeners(add, remove)).toBe(2)
+    expect(documentListeners(add, remove)).toBe(1)
+
+    fireEvent.click(screen.getByRole("button", { name: "Model" }))
+    expect(documentListeners(add, remove)).toBe(0)
   })
 
   it("closes on an outside press and on Escape while open", () => {

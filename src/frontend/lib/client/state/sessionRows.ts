@@ -5,6 +5,7 @@
 // - Unread marks are gigachad-side and follow `updatedAt`: a thread is unread once its `updatedAt` passed the one last read; a
 //   thread seen for the first time counts as read (baseline), so old threads do not all show unread. Persisted in the
 //   platform's storage, read on first use (the platform is configured after this module loads)
+// - An archived, restored or deleted session shows its new state in the list of every session at once, before the re-read
 // - Btw forks never arrive here: the backend's list routes leave them out
 import {
   archiveThread, deleteThread, fetchThreadHistory, fetchThreadItems, fetchThreads, pinThread, renameThread, searchThreads, type ThreadListFilter,
@@ -22,6 +23,8 @@ export const UNTITLED_SESSION = "Untitled session"
 export const PROMPT_CACHE_LIFETIME_MS = 5 * 60_000
 const READ_MARKS_KEY = "thread-read-marks"
 const SESSION_FILE_SUFFIX = ".jsonl"
+/** The shortest query the engine's thread search accepts. */
+const MIN_CONTENT_QUERY_LENGTH = 2
 
 /** One row of a session list: a thread. */
 export interface SessionRow {
@@ -278,15 +281,25 @@ export async function renameSessionRow(row: SessionRow, title: string): Promise<
   invalidateLists()
 }
 
+/** Show a finished change in the list of every session without waiting for its re-read, which then confirms it. */
+function applyToSessionList(change: (rows: SessionRow[]) => SessionRow[]) {
+  const list = sessionRowList()
+  const rows = list.get()
+  if (rows) list.set(change(rows))
+  invalidateLists()
+}
+
 export async function archiveSessionRow(row: SessionRow, archived: boolean): Promise<ThreadSummary> {
   await archiveThread(row.thread.threadId, archived)
-  invalidateLists()
+  applyToSessionList((rows) => rows.map((listed) => (
+    listed.key === row.key ? { ...listed, thread: { ...listed.thread, archived } } : listed
+  )))
   return row.thread
 }
 
 export async function deleteSessionRow(row: SessionRow): Promise<ThreadSummary> {
   await deleteThread(row.thread.threadId)
-  invalidateLists()
+  applyToSessionList((rows) => rows.filter(({ key }) => key !== row.key))
   return row.thread
 }
 
@@ -307,8 +320,8 @@ export async function readSessionTranscript(row: SessionRow, signal?: AbortSigna
   return loadThreadState(threadId, items, status, [], history).transcript
 }
 
-/** Threads whose transcripts match `query`, none for a blank query. */
+/** Threads whose transcripts match `query`, none for a query too short for the engine, which would refuse it. */
 export async function searchSessionThreads(query: string, signal?: AbortSignal): Promise<ThreadSearchResult[]> {
   const trimmed = query.trim()
-  return trimmed ? searchThreads(trimmed, signal) : []
+  return trimmed.length >= MIN_CONTENT_QUERY_LENGTH ? searchThreads(trimmed, signal) : []
 }

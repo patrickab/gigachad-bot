@@ -10,11 +10,11 @@
 
 import { Globe } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { IconButton } from "@/components/ui/IconButton"
 import {
   openThreadBrowser, type BrowserConnection, type BrowserFrame, type BrowserInput, type BrowserPage, type BrowserStatus, type LiveThreadState,
   type ThreadBrowserSession,
 } from "@/lib/client"
+import { TopBarPanelButton } from "@/components/ui/PanelToggleButton"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { BrowserTab } from "./BrowserPanel"
 
@@ -162,7 +162,7 @@ function ThreadBrowserTab({ threadId, opener, setOpener }: { threadId: string; o
 
 function OpenBrowserButton({ threadId, onOpen }: { threadId: string; onOpen: () => void }) {
   const hasBrowserCall = useThreadSelector(threadId, selectHasBrowserCall)
-  return hasBrowserCall ? <IconButton icon={Globe} label="Open the agent's browser" onClick={onOpen} /> : null
+  return hasBrowserCall ? <TopBarPanelButton icon={Globe} label="Open the agent's browser" onClick={onOpen} /> : null
 }
 
 export function useThreadBrowser(threadId: string): ThreadBrowser {

@@ -1,7 +1,7 @@
 /**
  * A wave lands as one commit (`wave-review.ts` `merge`, `merge.ts` `squashCommit`), over real git repos in a
- * temp dir: the wave's tasks are records whose sessions say `done`, their work commits on the wave's central branch, the
- * reviewer a fake `pi` on PATH that approves.
+ * temp dir: the wave's tasks are records whose sessions say `done`, their work commits on the wave's central branch,
+ * whose final review is recorded as approved.
  */
 import { describe, expect } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import { git } from "../task/core-test-kit.ts";
 import { runWave } from "./wave-runner.ts";
 import { waveCommitsRef } from "./wave-review.ts";
 import { writeTask } from "../task/tasks.ts";
-import { BRANCH, caseDir, commit, getWave, waveHeldSlots, setState, TAG, taskRecord, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
+import { approveBranch, BRANCH, caseDir, commit, getWave, waveHeldSlots, setState, TAG, taskRecord, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
 
 const test = useWaveFixture();
 
@@ -60,6 +60,7 @@ describe("a wave lands as one commit", () => {
     test(name, async () => {
       const repo = await waveRepo();
       const init = git(repo, "rev-parse", "main");
+      await approveBranch(repo);
       expect(await runWave(WAVE())).toBe(0);
       const landed = git(repo, "rev-parse", "main");
       await forgetLanding();
@@ -76,6 +77,7 @@ describe("a wave lands as one commit", () => {
     const repoPath = join(caseDir, "repo");
     const gate = `echo run >> ${count}; n=$(wc -l < ${count}); if [ $n -le 3 ]; then echo $n > ${repoPath}/m$n.txt && git -C ${repoPath} add m$n.txt && git -C ${repoPath} commit --quiet -m "main: m$n"; fi`;
     const repo = await waveRepo(`gates:\n  - ["true"]\nmerge_gates:\n  - ["sh", "-c", ${JSON.stringify(gate)}]\n`);
+    await approveBranch(repo);
     expect(await runWave(WAVE())).toBe(0);
     const runs = readFileSync(count, "utf8").split("\n").filter(Boolean).length;
     // The review's run, then the merge's three: two found the target moved after them.
@@ -102,6 +104,7 @@ describe("a wave lands as one commit", () => {
     await writeTask(record);
     setState("conflict-1", "done");
     await appendWaveEvent(WAVE(), { kind: "task", key: "conflict-1", taskId: record.id, sessionId: record.sessionId });
+    await approveBranch(repo);
 
     expect(await runWave(WAVE())).toBe(0);
 

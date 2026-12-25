@@ -21,9 +21,19 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ReportNotice`](#interface-ReportNotice) | type | ×2 | ×4 | Report what went wrong in `source`, null once its next attempt worked. | `src/frontend/features/workbench/useWorkbenchNotice.ts:6` |
 | [`useWorkbenchNotice`](#interface-useWorkbenchNotice) | function | ×2 | ×2 | The notice channel of one workbench, shown in its top bar's status. | `src/frontend/features/workbench/useWorkbenchNotice.ts:21-27` |
-| [`ReportNotice`](#interface-ReportNotice) | type | ×1 | ×3 | Report what went wrong in `source`, null once its next attempt worked. | `src/frontend/features/workbench/useWorkbenchNotice.ts:6` |
 | [`WorkbenchNoticeChannel`](#interface-WorkbenchNoticeChannel) | interface | ×1 | ×1 | A workbench's one notice: why the latest thing beside the editor did not work. | `src/frontend/features/workbench/useWorkbenchNotice.ts:9-13` |
+
+<a id="interface-ReportNotice"></a>
+
+**`ReportNotice`** · `src/frontend/features/workbench/useWorkbenchNotice.ts:6` · type · ×2 files · ×4 uses
+
+```ts
+export type ReportNotice
+```
+
+Report what went wrong in `source`, null once its next attempt worked.
 
 <a id="interface-useWorkbenchNotice"></a>
 
@@ -37,16 +47,6 @@ The notice channel of one workbench, shown in its top bar's status.
 
 - The latest reported notice wins, whatever its source
 - A success of the source the shown notice came from clears it, a success of another source leaves it
-
-<a id="interface-ReportNotice"></a>
-
-**`ReportNotice`** · `src/frontend/features/workbench/useWorkbenchNotice.ts:6` · type · ×1 files · ×3 uses
-
-```ts
-export type ReportNotice
-```
-
-Report what went wrong in `source`, null once its next attempt worked.
 
 <a id="interface-WorkbenchNoticeChannel"></a>
 

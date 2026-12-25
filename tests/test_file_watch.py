@@ -5,7 +5,7 @@ one batch sorted by path, so a reported marker (`zz-…`, sorted last) shows tha
 """
 
 import asyncio
-from collections.abc import Iterator, Sequence
+from collections.abc import AsyncIterator, Iterator, Sequence
 import contextlib
 import itertools
 import json
@@ -88,7 +88,9 @@ class Socket:
 
     async def collect(self) -> list[dict]:
         """The JSON frames for everything that changed before this call, those of the markers left out."""
-        missing = {str(next(markers)) for markers in self._markers}
+        return await self._collect_until_reported({str(next(markers)) for markers in self._markers})
+
+    async def _collect_until_reported(self, missing: set[str]) -> list[dict]:
         frames = []
         async with asyncio.timeout(10):
             while missing:
@@ -115,11 +117,42 @@ class Socket:
         watched_files = [str(file) for file in (*refused_files, *files, *file_markers)]
         watched_folders = [str(folder) for folder in (*refused_folders, *folders)]
         self.send(json.dumps({"type": "watch", "files": watched_files, "folders": watched_folders}))
-        return await self.collect()
+        # Every file is reported once when it is new in the set, so all file markers are awaited: none is left for `collect`
+        first_folder_markers = [str(next(iter(markers))) for markers in folder_markers]
+        return await self._collect_until_reported({*map(str, file_markers), *first_folder_markers})
 
 
 def watch_threads() -> list[threading.Thread]:
     return [thread for thread in threading.enumerate() if thread.name == "file-watch"]
+
+
+async def all_watches_ended() -> None:
+    # A stopped thread can take a moment to end on a loaded machine (test suites running side by side).
+    for _ in range(50):
+        await asyncio.sleep(0.1)
+        if not watch_threads():
+            break
+    assert not watch_threads()
+
+
+@contextlib.asynccontextmanager
+async def running_watcher() -> AsyncIterator[tuple[FileWatcher, asyncio.Queue[str]]]:
+    """A watcher without the socket around it, and the queue of the paths it reports."""
+    reports: asyncio.Queue[str] = asyncio.Queue()
+    watcher = FileWatcher(reports.put)
+    try:
+        yield watcher, reports
+    finally:
+        await watcher.close()
+
+
+async def reported_until(reports: asyncio.Queue[str], expected: set[Path]) -> list[Path]:
+    """Take reports until all *expected* paths came and nothing more waits, and answer them in their order."""
+    reported: list[Path] = []
+    async with asyncio.timeout(10):
+        while not expected.issubset(reported) or not reports.empty():
+            reported.append(Path(await reports.get()))
+    return reported
 
 
 def changed(frames: list[dict]) -> set[str]:
@@ -226,37 +259,105 @@ async def test_new_watch_set_replaces_the_old_one(vault):
 
 
 async def test_write_directly_before_a_replace_is_reported_for_the_paths_that_stay(vault):
-    kept, left, added = vault / "kept.md", vault / "left.md", vault / "added.md"
+    kept, left = vault / "kept.md", vault / "left.md"
     kept_folder, left_folder = vault / "kept", vault / "left"
     kept_folder.mkdir()
     left_folder.mkdir()
-    reports: asyncio.Queue[str] = asyncio.Queue()
-    watcher = FileWatcher(reports.put)
+    async with running_watcher() as (watcher, reports):
+        watcher.replace([kept, left], [kept_folder, left_folder])
+        await reported_until(reports, {kept, left, kept_folder, left_folder})
+
+        # Nothing is awaited in between, so no report of these writes can be delivered before the set changes
+        for written in (kept, left, kept_folder / "main.tex", left_folder / "main.tex"):
+            written.write_text("second")
+        watcher.replace([kept], [kept_folder])
+        await asyncio.sleep(QUIET)
+
+        assert set(await reported_until(reports, set())) == {kept, kept_folder / "main.tex"}
+
+
+async def test_writes_into_a_followed_folder_during_set_changes_are_all_reported_by_its_running_watch(vault):
+    project = vault / "paper"
+    project.mkdir()
+    async with running_watcher() as (watcher, reports):
+        watcher.replace([], [project])
+        await reported_until(reports, {project})
+
+        written = [project / f"{number}.tex" for number in range(40)]
+        for number, file in enumerate(written):
+            file.write_text("text")
+            watcher.replace([vault / f"opened-{number}.md"], [project])
+            await asyncio.sleep(0.01)
+
+        # The folder's own path would tell of a watch that started again
+        assert project not in await reported_until(reports, set(written))
+
+
+async def test_a_newly_followed_path_is_reported_once(vault):
+    first, second, project = vault / "first.md", vault / "second.md", vault / "paper"
+    project.mkdir()
+    async with running_watcher() as (watcher, reports):
+        watcher.replace([first], [])
+        await asyncio.sleep(QUIET)
+        assert await reported_until(reports, set()) == [first]
+
+        watcher.replace([first, second], [project])
+        await asyncio.sleep(QUIET)
+        assert sorted(await reported_until(reports, set())) == [project, second]
+
+
+async def test_a_file_is_reported_when_the_watch_of_a_folder_takes_it_over_and_gives_it_back(vault):
+    project = vault / "paper"
+    project.mkdir()
+    main = project / "main.tex"
+    async with running_watcher() as (watcher, reports):
+        for folders in ([], [project], []):
+            main.write_text("text")
+            watcher.replace([main], folders)
+            await reported_until(reports, {main, *folders})
+
+
+async def test_a_set_change_follows_a_deleted_and_recreated_folder_again(vault):
+    project = vault / "paper"
+    project.mkdir()
+    async with running_watcher() as (watcher, reports):
+        watcher.replace([], [project])
+        await reported_until(reports, {project})
+        project.rmdir()
+        await reported_until(reports, {project})
+        await all_watches_ended()
+        project.mkdir()
+
+        watcher.replace([], [project])
+        await reported_until(reports, {project})
+        (project / "main.tex").write_text("text")
+
+        await reported_until(reports, {project / "main.tex"})
+
+
+async def test_a_folder_with_unreadable_subfolders_reports_its_other_files(vault):
+    project = vault / "paper"
+    # Many siblings around them: the order in which a watch walks a folder is up to the file system
+    readable = [folder / f"part-{number}" / "deep" for folder in (project, project / "nested") for number in range(10)]
+    for folder in readable:
+        folder.mkdir(parents=True)
+    unreadable = [project / "part-locked", project / "nested" / "part-locked"]
+    for folder in unreadable:
+        folder.mkdir(mode=0)
     try:
-        async with asyncio.timeout(10):
-            watcher.replace([kept, left], [kept_folder, left_folder])
-            running = set()
-            while running != {kept, kept_folder / "main.tex"}:  # written again until both watches run
-                kept.write_text("first")
-                (kept_folder / "main.tex").write_text("first")
-                with contextlib.suppress(TimeoutError):
-                    running.add(Path(await asyncio.wait_for(reports.get(), MARKER_REWRITE_SECONDS)))
+        async with running_watcher() as (watcher, reports):
+            watcher.replace([], [project])
+            await reported_until(reports, {project})
 
-            # Nothing is awaited in between, so no report of the old watches can be delivered
-            while not reports.empty():
-                reports.get_nowait()
-            for written in (kept, left, kept_folder / "main.tex", left_folder / "main.tex"):
-                written.write_text("second")
-            watcher.replace([kept, added], [kept_folder])
+            folders = {project, *readable, *(folder.parent for folder in readable)}
+            written = {folder / "main.tex" for folder in folders}
+            for file in written:
+                file.write_text("text")
 
-            # The folder by its own path: which file below it changed is lost with the old watch
-            assert {await reports.get(), await reports.get()} == {str(kept), str(kept_folder)}
-
-            added.write_text("marker")
-            (kept_folder / "marker.tex").write_text("marker")
-            assert {await reports.get(), await reports.get()} == {str(added), str(kept_folder / "marker.tex")}
+            await reported_until(reports, written)
     finally:
-        await watcher.close()
+        for folder in unreadable:
+            folder.chmod(0o700)
 
 
 async def test_paths_outside_the_roots_are_refused_and_the_rest_is_watched(vault, tmp_path):
@@ -322,9 +423,4 @@ async def test_closing_the_socket_stops_the_watcher_and_its_threads(vault):
         assert watch_threads()
 
     assert asyncio.all_tasks() == tasks_before
-    # A stopped thread can take a moment to end on a loaded machine (test suites running side by side).
-    for _ in range(50):
-        if not watch_threads():
-            break
-        await asyncio.sleep(0.1)
-    assert not watch_threads()
+    await all_watches_ended()

@@ -1,5 +1,7 @@
 """One way to run git: captured output, a timeout, and a locale-independent environment.
 
+Commands that only read a checkout never lock or rewrite its index, so they cannot fail a commit an agent makes meanwhile.
+
 `remembered_main_checkout` keeps answers for the life of the process and compares each with the folder's current git dir,
 so thread lists (``file_roots``) start no git for repositories they know.
 """
@@ -16,6 +18,10 @@ if TYPE_CHECKING:
 
 DEFAULT_TIMEOUT_SECONDS = 10
 
+# `git status` heeds only the variable and `git diff` only the setting. Commands that must write the index ignore both.
+_NO_OPTIONAL_LOCKS_ENV = {"GIT_OPTIONAL_LOCKS": "0"}
+_NO_INDEX_REFRESH_ON_DIFF = ("-c", "diff.autoRefreshIndex=false")
+
 
 def run_git(
     directory: Path,
@@ -24,12 +30,16 @@ def run_git(
     text: bool = True,
     check: bool = True,
     env: Mapping[str, str] | None = None,
+    errors: str | None = None,
 ) -> subprocess.CompletedProcess:
-    """Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment."""
+    """Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment.
+
+    *errors* is how text output that is not UTF-8 is decoded, as for `bytes.decode`: by default it raises.
+    """
     return subprocess.run(
-        ["git", "-C", str(directory), *args],
-        capture_output=True, text=text, timeout=timeout, check=check,
-        env={**os.environ, "LC_ALL": "C", **(env or {})},
+        ["git", *_NO_INDEX_REFRESH_ON_DIFF, "-C", str(directory), *args],
+        capture_output=True, text=text, errors=errors, timeout=timeout, check=check,
+        env={**os.environ, "LC_ALL": "C", **_NO_OPTIONAL_LOCKS_ENV, **(env or {})},
     )
 
 
@@ -38,11 +48,15 @@ class GitError(RuntimeError):
 
 
 def git_text(
-    directory: Path, *args: str, timeout: float | None = DEFAULT_TIMEOUT_SECONDS, env: Mapping[str, str] | None = None,
+    directory: Path,
+    *args: str,
+    timeout: float | None = DEFAULT_TIMEOUT_SECONDS,
+    env: Mapping[str, str] | None = None,
+    errors: str | None = None,
 ) -> str:
-    """Stdout of ``git -C directory *args``. Any failure raises GitError carrying git's stderr (else stdout)."""
+    """Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else stdout)."""
     try:
-        return run_git(directory, *args, timeout=timeout, env=env).stdout
+        return run_git(directory, *args, timeout=timeout, env=env, errors=errors).stdout
     except subprocess.CalledProcessError as exc:
         raise GitError((exc.stderr or exc.stdout or str(exc)).strip()) from exc
     except (subprocess.TimeoutExpired, OSError) as exc:

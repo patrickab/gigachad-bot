@@ -10,8 +10,8 @@ import type { FilePatch } from "./useRootDiff"
 /** Receivers the user picks among, `send` delivers to `chosen`. */
 export type ReviewTargetChoice = { options: { id: string; label: string }[]; chosen: string; choose: (id: string) => void }
 
-/** Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text. */
-export type ReviewTarget = { send: (text: string) => Promise<void>; canSend: boolean; format?: (notes: ReviewNote[]) => string; choice?: ReviewTargetChoice }
+/** Review delivery callback and receiver availability. */
+export type ReviewTarget = { send: (text: string) => Promise<void>; canSend: boolean; choice?: ReviewTargetChoice }
 
 /** New note when noteId is null, otherwise an existing note. */
 export type Draft = { anchor: NoteAnchor; noteId: string | null; comment: string }
@@ -62,7 +62,7 @@ export function useReviewSession(root: string, review: ReviewTarget | undefined,
         const patch = patches[file.path]
         return [file.path, patch?.stamp === file.stamp ? patch.lines : null]
       }))
-      const text = review?.format ? review.format(notes) : formatReview(notes, currentPatches)
+      const text = formatReview(notes, currentPatches)
       if (review) {
         await review.send(text)
         updateNotes((current) => current.filter((note) => !sent.has(note)))

@@ -10,7 +10,7 @@ Consumes:
 - Key validation and error types of the storage contract
 
 Provides:
-- Optimistic locking: a write with an expected revision raises `StorageConflictError` when the stored version moved on
+- Optimistic locking: a write or a delete in a batch with an expected revision raises `StorageConflictError` when the stored version moved on
 - Several writes and deletes applied in one transaction
 - Size, hash and byte ranges without loading the whole content
 - A cache of derived metadata per document, answered only while it belongs to the current content
@@ -22,9 +22,10 @@ Invariants:
 - Metadata carries the version it was written for, so any writer that ignores the column retires it by raising the version
 
 Facts:
-- A write without an expected revision overwrites whatever is there, a directory entry included; only a creation refuses a taken key
+- A write without an expected revision overwrites whatever is there, a directory entry included; a creation and a write expecting `ABSENT` refuse a taken key
+- A new document starts at version 1, except one written as the continuation of a moved document: it starts one above the version that had
 - Directories can be implicit, existing only through their descendants, so listings synthesise missing parents
-- Deleting a key that does not exist raises nothing and still records a delete; a non-recursive delete of a key with children raises
+- Deleting a key that does not exist without an expected revision raises nothing and still records a delete; a non-recursive delete of a key with children raises
 - Metadata that JSONB would not return unchanged (floats, NUL characters, nested keys in another order) is silently not stored
 - Late metadata is matched by content hash, not version, so it never lands on newer content
 
@@ -47,11 +48,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PostgresDataStore`](#interface-PostgresDataStore) | class | ×3 | ×4 | A document store permanently scoped to one authenticated user. | `src/lib/postgres_data_store.py:27-321` |
+| [`PostgresDataStore`](#interface-PostgresDataStore) | class | ×3 | ×4 | A document store permanently scoped to one authenticated user. | `src/lib/postgres_data_store.py:28-349` |
 
 <a id="interface-PostgresDataStore"></a>
 
-**`PostgresDataStore`** · `src/lib/postgres_data_store.py:27-321` · class · ×3 files · ×4 uses
+**`PostgresDataStore`** · `src/lib/postgres_data_store.py:28-349` · class · ×3 files · ×4 uses
 
 ```python
 class PostgresDataStore

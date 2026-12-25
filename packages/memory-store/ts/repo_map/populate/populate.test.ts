@@ -3,7 +3,8 @@
  *
  * - The full run is all real processes: the command, and scouts that write through repo-map from a process of their
  *   own, so it alone shows that populate reads what others wrote. The other cases run the command in this process
- * - Fake `repomix` and fake `factory` commands go first on PATH; the real ones never run
+ * - Fake `repomix` and fake `factory` commands go first on PATH; the real ones never run. Only in the full run are they
+ *   processes, elsewhere this process plays them
  *   - The fake factory plays every kind of scout (./test-support.ts), except the paths in `omittedPaths`:
  *     - a check scout: every page holds, but for the overviews of `correctedDirectories`, which it corrects
  *     - a scout that lists or follows a workflow, examines folders or judges findings: one workflow, "Load", and every
@@ -16,9 +17,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import { readFindings, renderReport } from "memory-store/exploration";
+import { addFindings, readFindings, renderReport } from "memory-store/exploration";
 import { runCommandInProcess, runCommandProcess, type CommandRun } from "../cli/test-support.ts";
-import { explorationPath } from "../explore/findings.ts";
+import { explorationPath, openRunExploration } from "../explore/findings.ts";
 import { noteStates, readRepository, resolveStore } from "../index.ts";
 import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory, git } from "../module-map/test-support.ts";
 import {
@@ -27,15 +28,15 @@ import {
   holdingVerdict,
   isCheckScout,
   listedItemsOf,
+  playFactory,
+  playRepomix,
   runningScoutReply,
-  startFakeFactory,
   writeExecutable,
   writeScoutNotes,
   writeScoutOverview,
   writeScoutOverviews,
   type FactoryCall,
   type FactoryReply,
-  type FakeFactory,
   type ScoutParams,
 } from "./test-support.ts";
 
@@ -68,12 +69,13 @@ let world: string;
 let repositoryDir: string;
 let binDirectory: string;
 let systemTempDirectory: string;
-let fakeFactory: FakeFactory;
 let omittedPaths: string[];
 let correctedDirectories: string[];
 let stillRunningKind: "notes" | "overviews" | null;
 /** Each call the fake factory played, in call order: the kind of scout, then the pages, folders or findings it was given. */
 let factoryCalls: string[];
+/** Kind of scout -> the list of known findings its request named, null when it named none. */
+let knownFindingsByKind: Map<string, string | null>;
 const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
 
 beforeEach(() => {
@@ -86,13 +88,13 @@ beforeEach(() => {
   correctedDirectories = [];
   stillRunningKind = null;
   factoryCalls = [];
-  writeFakeRepomix();
-  fakeFactory = startFakeFactory(join(binDirectory, "factory"), playScout);
+  knownFindingsByKind = new Map();
+  playRepomix(join(binDirectory, "repomix"));
+  playFactory(join(binDirectory, "factory"), playScout);
   process.env.MEMORY_STORE_ROOT = join(world, "store");
 });
 
-afterEach(async () => {
-  await fakeFactory.stop();
+afterEach(() => {
   if (savedStoreRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
   else process.env.MEMORY_STORE_ROOT = savedStoreRoot;
   cleanUpTestWorld();
@@ -100,6 +102,7 @@ afterEach(async () => {
 
 describe("repo-map populate", () => {
   test("a full run writes every note, every overview and the module map, removes its work directory and exits 0", async () => {
+    writeRepomixProcess();
     writeFactoryOfSeparateProcesses();
 
     const result = runCommandProcess(["populate", repositoryDir, "--target", TARGET_TOKENS], world, commandEnvironment());
@@ -361,6 +364,24 @@ describe("repo-map populate", () => {
     expect(continuedRun.exitCode).toBe(0);
   }, TEST_TIMEOUT_MS);
 
+  test("every kind of finder of a new exploration is given the findings of an earlier one", async () => {
+    repositoryDir = createCommittedRepository(COUPLED_FILES).repositoryDir;
+    const earlier = await openRunExploration(await resolveStore(repositoryDir), "earlier");
+    const finding = {
+      title: "Known already", kind: "bug", area: "src", file: "src/b.ts", line: 1, evidence: "Evidence.",
+      proposed_change: "Change.", expected_gain: "Gain.", added_complexity: "None.", rank: "high", boundary: [] as string[],
+    } as const;
+    await addFindings(earlier, [finding], "scout", { root: join(world, "store") });
+
+    const result = await runCli([repositoryDir, "--explore", "trial"]);
+
+    expect(result.exitCode).toBe(0);
+    for (const kind of ["check-notes", "check-overviews", "workflow", "decoupling"]) {
+      expect(knownFindingsByKind.get(kind)).toContain("Known already | earlier finding-1");
+    }
+    for (const kind of ["workflow-list", "judge"]) expect(knownFindingsByKind.get(kind)).toBeNull();
+  }, TEST_TIMEOUT_MS);
+
   test("--dry-run with --explore lists the exploring passes and creates no exploration", async () => {
     repositoryDir = createCommittedRepository(COUPLED_FILES).repositoryDir;
 
@@ -564,8 +585,8 @@ function untrackedOrChangedPaths(): string[] {
   return status.split("\n").filter(Boolean).map((line) => line.slice(3));
 }
 
-/** A bun script playing `repomix`: a token count tree of 100 tokens per file, or a pack of the files. */
-function writeFakeRepomix(): void {
+/** Replaces the played repomix by a bun script: a token count tree of 100 tokens per file, or a pack of the files. */
+function writeRepomixProcess(): void {
   writeExecutable(
     join(binDirectory, "repomix"),
     `#!${process.execPath}
@@ -606,6 +627,9 @@ console.log(lines.join("\\n") + "\\n");
 async function playScout({ params }: FactoryCall): Promise<FactoryReply> {
   const pageKind = params.writes === undefined ? "notes" : "overviews";
   const exploringKind = EXPLORING_SCOUTS.find(({ opening }) => params.concern.startsWith(opening))?.kind;
+  const listPath = /`([^`]*known-findings\.txt)`/.exec(params.concern)?.[1];
+  const scoutKind = exploringKind ?? (isCheckScout(params) ? `check-${pageKind}` : pageKind);
+  knownFindingsByKind.set(scoutKind, listPath === undefined ? null : readFileSync(listPath, "utf8"));
   if (exploringKind !== undefined) return finishedScoutReply({ report: exploringReport(exploringKind, params) });
   if (isCheckScout(params)) return finishedScoutReply({ report: await checkReport(`check-${pageKind}`, params) });
 

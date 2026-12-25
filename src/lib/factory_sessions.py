@@ -2,8 +2,8 @@
 
 - Adoption, in development and production: every terminal session (`thread_imports.terminal_sessions`: a file in the
   live session root, never an engine-created thread's file) that no user owns, that the engine knows under its file's
-  id and that was created at least `ADOPTION_GRACE_SECONDS` ago becomes the owner's thread (`ThreadOwners.adopt`),
-  announced to the adopting worker's sockets through the `announce` callback the backend hands to `start`
+  id and that was created at least `ADOPTION_GRACE_SECONDS` ago becomes the owner's thread (`ThreadOwners.adopt`,
+  which announces it to every worker)
 - The files are looked at first and the engine is asked per session left to adopt, so a sweep with none, the usual
   one, makes no engine call. A session moved from the retired engine answers under its old thread id: never adopted
 - Engine-created threads are never adopted: development and production share one engine but not a database, so an
@@ -13,7 +13,7 @@
   record means nothing is adopted that round. A thread created before the record existed, or through a genai-host no
   backend drove, has no line and is adopted like a terminal session
 - The grace keeps adoption off a session a running create, fork or side question has yet to register (and record)
-- Provides `start(pool, announce)`/`stop()` for the backend lifespan: `sweep(pool)` now and every `SWEEP_SECONDS`
+- Provides `start(pool)`/`stop()` for the backend lifespan: `sweep(pool)` now and every `SWEEP_SECONDS`
 - All threads belong to the owner: the user whose `users.tailscale_login` is the configured owner login
   (`config.session_owner_login`), however many users exist. With no login configured or no row for it yet
   (`users` fills on a login's first request), the sweep adopts nothing and warns once per reason, again only after
@@ -25,12 +25,10 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
 import contextlib
 from datetime import UTC, datetime, timedelta
 import logging
 from typing import TYPE_CHECKING
-from uuid import UUID
 
 from config import pi_agent_dir, session_owner_login
 from lib import engine
@@ -39,6 +37,7 @@ from lib.thread_owners import ThreadOwners, created_thread_ids
 
 if TYPE_CHECKING:
     from pathlib import Path
+    from uuid import UUID
 
     from psycopg_pool import ConnectionPool
 
@@ -48,8 +47,6 @@ SWEEP_SECONDS = 30
 # A create, fork or side question registers its thread right after the engine made it; adoption waits this long.
 ADOPTION_GRACE_SECONDS = 60
 
-# Tells an owner's sockets that the thread's summary changed.
-Announce = Callable[[UUID, str], None]
 # Why the last sweep found no owner, once warned about; None while the owner resolves.
 _warned_owner_problem: str | None = None
 # Why the last adoption could not read the record of created threads, once warned about; None while it reads.
@@ -95,7 +92,7 @@ def _created_thread_ids() -> set[str] | None:
     return created
 
 
-async def sweep(pool: ConnectionPool, announce: Announce | None = None) -> int:
+async def sweep(pool: ConnectionPool) -> int:
     """Makes every settled terminal session the engine knows and no user owns the owner's thread; the number adopted."""
     owner = await asyncio.to_thread(_owner, pool)
     if owner is None:
@@ -115,9 +112,6 @@ async def sweep(pool: ConnectionPool, announce: Announce | None = None) -> int:
         if datetime.fromisoformat(session.created_at) < created_before
     ]
     adopted = [thread_id for thread_id in adoptable if await asyncio.to_thread(owners.adopt, thread_id)]
-    if announce is not None:
-        for thread_id in adopted:
-            announce(owner, thread_id)
     return len(adopted)
 
 
@@ -137,10 +131,10 @@ async def _known_sessions(session_ids: set[str]) -> list[engine.ThreadSummary]:
     )
 
 
-async def _sweep_forever(pool: ConnectionPool, announce: Announce) -> None:
+async def _sweep_forever(pool: ConnectionPool) -> None:
     while True:
         try:
-            if count := await sweep(pool, announce=announce):
+            if count := await sweep(pool):
                 log.info("Adopted %d sessions", count)
         except Exception:
             log.exception("Session sweep failed")
@@ -150,10 +144,10 @@ async def _sweep_forever(pool: ConnectionPool, announce: Announce) -> None:
 _sweeper: asyncio.Task[None] | None = None
 
 
-def start(pool: ConnectionPool, announce: Announce) -> None:
-    """Sweep now and every `SWEEP_SECONDS` in the background, for the backend's lifetime; *announce* tells owners."""
+def start(pool: ConnectionPool) -> None:
+    """Sweep now and every `SWEEP_SECONDS` in the background, for the backend's lifetime."""
     global _sweeper
-    _sweeper = asyncio.create_task(_sweep_forever(pool, announce), name="factory-session-sweep")
+    _sweeper = asyncio.create_task(_sweep_forever(pool), name="factory-session-sweep")
 
 
 async def stop() -> None:

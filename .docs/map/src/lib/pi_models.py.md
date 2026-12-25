@@ -48,7 +48,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`GatewayUnavailable`](#interface-GatewayUnavailable) | class | ×1 | ×1 | genai-host's gateway does not answer, has no token yet, or sent an unreadable model list. | `src/lib/pi_models.py:56-57` |
-| [`gateway_model_id`](#interface-gateway_model_id) | function | ×1 | ×1 | The gateway's `&lt;provider>/&lt;id>` of a stored selector: `litellm_proxy/x` -> `x`, `gemini/m` -> `google/m`. | `src/lib/pi_models.py:29-39` |
+| [`gateway_model_id`](#interface-gateway_model_id) | function | ×1 | ×2 | The gateway's `&lt;provider>/&lt;id>` of a stored selector: `litellm_proxy/x` -> `x`, `gemini/m` -> `google/m`. | `src/lib/pi_models.py:29-39` |
 | [`LITELLM_ID`](#interface-LITELLM_ID) | constant | ×0 | ×0 |  | `src/lib/pi_models.py:24` |
 | [`PROVIDER_LABEL`](#interface-PROVIDER_LABEL) | constant | ×0 | ×0 |  | `src/lib/pi_models.py:43` |
 | [`SOURCE`](#interface-SOURCE) | constant | ×0 | ×0 |  | `src/lib/pi_models.py:44` |
@@ -74,7 +74,7 @@ genai-host's gateway does not answer, has no token yet, or sent an unreadable mo
 
 <a id="interface-gateway_model_id"></a>
 
-**`gateway_model_id`** · `src/lib/pi_models.py:29-39` · function · ×1 files · ×1 uses
+**`gateway_model_id`** · `src/lib/pi_models.py:29-39` · function · ×1 files · ×2 uses
 
 ```python
 def gateway_model_id(selector: str) -> str

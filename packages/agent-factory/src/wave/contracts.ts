@@ -25,7 +25,7 @@ import { apply, facts, ls, memoryStoreRoot } from "../base/store.ts";
 import { withLock } from "../base/lock.ts";
 import { errorText, FactoryError, isRecord, nonEmpty } from "../base/util.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
-import { readTask, sessionTask, tasksWithIds, writeTask, type ContractStamp, type TaskRecord } from "../task/tasks.ts";
+import { readTask, tasksWithIds, writeTask, type ContractStamp, type TaskRecord } from "../task/tasks.ts";
 import type { ContractRef } from "../task/task-shape.ts";
 import { appendWaveEvent, appendWaveEvents, listWaves, pokeWave } from "./wave-store.ts";
 
@@ -334,15 +334,15 @@ export async function reportContractChange(
 }
 
 /**
- * The task runner's look before a coder turn of the task in session `sessionId`: the follow-ups left on its record and
+ * The task runner's look before a coder turn of the task `taskId`: the follow-ups left on its record and
  * one per contract whose stamp differs from the store's now (the facts that differ, their old text not known). Stores
  * the new stamps and clears the notes. Null when nothing changed or the task has no contracts.
  */
-export async function contractCheck(sessionId: string): Promise<string | null> {
-  const found = await sessionTask(sessionId);
-  if (found === undefined || (found.contracts === undefined && found.contractNotes === undefined)) return null;
+export async function contractCheck(taskId: string): Promise<string | null> {
+  const found = await readTask(taskId);
+  if (found.contracts === undefined && found.contractNotes === undefined) return null;
   return withContractsLock(async () => {
-    const record: TaskRecord = await readTask(found.id);
+    const record: TaskRecord = await readTask(taskId);
     const notes = [...(record.contractNotes ?? [])];
     const stamps = { ...(record.contracts ?? {}) };
     if (record.plan !== null) {

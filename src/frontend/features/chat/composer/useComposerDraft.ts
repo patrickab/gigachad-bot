@@ -6,7 +6,7 @@
 
 import { useCallback, useState, useSyncExternalStore, type SetStateAction } from "react"
 import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
-import { clearChips, moveChips } from "./composerChips"
+import { clearChips, moveChips, stagedChips, withChips } from "./composerChips"
 
 const DRAFT_STORAGE_PREFIX = "gigachad:draft:"
 
@@ -52,16 +52,24 @@ export function forgetComposerDraft(draftKey: string): void {
   clearChips(draftKey)
 }
 
+/** Put `text` behind the draft of `draftKey`. */
+export function appendComposerDraft(draftKey: string, text: string): void {
+  const storageKey = `${DRAFT_STORAGE_PREFIX}${draftKey}`
+  writeDraft(storageKey, [readDraft(storageKey), text].filter(Boolean).join("\n\n"))
+}
+
 /** Move the unsent text and chips of `from` behind those of `to`, e.g. when a new chat gets its file. */
 export function moveComposerDraft(from: string, to: string): void {
   if (from === to) return
-  const [source, target] = [`${DRAFT_STORAGE_PREFIX}${from}`, `${DRAFT_STORAGE_PREFIX}${to}`]
-  const text = readDraft(source)
-  if (text) {
-    writeDraft(target, [readDraft(target), text].filter(Boolean).join("\n\n"))
-    writeDraft(source, "")
-  }
+  const source = `${DRAFT_STORAGE_PREFIX}${from}`
+  appendComposerDraft(to, readDraft(source))
+  writeDraft(source, "")
   moveChips(from, to)
+}
+
+/** The message `draftKey`'s composer would send now, without its attachments. */
+export function composerDraftText(draftKey: string): string {
+  return withChips(readDraft(`${DRAFT_STORAGE_PREFIX}${draftKey}`), stagedChips(draftKey))
 }
 
 /**

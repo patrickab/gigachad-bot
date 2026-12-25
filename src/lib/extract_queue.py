@@ -3,7 +3,8 @@
 Single worker processes PDFs one at a time so MinerU servers don't fight
 for resources. A waiting PDF holds no bytes: ``attachment_materialize`` queues it
 with the callbacks that read it from the requesting user's library when its turn
-comes and persist its finished parse there.
+comes and persist its finished parse there. A request for a PDF that already waits or
+is being extracted joins it: the PDF is parsed once, then stored for every request.
 
 A failure is remembered for a while in this process: an open PDF is attached again
 every few seconds, which would otherwise repeat a failing extraction without end.
@@ -35,7 +36,7 @@ FAILURE_MEMORY_SECONDS = 600
 
 @dataclass(frozen=True)
 class QueuedPdf:
-    """A PDF to extract. The callbacks must not hold its bytes: it may wait for hours."""
+    """One request to extract a PDF. The callbacks must not hold its bytes: it may wait for hours."""
 
     name: str
     sha256: str
@@ -47,12 +48,12 @@ class QueuedPdf:
         return self.name, self.sha256
 
 
-_queue: asyncio.Queue[QueuedPdf | None] = asyncio.Queue()
+_queue: asyncio.Queue[PdfKey | None] = asyncio.Queue()
 _worker_task: asyncio.Task | None = None
 # The worker's loop: sync routes enqueue from threadpool threads, and asyncio.Queue is not thread-safe.
 _loop: asyncio.AbstractEventLoop | None = None
-# PDFs queued or extracting: live references re-attach the same PDF on every send. Loop only.
-_pending: set[PdfKey] = set()
+# The requests of each PDF queued or extracting. One may join until the last is stored. Loop only.
+_pending: dict[PdfKey, list[QueuedPdf]] = {}
 # When each PDF's extraction last failed, on the monotonic clock. Written on the loop only, read from any thread.
 _failed_at: dict[PdfKey, float] = {}
 
@@ -77,30 +78,45 @@ def has_failed(name: str, sha256: str) -> bool:
 
 async def _worker() -> None:
     while True:
-        pdf = await _queue.get()
-        if pdf is None:  # shutdown sentinel from stop()
+        key = await _queue.get()
+        if key is None:  # shutdown sentinel from stop()
             _queue.task_done()
             break
         try:
-            await _extract(pdf)
+            await _extract(_pending[key])
         except Exception:
-            log.exception("Background MinerU extraction failed for %s", pdf.name)
-            _remember_failure(pdf.key)
+            log.exception("Background MinerU extraction failed for %s", key[0])
+            _remember_failure(key)
         finally:
-            _pending.discard(pdf.key)
+            del _pending[key]
             _queue.task_done()
 
 
-async def _extract(pdf: QueuedPdf) -> None:
+async def _extract(requests: list[QueuedPdf]) -> None:
+    """Parse the PDF all *requests* ask for once and store it for each, also for those that join meanwhile."""
+    name = requests[0].name
     with tempfile.TemporaryDirectory() as tmp:
-        pdf_path = Path(tmp) / pdf.name
-        if not await asyncio.to_thread(_spool, pdf, pdf_path):
-            log.info("Skipping extraction of %s: replaced or deleted while it waited", pdf.name)
+        pdf_path = Path(tmp) / name
+        if not await _spool_first_available(requests, pdf_path):
+            log.info("Skipping extraction of %s: replaced or deleted while it waited", name)
             return
-        log.info("Extracting %s via MinerU", pdf.name)
+        log.info("Extracting %s via MinerU", name)
         md_path, images_dir = await mineru.parse_pdf(pdf_path, Path(tmp) / "mineru")
-        await asyncio.to_thread(pdf.store, pdf_path.stem, md_path, images_dir)
-    log.info("Extraction complete: %s", pdf.name)
+        for request in requests:  # also visits requests appended while it runs
+            try:
+                await asyncio.to_thread(request.store, pdf_path.stem, md_path, images_dir)
+            except Exception:
+                log.exception("Storing the extraction of %s failed for one request", name)
+                _remember_failure(request.key)
+    log.info("Extraction complete: %s", name)
+
+
+async def _spool_first_available(requests: list[QueuedPdf], path: Path) -> bool:
+    """Write the PDF to *path* from the first request that still has it, False when it is gone for all."""
+    for request in requests:  # also visits requests appended while it runs
+        if await asyncio.to_thread(_spool, request, path):
+            return True
+    return False
 
 
 def _spool(pdf: QueuedPdf, path: Path) -> bool:
@@ -115,7 +131,8 @@ def _spool(pdf: QueuedPdf, path: Path) -> bool:
 def enqueue(pdf: QueuedPdf) -> None:
     """Queue a PDF for background extraction.
 
-    Skipped while the same name and content is queued or extracting, or when it failed recently (`has_failed`).
+    Joins the extraction of the same name and content when one is queued or running, else skipped when that failed
+    recently (`has_failed`).
     """
     if _loop is None:
         _admit(pdf)
@@ -124,10 +141,13 @@ def enqueue(pdf: QueuedPdf) -> None:
 
 
 def _admit(pdf: QueuedPdf) -> None:
-    if pdf.key in _pending or _is_failure_remembered(pdf.key):
+    if pdf.key in _pending:
+        _pending[pdf.key].append(pdf)
         return
-    _pending.add(pdf.key)
-    _queue.put_nowait(pdf)
+    if _is_failure_remembered(pdf.key):
+        return
+    _pending[pdf.key] = [pdf]
+    _queue.put_nowait(pdf.key)
     log.info("Queued for extraction: %s (queue depth: %d)", pdf.name, _queue.qsize())
 
 

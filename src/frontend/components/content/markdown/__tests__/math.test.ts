@@ -48,6 +48,24 @@ it("leaves text between HTML tags", () => {
   expect(esc("<td>$5 and $10</td> $5")).toBe("<td>$5 and $10</td> \\$5")
 })
 
+describe("normalizeMathDelimiters", () => {
+  it.each([
+    ["an open fence", "```latex\n\\[ x \\]"],
+    ["a closed fence", "```latex\n\\[ x \\]\n```"],
+    ["a ~~~ fence", "~~~latex\n\\[ x \\]\n~~~"],
+    ["a pre element", "<pre>\\(a\\)\n\\[ x \\]</pre>"],
+    ["inline code", "`\\(a\\)`"],
+    ["inline code over a line break", "`\\(a\n\\)`"],
+  ])("keeps delimiters in %s", (_case, code) => {
+    expect(normalizeMathDelimiters(`\\(y\\) ${code}`)).toBe(`$y$ ${code}`)
+  })
+  it("converts delimiters in text, also around comparison signs", () => {
+    expect(normalizeMathDelimiters("\\(x<y\\) and \\(z>0\\)")).toBe("$x<y$ and $z>0$")
+    expect(normalizeMathDelimiters("<td>\\(x\\)</td> \\[ y \\]")).toBe("<td>$x$</td> $$ y $$")
+    expect(normalizeMathDelimiters("a stray ` tick\n\n\\(x\\) `")).toBe("a stray ` tick\n\n$x$ `")
+  })
+})
+
 /** Formulas the message box renders while `text` is drafted, the cursor at its end. */
 function draftFormulas(text: string): string[] {
   const state = EditorState.create({ doc: text, selection: { anchor: text.length }, extensions: [markdown(), liveMath()] })

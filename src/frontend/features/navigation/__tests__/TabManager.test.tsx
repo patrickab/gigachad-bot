@@ -31,6 +31,27 @@ describe("a file closed in its tab", () => {
     return { manager, probe }
   }
 
+  it.each([
+    ["closed", () => {}],
+    ["closed and deleted", () => announceFileRemoval(doc.path)],
+  ])("puts an unsaved chat back into its project once another project's file over it is %s", (_case, afterwards) => {
+    const { manager, probe } = mount()
+    act(() => manager.current!.openTab({ ...nextTab(), projectSlug: "a" }))
+    act(() => manager.current!.showItem({ ...doc, projectSlug: "b" }))
+    expect(probe.tab!.tab.projectSlug).toBe("b")
+    act(() => probe.tab!.hideItem())
+    act(afterwards)
+    expect(probe.tab!.tab.projectSlug).toBe("a")
+  })
+
+  it("puts an unsaved chat back into its project once the item over it is dropped", () => {
+    const { manager, probe } = mount()
+    act(() => manager.current!.openTab({ ...nextTab(), projectSlug: "a" }))
+    act(() => manager.current!.showItem({ ...doc, projectSlug: "b" }))
+    act(() => probe.tab!.dropItem())
+    expect(probe.tab!.tab.projectSlug).toBe("a")
+  })
+
   it("reopens a closed file in its tab", () => {
     const { manager, probe } = mount()
     act(() => manager.current!.showItem(doc))

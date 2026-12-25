@@ -11,16 +11,24 @@ interface TableSort { sort: Sort | null; headers: HastNode[]; toggle: (column: n
 const MIN_ROWS = 3
 const TableSortContext = createContext<TableSort | null>(null)
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" })
-const NUMBER_PATTERN = /^[^\d\w]*([-−+]?\d[\d,]*(?:\.\d+)?(?:e[-+]?\d+)?)/i
+// Hyphen-minus, non-breaking hyphen, en dash, minus sign
+const MINUS = "\\-\\u2011\\u2013\\u2212"
+const CURRENCY = "(?:[A-Z]{0,3}\\p{Sc}|USD|EUR|GBP|CHF|JPY|CNY)"
+/** A number's sign and digits. The sign stands before or after the currency: `-$5`, `$-5`. */
+const NUMBER_PATTERN = new RegExp(`^(?:${CURRENCY})?[^\\w+${MINUS}]*([+${MINUS}]?)\\s*(?:${CURRENCY})?\\s*(\\d[\\d,]*(?:\\.\\d+)?(?:[eE][-+]?\\d+)?)`, "u")
 
 const elementsOf = (node: HastNode | undefined, ...names: string[]) => (node?.children ?? []).filter((child) => names.includes(child.tagName ?? ""))
 
 function numberIn(text: string): number | null {
   const match = NUMBER_PATTERN.exec(text)
-  return match ? Number(match[1].replace(/,/g, "").replace("−", "-")) : null
+  if (!match) return null
+  const [, sign, digits] = match
+  const magnitude = Number(digits.replace(/,/g, ""))
+  const isNegative = sign !== "" && sign !== "+"
+  return isNegative ? -magnitude : magnitude
 }
 
-/** Numbers by value (`1,200 ms`, `45%`), other text by language, empty cells last in both directions. */
+/** Numbers by value (`1,200 ms`, `45%`, `-$5`), other text by language, empty cells last in both directions. */
 export function compareCells(a: string, b: string, descending: boolean): number {
   if (a === "" || b === "") return Number(a === "") - Number(b === "")
   const [x, y] = [numberIn(a), numberIn(b)]

@@ -18,7 +18,7 @@ from lib import plugins
 from lib.chat_cleanup import ChatCleanup
 from lib.data_store import StorageConflictError
 from lib.postgres_pool import get_postgres_pool
-from lib.project_store import ProjectExists, ProjectStore, project_states
+from lib.project_store import ProjectExists, ProjectStore, may_move_project_folders
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
@@ -41,6 +41,11 @@ class MoveCardRequest(BaseModel):
 
 class SaveTabRequest(ChatSnapshot):
     tab_name: str | None = None
+
+
+class SavedTab(StatusResponse):
+    # The saved chat's revision.
+    revision: str
 
 
 class UpdateProjectRequest(BaseModel):
@@ -125,9 +130,9 @@ def update_project(
 ) -> dict[str, Any]:
     with http_errors((StorageConflictError, 409, None), _PROJECT_NOT_FOUND, (ValueError, 400, None)):
         updated = store.update_project(slug, name=req.name, archived=req.archived)
-    # The plugins folder is one per host and named by slug: only who may use plugins moves it, and never from under another
-    # user's project of that name
-    if updated["slug"] != slug and identity.has_host_access and not project_states(get_postgres_pool(), [slug]):
+    if updated["slug"] != slug and may_move_project_folders(
+        get_postgres_pool(), slug, user_id=identity.user_id, has_host_access=identity.has_host_access,
+    ):
         plugins.move_project(slug, updated["slug"])
     return updated
 
@@ -165,12 +170,13 @@ def delete_card(slug: str, card_id: str, store: ProjectStore = Depends(get_proje
         return store.delete_card(slug, card_id)
 
 
-@router.put("/{slug}/tabs/{filename:path}", response_model=StatusResponse)
+@router.put("/{slug}/tabs/{filename:path}", response_model=SavedTab)
 def save_project_tab(
     slug: str,
     filename: str,
     data: SaveTabRequest,
     store: ProjectStore = Depends(get_project_store),
 ) -> dict[str, str]:
-    with http_errors(_PROJECT_NOT_FOUND, (ValueError, 409, None)):
+    """Save a project's chat and its tab: 409 when the file holds another chat, 412 when it no longer has the expected revision."""
+    with http_errors(_PROJECT_NOT_FOUND, (StorageConflictError, 412, None), (ValueError, 409, None)):
         return store.save_tab(slug, filename, data.model_dump())

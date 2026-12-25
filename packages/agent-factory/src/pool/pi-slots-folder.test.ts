@@ -28,6 +28,25 @@ function withFakeAgentVenv(repo: string): void {
 
 const slotDir = (): string => join(caseDir, "slot-1");
 
+test("a submodule's files come into a new folder and stay when it is reset for another checkout", async () => {
+  const library = makeRepo(false, "library");
+  const repo = makeRepo();
+  // Git clones a submodule from a local path only when told so.
+  git(repo, "-c", "protocol.file.allow=always", "submodule", "--quiet", "add", library, "vendor/library");
+  const first = commitAll(repo, "add the library");
+  writeFileSync(join(repo, "a.txt"), "later\n");
+  const second = commitAll(repo, "later");
+  const dir = slotDir();
+  const submoduleFile = join(dir, "vendor", "library", "a.txt");
+
+  await prepareSlotFolder(repo, dir, { commit: first });
+  expect(existsSync(submoduleFile)).toBe(true);
+
+  await prepareSlotFolder(repo, dir, { commit: second });
+  expect(readFileSync(join(dir, "a.txt"), "utf8")).toBe("later\n");
+  expect(existsSync(submoduleFile)).toBe(true);
+});
+
 describe("prepareSlotFolder on a temp git repository", () => {
   const cases: { name: string; checkout: (commit: string) => SlotCheckout; attachedTo: string | null }[] = [
     { name: "a commit", checkout: (commit) => ({ commit }), attachedTo: null },

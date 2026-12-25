@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict, dataclass, replace
 import json
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any, Callable
@@ -14,6 +15,8 @@ from lib.naming import slugify
 from lib.storage_namespace import PROJECTS_META, project_dir, project_document_prefix, project_json
 
 if TYPE_CHECKING:
+    from uuid import UUID
+
     from psycopg_pool import ConnectionPool
 
     from lib.references import Released
@@ -26,24 +29,47 @@ class ProjectExists(ValueError):
     """A new project's directory is already taken."""
 
 
-def _files_of(data: dict[str, Any]) -> dict[str, str | None]:
-    """A project state's display names by referenced path, in reference order (None: shown under its file name).
+@dataclass(frozen=True)
+class ProjectFile:
+    """What a project says about a file it references.
 
-    `files` entries are a plain path, or `{"path", "name"}` for a file with a display name.
+    Attributes
+    ----------
+    name : str | None
+        Display name, None -> shown under its file name.
+    extraction_of : str | None
+        Path of the PDF this Markdown was extracted from, None -> not marked as an extraction.
+        Relocating the PDF rewrites it like every stored path.
     """
-    files: dict[str, str | None] = {}
+
+    name: str | None = None
+    extraction_of: str | None = None
+
+
+def _files_of(data: dict[str, Any]) -> dict[str, ProjectFile]:
+    """A project state's files by referenced path, in reference order.
+
+    `files` entries are a plain path, or `{"path", "name", "extraction_of"}` for a file with any of the latter two.
+    """
+    files: dict[str, ProjectFile] = {}
     for entry in data.get("files", []):
         if isinstance(entry, dict):
             if entry.get("path"):
-                files[str(entry["path"])] = str(entry["name"]) if entry.get("name") else None
+                files[str(entry["path"])] = ProjectFile(entry.get("name") or None, entry.get("extraction_of") or None)
         else:
-            files[str(entry)] = None
+            files[str(entry)] = ProjectFile()
     return files
+
+
+def _entry_of(path: str, file: ProjectFile) -> str | dict[str, str]:
+    """The `files` entry that stores *file* (see `_files_of`)."""
+    said = {key: value for key, value in asdict(file).items() if value is not None}
+    return {"path": path, **said} if said else path
 
 
 def _file_names(data: dict[str, Any]) -> dict[str, str]:
     """The display names a project state *data* sets, by path; files shown under their own name are left out."""
-    return {path: name for path, name in _files_of(data).items() if name is not None}
+    return {path: file.name for path, file in _files_of(data).items() if file.name is not None}
 
 
 def _sorted_by_name(files: dict[str, str | None]) -> list[tuple[str, str]]:
@@ -52,12 +78,24 @@ def _sorted_by_name(files: dict[str, str | None]) -> list[tuple[str, str]]:
     return sorted(named, key=lambda item: item[1].lower())
 
 
-def project_states(pool: ConnectionPool, slugs: list[str]) -> list[tuple[str, dict[str, Any]]]:
-    """`(slug, state)` of the projects in *slugs*, of every user: for callers that know a folder, not whose project it is."""
+def project_states(pool: ConnectionPool, slugs: list[str], *, except_user: UUID | None = None) -> list[tuple[str, dict[str, Any]]]:
+    """`(slug, state)` of the projects in *slugs*, of every user but *except_user*: for callers that know a folder, not its owner."""
     keys = {project_json(slug): slug for slug in slugs}
     with pool.connection() as connection:
-        rows = connection.execute("SELECT key, content FROM documents WHERE key = ANY(%s) AND NOT is_dir", (list(keys),)).fetchall()
+        rows = connection.execute(
+            "SELECT key, content FROM documents WHERE key = ANY(%s) AND NOT is_dir AND user_id IS DISTINCT FROM %s",
+            (list(keys), except_user),
+        ).fetchall()
     return [(keys[key], json.loads(content)) for key, content in rows]
+
+
+def may_move_project_folders(pool: ConnectionPool, slug: str, *, user_id: UUID, has_host_access: bool) -> bool:
+    """Whether a rename by *user_id* of project *slug* may take the host's folders of that name along.
+
+    - Such folders (workbench, plugins) are one per host and named by slug, which is unique per user only
+    - Only a login with host access moves them, and never from under another user's project of that name
+    """
+    return has_host_access and not project_states(pool, [slug], except_user=user_id)
 
 
 class ProjectStore:
@@ -323,9 +361,12 @@ class ProjectStore:
         return {"status": "ok"}
 
     def save_tab(self, slug: str, filename: str, data: dict[str, Any]) -> dict[str, str]:
-        """Save the chat and record its tab; `project.json` is written only when the tab is new or its name or title changed."""
+        """Save the chat and record its tab; `project.json` is written only when the tab is new or its name or title changed.
+
+        A save `ChatStore.save` refuses leaves the tab as it was.
+        """
         self._require(slug)
-        self._chats.save(f"{slug}/{filename}", data)
+        saved = self._chats.save(f"{slug}/{filename}", data)
         tab_name = data.get("tab_name")
         title = data.get("title")
 
@@ -342,7 +383,7 @@ class ProjectStore:
             return {**project_data, "tabs": [updated if tab is existing else tab for tab in tabs]}
 
         self._update_project(slug, change)
-        return {"status": "ok"}
+        return {"status": "ok", "revision": saved["revision"]}
 
     def list_files(self, slug: str) -> list[str]:
         """List document paths from project.json (arbitrary absolute paths), sorted by display name."""
@@ -350,24 +391,45 @@ class ProjectStore:
 
     def list_named_files(self, slug: str) -> list[tuple[str, str]]:
         """The project's `(path, display name)` pairs, sorted by display name."""
-        return _sorted_by_name(self._mutate_files(slug, lambda files: files))
+        files = self._mutate_files(slug, lambda files: files)
+        return _sorted_by_name({path: file.name for path, file in files.items()})
 
-    def add_file(self, slug: str, path: str) -> None:
-        self._mutate_files(slug, lambda files: files if path in files else {**files, path: None})
+    def extraction_marks(self, slug: str) -> dict[str, str]:
+        """The PDF each file marked as an extraction was made from, by the file's path."""
+        files = self._mutate_files(slug, lambda files: files)
+        return {path: file.extraction_of for path, file in files.items() if file.extraction_of is not None}
+
+    def add_file(self, slug: str, path: str, extraction_of: str | None = None) -> None:
+        """Reference *path*, marked as the extraction of the PDF *extraction_of* when given."""
+        def add(files: dict[str, ProjectFile]) -> dict[str, ProjectFile]:
+            file = files.get(path, ProjectFile())
+            if extraction_of is not None:
+                file = replace(file, extraction_of=extraction_of)
+            return {**files, path: file}
+
+        self._mutate_files(slug, add)
+
+    def unmark_extraction(self, slug: str, path: str) -> None:
+        """Take *path* for the user's own file from now on, as when new content replaced an extraction."""
+        self._mutate_files(slug, lambda files: {
+            f: replace(file, extraction_of=None) if f == path else file for f, file in files.items()
+        })
 
     def remove_file(self, slug: str, path: str) -> None:
-        self._mutate_files(slug, lambda files: {f: name for f, name in files.items() if f != path})
+        self._mutate_files(slug, lambda files: {f: file for f, file in files.items() if f != path})
 
     def replace_file(self, slug: str, old: str, new: str, *, name: str | None = None) -> None:
         """Point the reference *old* at *new*, in place and keeping its display name (or showing it as *name*),
-        merging when *new* is already referenced."""
-        def shown(path: str, current: str | None) -> str | None:
+        merging when *new* is already referenced. Extractions of *old* follow to *new*."""
+        def replaced(path: str, file: ProjectFile) -> ProjectFile:
+            if file.extraction_of == old:
+                file = replace(file, extraction_of=new)
             if path != old or name is None:
-                return current
-            return None if name == PurePosixPath(new).name else name
+                return file
+            return replace(file, name=None if name == PurePosixPath(new).name else name)
 
         self._mutate_files(slug, lambda files: {
-            new if f == old else f: shown(f, current) for f, current in files.items() if f != old or old == new or new not in files
+            new if f == old else f: replaced(f, file) for f, file in files.items() if f != old or old == new or new not in files
         })
 
     def set_file_name(self, slug: str, path: str, name: str) -> None:
@@ -375,23 +437,27 @@ class ProjectStore:
 
         Raises FileNotFoundError when the project does not reference *path*.
         """
-        def rename(files: dict[str, str | None]) -> dict[str, str | None]:
+        def rename(files: dict[str, ProjectFile]) -> dict[str, ProjectFile]:
             if path not in files:
                 raise FileNotFoundError(f"Project file not found: {path}")
-            return {**files, path: None if name == PurePosixPath(path).name else name}
+            return {**files, path: replace(files[path], name=None if name == PurePosixPath(path).name else name)}
 
         self._mutate_files(slug, rename)
 
     def forget_file_names(self, path: str) -> None:
         """Show *path* under its file name in every project that gives it a display name."""
         for slug, data in self._projects(self._read_meta()):
-            if _files_of(data).get(path) is not None:
-                self._mutate_files(slug, lambda files: {f: None if f == path else name for f, name in files.items()})
+            if path in _file_names(data):
+                self._mutate_files(slug, lambda files: {
+                    f: replace(file, name=None) if f == path else file for f, file in files.items()
+                })
 
-    def _mutate_files(self, slug: str, transform: Callable[[dict[str, str | None]], dict[str, str | None]]) -> dict[str, str | None]:
-        """Read, transform, and (when changed) persist a project's display names by path, in reference order."""
+    def _mutate_files(
+        self, slug: str, transform: Callable[[dict[str, ProjectFile]], dict[str, ProjectFile]]
+    ) -> dict[str, ProjectFile]:
+        """Read, transform, and (when changed) persist a project's files by path, in reference order."""
         self._require(slug)
-        updated: dict[str, str | None] = {}
+        updated: dict[str, ProjectFile] = {}
 
         def change(data: dict[str, Any]) -> dict[str, Any] | None:
             nonlocal updated
@@ -399,7 +465,7 @@ class ProjectStore:
             updated = transform(current)
             if list(updated.items()) == list(current.items()):
                 return None
-            return {**data, "files": [path if name is None else {"path": path, "name": name} for path, name in updated.items()]}
+            return {**data, "files": [_entry_of(path, file) for path, file in updated.items()]}
 
         self._update_project(slug, change)
         return updated
@@ -412,7 +478,7 @@ class ProjectStore:
         """The global document pool as `(path, display name)`, named by the first project that names it."""
         files: dict[str, str | None] = {}
         for data in self._read_projects([p["slug"] for p in self._read_meta().get("projects", [])]):
-            for path, name in _files_of(data).items():
+            for path, file in _files_of(data).items():
                 if files.get(path) is None:
-                    files[path] = name
+                    files[path] = file.name
         return _sorted_by_name(files)

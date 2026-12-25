@@ -31,6 +31,7 @@ Facts:
 - [`src/frontend/features/editor/useOcrStream.ts`](../features/editor/useOcrStream.ts.md)
 - [`src/frontend/features/factory/FactorySettingsDialog.tsx`](../features/factory/FactorySettingsDialog.tsx.md)
 - [`src/frontend/features/factory/NewTaskDialog.tsx`](../features/factory/NewTaskDialog.tsx.md)
+- [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](../features/mobile/files/MarkdownFileView.tsx.md)
 - [`src/frontend/features/navigation/FileMountPicker.tsx`](../features/navigation/FileMountPicker.tsx.md)
 - [`src/frontend/features/navigation/TabPicker.tsx`](../features/navigation/TabPicker.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
@@ -41,12 +42,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useResetOnChange`](#interface-useResetOnChange) | function | ×13 | ×17 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
+| [`useResetOnChange`](#interface-useResetOnChange) | function | ×14 | ×18 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
 | [`useResetOnOpen`](#interface-useResetOnOpen) | function | ×5 | ×5 | Call `reset()` during render each time `open` turns true. | `src/frontend/hooks/useResetOnChange.ts:15-17` |
 
 <a id="interface-useResetOnChange"></a>
 
-**`useResetOnChange`** · `src/frontend/hooks/useResetOnChange.ts:6-12` · function · ×13 files · ×17 uses
+**`useResetOnChange`** · `src/frontend/hooks/useResetOnChange.ts:6-12` · function · ×14 files · ×18 uses
 
 ```ts
 export function useResetOnChange<T>(value: T, reset: (value: T) => void): void

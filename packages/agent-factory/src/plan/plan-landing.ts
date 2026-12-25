@@ -39,7 +39,6 @@ import type { RunnerEnv } from "../task/launch.ts";
 import { moveBranch, type FailedGateRun, type MergeResult } from "../task/merge.ts";
 import { passed } from "../task/state.ts";
 import { failingProof, followLanding, landCentral, proofView, proveCentral, redProof, syncCentral, syncMoveError, targetMoved, tipOf, type CentralSync } from "../central/central.ts";
-import { isWaveMerge } from "../wave/wave-proof-gate.ts";
 import { configConflictText } from "../wave/wave-fixes.ts";
 import { waveFinal, waveLanding, type WaveFile } from "../wave/wave-record.ts";
 import { noteToSupervisor, planNameOf, storeDependencies } from "../wave/wave-store.ts";
@@ -48,6 +47,7 @@ import { appendPlanEvent, clearLandingIntent, readPlanState, writeLandingIntent,
 import { isLandedWith, landingLockPath, lastEndedWave, manualTargetMergeText, newlyCoveredWaves, planCentral, planSpecifications, primaryRepo, syncConflictText, unfinishedLanding, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { pokeDuePlans } from "./plan-due.ts";
+import { landedCommits } from "./sync-facts.ts";
 import { appendOwnerNotes, ownerNotesPath, waveOwnerNotes } from "./owner-notes.ts";
 
 /** What a landing covers first: the ids of the waves no earlier landing covered, and their owner entries it appended. */
@@ -160,7 +160,9 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
     if (!isLandedWith(plan, waves)) {
       // The new event covers every wave read above: their owner notes are written first.
       await appendOwnerNotes(plan.plan, newlyCoveredWaves(plan, waves));
-      await appendPlanEvent(plan.plan, { kind: "landed", target, commit: landedTip, wavesReadAt });
+      // Another tip than the last landing's came from outside, e.g. by a sync at a wave's start: no gates ran on it here.
+      const foundOnTarget = plan.landed?.commit === landedTip ? plan.landed.foundOnTarget : true;
+      await appendPlanEvent(plan.plan, { kind: "landed", target, commit: landedTip, wavesReadAt, foundOnTarget });
       await targetMoved(plan.repo, target);
     }
     return { plan: plan.plan, branch: plan.branch, target, commit: landedTip, alreadyLanded: true };
@@ -182,7 +184,7 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
   // Without an origin: a failing proof is the fix wave's to handle, not a supervisor notice.
   // proveCentral answers a passed proof of the tip or a running one; a failed one is never reused, so a new proof runs.
   const dependencies = { plan: planNameOf(plan.plan), dependencies: await storeDependencies(plan.plan) };
-  const proofId = await proveCentral(plan.repo, plan.branch, tip, null, env ?? process.env, { dependencies, isWaveMerge });
+  const proofId = await proveCentral(plan.repo, plan.branch, tip, null, env ?? process.env, { dependencies, ...landedCommits });
   // Recorded, so the failing re-proof's poke finds this plan end handled (`landFinishedPlan`) and lands nothing again.
   if (red && proofId !== null) return failLanding(plan, `the last proof of ${plan.branch} at ${tip} failed at ${red.step}: ${red.tail} (full output ${red.log}); proof ${proofId.slice(0, 8)} proves it again, plans.finish lands it once it passes`);
   if (proofId !== null && (await proofView(proofId)).state === "running") {

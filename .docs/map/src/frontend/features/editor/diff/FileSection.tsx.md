@@ -5,7 +5,8 @@ Renders one file of a diff, unified or side by side, with its review notes under
 The shared building block of the folder diff and the branch diff. It places each note at the line it still matches and lists notes that no longer match above the file's code.
 
 Consumes:
-- A parsed patch: missing means loading, `failed` means it could not be read, null lines mean there is no text diff
+- A parsed patch: missing means loading, `failed` means it could not be read, null lines mean there is nothing to show
+- Whether the file was too large to show, which only the branch diff tells; otherwise null lines read as no text diff
 
 Provides:
 - Data attributes on every code cell (path, line index, side, column) from which a text selection is turned into a note anchor
@@ -44,11 +45,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileSection`](#interface-FileSection) | constant | ×2 | ×2 | One file of the diff, props are primitives or stable references so unchanged files skip re-rendering. | `src/frontend/features/editor/diff/FileSection.tsx:89-119` |
+| [`FileSection`](#interface-FileSection) | constant | ×2 | ×2 | One file of the diff, props are primitives or stable references so unchanged files skip re-rendering. | `src/frontend/features/editor/diff/FileSection.tsx:92-122` |
 
 <a id="interface-FileSection"></a>
 
-**`FileSection`** · `src/frontend/features/editor/diff/FileSection.tsx:89-119` · constant · ×2 files · ×2 uses
+**`FileSection`** · `src/frontend/features/editor/diff/FileSection.tsx:92-122` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const FileSection

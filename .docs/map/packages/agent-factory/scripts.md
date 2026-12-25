@@ -1,18 +1,20 @@
 # `packages/agent-factory/scripts`
 
-Developer commands of the agent factory: regenerate its sample answers and measure the size of its agents' tools.
+Developer and one-time commands of the agent factory: sample answers, tool sizes, supervisor cost, moving old data.
 
-One regenerates the published sample answers of the factory, so that apps reading its JSON can test against real output and a changed answer is noticed. The other reports how much text each agent role's tool definitions take up.
+One regenerates the published sample answers of the factory, so that apps reading its JSON can test against real output and a changed answer is noticed. Another reports how much text each agent role's tool definitions take up. A third measures what following the factory's work costs a supervisor (the session that started it) and a session without factory work, on a generated store that is the same for each release, so that two releases can be compared. The one-time script is run by the promotion of a release: it moves the start commands of old task records into files of their own, so that listing tasks reads less.
 
 ## Boundaries
 
 - `tool-sizes.ts` works in a temporary home and sets the home variables before importing any factory module; it leaves the memory store's location as it is
+- `measure-looks.ts` works in a temporary home, memory store included, and calls only what the oldest release it measures exports too
 - A `.ts` script here named `migrate-`, `remove-`, `drop-` or `backfill-` is run once, automatically, when a release that adds it is promoted over an earlier one
 
 ## Where to change
 
 - Publish a sample for a new factory answer: `packages/agent-factory/scripts/answer-samples.ts`
 - Include a new agent role in the tool size report: `packages/agent-factory/scripts/tool-sizes.ts`
+- Change the size or activity of the store on which releases are compared: `packages/agent-factory/scripts/measure-looks.ts`
 
 ## Parent
 
@@ -20,10 +22,12 @@ One regenerates the published sample answers of the factory, so that apps readin
 
 ## Contents
 
-| Name                                                | Description |
-| --------------------------------------------------- | --- |
-| [`answer-samples.ts`](scripts/answer-samples.ts.md) | Regenerates the published sample answers of the factory and the record of their shapes. |
-| [`tool-sizes.ts`](scripts/tool-sizes.ts.md)         | Prints how much text each agent role's tool definitions take up, as a markdown report. |
+| Name                                                          | Description |
+| ------------------------------------------------------------- | --- |
+| [`answer-samples.ts`](scripts/answer-samples.ts.md)           | Regenerates the published sample answers of the factory and the record of their shapes. |
+| [`measure-looks.ts`](scripts/measure-looks.ts.md)             | Measures what a supervisor costs with the factory at a given root: builds a store of the size of a real one, runs that… |
+| [`migrate-task-starts.ts`](scripts/migrate-task-starts.ts.md) | One-time script that moves the start commands of old task records into files of their own. |
+| [`tool-sizes.ts`](scripts/tool-sizes.ts.md)                   | Prints how much text each agent role's tool definitions take up, as a markdown report. |
 
 ## Entry points
 
@@ -34,5 +38,8 @@ One regenerates the published sample answers of the factory, so that apps readin
 
 - [`packages/agent-factory/src/actions/`](src/actions.md)
 - [`packages/agent-factory/src/agents/`](src/agents.md)
+- [`packages/agent-factory/src/base/`](src/base.md)
 - [`packages/agent-factory/src/pi/`](src/pi.md)
+- [`packages/agent-factory/src/task/`](src/task.md)
 - [`packages/agent-factory/src/views/`](src/views.md)
+- [`packages/agent-factory/src/wave/`](src/wave.md)

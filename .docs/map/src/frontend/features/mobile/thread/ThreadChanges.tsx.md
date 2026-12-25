@@ -28,11 +28,11 @@ The Changes view of a phone thread: the state of its workspace, the actions the 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadChanges`](#interface-ThreadChanges) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadChanges.tsx:107-116` |
+| [`ThreadChanges`](#interface-ThreadChanges) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadChanges.tsx:106-115` |
 
 <a id="interface-ThreadChanges"></a>
 
-**`ThreadChanges`** · `src/frontend/features/mobile/thread/ThreadChanges.tsx:107-116` · function · ×1 files · ×1 uses
+**`ThreadChanges`** · `src/frontend/features/mobile/thread/ThreadChanges.tsx:106-115` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadChanges({ threadId, isRunning, onPreview }: { threadId: string; isRunning: boolean; onPreview: () => void })

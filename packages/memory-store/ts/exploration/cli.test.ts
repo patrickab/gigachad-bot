@@ -46,6 +46,23 @@ test("findings added by several processes at once all stay, each under its own i
   }
 }, 30_000);
 
+test("resolve, list, report and reopen", async () => {
+  await exploration(["start", EXPLORATION], START);
+  await exploration(["add", EXPLORATION], PROPOSAL);
+  await exploration(["judge", EXPLORATION, "finding-1", "--seq", "1"], CONFIRMED);
+
+  const resolved = await exploration(["resolve", EXPLORATION, "finding-1"], { resolution: "fixed", commit: "abc1234", reason: "closed" });
+  expect(resolved.exitCode).toBe(0);
+  expect((await exploration(["list", EXPLORATION])).stdout).not.toContain("finding-1");
+  expect((await exploration(["list", EXPLORATION, "--all"])).stdout).toContain("finding-1");
+  expect((await exploration(["report", EXPLORATION])).stdout).not.toContain("finding-1");
+  expect((await exploration(["report", EXPLORATION, "--all"])).stdout).toContain("abc1234");
+
+  expect((await exploration(["reopen", EXPLORATION, "finding-1"])).exitCode).toBe(0);
+  expect((await exploration(["list", EXPLORATION])).stdout).toContain("finding-1");
+  expect((await exploration(["resolve", EXPLORATION])).exitCode).toBe(2);
+}, 30_000);
+
 test("start, add, list, judge and report", async () => {
   const started = await exploration(["start", EXPLORATION, "--data", JSON.stringify(START)]);
   expect(started).toEqual({ exitCode: 0, stdout: expect.stringContaining(EXPLORATION), stderr: "" });

@@ -7,10 +7,11 @@
 import json
 from pathlib import Path
 
+import psycopg
 import pytest
 
 from lib.thread_imports import ImportedThread, ThreadImports, hidden_original_ids, read_only_summary
-from lib.thread_owners import ThreadOwners
+from lib.thread_owners import CHANGES_CHANNEL, ThreadOwners
 from tests.conftest import create_user
 from tests.support.thread_imports import record_import
 
@@ -70,6 +71,17 @@ def test_a_record_is_found_by_thread_and_by_path(postgres_pool, owners):
     }
     assert imports.by_thread("other") is None
     assert imports.by_path(Path("/nowhere.jsonl")) is None
+
+
+def test_archiving_reaches_a_listener_on_another_connection(postgres_pool, owners, database_url):
+    record_import(postgres_pool, ImportedThread("pi-import:abc", "pi", SESSION_PATH, False, None))
+    with psycopg.connect(database_url, autocommit=True) as listener:
+        listener.execute(f"LISTEN {CHANGES_CHANNEL}")
+
+        ThreadImports(postgres_pool).set_archived("pi-import:abc", True)
+
+        announced = [notification.payload for notification in listener.notifies(timeout=5, stop_after=1)]
+    assert announced == ["pi-import:abc"]
 
 
 def test_the_record_disappears_with_the_threads_ownership(postgres_pool, owners):

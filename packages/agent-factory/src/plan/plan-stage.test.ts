@@ -58,8 +58,8 @@ describe("landFinishedPlan and the plan's minor findings", () => {
 
   const minor = (waveId: string, text: string): Point => ({ id: text, kind: "minor", state: "open", text, file: "a.ts", line: 1, waveId, wave: "p/specification-1", task: "a", why: null });
 
-  /** An approved plan `p` whose only wave merged and left two open minor points. */
-  async function endedPlan(name: string): Promise<{ repo: string; store: string; waveId: string }> {
+  /** An approved plan `p` whose first wave merged, after `beforeMerge`, and left two open minor points. */
+  async function endedPlan(name: string, beforeMerge?: (repo: string) => Promise<void>): Promise<{ repo: string; store: string; waveId: string }> {
     process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
     const repo = join(caseDir, name);
     mkdirSync(repo);
@@ -76,13 +76,14 @@ describe("landFinishedPlan and the plan's minor findings", () => {
     const plan = (await readPlanState(store))!;
     commit(plan.worktree, "landed.txt", "landed\n", "feat: a");
     const [wave] = await listWaves({ repo });
+    await beforeMerge?.(repo);
     await appendWaveEvent(wave.declaration.id, { kind: "stage", stage: "merged", reason: null });
     await appendPoints(store, [minor(wave.declaration.id, "m1"), minor(wave.declaration.id, "m2")]);
     return { repo, store, waveId: wave.declaration.id };
   }
   const land = async (waveId: string) => landFinishedPlan((await readWave(waveId)).fold, callFactoryTool);
 
-  test("a finished plan with open minor points lands once, declaring no minors wave and leaving its points open", async () => {
+  test("a finished plan with open minor points lands once, declaring no minors wave and leaving its points open; a wave declared after the landing reopens it", async () => {
     const { repo, store, waveId } = await endedPlan("lands-once");
     await land(waveId);
     expect(await isPlanLanded(store)).toBe(true);
@@ -93,6 +94,14 @@ describe("landFinishedPlan and the plan's minor findings", () => {
 
     await land(waveId);
     expect((await readPlanState(store))!.landed).toEqual(landed);
+
+    const tasks = [{ key: "a", title: "feat: b", request: "b" }];
+    const { wave } = (await callAction("waves.start", { repo, tag: "p/later", title: "feat: b", request: "b", plan: store, tasks })) as { wave: { id: string } };
+    expect(await isPlanLanded(store)).toBe(false);
+
+    await appendWaveEvent(wave.id, { kind: "stage", stage: "cancelled", reason: null });
+    await land(wave.id);
+    expect(await isPlanLanded(store)).toBe(true);
   });
 
   test("an interrupted landing of a store that counts as landed is finished", async () => {
@@ -144,20 +153,7 @@ describe("landFinishedPlan and the plan's minor findings", () => {
     expect(await listWaves({ repo })).toHaveLength(2);
   });
 
-  test("a failing approval is noted as plan_failed and the landing is still decided", async () => {
-    const { repo, store, waveId } = await endedPlan("approval-fails");
-    // The retitled specification already has its wave, so the plan can land although the approval refuses its title.
-    const brainstorm = await openBrainstorm(repo);
-    const [served] = await brainstorm.logs.specification.state();
-    await brainstorm.logs.specification.edit(served.id, { title: "not conventional" }, "user", served.seq, "break the title");
-    await land(waveId);
-    const { events } = await readWave(waveId);
-    // The landing notes its own failed approval too: only the opening tells the plan stage's note from it.
-    expect(events.filter((event) => event.kind === "note" && event.by === "plan_failed" && event.text.startsWith("the approval of plan p failed"))).toHaveLength(1);
-    expect((await readPlanState(store))!.stage).toBe("landed");
-  });
-
-  test("a store with a specification still without a wave lands once every specification of its repository has a merged wave", async () => {
+  test("a store with a specification still without a wave lands once every specification of its repository has a merged wave, its failing approval noted as plan_failed", async () => {
     const { repo, store, waveId } = await endedPlan("unserved");
     const brainstorm = await openBrainstorm(repo);
     // The title is no conventional commit title: the approval is refused, declares no wave and the specification stays without one.
@@ -173,6 +169,23 @@ describe("landFinishedPlan and the plan's minor findings", () => {
     await appendWaveEvent(servingId, { kind: "stage", stage: "merged", reason: null });
     await land(servingId);
     expect((await readPlanState(store))!.stage).toBe("landed");
+    const { events } = await readWave(servingId);
+    // The landing notes its own failed approval too: only the opening tells the plan stage's note from it.
+    expect(events.filter((event) => event.kind === "note" && event.by === "plan_failed" && event.text.startsWith("the approval of plan p failed"))).toHaveLength(1);
+  });
+
+  test("a plan whose specification was moved onto another wave with waves.update lands once that wave merged", async () => {
+    const { repo, store, waveId } = await endedPlan("moved", async (repo) => {
+      const { logs } = await openBrainstorm(repo);
+      const { id: moved } = await logs.specification.add({ plan_name: "p", title: "feat: b", today: [], requirements: ["REQ b"], constraints: [] }, "user");
+      await startApprovedPlan(repo, "p", {});
+      const [serving, own] = await listWaves({ repo });
+      await appendWaveEvent(own.declaration.id, { kind: "stage", stage: "cancelled", reason: null });
+      await callAction("waves.update", { id: serving.declaration.id, specifications: [...serving.fold.specifications!, moved] });
+    });
+    await land(waveId);
+    expect((await readPlanState(store))!.stage).toBe("landed");
+    expect(await listWaves({ repo })).toHaveLength(2);
   });
 
   /** Makes `repo` a git repository with a commit of `factory.yaml` and registers it. */
@@ -214,20 +227,13 @@ describe("landFinishedPlan and the plan's minor findings", () => {
     return wave.declaration.id;
   }
 
-  test("a plan of two stores lands only once every specification of both has a merged wave, the built-on store first", async () => {
+  test("a plan of two stores lands only once every specification of both has a merged wave, the built-on store first; its failed landing keeps the second from landing and is noted to the supervisor", async () => {
     const { appStore, baseStore, appWave } = await twoStorePlan("two-stores");
     for (const store of [appStore, baseStore]) expect((await readPlanState(store))!.landed).toBeNull();
 
+    const dirt = join((await readPlanState(baseStore))!.worktree, "dirt.txt");
+    writeFileSync(dirt, "uncommitted\n");
     await mergeSpecificationWave(join(caseDir, "two-stores-app"), appStore);
-    await land(appWave);
-    const [app, base] = [(await readPlanState(appStore))!.landed!, (await readPlanState(baseStore))!.landed!];
-    expect(base.at < app.at).toBe(true);
-  });
-
-  test("a failed landing of the first store keeps the second from landing and notes the failure to the supervisor", async () => {
-    const { appStore, baseStore, appWave } = await twoStorePlan("first-fails");
-    writeFileSync(join((await readPlanState(baseStore))!.worktree, "dirt.txt"), "uncommitted\n");
-    await mergeSpecificationWave(join(caseDir, "first-fails-app"), appStore);
     await land(appWave);
 
     const failure = (await readPlanState(baseStore))!.landingFailure!;
@@ -235,18 +241,11 @@ describe("landFinishedPlan and the plan's minor findings", () => {
     const notes = (await readWave(appWave)).events.filter((event) => event.kind === "note" && event.by === "plan_failed");
     expect(notes).toHaveLength(1);
     expect(JSON.stringify(notes[0])).toContain(JSON.stringify(failure.reason).slice(1, -1));
-  });
 
-  test("a wave declared after the landing reopens the plan", async () => {
-    const { repo, store, waveId } = await endedPlan("reopens");
-    await land(waveId);
-    expect(await isPlanLanded(store)).toBe(true);
-    const tasks = [{ key: "a", title: "feat: b", request: "b" }];
-    const { wave } = (await callAction("waves.start", { repo, tag: "p/later", title: "feat: b", request: "b", plan: store, tasks })) as { wave: { id: string } };
-    expect(await isPlanLanded(store)).toBe(false);
-
-    await appendWaveEvent(wave.id, { kind: "stage", stage: "cancelled", reason: null });
-    await land(wave.id);
-    expect(await isPlanLanded(store)).toBe(true);
+    rmSync(dirt);
+    await appendWaveEvent(appWave, { kind: "stage", stage: "merged", reason: null });
+    await land(appWave);
+    const [app, base] = [(await readPlanState(appStore))!.landed!, (await readPlanState(baseStore))!.landed!];
+    expect(base.at < app.at).toBe(true);
   });
 });

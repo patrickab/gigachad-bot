@@ -6,9 +6,12 @@ The report is what people plan work from. Findings about the code are ordered by
 
 Consumes:
 - Findings in the order they were added, with texts written by models and therefore untrusted as Markdown
+- The record rules' decision whether a finding is resolved
 
 Provides:
 - A Markdown text in which one finding's headings, code fences or raw HTML cannot spill into the next
+- Open findings by default, resolved ones too on request, each with its outcome, commit, date and reason
+- Counts of open and resolved findings per kind, also used by the role tools' list
 
 Invariants:
 - Multi-line texts stand in a block quote, whose end closes what was opened inside it
@@ -17,6 +20,7 @@ Invariants:
 
 Facts:
 - Proposed and duplicate findings appear in the counts at the top and nowhere else
+- The counts cover resolved findings also when they are hidden
 - Code fences are moved to the start of their line, so that a surrounding list cannot end them early
 - A code span holding a pipe is escaped as prose, because a table splits its cells there
 - A link whose target is not plain and complete is escaped, since a backtick in it would shift later code spans
@@ -38,14 +42,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`reportMarkdown`](#interface-reportMarkdown) | function | ×1 | ×1 | The report of `exploration` over `findings`, given in the order they were added. | `packages/memory-store/ts/exploration/report.ts:160-174` |
+| [`kindCounts`](#interface-kindCounts) | function | ×1 | ×1 | One line per kind among `counted`: how many are open and resolved, judged by all `findings` of the exploration. With… | `packages/memory-store/ts/exploration/report.ts:89-98` |
+| [`reportMarkdown`](#interface-reportMarkdown) | function | ×1 | ×1 | The report of `exploration` over `findings`, given in the order they were added; `all` shows the resolved ones too. | `packages/memory-store/ts/exploration/report.ts:189-204` |
+
+<a id="interface-kindCounts"></a>
+
+**`kindCounts`** · `packages/memory-store/ts/exploration/report.ts:89-98` · function · ×1 files · ×1 uses
+
+```ts
+export function kindCounts(counted: readonly Finding[], findings: readonly Finding[], { showsConfirmed = false } = {}): string[]
+```
+
+One line per kind among `counted`: how many are open and resolved, judged by all `findings` of the exploration.
+With `showsConfirmed` also how many of the open ones are confirmed.
 
 <a id="interface-reportMarkdown"></a>
 
-**`reportMarkdown`** · `packages/memory-store/ts/exploration/report.ts:160-174` · function · ×1 files · ×1 uses
+**`reportMarkdown`** · `packages/memory-store/ts/exploration/report.ts:189-204` · function · ×1 files · ×1 uses
 
 ```ts
-export function reportMarkdown(exploration: Exploration, findings: readonly Finding[]): string
+export function reportMarkdown(exploration: Exploration, findings: readonly Finding[], { all = false } = {}): string
 ```
 
-The report of `exploration` over `findings`, given in the order they were added.
+The report of `exploration` over `findings`, given in the order they were added; `all` shows the resolved ones too.

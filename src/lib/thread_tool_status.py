@@ -13,20 +13,21 @@
 
 from __future__ import annotations
 
-from contextlib import aclosing, asynccontextmanager
+from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass
 from datetime import datetime
 import json
 from typing import TYPE_CHECKING, Literal
 
-import psycopg
 from pydantic import JsonValue
 
+from lib.postgres_pool import listen
 from lib.thread_owners import ThreadNotOwned
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
+    from psycopg import Connection
     from psycopg_pool import ConnectionPool
 
 CHANGES_CHANNEL = "thread_tool_status"
@@ -99,17 +100,17 @@ class ThreadToolStatus:
     @asynccontextmanager
     async def changes(self) -> AsyncIterator[AsyncIterator[str]]:
         """Listen on one dedicated connection; yields the ids of threads whose lines changed, on any worker."""
-        async with _listen(self._pool, CHANGES_CHANNEL) as payloads:
+        async with listen(self._pool, CHANGES_CHANNEL) as payloads:
             yield payloads
 
     @asynccontextmanager
     async def notices(self) -> AsyncIterator[AsyncIterator[ToolNotice]]:
         """Listen on one dedicated connection; yields the notices announced on any worker."""
-        async with _listen(self._pool, NOTICES_CHANNEL) as payloads:
+        async with listen(self._pool, NOTICES_CHANNEL) as payloads:
             yield (_notice_of(payload) async for payload in payloads)
 
 
-def _require_thread(connection: psycopg.Connection, thread_id: str) -> None:
+def _require_thread(connection: Connection, thread_id: str) -> None:
     if connection.execute("SELECT 1 FROM agent_threads WHERE thread_id = %s", (thread_id,)).fetchone() is None:
         raise ThreadNotOwned(thread_id)
 
@@ -129,12 +130,3 @@ def _fitting_payload(notice: ToolNotice) -> str:
 def _notice_of(payload: str) -> ToolNotice:
     fields = json.loads(payload)
     return ToolNotice(**{**fields, "at": datetime.fromisoformat(fields["at"])})
-
-
-@asynccontextmanager
-async def _listen(pool: ConnectionPool, channel: str) -> AsyncIterator[AsyncIterator[str]]:
-    async with await psycopg.AsyncConnection.connect(pool.conninfo, autocommit=True) as connection:
-        await connection.execute(f"LISTEN {channel}")
-        # Closed before the connection: a suspended `notifies()` holds the connection's lock (see `lib.thread_secrets`).
-        async with aclosing(connection.notifies()) as notifications:
-            yield (notification.payload async for notification in notifications)

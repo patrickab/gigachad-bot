@@ -4,16 +4,19 @@
  */
 import { expect, spyOn } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
+import { json, line, Log, record as logRecord } from "memory-store";
 import type { WaveStage } from "../answers.ts";
-import { withLock } from "../base/lock.ts";
+import { lockFile, unlockFile, withLock } from "../base/lock.ts";
 import { loadDefaults } from "../base/settings.ts";
+import { proofKind, proofsDir } from "../central/central.ts";
 import { callAction } from "../core.ts";
-import { git } from "../task/core-test-kit.ts";
+import { git, runnerHolding } from "../task/core-test-kit.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-store.ts";
 import { caseDir, commit, declaration, useWaveFixture } from "../wave/wave-test-kit.ts";
-import { appendArchitectEvent } from "./architect.ts";
+import * as architect from "./architect.ts";
+import { appendArchitectEvent, architectJob, MAX_CUT_OFF_TURNS } from "./architect.ts";
 import { openBrainstorm } from "./brainstorm.ts";
 import { startDuePlans } from "./plan-due.ts";
 import { appendPlanEvent, writeLandingIntent } from "./plan-state.ts";
@@ -126,6 +129,39 @@ test("a start cut off before its first wave is completed, but a plan whose archi
   expect(due).toEqual([{ plan: "cut-off", declared: [expect.stringContaining("cut-off/")], error: null }]);
 });
 
+test("a cut-off architect turn is started again up to the limit, not while it lives and not after it failed", async () => {
+  const { repo, plan } = await plannedRepo();
+  const id = await plan("p");
+  const { plan: store } = await createPlanStore(repo, "p", repo, undefined);
+  const { logs } = await openBrainstorm(repo);
+  await logs.plan.edit(id, { factory_plans: [store], architect: "yes" }, "factory", (await logs.plan.get(id))!.seq);
+  const beginTurn = (turn: string) => appendArchitectEvent(store, { kind: "turn", id: turn, origin: null });
+  const startArchitect = spyOn(architect, "startArchitect").mockResolvedValue(true);
+  /** How often one sweep starts the architect. */
+  const startsInSweep = async () => {
+    startArchitect.mockClear();
+    await startDuePlans(repo, {});
+    return startArchitect.mock.calls.length;
+  };
+  try {
+    await beginTurn("failed");
+    await appendArchitectEvent(store, { kind: "end", id: "failed", state: "failed", error: "no answer" });
+    expect(await startsInSweep()).toBe(0);
+
+    await beginTurn("cut-off-1");
+    const { lock } = architectJob.files(store);
+    expect(await withLock(lock, "the architect is busy", 0, startsInSweep)).toBe(0);
+    expect(await startsInSweep()).toBe(1);
+
+    for (let turn = 2; turn < MAX_CUT_OFF_TURNS; turn++) await beginTurn(`cut-off-${turn}`);
+    expect(await startsInSweep()).toBe(1);
+    await beginTurn(`cut-off-${MAX_CUT_OFF_TURNS}`);
+    expect(await startsInSweep()).toBe(0);
+  } finally {
+    startArchitect.mockRestore();
+  }
+});
+
 test("a landed plan whose store has no waves is not started again", async () => {
   const { repo, startedPlan } = await plannedRepo();
   const { store } = await startedPlan("landed", null);
@@ -158,6 +194,60 @@ test("an interrupted landing wakes the plan's last ended wave, and no wave of an
     expect(pokeWave.mock.calls.map(([waveId]) => waveId).toSorted()).toEqual([recorded.waveId, lastEnded].toSorted());
   } finally {
     pokeWave.mockRestore();
+  }
+});
+
+/** Records a running proof of `branch`, this process standing in for its runner; answers its lock. */
+async function runningProof(repo: string, branch: string): Promise<string> {
+  const id = crypto.randomUUID();
+  const fields = { repo: line(), branch: line(), commit: line(), origin: line(), dependencies: json({ nullable: true }) };
+  await new Log(logRecord("proof", { describe: "a proof", fields }), join(proofsDir(), `${id}.jsonl`), {}).add({ repo, branch, commit: "abc", origin: "", dependencies: null }, "factory");
+  const { lock } = proofKind.files(id);
+  mkdirSync(dirname(lock), { recursive: true });
+  await lockFile(lock, "the proof is busy");
+  return lock;
+}
+
+test("a finished plan whose landing died is woken, one that is worked on, failed or is unfinished is not", async () => {
+  const { repo, startedPlan } = await plannedRepo();
+  const { logs } = await openBrainstorm(repo);
+  /** A plan whose one wave, given its specification after its declaration, merged. */
+  const finishedPlan = async (planName: string) => {
+    const started = await startedPlan(planName, null);
+    const [specification] = await logs.specification.query((item) => item.plan_name === planName);
+    await createWave(declaration(started.waveId, { repo, plan: started.store, tag: `${planName}/w`, specifications: [] }));
+    await appendWaveEvent(started.waveId, { kind: "update", specifications: [specification!.id] });
+    await appendWaveEvent(started.waveId, { kind: "stage", stage: "merged", reason: null });
+    return started;
+  };
+  const leftUnlanded = await finishedPlan("left-unlanded");
+  const proving = await finishedPlan("proving");
+  const proofLock = await runningProof(repo, "proving");
+  const live = await finishedPlan("live");
+  const runner = await runnerHolding(waveStore.waveLockPath(live.waveId), live.waveId, process.env, "setInterval(() => {}, 1000)");
+  const failed = await finishedPlan("failed");
+  await appendPlanEvent(failed.store, { kind: "landing_failed", reason: "the gate is red" });
+  const noted = await finishedPlan("noted");
+  await waveStore.noteToSupervisor(noted.waveId, `plan noted: plans.finish of ${noted.store} (repository ${repo}) did not land`, null, "plan_failed");
+  const building = await finishedPlan("building");
+  const openWave = crypto.randomUUID();
+  await createWave(declaration(openWave, { repo, plan: building.store, tag: "building/open", specifications: [] }));
+  await appendWaveEvent(openWave, { kind: "stage", stage: "building", reason: null });
+
+  const pokeWave = spyOn(waveStore, "pokeWave").mockResolvedValue(true);
+  try {
+    await startDuePlans(repo, {});
+    expect(pokeWave.mock.calls.map(([waveId]) => waveId)).toEqual([leftUnlanded.waveId]);
+
+    // The proof's runner is gone: nothing works on that plan any more.
+    await unlockFile(proofLock);
+    pokeWave.mockClear();
+    await startDuePlans(repo, {});
+    expect(pokeWave.mock.calls.map(([waveId]) => waveId)).toEqual([leftUnlanded.waveId, proving.waveId]);
+  } finally {
+    pokeWave.mockRestore();
+    runner.kill();
+    await runner.exited;
   }
 });
 

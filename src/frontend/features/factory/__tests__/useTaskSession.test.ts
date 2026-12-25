@@ -41,6 +41,19 @@ describe("useTaskSession", () => {
     expect(api.fetchLegacySessionItems).toHaveBeenCalledTimes(2)
   })
 
+  it("reads a session whose id is known only after mount, and never the empty id", async () => {
+    vi.useFakeTimers()
+    api.fetchLegacySessionItems.mockImplementation(async () => read(1))
+    const hook = renderHook(({ sessionId }) => useTaskSession(sessionId, "a", true), { initialProps: { sessionId: "" } })
+    await act(async () => { await vi.advanceTimersByTimeAsync(2 * TIMELINE_POLL_MS) })
+    expect(api.fetchLegacySessionItems).not.toHaveBeenCalled()
+
+    hook.rerender({ sessionId: "s1" })
+    await act(async () => {})
+    expect(api.fetchLegacySessionItems.mock.calls).toEqual([["s1"]])
+    expect(hook.result.current.transcript?.items).toHaveLength(1)
+  })
+
   it("keeps the transcript object while a poll reads the same items, and replaces it when one is added or the read completes", async () => {
     vi.useFakeTimers()
     api.fetchLegacySessionItems.mockImplementation(async () => read(2, false))

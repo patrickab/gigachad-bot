@@ -169,6 +169,11 @@ def test_a_server_that_does_not_load_shows_its_traceback(folder, project):
         with_host(lambda host: host.actions(lab(), project))
 
 
+def test_a_server_that_reports_changes_while_loading_starts(folder, project):
+    (folder / "server.py").write_text(SERVER + "\nchanged()\nchanged()\n")
+    assert len(with_host(lambda host: host.call(lab(), project, "runs", {}))) == 1
+
+
 def test_open_pages_hear_of_watched_files_the_server_and_edits(folder, project):
     async def use(host):
         events: asyncio.Queue[str] = asyncio.Queue()
@@ -453,7 +458,7 @@ def test_a_rename_moves_the_plugins_only_for_their_owner(folder, monkeypatch, ha
     store = MagicMock()
     store.update_project.return_value = {"name": "Toad", "slug": "toad", "archived": False}
     monkeypatch.setattr(project_routes, "get_postgres_pool", lambda: None)
-    monkeypatch.setattr(project_routes, "project_states", lambda _pool, _slugs: others)
+    monkeypatch.setattr("lib.project_store.project_states", lambda _pool, _slugs, except_user: others)
     overrides = {get_project_store: store, get_request_identity: request_identity(has_host_access)}
     client = route_client(project_routes.router, overrides=overrides)
     assert client.patch("/api/projects/frog", json={"name": "Toad"}).status_code == 200

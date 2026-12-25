@@ -1,7 +1,8 @@
 // The open secret requests of one agent thread (contract thread-view, "Secret requests"), for `SecretRequestCard`.
 // - Not transcript items: gigachad's backend holds them (`GET /api/threads/{id}/secrets`), not the engine
-// - Re-read on the socket's `secrets_changed` for this thread, on every subscribe of it without cursor (frames may have
-//   been missed) and after an answer or decline; an outdated read's answer is dropped
+// - Read on mount (another view may already hold the thread, so no subscribe follows) and re-read on the socket's
+//   `secrets_changed` for this thread, on every subscribe of it (frames may have been missed) and after an answer or
+//   decline; an outdated read's answer is dropped
 // - Holds the thread on the socket through `liveThread`, shared with the thread view, so its frames arrive
 // - The answer is a `bw://` / `op://` reference or a literal value; it is only passed on, never stored or shown
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -45,7 +46,7 @@ export function useThreadSecrets(threadId: ThreadId): ThreadSecrets {
     const isThisThread = (changedThreadId: ThreadId) => changedThreadId === threadId
     const unobserve = observeThreadSocket({
       onSecretsChanged: (changedThreadId) => { if (isThisThread(changedThreadId)) reread() },
-      onSubscribedWithoutCursor: (subscribedThreadId) => { if (isThisThread(subscribedThreadId)) reread() },
+      onSubscribed: (subscribedThreadId) => { if (isThisThread(subscribedThreadId)) reread() },
     })
     const release = liveThread(threadId).attach()
     reread()

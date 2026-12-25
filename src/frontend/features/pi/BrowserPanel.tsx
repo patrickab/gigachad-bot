@@ -6,12 +6,15 @@
 // - Without a running browser it says so and offers to start one: watching starts none
 // - Input is mapped to page coordinates
 //   (`x * deviceWidth / canvas CSS width`) and sent only while this view holds control
+// - While control is held the canvas owns every key: native listeners stop it before the app's document and window shortcuts,
+//   `data-terminal` makes the shortcuts of the capture phase, which run before any listener here, leave it alone
 "use client"
 
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject, type WheelEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject, type WheelEvent } from "react"
 import { Globe } from "lucide-react"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { PinnedPanel } from "@/features/editor/FilePanel"
+import { useEventListener } from "@/hooks/useEventListener"
 import type { BrowserPage, BrowserStatus, MouseButton } from "@/lib/client"
 import type { BrowserView, DeviceSize } from "./useThreadBrowser"
 
@@ -115,8 +118,28 @@ function OpenPages({ pages }: { pages: BrowserPage[] }) {
 function BrowserCanvas({ browser, stageSize }: { browser: BrowserView; stageSize: DeviceSize }) {
   const { canvasRef, sendInput, deviceSize } = browser
   const isHeldByYou = browser.status?.isHeldByYou ?? false
+  const keyTargetRef = useRef<HTMLCanvasElement>(null)
+  const attachCanvas = useCallback((canvas: HTMLCanvasElement | null) => {
+    keyTargetRef.current = canvas
+    canvasRef(canvas)
+  }, [canvasRef])
+
+  // Native: React's root can be the document, where a synthetic stopPropagation comes too late for the app's shortcuts
+  useEventListener(keyTargetRef, "keydown", (event) => {
+    event.preventDefault()
+    event.stopPropagation()
+    const { key, code } = event
+    const isCharacter = key.length === 1
+    sendInput({ type: "input_keyboard", eventType: "keyDown", key, code, ...(isCharacter && { text: key }) })
+  }, { active: isHeldByYou })
+  useEventListener(keyTargetRef, "keyup", (event) => {
+    event.preventDefault()
+    event.stopPropagation()
+    sendInput({ type: "input_keyboard", eventType: "keyUp", key: event.key, code: event.code })
+  }, { active: isHeldByYou })
+
   // One canvas throughout: it holds the drawn page, hidden until the first frame names the page size
-  if (!deviceSize) return <canvas ref={canvasRef} hidden />
+  if (!deviceSize) return <canvas ref={attachCanvas} hidden />
   const size = fitted(deviceSize, stageSize)
 
   const pagePoint = (event: MouseEvent<HTMLCanvasElement>) => {
@@ -138,23 +161,12 @@ function BrowserCanvas({ browser, stageSize }: { browser: BrowserView; stageSize
   const onWheel = (event: WheelEvent<HTMLCanvasElement>) => {
     if (isHeldByYou) sendInput({ type: "input_mouse", eventType: "mouseWheel", ...pagePoint(event), deltaX: event.deltaX, deltaY: event.deltaY })
   }
-  const onKeyDown = (event: KeyboardEvent<HTMLCanvasElement>) => {
-    if (!isHeldByYou) return
-    event.preventDefault()
-    const { key, code } = event
-    const isCharacter = key.length === 1
-    sendInput({ type: "input_keyboard", eventType: "keyDown", key, code, ...(isCharacter && { text: key }) })
-  }
-  const onKeyUp = (event: KeyboardEvent<HTMLCanvasElement>) => {
-    if (!isHeldByYou) return
-    event.preventDefault()
-    sendInput({ type: "input_keyboard", eventType: "keyUp", key: event.key, code: event.code })
-  }
 
   return (
     <canvas
-      ref={canvasRef}
+      ref={attachCanvas}
       tabIndex={0}
+      data-terminal={isHeldByYou ? "" : undefined}
       aria-label="Agent browser"
       style={{ width: size.width, height: size.height }}
       className={isHeldByYou ? "cursor-default outline-none" : "cursor-not-allowed outline-none"}
@@ -162,8 +174,6 @@ function BrowserCanvas({ browser, stageSize }: { browser: BrowserView; stageSize
       onMouseUp={onMouseButton("mouseReleased")}
       onMouseMove={onMouseMove}
       onWheel={onWheel}
-      onKeyDown={onKeyDown}
-      onKeyUp={onKeyUp}
       onContextMenu={(event) => { if (isHeldByYou) event.preventDefault() }}
     />
   )

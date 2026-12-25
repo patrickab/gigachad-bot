@@ -136,6 +136,23 @@ describe("useCollaborativeCanvas", () => {
     expect(result.current.document!.frames.map((frame) => frame.id).sort()).toEqual(["local", "remote"])
   })
 
+  it("does not delete a remote stroke when an edit follows its batch at once", async () => {
+    const stroke = (id: string) => ({ id, color: "#000000", size: 4, points: [] })
+    const { result } = renderHook(() => useCollaborativeCanvas(SOURCE))
+    await flush()
+
+    // One act, so nothing renders between the batch and the edit unless the hook itself does
+    act(() => {
+      deliver({ canvasKey: KEY, revision: 1, mutations: [
+        { mutationId: "remote-1", kind: "upsert", entity: "stroke", id: "remote", value: stroke("remote") },
+      ] })
+      result.current.replace({ ...result.current.document!, frames: [page("local")] })
+    })
+    act(() => vi.advanceTimersByTime(75))
+
+    expect(sent(0).map((change) => `${change.kind} ${change.id}`)).toEqual(["upsert local"])
+  })
+
   it("retries a network failure with the original mutation IDs", async () => {
     api.submitCanvasMutations.mockRejectedValueOnce(new TypeError("network unavailable")).mockResolvedValueOnce({ revision: 1 })
     const { result } = renderHook(() => useCollaborativeCanvas(SOURCE))

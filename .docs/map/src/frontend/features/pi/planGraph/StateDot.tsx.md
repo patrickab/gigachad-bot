@@ -1,15 +1,19 @@
 # `src/frontend/features/pi/planGraph/StateDot.tsx`
 
-The coloured dot for the state of a plan, wave or task, shared by the plan graph's cards and details strip.
+The state sign of a plan, wave or task in the plan graph, shared by cards, toolbar and details.
+
+A thin mapping of the plan graph's state tones to the app's shared status dot.
 
 Consumes:
 - The state tones of the plan graph's model
+- The shared status dot with its icon and size options
 
 Provides:
-- One colour per state tone, the same in the card and the strip
+- One colour and one sign or shape per state tone, so that states are told apart without colour
 
 Facts:
 - The dot is hidden from screen readers, so the state's words must stand beside it
+- The ring of a waiting node follows the diagram's stroke scale, else it vanishes zoomed out
 
 ## Directory
 
@@ -17,6 +21,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/StatusDot.tsx`](../../../components/ui/StatusDot.tsx.md)
 - [`src/frontend/features/pi/planGraph/planGraphModel.ts`](planGraphModel.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
@@ -30,12 +35,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StateDot`](#interface-StateDot) | function | ×3 | ×3 |  | `src/frontend/features/pi/planGraph/StateDot.tsx:13-15` |
+| [`StateDot`](#interface-StateDot) | function | ×3 | ×8 |  | `src/frontend/features/pi/planGraph/StateDot.tsx:19-22` |
 
 <a id="interface-StateDot"></a>
 
-**`StateDot`** · `src/frontend/features/pi/planGraph/StateDot.tsx:13-15` · function · ×3 files · ×3 uses
+**`StateDot`** · `src/frontend/features/pi/planGraph/StateDot.tsx:19-22` · function · ×3 files · ×8 uses
 
 ```tsx
-export function StateDot({ tone }: { tone: StateTone })
+export function StateDot({ tone, className }: { tone: StateTone; className?: string })
 ```

@@ -58,7 +58,6 @@ Facts:
 | [`interruptThread`](#interface-interruptThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:136-138` |
 | [`pinThread`](#interface-pinThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:144-146` |
 | [`reportWidgetError`](#interface-reportWidgetError) | function | ×2 | ×2 | Hand a script error of a shown widget to the thread's agent, with the next message. | `src/frontend/lib/client/api/threads.ts:299-302` |
-| [`searchThreads`](#interface-searchThreads) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:71-73` |
 | [`LegacySessionItems`](#interface-LegacySessionItems) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:86-90` |
 | [`NewThread`](#interface-NewThread) | type | ×1 | ×1 | A new thread; `role` names a role file, absent for a plain coding thread. | `src/frontend/lib/client/api/threads.ts:23` |
 | [`RemoveTurnOptions`](#interface-RemoveTurnOptions) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:184-189` |
@@ -88,6 +87,7 @@ Facts:
 | [`renameThread`](#interface-renameThread) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:148-150` |
 | [`runThreadCommand`](#interface-runThreadCommand) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:171-173` |
 | [`runThreadShell`](#interface-runThreadShell) | function | ×1 | ×1 | Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next… | `src/frontend/lib/client/api/threads.ts:131-134` |
+| [`searchThreads`](#interface-searchThreads) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:71-73` |
 | [`steerThreadMessage`](#interface-steerThreadMessage) | function | ×1 | ×1 | Give a waiting follow-up to the running turn; refused as `takeBackThreadMessage`. | `src/frontend/lib/client/api/threads.ts:214-216` |
 | [`takeBackThreadMessage`](#interface-takeBackThreadMessage) | function | ×1 | ×2 | Take a waiting message off the queue and answer its content; 409 once the agent is taking it, 404 once it is gone. | `src/frontend/lib/client/api/threads.ts:208-211` |
 | [`threadImageUrl`](#interface-threadImageUrl) | function | ×1 | ×1 | URL of an image a transcript item refers to, usable as an `&lt;img>` src; the backend serves it as the ref's type. | `src/frontend/lib/client/api/threads.ts:43-46` |
@@ -201,14 +201,6 @@ export async function reportWidgetError(threadId: string, widget: string, messag
 ```
 
 Hand a script error of a shown widget to the thread's agent, with the next message.
-
-<a id="interface-searchThreads"></a>
-
-**`searchThreads`** · `src/frontend/lib/client/api/threads.ts:71-73` · function · ×2 files · ×2 uses
-
-```ts
-export function searchThreads(query: string, signal?: AbortSignal): Promise<ThreadSearchResult[]>
-```
 
 <a id="interface-LegacySessionItems"></a>
 
@@ -478,6 +470,14 @@ export function runThreadShell(threadId: ThreadId, command: string, context: boo
 ```
 
 Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next send.
+
+<a id="interface-searchThreads"></a>
+
+**`searchThreads`** · `src/frontend/lib/client/api/threads.ts:71-73` · function · ×1 files · ×1 uses
+
+```ts
+export function searchThreads(query: string, signal?: AbortSignal): Promise<ThreadSearchResult[]>
+```
 
 <a id="interface-steerThreadMessage"></a>
 

@@ -161,7 +161,7 @@ export const ROLES = {
     },
     tools: SCOUT_TOOLS,
     extension: piModule("scout-map-write.ts"),
-    planValue: "FACTORY_SCOUT_MAP_STORE",
+    planValue: "FACTORY_SCOUT_PLAN",
   },
   orchestrator: {
     system: [PROMPT_ORCHESTRATOR, PROMPT_READ_ONLY_SHELL, ROLE_PROMPT, REPOSITORY_RULES, MAP_INDEX, MAP_READ_LINE],

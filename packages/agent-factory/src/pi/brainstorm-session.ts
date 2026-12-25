@@ -79,7 +79,7 @@ type ToolParams = { record: string; op: string; id?: string; data?: Record<strin
 
 /**
  * The tool plus `startApprovedPlan` after a successful add or edit of a plan or specification, its outcome appended to
- * the text; an edit of a specification whose wave takes no new goal is refused before anything is written.
+ * the text; an edit of a specification its wave does not allow is refused before anything is written.
  */
 function withApproval(brainstorm: Brainstorm, origin: string, tool: BrainstormTool): BrainstormTool {
   const { parameters } = tool;
@@ -93,7 +93,7 @@ function withApproval(brainstorm: Brainstorm, origin: string, tool: BrainstormTo
     async execute(...args: Parameters<BrainstormTool["execute"]>) {
       const { record, op, id, data } = args[1] as ToolParams;
       if (record === "specification" && op === "edit" && id !== undefined) {
-        const refusal = await requireSpecificationEditable(brainstorm, id).then(() => null, (error: unknown) => errorText(error));
+        const refusal = await requireSpecificationEditable(brainstorm, id, data).then(() => null, (error: unknown) => errorText(error));
         if (refusal !== null) return { content: [{ type: "text" as const, text: refusal }], details: undefined, isError: true };
       }
       const answer = await tool.execute(...args);

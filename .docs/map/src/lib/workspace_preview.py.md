@@ -53,8 +53,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`WorkspacePreview`](#interface-WorkspacePreview) | class | ×2 | ×3 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/workspace_preview.py:88-99` |
-| [`KEY_PREFIX`](#interface-KEY_PREFIX) | constant | ×1 | ×4 |  | `src/lib/workspace_preview.py:77` |
-| [`forget`](#interface-forget) | function | ×1 | ×1 | Stop the workspace's preview and drop its database, ports and state; idempotent. | `src/lib/workspace_preview.py:288-290` |
+| [`KEY_PREFIX`](#interface-KEY_PREFIX) | constant | ×1 | ×3 |  | `src/lib/workspace_preview.py:77` |
 | [`stop_idle`](#interface-stop_idle) | function | ×1 | ×1 | Stop the running previews that are out of use (module docstring); the number stopped. | `src/lib/workspace_preview.py:261-272` |
 | [`COPY_PROCESS`](#interface-COPY_PROCESS) | constant | ×0 | ×0 |  | `src/lib/workspace_preview.py:80` |
 | [`IDLE_SECONDS`](#interface-IDLE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/workspace_preview.py:78` |
@@ -63,6 +62,7 @@ Facts:
 | [`OPEN_WAIT_SECONDS`](#interface-OPEN_WAIT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/workspace_preview.py:83` |
 | [`SOURCE_ROOT`](#interface-SOURCE_ROOT) | constant | ×0 | ×0 |  | `src/lib/workspace_preview.py:85` |
 | [`TCP_ESTABLISHED`](#interface-TCP_ESTABLISHED) | constant | ×0 | ×0 |  | `src/lib/workspace_preview.py:81` |
+| [`forget`](#interface-forget) | function | ×0 | ×0 | Stop the workspace's preview and drop its database, ports and state; idempotent. | `src/lib/workspace_preview.py:288-290` |
 | [`keep`](#interface-keep) | function | ×0 | ×0 | Count a running preview as used now, which starts nothing; its status. | `src/lib/workspace_preview.py:198-206` |
 | [`open_for_agent`](#interface-open_for_agent) | function | ×0 | ×0 | Start the workspace's preview when *url* is its address, and wait until it answers; why it does not, else None. | `src/lib/workspace_preview.py:170-187` |
 | [`prepare`](#interface-prepare) | function | ×0 | ×0 | Give the workspace its preview without starting it; one it already has is left as it is. | `src/lib/workspace_preview.py:125-140` |
@@ -82,21 +82,11 @@ A workspace's preview: where the browser frames it (`url`) and where a host proc
 
 <a id="interface-KEY_PREFIX"></a>
 
-**`KEY_PREFIX`** · `src/lib/workspace_preview.py:77` · constant · ×1 files · ×4 uses
+**`KEY_PREFIX`** · `src/lib/workspace_preview.py:77` · constant · ×1 files · ×3 uses
 
 ```python
 KEY_PREFIX
 ```
-
-<a id="interface-forget"></a>
-
-**`forget`** · `src/lib/workspace_preview.py:288-290` · function · ×1 files · ×1 uses
-
-```python
-def forget(workspace_id: str) -> None
-```
-
-Stop the workspace's preview and drop its database, ports and state; idempotent.
 
 <a id="interface-stop_idle"></a>
 
@@ -172,6 +162,16 @@ SOURCE_ROOT
 ```python
 TCP_ESTABLISHED
 ```
+
+<a id="interface-forget"></a>
+
+**`forget`** · `src/lib/workspace_preview.py:288-290` · function · ×0 files · ×0 uses
+
+```python
+def forget(workspace_id: str) -> None
+```
+
+Stop the workspace's preview and drop its database, ports and state; idempotent.
 
 <a id="interface-keep"></a>
 

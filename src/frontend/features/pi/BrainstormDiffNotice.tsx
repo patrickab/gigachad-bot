@@ -1,6 +1,7 @@
 // Renders the Pi custom message `brainstorm-diff` (the brainstorm logs the supervisor received at a turn) as a collapsed factory card.
-// - One row per record with a valid seq range, in DIFF_RECORDS order (lib/domain/brainstorm.ts); unknown records are ignored
-// - Malformed details or no valid range fall back to the next renderer, never throw
+// - One row per record whose seq range advanced, in DIFF_RECORDS order (lib/domain/brainstorm.ts); unknown records are ignored
+// - The factory sends a range for every record: an unchanged one has to_seq equal to from_seq
+// - Malformed details or no advanced range fall back to the next renderer, never throw
 // Registers itself on import with ./renderers; draws through ./FactoryCard and ./factoryCard.
 "use client"
 
@@ -20,6 +21,8 @@ registerMessageRenderer(BRAINSTORM_DIFF_TYPE, (message, next) => {
   const rows = DIFF_RECORDS.flatMap((record) => {
     const range = logs[record]
     if (!isRecord(range) || !isSeq(range.from_seq) || !isSeq(range.to_seq)) return []
+    const hasAdvanced = range.to_seq > range.from_seq
+    if (!hasAdvanced) return []
     return [{ label: record, text: `seq ${range.from_seq} → ${range.to_seq}` }]
   })
   if (rows.length === 0) return next()

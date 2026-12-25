@@ -19,6 +19,7 @@ State:
 - The loaded PDF with its page aspects, and the count of timer resets, in component state
 
 Facts:
+- The audience's surround is black in both themes, written as `bg-[#000]`: globals.css removes Tailwind's default palette, so `bg-black` compiles to nothing
 - Enter only enters full screen and never changes the slide
 - Opening the audience window by key exists only in the presenter window
 - Keys are handled while the PDF still loads, when any slide change clamps to slide 1 and is sent to the other windows
@@ -49,11 +50,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PresentationWindow`](#interface-PresentationWindow) | function | ×0 | ×0 | One presentation window: `audience` shows the slide alone on black, `presenter` adds the next slide, notes and a timer.… | `src/frontend/features/latex/present/PresentationWindow.tsx:29-93` |
+| [`PresentationWindow`](#interface-PresentationWindow) | function | ×0 | ×0 | One presentation window: `audience` shows the slide alone on black, `presenter` adds the next slide, notes and a timer.… | `src/frontend/features/latex/present/PresentationWindow.tsx:31-95` |
 
 <a id="interface-PresentationWindow"></a>
 
-**`PresentationWindow`** · `src/frontend/features/latex/present/PresentationWindow.tsx:29-93` · function · ×0 files · ×0 uses
+**`PresentationWindow`** · `src/frontend/features/latex/present/PresentationWindow.tsx:31-95` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PresentationWindow({ pdfUrl, role, channel }: PresentParams)

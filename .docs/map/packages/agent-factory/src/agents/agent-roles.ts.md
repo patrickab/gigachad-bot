@@ -20,13 +20,14 @@ Invariants:
 - The module imports at run time only `node:`, the prompts and the settings, because the scout runner, the coder's Pi and the slot host load it
 - Every fixed text part must be an exported constant of the prompts module: composing looks up its name and throws otherwise
 - The line that points to `map_read` stands only in contexts of roles offered that tool; the reviewer gets the map's index and views without it
+- A role's plan value names the store of the plan it works for: on Pi its failed tool calls are logged there, or in the factory home when the value is unset
 
 Facts:
 - Tool names are literals because the modules registering them import the launchers, which import this module
 - Roles that see every loaded tool still never see the context-pruning tools; the orchestrator's list here names them, its role file for engine threads does not
 - The scout tool in the coder's and documenter's list serves their engine threads only: their Pi extension does not register it in a factory Pi, so the visibility filter there hides it
 - A coder's or documenter's repository role prompt does not come from this table: on Pi the extension adds it as a section, on an engine thread the task runner puts it into the briefing
-- The scout's plan value names its map store, not its plan, so its runner passes the plan of its run facts explicitly
+- The scout's plan value is separate from the value naming its map store, which its map tools read
 - The committer has no extension, no shell and no shell rules in its prompt: the diff is in its first message
 - The supervisor's Pi loads the plugin without the visibility filter, and its `factory` tool leaves out repair actions that stay callable
 
@@ -57,6 +58,7 @@ Facts:
 - [`packages/agent-factory/src/pi/cli-test-kit.ts`](../pi/cli-test-kit.ts.md)
 - [`packages/agent-factory/src/pi/factory-agent.ts`](../pi/factory-agent.ts.md)
 - [`packages/agent-factory/src/pi/map-tools.ts`](../pi/map-tools.ts.md)
+- [`packages/agent-factory/src/pi/register-factory-tool.ts`](../pi/register-factory-tool.ts.md)
 - [`packages/agent-factory/src/pi/tool.ts`](../pi/tool.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host-runner.ts`](../pool/pi-slot-host-runner.ts.md)
@@ -71,7 +73,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AgentRole`](#interface-AgentRole) | type | ×13 | ×25 |  | `packages/agent-factory/src/agents/agent-roles.ts:213` |
-| [`AGENT_ROLE_ENV`](#interface-AGENT_ROLE_ENV) | constant | ×9 | ×15 |  | `packages/agent-factory/src/agents/agent-roles.ts:285` |
+| [`AGENT_ROLE_ENV`](#interface-AGENT_ROLE_ENV) | constant | ×10 | ×15 |  | `packages/agent-factory/src/agents/agent-roles.ts:285` |
 | [`ROLES`](#interface-ROLES) | constant | ×9 | ×13 |  | `packages/agent-factory/src/agents/agent-roles.ts:102-211` |
 | [`AGENT_ROLES`](#interface-AGENT_ROLES) | constant | ×4 | ×9 |  | `packages/agent-factory/src/agents/agent-roles.ts:214` |
 | [`ToolRole`](#interface-ToolRole) | type | ×4 | ×10 | A role that sees tools: an agent role, or the user's own pi. | `packages/agent-factory/src/agents/agent-roles.ts:220` |
@@ -96,7 +98,7 @@ export type AgentRole
 
 <a id="interface-AGENT_ROLE_ENV"></a>
 
-**`AGENT_ROLE_ENV`** · `packages/agent-factory/src/agents/agent-roles.ts:285` · constant · ×9 files · ×15 uses
+**`AGENT_ROLE_ENV`** · `packages/agent-factory/src/agents/agent-roles.ts:285` · constant · ×10 files · ×15 uses
 
 ```ts
 export const AGENT_ROLE_ENV

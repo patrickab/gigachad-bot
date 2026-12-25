@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type Dispatch, type PointerEvent as ReactPointerEvent, type RefObject, type SetStateAction } from "react"
-import { NODE_MIN_HEIGHT, type GraphFlowEdge, type GraphFlowInstance } from "@/features/editor/architecture/architectureFlow"
-import { NODE_MIN_WIDTH } from "@/features/editor/architecture/architectureLabelWidth"
+// Freehand input on the architecture diagram: a closed pen stroke becomes an element, the lasso selects
+// what it encloses. Samples are screen pixels, turned into flow coordinates when the stroke ends; whoever
+// takes the pointer (`onPanePointerDown`, `lassoOverlay`) has to fill the canvas box, which places the preview.
+import { useCallback, useEffect, useRef, useState, type Dispatch, type PointerEvent as ReactPointerEvent, type SetStateAction } from "react"
+import { NODE_MIN_HEIGHT, NODE_MIN_WIDTH, type GraphFlowEdge, type GraphFlowInstance } from "@/features/editor/architecture/architectureFlow"
 import { trackPointer } from "@/lib/pointer"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { pointInPolygon, pointsBounds } from "@/lib/drawing"
@@ -49,9 +51,8 @@ const isTap = (points: readonly Point[]) => {
  * nodes whose centres it encloses. Points are sampled in screen pixels and
  * converted to flow space when the stroke ends.
  */
-export function useSurfaceDrawing({ flow, viewportRef, readOnly, cards, selectNodes, setEdges, addDraft }: {
+export function useSurfaceDrawing({ flow, readOnly, cards, selectNodes, setEdges, addDraft }: {
   flow: GraphFlowInstance | null
-  viewportRef: RefObject<HTMLDivElement | null>
   readOnly: boolean
   cards: readonly RouteCard[]
   selectNodes: (ids: ReadonlySet<string>) => void
@@ -67,12 +68,11 @@ export function useSurfaceDrawing({ flow, viewportRef, readOnly, cards, selectNo
   // The pointer samples of the stroke in progress, with the viewport's page offset they were taken against.
   const [drawPreview, setDrawPreview] = useState<{ left: number, top: number, points: Point[] } | null>(null)
   useEffect(() => () => { if (drawFrameRef.current !== null) cancelAnimationFrame(drawFrameRef.current) }, [])
-  const startDraw = useCallback((point: { clientX: number, clientY: number }) => {
-    const rect = viewportRef.current?.getBoundingClientRect()
-    if (!rect) return
-    drawPointsRef.current = [{ x: point.clientX, y: point.clientY }]
-    setDrawPreview({ left: rect.left, top: rect.top, points: [...drawPointsRef.current] })
-  }, [viewportRef])
+  const startDraw = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const { left, top } = event.currentTarget.getBoundingClientRect()
+    drawPointsRef.current = [{ x: event.clientX, y: event.clientY }]
+    setDrawPreview({ left, top, points: [...drawPointsRef.current] })
+  }, [])
   const onDrawPointerMove = useCallback((event: { clientX: number, clientY: number }) => {
     if (drawPointsRef.current.length === 0) return
     drawPointsRef.current.push({ x: event.clientX, y: event.clientY })

@@ -139,7 +139,10 @@ def file_patch(directory: Path, relative_path: str) -> tuple[ChangeStatus, str] 
         return change.status, _added_file_patch(relative_path, content.decode("utf-8", errors="replace"))
     paths = [change.original_path, relative_path] if change.original_path else [relative_path]
     try:
-        patch = git_text(directory, "diff", "--no-color", "--no-ext-diff", "--relative", "--unified=3", "HEAD", "--", *paths)
+        patch = git_text(
+            directory, "diff", "--no-color", "--no-ext-diff", "--relative", "--unified=3", "HEAD", "--", *paths,
+            errors="replace",
+        )
     except GitError:
         return None
     if "\n@@ " not in patch or len(patch) > MAX_DIFF_BYTES:

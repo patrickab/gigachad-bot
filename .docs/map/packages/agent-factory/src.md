@@ -72,9 +72,21 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | --- | --- | --- | --- | --- | --- |
 | [`AgentRole`](src/agents/agent-roles.ts.md#interface-AgentRole) | type | ×1 | ×2 |  | `packages/agent-factory/src/agents/agent-roles.ts:213` |
 | [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:614` |
+| [`TaskRecord`](src/task/tasks.ts.md#interface-TaskRecord) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/tasks.ts:22-55` |
 | [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces. | `packages/agent-factory/src/views/view-fixtures.ts:599-609` |
+| [`isBusy`](src/base/util.ts.md#interface-isBusy) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`listTasks`](src/task/tasks.ts.md#interface-listTasks) | function | ×1 | ×1 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:171-174` |
+| [`lockTask`](src/task/tasks.ts.md#interface-lockTask) | function | ×1 | ×1 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:219-221` |
+| [`nonEmpty`](src/base/util.ts.md#interface-nonEmpty) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:172-174` |
+| [`readWave`](src/wave/wave-store.ts.md#interface-readWave) | function | ×1 | ×1 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:319-322` |
 | [`regeneratedShapes`](src/views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:645-653` |
 | [`sampleShapes`](src/views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:633-637` |
+| [`taskLockPath`](src/task/tasks.ts.md#interface-taskLockPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:107-109` |
+| [`tasksWithIds`](src/task/tasks.ts.md#interface-tasksWithIds) | function | ×1 | ×1 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:177-179` |
+| [`unlockFile`](src/base/lock.ts.md#interface-unlockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`waveFinal`](src/wave/wave-record.ts.md#interface-waveFinal) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-record.ts:70` |
+| [`writeTask`](src/task/tasks.ts.md#interface-writeTask) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:128-130` |
+| [`writeTaskStart`](src/task/tasks.ts.md#interface-writeTaskStart) | function | ×1 | ×1 | Stores the `/factory start ...` command of a new task; call it before its first `writeTask`: no record exists without… | `packages/agent-factory/src/task/tasks.ts:146-148` |
 
 **`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:213` · type · ×1 files · ×2 uses
 
@@ -90,6 +102,12 @@ export type AnswerShapes
 
 The shape file `answer-shapes.json`: one shape per action.
 
+**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:22-55` · interface · ×1 files · ×2 uses
+
+```ts
+export interface TaskRecord
+```
+
 **`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:599-609` · function · ×1 files · ×1 uses
 
 ```ts
@@ -97,6 +115,38 @@ export function answerSamples(): AnswerSamples
 ```
 
 One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces.
+
+**`isBusy`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×1 files · ×1 uses
+
+**`listTasks`** · `packages/agent-factory/src/task/tasks.ts:171-174` · function · ×1 files · ×1 uses
+
+```ts
+export async function listTasks(repo?: string): Promise<TaskRecord[]>
+```
+
+Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`, to choose them by origin, wave or repo `indexedTasks`.
+
+**`lockTask`** · `packages/agent-factory/src/task/tasks.ts:219-221` · function · ×1 files · ×1 uses
+
+```ts
+export async function lockTask(id: string): Promise<void>
+```
+
+Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it.
+
+**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:172-174` · function · ×1 files · ×1 uses
+
+```ts
+export function nonEmpty(value: unknown): string | undefined
+```
+
+**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:319-322` · function · ×1 files · ×1 uses
+
+```ts
+export async function readWave(id: string): Promise<WaveFile>
+```
+
+The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`.
 
 **`regeneratedShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:645-653` · function · ×1 files · ×1 uses
 
@@ -116,3 +166,39 @@ export function sampleShapes(samples: AnswerSamples): AnswerShapes
 ```
 
 The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own.
+
+**`taskLockPath`** · `packages/agent-factory/src/task/tasks.ts:107-109` · function · ×1 files · ×1 uses
+
+```ts
+export function taskLockPath(id: string): string
+```
+
+**`tasksWithIds`** · `packages/agent-factory/src/task/tasks.ts:177-179` · function · ×1 files · ×1 uses
+
+```ts
+export async function tasksWithIds(ids: readonly string[]): Promise<Map<string, TaskRecord>>
+```
+
+The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out.
+
+**`unlockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×1 files · ×1 uses
+
+**`waveFinal`** · `packages/agent-factory/src/wave/wave-record.ts:70` · constant · ×1 files · ×1 uses
+
+```ts
+export const waveFinal
+```
+
+**`writeTask`** · `packages/agent-factory/src/task/tasks.ts:128-130` · function · ×1 files · ×1 uses
+
+```ts
+export async function writeTask(record: TaskRecord): Promise<void>
+```
+
+**`writeTaskStart`** · `packages/agent-factory/src/task/tasks.ts:146-148` · function · ×1 files · ×1 uses
+
+```ts
+export async function writeTaskStart(id: string, command: string): Promise<void>
+```
+
+Stores the `/factory start ...` command of a new task; call it before its first `writeTask`: no record exists without one.

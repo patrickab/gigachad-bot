@@ -16,6 +16,7 @@ Provides:
 - A wave stacked on a cancelled wave is cancelled, its work first, so a runner dying in between repeats the step
 - Limits its steps ran into are recorded as timeout events in the wave's log
 - A report of its repository target as moved when that target or, while the wave takes merges, its own branch has another tip than at this runner's last report
+- One `plan_failed` note to the supervisor when the plan stage of a final wave misses a record, such as the plan's in the brainstorm
 
 Invariants:
 - A stopping runner records no stage change of an orchestrate, build, review or merge step except a landed merge, so the next runner repeats that step from its start: every step must be repeatable
@@ -29,7 +30,8 @@ State:
 
 Facts:
 - A report starts a process, so it is made only on a changed tip, not on every step; a sync that moved the wave's own branch causes one more, which finds nothing to merge
-- A step that throws is logged and tried again after the next poke or poll; only a not-found error, taken for a removed wave, ends the process
+- A step that throws is logged and tried again after the next poke or poll; it ends the process only when the wave's own record is gone, whatever the error was
+- After a record missing in the plan stage the final wave rests instead of polling; a later poke runs the plan stage again, and the same text is noted once
 - A failed report of a move, green-target retry or plan report is only logged and never stops the wave's own step
 - While the final review runs, the log is polled every 250 ms and the running commands are killed once the wave leaves the reviewing stage
 - The orchestrator's changelog entry is written at the start of the merging stage, before the merge itself
@@ -73,11 +75,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:228-263` |
+| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:250-285` |
 
 <a id="interface-runWave"></a>
 
-**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:228-263` · function · ×0 files · ×0 uses
+**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:250-285` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runWave(id: string): Promise<number>

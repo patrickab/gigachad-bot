@@ -488,11 +488,16 @@ export class Log<F extends Fields = Fields, S = unknown> {
     const { id, based_on_seq, reason, ...fieldValues } = params;
     const filters = Object.fromEntries(Object.entries(fieldValues).filter(([, value]) => value !== undefined));
     const items = await this.state();
-    if (id === undefined) return shown.index(items, filters);
+    if (id === undefined) return this.listIndex(schemaName, items, filters);
     if (Object.keys(filters).length > 0) throw new MemoryStoreError("invalid", `list takes either id or field values to filter by, not both`);
     const item = items.find((live) => live.id === id);
     if (!item) throw new MemoryStoreError("not_found", `no item ${id} in ${this.file}`);
     return shown.render([item]);
+  }
+
+  /** What a tool's list without an id answers; a log may override it to leave items out by default. */
+  protected listIndex(schemaName: string, items: Item<F>[], filters: Record<string, unknown>): string {
+    return this.boundSchema(schemaName).index(items, filters);
   }
 
   /** Runs `act` under the log's lock file, queued behind this process's other holders by `withLock`. */

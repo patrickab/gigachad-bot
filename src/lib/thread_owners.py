@@ -9,6 +9,9 @@
   `owned()` still holds them, so ownership checks and reads by id work
 - Adopted threads (table `adopted_threads`, contract engine-choice): sessions the Pi engine listed that no user owned,
   registered by `adopt` to the owner login's user; listed like any thread
+- Production runs several backend workers: a registration, an adoption and the archiving of an imported thread
+  (`lib.thread_imports`) each send a Postgres NOTIFY on `CHANGES_CHANNEL` (payload: the thread id) in their own
+  transaction (`announce_change`); `thread_changes` listens, `backend.routes.threads` relays it to the owner's sockets
 - Record of created threads: development and production keep separate databases but share one engine and one Pi
   agent dir, and the Pi engine writes the threads it creates like terminal sessions, so adoption (`lib.factory_sessions`)
   cannot tell another backend's thread from a terminal session by its file. Every registration of a thread the app
@@ -20,12 +23,15 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 import os
 from typing import TYPE_CHECKING
 
 from config import state_dir
+from lib.postgres_pool import listen
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
     from datetime import datetime
     from pathlib import Path
     from uuid import UUID
@@ -41,6 +47,7 @@ _HIDDEN = (
 )
 
 
+CHANGES_CHANNEL = "agent_threads"
 CREATED_THREADS_FILE = "created-threads"
 _CREATED_THREADS_FILE_MODE = 0o600
 
@@ -71,6 +78,18 @@ def _record_created(thread_id: str) -> None:
 
 class ThreadNotOwned(LookupError):
     """The user does not own the thread, or no such thread is registered."""
+
+
+def announce_change(connection: Connection, thread_id: str) -> None:
+    """Tell every worker of the thread's new or changed entry in the lists once *connection*'s transaction commits."""
+    connection.execute("SELECT pg_notify(%s, %s)", (CHANGES_CHANNEL, thread_id))
+
+
+@asynccontextmanager
+async def thread_changes(pool: ConnectionPool) -> AsyncIterator[AsyncIterator[str]]:
+    """Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker."""
+    async with listen(pool, CHANGES_CHANNEL) as thread_ids:
+        yield thread_ids
 
 
 def owner_of(pool: ConnectionPool, thread_id: str) -> UUID:
@@ -111,6 +130,7 @@ class ThreadOwners:
         ).fetchone()
         if inserted is not None:
             _record_created(thread_id)
+            announce_change(connection, thread_id)
         owner = connection.execute("SELECT user_id FROM agent_threads WHERE thread_id = %s", (thread_id,)).fetchone()
         if owner[0] != self._user_id:
             raise ThreadNotOwned(thread_id)
@@ -193,6 +213,7 @@ class ThreadOwners:
             if inserted is None:
                 return False
             connection.execute("INSERT INTO adopted_threads (thread_id) VALUES (%s)", (thread_id,))
+            announce_change(connection, thread_id)
         return True
 
     def registered(self) -> set[str]:

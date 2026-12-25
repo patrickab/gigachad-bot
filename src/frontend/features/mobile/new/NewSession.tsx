@@ -5,9 +5,12 @@
 // - A thread created for a message that could not be sent is kept, so sending again uses it instead of leaving empty ones
 // - Each kind replaces this screen by what it started, so Back leads to where the user came from; left before, it starts
 //   in the background and the kind stays put until then
+// - A task's title is the request's first line, cut by `chatTitleOf`. The factory refuses one that is no commit subject, so
+//   the title really sent is checked before anything leaves the phone
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { COMMIT_TITLE_RE } from "agent-factory/answers"
 import { ChevronDown, Folder, GitBranch, Shapes } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { withImages } from "@/features/factory/requestImages"
@@ -219,12 +222,16 @@ function NewTask({ repo }: { repo: string | null }) {
   const [picked, setPicked] = useState(repo)
   const shown = picked && repos?.includes(picked) ? picked : lastRepo
   const start = async (request: string, _mode: ComposerSendMode, files: readonly File[]) => {
-    if (!shown) throw new Error("Pick a repository first")
     if (!request) throw new Error("A task needs a text")
+    const title = chatTitleOf(request)
+    if (!COMMIT_TITLE_RE.test(title)) {
+      throw new Error(`To start, write the first line as a commit subject: “feat: add dark mode” or “fix(chat): keep the draft”. The title would now be “${title}”`)
+    }
+    if (!shown) throw new Error("Pick a repository first")
     if (!files.every(isImageFile)) throw new Error("A task takes images only")
     const paths = await oneByOne(files, async (file) => uploadFactoryImage(await scaledPhoto(file)))
     // Awaited, unlike the desktop's launch: until the factory has accepted it, the request stays this device's draft
-    await startTask({ repo: shown, title: chatTitleOf(request), request: withImages(request, paths) })
+    await startTask({ repo: shown, title, request: withImages(request, paths) })
     pick(shown)
     showStarted(FACTORY_HREF)
   }

@@ -114,7 +114,7 @@ A host view assembles a card for one question and its answer and keeps the open 
 | [`TurnRegion`](src/Turn.tsx.md#interface-TurnRegion) | re-export | ×1 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:7` |
 | [`copyAcrossTexts`](src/selectionToMarkdown.ts.md#interface-copyAcrossTexts) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/selectionToMarkdown.ts | `src/frontend/packages/chat-ui/src/index.ts:6` |
 | [`copyAcrossTexts`](src/selectionToMarkdown.ts.md#interface-copyAcrossTexts) | function | ×1 | ×1 | Document-level `copy` handler for a selection no single text contains: across messages, or begun beside one. Leaves… | `src/frontend/packages/chat-ui/src/selectionToMarkdown.ts:157-168` |
-| [`installClickHints`](src/hints.ts.md#interface-installClickHints) | function | ×1 | ×1 | Listen for `f` on this window until the returned cleanup runs. | `src/frontend/packages/chat-ui/src/hints.ts:190-207` |
+| [`installClickHints`](src/hints.ts.md#interface-installClickHints) | function | ×1 | ×1 | Listen for `f` on this window until the returned cleanup runs. | `src/frontend/packages/chat-ui/src/hints.ts:195-212` |
 | [`itemEnd`](src/listEditing.ts.md#interface-itemEnd) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:2` |
 | [`itemEnd`](src/listEditing.ts.md#interface-itemEnd) | function | ×1 | ×1 | The end of the `index`-th list item's first line in `text`, or the end of `text`. | `src/frontend/packages/chat-ui/src/listEditing.ts:21-31` |
 | [`listEnter`](src/listEditing.ts.md#interface-listEnter) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:2` |
@@ -397,7 +397,7 @@ export function copyAcrossTexts(event: ClipboardEvent): void
 Document-level `copy` handler for a selection no single text contains: across messages, or begun beside one.
 Leaves editors and selections without rendered markdown to the browser.
 
-**`installClickHints`** · `src/frontend/packages/chat-ui/src/hints.ts:190-207` · function · ×1 files · ×1 uses
+**`installClickHints`** · `src/frontend/packages/chat-ui/src/hints.ts:195-212` · function · ×1 files · ×1 uses
 
 ```ts
 export function installClickHints(): () => void

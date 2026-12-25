@@ -1,24 +1,31 @@
-// Tests of the Plans tab's Tree/Graph switch and of what the factory panel hands to the plan graph: which plans, and the owner's changes.
+// Tests of the Plans tab's Tree/Graph switch and of what the factory panel hands to the plan graph: which plans, the owner's open decisions, and the owner's changes.
 // - Only the drawing surface is faked (React Flow lays nothing out in jsdom); the details strip and the edit behind it are real
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { narrowBrainstorm, type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
+import type { Ask } from "@/lib/domain/decisions"
 import type { WorkGraph, WorkNode } from "agent-factory/answers"
+import type { NodeFacts } from "../planGraph/planGraphModel"
 
 const api = vi.hoisted(() => {
   class ApiError extends Error {
     constructor(message: string, readonly status: number, readonly code?: string) { super(message) }
   }
-  return { callFactory: vi.fn(), listDecided: vi.fn(async () => []), updateUserSettings: vi.fn(async () => ({})), ApiError }
+  return { callFactory: vi.fn(), listDecided: vi.fn(async () => []), listOpenAsks: vi.fn(async (): Promise<Ask[]> => []), updateUserSettings: vi.fn(async () => ({})), ApiError }
 })
 
 vi.mock("@/lib/client/api", () => api)
 vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 vi.mock("../planGraph/PlanGraphSurface", () => ({
-  PlanGraphSurface: ({ work, shownPlanIds, onSelect }: { work: WorkGraph; shownPlanIds: ReadonlySet<string>; onSelect: (id: string) => void }) => (
+  PlanGraphSurface: ({ work, shownPlanIds, factsById, onSelect }: {
+    work: WorkGraph; shownPlanIds: ReadonlySet<string>; factsById: ReadonlyMap<string, NodeFacts>; onSelect: (id: string) => void
+  }) => (
     <div role="group" aria-label="Plan graph">
+      <ul aria-label="Decisions by node">
+        {work.nodes.flatMap(({ id }) => (factsById.get(id)?.decisions ?? []).map((item) => <li key={`${id} ${item.id}`}>{`${id} ${item.id}`}</li>))}
+      </ul>
       {work.nodes.filter((node) => shownPlanIds.has(node.id)).map((node) => (
         <button key={node.id} type="button" onClick={() => onSelect(node.id)}>{node.title}</button>
       ))}
@@ -69,6 +76,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   api.callFactory.mockReset()
+  api.listOpenAsks.mockReset().mockResolvedValue([])
   vi.unstubAllGlobals()
 })
 
@@ -124,6 +132,45 @@ it("draws only the session's plans in Local and every plan in Global", async () 
 
   press("Global")
   expect(planNames()).toEqual(["my-plan", "other-plan"])
+})
+
+it("hands the graph each open decision at the node it belongs to", async () => {
+  const ask = (id: string, asker: Ask["asker"]): Ask => ({
+    id, at: "2026-01-01T00:00:00Z", question: "Which store?", problem: "", implications: "",
+    options: [{ label: "Files", implications: "", recommended: true }], default: null, asker, answer: null, delivery: null, deliveryError: null,
+  })
+  api.listOpenAsks.mockResolvedValue([
+    ask("of-wave", { wave: "wave-1" }), ask("of-task", { wave: "wave-1", task: "task-1" }),
+    ask("of-session", { session: "mine" }), ask("of-unknown", { wave: "gone" }),
+  ])
+  const [question] = SAMPLE.logs.question.items
+  const [specification] = SAMPLE.logs.specification.items
+  const [graphNode] = SAMPLE.graph.nodes
+  renderPlans({
+    ...WITH_WORK,
+    logs: {
+      ...WITH_WORK.logs,
+      question: { seq: 1, items: [{ ...question, id: "open-question", from: ["my-plan"] }] },
+      specification: { seq: 1, items: [{ ...specification, id: "specification", plan_name: "my-plan", from: ["my-plan"] }] },
+    },
+    graph: {
+      ...WITH_WORK.graph,
+      nodes: [
+        ...WITH_WORK.graph.nodes,
+        { ...graphNode, kind: "question", id: "open-question", from: ["my-plan"], missing: [] },
+        { ...graphNode, kind: "specification", id: "specification", from: ["my-plan"], missing: [] },
+      ],
+    },
+    work: { nodes: [
+      planWork("my-plan"), planWork("other-plan"),
+      { ...planWork("wave-1"), kind: "wave", parent: "my-plan", state: "running" }, { ...planWork("task-1"), kind: "task", parent: "wave-1", state: "running" },
+    ] },
+  })
+
+  await waitFor(() => {
+    const entries = within(screen.getByRole("list", { name: "Decisions by node" })).getAllByRole("listitem").map((entry) => entry.textContent)
+    expect(entries).toEqual(["my-plan question:open-question", "my-plan plan:my-plan", "wave-1 ask:of-wave", "task-1 ask:of-task"])
+  })
 })
 
 it("sends an approval as an edit of the plan's item", async () => {

@@ -8,9 +8,10 @@
 import { useCallback, useMemo, type ReactNode } from "react"
 import { fetchThreadItems, liveThread, loadThreadState, type ThreadItem } from "@/lib/client"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
+import { isTurnInProgress } from "@/lib/domain/threads"
 import { SubagentRoster, useRoster } from "./SubagentRoster"
 import {
-  INSPECT_COMMAND, inspectCommandArgs, inspectReplyFromThreadItems, inspectReplyInItems, isTurnInProgress, type InspectReply,
+  INSPECT_COMMAND, inspectCommandArgs, inspectReplyFromThreadItems, inspectReplyInItems, type InspectReply,
   type SubagentRow,
 } from "./subagents"
 import { useThreadSubagents } from "./useThreadSubagents"

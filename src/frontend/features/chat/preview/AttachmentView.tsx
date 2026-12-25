@@ -9,12 +9,14 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { LazyPdfViewer } from "@/components/content/LazyPdfViewer"
 import { FileImage, FileVideo } from "@/components/content/MissingFile"
 import { extOf, kindOf } from "@/lib/paths"
+import { ErrorText } from "@/components/ui/ErrorText"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { fenceCode } from "@gigachad/chat-ui"
 
 export const PDF_MIME = "application/pdf"
 
-/** Store an edited attachment text. A rejection means the source could not be saved and the edit did not happen. */
-export type ContentChange = (newContent: string) => void | Promise<void>
+/** Store an edited attachment text, answering the stored one when known. A rejection means the source could not be saved and the edit did not happen. */
+export type ContentChange = (newContent: string) => void | Promise<string | void>
 
 /** Whether the attachment's own text is markdown, so rendering it may edit it (task-list checkboxes). */
 export function isMarkdownAttachment(attachment: Attachment): boolean {
@@ -45,10 +47,12 @@ export function RenderedAttachment({ attachment, markdown, onContentChange }: {
 }) {
   const shown = rewriteImages(markdown, attachment.name)
   const store = shown === markdown ? onContentChange : undefined
+  const { run: save, error } = useAsyncAction(async (next: string) => store?.(next), "The edit was not saved")
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
       <div className="mx-auto max-w-3xl">
-        <LaTeXMarkdown content={shown} onContentChange={store && ((next) => { void Promise.resolve(store(next)).catch(() => {}) })} />
+        <ErrorText>{error}</ErrorText>
+        <LaTeXMarkdown content={shown} onContentChange={store && ((next) => { void save(next) })} />
       </div>
     </div>
   )

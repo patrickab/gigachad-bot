@@ -7,7 +7,8 @@
 // - `resolveLayers` dedups by identity, so an item a role lists twice (a context file, tool or extras list item) is
 //   sent once, where the pre-places definition sent it twice
 // - With `run.places` the role sits between the global and project layers (`resolveRoleInPlaces`), the run's
-//   harness/model/thinking winning over `places.deviations`; without it no global or project file is read
+//   harness/model/thinking winning over `places.deviations`, and the Pi extras are completed (`places/piExtras.ts`); without it no global or
+//   project file is read and the extras go to the engine as the role writes them
 // - Tool servers (contract `tool-server`): one grant per server of the resolved `serverTools`, issued before
 //   `createSession` (its MCP entry joins the definition after the role's own), bound to the session before the first
 //   `send`, revoked when `createSession`, a bind or that `send` rejects; a server is used only through its `ToolServer` type

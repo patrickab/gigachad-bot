@@ -1,3 +1,7 @@
+// Review notes on diff lines: anchoring, finding the line again after the diff changed, browser storage, and the message a review is
+// sent as (`formatReview`, the one wording for every diff review).
+// - Consumes parsed patch lines (`@/lib/diff`); ./useReviewSession keeps and delivers the notes, ./diffSelection creates their anchors
+// - Stored notes outlive releases: a field added to `NoteAnchor` has to be optional
 import { useCallback, useEffect, useState } from "react"
 import type { PatchLine } from "@/lib/diff"
 import { readStorage, writeStorage } from "@/lib/storage"
@@ -77,6 +81,13 @@ export function locateNote(anchor: NoteAnchor, lines: PatchLine[]): number | nul
   return ambiguous ? null : best
 }
 
+/** Wrap `text` in a code block whose fence is longer than any backtick run in it, so the text cannot close the block. */
+function codeBlock(text: string, language = ""): string {
+  const longestRun = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length))
+  const fence = "`".repeat(Math.max(3, longestRun + 1))
+  return [fence + language, text, fence].join("\n")
+}
+
 /** Format current locations and context, explicitly marking unresolved original locations. */
 export function formatReview(notes: ReviewNote[], patches: Record<string, PatchLine[] | null | undefined>): string {
   const resolved = notes.map((note) => {
@@ -87,8 +98,8 @@ export function formatReview(notes: ReviewNote[], patches: Record<string, PatchL
   }).sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line)
   const sections = resolved.map((note, index) => [
     `${index + 1}. \`${note.path}:${note.line}\`${note.side === "old" ? " (old side)" : ""}${note.outdated ? " (outdated, original location)" : ""}`,
-    "```diff", ...note.quote, "```",
-    ...(note.selectedText ? ["Selected code:", "```", note.selectedText, "```"] : []),
+    codeBlock(note.quote.join("\n"), "diff"),
+    ...(note.selectedText ? ["Selected code:", codeBlock(note.selectedText)] : []),
     note.comment,
   ].join("\n"))
   return ["Address each review note using its quoted diff context.", ...sections].join("\n\n")

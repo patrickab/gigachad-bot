@@ -1,51 +1,25 @@
-// Tests of the factory's settings dialog with the factory calls stubbed: what each field shows, and exactly what Save sends.
-// - Untouched stored settings go back as they were, defaults are never written, undeclared keys are dropped
+// Tests of the factory's settings dialog with the factory calls stubbed: the repository's settings are shown to read, and Save
+// stores only a changed factory models list.
+// - The faked core refuses `settings.set`, as the real one does
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import { fireEvent, render, waitFor, within } from "@testing-library/react"
+import { fireEvent, render, waitFor, within, type RenderResult } from "@testing-library/react"
 import type { ModelsResponse } from "@/lib/domain/types"
-import type { FactoryActions, FactoryRepoSettings, FactoryRoles, FactoryStoredSettings, FactoryTierModels } from "@/lib/domain/factory"
+import type { FactoryRepoSettings, FactoryResolvedSettings } from "@/lib/domain/factory"
 
 const core = vi.hoisted(() => ({
   getSettings: vi.fn<(repo: string) => Promise<FactoryRepoSettings>>(),
-  setSettings: vi.fn<(repo: string, settings: FactoryStoredSettings) => Promise<unknown>>(),
   getModels: vi.fn<() => Promise<string[]>>(),
   setModels: vi.fn<(models: string[]) => Promise<string[]>>(),
-  calls: [] as string[],
 }))
 const api = vi.hoisted(() => ({
   callFactory: vi.fn(async (action: string, params: Record<string, unknown>) => {
-    const repo = params.repo as string
-    core.calls.push(action)
     if (action === "models.get") return { models: await core.getModels() }
     if (action === "models.set") return { models: await core.setModels(params.models as string[]) }
-    if (action === "settings.get") return core.getSettings(repo)
-    if (action === "settings.set") return core.setSettings(repo, params.settings as FactoryStoredSettings)
-    throw new Error(`unexpected ${action}`)
+    if (action === "settings.get") return core.getSettings(params.repo as string)
+    throw new Error(`refused: ${action}`)
   }),
   fetchModels: vi.fn<() => Promise<ModelsResponse>>(),
-  getFactoryActions: vi.fn<() => Promise<FactoryActions>>(),
 }))
-
-/** The part of the core's `ACTIONS` the dialog reads: the keys `settings.set` declares and the bounds of `maxRounds`. */
-const ACTIONS: FactoryActions = {
-  actions: {
-    "settings.set": {
-      summary: "Replace the repository's stored settings",
-      params: {
-        type: "object",
-        required: ["repo", "settings"],
-        properties: {
-          settings: {
-            type: "object",
-            properties: { maxRounds: { type: "integer", minimum: 1, maximum: 12 }, preview: { type: "boolean" }, fixMinors: { type: "boolean" }, models: { type: "object" }, roles: { type: "object" } },
-          },
-        },
-      },
-      mutates: true,
-      hostOnly: false,
-    },
-  },
-}
 
 vi.mock("@/lib/client/api", () => api)
 
@@ -53,22 +27,17 @@ import { FactorySettingsDialog } from "@/features/factory/FactorySettingsDialog"
 
 const REPO = "/home/me/git/gigachad-bot"
 
-const STORED_WITHOUT_MODELS: FactoryStoredSettings = { maxRounds: 3, preview: true }
-const STORED: FactoryStoredSettings = { ...STORED_WITHOUT_MODELS, models: { big: "old-model" } }
-
-const DEFAULT_MODELS: FactoryTierModels = { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }
-const DEFAULT_ROLES: FactoryRoles = { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" }
-
-function settings(stored: FactoryStoredSettings): FactoryRepoSettings {
-  return {
-    stored,
-    resolved: {
-      maxRounds: 2, preview: false, ...stored,
-      models: { ...DEFAULT_MODELS, ...stored.models },
-      roles: { ...DEFAULT_ROLES, ...stored.roles },
-    },
-    defaults: { maxRounds: 2, preview: false, models: DEFAULT_MODELS, roles: DEFAULT_ROLES },
-  }
+const DEFAULTS: FactoryResolvedSettings = {
+  maxRounds: 2,
+  preview: false,
+  models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" },
+  roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" },
+}
+const SETTINGS: FactoryRepoSettings = {
+  stored: { maxRounds: 3, preview: true, models: { big: "own/big-model" }, roles: { scout: "mini" } },
+  resolved: { maxRounds: 3, preview: true, models: { ...DEFAULTS.models, big: "own/big-model" }, roles: { ...DEFAULTS.roles, scout: "mini" } },
+  defaults: DEFAULTS,
+  source: { path: "factory.yaml", branch: "master", commit: "0123456789abcdef0123456789abcdef01234567" },
 }
 
 const CATALOG: ModelsResponse = {
@@ -87,152 +56,53 @@ const CATALOG: ModelsResponse = {
 const MODELS = ["openai-codex/fast", "openrouter/vendor/model"]
 
 beforeEach(() => {
-  core.calls = []
   core.getModels.mockReset().mockResolvedValue(MODELS)
   core.setModels.mockReset().mockImplementation(async (models) => models)
-  core.getSettings.mockReset().mockResolvedValue(settings(STORED))
+  core.getSettings.mockReset().mockResolvedValue(SETTINGS)
   api.fetchModels.mockReset().mockResolvedValue(CATALOG)
-  api.getFactoryActions.mockReset().mockResolvedValue(ACTIONS)
-  core.setSettings.mockReset().mockImplementation(async (_repo, saved) => settings(saved))
 })
 
+function shownSettings(section: HTMLElement): Record<string, string | null> {
+  const values = within(section).getAllByRole("definition")
+  return Object.fromEntries(within(section).getAllByRole("term").map((term, index) => [term.textContent, values[index].textContent]))
+}
+
+function clickSave(view: RenderResult): void {
+  fireEvent.click(view.getByRole("button", { name: "Save" }))
+}
+
 describe("FactorySettingsDialog", () => {
-  it("saves the repo's edited settings and models by path, dropping empty model selectors", async () => {
-    const onClose = vi.fn()
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
-    const rounds = await view.findByLabelText("Max rounds")
+  it("shows the repository's settings read-only with their source, those it does not set marked as defaults", async () => {
+    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
+    const section = await view.findByRole("region", { name: "Repository settings" })
+
     expect(core.getSettings).toHaveBeenCalledWith(REPO)
-
-    fireEvent.change(rounds, { target: { value: "5" } })
-    fireEvent.click(view.getByLabelText("Small model"))
-    fireEvent.click(await view.findByRole("option", { name: "openai-codex/fast" }))
-    fireEvent.click(view.getByRole("switch", { name: "Preview" }))
-    fireEvent.click(view.getByLabelText("Big model"))
-    fireEvent.click(view.getByRole("option", { name: "Default (anthropic/claude-opus-5-5)" }))
-    fireEvent.click(view.getByRole("button", { name: "Save" }))
-
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(core.setSettings).toHaveBeenCalledWith(REPO, { maxRounds: 5, preview: false, models: { small: "openai-codex/fast" } })
+    expect(shownSettings(section)).toEqual({
+      "Mini model": "anthropic/claude-haiku-5-5 (default)",
+      "Small model": "anthropic/claude-sonnet-5-5 (default)",
+      "Big model": "own/big-model",
+      "Huge model": "anthropic/claude-fable-5-2 (default)",
+      "Coder tiers, default last": "small, big (default)",
+      Reviewer: "big (default)",
+      Orchestrator: "huge (default)",
+      Scout: "mini",
+      Architect: "small (default)",
+      Preview: "on",
+      "Max rounds": "3",
+    })
+    for (const sourcePart of ["factory.yaml", "master", "0123456"]) expect(section).toHaveTextContent(sourcePart)
+    expect(section.querySelector("input, button, select, textarea")).toBeNull()
   })
 
-  it("does not save a round count outside the bounds the core declares", async () => {
+  it("shows the defaults of a repository without a factory.yaml", async () => {
+    core.getSettings.mockResolvedValue({ stored: {}, resolved: DEFAULTS, defaults: DEFAULTS, source: null })
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
-    const rounds = await view.findByLabelText("Max rounds")
-    await waitFor(() => expect(rounds).toHaveAttribute("max", "12"))
-    expect(rounds).toHaveAttribute("min", "1")
-    const save = view.getByRole("button", { name: "Save" })
-
-    for (const value of ["", "0", "13", "2.5"]) {
-      fireEvent.change(rounds, { target: { value } })
-      expect(save).toBeDisabled()
-    }
-    fireEvent.change(rounds, { target: { value: "12" } })
-    expect(save).toBeEnabled()
+    const section = await view.findByRole("region", { name: "Repository settings" })
+    expect(shownSettings(section)["Max rounds"]).toBe("2 (default)")
+    expect(section).toHaveTextContent("no factory.yaml")
   })
 
-  it("leaves a setting the file does not hold unset unless the user changes it, so it follows the defaults", async () => {
-    core.getSettings.mockResolvedValue(settings({}))
-    const onClose = vi.fn()
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
-    await view.findByLabelText("Max rounds")
-
-    fireEvent.click(view.getByRole("switch", { name: "Preview" }))
-    fireEvent.click(view.getByRole("button", { name: "Save" }))
-
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(core.setSettings).toHaveBeenCalledWith(REPO, { preview: true })
-  })
-
-  it("shows the core's refusal inline and stays open", async () => {
-    core.setSettings.mockRejectedValueOnce(new Error("settings.maxRounds must be at most 20"))
-    const onClose = vi.fn()
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
-    await view.findByLabelText("Max rounds")
-
-    fireEvent.click(view.getByRole("button", { name: "Save" }))
-
-    expect(await view.findByRole("alert")).toHaveTextContent("settings.maxRounds must be at most 20")
-    expect(onClose).not.toHaveBeenCalled()
-  })
-
-  it("shows a select per tier model and per role in place of the coder and reviewer pickers", async () => {
-    core.getSettings.mockResolvedValue(settings({ roles: { orchestrator: "big" } }))
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
-    await view.findByLabelText("Big model")
-    expect(view.getByLabelText("Orchestrator")).toHaveTextContent("big")
-    expect(view.getByLabelText("Architect")).toHaveTextContent("Default (small)")
-    expect(view.queryByLabelText("Advisor")).toBeNull()
-    for (const label of ["Mini model", "Small model", "Big model", "Huge model", "Coder tiers", "Reviewer", "Orchestrator", "Scout", "Architect"]) expect(view.getByLabelText(label)).toBeInTheDocument()
-    for (const label of ["Model of coder", "Model of reviewer"]) expect(view.queryByLabelText(label)).toBeNull()
-  })
-
-  it("saves untouched tier models and roles as they were, writing no default", async () => {
-    core.getSettings.mockResolvedValue(settings({ models: { big: "openai-codex/fast" }, roles: { scout: "big" }, maxRounds: 3 }))
-    const onClose = vi.fn()
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
-    fireEvent.change(await view.findByLabelText("Max rounds"), { target: { value: "5" } })
-    fireEvent.click(view.getByRole("button", { name: "Save" }))
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(core.setSettings).toHaveBeenCalledWith(REPO, { models: { big: "openai-codex/fast" }, roles: { scout: "big" }, maxRounds: 5 })
-  })
-
-  it("offers every coder tier list, shows a stored one by its members and last tier, and saves the pick", async () => {
-    core.getSettings.mockResolvedValue(settings({ roles: { coder: ["huge", "small", "big"] } }))
-    const onClose = vi.fn()
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
-    const coder = await view.findByLabelText("Coder tiers")
-    expect(coder).toHaveTextContent("small, huge, big")
-    fireEvent.click(coder)
-    expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual([
-      "Default (small, big)", "mini", "small", "big", "huge",
-      "small, mini", "mini, small", "big, mini", "mini, big", "huge, mini", "mini, huge",
-      "big, small", "small, big", "huge, small", "small, huge", "huge, big", "big, huge",
-      "small, big, mini", "mini, big, small", "mini, small, big", "small, huge, mini", "mini, huge, small", "mini, small, huge",
-      "big, huge, mini", "mini, huge, big", "mini, big, huge", "big, huge, small", "small, huge, big", "small, big, huge",
-      "small, big, huge, mini", "mini, big, huge, small", "mini, small, huge, big", "mini, small, big, huge",
-    ])
-    fireEvent.click(view.getByRole("option", { name: "big" }))
-    fireEvent.click(view.getByRole("button", { name: "Save" }))
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(core.setSettings.mock.calls[0][1].roles?.coder).toEqual(["big"])
-
-    view.unmount()
-    core.getSettings.mockResolvedValue(settings({ roles: { coder: [] } }))
-    const next = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
-    expect(await next.findByLabelText("Coder tiers")).toHaveTextContent("Default (small, big)")
-  })
-
-  it("offers a role's default and the factory's tiers", async () => {
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
-    fireEvent.click(await view.findByLabelText("Reviewer"))
-    expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual(["Default (big)", "mini", "small", "big", "huge"])
-  })
-
-  it("saves a picked architect tier beside the stored orchestrator and fixMinors, without an advisor key", async () => {
-    core.getSettings.mockResolvedValue(settings({ roles: { orchestrator: "big" }, fixMinors: true }))
-    const onClose = vi.fn()
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
-    fireEvent.click(await view.findByLabelText("Architect"))
-    fireEvent.click(view.getByRole("option", { name: "huge" }))
-    fireEvent.click(view.getByRole("button", { name: "Save" }))
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(core.setSettings).toHaveBeenCalledWith(REPO, { roles: { orchestrator: "big", architect: "huge" }, fixMinors: true })
-  })
-
-  it("offers exactly the factory models list per picker, a saved model not on it marked", async () => {
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
-    fireEvent.click(await view.findByLabelText("Big model"))
-    await waitFor(() => expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual([
-      "Default (anthropic/claude-opus-5-5)", "openai-codex/fast", "openrouter/vendor/model", "old-model (not in the list)",
-    ]))
-    expect(view.getByRole("option", { name: "old-model (not in the list)" })).toHaveAttribute("aria-selected", "true")
-    fireEvent.click(view.getByRole("option", { name: "openrouter/vendor/model" }))
-    fireEvent.click(view.getByRole("button", { name: "Save" }))
-    await waitFor(() => expect(core.setSettings).toHaveBeenCalledWith(REPO, { ...STORED, models: { big: "openrouter/vendor/model" } }))
-    expect(core.setModels).not.toHaveBeenCalled()
-  })
-
-  it("edits the factory models list: removes one, adds one gigachad knows, and saves it before the settings", async () => {
+  it("stores a changed factory models list and closes", async () => {
     const onClose = vi.fn()
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
     const list = await view.findByRole("list", { name: "Factory models" })
@@ -245,68 +115,39 @@ describe("FactorySettingsDialog", () => {
       "Add model", "google/gemini-pro", "local-model", "openai-codex/fast", "openrouter/hand-added",
     ]))
     fireEvent.click(view.getByRole("option", { name: "google/gemini-pro" }))
-    expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["openrouter/vendor/model", "google/gemini-pro"])
-
-    fireEvent.click(view.getByLabelText("Small model"))
-    expect(view.getAllByRole("option").map((option) => option.textContent)).toEqual(["Default (anthropic/claude-sonnet-5-5)", "openrouter/vendor/model", "google/gemini-pro"])
-    fireEvent.click(view.getByRole("option", { name: "google/gemini-pro" }))
-    fireEvent.click(view.getByRole("button", { name: "Save" }))
+    clickSave(view)
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(core.setModels).toHaveBeenCalledWith(["openrouter/vendor/model", "google/gemini-pro"])
-    expect(core.calls.indexOf("models.set")).toBeLessThan(core.calls.indexOf("settings.set"))
-    expect(core.setSettings).toHaveBeenCalledWith(REPO, { ...STORED, models: { small: "google/gemini-pro", big: "old-model" } })
   })
 
-  it("keeps saved selections when loading the factory models fails and permits clearing them", async () => {
-    core.getModels.mockRejectedValue(new Error("Could not load the factory models"))
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
-    expect(await view.findByRole("alert")).toHaveTextContent("Could not load the factory models")
-    expect(view.queryByLabelText("Add model")).toBeNull()
-    fireEvent.click(view.getByLabelText("Big model"))
-    expect(view.getByRole("option", { name: "old-model (not in the list)" })).toHaveAttribute("aria-selected", "true")
-    fireEvent.click(view.getByRole("option", { name: "Default (anthropic/claude-opus-5-5)" }))
-    fireEvent.click(view.getByRole("button", { name: "Save" }))
-    await waitFor(() => expect(core.setSettings).toHaveBeenCalledWith(REPO, STORED_WITHOUT_MODELS))
+  it("closes without storing an unchanged list", async () => {
+    const onClose = vi.fn()
+    const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
+    await view.findByRole("list", { name: "Factory models" })
+    clickSave(view)
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(core.setModels).not.toHaveBeenCalled()
   })
 
-  it("sends a declared untouched stored setting back unchanged and drops an undeclared one", async () => {
-    core.getSettings.mockResolvedValue(settings({ ...STORED, fixMinors: true, otherScope: "x" } as FactoryStoredSettings))
+  it("stays open with the error when the list is refused", async () => {
+    core.setModels.mockRejectedValue(new Error("models: not a provider/model id"))
     const onClose = vi.fn()
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
-    const save = await view.findByRole("button", { name: "Save" })
-    await waitFor(() => expect(save).toBeEnabled())
-    fireEvent.click(save)
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(core.setSettings).toHaveBeenCalledWith(REPO, { ...STORED, fixMinors: true })
+    fireEvent.click(await view.findByRole("button", { name: "Remove openai-codex/fast" }))
+    clickSave(view)
+    expect(await view.findByRole("alert")).toHaveTextContent("models: not a provider/model id")
+    expect(onClose).not.toHaveBeenCalled()
   })
 
-  it("neither shows nor writes a legacy models.reviewer", async () => {
-    const legacyModels = { big: "old-model", reviewer: "legacy-reviewer-model" } as Partial<FactoryTierModels>
-    core.getSettings.mockResolvedValue(settings({ ...STORED_WITHOUT_MODELS, models: legacyModels }))
+  it("never stores a list that failed to load", async () => {
+    core.getModels.mockRejectedValue(new Error("factory unreachable"))
     const onClose = vi.fn()
     const view = render(<FactorySettingsDialog repo={REPO} open onClose={onClose} />)
-    expect(await view.findByLabelText("Reviewer")).toHaveTextContent("Default (big)")
-    expect(document.body).not.toHaveTextContent("legacy-reviewer-model")
-
-    const save = view.getByRole("button", { name: "Save" })
-    await waitFor(() => expect(save).toBeEnabled())
-    fireEvent.click(save)
-    await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(core.setSettings).toHaveBeenCalledWith(REPO, STORED)
-  })
-
-  it("keeps Save disabled until the actions are loaded and shows their load failure", async () => {
-    let failActions: (cause: Error) => void = () => {}
-    api.getFactoryActions.mockReturnValue(new Promise((_, reject) => { failActions = reject }))
-    const view = render(<FactorySettingsDialog repo={REPO} open onClose={vi.fn()} />)
-    await view.findByLabelText("Max rounds")
-    expect(view.getByRole("button", { name: "Save" })).toBeDisabled()
-
-    failActions(new Error("factory unreachable"))
     expect(await view.findByRole("alert")).toHaveTextContent("factory unreachable")
-    expect(view.getByRole("button", { name: "Save" })).toBeDisabled()
-    expect(core.setSettings).not.toHaveBeenCalled()
+    expect(view.queryByLabelText("Add model")).toBeNull()
+    clickSave(view)
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(core.setModels).not.toHaveBeenCalled()
   })
 })

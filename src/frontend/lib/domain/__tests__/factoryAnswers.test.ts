@@ -1,6 +1,7 @@
 // The factory answer parser over the release's samples and the shapes an older or newer factory sent.
 // @vitest-environment node
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
+import type { WavesListPart } from "agent-factory/answers"
 import { describe, expect, it } from "vitest"
 import { type FactoryAnswerAction, parseFactoryAnswer } from "../factoryAnswers"
 import { CAPTURED_MAP_AGENT_VIEW } from "./mapAgentViewCaptured"
@@ -138,6 +139,30 @@ const CASES: Case[] = [
   ["a part without its text", "map.agentView", { ...CAPTURED_MAP_AGENT_VIEW, parts: [{ ...CAPTURED_MAP_AGENT_VIEW.parts[0], text: undefined }] }, "parts[0].text is missing"],
   ["tokens as text", "map.agentView", { ...CAPTURED_MAP_AGENT_VIEW, totalTokens: "298k" }, "totalTokens is string"],
 ]
+
+const SESSION_ANSWER = { version: 1, waveRows: [{ ...LIST.waves[0] }], activeAgents: LIST.agents.rows, cost: null, brainstormRef: null }
+const SESSION_PARTS = ["waveRows", "activeAgents", "cost", "brainstormRef"] as const
+type PartsCase = [name: string, parts: readonly WavesListPart[], value: unknown, problemPart: string | null]
+const PARTS_CASES: PartsCase[] = [
+  ["the parts asked alone", SESSION_PARTS, SESSION_ANSWER, null],
+  ["one part of the full answer alone", ["waves"], { waves: LIST.waves }, null],
+  ["an answer lacking a part asked", SESSION_PARTS, { ...SESSION_ANSWER, cost: undefined }, "waves.list: cost is missing"],
+  ["a malformed part asked", SESSION_PARTS, { ...SESSION_ANSWER, waveRows: [{ ...SESSION_ANSWER.waveRows[0], counts: 3 }] }, "waveRows[0].counts is number"],
+  ["a malformed part not asked", ["waves"], { waves: LIST.waves, tree: "none" }, "tree is string"],
+  ["a newer version", ["waves"], { version: 2, waves: LIST.waves }, "the frontend is older than the factory"],
+]
+
+describe("parseFactoryAnswer of a waves.list call with parts", () => {
+  it.each(PARTS_CASES)("%s", (_name, parts, value, problemPart) => {
+    const parsed = parseFactoryAnswer("waves.list", value, parts)
+    if (problemPart === null) expect(parsed).toEqual({ ok: true, answer: value })
+    else expect(parsed).toEqual({ ok: false, problem: expect.stringContaining(problemPart) })
+  })
+
+  it("rejects a full answer that lacks a part", () => {
+    expect(parseFactoryAnswer("waves.list", { waves: LIST.waves })).toEqual({ ok: false, problem: "waves.list: orchestrators is missing" })
+  })
+})
 
 describe("parseFactoryAnswer", () => {
   it.each(CASES)("%s", (_name, action, value, problemPart) => {

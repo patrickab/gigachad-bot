@@ -48,7 +48,7 @@ class Stores:
         scope = self.scope = UserScope(pool, self.user_id, device_id)
         self.docs = PostgresDataStore(scope)
         self.assets = AssetStore(scope)
-        rename = PostgresProjectRenamer(scope).rename
+        rename = PostgresProjectRenamer(scope, has_host_access=True).rename
         self.projects = ProjectStore(ChatStore(data_store=self.docs), rename=rename)
         self.relocate = PostgresKeyRelocator(scope).relocate
 

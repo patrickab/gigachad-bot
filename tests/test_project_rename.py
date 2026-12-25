@@ -1,3 +1,5 @@
+"""Project renames and key relocations (`lib.project_rename`) against Postgres and temporary workbench folders."""
+
 import json
 from types import SimpleNamespace
 from urllib.parse import quote, unquote
@@ -6,9 +8,12 @@ from uuid import uuid4
 from psycopg.types.json import Jsonb
 import pytest
 
+from backend.identity import RequestIdentity
+from backend.routes.deps import get_project_store
 import config
 from lib.architecture_workspace import ArchitectureStore, DirectoryFiles
 from lib.asset_store import AssetStore
+from lib.canvas_store import CanvasMutation, CanvasMutationStore
 from lib.changes import UserScope, latest_changes
 from lib.chat_store import ChatStore
 from lib.data_store import StorageConflictError, StorageNotFoundError
@@ -47,7 +52,7 @@ def workbench_folders(root):
     return paper, plan
 
 
-def test_taken_workbench_folder_aborts_before_the_database(workbench_root):
+def test_taken_workbench_folder_aborts_before_the_database(workbench_root, postgres_pool, clean_database):
     paper, plan = workbench_folders(workbench_root)
     (workbench_root / "markdown" / "new").mkdir()
     (workbench_root / "markdown" / "new" / "kept.md").write_text("kept", encoding="utf-8")
@@ -55,8 +60,9 @@ def test_taken_workbench_folder_aborts_before_the_database(workbench_root):
     def connection():
         raise AssertionError("the database must stay untouched")
 
+    scope = SimpleNamespace(user_id=uuid4(), pool=postgres_pool, connection=connection)
     with pytest.raises(StorageConflictError):
-        PostgresProjectRenamer(SimpleNamespace(user_id=uuid4(), connection=connection)).rename("old", "new", "New")
+        PostgresProjectRenamer(scope, has_host_access=True).rename("old", "new", "New")
     assert paper.is_file() and plan.is_file() and not (workbench_root / "latex" / "new").exists()
 
 
@@ -103,7 +109,7 @@ def stores(postgres_pool, clean_database):
 
 
 def project_store(docs, scope):
-    return ProjectStore(ChatStore(data_store=docs), rename=PostgresProjectRenamer(scope).rename)
+    return ProjectStore(ChatStore(data_store=docs), rename=PostgresProjectRenamer(scope, has_host_access=True).rename)
 
 
 def put(docs, key, value):
@@ -347,18 +353,21 @@ def test_relocating_a_disk_path_repoints_references_without_touching_rows_and_re
     assert moved_to[old] == new and moved_to[new] is None
 
 
-def test_relocating_within_one_directory_records_where_the_key_went_and_across_directories_does_not(stores, postgres_pool):
+def test_relocating_records_where_the_key_went_within_and_across_directories_and_onto_disk(stores, postgres_pool):
     docs, _, _, user = stores
-    for key in ("project/old/document/a.md", "project/old/document/c.md"):
+    for key in ("project/old/document/a.md", "project/old/document/c.md", "project/old/document/d.md"):
         docs.write_bytes(key, b"x")
     relocator = PostgresKeyRelocator(UserScope(postgres_pool, user))
 
     relocator.relocate("project/old/document/a.md", "project/old/document/b.md")
     relocator.relocate("project/old/document/c.md", "project/other/document/c.md")
+    relocator.relocate("project/old/document/d.md", "/mnt/docs/d.md")
 
     moved_to = {row["resource_key"]: row["moved_to"] for row in latest_changes(postgres_pool, user, 0)}
     assert moved_to["project/old/document/a.md"] == "project/old/document/b.md"
-    assert moved_to["project/old/document/c.md"] is None
+    assert moved_to["project/old/document/c.md"] == "project/other/document/c.md"
+    assert moved_to["project/old/document/d.md"] == "/mnt/docs/d.md"
+    assert "/mnt/docs/d.md" not in moved_to
 
 
 def test_rename_carries_folder_entries_and_the_sessions_keyed_by_them(stores, workbench_root):
@@ -382,6 +391,61 @@ def test_rename_carries_folder_entries_and_the_sessions_keyed_by_them(stores, wo
     }
 
 
+def link_workbench_folder(docs, projects, paper):
+    """Create project `old` with the file `paper` in its list and a workbench chat."""
+    projects.create_project("Old")
+    projects.add_file("old", str(paper))
+    put(docs, WORKBENCH_CHATS, {str(paper): {"active": "s1", "sessions": ["s1"]}})
+
+
+def assert_still_linked(docs, projects, slug, paper):
+    assert paper.is_file()
+    assert projects.list_files(slug) == [str(paper)]
+    assert get(docs, WORKBENCH_CHATS) == {str(paper): {"active": "s1", "sessions": ["s1"]}}
+
+
+def test_rename_leaves_the_workbench_folders_another_users_project_shares(stores, postgres_pool, workbench_root):
+    docs, projects, _, _ = stores
+    other_scope = UserScope(postgres_pool, create_user(postgres_pool))
+    other_docs = PostgresDataStore(other_scope)
+    other_projects = project_store(other_docs, other_scope)
+    paper, _ = workbench_folders(workbench_root)
+    link_workbench_folder(docs, projects, paper)
+    link_workbench_folder(other_docs, other_projects, paper)
+
+    projects.update_project("old", "New")
+
+    assert_still_linked(docs, projects, "new", paper)
+    assert_still_linked(other_docs, other_projects, "old", paper)
+
+
+def test_rename_leaves_the_workbench_folders_another_users_paths_point_into(stores, postgres_pool, workbench_root):
+    docs, projects, _, _ = stores
+    other_scope = UserScope(postgres_pool, create_user(postgres_pool))
+    other_docs = PostgresDataStore(other_scope)
+    other_projects = project_store(other_docs, other_scope)
+    paper, _ = workbench_folders(workbench_root)
+    link_workbench_folder(docs, projects, paper)
+    other_projects.create_project("Old")
+    projects.update_project("old", "New")
+
+    other_projects.update_project("old", "Newer")
+
+    assert_still_linked(docs, projects, "new", paper)
+
+
+def test_rename_without_host_access_leaves_the_workbench_folders(stores, postgres_pool, workbench_root):
+    docs, _, _, user = stores
+    identity = RequestIdentity(user_id=user, login="guest@example.test", device_id=None, has_host_access=False)
+    projects = get_project_store(UserScope(postgres_pool, user), ChatStore(data_store=docs), identity)
+    paper, _ = workbench_folders(workbench_root)
+    link_workbench_folder(docs, projects, paper)
+
+    projects.update_project("old", "New")
+
+    assert_still_linked(docs, projects, "new", paper)
+
+
 BINARY = bytes(range(256)) * 4096  # 1 MiB
 
 
@@ -392,6 +456,54 @@ def insert_mutations(pool, user, canvas, values):
             " VALUES (%s,%s,%s,1,%s,'upsert','attachment','a',%s)",
             [(uuid4(), user, canvas, position, Jsonb(value)) for position, value in enumerate(values)],
         )
+
+
+@pytest.mark.parametrize("stored_id", [{"id": "a"}, {}], ids=["stored-id", "derived-id"])
+@pytest.mark.parametrize(("action", "canvas_after", "path_after"), [
+    (lambda scope: PostgresKeyRelocator(scope).relocate("project/old/document/a.pdf", "project/old/document/b.pdf"),
+     "project/old/document/board.canvas", "project/old/document/b.pdf"),
+    (lambda scope: PostgresProjectRenamer(scope, has_host_access=True).rename("old", "new", "New"),
+     "project/new/document/board.canvas", "project/new/document/a.pdf"),
+], ids=["relocate", "rename"])
+def test_an_open_canvas_receives_the_new_path_by_replay(stores, postgres_pool, action, canvas_after, path_after, stored_id):
+    docs, projects, _, user = stores
+    projects.create_project("Old")
+    docs.write_bytes("project/old/document/a.pdf", b"%PDF")
+    canvas, unrelated = "project/old/document/board.canvas", "note/unrelated.canvas"
+    path = "project/old/document/a.pdf"
+    put(docs, canvas, {
+        "version": 1,
+        "frames": [{"id": "f", "kind": "image", "path": path}, {"id": "page", "kind": "page"}],
+        "attachments": [{**stored_id, "kind": "pdf", "path": path}],
+        "texts": [{"id": "t", "text": f"[a]({path})", "width": 1, "height": 1}],
+    })
+    # Names the renamed file in prose only, so it is read but shows nothing that changes.
+    put(docs, unrelated, {"version": 1, "texts": [{"id": "t", "text": f"x{path}x"}]})
+    scope = UserScope(postgres_pool, user)
+    store = CanvasMutationStore(scope)
+    for key in (canvas, unrelated):
+        store.apply(key, [CanvasMutation(uuid4(), "upsert", "stroke", "s", {"points": []})])
+    if not stored_id:  # The first batch stored the derived ID; drop it again, as in a canvas never edited since.
+        document = get(docs, canvas)
+        del document["attachments"][0]["id"]
+        put(docs, canvas, document)
+    held, received = store.snapshot(canvas)
+
+    action(scope)
+
+    document, revision = store.snapshot(canvas_after)
+    [batch] = store.replay(canvas_after, received)
+    replayed = {(mutation.entity, mutation.entity_id): mutation.value for mutation in batch.mutations}
+    assert revision == batch.revision == received + 1
+    assert replayed == {
+        ("frame", "f"): {"id": "f", "kind": "image", "path": path_after},
+        ("attachment", held["attachments"][0]["id"]): {**held["attachments"][0], "path": path_after},
+        ("text", "t"): {**held["texts"][0], "text": f"[a]({path_after})"},
+    }
+    for entity in ("frame", "attachment", "text"):
+        held[f"{entity}s"] = [replayed.get((entity, item["id"]), item) for item in held[f"{entity}s"]]
+    assert held == document
+    assert store.snapshot(unrelated)[1] == 1
 
 
 def test_relocate_reads_only_the_rows_it_can_rewrite(stores, postgres_pool):
@@ -418,6 +530,16 @@ def test_relocate_reads_only_the_rows_it_can_rewrite(stores, postgres_pool):
     assert values == [{"id": "a", "path": "note/y.md"}, {"id": "a", "path": "note/other.md"}]
 
 
+def test_relocating_a_document_that_is_gone_meanwhile_is_a_conflict_and_changes_nothing(stores, postgres_pool):
+    docs, _, _, user = stores
+    docs.write_bytes("note/links.md", b"[x](note/x.md)")
+
+    with pytest.raises(StorageConflictError):
+        PostgresKeyRelocator(UserScope(postgres_pool, user)).relocate("note/x.md", "note/y.md")
+
+    assert docs.read_bytes("note/links.md")[0] == b"[x](note/x.md)"
+
+
 def test_project_rename_moves_binary_content_by_key_only(stores, postgres_pool):
     docs, projects, _, user = stores
     projects.create_project("Old")
@@ -428,7 +550,7 @@ def test_project_rename_moves_binary_content_by_key_only(stores, postgres_pool):
         digest = conn.execute("SELECT sha256 FROM documents WHERE key = 'project/old/document/a.pdf'").fetchone()[0]
     scope = CountingScope(postgres_pool, user)
 
-    PostgresProjectRenamer(scope).rename("old", "new", "New")
+    PostgresProjectRenamer(scope, has_host_access=True).rename("old", "new", "New")
 
     with postgres_pool.connection() as conn:
         assert conn.execute("SELECT content, sha256 FROM documents WHERE key = 'project/new/document/a.pdf'").fetchone() == (
@@ -450,7 +572,7 @@ def test_project_rename_moves_binary_content_by_key_only(stores, postgres_pool):
 
 @pytest.mark.parametrize("action", [
     lambda scope: PostgresKeyRelocator(scope).relocate("project/moving/document/x.md", "project/moving/document/y.md"),
-    lambda scope: PostgresProjectRenamer(scope).rename("moving", "moved", "Moved"),
+    lambda scope: PostgresProjectRenamer(scope, has_host_access=True).rename("moving", "moved", "Moved"),
 ], ids=["relocate", "rename"])
 def test_unrelated_json_documents_are_not_fetched(stores, postgres_pool, action):
     docs, projects, _, user = stores
@@ -490,7 +612,7 @@ def test_a_project_whose_own_file_does_not_name_its_slug_is_renamed_completely(s
     with postgres_pool.connection() as conn, conn.transaction():
         conn.execute("INSERT INTO vault_roots (user_id, path) VALUES (%s, %s)", (user, str(mount)))
 
-    PostgresProjectRenamer(UserScope(postgres_pool, user)).rename("old", "new", "New")
+    PostgresProjectRenamer(UserScope(postgres_pool, user), has_host_access=True).rename("old", "new", "New")
 
     assert get(docs, "chat/new/project.json") == {"files": ["note/a.md"], "linked_root": str(mount)}
     assert get(docs, "chat/new/main.json") == {"messages": []}

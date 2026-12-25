@@ -31,29 +31,28 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/app/_components/TabContent.tsx`](../../app/_components/TabContent.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](PiComposer.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSkillCommands`](#interface-useSkillCommands) | function | ×2 | ×2 | What `/` and `@` offer in a composer: `sessionCommands` (null before a session exists: no builtins either) with the… | `src/frontend/features/pi/useSkillCommands.ts:23-30` |
-| [`ComposerCommands`](#interface-ComposerCommands) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useSkillCommands.ts:15-18` |
+| [`useSkillCommands`](#interface-useSkillCommands) | function | ×1 | ×1 | What `/` and `@` offer in a composer: `sessionCommands` with the skill library, and `files`. Without a library until it… | `src/frontend/features/pi/useSkillCommands.ts:20-26` |
+| [`ComposerCommands`](#interface-ComposerCommands) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useSkillCommands.ts:14-17` |
 
 <a id="interface-useSkillCommands"></a>
 
-**`useSkillCommands`** · `src/frontend/features/pi/useSkillCommands.ts:23-30` · function · ×2 files · ×2 uses
+**`useSkillCommands`** · `src/frontend/features/pi/useSkillCommands.ts:20-26` · function · ×1 files · ×1 uses
 
 ```ts
-export function useSkillCommands(sessionCommands: readonly PiCommand[] | null, files: readonly string[], enabled = true): ComposerCommands
+export function useSkillCommands(sessionCommands: readonly PiCommand[], files: readonly string[]): ComposerCommands
 ```
 
-What `/` and `@` offer in a composer: `sessionCommands` (null before a session exists: no builtins either) with the skill library, and `files`. Without a library until it is read, or when that fails.
+What `/` and `@` offer in a composer: `sessionCommands` with the skill library, and `files`. Without a library until it is read, or when that fails.
 
 <a id="interface-ComposerCommands"></a>
 
-**`ComposerCommands`** · `src/frontend/features/pi/useSkillCommands.ts:15-18` · interface · ×0 files · ×0 uses
+**`ComposerCommands`** · `src/frontend/features/pi/useSkillCommands.ts:14-17` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ComposerCommands

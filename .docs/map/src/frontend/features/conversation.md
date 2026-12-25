@@ -57,13 +57,12 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConversationColumn`](conversation/ConversationColumn.tsx.md#interface-ConversationColumn) | function | ×4 | ×4 | The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header… | `src/frontend/features/conversation/ConversationColumn.tsx:172-493` |
 | [`ToolRun`](conversation/tools/types.ts.md#interface-ToolRun) | interface | ×4 | ×5 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-23` |
 | [`formatDuration`](conversation/tools/format.ts.md#interface-formatDuration) | function | ×4 | ×4 | Label for a run duration (`0.4s`, `12s`, `20m 5s`, `1h 5m`). | `src/frontend/features/conversation/tools/format.ts:168-175` |
+| [`ConversationColumn`](conversation/ConversationColumn.tsx.md#interface-ConversationColumn) | function | ×3 | ×3 | The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header… | `src/frontend/features/conversation/ConversationColumn.tsx:172-493` |
 | [`ConversationReveal`](conversation/ConversationColumn.tsx.md#interface-ConversationReveal) | interface | ×3 | ×3 | A turn to mount, open and scroll to, once per `seq`. | `src/frontend/features/conversation/ConversationColumn.tsx:49-54` |
 | [`ConversationTurn`](conversation/ConversationColumn.tsx.md#interface-ConversationTurn) | interface | ×3 | ×4 | One question and its answer as the column sees it. | `src/frontend/features/conversation/ConversationColumn.tsx:37-46` |
 | [`ToolCall`](conversation/tools/types.ts.md#interface-ToolCall) | interface | ×3 | ×3 | `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them. | `src/frontend/features/conversation/tools/types.ts:12` |
-| [`TurnQuestion`](conversation/TurnQuestion.tsx.md#interface-TurnQuestion) | function | ×3 | ×6 | A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled. | `src/frontend/features/conversation/TurnQuestion.tsx:93-148` |
 | [`registerToolRenderer`](conversation/tools/renderers.ts.md#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:23-25` |
 | [`renderToolCall`](conversation/tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:28-31` |
 | [`ImageContent`](conversation/tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
@@ -71,22 +70,39 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`TextHighlight`](conversation/useTextHighlights.ts.md#interface-TextHighlight) | interface | ×2 | ×3 | A query painted in a conversation: every hit in the tagged texts, the shown one apart. | `src/frontend/features/conversation/useTextHighlights.ts:11-20` |
 | [`ToolCallRow`](conversation/tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 | One collapsible activity row for a Pi tool call: status, tool, preview, outcome, result size, run time; expanded shows… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:194-308` |
 | [`TurnAnswer`](conversation/TurnQuestion.tsx.md#interface-TurnAnswer) | function | ×2 | ×4 | A turn's answer region with its actions while the turn is settled: copy (when there is `text`) and branch with… | `src/frontend/features/conversation/TurnQuestion.tsx:154-173` |
+| [`TurnQuestion`](conversation/TurnQuestion.tsx.md#interface-TurnQuestion) | function | ×2 | ×4 | A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled. | `src/frontend/features/conversation/TurnQuestion.tsx:93-148` |
 | [`commentLabel`](conversation/answerPassage.ts.md#interface-commentLabel) | function | ×2 | ×2 | A comment's name on its composer chip. | `src/frontend/features/conversation/answerPassage.ts:41-44` |
 | [`currentRange`](conversation/useTextHighlights.ts.md#interface-currentRange) | function | ×2 | ×2 | The shown hit's range, else null (its text is not rendered the way the store counted it). | `src/frontend/features/conversation/useTextHighlights.ts:56-61` |
 | [`readAnswerPassage`](conversation/answerPassage.ts.md#interface-readAnswerPassage) | function | ×2 | ×2 | The selection when it lies in one answer; a triple click's range may end at the start of whatever follows it. | `src/frontend/features/conversation/answerPassage.ts:25-38` |
 | [`scrollToRange`](conversation/useTextHighlights.ts.md#interface-scrollToRange) | function | ×2 | ×2 | Scrolls `root` so `range` sits in its middle. Instant: a smooth scroll would race the sentinel that loads an earlier… | `src/frontend/features/conversation/useTextHighlights.ts:104-109` |
+| [`scrollToTurn`](conversation/ConversationColumn.tsx.md#interface-scrollToTurn) | function | ×2 | ×2 | Scrolls the turn `key` to the top of the view, true when it is mounted. | `src/frontend/features/conversation/ConversationColumn.tsx:114-118` |
 | [`useTextHighlights`](conversation/useTextHighlights.ts.md#interface-useTextHighlights) | function | ×2 | ×2 | Paints every hit of `highlight` in the texts mounted in `container` and the shown one apart, with the CSS Custom… | `src/frontend/features/conversation/useTextHighlights.ts:67-101` |
 | [`ConversationColumnProps`](conversation/ConversationColumn.tsx.md#interface-ConversationColumnProps) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/ConversationColumn.tsx:56-86` |
 | [`PairedResult`](conversation/tools/DiffView.tsx.md#interface-PairedResult) | function | ×1 | ×1 | A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first. | `src/frontend/features/conversation/tools/DiffView.tsx:170-182` |
 | [`ProcessDetails`](conversation/tools/ProcessDetails.tsx.md#interface-ProcessDetails) | function | ×1 | ×2 | Folded "Process details · N messages · M tool calls" toggle; `children` renders only while expanded. `forceOpen` holds… | `src/frontend/features/conversation/tools/ProcessDetails.tsx:30-51` |
 | [`ProcessSummary`](conversation/tools/ProcessDetails.tsx.md#interface-ProcessSummary) | function | ×1 | ×1 | One quiet line for all the activity of a collapsed turn: the counts alone, the rows are in the open turn. | `src/frontend/features/conversation/tools/ProcessDetails.tsx:20-27` |
 | [`RowFigures`](conversation/tools/RowFigures.tsx.md#interface-RowFigures) | function | ×1 | ×1 | Both cells stand in every row, also empty, so the figures of all rows align. `resultText`: null before a result. | `src/frontend/features/conversation/tools/RowFigures.tsx:12-24` |
-| [`TextFinder`](conversation/useTextHighlights.ts.md#interface-TextFinder) | type | ×1 | ×1 | Where a query matches in one text: its spans in text order, never overlapping. | `src/frontend/features/conversation/useTextHighlights.ts:6` |
+| [`TextFinder`](conversation/useTextHighlights.ts.md#interface-TextFinder) | type | ×1 | ×2 | Where a query matches in one text: its spans in text order, never overlapping. | `src/frontend/features/conversation/useTextHighlights.ts:6` |
 | [`TextMatcher`](conversation/useTextHighlights.ts.md#interface-TextMatcher) | type | ×1 | ×1 | Compiles a query into its finder, null for a query without anything to find. A module-level function: an effect keys on… | `src/frontend/features/conversation/useTextHighlights.ts:8` |
 | [`TurnEditsPaused`](conversation/TurnQuestion.tsx.md#interface-TurnEditsPaused) | constant | ×1 | ×2 | True while a reply streams in the conversation: no turn offers its edit then, in the chat as in Pi. A context, not… | `src/frontend/features/conversation/TurnQuestion.tsx:20` |
-| [`scrollToTurn`](conversation/ConversationColumn.tsx.md#interface-scrollToTurn) | function | ×1 | ×1 | Scrolls the turn `key` to the top of the view, true when it is mounted. | `src/frontend/features/conversation/ConversationColumn.tsx:114-118` |
 
-**`ConversationColumn`** · `src/frontend/features/conversation/ConversationColumn.tsx:172-493` · function · ×4 files · ×4 uses
+**`ToolRun`** · `src/frontend/features/conversation/tools/types.ts:15-23` · interface · ×4 files · ×5 uses
+
+```ts
+export interface ToolRun
+```
+
+Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events.
+
+**`formatDuration`** · `src/frontend/features/conversation/tools/format.ts:168-175` · function · ×4 files · ×4 uses
+
+```ts
+export function formatDuration(durationMs: number): string
+```
+
+Label for a run duration (`0.4s`, `12s`, `20m 5s`, `1h 5m`).
+
+**`ConversationColumn`** · `src/frontend/features/conversation/ConversationColumn.tsx:172-493` · function · ×3 files · ×3 uses
 
 ```tsx
 export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>)
@@ -107,22 +123,6 @@ The column of a conversation's turns, shared by the chat and Pi: every turn a ca
 - `reveal` mounts and opens its turn, then scrolls to it (or where its `scroll` says) and holds the view there
 - `TurnRail` beside it stands in for the hidden scrollbar
 - Column width (drag a card edge, shared app-wide) and wide mode (the top bar's toggle)
-
-**`ToolRun`** · `src/frontend/features/conversation/tools/types.ts:15-23` · interface · ×4 files · ×5 uses
-
-```ts
-export interface ToolRun
-```
-
-Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events.
-
-**`formatDuration`** · `src/frontend/features/conversation/tools/format.ts:168-175` · function · ×4 files · ×4 uses
-
-```ts
-export function formatDuration(durationMs: number): string
-```
-
-Label for a run duration (`0.4s`, `12s`, `20m 5s`, `1h 5m`).
 
 **`ConversationReveal`** · `src/frontend/features/conversation/ConversationColumn.tsx:49-54` · interface · ×3 files · ×3 uses
 
@@ -147,32 +147,6 @@ export interface ToolCall
 ```
 
 `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them.
-
-**`TurnQuestion`** · `src/frontend/features/conversation/TurnQuestion.tsx:93-148` · function · ×3 files · ×6 uses
-
-```tsx
-export function TurnQuestion({ text, live = false, onEdit: edit, laterTurns, icon, onCollapse, children }: {
-  /** The prompt the editor starts from. */
-  text: string
-  live?: boolean
-  /** Runs once the edit is confirmed, with the new text. */
-  onEdit?: (text: string) => void
-  /** Counts the turns after this one, removed by an edit; called when the edit is submitted. A getter: the count changes with
-   *  every send, a settled turn's props must not. */
-  laterTurns?: () => number
-  icon?: ReactNode
-  onCollapse?: () => void
-  children: ReactNode
-})
-```
-
-A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled.
-
-- Its one action is edit, with `onEdit`: a `live` turn and a read-only column have none
-- Edit turns the question into a textarea holding `text`, focused. Enter confirms, Escape cancels, Shift+Enter is a newline;
-  an unchanged or empty text cancels. When `laterTurns` counts any, the edit asks first, naming how many later turns go
-- Inside `TurnEditsPaused` no edit is offered, and an open editor or confirmation closes
-- The editor's draft lives in this component, which the column keys by the turn's key: a removed turn's draft goes with it
 
 **`registerToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:23-25` · function · ×3 files · ×2 uses
 
@@ -236,6 +210,32 @@ export function TurnAnswer({ text, live = false, onBranch, branchLabel, tail, ch
 A turn's answer region with its actions while the turn is settled: copy (when there is `text`) and branch with `onBranch`.
 A live turn has none.
 
+**`TurnQuestion`** · `src/frontend/features/conversation/TurnQuestion.tsx:93-148` · function · ×2 files · ×4 uses
+
+```tsx
+export function TurnQuestion({ text, live = false, onEdit: edit, laterTurns, icon, onCollapse, children }: {
+  /** The prompt the editor starts from. */
+  text: string
+  live?: boolean
+  /** Runs once the edit is confirmed, with the new text. */
+  onEdit?: (text: string) => void
+  /** Counts the turns after this one, removed by an edit; called when the edit is submitted. A getter: the count changes with
+   *  every send, a settled turn's props must not. */
+  laterTurns?: () => number
+  icon?: ReactNode
+  onCollapse?: () => void
+  children: ReactNode
+})
+```
+
+A turn's question, the same in the chat and in Pi: its content, and its actions while the turn is settled.
+
+- Its one action is edit, with `onEdit`: a `live` turn and a read-only column have none
+- Edit turns the question into a textarea holding `text`, focused. Enter confirms, Escape cancels, Shift+Enter is a newline;
+  an unchanged or empty text cancels. When `laterTurns` counts any, the edit asks first, naming how many later turns go
+- Inside `TurnEditsPaused` no edit is offered, and an open editor or confirmation closes
+- The editor's draft lives in this component, which the column keys by the turn's key: a removed turn's draft goes with it
+
 **`commentLabel`** · `src/frontend/features/conversation/answerPassage.ts:41-44` · function · ×2 files · ×2 uses
 
 ```ts
@@ -267,6 +267,14 @@ export function scrollToRange(root: HTMLElement, range: Range): void
 ```
 
 Scrolls `root` so `range` sits in its middle. Instant: a smooth scroll would race the sentinel that loads an earlier page.
+
+**`scrollToTurn`** · `src/frontend/features/conversation/ConversationColumn.tsx:114-118` · function · ×2 files · ×2 uses
+
+```tsx
+export function scrollToTurn(root: HTMLElement, key: string): boolean
+```
+
+Scrolls the turn `key` to the top of the view, true when it is mounted.
 
 **`useTextHighlights`** · `src/frontend/features/conversation/useTextHighlights.ts:67-101` · function · ×2 files · ×2 uses
 
@@ -315,7 +323,7 @@ export function RowFigures({ run, resultText }: { run: ToolRun | undefined; resu
 
 Both cells stand in every row, also empty, so the figures of all rows align. `resultText`: null before a result.
 
-**`TextFinder`** · `src/frontend/features/conversation/useTextHighlights.ts:6` · type · ×1 files · ×1 uses
+**`TextFinder`** · `src/frontend/features/conversation/useTextHighlights.ts:6` · type · ×1 files · ×2 uses
 
 ```ts
 export type TextFinder
@@ -339,11 +347,3 @@ export const TurnEditsPaused
 
 True while a reply streams in the conversation: no turn offers its edit then, in the chat as in Pi. A context, not
 props: a settled turn's props stay as they were when a send starts or ends, only its actions change.
-
-**`scrollToTurn`** · `src/frontend/features/conversation/ConversationColumn.tsx:114-118` · function · ×1 files · ×1 uses
-
-```tsx
-export function scrollToTurn(root: HTMLElement, key: string): boolean
-```
-
-Scrolls the turn `key` to the top of the view, true when it is mounted.

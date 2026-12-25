@@ -1,18 +1,19 @@
 # `src/frontend/hooks/useEscapeLayer.ts`
 
-React hook that gives the Escape key to the innermost open modal, form or overlay only
+React hooks that give the Escape key to the innermost open modal, form, panel or overlay only
 
-Modals and inline forms can be open inside each other. Each registers as a layer when it activates, and Escape closes only the most recent one while nothing underneath sees the key.
+Modals, forms and panels can be open inside each other. Each registers as a layer when it activates, and Escape closes only the most recent one while nothing underneath sees the key. A box that handles Escape with its own key handlers, such as a diagram with its details panel, registers a layer that only keeps the key from what lies beneath.
 
 Consumes:
 - Whether the surrounding workspace tab is the active one
 
 Provides:
-- Exactly one layer handles an Escape press, and handlers below it never fire
+- At most one layer handles an Escape press, and layers below it never see it
+- A layer bound to a box counts only for a key pressed inside that box, and leaves the event to the elements there
 
 Invariants:
 - The listener sits on the window in the capture phase, ahead of document and React handlers
-- Layers in a hidden tab are unregistered, so Escape reaches the visible tab only
+- Layers of a hidden tab are skipped but keep their place: a child's effects run before its parent's, so registering them anew would put the parent's layer on top
 
 State:
 - A module-level stack of active layers shared by the whole page, the innermost last
@@ -20,6 +21,7 @@ State:
 Facts:
 - Escape is left alone while a terminal has focus or an input method is composing
 - Turning a layer off and on moves it to the top of the stack
+- A box is judged by the DOM: a key pressed in a panel portaled out of it goes to the layers beneath
 
 ## Directory
 
@@ -33,11 +35,15 @@ Facts:
 ## Imported by
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/diagram/DiagramDetails.tsx`](../components/diagram/DiagramDetails.tsx.md)
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/components/ui/Dialog.tsx`](../components/ui/Dialog.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/InlineConfirm.tsx`](../components/ui/InlineConfirm.tsx.md)
+- [`src/frontend/components/ui/MenuPopover.tsx`](../components/ui/MenuPopover.tsx.md)
+- [`src/frontend/components/ui/PillPopover.tsx`](../components/ui/PillPopover.tsx.md)
 - [`src/frontend/components/ui/SelectionCard.tsx`](../components/ui/SelectionCard.tsx.md)
+- [`src/frontend/components/ui/StyledSelect.tsx`](../components/ui/StyledSelect.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](../components/ui/file-tree/FileTree.tsx.md)
 - [`src/frontend/features/chat/composer/CompletionMenu.tsx`](../features/chat/composer/CompletionMenu.tsx.md)
 - [`src/frontend/features/chat/composer/DrawingCanvas.tsx`](../features/chat/composer/DrawingCanvas.tsx.md)
@@ -51,7 +57,6 @@ Facts:
 - [`src/frontend/features/editor/architecture/ArchitectureEdge.tsx`](../features/editor/architecture/ArchitectureEdge.tsx.md)
 - [`src/frontend/features/editor/architecture/useRemoveFromViewOffer.ts`](../features/editor/architecture/useRemoveFromViewOffer.ts.md)
 - [`src/frontend/features/editor/architecture/useSurfaceDrawing.ts`](../features/editor/architecture/useSurfaceDrawing.ts.md)
-- [`src/frontend/features/editor/canvas/CanvasContextMenu.tsx`](../features/editor/canvas/CanvasContextMenu.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx`](../features/editor/canvas/CanvasDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../features/editor/canvas/CanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasTextNote.tsx`](../features/editor/canvas/CanvasTextNote.tsx.md)
@@ -65,6 +70,7 @@ Facts:
 - [`src/frontend/features/memory/Overview.tsx`](../features/memory/Overview.tsx.md)
 - [`src/frontend/features/mobile/thread/ShownView.tsx`](../features/mobile/thread/ShownView.tsx.md)
 - [`src/frontend/features/mobile/ui.tsx`](../features/mobile/ui.tsx.md)
+- [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/settings/PromptEditor.tsx`](../features/settings/PromptEditor.tsx.md)
 - [`src/frontend/features/settings/useModelSettings.tsx`](../features/settings/useModelSettings.tsx.md)
 
@@ -72,11 +78,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×35 | ×37 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:28-44` |
+| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×38 | ×40 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
+| [`useEscapeWithin`](#interface-useEscapeWithin) | function | ×3 | ×4 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:66-68` |
 
 <a id="interface-useEscapeLayer"></a>
 
-**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:28-44` · function · ×35 files · ×37 uses
+**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×38 files · ×40 uses
 
 ```ts
 export function useEscapeLayer(onEscape: () => void, active = true)
@@ -84,6 +91,17 @@ export function useEscapeLayer(onEscape: () => void, active = true)
 
 Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key.
 
-- A modal registers when it opens, an inline form inside it registers when editing starts, so the form closes first
-- Window capture phase, so document and React handlers below an open layer never fire
-- Layers in a hidden tab unregister, so Escape reaches the visible tab only
+A modal registers when it opens, an inline form inside it registers when editing starts, so the form closes first.
+
+<a id="interface-useEscapeWithin"></a>
+
+**`useEscapeWithin`** · `src/frontend/hooks/useEscapeLayer.ts:66-68` · function · ×3 files · ×4 uses
+
+```ts
+export function useEscapeWithin(boxRef: RefObject<HTMLElement | null>, active: boolean)
+```
+
+Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the box.
+
+- For a box that closes something on Escape itself, after the menus open in it had their turn
+- Pressed outside the box, Escape goes to the layers beneath as if this one were not there

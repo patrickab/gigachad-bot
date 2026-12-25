@@ -8,12 +8,13 @@ import sys
 
 import pytest
 
-from tests.shell import REPOSITORY, environment_with, fake_command, run_script
+from tests.shell import REPOSITORY, environment_with, fake_address_reader, fake_command, run_script
 
 ACTIVE_UNITS = "gigachad-bot.service gigachad-bot-genai-host.service gigachad-bot-preview-gate.service"
 GIGACHAD_FILES = {
     "src/backend/server.py": "app = 1\n",
     "src/frontend/app/page.tsx": "page\n",
+    "src/frontend/next-env.d.ts": "dev types\n",
     "genai-host/src/server.ts": "serve\n",
     "deploy/load-env.sh": (REPOSITORY / "deploy/load-env.sh").read_text(),
     "uv.lock": "locked\n",
@@ -119,13 +120,15 @@ esac
     fake_command(
         binaries,
         "curl",
-        """case " $* " in
+        f"LOG={log}\n" """case " $* " in
     *" -w "*) echo 403 ;;
+    *catch-up*) echo "${@: -1}" >>"$LOG/told" ;;
     */health*) echo '{"ok": true, "piVersion": "1"}' ;;
     */api/chats*) echo '{"chats": []}' ;;
 esac
 """,
     )
+    fake_address_reader(binaries)
     fake_command(binaries, "systemd-run", f'echo "$*" >>{log}/systemd-run\n')
     fake_command(binaries, "pi", "echo 1\n")
     fake_command(
@@ -147,8 +150,16 @@ ln -s {sys.executable} .venv/bin/python
 touch .venv/lib/python3/site-packages/_primary_venv.pth
 """,
     )
-    for name in ("uv", "npm"):
-        fake_command(binaries, name, f'echo "$*" >>{log}/{name}\n')
+    fake_command(binaries, "uv", f'echo "$*" >>{log}/uv\n')
+    fake_command(
+        binaries,
+        "npm",
+        f'''echo "$*" >>{log}/npm
+[[ -z ${{FAILING_BUILD:-}} ]] || exit 1
+echo 'build types' >next-env.d.ts
+mkdir -p out && cat app/page.tsx >out/index.html
+''',
+    )
     fake_command(binaries, "journalctl", "exit 0\n")
     fake_command(binaries, "bun", f'echo "$PWD $*" >>{log}/bun\n')
 
@@ -190,6 +201,7 @@ def deployment(tmp_path: Path, cloned_repositories: Path) -> Deployment:
     (prod / "src/c4/node_modules").mkdir(parents=True)
     (main / "src/c4/node_modules").mkdir(parents=True)
     (main / "src/c4/node_modules/package").write_text("from main\n")
+    (main / "src/frontend/node_modules").mkdir()
     install_python_environment(main)
     environment = environment_with(
         binaries,
@@ -219,20 +231,201 @@ def has_line(lines: list[str], prefix: str) -> bool:
     return any(line.startswith(prefix) for line in lines)
 
 
-def test_landed_frontend_change_is_pushed_without_a_deploy(deployment: Deployment):
-    prod_head = git(deployment.prod, "rev-parse", "HEAD")
+def test_landed_frontend_change_builds_the_ui_and_restarts_nothing(deployment: Deployment):
     landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "new page\n")
 
     done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
 
     assert done.returncode == 0, done.stderr
     assert git(deployment.gigachad_origin, "rev-parse", "master") == landed_commit
-    assert git(deployment.prod, "rev-parse", "HEAD") == prod_head
+    assert git(deployment.prod, "rev-parse", "HEAD") == landed_commit
+    assert (deployment.state / "ui/current/index.html").read_text() == "new page\n"
     assert not [call for call in deployment.calls("systemctl") if "restart" in call]
     assert deployment.calls("systemd-run") == []
     lines = report_lines(done)
     assert has_line(lines, "ran push")
+    assert has_line(lines, "ran frontend")
     assert has_line(lines, "skipped backend: unchanged")
+
+
+def test_a_failed_ui_build_keeps_the_former_ui(deployment: Deployment):
+    landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "works\n")
+    deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    broken_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "broken\n")
+    deployment.environment["FAILING_BUILD"] = "1"
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", broken_commit)
+
+    assert done.returncode == 1
+    assert has_line(report_lines(done), "failed frontend")
+    assert (deployment.state / "ui/current/index.html").read_text() == "works\n"
+
+
+def test_a_deploy_follows_a_ui_build(deployment: Deployment):
+    for page in ("first\n", "second\n"):
+        landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", page)
+        done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+        assert done.returncode == 0, done.stdout + done.stderr
+
+    assert (deployment.state / "ui/current/index.html").read_text() == "second\n"
+
+
+def test_a_rebuild_leaves_the_former_builds_and_only_the_last_five_stay(deployment: Deployment):
+    landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "rebuilt\n")
+    deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    ui = deployment.state / "ui"
+    first = (ui / "current").resolve()
+
+    done = deployment.run()
+
+    assert done.returncode == 0, done.stdout + done.stderr
+    second = (ui / "current").resolve()
+    assert first != second and first.name.endswith(landed_commit) and second.name.endswith(landed_commit)
+    assert (first / "index.html").read_text() == "rebuilt\n"
+    old = [f"100000000000000000{number}-old" for number in range(1, 6)]
+    for name in old:
+        (ui / name).mkdir()
+    deployment.run()
+    kept = {folder.name for folder in ui.glob("[0-9]*")}
+    assert kept == {*old[3:], first.name, second.name, (ui / "current").resolve().name}
+
+
+def test_a_landing_creates_the_branch_origin_does_not_have(deployment: Deployment):
+    git(deployment.landed, "checkout", "-qb", "release")
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 2\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "release", landed_commit)
+
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert git(deployment.gigachad_origin, "rev-parse", "release") == landed_commit
+
+
+def push_from_another_host(deployment: Deployment, path: str, content: str) -> str:
+    landed_commit = commit(deployment.landed, path, content)
+    git(deployment.landed, "push", "-q", "origin", "HEAD:master")
+    return landed_commit
+
+
+def bring_main_up_to_date(deployment: Deployment) -> None:
+    """The fake bun does what `upstream-runner.ts` does here: the main checkout takes in origin/master."""
+    fake_command(
+        deployment.root / "bin",
+        "bun",
+        f'''echo "$PWD $*" >>{deployment.root}/log/bun
+[[ $1 != *upstream-runner.ts ]] || git pull -q --ff-only origin master
+''',
+    )
+
+
+def test_catch_up_deploys_what_another_host_landed_once_and_tells_nobody(deployment: Deployment):
+    bring_main_up_to_date(deployment)
+    install_host_list(deployment, "other.ts.net")
+    landed_commit = push_from_another_host(deployment, "src/backend/server.py", "app = 2\n")
+
+    done = deployment.run("catch-up")
+    again = deployment.run("catch-up")
+
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert git(deployment.prod, "rev-parse", "HEAD") == landed_commit
+    assert git(deployment.main, "rev-parse", "HEAD") == landed_commit
+    assert "--user restart gigachad-bot.service" in deployment.calls("systemctl")
+    assert deployment.calls("told") == []
+    assert (again.returncode, again.stdout) == (0, "")
+
+
+def test_catch_up_repeats_only_what_failed(deployment: Deployment):
+    bring_main_up_to_date(deployment)
+    push_from_another_host(deployment, "src/backend/server.py", "app = 2\n")
+    push_from_another_host(deployment, "src/frontend/app/page.tsx", "new page\n")
+    deployment.environment["FAILING_BUILD"] = "1"
+    failed = deployment.run("catch-up")
+    restarts = deployment.calls("systemctl").count("--user restart gigachad-bot.service")
+    del deployment.environment["FAILING_BUILD"]
+
+    repeated = deployment.run("catch-up")
+    settled = deployment.run("catch-up")
+
+    assert (failed.returncode, restarts) == (1, 1)
+    assert repeated.returncode == 0, repeated.stdout + repeated.stderr
+    assert (deployment.state / "ui/current/index.html").read_text() == "new page\n"
+    assert deployment.calls("systemctl").count("--user restart gigachad-bot.service") == 1
+    assert (settled.returncode, settled.stdout) == (0, "")
+
+
+def test_catch_up_repeats_a_failed_factory_release(deployment: Deployment):
+    pull = "[[ $1 != *upstream-runner.ts ]] || git pull -q --ff-only origin master\n"
+    fake_command(deployment.root / "bin", "bun", pull + "[[ $1 != *release.ts ]]\n")
+    push_from_another_host(deployment, "packages/agent-factory/src/a.ts", "a\n")
+    # Read at once: a second run within the same second writes to the same report.
+    failed = report_lines(deployment.run("catch-up"))
+    bring_main_up_to_date(deployment)
+
+    repeated = report_lines(deployment.run("catch-up"))
+
+    assert has_line(failed, "failed factory release")
+    assert has_line(repeated, "ran factory release")
+
+
+def test_catch_up_stops_before_production_when_the_main_checkout_cannot_follow(deployment: Deployment):
+    fake_command(deployment.root / "bin", "bun", "echo 'master conflicts in a.txt' >&2; exit 1\n")
+    prod_head = git(deployment.prod, "rev-parse", "HEAD")
+    push_from_another_host(deployment, "src/backend/server.py", "app = 2\n")
+
+    for _ in range(2):
+        done = deployment.run("catch-up")
+        assert done.returncode == 1
+
+    assert has_line(report_lines(done), "failed main checkout")
+    assert git(deployment.prod, "rev-parse", "HEAD") == prod_head
+    assert len(deployment.pending_failures.read_text().splitlines()) == 1
+
+
+def install_host_list(deployment: Deployment, address: str) -> None:
+    """`python -m lib.machines hosts` of production, which git ignores here."""
+    package = deployment.prod / "src/lib"
+    package.mkdir(parents=True, exist_ok=True)
+    (package / "machines.py").write_text(f"print({address!r})\n")
+
+
+def test_a_landing_tells_the_other_hosts(deployment: Deployment):
+    install_host_list(deployment, "other.ts.net")
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 2\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 0, done.stderr
+    assert deployment.calls("told") == ["https://other.ts.net/api/deploy/catch-up"]
+    assert has_line(report_lines(done), "ran network: other.ts.net catches up")
+
+
+def test_a_landing_reports_a_host_list_it_cannot_read(deployment: Deployment):
+    install_host_list(deployment, "other.ts.net")
+    (deployment.prod / "src/lib/machines.py").write_text("raise SystemExit('machines.json is invalid')\n")
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 2\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 0, done.stderr
+    assert deployment.calls("told") == []
+    assert has_line(report_lines(done), "skipped network: the other hosts are unknown")
+
+
+def test_a_full_deploy_of_nothing_new_tells_nobody(deployment: Deployment):
+    install_host_list(deployment, "other.ts.net")
+
+    done = deployment.run()
+
+    assert done.returncode == 0, done.stderr
+    assert deployment.calls("told") == []
+
+
+def test_a_landing_another_host_already_built_on_is_no_failed_push(deployment: Deployment):
+    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 2\n")
+    push_from_another_host(deployment, "src/backend/server.py", "app = 3\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert done.returncode == 0, done.stderr
 
 
 def test_landed_backend_change_restarts_the_backend(deployment: Deployment):
@@ -534,20 +727,18 @@ def test_unexpected_error_is_recorded_with_its_command_and_exit_code(deployment:
 def test_a_service_that_does_not_come_up_fails_the_run_after_the_other_areas(
     deployment: Deployment, unit: str, seconds_to_start: int | None, expected_failure: str | None
 ):
-    """The fake sleep returns at once and counts the seconds waited, *seconds_to_start* None never comes up."""
-    binaries, log = deployment.root / "bin", deployment.root / "log"
-    fake_command(binaries, "sleep", f'echo "$1" >>{log}/sleep\n')
-    is_started = "false" if seconds_to_start is None else f"(($(cat {log}/sleep | wc -l) >= {seconds_to_start}))"
-    fake_command(
-        binaries,
-        "systemctl",
-        f"""echo "$*" >>{log}/systemctl
-case " $* " in
-    *" is-active "*" {unit} "*) {is_started} ;;
-    *" is-active "*) [[ " $ACTIVE_UNITS " == *" ${{@: -1}} "* ]] ;;
-esac
-""",
-    )
+    """The fake sleep returns at once and counts the seconds waited, *seconds_to_start* None never comes up.
+
+    Both fakes are shell functions: a wait asks them hundreds of times, each a process less.
+    """
+    is_started = "false" if seconds_to_start is None else f"((${{waited_seconds:-0}} >= {seconds_to_start}))"
+    deployment.environment["BASH_FUNC_sleep%%"] = "() { waited_seconds=$((${waited_seconds:-0} + $1)); }"
+    deployment.environment["BASH_FUNC_systemctl%%"] = f"""() {{
+    case " $* " in
+        *" is-active "*" {unit} "*) echo "$*" >>{deployment.root}/log/systemctl; {is_started} ;;
+        *) command systemctl "$@" ;;
+    esac
+}}"""
     commit(deployment.landed, "src/backend/server.py", "app = 12\n")
     commit(deployment.landed, "genai-host/src/server.ts", "serve 12\n")
     landed_commit = commit(deployment.landed, "packages/agent-factory/src/cli.ts", "factory 12\n")
@@ -659,4 +850,5 @@ def test_unit_installer_installs_the_current_units(tmp_path: Path):
         "gigachad-bot-genai-host.service",
         "gigachad-bot-pi-engine.service",
         "gigachad-bot-preview-gate.service",
+        "gigachad-bot-catch-up.timer",
     }

@@ -42,11 +42,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTaskReview`](#interface-useTaskReview) | function | ×2 | ×2 | Pending review comments of task `taskId` on its diff `files`, shown as `state`. | `src/frontend/features/factory/taskReview.ts:23-45` |
+| [`useTaskReview`](#interface-useTaskReview) | function | ×2 | ×2 | Pending review comments of task `taskId` on its diff `files`, shown as `state`. | `src/frontend/features/factory/taskReview.ts:23-44` |
 
 <a id="interface-useTaskReview"></a>
 
-**`useTaskReview`** · `src/frontend/features/factory/taskReview.ts:23-45` · function · ×2 files · ×2 uses
+**`useTaskReview`** · `src/frontend/features/factory/taskReview.ts:23-44` · function · ×2 files · ×2 uses
 
 ```ts
 export function useTaskReview(taskId: string, state: FactoryShownState | undefined, canSend: boolean, files: BranchDiffFile[] | undefined)

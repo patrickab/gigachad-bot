@@ -1,4 +1,4 @@
-// The downloaded PDF with the user's ink: where strokes land on a page, their shape, and the file's name.
+// The downloaded PDF with the user's ink: where strokes land on a page, that margin ink stays visible, their shape, and the file's name.
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { PDFDocument, PDFRawStream, decodePDFRawStream, degrees } from "pdf-lib"
@@ -52,6 +52,68 @@ describe("annotatedPdfBytes", () => {
     expect(second.indexOf(yellow)).toBeLessThan(second.indexOf(red))
     const document = await PDFDocument.load(bytes)
     expect(document.getPageCount()).toBe(2)
+  })
+})
+
+/** Exports `strokes` on a page whose crop box is [50, 40, 650, 840] in a media box of [0, 0, 700, 900]. */
+async function exportOnCroppedPage(rotation: number, strokes: StrokeData[]) {
+  const document = await PDFDocument.create()
+  const original = document.addPage([700, 900])
+  original.setCropBox(50, 40, 600, 800)
+  original.setRotation(degrees(rotation))
+  const bytes = await annotatedPdfBytes(await document.save(), strokes)
+  const page = (await PDFDocument.load(bytes)).getPages()[0]!
+  return { page, matrix: pageUnitsMatrix(original), content: await pageContent(bytes, 0) }
+}
+
+/** Points on the drawn outlines in PDF user space, when the page content is drawn with `matrix`. */
+function drawnPoints(content: string, [a, b, c, d, e, f]: number[]): [number, number][] {
+  return [...content.matchAll(/^(.+) [mc]$/gm)].map((match) => {
+    // drawSvgPath flips y by its own matrix.
+    const [x, y] = match[1]!.split(" ").slice(-2).map(Number) as [number, number]
+    return [a! * x - c! * y + e!, b! * x - d! * y + f!]
+  })
+}
+
+const edges = ({ x, y, width, height }: { x: number; y: number; width: number; height: number }) => [x, y, x + width, y + height]
+
+describe("margin ink", () => {
+  // Left of the displayed page, vertically within it.
+  const pen = stroke(1, { points: [[-300, 100, 0.5], [-250, 120, 0.5], [-200, 100, 0.5], [-150, 120, 0.5]] })
+  const highlight = stroke(1, { id: "h", highlight: true, width: 16, points: [[-100, 200, 0.5], [-50, 200, 0.5], [0, 200, 0.5], [50, 200, 0.5]] })
+  const CROP = [50, 40, 650, 840]
+
+  // The displayed left is another edge of the PDF's box per rotation: index into [left, bottom, right, top].
+  it.each([[0, 0], [90, 1], [180, 2], [270, 3]])("enlarges only the inked edge at rotation %i, ink staying in place", async (rotation, inkedEdge) => {
+    const { page, matrix, content } = await exportOnCroppedPage(rotation, [pen, highlight])
+
+    const pageMatrices = [...content.matchAll(/^(.+) cm$/gm)].map((match) => match[1]!).filter((numbers) => numbers.startsWith(matrix.slice(0, 4).join(" ")))
+    expect(pageMatrices).toEqual([matrix.join(" "), matrix.join(" ")])
+
+    const points = drawnPoints(content, matrix)
+    const crop = edges(page.getCropBox())
+    const media = edges(page.getMediaBox())
+    const axis = inkedEdge % 2
+    const inkEdge = (inkedEdge < 2 ? Math.min : Math.max)(...points.map((point) => point[axis]!))
+    expect(Math.abs(inkEdge - CROP[inkedEdge]!)).toBeGreaterThan(200)
+    // Within a tenth of a point: the outline bulges slightly between its points.
+    expect(Math.abs(crop[inkedEdge]! - inkEdge)).toBeLessThan(0.1)
+    expect(crop.filter((_, edge) => edge !== inkedEdge)).toEqual(CROP.filter((_, edge) => edge !== inkedEdge))
+    for (const [x, y] of points) {
+      expect(x >= crop[0]! && y >= crop[1]! && x <= crop[2]! && y <= crop[3]!).toBe(true)
+    }
+    expect(media[0]! <= crop[0]! && media[1]! <= crop[1]! && media[2]! >= crop[2]! && media[3]! >= crop[3]!).toBe(true)
+  })
+
+  it("counts the stroke's width: a pen line inside the page whose edge reaches out", async () => {
+    const { page } = await exportOnCroppedPage(0, [stroke(1, { width: 20, points: [[2, 100, 0.5], [2, 150, 0.5], [2, 200, 0.5]] })])
+    expect(page.getCropBox().x).toBeLessThan(50)
+  })
+
+  it.each([0, 90])("keeps the boxes of a page with ink only inside at rotation %i", async (rotation) => {
+    const { page } = await exportOnCroppedPage(rotation, [stroke(1), stroke(1, { id: "h", highlight: true })])
+    expect(edges(page.getCropBox())).toEqual(CROP)
+    expect(edges(page.getMediaBox())).toEqual([0, 0, 700, 900])
   })
 })
 

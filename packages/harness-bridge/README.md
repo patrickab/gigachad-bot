@@ -2,7 +2,7 @@
 
 The only seam between gigachad-bot / agent-factory and an agent engine (the Pi engine).
 
-- `harness-bridge`: the engine contract (`Engine`, its types, `EngineError`), the role API (`loadRole`, `runRole`), whose role files are documented under "Role files" below, and the places API (`resolvePlace`, `piAgentDir`, `PlaceError`), which layers global, role, project and thread config into one definition, documented under "Places" below
+- `harness-bridge`: the engine contract (`Engine`, its types, `EngineError`), the role API (`loadRole`, `runRole`), whose role files are documented under "Role files" below, and the places API (`resolvePlace`, `completedDefinition`, `copiedAgentDirFiles`, `piAgentDir`, `PlaceError`), which layers global, role, project and thread config into one definition, documented under "Places" below
 - The skill library (`listSkills`, `readSkill`): the skills a user calls by name, read from their folder (`src/skills/skills.ts`); no session loads them, so they cost no context until one is called
 - The engine contract's `setAgent` and `injectContext`: documented under "Session setup and injected context" below
 - `harness-bridge/pi`: the Pi engine on Pi's own session files (`connectPi`): documented under "Pi engine" below
@@ -93,7 +93,7 @@ You are the coder.
 - `agentDirEntries`: entries of the user's Pi agent dir linked into the thread's agent dir at the same relative path; a missing one is skipped
 - `agentDirFiles`: path relative to the agent dir -> the file's full UTF-8 content
   - The Pi engine writes each as a regular file (parent dirs created) into the thread's own agent dir at every open, replacing whatever is there
-  - Contents are given by the caller; harness-bridge never reads the user's agent dir for them
+  - Contents are given with the definition; the engine never reads the user's agent dir for them. `completedDefinition` fills them from `agentDirCopies` (see "Completing the Pi extras" under "Places")
   - Snapshot guarantee: copies are snapshots taken at session start; a thread's writes to them never reach the user's Pi agent dir
 - Links or copies:
   - `agentDirEntries`: large or live directories that must be shared (e.g. `factory`)
@@ -105,10 +105,8 @@ You are the coder.
 
 **Copies in a role file (`harness.<id>.agentDirCopies`)**
 - A list of paths under the user's Pi agent dir, files or directories
-- Kept unchanged (order kept) in the harness's extras (`Role.harnessExtras[<id>].agentDirCopies`); not a `PiExtras` field, and `runRole` does not resolve it
-- The caller's job, not harness-bridge's:
-  - Read each path from the user's agent dir; a directory gives every regular file under it, keyed by its path relative to the agent dir
-  - Put the contents into `agentDirFiles` and drop `agentDirCopies` from the extras it sends
+- Kept unchanged (order kept) in the harness's extras (`Role.harnessExtras[<id>].agentDirCopies`); not a `PiExtras` field
+- `runRole` with `places` and `completedDefinition` turn it into `agentDirFiles` (see "Completing the Pi extras" under "Places"); `runRole` without `places` does not resolve it
 
 **Validation** (`RoleError` `invalid`, one issue per problem, starting with the field path)
 - `harness.<id>.contextFiles[<i>]`: same rules as the global `contextFiles`
@@ -201,7 +199,7 @@ Work in small commits and run the tests before you hand off.
 
 **Paths**
 - Resolve in every layer as in role files: relative to that file's folder, a leading `~` to home, `workspace:` against the thread's cwd (left out when absent there)
-- `harness.<id>` extras stay as written: no path in them is rewritten
+- `harness.<id>` extras stay as written in a `ResolvedPlace`: no path in them is rewritten until they are completed for the engine (see "Completing the Pi extras")
 
 ### Merge rules
 
@@ -292,7 +290,7 @@ You review the change; you do not edit it.
 ### `resolvePlace`
 
 ```ts
-import { resolvePlace, PlaceError, type ResolvedPlace } from "harness-bridge";
+import { completedDefinition, resolvePlace, PlaceError, type ResolvedPlace } from "harness-bridge";
 
 const place = await resolvePlace("/work/repo/pkg", {
   model: "some-model",                // thread deviations: paths absolute, same merge rules as a file layer
@@ -302,8 +300,9 @@ const place = await resolvePlace("/work/repo/pkg", {
 // Grants: the caller issues them from place.serverTools (servers: its running tool servers by name)
 // and appends them after the layers' own MCP servers
 const grants = Object.entries(place.serverTools).map(([name, tools]) => servers[name].issue({ role: "coder", tools }));
+const definition = await completedDefinition(place);
 const session = await engine.createSession({
-  agent: { ...place.definition, mcpServers: [...place.definition.mcpServers, ...grants.map((g) => g.mcpServer)] },
+  agent: { ...definition, mcpServers: [...definition.mcpServers, ...grants.map((g) => g.mcpServer)] },
   harness: place.harness, model: place.model, thinking: place.thinking, workspace: "/work/repo/pkg",
 });
 for (const grant of grants) await grant.bind(session.id);
@@ -317,7 +316,7 @@ for (const grant of grants) await grant.bind(session.id);
 | `harness`, `model` | always set |
 | `thinking` | set when a layer sets it |
 | `worktree` | always set: the merged value, `false` when no layer sets it; whether the caller should start the thread in a workspace of its own |
-| `definition` | the `AgentDefinition` without tool server grants: `mcpServers` holds the layers' own only |
+| `definition` | the `AgentDefinition` without tool server grants: `mcpServers` holds the layers' own only, `extras` are as written |
 | `serverTools` | tool names per tool server, merged; the caller issues grants and appends each `grant.mcpServer` after `definition.mcpServers` |
 | `provenance` | every value of `definition`, harness, model, thinking, worktree and every hidden item, with its place |
 | `layers` | the layers read (`PlaceSource`), in precedence order |
@@ -364,6 +363,18 @@ for (const grant of grants) await grant.bind(session.id);
 - `PlaceError` carries `code` (`not_found`, `invalid` or `unreadable`), `path` and `issues`
 - `resolvePlace` never writes anything and never runs the engine
 
+### Completing the Pi extras
+
+`completedDefinition(place)` answers a `ResolvedPlace`'s definition with its extras as the Pi engine takes them. `runRole` with `places` does it by itself; a caller of `resolvePlace` does it before `createSession` and `setAgent`.
+
+- `extensions`: absolute paths; a leading `~` expanded, a relative path against the folder of the layer that listed it
+  - A `Role` given to `runRole` is one layer: its extensions, those of included base roles too, resolve against the role file's own folder
+  - A relative path no file listed (thread deviations) rejects `EngineError` `invalid_input`
+- `agentDirCopies`: replaced by `agentDirFiles`, the files read from `piAgentDir()` at the call
+  - A directory gives every regular file under it, keyed by its path relative to the agent dir
+  - A missing path is skipped; any other read failure rejects `invalid_input`
+- Left to the caller: tool server grants, and a version that covers the copied files (`copiedAgentDirFiles(extras)` answers them; the config version does not)
+
 ### Config version
 
 - A deterministic hash over:
@@ -395,6 +406,7 @@ const run = await runRole(engine, role, {
 - With `places`:
   - The role passed is the role layer; a `role:` pick of another layer is ignored
   - Global and project layers apply as above
+  - The Pi extras are completed (see "Completing the Pi extras")
   - `harness`, `model` and `thinking` of the run input act as thread deviations and win over `places.deviations`
 - Tool server grants are issued from the resolved `serverTools`
 - `worktree` is ignored: the run works in `workspace`; a caller that wants a workspace of its own reads `resolvePlace(...).worktree` (or `Role.worktree`) and passes that workspace
@@ -415,16 +427,17 @@ Two operations of the engine contract (`Engine`, from `harness-bridge`): `setAge
 // Before the next turn (see "Snapshot rule"):
 const place = await resolvePlace(cwd, deviations);
 if (place.version !== thread.placeVersion) {
+  const definition = await completedDefinition(place);
   await engine.setAgent(session.id, {
-    ...place.definition,
-    mcpServers: [...place.definition.mcpServers, ...grants.map((g) => g.mcpServer)], // as at createSession
+    ...definition,
+    mcpServers: [...definition.mcpServers, ...grants.map((g) => g.mcpServer)], // as at createSession
   });
   await engine.setModel(session.id, { model: place.model, thinking: place.thinking });
   thread.placeVersion = place.version;
 }
 ```
 
-- Input: an `AgentDefinition` exactly as `createSession` takes it: `resolvePlace(...).definition` with the tool server grants appended
+- Input: an `AgentDefinition` exactly as `createSession` takes it: the place's `completedDefinition` with the tool server grants appended
 - Validated as `createSession` validates it for the session's harness, before anything changes; on any rejection the session keeps its previous definition
 
   | Error | Case |
@@ -580,6 +593,7 @@ const engine = await connectPi({
 - A crash of a Pi process or of the service ends the running turn `failed` / `error` with an `error` notice (at the latest when the service is up again); the session reads `failed`, and the next `send` continues it
   - Messages still waiting are lost with either, unread injected context only with the service: the notice says so, and `pending.updated` announces the empty list
 - Cursors stay valid across service restarts, or reject `cursor_expired`
+- `events({ session })` without a cursor also gets the session's still open dialogs after the live values, so another device or a reloaded page can answer them
 - `events({ all: true })` carries `session.updated`, `session.deleted`, `dialog.requested` and `dialog.ended` of every session, so one stream tells which sessions wait for a dialog. A service of protocol version 3 or lower sends no dialog event there
 - `events()` called without a cursor holds a subscription on the service from the call ("from now" is the call's now) until the stream is iterated and ended or the connection closes: a stream never iterated is held until `close()`
 
@@ -686,12 +700,18 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 - Marks are kept in `<stateDir>/marks.json`: another state dir sees none, and a session continued in the terminal keeps them
 - `deleteSession` interrupts a running turn first, then removes the session file, its setup, marks, tool gate and what the service keeps of it; the workspace and its forks stay. A session held by a terminal Pi is refused `open_elsewhere`, but a turn the service ran for it has been interrupted by then
 - `search` keeps no index: each call scans the session files again, newest first, parsing only a file whose raw text holds the query. Measured on 4,135 real files (2.3 GB): about 2.5 s for a query nothing holds. Its memory peaks with the largest matching file, not with the number of files or matches. Sessions a terminal Pi wrote are found too
-- `search` answers newest session first, at most one match per session (the first matching text of its conversation). Case-insensitive and literal, over the user and assistant text of the active branch only (a message sent with an output schema by what the user sent, not by the schema instructions). The query is trimmed and must be 2 to 200 characters, at most 50 matches, else `invalid_input`
+- `search` answers newest session first, at most one match per session (the first matching text of its conversation). Case-insensitive and literal, over the user and assistant text of the active branch only (a message sent with an output schema by what the user sent, not by the schema instructions). The query is trimmed and must be 2 to 200 characters, at most 50 matches, else `invalid_input`. `workspace` and `sessions` narrow the sessions before that limit applies; an empty `sessions` matches nothing
 
 **Usage and structured output**
 - `usage("pi-bare")` answers no meters (`[]`): Pi exposes no subscription usage. No credential is read and no provider is called
 - `send` with an `outputSchema` asks the agent to end the turn with the JSON value as its final message; that text is validated against the schema once, with no retry. Invalid or missing JSON ends the turn `failed` (`output_invalid` / `output_missing`)
 - The schema travels in the turn's user message, so the result is read from the session file alone and stays the same after a service restart
+
+**What a tool shows people**
+- A `tool_result` item's optional `card` is what the tool offers people to show in place of `output`: opaque JSON the agent never reads, its shape agreed between the tool and the consumer
+- On Pi: the `card` of an extension tool's result `details`, when it is not `null`; the other details, `patch` (the item's `diff`) aside, are dropped
+- A tool of a tool server gives no `card`: its result reaches the agent's harness as text and images only
+- A service started before the field existed sends none: show `output` whenever `card` is absent
 
 **Codemode (`extras.codemode`)**
 - On: Pi starts with its built-in `codemode` extension and the `codemode` tool; a script reaches the setup's built-in tools, its MCP servers' tools and its extensions' tools, never a built-in the setup leaves out. Off: the extension is never loaded
@@ -854,7 +874,9 @@ async call(input, context) {
 }
 ```
 
-- `line` is one line (no line break) of 1 to 500 characters; otherwise `wake` rejects `EngineError` `invalid_input` and nothing is sent
+- `server.wake(session, { text, summary, react })` (`WakeContext`) wakes with more than one line: the agent gets `text` whole, the user sees `summary`. `react: false` starts no turn on an idle session: the agent reads the text at its next one
+  - Harness without `idleContext`: sent as `react: true`. Without `injectContext`: `text` is the steer. A terminal client's stream gets `summary` as its line
+- `line` (and `summary`) is one line (no line break) of 1 to 500 characters; otherwise `wake` rejects `EngineError` `invalid_input` and nothing is sent
 - A session with a bound issued token, chosen by the capabilities of the session's harness (`getSession`, `harnesses`):
   - Harness declaring `injectContext`: `engine.injectContext(session, { text: line, summary: line, outcome: "info", source: { kind: "toolServer", server: server.name }, react: true })`. A running turn gets it between the agent's steps, an idle session starts a turn with it; a user's interrupt keeps it in the conversation
   - Any other harness: `engine.send(session, { message: [{ type: "text", text: line }], delivery: "steer" })`. A steer joins the running turn; on an idle session it starts one

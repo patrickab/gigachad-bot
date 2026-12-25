@@ -94,7 +94,7 @@ async function renderChat(historyFile: string | null) {
   let tab: TabContextValue = {
     tab: {
       id: "t1", chatId: "c1", historyFile, title: null,
-      config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }, projectSlug: null, workspaceItem: null, itemHidden: false,
+      config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false,
     },
     isActive: true,
     setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: adopted, setTitle: noop,
@@ -348,22 +348,6 @@ describe("saving", () => {
     expect(saveChat).toHaveBeenCalledOnce()
     expect(contents(lastSaved()).slice(0, -1)).toEqual([...contents(messages), "Failed question"])
     expect(contents(lastSaved()).at(-1)).toContain("model unavailable")
-  })
-
-  it.each([
-    ["more pairs", ["From the phone", "Answer", "Again", "Answer"]],
-    ["another last pair", ["From the phone", "Answer"]],
-  ])("leaves a file another device gave %s as it is when an answer fails, and says so", async (_case, added) => {
-    streams.fail = true
-    const { result } = await renderChat("c1.json")
-    const continued = added.map((content, i): Message => ({ role: i % 2 ? "assistant" : "user", content }))
-    history.current = { ...history.current as ChatHistory, messages: [...messages, ...continued] }
-
-    await act(async () => { await result.current.turns.handleSend("Failed question", []) })
-
-    await waitFor(() => expect(result.current.turns.turnError).toContain("another device"))
-    expect(saveChat).not.toHaveBeenCalled()
-    expect(contents(result.current.chat.get().messages)).toContain("Failed question")
   })
 
   it("stores a question whose attachments could not be read", async () => {

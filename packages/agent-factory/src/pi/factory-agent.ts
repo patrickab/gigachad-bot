@@ -17,7 +17,8 @@
 import { calculateContextTokens, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { obj } from "@earendil-works/pi-schema";
 import { AGENT_ROLES, AGENT_ROLE_ENV, type AgentRole, ROLES, type RoleRow, VISIBILITY_TOOL, visibleTools } from "../agents/agent-roles.ts";
-import { sessionTask } from "../task/tasks.ts";
+import { TASK_ID_VALUE } from "../task/launch.ts";
+import { readTask } from "../task/tasks.ts";
 import { recordToolFailures } from "../stats/tool-failures.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 import { agentValue, assignmentSystemPrompt } from "./agent-values.ts";
@@ -187,12 +188,14 @@ export default async function (pi: ExtensionAPI) {
   });
 
 
-  recordToolFailures(pi, async (ctx) => {
+  recordToolFailures(pi, async () => {
     const role = assignedRole();
     if (role === undefined) return null;
     // Without a plan value, a coder kind's plan is its task's
     const { planValue } = ROLES[role] as RoleRow;
-    const plan = planValue === undefined ? (await sessionTask(ctx.sessionManager.getSessionId()))?.plan : agentValue(planValue);
+    const taskId = agentValue(TASK_ID_VALUE);
+    const taskPlan = async () => (taskId === undefined ? null : (await readTask(taskId)).plan);
+    const plan = planValue === undefined ? await taskPlan() : agentValue(planValue);
     return { role, plan: plan || null };
   });
   recordContextFacts(pi);

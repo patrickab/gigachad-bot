@@ -1,9 +1,14 @@
-"""Offer, parse, dispatch, and answer with at most one tool call per turn."""
+"""Offer, parse, dispatch, and answer with at most one tool call per turn.
+
+Closing or cancelling a turn closes its model stream and cancels its running tool. Every generator here is therefore read
+inside `aclosing`: a bare `async for` leaves a suspended inner generator open until it is garbage collected.
+"""
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
+from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable
+from contextlib import aclosing
 from dataclasses import asdict, dataclass, field
 import json
 import time
@@ -11,7 +16,6 @@ from typing import Any, TypedDict
 from uuid import uuid4
 
 from lib import completions
-from lib.async_utils import aiter_in_thread
 from lib.llm_json import extract_json_from_llm
 
 __all__ = [
@@ -202,8 +206,8 @@ class ToolCatalog[ContextT]:
 
     async def execute_with_progress(
         self, name: str, args: dict[str, Any], context: ContextT, *, enabled: Iterable[str] | None = None
-    ) -> AsyncIterator[ToolProgress | ToolOutcome]:
-        """Execute a tool, yielding a timeline snapshot per reported stage, then the outcome."""
+    ) -> AsyncGenerator[ToolProgress | ToolOutcome, None]:
+        """Execute a tool, yielding a timeline snapshot per reported stage, then the outcome. Closing it cancels the tool."""
         timeline = StageTimeline()
         # None marks the end of the tool task.
         progress: asyncio.Queue[ToolProgress | None] = asyncio.Queue()
@@ -214,9 +218,12 @@ class ToolCatalog[ContextT]:
         stage("Preparing")
         task = asyncio.create_task(self.execute(name, args, context, enabled=enabled, stage=stage))
         task.add_done_callback(lambda _task: progress.put_nowait(None))
-        while (snapshot := await progress.get()) is not None:
-            yield snapshot
-        outcome = await task
+        try:
+            while (snapshot := await progress.get()) is not None:
+                yield snapshot
+            outcome = await task
+        finally:
+            task.cancel()  # without effect on a finished tool
         yield timeline.finish(error=bool(outcome.error))
         yield outcome
 
@@ -301,47 +308,47 @@ async def _run_round(
     catalog: ToolCatalog[Any],
     kwargs: dict[str, Any],
     out: _Round,
-) -> AsyncIterator[tuple[str, Any]]:
+) -> AsyncGenerator[tuple[str, Any], None]:
     """Stream one completion, yielding `token` events and filling *out* with text, call and usage."""
-    stream = await asyncio.to_thread(completions.stream, model, messages, tools=specs, **kwargs)
     pending: dict[int, dict[str, Any]] = {}
     in_reasoning = False
     # Buffer leading text only when tools are offered, to detect text-mode calls before streaming.
     held: str | None = "" if specs else None
 
-    async for chunk in aiter_in_thread(stream):
-        usage = getattr(chunk, "usage", None)
-        if usage is not None:
-            for key in out.usage:
-                out.usage[key] += getattr(usage, key, 0) or 0
-            continue
-        choices = getattr(chunk, "choices", None)
-        if not choices:
-            continue
-        delta = choices[0].delta
-        reasoning = getattr(delta, "reasoning_content", None)
-        if reasoning:
-            if not in_reasoning:
-                in_reasoning = True
-                yield ("token", "<thought>\n")
-            yield ("token", reasoning)
-        if delta.content:
-            if in_reasoning:
-                in_reasoning = False
-                yield ("token", "\n</thought>")
-            out.text += delta.content
-            if held is None:
-                yield ("token", delta.content)
-            else:
-                held += delta.content
-                # Text opening with JSON or a fence may be a text-mode tool call, so keep buffering.
-                if not held.lstrip().startswith(("{", "[", "`")):
-                    yield ("token", held)
-                    held = None
-        if getattr(delta, "tool_calls", None):
-            _accumulate_tool_calls(pending, delta.tool_calls)
-        if getattr(delta, "thinking_blocks", None):
-            _accumulate_thinking_blocks(out.thinking_blocks, delta.thinking_blocks)
+    async with aclosing(completions.stream(model, messages, tools=specs, **kwargs)) as chunks:
+        async for chunk in chunks:
+            usage = getattr(chunk, "usage", None)
+            if usage is not None:
+                for key in out.usage:
+                    out.usage[key] += getattr(usage, key, 0) or 0
+                continue
+            choices = getattr(chunk, "choices", None)
+            if not choices:
+                continue
+            delta = choices[0].delta
+            reasoning = getattr(delta, "reasoning_content", None)
+            if reasoning:
+                if not in_reasoning:
+                    in_reasoning = True
+                    yield ("token", "<thought>\n")
+                yield ("token", reasoning)
+            if delta.content:
+                if in_reasoning:
+                    in_reasoning = False
+                    yield ("token", "\n</thought>")
+                out.text += delta.content
+                if held is None:
+                    yield ("token", delta.content)
+                else:
+                    held += delta.content
+                    # Text opening with JSON or a fence may be a text-mode tool call, so keep buffering.
+                    if not held.lstrip().startswith(("{", "[", "`")):
+                        yield ("token", held)
+                        held = None
+            if getattr(delta, "tool_calls", None):
+                _accumulate_tool_calls(pending, delta.tool_calls)
+            if getattr(delta, "thinking_blocks", None):
+                _accumulate_thinking_blocks(out.thinking_blocks, delta.thinking_blocks)
 
     if in_reasoning:
         yield ("token", "\n</thought>")
@@ -373,22 +380,18 @@ async def stream_tool_turn[ContextT](
     context_for_call: Callable[[str], ContextT],
     guidance: str,
     **kwargs: Any,  # noqa: ANN401 - completion options pass through to the provider
-) -> AsyncIterator[tuple[str, Any]]:
+) -> AsyncGenerator[tuple[str, Any], None]:
     """Offer tools once, dispatch at most one call, then force an answer."""
     specs = catalog.specs(enabled)
     prompt = "\n\n".join(filter(None, [system_prompt, guidance])) if specs else system_prompt
     messages = completions.build_messages(user_msg, history, prompt, img)
 
     first = _Round()
-    async for event in _run_round(
-        model=model,
-        messages=messages,
-        specs=specs or None,
-        catalog=catalog,
-        kwargs=kwargs,
-        out=first,
-    ):
-        yield event
+    async with aclosing(
+        _run_round(model=model, messages=messages, specs=specs or None, catalog=catalog, kwargs=kwargs, out=first)
+    ) as events:
+        async for event in events:
+            yield event
     usage_total = dict(first.usage)
 
     if first.call:
@@ -405,28 +408,25 @@ async def stream_tool_turn[ContextT](
             assistant["thinking_blocks"] = signed
         messages.append(assistant)
         yield ("tool_call", asdict(call))
-        async for execution_event in catalog.execute_with_progress(
-            call.name, call.arguments, context_for_call(call.id), enabled=enabled
-        ):
-            if isinstance(execution_event, ToolProgress):
-                yield ("tool_progress", {"id": call.id, "stages": execution_event.stages})
-                continue
-            outcome = execution_event
+        async with aclosing(
+            catalog.execute_with_progress(call.name, call.arguments, context_for_call(call.id), enabled=enabled)
+        ) as execution_events:
+            async for execution_event in execution_events:
+                if isinstance(execution_event, ToolProgress):
+                    yield ("tool_progress", {"id": call.id, "stages": execution_event.stages})
+                    continue
+                outcome = execution_event
         yield ("tool_result", outcome.result_event(call))
         definition = catalog.get(call.name)
         if definition is None or definition.answers:
             messages.append({"role": "tool", "tool_call_id": call.id, "content": outcome.content})
 
             answer = _Round()
-            async for event in _run_round(
-                model=model,
-                messages=messages,
-                specs=None,
-                catalog=catalog,
-                kwargs=kwargs,
-                out=answer,
-            ):
-                yield event
+            async with aclosing(
+                _run_round(model=model, messages=messages, specs=None, catalog=catalog, kwargs=kwargs, out=answer)
+            ) as events:
+                async for event in events:
+                    yield event
             for key, value in answer.usage.items():
                 usage_total[key] += value
 

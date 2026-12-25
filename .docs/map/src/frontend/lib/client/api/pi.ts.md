@@ -36,9 +36,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`PiRepository`](#interface-PiRepository) | type | ×4 | ×16 |  | `src/frontend/lib/client/api/pi.ts:8` |
 | [`PiFileScope`](#interface-PiFileScope) | type | ×2 | ×4 | Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder (a workbench chat's cwd). | `src/frontend/lib/client/api/pi.ts:11` |
+| [`fetchPiRepositories`](#interface-fetchPiRepositories) | function | ×2 | ×2 | Git checkouts directly under `~/git` a Pi session may start in. | `src/frontend/lib/client/api/pi.ts:16-18` |
 | [`fetchPiFiles`](#interface-fetchPiFiles) | function | ×1 | ×1 | Up to 500 files of `scope`, unranked (the UI ranks them, K6), for `@` completion. | `src/frontend/lib/client/api/pi.ts:21-25` |
 | [`fetchPiPackages`](#interface-fetchPiPackages) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/pi.ts:38-40` |
-| [`fetchPiRepositories`](#interface-fetchPiRepositories) | function | ×1 | ×1 | Git checkouts directly under `~/git` a Pi session may start in. | `src/frontend/lib/client/api/pi.ts:16-18` |
 | [`pastePiVideo`](#interface-pastePiVideo) | function | ×1 | ×1 | Store `video` in `.pi/pastes/` of `scope`'s folder, resolves to its path relative to that folder (what follows `@`). | `src/frontend/lib/client/api/pi.ts:28-33` |
 | [`PiInstalledPackage`](#interface-PiInstalledPackage) | type | ×0 | ×0 | A `packages` entry of Pi's user `settings.json`: its source as written, the npm name for an `npm:` source. | `src/frontend/lib/client/api/pi.ts:36` |
 
@@ -60,6 +60,16 @@ export type PiFileScope
 
 Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder (a workbench chat's cwd).
 
+<a id="interface-fetchPiRepositories"></a>
+
+**`fetchPiRepositories`** · `src/frontend/lib/client/api/pi.ts:16-18` · function · ×2 files · ×2 uses
+
+```ts
+export async function fetchPiRepositories(): Promise<PiRepository[]>
+```
+
+Git checkouts directly under `~/git` a Pi session may start in.
+
 <a id="interface-fetchPiFiles"></a>
 
 **`fetchPiFiles`** · `src/frontend/lib/client/api/pi.ts:21-25` · function · ×1 files · ×1 uses
@@ -77,16 +87,6 @@ Up to 500 files of `scope`, unranked (the UI ranks them, K6), for `@` completion
 ```ts
 export async function fetchPiPackages(signal?: AbortSignal): Promise<PiInstalledPackage[]>
 ```
-
-<a id="interface-fetchPiRepositories"></a>
-
-**`fetchPiRepositories`** · `src/frontend/lib/client/api/pi.ts:16-18` · function · ×1 files · ×1 uses
-
-```ts
-export async function fetchPiRepositories(): Promise<PiRepository[]>
-```
-
-Git checkouts directly under `~/git` a Pi session may start in.
 
 <a id="interface-pastePiVideo"></a>
 

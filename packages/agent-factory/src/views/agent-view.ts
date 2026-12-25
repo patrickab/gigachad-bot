@@ -3,22 +3,27 @@
  * I/O. The full view (JSON, `callAction`'s answer) is for programs. The action list is `agentActions` (`actions/action.ts`).
  *
  * - `scrub`: never a path, a home or a full uuid in an agent's text. A home directory becomes `~`, any other absolute
- *   path `<path>` (`withoutPaths`, also the rule of a wave's stage details), a uuid its short id
+ *   path `<path>` (`withoutPaths`, also the rule of a wave's stage details), a uuid its short id. A path the caller
+ *   keeps stays whole, its uuids too: the agent opens it as written
  * - `agentError`: an error as one line with the way out (`factoryToolError`: a thrown one). An action no role is offered
  *   in its `factory` tool is named as a shell command: the tool answers it with unknown
  */
 import { errorText, FactoryError, withoutPaths } from "../base/util.ts";
 
 const UUID = /\b([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+/** A uuid with no `/` before it in its word, so not one inside a path. */
+const UUID_OUTSIDE_PATH = new RegExp(`(?<!/[^\\s'"\`),;]*)${UUID.source}`, UUID.flags);
 const HOME = /\/(?:home|Users)\/[^/\s"'`]+/g;
 
 /**
  * A home directory as `~`, any other absolute path as `<path>`, a uuid (task, wave, session) as its short id. With
- * `keepPaths` (the `repos.*` answers, whose repository paths are the handles an agent passes back) only the home goes.
+ * `keepPaths` (the `repos.*` answers, whose repository paths are the handles an agent passes back, and the file a notice
+ * points to) only a path's home goes: a uuid inside it stays full.
  */
 export function scrub(text: string, keepPaths = false): string {
   const homeless = text.replace(HOME, "~");
-  return (keepPaths ? homeless : withoutPaths(homeless)).replace(UUID, "$1");
+  if (keepPaths) return homeless.replace(UUID_OUTSIDE_PATH, "$1");
+  return withoutPaths(homeless).replace(UUID, "$1");
 }
 
 // ---- errors ----

@@ -12,14 +12,18 @@ Provides:
 - A pending task's title, body, order, model and review setting can change, not its files or role; a started one only its body, and only while its wave is orchestrating or building and the task is not done, cancelled or merging
 - A changed goal sends a started wave back to its orchestrator before it is reviewed
 - A handover from one coder to another task: added to its text while pending, sent as a message once it started, told to the supervisor once it ended
+- A replaced text of a pending task keeps the handovers appended since the update was called; an earlier handover goes unless the new text holds it
 
 Invariants:
+- A handover is appended to the text read under the log's lock, never to one read before it: parallel handovers would erase each other
 - Every refusal of a started task's change comes before the message to its coder: a coder that was told must find the change stored
 - The spec for a launch is read and the launch recorded in one append under the log's lock, so no update slips in between
 - The order of waves can change only while none of the wave's tasks has started
 - A changed task order is refused when any two open tasks of the wave that share a file would have none
 
 Facts:
+- An update reads the wave's events before the lock, since reading a wave under its log's lock waits on that lock when the kept fold is stale; one that replaces a text starts over when the text changed in between
+- Handovers are recognised in the log by their opening words after the unchanged earlier text, so changing that wording changes what an update carries along
 - A task counts as started when it has a record even without its start event, since a runner may have died in between; a recorded launch counts only while a runner lives
 - The scheduler gets no spec when the tasks it waits for changed since it was judged startable; the next look judges it again
 - A task with a plain request and one with a structured body take different body fields; a field of the other kind is refused
@@ -61,17 +65,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`handOver`](#interface-handOver) | function | ×2 | ×2 | A coder's handover (`factory_note`) from its task `fromTaskId` to the task `key` of the same wave: appended to its… | `packages/agent-factory/src/wave/wave-update.ts:260-285` |
-| [`updateWave`](#interface-updateWave) | function | ×2 | ×2 | `waves.update`: title, request, goal and `after` checked and appended under the log lock as one `update` event. | `packages/agent-factory/src/wave/wave-update.ts:198-241` |
-| [`launchSpec`](#interface-launchSpec) | function | ×1 | ×1 | The runner is about to launch the pending task `key`: records a `launch` event and resolves with its spec as folded… | `packages/agent-factory/src/wave/wave-update.ts:35-46` |
-| [`updateTask`](#interface-updateTask) | function | ×1 | ×1 | `tasks.update`: a pending task's change appended as one `update` event, a started task's body sent to its coder and… | `packages/agent-factory/src/wave/wave-update.ts:73-139` |
-| [`TaskUpdate`](#interface-TaskUpdate) | type | ×0 | ×0 | A task's change: the task by `id` or by `wave` and `key`, the fields that replace its own whole. | `packages/agent-factory/src/wave/wave-update.ts:61` |
-| [`TaskUpdated`](#interface-TaskUpdated) | interface | ×0 | ×0 | What `tasks.update` answers: `told` when a coder was sent the change, `request` the task's markdown after a body change. | `packages/agent-factory/src/wave/wave-update.ts:64-70` |
-| [`WaveUpdate`](#interface-WaveUpdate) | interface | ×0 | ×0 | A wave's change: `after` names waves by tag or id, `specifications` replaces the ids it serves. | `packages/agent-factory/src/wave/wave-update.ts:188-195` |
+| [`handOver`](#interface-handOver) | function | ×2 | ×2 | A coder's handover (`factory_note`) from its task `fromTaskId` to the task `key` of the same wave: appended to its… | `packages/agent-factory/src/wave/wave-update.ts:311-340` |
+| [`updateWave`](#interface-updateWave) | function | ×2 | ×2 | `waves.update`: title, request, goal and `after` checked and appended under the log lock as one `update` event. | `packages/agent-factory/src/wave/wave-update.ts:249-292` |
+| [`launchSpec`](#interface-launchSpec) | function | ×1 | ×1 | The runner is about to launch the pending task `key`: records a `launch` event and resolves with its spec as folded… | `packages/agent-factory/src/wave/wave-update.ts:37-48` |
+| [`updateTask`](#interface-updateTask) | function | ×1 | ×1 | `tasks.update`: a pending task's change appended as one `update` event, a started task's body sent to its coder and… | `packages/agent-factory/src/wave/wave-update.ts:75-141` |
+| [`TaskUpdate`](#interface-TaskUpdate) | type | ×0 | ×0 | A task's change: the task by `id` or by `wave` and `key`, the fields that replace its own whole. | `packages/agent-factory/src/wave/wave-update.ts:63` |
+| [`TaskUpdated`](#interface-TaskUpdated) | interface | ×0 | ×0 | What `tasks.update` answers: `told` when a coder was sent the change, `request` the task's markdown after a body change. | `packages/agent-factory/src/wave/wave-update.ts:66-72` |
+| [`WaveUpdate`](#interface-WaveUpdate) | interface | ×0 | ×0 | A wave's change: `after` names waves by tag or id, `specifications` replaces the ids it serves. | `packages/agent-factory/src/wave/wave-update.ts:239-246` |
 
 <a id="interface-handOver"></a>
 
-**`handOver`** · `packages/agent-factory/src/wave/wave-update.ts:260-285` · function · ×2 files · ×2 uses
+**`handOver`** · `packages/agent-factory/src/wave/wave-update.ts:311-340` · function · ×2 files · ×2 uses
 
 ```ts
 export async function handOver(waveId: string, fromTaskId: string, key: string, text: string): Promise<string>
@@ -82,7 +86,7 @@ A coder's handover (`factory_note`) from its task `fromTaskId` to the task `key`
 
 <a id="interface-updateWave"></a>
 
-**`updateWave`** · `packages/agent-factory/src/wave/wave-update.ts:198-241` · function · ×2 files · ×2 uses
+**`updateWave`** · `packages/agent-factory/src/wave/wave-update.ts:249-292` · function · ×2 files · ×2 uses
 
 ```ts
 export async function updateWave(update: WaveUpdate, env: RunnerEnv | undefined, planSteps: Pick<WavePlanSteps, "requireSpecifications">): Promise<{ wave: WaveView; changed: boolean }>
@@ -92,7 +96,7 @@ export async function updateWave(update: WaveUpdate, env: RunnerEnv | undefined,
 
 <a id="interface-launchSpec"></a>
 
-**`launchSpec`** · `packages/agent-factory/src/wave/wave-update.ts:35-46` · function · ×1 files · ×1 uses
+**`launchSpec`** · `packages/agent-factory/src/wave/wave-update.ts:37-48` · function · ×1 files · ×1 uses
 
 ```ts
 export async function launchSpec(id: string, key: string, after: readonly string[]): Promise<FoldedTask | null>
@@ -104,17 +108,17 @@ is no longer the one (`after`) the scheduler found done.
 
 <a id="interface-updateTask"></a>
 
-**`updateTask`** · `packages/agent-factory/src/wave/wave-update.ts:73-139` · function · ×1 files · ×1 uses
+**`updateTask`** · `packages/agent-factory/src/wave/wave-update.ts:75-141` · function · ×1 files · ×1 uses
 
 ```ts
-export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<TaskUpdated>
+export async function updateTask(update: TaskUpdate, env?: RunnerEnv, calledAt = new Date().toISOString()): Promise<TaskUpdated>
 ```
 
 `tasks.update`: a pending task's change appended as one `update` event, a started task's body sent to its coder and stored.
 
 <a id="interface-TaskUpdate"></a>
 
-**`TaskUpdate`** · `packages/agent-factory/src/wave/wave-update.ts:61` · type · ×0 files · ×0 uses
+**`TaskUpdate`** · `packages/agent-factory/src/wave/wave-update.ts:63` · type · ×0 files · ×0 uses
 
 ```ts
 export type TaskUpdate
@@ -124,7 +128,7 @@ A task's change: the task by `id` or by `wave` and `key`, the fields that replac
 
 <a id="interface-TaskUpdated"></a>
 
-**`TaskUpdated`** · `packages/agent-factory/src/wave/wave-update.ts:64-70` · interface · ×0 files · ×0 uses
+**`TaskUpdated`** · `packages/agent-factory/src/wave/wave-update.ts:66-72` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface TaskUpdated
@@ -134,7 +138,7 @@ What `tasks.update` answers: `told` when a coder was sent the change, `request` 
 
 <a id="interface-WaveUpdate"></a>
 
-**`WaveUpdate`** · `packages/agent-factory/src/wave/wave-update.ts:188-195` · interface · ×0 files · ×0 uses
+**`WaveUpdate`** · `packages/agent-factory/src/wave/wave-update.ts:239-246` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface WaveUpdate

@@ -82,7 +82,7 @@ const modelProps = {
 }
 
 const tabValue: TabContextValue = {
-  tab: { id: "tab-1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, workspaceItem: null, itemHidden: false },
+  tab: { id: "tab-1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false },
   isActive: true,
   setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
 }
@@ -96,10 +96,10 @@ async function streamingTab(threadId: string) {
   const items = [...settledItems, userItem("u-live", "t-live", "Prompt live")]
   backend.threads.set(threadId, { summary: threadSummary(threadId, { status: "running" }), items })
   const topBar = document.body.appendChild(document.createElement("div"))
-  const slots = { thinking: topBar.appendChild(document.createElement("div")), model: topBar.appendChild(document.createElement("div")), usage: topBar.appendChild(document.createElement("div")), brainstorm: null }
+  const slots = { thinking: topBar.appendChild(document.createElement("div")), model: topBar.appendChild(document.createElement("div")), usage: topBar.appendChild(document.createElement("div")), brainstorm: null, panels: null }
   const tabWhile = (isActive: boolean) => (
     <TabContext.Provider value={{ ...tabValue, isActive }}>
-      <PiTab view={{ repo: "/w/repo", threadId }} onViewChange={noop} modelProps={modelProps} slots={slots} />
+      <PiTab onFolder={() => {}} onOpenThread={() => {}} view={{ repo: "/w/repo", threadId }} onViewChange={noop} modelProps={modelProps} slots={slots} />
     </TabContext.Provider>
   )
   const { rerender } = render(tabWhile(true))

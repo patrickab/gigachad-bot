@@ -4,7 +4,8 @@ Text frames carry JSON, the watch lives as long as the socket:
 
 - client -> server: `{"type": "watch", "files": [<absolute path>...], "folders": [<absolute path>...]}` replaces the whole
   watch set of this socket. A folder reports the files below it that changed, not LaTeX build output, `.git` or `node_modules`.
-  A path of the previous set that stays is reported once more, changed or not, a folder by its own path.
+  A path new in the set is reported once it is watched, changed or not, a folder by its own path. So is one that stays when
+  the folders around it changed in a way that another watch takes it over.
   Frames that are not a watch message are ignored
 - server -> client: `{"type": "changed", "path"}` for a created, modified, moved-in or deleted watched file (a deleted file
   is reported too, the client reads it again and handles the 404) and `{"type": "refused", "path", "message"}` for a path the

@@ -15,6 +15,7 @@ import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { useNowMs } from "@/hooks/useNowMs"
 import { markThreadRead, type LiveThreadState } from "@/lib/client"
+import { isTurnInProgress } from "@/lib/domain/threads"
 import { abbreviatePath, baseName, shortPath } from "@/lib/paths"
 import { cn } from "@/lib/utils"
 import { MobileScreen } from "../MobileScreen"
@@ -36,7 +37,7 @@ const RECENT_COUNT = 12
 const selectTitle = (state: LiveThreadState) => state.summary?.title ?? null
 const selectCwd = (state: LiveThreadState) => state.summary?.cwd ?? null
 const selectUpdatedAt = (state: LiveThreadState) => state.summary?.updatedAt ?? null
-const selectIsRunning = (state: LiveThreadState) => state.thread.transcript.status === "running"
+const selectIsRunning = (state: LiveThreadState) => isTurnInProgress(state.thread.transcript.status)
 
 export function ThreadScreen({ threadId }: { threadId: string }) {
   const router = useRouter()

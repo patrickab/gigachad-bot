@@ -5,8 +5,7 @@ import type { ArchitectureOperation, ArchitectureWorkspace } from "@/lib/domain/
 import { useResource } from "@/hooks/useResource"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { errorMessage } from "@/lib/utils"
-import { diffGraph, fitGraph, graphFromView, type DiagramGraph, type DiagramNode } from "./diagramGraph"
-import { labelFontsReady, nodeMinWidth } from "./architectureLabelWidth"
+import { diffGraph, graphFromView, growFrames, type DiagramGraph, type DiagramNode } from "./diagramGraph"
 
 export type Mutate = (write: () => Promise<ArchitectureWorkspace>) => Promise<ArchitectureWorkspace>
 const queues = new Map<string, Promise<unknown>>()
@@ -79,15 +78,11 @@ export function useArchitectureView(slug: string, file: string) {
   useResetOnChange(view?.id, () => setDrafts([]))
 
   const serverGraph = useMemo(() => view ? graphFromView(view) : null, [view])
-  // Sized and spaced to fit their labels once, before drawing, and again once the real font has loaded.
-  const [fontsLoaded, setFontsLoaded] = useState(false)
-  useEffect(() => { void labelFontsReady.then(() => setFontsLoaded(true)) }, [])
   // What the surface draws: the server's view, untitled drafts, and any edit still in flight.
   const graph = useMemo(() => {
     const raw = optimistic ?? (serverGraph && { ...serverGraph, nodes: [...serverGraph.nodes, ...drafts] })
-    return raw && { ...raw, nodes: fitGraph(raw.nodes, (node) => nodeMinWidth(node.title, node.kind)) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fontsLoaded invalidates the measurements
-  }, [optimistic, serverGraph, drafts, fontsLoaded])
+    return raw && { ...raw, nodes: growFrames(raw.nodes) }
+  }, [optimistic, serverGraph, drafts])
   const graphRef = useRef(graph)
   useLayoutEffect(() => { graphRef.current = graph }, [graph])
 
@@ -110,7 +105,11 @@ export function useArchitectureView(slug: string, file: string) {
     const change = diffGraph(before, next, view.id, workspace.model.kinds)
     if (change.rejected) { setError(change.rejected); return }
     setDrafts(change.drafts)
-    if (change.ops.length === 0) return
+    if (change.ops.length === 0) {
+      // The preview of a write under way hides `drafts`, so it has to show the new draft itself.
+      setOptimistic((current) => current && next)
+      return
+    }
     setError(null)
     setOptimistic(next)
     enqueue(() => applyArchitectureOperations(slug, change.ops, file))

@@ -47,6 +47,9 @@ class FakeCore:
     # action -> (code, message) or (code, message, detail) the core answers it with.
     refusals: dict[str, tuple[str, str] | tuple[str, str, dict[str, Any]]] = field(default_factory=dict)
 
+    # The `base` of a `tasks.diff` answer, None: an older core that does not name it.
+    diff_base: str | None = None
+
     async def factory_call(self, action: str, params: dict[str, Any], origin: str | None = None) -> Any:
         self.calls.append((action, json.loads(json.dumps(params))))
         self.origins.append(origin)
@@ -68,6 +71,8 @@ class FakeCore:
                 task = self._task(params["id"])
                 del self.tasks[task["id"]]
                 return {"removed": task["id"], "dropped": None}
+            case "tasks.diff":
+                return {"diff": "", "files": []} | ({"base": self.diff_base} if self.diff_base else {})
         return {"action": action, "params": params}
 
     def _task(self, prefix: str) -> dict[str, Any]:
@@ -416,8 +421,9 @@ def test_a_preview_that_does_not_stop_after_the_removal_is_502(client, host, mon
     assert TASK_ID not in host.tasks
 
 
-def test_the_task_diff_route_diffs_committed_and_uncommitted_changes_with_one_core_call(client, host, tmp_path):
-    repo, _ = _repo_with_merged_task(tmp_path)
+@pytest.mark.parametrize("names_base", [True, False], ids=["core names the base", "older core without the field"])
+def test_the_task_diff_route_diffs_committed_and_uncommitted_changes(client, host, tmp_path, names_base):
+    repo, stack = _repo_with_merged_task(tmp_path)
     _git(repo, "branch", "task")
     _git(repo, "reset", "-q", "--hard", "HEAD^")
     _git(repo, "branch", "-M", "main")
@@ -425,18 +431,17 @@ def test_the_task_diff_route_diffs_committed_and_uncommitted_changes_with_one_co
     _git(repo, "worktree", "add", "-q", str(worktree), "task")
     (worktree / "uncommitted.txt").write_text("new\n")
     host.tasks[TASK_ID] = _view(state="running", running=True) | {"repo": str(repo)}
+    host.diff_base = stack if names_base else None
 
     response = client.get(f"/api/factory/tasks/{TASK_ID}/diff")
 
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["files"] == [
-        {"path": "feature.txt", "added": 1, "removed": 0},
-        {"path": "uncommitted.txt", "added": 1, "removed": 0},
-    ]
-    assert body["base"] == _git(repo, "rev-parse", "main")
-    assert "b/feature.txt" in body["diff"]
-    assert host.calls == [("tasks.get", {"id": TASK_ID})]
+    branch_files = [] if names_base else [{"path": "feature.txt", "added": 1, "removed": 0}]
+    assert body["files"] == [*branch_files, {"path": "uncommitted.txt", "added": 1, "removed": 0}]
+    assert body["base"] == (stack if names_base else _git(repo, "rev-parse", "main"))
+    assert "b/uncommitted.txt" in body["diff"]
+    assert host.calls == [("tasks.get", {"id": TASK_ID}), ("tasks.diff", {"id": TASK_ID})]
 
 
 def test_the_diff_of_a_task_that_has_not_started_is_refused(client, host, tmp_path):

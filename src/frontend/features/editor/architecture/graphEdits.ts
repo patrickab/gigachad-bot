@@ -1,6 +1,6 @@
-// Pure edits the architecture surface applies to its graph: each takes the
-// graph's nodes and returns the new list, with absolute positions throughout.
-import type { Point } from "@/lib/domain/edgeRouting"
+// Pure edits the architecture surface applies to its graph, and where a new or
+// dropped node belongs, with absolute positions throughout.
+import type { Point, Rect } from "@/lib/domain/edgeRouting"
 import { isDraft, nextDraftId, type DiagramNode } from "./diagramGraph"
 import { GRID_SIZE, snapToGrid, type NodePatch } from "./architectureFlow"
 
@@ -53,6 +53,36 @@ export function innermostNode(nodes: readonly DiagramNode[], x: number, y: numbe
     if (best === null || node.id.split(".").length > best.split(".").length) best = node.id
   }
   return best
+}
+
+/** Room kept between a new card and its neighbours, and the edge of the view. */
+const PLACE_GAP = GRID_SIZE * 3
+
+/**
+ * Where a new card of that size overlaps no node: as much inside `view` as possible, then as near its middle as possible.
+ * Such a place is in the middle, at a neighbour's gap or at the view's edge on each axis, so only these are tried.
+ */
+export function freePlace(nodes: readonly DiagramNode[], { width, height }: { width: number, height: number }, view: Rect): Point {
+  const middle = { x: view.x + (view.width - width) / 2, y: view.y + (view.height - height) / 2 }
+  // How far off the middle the card is still inside the view
+  const slack = { x: Math.max(0, (view.width - width) / 2 - PLACE_GAP), y: Math.max(0, (view.height - height) / 2 - PLACE_GAP) }
+  const outsideView = ({ x, y }: Point) =>
+    Math.hypot(Math.max(0, Math.abs(x - middle.x) - slack.x), Math.max(0, Math.abs(y - middle.y) - slack.y))
+  const offMiddle = ({ x, y }: Point) => Math.hypot(x - middle.x, y - middle.y)
+
+  // The positions at which the card would come too close to a node
+  const blocked = nodes.map(({ position, width: nodeWidth, height: nodeHeight }) => ({
+    left: position.x - PLACE_GAP - width, right: position.x + nodeWidth + PLACE_GAP,
+    top: position.y - PLACE_GAP - height, bottom: position.y + nodeHeight + PLACE_GAP,
+  }))
+  const isFree = ({ x, y }: Point) => !blocked.some(({ left, right, top, bottom }) => x > left && x < right && y > top && y < bottom)
+
+  const columns = [middle.x, middle.x - slack.x, middle.x + slack.x, ...blocked.flatMap(({ left, right }) => [left, right])]
+  const rows = [middle.y, middle.y - slack.y, middle.y + slack.y, ...blocked.flatMap(({ top, bottom }) => [top, bottom])]
+  const places = columns.flatMap((x) => rows.map((y) => ({ x, y }))).filter(isFree)
+  const best = places.reduce((nearest, place) =>
+    (outsideView(place) - outsideView(nearest) || offMiddle(place) - offMiddle(nearest)) < 0 ? place : nearest)
+  return { x: snapToGrid(best.x), y: snapToGrid(best.y) }
 }
 
 /**

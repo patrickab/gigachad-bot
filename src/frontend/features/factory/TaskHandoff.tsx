@@ -1,21 +1,13 @@
-"use client"
-// The coder's handoff: its last non-empty message as markdown, the changed files below with their line totals.
-// - Consumes the task's timeline entries (`handoffOf`) and `useTaskDiff`'s files; a file click opens the diff
+// The coder's handoff: its last message as markdown, the changed files below with their line totals.
+// - Consumes the core's `lastMessage` of the task as `text` and `useTaskDiff`'s files; a file click opens the diff
+// - Trap: `text` is never the timeline's last coder entry, which may be the commit message the coder was asked for
 // - Cost through `formatCost` of `@/lib/domain/factory`, tokens through `./usage`
+"use client"
 
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
-import { type FactoryTask, type FactoryTimelineEntry, formatCost } from "@/lib/domain/factory"
+import { type FactoryTask, formatCost } from "@/lib/domain/factory"
 import { formatUsage } from "./usage"
 import type { BranchDiffFile } from "@/features/editor/diff/branchPatch"
-
-/** What the coder said last: its handoff, undefined while it has said nothing. */
-export function handoffOf(entries: readonly FactoryTimelineEntry[]): string | undefined {
-  for (let index = entries.length - 1; index >= 0; index--) {
-    const entry = entries[index]
-    if (entry.kind === "coder" && entry.data.text.trim()) return entry.data.text
-  }
-  return undefined
-}
 
 /**
  * The coder's last message rendered as markdown, with the files it changed below: a file opens the diff.

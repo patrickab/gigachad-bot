@@ -29,7 +29,10 @@ Facts:
 - An empty system prompt is sent as one space, because Pi puts its default prompt in place of an empty one
 - The empty `--append-system-prompt` keeps the agent dir's `APPEND_SYSTEM.md` out
 - `--no-extensions` also drops Pi's MCP support, so it is added back when servers are defined
-- The `+` before each tool picks built-ins without dropping extension or MCP tools
+- Without `toolLimit.only` the `+` before each tool picks built-ins without dropping extension or MCP tools
+- `toolLimit.except` is passed as `--exclude-tools`; `only` as a plain `--tools` allowlist, which must hold an `mcp__` entry or Pi keeps unlisted MCP tools callable from codemode
+- A built-in the definition leaves out is dropped from `only`, since naming it in the allowlist would turn it on
+- Names holding `*` or `,` are dropped from a limit: Pi would read them as a pattern or a separator
 
 ## Directory
 

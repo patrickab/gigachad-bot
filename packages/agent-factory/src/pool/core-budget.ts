@@ -5,30 +5,36 @@
  *   `wantedCores` alone decides how many cores a request wants, for a check or probe by `core-sizes.ts`
  * - State under `<factory home>/core-budget`: one file per booking in `bookings/`, waiting until it has a `gotAt`,
  *   `budget.lock`, under which every booking gets its cores, and `sizes.json` (`core-sizes.ts`). A booking whose process died counts no more
- * - A waiter starts itself, at its next look. Every process orders the waiters alike (`startable` sorts by id first),
- *   else two of the same age could each wait for the other
+ * - Every waiter looks once a second, and whoever gets the lock grants cores to all waiters that may start, not only to
+ *   itself. A waiter runs once its booking is held, whoever granted it. A granter that dies is replaced by the next look
+ * - A waiter of an older release (its booking lacks `takesGrants`) never reads a grant: it is granted nothing, holds up
+ *   nobody and starts itself by its own rule, under the same lock
+ * - A granter rewrites waiting bookings only. So a held booking is removed without the lock, a waiting one under it:
+ *   a granter that has read it would else write it again
  * - A browser neither books nor takes cores from commands: `base/spawn.ts` limits all of them together
  * - Its size comes from the machine file (package `machine-settings`), read at every look: a waiter follows a changed
  *   file and fails on an invalid one
  * - A command inside a booked one (`FACTORY_SLOT_HELD` in the environment it would get) books nothing: waiting for cores
  *   its parent holds could deadlock
- * - Works with `base/machine-usage.ts`, which enforces the cores and records the wait as the command's `booking`
+ * - Works with `base/machine-usage.ts`, which enforces the cores and records the wait as the command's `booking`. Where
+ *   it cannot enforce them the command runs all the same; only one on the caller's own streams says so, on stderr
  */
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { readdir, readFile, rm } from "node:fs/promises";
 import { constants } from "node:os";
 import { join } from "node:path";
 import { machineSettings, type MachineSettings } from "machine-settings";
 import type { CommandUse, CoreBooking, MachineUsage } from "../answers.ts";
 import { procAlive, procStart, withLock } from "../base/lock.ts";
-import { commandName, runMeasured, type MeasuredOptions } from "../base/machine-usage.ts";
+import { commandName, runMeasured, type MeasuredOptions, type MeasuredResult } from "../base/machine-usage.ts";
 import { runCommand, SLOT_HELD_ENV, TEST_JOBS_ENV, type CommandResult, type Exec } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
-import { ifMissing, writeAtomic } from "../base/util.ts";
+import { ifMissing, isBusy, writeAtomic } from "../base/util.ts";
 import { recordedSize } from "./core-sizes.ts";
 
-/** How long a waiter may be overtaken: from then on nothing younger starts where that would delay it. */
-export const OVERTAKING_LIMIT_MS = 10 * 60_000;
+const SUITE_OVERTAKING_LIMIT_MS = 60_000;
+const OVERTAKING_LIMIT_MS = 10 * 60_000;
 /** How often a waiting process looks again. */
 const POLL_MS = 1000;
 const LOCK_WAIT_MS = 60_000;
@@ -63,6 +69,8 @@ type Booking = CoreClaim & {
   parentPid: number;
   /** null: it waits. */
   gotAt: string | null;
+  /** Its process runs on cores another one granted it; absent in bookings of older releases. */
+  takesGrants?: true;
 };
 type HeldBooking = Booking & { gotAt: string };
 
@@ -86,7 +94,7 @@ const bookableCores = ({ cores, reserved }: MachineBudget): number => Math.max(1
 /**
  * The waiting claims that may start now, each with the cores it gets.
  * - Checks, then merges, then agents, the oldest first within each; one that cannot start lets the next ones pass
- * - Nothing passes a claim that waited longer than `OVERTAKING_LIMIT_MS` where that would delay it, unless it is older
+ * - Nothing passes a claim that waited longer than its `overtakingLimitMs` where that would delay it, unless it is older
  */
 export function claimsToStart<Claim extends CoreClaim>(
   budget: MachineBudget,
@@ -96,7 +104,7 @@ export function claimsToStart<Claim extends CoreClaim>(
 ): Claim[] {
   const commandCores = bookableCores(budget);
   const queue = waiting.map((claim) => ({ ...claim, cores: Math.min(claim.cores, commandCores) })).sort(byTurn);
-  const overdue = queue.filter((claim) => nowMs - askedMs(claim) > OVERTAKING_LIMIT_MS);
+  const overdue = queue.filter((claim) => nowMs - askedMs(claim) > overtakingLimitMs(claim.use));
   const starting: Claim[] = [];
   for (const claim of queue) {
     const holding = [...held, ...starting];
@@ -108,6 +116,11 @@ export function claimsToStart<Claim extends CoreClaim>(
     if (!isDelaying) starting.push(claim);
   }
   return starting;
+}
+
+/** How long a claim may be overtaken. A suite's is short: it needs many cores free at once, which small commands keep taking. */
+export function overtakingLimitMs(use: CoreRequest["use"]): number {
+  return use === "suite" ? SUITE_OVERTAKING_LIMIT_MS : OVERTAKING_LIMIT_MS;
 }
 
 /** Whether `overdue` could start later than it can now if `claim` started before it. */
@@ -149,6 +162,18 @@ const bookingsDir = (): string => join(stateDir(), "bookings");
 const bookingPath = (id: string): string => join(bookingsDir(), `${id}.json`);
 const writeBooking = (booking: Booking): Promise<void> => writeAtomic(bookingPath(booking.id), JSON.stringify(booking));
 const removeBooking = (id: string): Promise<void> => rm(bookingPath(id), { force: true });
+const withBudgetLock = (act: () => Promise<void>): Promise<void> =>
+  withLock(join(stateDir(), "budget.lock"), "the machine's core budget is busy", LOCK_WAIT_MS, act);
+
+/** Removes a booking that may still wait, under the lock; without it when the lock stays busy. */
+async function removeWaitingBooking(id: string): Promise<void> {
+  try {
+    await withBudgetLock(() => removeBooking(id));
+  } catch (error) {
+    await removeBooking(id);
+    if (!isBusy(error)) throw error;
+  }
+}
 
 /** The bookings of live processes; the files of dead ones are removed. */
 async function readBookings(): Promise<Booking[]> {
@@ -170,71 +195,92 @@ async function newBooking(request: CoreRequest, command: string): Promise<Bookin
   const processStart = await procStart(process.pid);
   if (processStart === null) throw new Error(`cannot read the start time of process ${process.pid}`);
   const cores = await wantedCores(request, command, machineSettings());
-  return { ...request, id: randomUUID(), cores, askedAt: new Date().toISOString(), gotAt: null, pid: process.pid, processStart, parentPid: process.ppid };
+  return {
+    ...request,
+    id: randomUUID(),
+    cores,
+    askedAt: new Date().toISOString(),
+    gotAt: null,
+    pid: process.pid,
+    processStart,
+    parentPid: process.ppid,
+    takesGrants: true,
+  };
 }
 
-/** `own` with the cores it may hold now, null when it must wait. */
-async function startable(own: Booking): Promise<Booking | null> {
-  const others = (await readBookings()).filter(({ id }) => id !== own.id);
-  const waiting = [...others.filter((booking) => !isHeld(booking)), own].sort((a, b) => a.id.localeCompare(b.id));
-  const starting = claimsToStart(machineSettings(), others.filter(isHeld), waiting, Date.now());
-  return starting.find(({ id }) => id === own.id) ?? null;
+/** The waiting bookings that take grants and may start now, each with the cores it gets. */
+async function startableBookings(): Promise<Booking[]> {
+  const bookings = await readBookings();
+  const waiting = bookings.filter((booking) => !isHeld(booking) && booking.takesGrants);
+  return claimsToStart(machineSettings(), bookings.filter(isHeld), waiting, Date.now());
 }
 
-/** Holds the cores of `own` if it may start now. */
-async function tryToHold(own: Booking): Promise<HeldBooking | null> {
+/** Gives every waiting booking that may start its cores, whichever process waits for them. */
+async function grantCores(): Promise<void> {
   // A look without the lock first, so that the many looks of waiting processes never queue for it.
-  if ((await startable(own)) === null) return null;
-  return withLock(join(stateDir(), "budget.lock"), "the machine's core budget is busy", LOCK_WAIT_MS, async () => {
-    const booking = await startable(own);
-    if (booking === null) return null;
-    const held = { ...booking, gotAt: new Date().toISOString() };
-    await writeBooking(held);
-    return held;
+  if ((await startableBookings()).length === 0) return;
+  await withBudgetLock(async () => {
+    const gotAt = new Date().toISOString();
+    for (const booking of await startableBookings()) {
+      // Gone when its owner found the lock busy for too long and removed it without.
+      if (existsSync(bookingPath(booking.id))) await writeBooking({ ...booking, gotAt });
+    }
   });
+}
+
+async function readHeldBooking(id: string): Promise<HeldBooking | null> {
+  const booking = JSON.parse(await readFile(bookingPath(id), "utf8")) as Booking;
+  return isHeld(booking) ? booking : null;
 }
 
 /** Waits until the cores of `own` are held; null when `stop()` ended the wait. The caller removes the booking. */
 async function waitForCores(own: Booking, stop: () => boolean): Promise<HeldBooking | null> {
-  let isShownWaiting = false;
+  await writeBooking(own);
   while (!stop()) {
-    const held = await tryToHold(own);
-    if (held !== null) return held;
-    if (!isShownWaiting) await writeBooking(own);
-    isShownWaiting = true;
+    // Before granting to others, which can wait for the lock while the cores already held stand idle.
+    const heldBefore = await readHeldBooking(own.id);
+    if (heldBefore !== null) return heldBefore;
+    await grantCores();
+    const heldNow = await readHeldBooking(own.id);
+    if (heldNow !== null) return heldNow;
     await Bun.sleep(POLL_MS);
   }
   return null;
 }
 
 /** Runs `argv` measured on the cores of `request`, once they are free; at once and unbooked inside a booked command. */
-export async function runBooked(argv: string[], request: CoreRequest, options: BookedOptions): Promise<CommandResult & { usage: MachineUsage }> {
+export async function runBooked(argv: string[], request: CoreRequest, options: BookedOptions): Promise<MeasuredResult> {
   const { stop = () => false, onBooked, ...measuredOptions } = options;
   const isInsideBooked = Boolean({ ...process.env, ...options.env }[SLOT_HELD_ENV]);
   if (isInsideBooked) {
     const { command, subject, exec = runCommand, ...commandOptions } = measuredOptions;
-    return { ...(await exec(argv, commandOptions)), usage: NOTHING_MEASURED };
+    return { ...(await exec(argv, commandOptions)), usage: NOTHING_MEASURED, limited: false };
   }
   // Named here for the fact too: a size is looked up by the name the runs are recorded under.
   const command = options.command ?? commandName(argv);
   const own = await newBooking(request, command);
+  let held: HeldBooking | null = null;
   try {
-    const held = await waitForCores(own, stop);
-    if (held === null) return { ...KILLED, usage: NOTHING_MEASURED };
+    held = await waitForCores(own, stop);
+    if (held === null) return { ...KILLED, usage: NOTHING_MEASURED, limited: false };
     const { cores, askedAt, gotAt } = held;
     const booking: CoreBooking = { cores, askedAt, gotAt };
     onBooked?.(booking);
     const env = { ...options.env, [TEST_JOBS_ENV]: String(cores), [SLOT_HELD_ENV]: "1" };
     return await runMeasured(argv, { ...measuredOptions, command, env, use: request.use, cores, booking });
   } finally {
-    await removeBooking(own.id);
+    await (held === null ? removeWaitingBooking(own.id) : removeBooking(own.id));
   }
 }
 
-/** `runBooked` for a command line, on this process's own streams and in `folder` (absent: the caller's): the command's exit code, 128 + the signal that ended it. */
+/**
+ * `runBooked` for a command line, on this process's own streams and in `folder` (absent: the caller's): the command's exit code, 128 + the signal that ended it.
+ * When the booked cores were not enforced, a line on stderr says so once the command ended: only then it is known.
+ */
 export async function runBookedAttached(argv: string[], request: CoreRequest, folder?: string): Promise<number> {
   let signal = null as NodeJS.Signals | null;
   let child: ReturnType<typeof Bun.spawn> | null = null;
+  let bookedCores: number | null = null;
   const runAttached: Exec = async (command, { cwd, env, spawnAs }) => {
     if (signal !== null) return KILLED;
     const startedMs = Date.now();
@@ -252,7 +298,15 @@ export async function runBookedAttached(argv: string[], request: CoreRequest, fo
   for (const name of signals) process.on(name, forward);
   try {
     const env = folder === undefined ? undefined : { PWD: folder };
-    const { exitCode } = await runBooked(argv, request, { cwd: folder ?? process.cwd(), env, exec: runAttached, stop: () => signal !== null });
+    const { exitCode, limited } = await runBooked(argv, request, {
+      cwd: folder ?? process.cwd(),
+      env,
+      exec: runAttached,
+      stop: () => signal !== null,
+      onBooked: ({ cores }) => (bookedCores = cores),
+    });
+    const hasRunUnlimited = bookedCores !== null && child !== null && !limited;
+    if (hasRunUnlimited) console.error(`factory: the ${bookedCores} booked cores are not enforced, the command could use more: no systemd scope with a CPU quota`);
     return exitCode ?? 128 + constants.signals[signal ?? "SIGTERM"];
   } finally {
     for (const name of signals) process.off(name, forward);

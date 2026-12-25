@@ -17,11 +17,14 @@ import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { hookTimeoutMs, type FactoryConfig } from "../base/config.ts";
-import { git } from "../base/git.ts";
+import { git, isAncestor } from "../base/git.ts";
 import { jobsOf, runJob, startJob, type JobKind } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
+import { blockingGates } from "./gates.ts";
+import { MERGE_ATTEMPTS } from "./merge.ts";
+import { bringUpstreamIn, gatesOnMerge, upstreamOf, type Upstream } from "./upstream.ts";
 import { errorText, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
 
 export interface LandHook {
@@ -36,6 +39,12 @@ export interface LandHook {
   commands: string[][];
   /** Git's error line of the landing's refused push (`PushOutcome.error`), null when none was refused. */
   pushError: string | null;
+}
+
+/** What the push of a landing did. */
+export interface LandedPush extends PushOutcome {
+  /** Another host's landing came into the local target: the caller tells the target's dependents (`targetMoved`). */
+  isTargetMoved: boolean;
 }
 
 /** What a push of a landing or of a plan's central branch did. */
@@ -125,21 +134,6 @@ export async function startLandHook(hook: LandHook, env: RunnerEnv): Promise<voi
   }
 }
 
-interface Upstream {
-  remote: string;
-  /** The branch's ref on the remote. */
-  ref: string;
-  /** The local ref that follows it, moved by a push too; empty when the remote's fetch settings map none. */
-  trackingRef: string;
-}
-
-/** The upstream of `branch` in `repo`, null when it tracks none. */
-async function upstreamOf(repo: string, branch: string): Promise<Upstream | null> {
-  const format = "--format=%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream)";
-  const [remote, ref, trackingRef] = (await git(runCommand, repo, ["for-each-ref", format, `refs/heads/${branch}`])).split("\0");
-  return remote && ref ? { remote, ref, trackingRef } : null;
-}
-
 /** Whether the upstream, as last pushed or fetched, holds `commit`. */
 async function isHeldByUpstream(repo: string, { trackingRef }: Upstream, commit: string): Promise<boolean> {
   if (trackingRef === "") return false;
@@ -155,16 +149,46 @@ async function pushRefused(repo: string, remote: string, refspec: string): Promi
   return lines.find((line) => /^(error|fatal):|^! /.test(line)) ?? (result.timedOut ? `git push timed out after ${hookTimeoutMs()} ms` : `git push exited ${result.exitCode}`);
 }
 
-/** Pushes `commit`, landed on `branch`, to the branch's upstream; null with `push: false`. */
-export async function pushLanded(repo: string, branch: string, commit: string, config: FactoryConfig): Promise<PushOutcome | null> {
+/**
+ * Pushes `commit`, landed on `branch`, to the branch's upstream; null with `push: false`. When other hosts landed
+ * meanwhile, their commits come in and the merge of both is pushed once `gates` passed on it.
+ */
+export async function pushLanded(repo: string, branch: string, commit: string, config: FactoryConfig, gates = blockingGates(config)): Promise<LandedPush | null> {
   if (!config.push) return null;
   const upstream = await upstreamOf(repo, branch);
-  if (upstream === null) return { line: "not pushed: no upstream", error: null };
-  const error = await pushRefused(repo, upstream.remote, `${commit}:${upstream.ref}`);
-  // Git refuses a commit older than the upstream's: a later landing's push took this one along.
-  const isPushed = error === null || (await isHeldByUpstream(repo, upstream, commit));
-  if (isPushed) return { line: `pushed ${branch} to ${upstream.remote} at ${short(commit)}`, error: null };
-  return { line: `push refused: ${error}`, error };
+  if (upstream === null) return { line: "not pushed: no upstream", error: null, isTargetMoved: false };
+  const check = gatesOnMerge(repo, config, gates);
+  let isTargetMoved = false;
+  let error = await pushRefused(repo, upstream.remote, `${commit}:${upstream.ref}`);
+  for (let attempt = 0; error !== null && attempt < MERGE_ATTEMPTS; attempt += 1) {
+    const { tip, isMoved, holdsUpstream, problem } = await bringUpstreamIn(repo, branch, config, check);
+    isTargetMoved ||= isMoved;
+    // Git also refuses a commit older than the upstream's: a later landing's push took this one along.
+    if (await isHeldByUpstream(repo, upstream, commit)) {
+      error = null;
+      break;
+    }
+    if (!holdsUpstream) {
+      error = problem ?? error;
+      // Another landing or a catch-up moved the branch while the gates ran: look again.
+      if ((await git(runCommand, repo, ["rev-parse", `refs/heads/${branch}`])) !== tip) continue;
+      break;
+    }
+    // The branch holds both landings also when their packages did not install.
+    if (problem !== null) console.error(problem);
+    if (!isMoved) {
+      // Git refused the landing itself, or a catch-up brought the other one in: then the branch's tip holds both.
+      if (tip === commit || !(await isAncestor(runCommand, repo, commit, tip))) break;
+      const refusal = await check(tip, upstream.trackingRef);
+      if (refusal !== null) {
+        error = refusal;
+        break;
+      }
+    }
+    error = await pushRefused(repo, upstream.remote, `${tip}:${upstream.ref}`);
+  }
+  if (error === null) return { line: `pushed ${branch} to ${upstream.remote} at ${short(commit)}`, error: null, isTargetMoved };
+  return { line: `push refused: ${error}`, error, isTargetMoved };
 }
 
 /**

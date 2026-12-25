@@ -6,10 +6,11 @@
  *   per name, and the supervisor's `factory` schema would otherwise reach every thread. A token sees only its grant's tools
  * - Each tool call is one child of the checkout on disk (`agent-call.ts <tool> --session <session>`, the input as
  *   JSON on stdin, `{text, isError}` on stdout), killed when the call's signal aborts; so a changed tool runs
- *   without a restart, while the listed names and schemas are this process's
+ *   without a restart, while the listed names and schemas are this process's. Its end is announced here
+ *   (`announceFactoryCallEnd`), where the notifiers of the bound supervisors run
  * - Each server listens on its kept port (`port`, `supervisor-port`, picked free on the first start), so a restart
  *   answers at the same url
- * - Needs the engine (`connectEngine`) to wake sessions and to read a bound supervisor's workspace: without one it
+ * - Needs the engine (`toolServerEngine`) to wake sessions and to read a bound supervisor's workspace: without one it
  *   exits, logging why
  * - Serves the control protocol of `tool-server.ts` on `server.sock`: issue (the server picked by the grant's role),
  *   bind (a supervisor grant also writes the session's supervisor binding), revoke a grant, revoke a session (on both
@@ -18,7 +19,8 @@
  *   call the supervisor's server makes for it (workspace at bind, wake's session lookup, context injection, steer)
  *   addresses its binding's `engineSession` instead, the engine's id of a moved thread
  * - Once both servers listen it starts the notice delivery to bound supervisor threads (`startThreadSupervisors`),
- *   waking through the supervisor server; delivery errors go to the log; it stops before the servers close
+ *   waking through the supervisor server, and to engine sessions whose own Pi process is gone
+ *   (`startEngineSessionDelivery`), through the engine; delivery errors go to the log; both stop before the servers close
  */
 import { readFile, rm } from "node:fs/promises";
 import { createServer, type Socket } from "node:net";
@@ -26,12 +28,13 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { EngineError, type Engine, type SessionId } from "harness-bridge";
 import { createToolServer, type Tool, type ToolContext, type ToolGrant, type ToolResult } from "harness-bridge/tools";
-import { connectEngine } from "../base/engine.ts";
+import { toolServerEngine } from "../base/engine.ts";
 import { unlockFile } from "../base/lock.ts";
 import { onPath } from "../base/spawn.ts";
 import { errorText, writeAtomic } from "../base/util.ts";
 import { AGENT_TOOLS, SUPERVISOR_AGENT_TOOLS, type AgentTool } from "../pi/agent-tools.ts";
-import { startThreadSupervisors } from "../pi/thread-supervisors.ts";
+import { startEngineSessionDelivery, startThreadSupervisors } from "../pi/thread-supervisors.ts";
+import { announceFactoryCallEnd } from "../pi/tool.ts";
 import { readSupervisorBinding, supervisorBindingPath, TOOL_SERVER_NAME, toolServerPaths, type ControlAnswer, type ControlRequest, type SupervisorBinding } from "./tool-server.ts";
 
 const AGENT_CALL_PATH = join(import.meta.dirname, "..", "agent-call.ts");
@@ -60,6 +63,7 @@ async function callInChild(tool: string, input: object, { session, signal }: Too
   child.stdin.write(JSON.stringify(input));
   await child.stdin.end();
   const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+  announceFactoryCallEnd(session);
   try {
     return JSON.parse(stdout) as ToolResult;
   } catch {
@@ -67,7 +71,7 @@ async function callInChild(tool: string, input: object, { session, signal }: Too
   }
 }
 
-const engine = await connectEngine(log);
+const engine = await toolServerEngine(log);
 if (engine === null) {
   await unlockFile(paths.lock);
   process.exit(1);
@@ -170,8 +174,12 @@ const control = createServer(serveControl).listen(paths.socket);
 log(`tool server ${TOOL_SERVER_NAME} at ${agentsServer.url}, the supervisor's at ${supervisorServer.url}`);
 
 const threadSupervisors = startThreadSupervisors({
-  wake: (session, line) => supervisorServer.wake(session as SessionId, line),
+  wake: (session, context) => supervisorServer.wake(session as SessionId, context),
   onError: (error) => log(`thread supervisor delivery: ${errorText(error)}`),
+});
+const engineSessionDelivery = startEngineSessionDelivery({
+  engine,
+  onError: (error) => log(`engine session delivery: ${errorText(error)}`),
 });
 
 let isStopping = false;
@@ -179,7 +187,8 @@ const stop = async (): Promise<void> => {
   if (isStopping) return;
   isStopping = true;
   control.close();
-  threadSupervisors.stop();
+  // First: a running look still wakes its thread, through the supervisor's server or the engine.
+  await Promise.all([threadSupervisors.stop(), engineSessionDelivery.stop()]);
   await Promise.all([agentsServer.close(), supervisorServer.close()]);
   await engine.close();
   await unlockFile(paths.lock);

@@ -3,14 +3,19 @@
  * brainstorm tools of a factory session, the `scout` tool, the read-only `map_read` and the supervisor's commands (`/factory` models, show,
  * waves; `/factory-defaults`). All of its state is this session's: none is shared with the task's kind.
  * - `end` when the session gets a task: its notifier stops and the widget goes, a task's own session delivers nothing
- * - The widget only in the interactive terminal UI: not in RPC, JSON or print mode
+ * - An engine session (RPC mode) records that this process delivers its notices while work it started is open
+ *   (`recordDelivery`): once the process is gone the tool server delivers them. A terminal session is served by its own
+ *   process only, so it drops a record left for its id
+ * - The widget only in the interactive terminal UI: not in RPC, JSON or print mode, whose looks build no tree for it
  * - The spinner redraws the widget every `SPINNER_FRAME_MS`: a frame only draws, its rows are built once a second per look
  * - A notice reaches the model as its brief only (a hidden message); the whole notice is a custom entry, which Pi
  *   shows and never sends to the model: a report costs no context
+ * - Each distinct error of the notifier is shown to the user once per session start: a failing look repeats every minute
  */
 import type { BeforeAgentStartEvent, BeforeAgentStartEventResult, ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, type TuiMouseEvent } from "@earendil-works/pi-tui";
 import { primaryOf } from "../actions/action.ts";
+import { dropDeliveryRecord, readDeliveryRecord, recordDelivery } from "../agents/tool-server.ts";
 import { modelsCommand } from "../base/models.ts";
 import { cardsToRule, clicked, dragged, initialWidgetState, MIN_WIDGET_LINES, scrolled, SPINNER_FRAME_MS, widgetLines, windowed, type WidgetCanvas, type WidgetLine, type WidgetState, type WidgetTone, type WidgetView } from "../views/session-widget.ts";
 import { recordToolFailures } from "../stats/tool-failures.ts";
@@ -59,6 +64,21 @@ function lastAssistantTimestamp(entries: Iterable<{ type: string; timestamp: str
   return timestamp;
 }
 
+/** Shows each distinct error of the session's looks once, on stderr without a UI. */
+function lookErrorReporter(ctx: ExtensionContext): (error: unknown) => void {
+  // Read now: Pi's context throws on every access once the session is replaced, which is one of the errors to show.
+  const { hasUI, ui } = ctx;
+  const shown = new Set<string>();
+  return (error) => {
+    const message = errorText(error);
+    if (shown.has(message)) return;
+    shown.add(message);
+    const text = `factory: notices may be late: ${message}`;
+    if (hasUI) ui.notify(text, "error");
+    else console.error(text);
+  };
+}
+
 /** The supervisor session's part of the extension: `pi/index.ts` runs its hooks while the session holds no task. */
 export interface SupervisorSession {
   /** `/factory` with one of `SUPERVISOR_VERBS`; `rest` is what follows the verb. */
@@ -68,7 +88,8 @@ export interface SupervisorSession {
   beforeAgentStart(event: BeforeAgentStartEvent, ctx: ExtensionContext): Promise<BeforeAgentStartEventResult | undefined>;
   /** The session got a task: no more notices, no widget. */
   end(): void;
-  shutdown(): void;
+  /** Resolves when the notifier's `stop` has: Pi waits, so a running look can give back the notices it claimed. */
+  shutdown(): Promise<void>;
 }
 
 /** The supervisor session of `pi`; `scouts` is the extension's scout tracker. */
@@ -96,6 +117,8 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
     spin: undefined,
   };
   let notifier: Notifier | undefined;
+  /** The engine session whose delivery record this process keeps; undefined outside the engine. */
+  let engineSession: string | undefined;
   let built: { input: TreeInput; now: string; rows: Pick<WidgetView, "tree" | "agents"> } | undefined;
 
   /** The widget's tree and agents table, built again only for a new look or a new second. */
@@ -175,11 +198,25 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
     });
   };
 
-  const end = () => {
-    notifier?.stop();
+  const reportError = (error: unknown) => console.error(`factory notices: ${errorText(error)}`);
+
+  const stopNotices = () => {
+    void notifier?.stop();
     notifier = undefined;
     hideWidget();
     widget.ctx = undefined;
+  };
+
+  const end = () => {
+    stopNotices();
+    if (engineSession !== undefined) dropDeliveryRecord(engineSession).catch(reportError);
+    engineSession = undefined;
+  };
+
+  /** Takes the delivery back from the tool server, which served the session while it had no process. */
+  const takeOverDelivery = async (session: string, mode: ExtensionContext["mode"]) => {
+    if (mode === "tui") await dropDeliveryRecord(session);
+    if (mode === "rpc" && (await readDeliveryRecord(session)) !== null) await recordDelivery(session);
   };
 
   return {
@@ -201,12 +238,17 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
     async sessionStart(ctx) {
       // Resolved before the old notifier stops: no await between its stop and the new one's start.
       const repo = await sessionRepo(ctx.cwd);
-      end();
+      const session = ctx.sessionManager.getSessionId();
+      // Not awaited: it may start the tool server.
+      takeOverDelivery(session, ctx.mode).catch(reportError);
+      stopNotices();
+      engineSession = ctx.mode === "rpc" ? session : undefined;
       widget.input = EMPTY_TREE_INPUT;
       widget.state = initialWidgetState();
-      if (ctx.mode === "tui") widget.ctx = ctx;
+      const isWidgetShown = ctx.mode === "tui";
+      if (isWidgetShown) widget.ctx = ctx;
       notifier = startNotifier({
-        origin: ctx.sessionManager.getSessionId(),
+        origin: session,
         repo,
         lastTurnAt: lastAssistantTimestamp(ctx.sessionManager.getBranch()),
         send: (text, notice, startsTurn) => {
@@ -215,12 +257,19 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
           pi.sendMessage({ customType: NOTICE_TYPE, content: text, display: false, details: { key: notice.key, card: notice.card } }, { triggerTurn: startsTurn });
         },
         skipScout: (id) => scouts.waiting.has(id),
+        onError: lookErrorReporter(ctx),
         // A session that gets its task stops this notifier (`end`).
         isTaskSession: () => false,
-        onWaves: (input) => {
-          widget.input = input;
-          showWidget();
+        onOpenWork: (hasOpenWork) => {
+          if (engineSession === undefined) return;
+          (hasOpenWork ? recordDelivery(engineSession) : dropDeliveryRecord(engineSession)).catch(reportError);
         },
+        onWaves: isWidgetShown
+          ? (input) => {
+              widget.input = input;
+              showWidget();
+            }
+          : undefined,
       });
       await registerBrainstormTools(pi, ctx.sessionManager.getSessionId());
     },
@@ -238,11 +287,12 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
       return message && { message };
     },
 
-    shutdown() {
-      notifier?.stop();
+    async shutdown() {
+      const stopped = notifier?.stop();
       notifier = undefined;
       clearInterval(widget.spin);
       widget.ctx = undefined;
+      await stopped;
     },
   };
 }

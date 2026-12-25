@@ -13,6 +13,9 @@
 // Items that grow are replayed step by step, not merged.
 // Live events (`LiveEvent`, contract) are delivered and never stored (`publish`): the log keeps in memory the value
 // standing of each, by session and kind, and a session subscription gets them right after its replay.
+// A session subscription without a cursor replays nothing, so after its live values it gets the dialogs still open: the
+// log keeps each `dialog.requested` in memory until its `dialog.ended` (a service restart forgets them, as
+// `dialogs.ts` does).
 import { randomUUID } from "node:crypto";
 import {
   appendFileSync,
@@ -40,6 +43,8 @@ type StampedEvent = WithoutCursor<EngineEvent>;
 export type LoggedEvent = Exclude<StampedEvent, LiveEvent>;
 type PublishedEvent = Extract<StampedEvent, LiveEvent>;
 
+type DialogRequestedEvent = Extract<LoggedEvent, { type: "dialog.requested" }>;
+
 type EventRecord = { sequence: number; event: StampedEvent };
 type DecodedCursor =
   | { scope: "session"; log: string; session: SessionId; sequence: number }
@@ -60,6 +65,8 @@ export class EventLog {
   private readonly filesWithCheckedEnding = new Set<string>();
   /** The live values standing now, by session, each under its `liveKeyOf`. */
   private readonly liveEvents = new Map<SessionId, Map<string, PublishedEvent>>();
+  /** The `dialog.requested` of every dialog not ended yet, by `requestId`, oldest first. */
+  private readonly openDialogs = new Map<string, DialogRequestedEvent>();
   private lastSequence: number;
   private reservedSequence: number;
 
@@ -88,6 +95,8 @@ export class EventLog {
     if (event.type === "session.deleted") this.removeFile(this.sessionFile(event.session));
     else this.appendLine(this.sessionFile(event.session), line);
     if (isAllScopeEvent(event)) this.appendLine(this.allFile(), line);
+    if (event.type === "dialog.requested") this.openDialogs.set(event.request.requestId, event);
+    if (event.type === "dialog.ended") this.openDialogs.delete(event.requestId);
     for (const subscriber of this.subscribers) {
       if (isInScope(event, subscriber.scope)) subscriber.deliver(this.withCursor(record, subscriber.scope));
     }
@@ -119,8 +128,8 @@ export class EventLog {
   }
 
   /**
-   * Delivers the scope's events after `from` (none without it), then every new one as it is appended, until the
-   * returned function ends the subscription. Throws `invalid_input` / `cursor_expired` for a cursor it cannot resume.
+   * Delivers the scope's events after `from` (none without it), a session's live values and, without `from`, its open
+   * dialogs, then every new event as it is appended, until the returned function ends the subscription. Throws `invalid_input` / `cursor_expired` for a cursor it cannot resume.
    */
   subscribe(scope: EventScope, from: Cursor | undefined, deliver: (event: EngineEvent) => void): () => void {
     if (from !== undefined) {
@@ -131,11 +140,18 @@ export class EventLog {
         if (record.sequence > after) deliver(this.withCursor(record, scope));
       }
     }
-    const standing = "session" in scope ? (this.liveEvents.get(scope.session)?.values() ?? []) : [];
-    for (const event of standing) deliver(this.withCursor({ sequence: this.lastSequence, event }, scope));
+    if ("session" in scope) {
+      const live = this.liveEvents.get(scope.session)?.values() ?? [];
+      const dialogs = from === undefined ? this.openDialogsOf(scope.session) : [];
+      for (const event of [...live, ...dialogs]) deliver(this.withCursor({ sequence: this.lastSequence, event }, scope));
+    }
     const subscriber: Subscriber = { scope, deliver };
     this.subscribers.add(subscriber);
     return () => this.subscribers.delete(subscriber);
+  }
+
+  private openDialogsOf(session: SessionId): DialogRequestedEvent[] {
+    return [...this.openDialogs.values()].filter((event) => event.session === session);
   }
 
   private nextSequence(): number {

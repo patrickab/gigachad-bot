@@ -30,12 +30,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`mime_for`](#interface-mime_for) | function | ×5 | ×11 | Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text. | `src/lib/mime.py:9-18` |
+| [`mime_for`](#interface-mime_for) | function | ×5 | ×12 | Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text. | `src/lib/mime.py:9-18` |
 | [`IMAGE_SUFFIXES`](#interface-IMAGE_SUFFIXES) | constant | ×2 | ×2 |  | `src/lib/mime.py:6` |
 
 <a id="interface-mime_for"></a>
 
-**`mime_for`** · `src/lib/mime.py:9-18` · function · ×5 files · ×11 uses
+**`mime_for`** · `src/lib/mime.py:9-18` · function · ×5 files · ×12 uses
 
 ```python
 def mime_for(path: str | Path) -> str

@@ -1,16 +1,18 @@
 /**
- * Tests of ./decoupling-pass.ts on a temporary git repository and store, with a fake `factory` command.
+ * Tests of ./decoupling-pass.ts on a temporary git repository and store, with a `factory` played within the
+ * test's process.
  *
- * - The fake factory plays a scout within its `scouts.start`: it reads its folders from the concern, logs both, and fails
+ * - The played factory's scout ends within its `scouts.start`: it reads its folders from the concern, logs both, and fails
  *   or answers the planned findings
  * - `scouts.get` always fails, so a scout an aborted run left open may still run
  * - Two folders hold a large file, so that the folders do not fit one scout
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { readFindings } from "memory-store/exploration";
-import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import { blockReport, finishedScoutReply, listedItemsOf, playFactory, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { exploreDecoupling, planDecoupling } from "./decoupling-pass.ts";
 import { explorationPath, openRunExploration } from "./findings.ts";
@@ -50,17 +52,18 @@ const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
 let world: string;
 let repositoryDir: string;
 let store: ResolvedStore;
+let scoutPlan: FakePlan;
+/** In start order. */
+let startedScouts: StartedScout[];
 
 beforeEach(async () => {
   world = createTemporaryDirectory();
   process.env.MEMORY_STORE_ROOT = createTemporaryDirectory();
-  writeFileSync(join(world, "factory"), fakeFactorySource());
-  chmodSync(join(world, "factory"), 0o755);
-  writePlan({});
+  scoutPlan = {};
+  startedScouts = [];
+  playFactory(join(world, "factory"), examineByPlan);
 
-  repositoryDir = createRepository();
-  for (const [path, content] of Object.entries(REPOSITORY_FILES)) writeRepositoryFile(repositoryDir, path, content);
-  commitAll(repositoryDir, "first");
+  repositoryDir = createCommittedRepository(REPOSITORY_FILES).repositoryDir;
   store = await resolveStore(repositoryDir);
 });
 
@@ -71,11 +74,11 @@ afterEach(() => {
 });
 
 test("every coupled folder goes to one scout with its facts, and the findings are kept with their boundary", async () => {
-  writePlan({ finding: FINDING });
+  scoutPlan = { finding: FINDING };
 
   const outcome = await exploreDecoupling(await options());
 
-  const scouts = startedScouts();
+  const scouts = startedScouts;
   expect(scouts.length).toBeGreaterThan(1);
   expect(scouts.flatMap(({ folders }) => folders).sort()).toEqual(COUPLED_FOLDERS);
   for (const folder of ["src/web", "src/api", "src/api/inner"]) {
@@ -91,18 +94,18 @@ test("every coupled folder goes to one scout with its facts, and the findings ar
 
 test("a second run of the exploration starts no scout", async () => {
   await exploreDecoupling(await options());
-  const startedCount = startedScouts().length;
+  const startedCount = startedScouts.length;
 
   expect(await exploreDecoupling(await options())).toMatchObject({ examined: [], alreadyExamined: COUPLED_FOLDERS, unexamined: [], scoutRuns: [] });
-  expect(startedScouts()).toHaveLength(startedCount);
+  expect(startedScouts).toHaveLength(startedCount);
 }, TEST_TIMEOUT_MS);
 
 test("two explorations that examine the same folders send different requests", async () => {
   await exploreDecoupling(await options());
-  const firstScouts = startedScouts();
+  const firstScouts = [...startedScouts];
 
   await exploreDecoupling(await options("second"));
-  const secondScouts = startedScouts().slice(firstScouts.length);
+  const secondScouts = startedScouts.slice(firstScouts.length);
 
   expect(folderGroupsInAnyStartOrder(secondScouts)).toEqual(folderGroupsInAnyStartOrder(firstScouts));
   const concerns = [...firstScouts, ...secondScouts].map(({ concern }) => concern);
@@ -110,16 +113,16 @@ test("two explorations that examine the same folders send different requests", a
 }, TEST_TIMEOUT_MS);
 
 test("after a scout failed the next run gives only its folders to a scout", async () => {
-  writePlan({ failingFolder: "lib" });
+  scoutPlan = { failingFolder: "lib" };
   const failedOutcome = await exploreDecoupling(await options());
   const failedFolders = scoutOf("lib").folders;
   expect(failedOutcome.unexamined.map(({ name }) => name)).toEqual(failedFolders);
-  const startedCount = startedScouts().length;
+  const startedCount = startedScouts.length;
 
-  writePlan({});
+  scoutPlan = {};
   const outcome = await exploreDecoupling(await options());
 
-  expect(startedScouts().slice(startedCount).map(({ folders }) => folders)).toEqual([failedFolders]);
+  expect(startedScouts.slice(startedCount).map(({ folders }) => folders)).toEqual([failedFolders]);
   expect(outcome).toMatchObject({ examined: failedFolders, unexamined: [] });
 }, TEST_TIMEOUT_MS);
 
@@ -130,14 +133,14 @@ test("a folder whose scout of an aborted run may still run gets no other one", a
   const outcome = await exploreDecoupling(runOptions);
 
   expect(outcome.unexamined.map(({ name }) => name)).toEqual(["lib"]);
-  expect(startedScouts().flatMap(({ folders }) => folders)).not.toContain("lib");
+  expect(startedScouts.flatMap(({ folders }) => folders)).not.toContain("lib");
 }, TEST_TIMEOUT_MS);
 
 test("a scope limits the folders but not the other side of a fact", async () => {
   const outcome = await exploreDecoupling({ ...(await options()), scope: ["src/web"] });
 
   expect(outcome.examined).toEqual(["src/web"]);
-  expect(startedScouts().map(({ folders }) => folders)).toEqual([["src/web"]]);
+  expect(startedScouts.map(({ folders }) => folders)).toEqual([["src/web"]]);
   expect(scoutOf("src/web").concern).toContain("lib/base.ts -> src/web/page.ts");
 }, TEST_TIMEOUT_MS);
 
@@ -167,7 +170,7 @@ test("the plan starts nothing and works before the exploration exists", async ()
 
   expect(plan.alreadyExamined).toEqual([]);
   expect(plan.groups.flat().sort()).toEqual(COUPLED_FOLDERS);
-  expect(startedScouts()).toEqual([]);
+  expect(startedScouts).toEqual([]);
   await expect(readFindings(exploration)).rejects.toThrow();
 }, TEST_TIMEOUT_MS);
 
@@ -177,17 +180,6 @@ async function options(explorationName = EXPLORATION_NAME): Promise<ExplorePassO
   return { repositoryDir, factoryCommand: join(world, "factory"), workDirectory: join(world, "work"), scope: [], exploration };
 }
 
-function writePlan(plan: FakePlan): void {
-  writeFileSync(join(world, "plan.json"), JSON.stringify(plan));
-}
-
-/** In start order. */
-function startedScouts(): StartedScout[] {
-  const logPath = join(world, "started.jsonl");
-  if (!existsSync(logPath)) return [];
-  return readFileSync(logPath, "utf8").trim().split("\n").map((line) => JSON.parse(line) as StartedScout);
-}
-
 /** The folders of each scout, sorted by group: the scouts of one run start in parallel, so their order is arbitrary. */
 function folderGroupsInAnyStartOrder(scouts: StartedScout[]): string[] {
   return scouts.map(({ folders }) => folders.join(", ")).sort();
@@ -195,30 +187,18 @@ function folderGroupsInAnyStartOrder(scouts: StartedScout[]): string[] {
 
 /** The first scout given `folder`. */
 function scoutOf(folder: string): StartedScout {
-  const scout = startedScouts().find(({ folders }) => folders.includes(folder));
+  const scout = startedScouts.find(({ folders }) => folders.includes(folder));
   if (scout === undefined) throw new Error(`no scout was given ${folder}`);
   return scout;
 }
 
-/** A bun script playing `factory scouts.start`; the path of the test world is baked in. */
-function fakeFactorySource(): string {
-  return `#!${process.execPath}
-import { appendFileSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+async function examineByPlan({ params }: FactoryCall): Promise<FactoryReply> {
+  const { failingFolder, finding } = scoutPlan;
+  const folders = listedItemsOf(params);
+  startedScouts.push({ folders, concern: params.concern });
 
-if (process.argv[2] === "scouts.get") process.exit(1);
-const world = ${JSON.stringify(world)};
-const plan = JSON.parse(readFileSync(join(world, "plan.json"), "utf8"));
-const { concern } = JSON.parse(await Bun.stdin.text());
-const [folderList] = concern.match(/^- .*(\\n- .*)*/m);
-const folders = folderList.split("\\n").map((line) => line.slice(2));
-appendFileSync(join(world, "started.jsonl"), JSON.stringify({ folders, concern }) + "\\n");
-
-const isFailing = folders.includes(plan.failingFolder);
-const isFinder = plan.finding !== undefined && folders.includes(dirname(plan.finding.file));
-const block = JSON.stringify({ findings: isFinder ? [plan.finding] : [] });
-const report = ["RESULT", "done", "ANSWERS", "\`\`\`json", block, "\`\`\`"].join("\\n");
-const scout = { id: crypto.randomUUID(), state: isFailing ? "failed" : "done", error: null, interrupted: false, usage: null, report };
-console.log(JSON.stringify({ result: { scout } }));
-`;
+  const isFailing = failingFolder !== undefined && folders.includes(failingFolder);
+  const isFinder = finding !== undefined && folders.includes(dirname(finding.file));
+  const report = blockReport({ findings: isFinder ? [finding] : [] });
+  return finishedScoutReply({ state: isFailing ? "failed" : "done", report });
 }

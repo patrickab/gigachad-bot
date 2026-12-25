@@ -15,13 +15,15 @@ Provides:
 Invariants:
 - Editing is offered only when rendered blocks and source blocks match one to one
 - Blocks must be the direct children of the root's first `div` level, as Streamdown renders them
+- Saving a changed block replaces only a whole source block with exactly the original text, never a part of a block
 
 State:
 - The open block with its original and edited text, and the hovered block
 
 Facts:
-- A block whose original text is no longer found in the source stays open on save, so typed text is not lost
-- When the original text moved, its first occurrence in the source is replaced, which is ambiguous for identical blocks
+- The source may change under an open block: with no block of exactly the original text left, saving writes nothing and the editor stays open
+- Among several blocks with the original text, the one whose start is nearest to where the edited block began is replaced
+- A source changed to hold `\[…\]` or `\(…\)` math has no block positions, so a changed block cannot be saved and stays open
 - The rendered block is hidden, not removed, and given the editor's height so the text below moves along
 - Links, form fields, images, tables and diagrams keep their own click and do not open the block
 - Ctrl/Cmd+S saves the block and still reaches the host's shortcut; Ctrl/Cmd+Enter does not
@@ -43,11 +45,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BlockLayer`](#interface-BlockLayer) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/BlockLayer.tsx:44-118` |
+| [`BlockLayer`](#interface-BlockLayer) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/BlockLayer.tsx:52-126` |
 
 <a id="interface-BlockLayer"></a>
 
-**`BlockLayer`** · `src/frontend/components/content/markdown/BlockLayer.tsx:44-118` · function · ×1 files · ×1 uses
+**`BlockLayer`** · `src/frontend/components/content/markdown/BlockLayer.tsx:52-126` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BlockLayer({ root, readSource, writeSource, onEditingChange }: {

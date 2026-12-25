@@ -19,6 +19,7 @@ Invariants:
 - A branch another open wave uses is kept
 
 Facts:
+- A wave that is final can still have a runner for a moment, since cancelling a plan's wave wakes one; the refusal then says to try again shortly instead of to cancel
 - A wave that started but did not merge keeps its branch after removal
 - Also a branch that stays is detached from an abandoned pool worktree
 - A merged wave's task commits stay reachable under their own git ref, which the factory never deletes
@@ -48,11 +49,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`removeWaveWithTasks`](#interface-removeWaveWithTasks) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-remove.ts:26-76` |
+| [`removeWaveWithTasks`](#interface-removeWaveWithTasks) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-remove.ts:34-84` |
 
 <a id="interface-removeWaveWithTasks"></a>
 
-**`removeWaveWithTasks`** · `packages/agent-factory/src/wave/wave-remove.ts:26-76` · function · ×1 files · ×1 uses
+**`removeWaveWithTasks`** · `packages/agent-factory/src/wave/wave-remove.ts:34-84` · function · ×1 files · ×1 uses
 
 ```ts
 export async function removeWaveWithTasks(waveId: string, force: boolean): Promise<{ removed: string }>

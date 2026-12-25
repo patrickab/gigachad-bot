@@ -1,0 +1,17 @@
+/* The bend handle of a selected connection (ArchitectureEdge.tsx). Its reach keeps its size on the screen at every zoom;
+   `--line-zoom` comes from the DiagramLine the handle is drawn in. */
+
+.architecture-bend-handle {
+  cursor: move;
+  outline: none;
+  pointer-events: all;
+  touch-action: none;
+}
+.architecture-bend-handle-reach { r: calc(14px / var(--line-zoom)); fill: transparent; }
+@media (pointer: coarse) {
+  .architecture-bend-handle-reach { r: calc(22px / var(--line-zoom)); }
+}
+/* Zoomed out it keeps its size on the screen, like the grips of a card */
+.architecture-bend-handle-knob { r: calc(6px / min(1, var(--line-zoom))); fill: var(--paper); stroke: var(--ink); stroke-width: calc(1.5px * var(--diagram-stroke-scale, 1)); }
+.architecture-bend-handle:hover .architecture-bend-handle-knob { fill: var(--surface-elevated); }
+.architecture-bend-handle:focus-visible .architecture-bend-handle-knob { fill: var(--ink); stroke: var(--paper); stroke-width: 2; }

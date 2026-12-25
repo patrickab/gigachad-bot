@@ -38,6 +38,7 @@ The frontend reaches stored data, host files, agents and the agent factory throu
 | [`reverse_proxy.py`](backend/reverse_proxy.py.md)       | Shared helpers for passing HTTP answers and WebSockets from another local server on to the browser. |
 | [`server.py`](backend/server.py.md)                     | The backend application: puts together all routes, browser access rules and background services. |
 | [`sync.py`](backend/sync.py.md)                         | Passes database change notifications on to each user's open browser tabs, so devices stay in sync. |
+| [`ui.py`](backend/ui.py.md)                             | The UI at the host's own address: the static export `redeploy.sh` builds into `ui/current` of the state folder. |
 | [`websocket_origin.py`](backend/websocket_origin.py.md) | Decides under which host names the backend answers and which web pages may reach it, to stop hostile sites. |
 
 ## Entry points

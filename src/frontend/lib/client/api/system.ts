@@ -64,3 +64,27 @@ export async function transcribeDictation(wav: Blob): Promise<string> {
 export async function startRedeploy(): Promise<void> {
   await dataOf(apiClient.POST("/api/deploy/redeploy"))
 }
+
+export type Machine = components["schemas"]["Machine"]
+export type MachineStatus = components["schemas"]["MachineStatus"]
+export type HostChoice = components["schemas"]["HostChoice"]
+
+/** The hosts of the network, each asked now whether its gigachad answers. */
+export async function fetchHosts(signal?: AbortSignal): Promise<HostChoice[]> {
+  return dataOf(apiClient.GET("/api/machines/hosts", { signal }))
+}
+
+/** The machines whose compute agents may use. */
+export async function fetchMachines(signal?: AbortSignal): Promise<Machine[]> {
+  return dataOf(apiClient.GET("/api/machines", { signal }))
+}
+
+/** Replace the whole list. */
+export async function saveMachines(machines: Machine[]): Promise<Machine[]> {
+  return dataOf(apiClient.PUT("/api/machines", { body: machines }))
+}
+
+/** Asks every machine now; takes seconds when one does not answer. */
+export async function fetchMachineStatuses(signal?: AbortSignal): Promise<MachineStatus[]> {
+  return dataOf(apiClient.GET("/api/machines/status", { signal }))
+}

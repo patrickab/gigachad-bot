@@ -13,15 +13,18 @@ Consumes:
 - factory/suite_times.py, which wraps the test command of a suite that runs in full and prints the --times report
 - The network, mise and the WebKitGTK headers, for the desktop build only
 - The caller's machine file, read through scripts/machine-settings.sh for the core count; not read when FACTORY_TEST_JOBS is set
+- A `types` script in the package.json of each package
+- ty and import-linter in the .venv, configured in pyproject.toml, and ty-baseline.json, the known Python type errors
 
 Provides:
 - Exit 0 for passed, 1 for a failed step, 75 for a broken environment, which the factory does not hand to the coder
 - At most one booking of cores per run, taken before its first step, and exactly the booked number of workers for each test runner
-- `rerun:` lines at the end of a failed run
+- `rerun:` lines at the end of a failed run, above the trailer when there is one
 - Full logs of the last 20 runs, and of the last 20 runs with test times, under check-logs in the shared git directory
 - The time of every test of a suite that ran in full, beside its log, and a report of them with --times
 - A run's temp folder, processes and container are gone when it ends, and within seconds after it is killed
 - `skipped:` lines below a passed or failed step: how many tests did not run, their names, and the reason where the runner tells it (pytest, node)
+- The trailer `gate-reruns: {"flaky": [...], "reran": [...]}` as the very last line of a run that settled all its failures itself, also when it passed with flaky tests; the factory then does not repeat the run
 
 Invariants:
 - Steps see only the few variables passed through `env -i`; one a step needs must be added to that list
@@ -30,11 +33,14 @@ Invariants:
 - A path no rule knows runs every step but desktop, and an unjudgeable import graph runs the reached steps in full
 - A step whose tests start reading files outside its paths needs a line in `set_reached_steps`, else --changed and --reuse skip it wrongly
 - A pass of a narrowed run never counts for the whole step under --reuse, and a narrowed suite records no test times
+- The packages step leaves a package's types to the types step when the run has one that covers the package; its --reuse key says so, so that pass does not count for a run without the types step
 - A new global that a step reads and the selection sets must be added to the `declare -p` list in `run_booked_steps`, else the booked part does not see it
 - The booked command starts with `bash factory/gates.sh`: the core budget sizes a probe by these two words
 - The booked part must not signal the run's end (`end_run`): the outer run still reports from the temp folder
 - The main checkout's packages are never installed or changed here, only a worktree's own
 - Steps get a GIGACHAD_MACHINE_FILE that does not exist; `factory slot` and the booked part it starts get the caller's, and the booked part hides it again
+- The import rules run before ruff, and ty before the TypeScript checks: a summary keeps its first 50 lines, so later findings cannot hide theirs
+- A failure that was not run again here leaves the trailer out, except of lint, types and openapi: with a trailer the factory skips the second whole run that rescues flaky failures. A new way for a test step to fail without a rerun must call `note_failure_not_rerun`
 
 State:
 - A temp folder gates.<random> per run, the TMPDIR of its steps, which also carries the requests to the owner process and, in a booked run, the selection and the steps' exit codes
@@ -43,10 +49,11 @@ State:
 - A Cargo target directory in the shared git directory, used by every worktree
 
 Facts:
+- --changed checks the types of the packages whose own files changed, not of the packages that import them; --affected and a full run check every package
 - A booked part that ends without its exit codes file makes the run 75, also when `factory slot` answers 0
 - `factory slot` runs in the background under `wait`, so that a signal to the run ends it at once instead of after the steps
 - The booking is a `suite` when the run executes more than half of the test files of the Python tests, the frontend or packages/agent-factory, else a `probe`; lint, types, openapi and a dry run book nothing
-- Test steps run one after another, and so do the packages within their step; lint, types and openapi run beside them, desktop after all. `run_steps` alone holds the order of the steps
+- All steps but desktop run in parallel, and agent-factory's suite beside the other packages, although each runner starts as many workers as cores are booked: measured on 8 booked cores, the test steps one after another took about 20 percent longer. `run_steps` alone holds the order of the steps
 - Named Python tests of a single file run without xdist, whose loadfile distribution could not spread them
 - Every process whose TMPDIR is the run's folder is killed when the run ends: a daemon that must outlive it needs another TMPDIR
 - The clean environment drops PI_CODING_AGENT_DIR and XDG_RUNTIME_DIR: a `factory slot` started from here uses the factory home below ~/.pi/agent, and agent-factory's tests that need a systemd user manager skip
@@ -56,7 +63,7 @@ Facts:
 - The packages suite records times only when every package runs in full
 - --affected is what blocks a merge; it leaves out lint. With FACTORY_OWN_TESTS=1 only the test files the change holds run
 - Without a merge base, --changed and --affected run every step including desktop and lint, although the header comment excludes desktop
-- Failed pytest tests and failed bun test files run once more, alone; a pass then passes the step and prints a `flaky:` line
+- Failed pytest tests and failed vitest and bun test files run once more, alone; a pass then passes the step and prints a `flaky:` line with their names
 - Without Docker or the postgres image the database tests skip and the step still passes, with `skipped:` lines below it; a container that does not come up is 75
 - Lint checks Python files against the merge base with origin/master only, since older code predates ruff's rules
 - Python files under packages/ are never linted: they are parser fixtures, some invalid on purpose
@@ -67,6 +74,11 @@ Facts:
 - The c4 step records no test times: factory/suite_times.py does not know the suite
 - Skipped pytest and vitest tests are read from the JUnit report, because the runners' own output does not name them
 - A dry run's output must not hold the word "skipped" for a step that would run: tests/test_gates_selection.py takes it for a reused pass
+- ty reports no baseline entry whose error is gone: a leftover entry hides the error's return until ty runs with --update-baseline
+- import-linter runs through the interpreter: a worktree's .venv has the main checkout's packages but not its scripts
+- --affected never runs lint, so a broken import rule does not block a task's merge; a run with the lint step finds it
+- A summary names at most 25 Python type errors, also when no TypeScript error stands beside them
+- c4 and desktop failures, a test run that broke off or names no test file, and a failed package script other than `types` are never run again here
 
 ## Directory
 

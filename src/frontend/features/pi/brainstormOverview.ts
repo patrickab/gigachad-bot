@@ -339,7 +339,8 @@ function ideaDot(node: BrainstormGraphNode): OverviewDot {
   return node.status === "building" ? "working" : "notYet"
 }
 
-function agentEntry(node: BrainstormGraphNode): AgentEntry[] {
+/** An agent node as its row's entry; none for a node without its agent's data. */
+export function agentEntry(node: BrainstormGraphNode): AgentEntry[] {
   if (node.agent === undefined) return []
   const { handle, role, tier } = node.agent
   return [{ handle, role, name: node.title, tier: tierOf(tier), tokens: node.tokens, cost: node.cost }]

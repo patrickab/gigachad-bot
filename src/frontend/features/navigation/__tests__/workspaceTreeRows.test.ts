@@ -1,9 +1,10 @@
-// The work of building the sidebar's rows for a very large workspace: expanded folders only, one pass over the chats.
+// The sidebar's rows: a very large workspace builds expanded folders only, and a PDF's extraction has no row of its own.
 // @vitest-environment node
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import type { FileTreeNode } from "@/lib/domain/files"
 import type { BranchMeta } from "@/lib/domain/histories"
+import type { ProjectDocument } from "@/lib/domain/projects"
 import { projectItems, workspaceItems } from "../workspaceTree"
 
 const MOUNT = "/code/repo"
@@ -46,7 +47,40 @@ function build(expanded: ReadonlySet<string>) {
   return { items, visited: visited() }
 }
 
+/** The Files rows of a project that lists `paper.pdf` and `markdown`, with the recorded deletions. */
+function fileRows(markdown: ProjectDocument) {
+  const pdf: ProjectDocument = { path: "PDFs/paper.pdf", name: "paper.pdf", mime: "application/pdf" }
+  const remove = vi.fn()
+  const [project] = projectItems({
+    projects: [{ slug: "p", name: "P", tabs: [] }], plugins: {}, branchMeta: {}, visibleRootFiles: [], notes: [], documents: { p: [pdf, markdown] },
+    pending: () => false, hasArchitecture: () => false, renameOf: () => undefined, remove,
+  } as unknown as Parameters<typeof projectItems>[0])
+  const rows = project.sections!.find((section) => section.label === "Files")!.children!
+  return { rows, remove, pdf }
+}
+
 describe("workspace tree rows", () => {
+  const markdown: ProjectDocument = { path: "project/p/document/paper.md", name: "paper.md", mime: "text/markdown" }
+
+  it("keeps a user's Markdown beside a PDF of its name in its own row and leaves it when the PDF is deleted", () => {
+    const { rows, remove, pdf } = fileRows(markdown)
+    expect(rows.map((row) => row.label)).toEqual(["paper.pdf", "paper.md"])
+
+    rows[0].onDelete!()
+
+    expect(remove).toHaveBeenCalledWith(pdf, "p", [])
+  })
+
+  it("gives a PDF's extraction no row and deletes it with the PDF", () => {
+    const extraction = { ...markdown, extraction_of: "PDFs/paper.pdf" }
+    const { rows, remove, pdf } = fileRows(extraction)
+    expect(rows.map((row) => row.label)).toEqual(["paper.pdf"])
+
+    rows[0].onDelete!()
+
+    expect(remove).toHaveBeenCalledWith(pdf, "p", [extraction])
+  })
+
   it("builds rows for expanded folders only and scans the chats once", () => {
     const collapsed = build(new Set())
     expect(mountRows(collapsed.items)).toBe(50)

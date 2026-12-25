@@ -45,7 +45,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`StoreFile`](#interface-StoreFile) | type | ×1 | ×1 | Stores a file and resolves to its attachment. | `src/frontend/features/chat/composer/useDraftAttachments.ts:13` |
-| [`useDraftAttachments`](#interface-useDraftAttachments) | function | ×1 | ×1 | The composer's draft attachments: uploads in flight, intake, removal, and the full preview of one of them. | `src/frontend/features/chat/composer/useDraftAttachments.ts:41-131` |
+| [`useDraftAttachments`](#interface-useDraftAttachments) | function | ×1 | ×1 | The composer's draft attachments: uploads in flight, intake, removal, and the full preview of one of them. | `src/frontend/features/chat/composer/useDraftAttachments.ts:41-132` |
 | [`PendingUpload`](#interface-PendingUpload) | interface | ×0 | ×0 | A file on its way to the backend, shown from the local file until its attachment replaces it. | `src/frontend/features/chat/composer/useDraftAttachments.ts:16-19` |
 
 <a id="interface-StoreFile"></a>
@@ -60,7 +60,7 @@ Stores a file and resolves to its attachment.
 
 <a id="interface-useDraftAttachments"></a>
 
-**`useDraftAttachments`** · `src/frontend/features/chat/composer/useDraftAttachments.ts:41-131` · function · ×1 files · ×1 uses
+**`useDraftAttachments`** · `src/frontend/features/chat/composer/useDraftAttachments.ts:41-132` · function · ×1 files · ×1 uses
 
 ```ts
 export function useDraftAttachments(chatId: string, slug: string | null)

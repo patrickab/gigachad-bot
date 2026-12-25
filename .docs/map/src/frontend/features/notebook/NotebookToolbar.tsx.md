@@ -1,6 +1,6 @@
 # `src/frontend/features/notebook/NotebookToolbar.tsx`
 
-The notebook's controls in the app's top bar: run, interrupt, restart, add cell and the kernel picker.
+The notebook's controls, in the top bar or file panel header: run, interrupt, restart, add cell, kernel picker.
 
 Consumes:
 - Kernel status and cell commands from the global store of `@datalayer/jupyter-react`, addressed by notebook id
@@ -13,7 +13,8 @@ Invariants:
 - The notebook id must equal the id the notebook component was mounted with, the store is looked up by it
 
 Facts:
-- It renders into the top bar's `center` slot, not where it is placed in the tree, and shows nothing where that slot is out of reach: a notebook in the file panel has no toolbar
+- It renders into the nearest `center` slot, not where it is placed in the tree: the tab's top bar, or the panel's header for a notebook in the file panel; without such a slot it shows nothing
+- The kernel name truncates when room is short, the buttons keep their size
 - Run buttons are enabled only while the kernel is idle, so no second run can be queued from here once the kernel reports busy
 - An environment without ipykernel is still offered, marked as needing the install
 
@@ -38,14 +39,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NotebookToolbar`](#interface-NotebookToolbar) | function | ×1 | ×1 | Run, interrupt, restart and add-cell buttons plus the kernel picker, in the top bar's `center` slot. | `src/frontend/features/notebook/NotebookToolbar.tsx:54-69` |
+| [`NotebookToolbar`](#interface-NotebookToolbar) | function | ×1 | ×1 | Run, interrupt, restart and add-cell buttons plus the kernel picker, in the nearest `center` slot. | `src/frontend/features/notebook/NotebookToolbar.tsx:58-73` |
 
 <a id="interface-NotebookToolbar"></a>
 
-**`NotebookToolbar`** · `src/frontend/features/notebook/NotebookToolbar.tsx:54-69` · function · ×1 files · ×1 uses
+**`NotebookToolbar`** · `src/frontend/features/notebook/NotebookToolbar.tsx:58-73` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NotebookToolbar({ notebookId, specs, kernelName, kernelFailed, onSelectKernel, onRestartKernel }: NotebookToolbarProps)
 ```
 
-Run, interrupt, restart and add-cell buttons plus the kernel picker, in the top bar's `center` slot.
+Run, interrupt, restart and add-cell buttons plus the kernel picker, in the nearest `center` slot.

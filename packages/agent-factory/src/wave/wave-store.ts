@@ -10,9 +10,16 @@
  *   under the log's own lock and rebuilds when it lags the log: readers never fold. The task states join it in the views
  * - `appendWaveEvents` is a compare-and-append (`Log.appendWith`): appends never interleave, and a line cut short by a
  *   crash is skipped by the primitive's reads
+ * - A log this release cannot fold (an event kind of a newer one) throws `UnreadableWave`: `readWave` and `listWaves`
+ *   pass it on, so nothing decides on a listing that lacks a wave; `listReadableWaves` and `sessionWaveFolds`, for
+ *   views only, leave the wave out and name it
  * - Per repository an index of its waves, `wavesDir()/index/<repo>.json`: open ones null, final ones the time of their
  *   latest event, kept `RECENT_WAVES_MS` from it; `listWaves` reads it instead of every wave ever written. Updated after an append, under its
  *   own lock, never under the log's
+ * - `wavesDir()/index/origins.jsonl` keeps the origin of every wave `sessionWaveFolds` read once, `ended.jsonl` beside it
+ *   what `waveMerges` answers of every final wave: neither changes any more. Both are only caches, filled by each lookup
+ *   without a lock (`keptFacts`): a wave twice in one does no harm, one missing from it is read again, and only waves
+ *   still linked from `wavesDir()` are taken from it
  * - Every append rewrites the empty marker `wavesDir()/<id>.changed` (`waveChangedPath`): the notifier watches
  *   `wavesDir()`, while the log lies in the wave's home
  * - `pokeWave` writes the poke marker first: a live runner that holds the lock sees it and looks again before it ends.
@@ -22,11 +29,11 @@
  * - A wave's syncs (`WaveSync`, contract target-sync) lie in `syncs.jsonl` in its home, never as wave
  *   events: an older release's fold throws on an unknown kind. One `appendFile` per sync; a line cut short is skipped
  */
-import { appendFile, mkdir, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readdir, readFile, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { Log, record, type Fold } from "memory-store";
-import type { DecisionAsk, WaveDeclaration, WaveDependency } from "../answers.ts";
+import type { DecisionAsk, Unknown, WaveDeclaration, WaveDependency } from "../answers.ts";
 import type { FactoryCard } from "../base/card.ts";
 import type { SlotDependencies } from "../pool/pi-slots-folder.ts";
 import { currentFactoryRoot, factoryHome, WAVE_RUNNER_ENTRY, waveLockPath, wavesDir } from "../base/settings.ts";
@@ -164,6 +171,16 @@ const KEPT_FOLD_FILE = "wave.fold";
 
 const WAVE_RECORD = record("wave", { describe: "A wave's declaration and the events its state folds from", fields: {} });
 
+/** A wave whose log this release cannot fold. */
+export class UnreadableWave extends Error {
+  readonly unknown: Unknown;
+  constructor(id: string, why: string) {
+    super(`wave ${id}: ${why}`);
+    this.name = "UnreadableWave";
+    this.unknown = { kind: "wave", id, why };
+  }
+}
+
 /** The kept state of a wave: null before its declaration (seq 1). */
 type WaveState = { declaration: WaveDeclaration; fold: WaveFold } | null;
 
@@ -178,8 +195,12 @@ const WAVE_FOLD: Fold<WaveState> = {
       const declaration = action.data as unknown as WaveDeclaration;
       return { declaration, fold: initialFold(declaration) };
     }
-    // SAFETY: every later action is a wave event appendWaveEvents wrote.
-    applyWaveEvent(state.fold, state.declaration, action.data as unknown as WaveEvent);
+    try {
+      // SAFETY: every later action is a wave event appendWaveEvents wrote.
+      applyWaveEvent(state.fold, state.declaration, action.data as unknown as WaveEvent);
+    } catch (error) {
+      throw new UnreadableWave(state.declaration.id, `this release cannot read its log: ${oneLine(errorText(error))}`);
+    }
     return state;
   },
 };
@@ -206,9 +227,23 @@ function indexPath(repo: string): string {
   return join(wavesDir(), "index", `${encodeURIComponent(repo)}.json`);
 }
 
+/** A line of the origins file: the session that declared the wave, null for none. */
+type WaveOrigin = Pick<WaveDeclaration, "id" | "origin">;
+
+function originsPath(): string {
+  return join(wavesDir(), "index", "origins.jsonl");
+}
+
+/** A wave's repository, its plan store and the commit its merge produced, null for none; a line of the ended waves' file. */
+export type MergeOfWave = Pick<WaveDeclaration, "id" | "repo" | "plan"> & { commit: string | null };
+
+function endedWavesPath(): string {
+  return join(wavesDir(), "index", "ended.jsonl");
+}
+
 /** `state` of a declared wave; a log without its declaration throws. */
 function declaredState(state: WaveState | undefined, id: string): NonNullable<WaveState> {
-  if (state == null) throw new Error(`wave ${id}: the declaration is missing or corrupt`);
+  if (state == null) throw new UnreadableWave(id, "the declaration is missing or corrupt");
   return state;
 }
 
@@ -280,20 +315,42 @@ export async function readWaveSyncs(waveId: string): Promise<WaveSync[]> {
   return readJsonl<WaveSync>(syncsPath(waveId));
 }
 
-/** The wave's file. A missing wave is a `not_found` `FactoryError`; a log without its declaration an `Error` naming it. */
+/** The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. */
 export async function readWave(id: string): Promise<WaveFile> {
+  const log = await linkedLog(id);
+  return waveFileOf(await keptState(log, id), log);
+}
+
+/** The log of an existing wave; `not_found` for a missing one or a dangling link. */
+async function linkedLog(id: string): Promise<WaveLog> {
   if (!isWaveId(id)) throw new FactoryError("not_found", `${id} is not a wave id`);
   if ((await ifMissing(stat(wavePath(id)), null)) === null) throw new FactoryError("not_found", `no wave ${id}`);
-  const log = waveLog(id);
-  return waveFileOf(await keptState(log, id), log);
+  return waveLog(id);
 }
 
 /**
  * The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not
- * their declaration order), never in the varying order the directories are read in. A wave whose link dangles is left out.
+ * their declaration order), never in the varying order the directories are read in. A wave whose link dangles is left out;
+ * one that cannot be read throws `UnreadableWave`: a caller that decides what is free or gone never misses it.
  */
 export async function listWaves(filter: WaveFilter = {}): Promise<WaveFile[]> {
-  const chosen = await chosenWaves(filter);
+  const { waves, unreadable } = await readChosenWaves(filter);
+  if (unreadable.length > 0) throw unreadable[0];
+  return waves;
+}
+
+/**
+ * `listWaves` for views: the waves that can be read, and the others by name.
+ * - `unreadable` may name waves outside `filter`'s repo, tag or plan: what they are is not known
+ * - Never decide from it that something is free or gone
+ */
+export async function listReadableWaves(filter: WaveFilter = {}): Promise<{ waves: WaveFile[]; unreadable: Unknown[] }> {
+  const { waves, unreadable } = await readChosenWaves(filter);
+  return { waves, unreadable: unreadable.map((error) => error.unknown) };
+}
+
+async function readChosenWaves(filter: WaveFilter): Promise<{ waves: WaveFile[]; unreadable: UnreadableWave[] }> {
+  const { read, unreadable } = await readLinked(await chosenWaveIds(filter), readWave);
   const isWanted = ({ declaration }: WaveFile): boolean =>
     (filter.repo === undefined || declaration.repo === filter.repo) &&
     (filter.tag === undefined || tagInGroup(declaration.tag, filter.tag)) &&
@@ -301,27 +358,36 @@ export async function listWaves(filter: WaveFilter = {}): Promise<WaveFile[]> {
     (filter.ids === undefined || filter.ids.includes(declaration.id));
   const declarationOrder = (a: WaveFile, b: WaveFile): number =>
     a.declaration.createdAt.localeCompare(b.declaration.createdAt) || a.declaration.id.localeCompare(b.declaration.id);
-  return chosen.filter(isWanted).sort(declarationOrder);
+  return { waves: read.filter(isWanted).sort(declarationOrder), unreadable };
 }
 
-async function chosenWaves(filter: WaveFilter): Promise<WaveFile[]> {
-  if (filter.ids !== undefined) return readLinkedWaves(filter.ids);
-  if (filter.plan !== undefined) return planWaves(filter.plan);
+async function chosenWaveIds(filter: WaveFilter): Promise<readonly string[]> {
+  if (filter.ids !== undefined) return filter.ids;
+  if (filter.plan !== undefined) return planWaveIds(filter.plan);
   const scope = filter.scope ?? "recent";
-  if (scope === "all") return readLinkedWaves((await ifMissing(readdir(wavesDir()), [])).filter(isWaveId));
-  return readLinkedWaves(await indexedWaveIds(filter.repo, scope));
+  return scope === "all" ? linkedWaveIds() : indexedWaveIds(filter.repo, scope);
 }
 
-async function readLinkedWaves(ids: readonly string[]): Promise<WaveFile[]> {
-  const waves: WaveFile[] = [];
-  for (const id of ids) {
-    const wave = await readWave(id).catch((error: unknown) => {
-      if (error instanceof FactoryError && error.code === "not_found") return undefined;
-      throw error;
-    });
-    if (wave !== undefined) waves.push(wave);
-  }
-  return waves;
+/** The id of every wave linked from `wavesDir()`, a dangling link's too. */
+async function linkedWaveIds(): Promise<string[]> {
+  return (await ifMissing(readdir(wavesDir()), [])).filter(isWaveId);
+}
+
+/** Reads each wave of `ids` with `readOne`: a missing one is left out, one whose log cannot be folded is in `unreadable`. */
+async function readLinked<T>(ids: readonly string[], readOne: (id: string) => Promise<T>): Promise<{ read: T[]; unreadable: UnreadableWave[] }> {
+  const read: T[] = [];
+  const unreadable: UnreadableWave[] = [];
+  const readInto = async (id: string): Promise<void> => {
+    try {
+      read.push(await readOne(id));
+    } catch (error) {
+      const isMissing = error instanceof FactoryError && error.code === "not_found";
+      if (error instanceof UnreadableWave) unreadable.push(error);
+      else if (!isMissing) throw error;
+    }
+  };
+  await Promise.all(ids.map(readInto));
+  return { read, unreadable };
 }
 
 /** The plan name of a store `<repo dir>/<plan name>`. */
@@ -342,19 +408,15 @@ export async function storeDependencies(store: string): Promise<WaveDependency[]
   return latest?.declaration.dependencies ?? [];
 }
 
-/** The waves whose home lies in the plan store `store` and that are still linked from `wavesDir()`. */
-async function planWaves(store: string): Promise<WaveFile[]> {
-  const waves: WaveFile[] = [];
-  for (const home of await waveHomesUnder(join(memoryStoreRoot(), store, "run", "waves"))) {
-    const log = logAt(join(home, LOG_FILE));
-    const { seq, state } = await log.folded();
-    // A home is named by the first 8 characters of its wave's id; a wave still being created has no declaration
-    // yet, and the link to its home comes last.
-    if (state == null) continue;
-    const isLinked = (await ifMissing(stat(waveDir(state.declaration.id)), null)) !== null;
-    if (isLinked) waves.push(await waveFileOf({ seq, ...state }, log));
-  }
-  return waves;
+/** The ids of the waves whose home lies in the plan store `store` and that are still linked from `wavesDir()`: the links that lead to these homes. */
+async function planWaveIds(store: string): Promise<string[]> {
+  const homes = await waveHomesUnder(join(memoryStoreRoot(), store, "run", "waves"));
+  const realHomes = new Set(await Promise.all(homes.map((home) => ifMissing(realpath(home), null))));
+  // A home is named by the first 8 characters of its wave's id: only these links need resolving.
+  const homeNames = new Set(homes.map((home) => basename(home)));
+  const candidates = (await linkedWaveIds()).filter((id) => homeNames.has(id.slice(0, 8)));
+  const linkedHomes = await Promise.all(candidates.map((id) => ifMissing(realpath(waveDir(id)), null)));
+  return candidates.filter((_id, index) => linkedHomes[index] !== null && realHomes.has(linkedHomes[index]!));
 }
 
 /** The wave homes in `dir` and below: the directories holding a wave log (nested by the waves' tags). */
@@ -365,13 +427,54 @@ async function waveHomesUnder(dir: string): Promise<string[]> {
   return (await Promise.all(subdirs.map(waveHomesUnder))).flat();
 }
 
-/** The kept fold of every wave linked from `wavesDir()`: one read of its kept fold each while current. A dangling link is left out. */
-export async function readWaveFolds(): Promise<WaveFold[]> {
-  const ids = (await ifMissing(readdir(wavesDir()), [])).filter(isWaveId);
-  const folds = await Promise.all(
-    ids.map(async (id) => ((await ifMissing(stat(wavePath(id)), null)) === null ? [] : [(await keptState(waveLog(id), id)).fold])),
-  );
-  return folds.flat();
+/**
+ * The folds of the linked waves the session `origin` declared. For views, as `listReadableWaves`: `unreadable` names its
+ * waves that cannot be read, and those of unknown origin.
+ */
+export async function sessionWaveFolds(origin: string): Promise<{ folds: WaveFold[]; unreadable: Unknown[] }> {
+  const linkedIds = await linkedWaveIds();
+  const originOf = (fold: WaveFold): WaveOrigin => ({ id: fold.id, origin: fold.origin });
+  const { facts: origins, unreadable: unknownOrigin } = await keptFacts(originsPath(), linkedIds, originOf, () => true);
+  const ownIds = linkedIds.filter((id) => origins.get(id)?.origin === origin);
+  const { read: folds, unreadable } = await readLinked(ownIds, readFold);
+  return { folds, unreadable: [...unknownOrigin, ...unreadable].map((error) => error.unknown) };
+}
+
+/**
+ * The merges of `repo`'s linked waves, however old; reads only the waves not known as ended. One that cannot be read is
+ * left out: a caller must take a commit missing here as not merged.
+ */
+export async function waveMerges(repo: string): Promise<MergeOfWave[]> {
+  const linkedIds = await linkedWaveIds();
+  const mergeOf = (fold: WaveFold): MergeOfWave => ({ id: fold.id, repo: fold.repo, plan: fold.plan, commit: fold.merge?.to ?? null });
+  const { facts: merges } = await keptFacts(endedWavesPath(), linkedIds, mergeOf, (fold) => waveFinal(fold.stage));
+  return linkedIds.flatMap((id) => merges.get(id) ?? []).filter((merge) => merge.repo === repo);
+}
+
+/**
+ * One fact of each wave in `ids` by wave id, those of removed waves among them. Reads only the waves the file `path`
+ * lacks, and adds to it the facts of those whose fact never changes again (`isLasting`).
+ */
+async function keptFacts<Fact extends { id: string }>(
+  path: string,
+  ids: readonly string[],
+  factOf: (fold: WaveFold) => Fact,
+  isLasting: (fold: WaveFold) => boolean,
+): Promise<{ facts: Map<string, Fact>; unreadable: UnreadableWave[] }> {
+  const facts = new Map((await readJsonl<Fact>(path)).map((fact) => [fact.id, fact]));
+  const missingIds = ids.filter((id) => !facts.has(id));
+  const { read, unreadable } = await readLinked(missingIds, readFold);
+  for (const fold of read) facts.set(fold.id, factOf(fold));
+  const lasting = read.filter(isLasting).map(factOf);
+  if (lasting.length > 0) {
+    await mkdir(dirname(path), { recursive: true });
+    await appendFile(path, lasting.map((fact) => `${JSON.stringify(fact)}\n`).join(""));
+  }
+  return { facts, unreadable };
+}
+
+async function readFold(id: string): Promise<WaveFold> {
+  return (await keptState(await linkedLog(id), id)).fold;
 }
 
 /** The ids of the open waves (and with `recent` the final ones last written within the window) of `repo`, of every repository without one. */
@@ -475,7 +578,7 @@ export async function rebuildWaveState(id: string): Promise<WaveFold> {
  * cancelled, as `after` resolves one). An id prefix wins over a tag: only a name no id starts with reads every wave.
  */
 export async function findWave(name: string): Promise<WaveFile> {
-  const linkedIds = (await ifMissing(readdir(wavesDir()), [])).filter(isWaveId);
+  const linkedIds = await linkedWaveIds();
   const wanted = name.trim();
   const isIdPrefix = wanted === "" || linkedIds.some((id) => id.startsWith(wanted));
   if (isIdPrefix) return readWave(byId(linkedIds, (id) => id, wanted, "wave"));

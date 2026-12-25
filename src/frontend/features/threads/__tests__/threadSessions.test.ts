@@ -1,9 +1,10 @@
 // The Pi session lists' rows against a fake backend: the user's threads per cwd, forks under their parent, session ids
-// resolved to listed threads only, and unread marks that follow the thread's `updatedAt`.
+// resolved to listed threads only, archive and delete shown before the re-read, and unread marks that follow the thread's
+// `updatedAt`.
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { ThreadSummary } from "@/lib/domain/threads"
-import { markThreadRead, resetResources, sessionForest, sessionRows, threadOfSession, type SessionNode } from "@/lib/client"
+import { archiveSessionRow, deleteSessionRow, markThreadRead, resetResources, sessionForest, sessionRows, threadOfSession, type SessionNode } from "@/lib/client"
 import { useSessionRows, useThreadSessionStatus } from "../threadSessions"
 
 /** A socket that never opens: the lists are read over HTTP only. */
@@ -24,7 +25,7 @@ function thread(threadId: string, updatedAt: string, extra: Partial<ThreadSummar
   }
 }
 
-const backend = { threads: [] as ThreadSummary[], queries: [] as string[] }
+const backend = { threads: [] as ThreadSummary[], queries: [] as string[], isListHanging: false }
 
 function json(value: unknown): Response {
   return new Response(JSON.stringify(value), { status: 200, headers: { "Content-Type": "application/json" } })
@@ -34,7 +35,8 @@ async function fakeFetch(input: RequestInfo | URL | Request, init?: RequestInit)
   const request = input instanceof Request ? input : new Request(new URL(String(input), "http://localhost"), init)
   const url = new URL(request.url)
   backend.queries.push(`${url.pathname}${url.search}`)
-  if (url.pathname.endsWith("/threads")) return json(backend.threads)
+  if (url.pathname.endsWith("/threads")) return backend.isListHanging ? new Promise(() => {}) : json(backend.threads)
+  if (request.method === "DELETE" || url.pathname.endsWith("/archive")) return json({})
   throw new Error(`Unexpected request ${url.pathname}`)
 }
 
@@ -47,6 +49,7 @@ afterEach(() => {
   resetResources()
   backend.threads = []
   backend.queries = []
+  backend.isListHanging = false
 })
 
 const keysOf = (nodes: SessionNode[]): unknown[] => nodes.map((node) => (node.forks.length > 0 ? [node.row.key, keysOf(node.forks)] : node.row.key))
@@ -84,6 +87,24 @@ describe("useSessionRows", () => {
     const { result } = renderHook(() => useSessionRows({ cwd: "/work/repo" }))
     await waitFor(() => expect(result.current.rows.map((row) => row.key)).toEqual(["in-cwd"]))
     expect(backend.queries).toEqual(["/api/threads?cwd=%2Fwork%2Frepo"])
+  })
+})
+
+describe("archiveSessionRow and deleteSessionRow", () => {
+  it("show their result in the list of every session while its re-read still runs", async () => {
+    backend.threads = [thread("archived", "2026-01-02T00:00:00Z"), thread("deleted", "2026-01-01T00:00:00Z")]
+    const { result } = renderHook(() => useSessionRows())
+    await waitFor(() => expect(result.current.rows).toHaveLength(2))
+    const [archivedRow, deletedRow] = result.current.rows
+    const listed = () => result.current.rows.map(({ key, thread: { archived } }) => ({ key, archived }))
+    backend.isListHanging = true
+
+    await act(async () => { await archiveSessionRow(archivedRow!, true) })
+    expect(listed()).toEqual([{ key: "archived", archived: true }, { key: "deleted", archived: false }])
+    await act(async () => { await deleteSessionRow(deletedRow!) })
+    expect(listed()).toEqual([{ key: "archived", archived: true }])
+    await act(async () => { await archiveSessionRow(archivedRow!, false) })
+    expect(listed()).toEqual([{ key: "archived", archived: false }])
   })
 })
 

@@ -11,6 +11,8 @@ The factory board, the task view and the Pi tab's factory panel re-read their li
   notice with reads, which would cause the next one. A runner's lock is one: only it tells that a runner died or ended
 - Every folder is watched on its own (non-recursive): a recursive watch follows every symlink below it. A folder
   created in the watched set rescans and restarts the watch
+- What changes between a scan and the moment its watch stands causes no event. So every started watch first catches up:
+  it notifies once and scans again, and starts anew when that scan finds a folder it does not watch
 - Notices are throttled: the first change opens a window of `WINDOW_SECONDS`, its end notifies every listener once.
   Agents' session transcripts grow all the time: their writes alone cause at most one notice per
   `TRANSCRIPT_INTERVAL_SECONDS`, and one that waits for it never holds back the notice of another change
@@ -48,12 +50,18 @@ TRANSCRIPT_INTERVAL_SECONDS = 10.0
 RETRY_SECONDS = 5.0
 # How long the watch waits for more events before it hands a batch over; the window throttles further.
 BATCH_MS = 50
+# A new watch that sees no event catches up after this long: `watch` tells only by its first answer that it stands.
+IDLE_ANSWER_MS = 200
 
 _SKIPPED_FACTORY_FOLDERS = ("releases", "cache")
 
 # What the factory's log and lock writers leave beside a record; a fold is only a cache of its log, the sizes one of
-# the recorded commands. A core booking (`core-budget/bookings/<id>.json`) is no such file: views show who waits for cores.
-_DERIVED_SUFFIXES = (".tmp", ".stale", ".fold", "/core-budget/sizes.json")
+# the recorded commands, the indexes ones of the task and wave records. A core booking
+# (`core-budget/bookings/<id>.json`) is no such file: views show who waits for cores.
+_DERIVED_SUFFIXES = (
+    ".tmp", ".stale", ".fold", "/core-budget/sizes.json",
+    "/tasks/index/records.jsonl", "/waves/index/origins.jsonl", "/waves/index/ended.jsonl",
+)
 # `hold` is the lock of a taken pi-slot: views show who waits for one, not who holds one.
 _LOCK_ENDINGS = (".lock", "/lock", "/hold")
 # An id holds no dot, which tells `<id>.lock` from `<id>.start.lock` and `<file name>.lock`.
@@ -210,9 +218,19 @@ class FactoryChanges:
                 stop.wait(RETRY_SECONDS)
 
     def _watch_until_added(self, watch_set: WatchSet, loop: asyncio.AbstractEventLoop, stop: threading.Event) -> None:
-        """Notify of each batch with a change a view shows; return once a folder was added to the watched set."""
-        batches = watch(*sorted(watch_set.folders), watch_filter=None, debounce=BATCH_MS, stop_event=stop, recursive=False)
+        """Catch up, then notify of each batch with a change a view shows; return once a folder is missing in the watch."""
+        batches = watch(
+            *sorted(watch_set.folders), watch_filter=None, debounce=BATCH_MS, stop_event=stop, recursive=False,
+            rust_timeout=IDLE_ANSWER_MS, yield_on_timeout=True,
+        )
+        is_caught_up = False
         for batch in batches:
+            if not is_caught_up:
+                is_caught_up = True
+                self._post(loop, partial(self._changed, loop, has_transcript_write=False, has_other_change=True))
+                is_folder_missed = not self.watch_set().folders <= watch_set.folders
+                if is_folder_missed:
+                    return
             reported = [path for _change, path in batch if os.path.dirname(path) in watch_set.reported and not _is_silent(path)]
             has_transcript_write = any(_is_transcript(path) for path in reported)
             has_other_change = not all(_is_transcript(path) for path in reported)

@@ -1,3 +1,7 @@
+// The notebook's controls: run, interrupt, restart, add cell and the kernel picker.
+// - They render into the nearest `center` slot (navigation/TopBarSlots): the tab's top bar, or the file panel's header for a notebook opened there;
+//   without a slot they show nowhere
+// - `notebookId` is the id ./NotebookEditor mounted the library's notebook with, the store is looked up by it
 "use client"
 
 import { notebookStore, useNotebookStore } from "@datalayer/jupyter-react"
@@ -28,7 +32,7 @@ function KernelPicker({ specs, name, status, failed, onSelect }: { specs: Kernel
       <StatusDot tone={tone} />
       <span className="truncate">{shown}</span>
     </>}
-    triggerClassName="px-2.5"
+    triggerClassName="max-w-full px-2.5"
     label="Kernel environment"
     categories={[{ key: "kernels", label: "Kernels", items: specs?.specs ?? [] }]}
     itemKey={(spec) => spec.name}
@@ -50,13 +54,13 @@ interface NotebookToolbarProps {
   onRestartKernel: () => void
 }
 
-/** Run, interrupt, restart and add-cell buttons plus the kernel picker, in the top bar's `center` slot. */
+/** Run, interrupt, restart and add-cell buttons plus the kernel picker, in the nearest `center` slot. */
 export function NotebookToolbar({ notebookId, specs, kernelName, kernelFailed, onSelectKernel, onRestartKernel }: NotebookToolbarProps) {
   const status = useNotebookStore((state) => state.selectKernelStatus(notebookId))
   const idle = status === "idle"
   return <InTopBar name="center">
     <TopBarPill raised>
-      <div role="toolbar" aria-label="Notebook" className="flex items-center gap-0.5">
+      <div role="toolbar" aria-label="Notebook" className="flex min-w-0 items-center gap-0.5">
         <IconButton icon={Play} label="Run cell" disabled={!idle} onClick={() => notebookStore.getState().run(notebookId)} />
         <IconButton icon={FastForward} label="Run all cells" disabled={!idle} onClick={() => notebookStore.getState().runAll(notebookId)} />
         <IconButton icon={Square} label="Interrupt kernel" disabled={status !== "busy"} onClick={() => notebookStore.getState().interrupt(notebookId)} />

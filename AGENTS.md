@@ -16,6 +16,7 @@
 - It is hermetic (`env -i`). Never rely on variables from your shell in tests: `tests/__init__.py` strips the host's `GIGACHAD_*`, `PI_*` and similar for plain `pytest` too.
 - Tests never reach the network or a real model: stub `completions`, genai-host and the engine.
 - `lint` runs ruff on Python files changed since `origin/master`: fix what ruff reports in a file you touch.
+- `ty-baseline.json` holds the known type errors of `src/lib` and `src/backend` and only shrinks: fix a new error, never add it; after fixing a known one, run the ty command of `factory/gates.sh --dry-run types` with `--update-baseline`.
 
 ## Packages
 

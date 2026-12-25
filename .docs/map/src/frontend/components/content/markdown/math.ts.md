@@ -10,14 +10,16 @@ Consumes:
 Provides:
 - The rule which dollar closes a single-dollar formula, used by the message box's live math too
 - Escaping of single dollars that do not open or close a formula; `$$` is left to the math parser
-- `\( \)` and `\[ \]` rewritten to dollar delimiters
+- `\( \)` and `\[ \]` outside code rewritten to dollar delimiters
 - Dollar math inside raw HTML, such as table cells from document OCR, marked as code that KaTeX renders
 
 Invariants:
 - Dollar escaping must run before the delimiter rewrite, or the rewritten formulas would be judged again
-- Code spans, fences and verbatim HTML tags stay untouched by the dollar steps; the delimiter rewrite skips only code spans and closed backtick fences
+- Both text steps share one pattern of what code is: inline code, backtick and `~~~` fences, and closed verbatim HTML elements; an open fence reaches to the end of the text
 
 Facts:
+- Only the dollar step also skips lone HTML tags: in the delimiter rewrite that pattern would swallow `<y\) and \(z>` of `\(x<y\) and \(z>0\)`
+- Inline code may break a line but not span a blank line, so a stray backtick shields no later paragraph
 - A closing dollar must not be followed by a letter, digit or `_`, stricter than Pandoc, so `"$HOME" "$PATH"` stays text
 - A shell variable followed by a real formula in the same paragraph still pairs with that formula's closing dollar
 - Text between two HTML tags is skipped by the escaping, because the raw HTML plugin owns it
@@ -38,25 +40,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`normalizeMathDelimiters`](#interface-normalizeMathDelimiters) | function | ×2 | ×2 | Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code spans and fences. | `src/frontend/components/content/markdown/math.ts:73-86` |
-| [`escapeCurrencyDollars`](#interface-escapeCurrencyDollars) | function | ×1 | ×1 | Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is preceded by a… | `src/frontend/components/content/markdown/math.ts:58-70` |
-| [`remarkHtmlMath`](#interface-remarkHtmlMath) | function | ×1 | ×1 | Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `&lt;table>` cells). | `src/frontend/components/content/markdown/math.ts:130-132` |
-| [`singleDollarEnd`](#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:41-50` |
-| [`htmlMathToCode`](#interface-htmlMathToCode) | function | ×0 | ×0 | `html` with its `$`/`$$` math as `language-math` code, which KaTeX renders, outside verbatim tags. | `src/frontend/components/content/markdown/math.ts:94-112` |
+| [`normalizeMathDelimiters`](#interface-normalizeMathDelimiters) | function | ×2 | ×2 | Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code. | `src/frontend/components/content/markdown/math.ts:81-84` |
+| [`escapeCurrencyDollars`](#interface-escapeCurrencyDollars) | function | ×1 | ×1 | Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is preceded by a… | `src/frontend/components/content/markdown/math.ts:67-78` |
+| [`remarkHtmlMath`](#interface-remarkHtmlMath) | function | ×1 | ×1 | Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `&lt;table>` cells). | `src/frontend/components/content/markdown/math.ts:128-130` |
+| [`singleDollarEnd`](#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:50-59` |
+| [`htmlMathToCode`](#interface-htmlMathToCode) | function | ×0 | ×0 | `html` with its `$`/`$$` math as `language-math` code, which KaTeX renders, outside verbatim tags. | `src/frontend/components/content/markdown/math.ts:92-110` |
 
 <a id="interface-normalizeMathDelimiters"></a>
 
-**`normalizeMathDelimiters`** · `src/frontend/components/content/markdown/math.ts:73-86` · function · ×2 files · ×2 uses
+**`normalizeMathDelimiters`** · `src/frontend/components/content/markdown/math.ts:81-84` · function · ×2 files · ×2 uses
 
 ```ts
 export function normalizeMathDelimiters(input: string): string
 ```
 
-Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code spans and fences.
+Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code.
 
 <a id="interface-escapeCurrencyDollars"></a>
 
-**`escapeCurrencyDollars`** · `src/frontend/components/content/markdown/math.ts:58-70` · function · ×1 files · ×1 uses
+**`escapeCurrencyDollars`** · `src/frontend/components/content/markdown/math.ts:67-78` · function · ×1 files · ×1 uses
 
 ```ts
 export function escapeCurrencyDollars(input: string): string
@@ -69,7 +71,7 @@ Code spans, fences and already escaped `\$` are untouched. Run before `normalize
 
 <a id="interface-remarkHtmlMath"></a>
 
-**`remarkHtmlMath`** · `src/frontend/components/content/markdown/math.ts:130-132` · function · ×1 files · ×1 uses
+**`remarkHtmlMath`** · `src/frontend/components/content/markdown/math.ts:128-130` · function · ×1 files · ×1 uses
 
 ```ts
 export function remarkHtmlMath()
@@ -81,7 +83,7 @@ Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees
 
 <a id="interface-singleDollarEnd"></a>
 
-**`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:41-50` · function · ×1 files · ×1 uses
+**`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:50-59` · function · ×1 files · ×1 uses
 
 ```ts
 export function singleDollarEnd(text: string, open: number): number
@@ -91,7 +93,7 @@ Index of the closing `$` of the math opened at `open`, or -1 when it is a litera
 
 <a id="interface-htmlMathToCode"></a>
 
-**`htmlMathToCode`** · `src/frontend/components/content/markdown/math.ts:94-112` · function · ×0 files · ×0 uses
+**`htmlMathToCode`** · `src/frontend/components/content/markdown/math.ts:92-110` · function · ×0 files · ×0 uses
 
 ```ts
 export function htmlMathToCode(html: string): string

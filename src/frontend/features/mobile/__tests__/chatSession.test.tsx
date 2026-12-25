@@ -1,13 +1,18 @@
 // The phone's chat session at 390x844 against a fake backend (chat stream, chat history, models and settings routes faked at fetch):
 // a sent turn streams its reply into the view and is saved with both messages; an interrupted reply keeps what arrived and
-// is saved as such; a failed save is shown and the exchange stays.
+// is saved as such; a failed save is shown and the exchange stays; a reply's reasoning folds apart from its answer; turns
+// another device stored meanwhile are kept and shown, and a message is answered on them; a chat that cannot be read sends
+// nothing. The fake history refuses a save over another revision, as the backend does. The chat is shown in the phone's
+// screen frame, which loads the settings once: the first case opens it with none cached.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Message, ModelsResponse } from "@/lib/domain/types"
 import { ChatConversation } from "../chat/ChatConversation"
 import { beginChat } from "../chat/newChat"
 import { useChatSession } from "../chat/useChatSession"
-import { loadUserSettings } from "@/lib/settings/userSettings"
+import { MobileScreen } from "../MobileScreen"
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ back: vi.fn() }), usePathname: () => "/m/chat" }))
 
 const PHONE_WIDTH_PX = 390
 const PHONE_HEIGHT_PX = 844
@@ -37,7 +42,8 @@ class FakeChatStream {
   }
 
   emit(event: string, data: string) {
-    this.controller.enqueue(new TextEncoder().encode(`event: ${event}\ndata: ${data}\n\n`))
+    const dataLines = data.split("\n").map((line) => `data: ${line}\n`).join("")
+    this.controller.enqueue(new TextEncoder().encode(`event: ${event}\n${dataLines}\n`))
   }
 
   end() {
@@ -49,13 +55,25 @@ const stored = new Map<string, string>()
 const chatStreams: FakeChatStream[] = []
 const chatRequests: Record<string, unknown>[] = []
 let isSaveFailing = false
-const historySaves: { messages: Message[]; chat_id: string | null; title: string | null }[] = []
+let isReadFailing = false
+let storedMessages = savedMessages
+let storedRevision = 1
+/** What a save waits for before it is answered. */
+let saveGate: Promise<void> = Promise.resolve()
+/** What the next read waits for before it is answered, with what the chat held when asked. */
+let nextReadGate: Promise<void> | null = null
+const historySaves: { messages: Message[]; chat_id: string | null; title: string | null; expected_revision: string | null }[] = []
 
 /** How the fake backend answers an upload. */
 let answerUpload: () => Promise<Response>
 
-function jsonResponse(body: unknown): Response {
-  return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
+function storeMessages(messages: Message[]) {
+  storedMessages = messages
+  storedRevision += 1
+}
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
 }
 
 async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
@@ -70,29 +88,77 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
     return new Response(stream.body, { status: 200, headers: { "Content-Type": "text/event-stream" } })
   }
   if (path.startsWith("/api/chat-histories/") && request.method === "GET") {
-    return jsonResponse({ messages: path.endsWith(HISTORY_FILE) ? savedMessages : [], chat_id: "chat-1", title: "Notes", usage: null, filename: HISTORY_FILE })
+    if (isReadFailing) return jsonResponse({ detail: "disk gone" }, 500)
+    const messages = path.endsWith(HISTORY_FILE) ? storedMessages : []
+    const response = jsonResponse({ messages, chat_id: "chat-1", title: "Notes", usage: null, filename: HISTORY_FILE, revision: String(storedRevision) })
+    const gate = nextReadGate
+    nextReadGate = null
+    await gate
+    return response
   }
   if (path.startsWith("/api/chat-histories/") && request.method === "PUT") {
-    historySaves.push(await request.json())
-    if (isSaveFailing) return new Response(JSON.stringify({ detail: "disk full" }), { status: 500, headers: { "Content-Type": "application/json" } })
-    return jsonResponse({ status: "ok", filename: HISTORY_FILE })
+    const save = await request.json()
+    historySaves.push(save)
+    await saveGate
+    if (isSaveFailing) return jsonResponse({ detail: "disk full" }, 500)
+    const isNewChat = !path.endsWith(HISTORY_FILE)
+    if (isNewChat) return jsonResponse({ status: "ok", filename: HISTORY_FILE, revision: "1" })
+    if (save.expected_revision !== String(storedRevision)) return jsonResponse({ detail: "The chat changed" }, 412)
+    storeMessages(save.messages)
+    return jsonResponse({ status: "ok", filename: HISTORY_FILE, revision: String(storedRevision) })
   }
   if (path === "/api/files/upload") return answerUpload()
   throw new Error(`Unexpected request ${request.method} ${path}`)
 }
 
 function PhoneChat({ historyFile = HISTORY_FILE }: { historyFile?: string }) {
-  return <ChatConversation session={useChatSession(historyFile)} />
+  const session = useChatSession(historyFile)
+  return <MobileScreen title="Chat" back="/m/sessions"><ChatConversation session={session} /></MobileScreen>
+}
+
+async function sendMessage(text: string): Promise<FakeChatStream> {
+  const streamCount = chatStreams.length
+  fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: text } })
+  fireEvent.click(screen.getByRole("button", { name: "Send" }))
+  await waitFor(() => expect(chatStreams).toHaveLength(streamCount + 1))
+  return chatStreams[streamCount]
 }
 
 async function openChatAndSend(text: string): Promise<FakeChatStream> {
   render(<PhoneChat />)
   await screen.findByText("Four.")
   await waitFor(() => expect(screen.getByRole("button", { name: "Model: gpt" })).toBeEnabled())
-  fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: text } })
-  fireEvent.click(screen.getByRole("button", { name: "Send" }))
-  await waitFor(() => expect(chatStreams).toHaveLength(1))
-  return chatStreams[0]
+  return sendMessage(text)
+}
+
+function finishReply(stream: FakeChatStream, text: string) {
+  stream.emit("token", text)
+  stream.emit("done", "")
+  stream.end()
+}
+
+/** End the reply and wait for its save, which would otherwise land in the next test's chat. */
+async function endWithSave(stream: FakeChatStream) {
+  const storedCount = storedMessages.length
+  finishReply(stream, "Done.")
+  await waitFor(() => expect(storedMessages.length).toBeGreaterThan(storedCount))
+}
+
+function turn(question: string, answer: string): Message[] {
+  return [{ role: "user", content: question }, { role: "assistant", content: answer }]
+}
+
+function shownMessages(): (string | null)[] {
+  return Array.from(screen.getByRole("list", { name: "Chat" }).children, (item) => item.textContent)
+}
+
+/** What the view shows for `messages`, whatever a message carries beside its text. */
+async function expectShown(messages: Message[]) {
+  await waitFor(() => {
+    const shown = shownMessages()
+    expect(shown).toHaveLength(messages.length)
+    messages.forEach(({ content }, index) => expect(shown[index]).toContain(content))
+  })
 }
 
 beforeAll(() => {
@@ -102,16 +168,24 @@ beforeAll(() => {
   window.dispatchEvent(new Event("resize"))
 })
 
-beforeEach(() => loadUserSettings())
-
 afterEach(() => {
   isSaveFailing = false
+  isReadFailing = false
+  storedMessages = savedMessages
+  storedRevision = 1
+  saveGate = Promise.resolve()
+  nextReadGate = null
   chatStreams.length = 0
   chatRequests.length = 0
   historySaves.length = 0
 })
 
 describe("the phone's chat session", () => {
+  it("has the user's default model selected when opened without cached settings", async () => {
+    render(<PhoneChat />)
+    expect(await screen.findByRole("button", { name: "Model: gpt" })).toBeEnabled()
+  })
+
   it("streams the reply into the view and saves the chat with both messages", async () => {
     const stream = await openChatAndSend("And three plus three?")
     expect(chatRequests[0]).toMatchObject({
@@ -136,9 +210,9 @@ describe("the phone's chat session", () => {
 
   it("folds the model's reasoning away and keeps it in the saved reply", async () => {
     const stream = await openChatAndSend("Think first")
-    stream.emit("token", "<thought>\ndata: secret plan")
+    stream.emit("token", "<thought>\nsecret plan")
     await screen.findByRole("button", { name: /Thinking/ })
-    stream.emit("token", "\ndata: </thought>The answer")
+    stream.emit("token", "\n</thought>The answer")
     stream.emit("done", "")
     stream.end()
     expect(await screen.findByText("The answer")).toBeInTheDocument()
@@ -227,6 +301,26 @@ describe("the phone's chat session", () => {
     uploads[1].resolve(answer("img-02.gif"))
     await waitFor(() => expect(chatRequests).toHaveLength(1))
     expect(chatRequests[0].img_paths).toHaveLength(2)
+    await endWithSave(chatStreams[0])
+  })
+
+  it("does not send an answered image again after another device's turns joined the chat", async () => {
+    answerUpload = async () => jsonResponse({ name: "cat.gif", path: "/uploads/cat.gif", mime: "image/gif", url: "/uploads/cat.gif" })
+    render(<PhoneChat />)
+    await screen.findByText("Four.")
+    await waitFor(() => expect(screen.getByRole("button", { name: "Model: gpt" })).toBeEnabled())
+    fireEvent.change(screen.getByLabelText("Files to attach"), { target: { files: [new File(["x"], "cat.gif", { type: "image/gif" })] } })
+    const stream = await sendMessage("Look")
+    expect(chatRequests[0].img_paths).toEqual(["attachment/chat/chat-1/cat.gif"])
+    const continued = [...savedMessages, ...turn("Asked on the desktop", "Answered there.")]
+    storeMessages(continued)
+    finishReply(stream, "A cat.")
+    await expectShown([...continued, ...turn("Look", "A cat.")])
+    expect(storedMessages.at(-2)?.attachments).toMatchObject([{ name: "cat.gif", active: false }])
+
+    const nextStream = await sendMessage("And now?")
+    expect(chatRequests[1].img_paths).toEqual([])
+    await endWithSave(nextStream)
   })
 
   it("keeps what is typed while a message is still on its way", async () => {
@@ -246,6 +340,7 @@ describe("the phone's chat session", () => {
     expect(chatRequests[0]).toMatchObject({ user_msg: "Look" })
     expect(field.value).toBe("and then")
     expect(screen.queryByRole("button", { name: "Remove cat.gif" })).toBeNull()
+    await endWithSave(chatStreams[0])
   })
 
   it("says that a save failed and keeps the exchange on screen", async () => {
@@ -259,5 +354,167 @@ describe("the phone's chat session", () => {
     expect(historySaves).toHaveLength(1)
     expect(screen.getByText("And three plus three?")).toBeInTheDocument()
     expect(screen.getByText("Six.")).toBeInTheDocument()
+  })
+
+  it("adds its turn after those another device stored, shows them all, and saves the next turn without a conflict", async () => {
+    const stream = await openChatAndSend("And three plus three?")
+    const continued = [...savedMessages, ...turn("Asked on the desktop", "Answered there.")]
+    storeMessages(continued)
+    finishReply(stream, "Six.")
+
+    const bothTurns = [...continued, ...turn("And three plus three?", "Six.")]
+    await expectShown(bothTurns)
+    expect(storedMessages).toEqual(bothTurns)
+
+    const savesBefore = historySaves.length
+    finishReply(await sendMessage("And four plus four?"), "Eight.")
+    const allTurns = [...bothTurns, ...turn("And four plus four?", "Eight.")]
+    await waitFor(() => expect(storedMessages).toEqual(allTurns))
+    expect(historySaves).toHaveLength(savesBefore + 1)
+    await expectShown(allTurns)
+  })
+
+  it("answers on the turns another device added while the screen stayed open, and shows and saves them", async () => {
+    render(<PhoneChat />)
+    await screen.findByText("Four.")
+    await waitFor(() => expect(screen.getByRole("button", { name: "Model: gpt" })).toBeEnabled())
+    const continued = [...savedMessages, ...turn("Asked on the desktop", "Answered there.")]
+    storeMessages(continued)
+
+    const stream = await sendMessage("And three plus three?")
+    expect(chatRequests[0].messages).toEqual(continued)
+    await expectShown([...continued, ...turn("And three plus three?", "")])
+
+    finishReply(stream, "Six.")
+    const allTurns = [...continued, ...turn("And three plus three?", "Six.")]
+    await waitFor(() => expect(storedMessages).toEqual(allTurns))
+    await expectShown(allTurns)
+  })
+
+  it("sends nothing and keeps the draft when the chat cannot be read", async () => {
+    render(<PhoneChat />)
+    await screen.findByText("Four.")
+    await waitFor(() => expect(screen.getByRole("button", { name: "Model: gpt" })).toBeEnabled())
+    isReadFailing = true
+    fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: "And three plus three?" } })
+    fireEvent.click(screen.getByRole("button", { name: "Send" }))
+
+    expect(await screen.findByText(/disk gone/)).toBeInTheDocument()
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("And three plus three?")
+    expect(chatRequests).toHaveLength(0)
+  })
+
+  it("does not send a turn twice whose save was stored although its answer was lost", async () => {
+    isSaveFailing = true
+    finishReply(await openChatAndSend("And three plus three?"), "Six.")
+    await screen.findByText(/could not be saved/)
+    isSaveFailing = false
+    const landed = [...savedMessages, ...turn("And three plus three?", "Six.")]
+    storeMessages(landed)
+
+    const stream = await sendMessage("And four plus four?")
+    expect(chatRequests[1].messages).toEqual(landed)
+    await endWithSave(stream)
+  })
+
+  it("keeps a reply streaming behind the other device's turns when the save before it answers", async () => {
+    let answerSave = () => {}
+    saveGate = new Promise((resolve) => { answerSave = resolve })
+    const firstStream = await openChatAndSend("And three plus three?")
+    const continued = [...savedMessages, ...turn("Asked on the desktop", "Answered there.")]
+    storeMessages(continued)
+    finishReply(firstStream, "Six.")
+    await waitFor(() => expect(historySaves).toHaveLength(1))
+
+    const secondStream = await sendMessage("And four plus four?")
+    secondStream.emit("token", "Eig")
+    await screen.findByText("Eig")
+    answerSave()
+    const firstSaved = [...continued, ...turn("And three plus three?", "Six.")]
+    await expectShown([...firstSaved, ...turn("And four plus four?", "Eig")])
+
+    finishReply(secondStream, "ht.")
+    const allTurns = [...firstSaved, ...turn("And four plus four?", "Eight.")]
+    await waitFor(() => expect(storedMessages).toEqual(allTurns))
+    await expectShown(allTurns)
+  })
+
+  it("keeps the other device's turns when a save already waits behind the one that brings them", async () => {
+    let answerSave = () => {}
+    saveGate = new Promise((resolve) => { answerSave = resolve })
+    const firstStream = await openChatAndSend("And three plus three?")
+    const continued = [...savedMessages, ...turn("Asked on the desktop", "Answered there.")]
+    storeMessages(continued)
+    finishReply(firstStream, "Six.")
+    await waitFor(() => expect(historySaves).toHaveLength(1))
+
+    finishReply(await sendMessage("And four plus four?"), "Eight.")
+    await screen.findByText("Eight.")
+    // The reply's end queues its save in the same step that takes Stop away
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Stop" })).toBeNull())
+    expect(historySaves).toHaveLength(1)
+    answerSave()
+
+    const allTurns = [...continued, ...turn("And three plus three?", "Six."), ...turn("And four plus four?", "Eight.")]
+    await waitFor(() => expect(storedMessages).toEqual(allTurns))
+    await expectShown(allTurns)
+  })
+
+  it("answers on a turn whose save landed while the chat was read again", async () => {
+    let answerSave = () => {}
+    saveGate = new Promise((resolve) => { answerSave = resolve })
+    finishReply(await openChatAndSend("And three plus three?"), "Six.")
+    await waitFor(() => expect(historySaves).toHaveLength(1))
+
+    let answerRead = () => {}
+    nextReadGate = new Promise((resolve) => { answerRead = resolve })
+    const secondStream = sendMessage("And four plus four?")
+    await waitFor(() => expect(nextReadGate).toBeNull())
+    answerSave()
+    await waitFor(() => expect(storedMessages).toHaveLength(savedMessages.length + 2))
+    // One macrotask lets the save's answer reach the session before the older read does
+    await new Promise((resolve) => setTimeout(resolve))
+    answerRead()
+
+    await endWithSave(await secondStream)
+    expect(chatRequests[1]).toMatchObject({ messages: [...savedMessages, ...turn("And three plus three?", "Six.")] })
+  })
+
+  it("saves a turn whose save failed together with the next one", async () => {
+    isSaveFailing = true
+    finishReply(await openChatAndSend("And three plus three?"), "Six.")
+    await screen.findByText(/could not be saved/)
+
+    isSaveFailing = false
+    finishReply(await sendMessage("And four plus four?"), "Eight.")
+    await waitFor(() => expect(storedMessages).toEqual([
+      ...savedMessages, ...turn("And three plus three?", "Six."), ...turn("And four plus four?", "Eight."),
+    ]))
+    expect(screen.queryByText(/could not be saved/)).toBeNull()
+  })
+
+  it("shows a saved reply's reasoning in a reasoning block and only the answer as text", async () => {
+    storedMessages = [savedMessages[0], { role: "assistant", content: "<thought>\nTwo pairs.\n</thought>\n\nFour." }]
+    render(<PhoneChat />)
+
+    expect(await screen.findByText("Four.")).toBeInTheDocument()
+    expect(screen.getByRole("list", { name: "Chat" })).not.toHaveTextContent(/thought|Two pairs/)
+    fireEvent.click(screen.getByRole("button", { name: "Thinking" }))
+    expect(await screen.findByText("Two pairs.")).toBeInTheDocument()
+  })
+
+  it("shows a streaming reply's reasoning in a reasoning block and only the answer as text", async () => {
+    const stream = await openChatAndSend("And three plus three?")
+    const conversation = screen.getByRole("list", { name: "Chat" })
+
+    stream.emit("token", "<thought>\nTwo triples.")
+    fireEvent.click(await screen.findByRole("button", { name: "Thinking" }))
+    expect(await screen.findByText("Two triples.")).toBeInTheDocument()
+    expect(conversation).not.toHaveTextContent(/thought/)
+
+    stream.emit("token", "\n</thought>\n\nSix.")
+    expect(await screen.findByText("Six.")).toBeInTheDocument()
+    expect(screen.getByText("Two triples.")).toBeInTheDocument()
+    expect(conversation).not.toHaveTextContent(/thought/)
   })
 })

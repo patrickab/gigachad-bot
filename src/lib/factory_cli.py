@@ -1,21 +1,21 @@
 """The factory core's actions, run by the agent-factory package's `factory` CLI once per call (contract factory-call-route).
 
-- Consumes the CLI: `factory <action> - --json` with the params as JSON on stdin, `factory actions --json` for the
-  catalogue. The command is resolved anew per call (env `AGENT_FACTORY_CLI`, else `factory` on PATH), so a factory
-  promotion reaches the next call without a backend restart
+- Consumes the CLI: `factory <action> - --call` with the params as JSON on stdin, answering one JSON document with
+  `result` (left out when the action answers nothing) or `error`; `factory actions --json` for the catalogue. Only
+  `--call` gives a refusal's `detail`: `--json` drops it. The command is resolved anew per call (env
+  `AGENT_FACTORY_CLI`, else `factory` on PATH), so a factory promotion reaches the next call without a backend restart
 - Provides `factory_call`/`factory_actions` to `routes/factory.py` (and through it the preview and decision routes) and
   `lib.decision_asks`:
-  the core's JSON untouched, a refusal `FactoryCallError` with the core's code, no startable CLI `FactoryPluginMissing`
+  the core's result untouched, a refusal `FactoryCallError` with the core's code, no startable CLI `FactoryPluginMissing`
 - Provides `factory_read`: `factory_call` for `SHARED_READS`, where equal calls at one time share a CLI run, so more tabs and
   devices cost the host no more processes
 - The calling Pi session is never a param: a string `origin` runs that one CLI process with `PI_SESSION_ID=<origin>`
 - A refusal is read from the stdout document `{"error": {code, message, detail?}}`, else from the stderr line
   `factory: <code>: <message>`; a code is never invented. A run without either is `FactoryCallError("failed")` naming
   its exit and stderr's last line; a code the backend does not know stays the CLI's, as a 500 `UpstreamRequestFailed`
-- The CLI inherits the backend's environment minus `BACKEND_ONLY_ENV` (what genai-host never had) and minus the backend's
-  virtualenv `bin` on PATH: a runner an action
-  starts inherits it in turn, as one started from a terminal inherits the shell's (user decision: a factory task has
-  everything Pi has). A timeout kills the CLI process only
+- The CLI gets `lib.process_owner.user_program_environment`: a runner an action starts inherits it in turn, as one started
+  from a terminal inherits the shell's (user decision: a factory task has everything Pi has). A timeout kills the CLI
+  process only
 - A backend restart loses a call in flight: the unit's stop kills the CLI with the backend, a dev reload orphans it to
   finish unanswered. A runner already started lives on in its own systemd scope
 - Keeps no factory state and imports no factory module
@@ -27,9 +27,9 @@ import json
 import os
 import re
 import signal
-import sys
 from typing import Any, Literal, cast
 
+from lib.process_owner import user_program_environment
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed
 
 # Where the factory's CLI and Pi extension come from: a package of this repo with releases of its own.
@@ -39,25 +39,6 @@ FactoryErrorCode = Literal["invalid", "not_found", "busy", "refused", "failed"]
 FACTORY_ERROR_CODES: tuple[FactoryErrorCode, ...] = ("invalid", "not_found", "busy", "refused", "failed")
 # `tasks.start` creates a worktree and runs its `after_create` hooks (10 min each in the plugin) before it answers.
 FACTORY_CALL_TIMEOUT_SECONDS = 900.0
-
-# What run-backend.sh sets for the backend alone, never in genai-host's environment: a runner inheriting them would reach
-# the backend's database (production's, from the production unit) and believe it is the backend.
-BACKEND_ONLY_ENV = frozenset({
-    "GIGACHAD_DATABASE_URL",
-    "GIGACHAD_PREVIEW_DATABASE_URL",
-    "POSTGRES_PASSWORD",
-    "PGPASSWORD",
-    "POSTGRES_USER",
-    "POSTGRES_HOST",
-    "POSTGRES_PORT",
-    "GIGACHAD_ENV",
-    "GIGACHAD_DEV_USER",
-    "GIGACHAD_JUPYTER_SOCKET",
-    "GIGACHAD_PLUGINS_SOCKET",
-    "C4_SERVICE_URL",
-    "GIGACHAD_SESSION_OWNER_LOGIN",
-    "VIRTUAL_ENV",  # the backend's .venv: uv and other tools would use it in a runner's other repository
-})
 
 # The refusal line the CLI writes to stderr.
 STDERR_REFUSAL_LINE = re.compile(r"^factory: ([a-z_]+): (.*)$")
@@ -79,11 +60,14 @@ class FactoryCallError(RuntimeError):
 
 
 async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any:  # noqa: ANN401 - the core's JSON, as each action shapes it
-    """Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result as plain JSON."""
+    """Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result, None without one."""
     if origin == "":
         raise FactoryCallError("invalid", "The origin must be a non-empty session id.")
     session = {} if origin is None else {"PI_SESSION_ID": origin}
-    return await _answer_from_cli([action, "-", "--json"], stdin=json.dumps(params), extra_env=session)
+    answer = await _answer_from_cli([action, "-", "--call"], stdin=json.dumps(params), extra_env=session)
+    if not isinstance(answer, dict):
+        raise UpstreamContractError(f"`factory {action} - --call` answered a document that is no object")
+    return answer.get("result")
 
 
 # The lists every open page reads again on each factory change. They change nothing, so one answer serves equal calls.
@@ -146,22 +130,6 @@ def _last_line(text: str) -> str:
     return lines[-1] if lines else ""
 
 
-def _cli_environment(extra_env: dict[str, str]) -> dict[str, str]:
-    """The backend's environment without what only the backend has, plus *extra_env*."""
-    inherited = {name: value for name, value in os.environ.items() if name not in BACKEND_ONLY_ENV}
-    if "PATH" in inherited:
-        inherited["PATH"] = _path_without_backend_virtualenv(inherited["PATH"])
-    return inherited | extra_env
-
-
-def _path_without_backend_virtualenv(path: str) -> str:
-    """*path* without the backend's virtualenv `bin`: a runner's bare `python` must not resolve to gigachad's."""
-    virtualenv_roots = {sys.prefix, os.environ.get("VIRTUAL_ENV", sys.prefix)}
-    virtualenv_bins = {os.path.abspath(os.path.join(root, "bin")) for root in virtualenv_roots}
-    entries = [entry for entry in path.split(os.pathsep) if os.path.abspath(entry) not in virtualenv_bins]
-    return os.pathsep.join(entries)
-
-
 async def _run_cli(args: list[str], stdin: str | None, extra_env: dict[str, str]) -> _CliRun:
     """Run the factory command; `FactoryPluginMissing` when it cannot be started, `FactoryCallError` on the timeout."""
     command = os.environ.get("AGENT_FACTORY_CLI") or "factory"
@@ -172,7 +140,7 @@ async def _run_cli(args: list[str], stdin: str | None, extra_env: dict[str, str]
             stdin=asyncio.subprocess.DEVNULL if stdin is None else asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
-            env=_cli_environment(extra_env),
+            env=user_program_environment() | extra_env,
         )
     except OSError as exc:
         message = f"The factory is not installed ({command}: {exc}). Install it from {FACTORY_PLUGIN_SOURCE}"
@@ -213,16 +181,8 @@ def _refusal(run: _CliRun) -> tuple[str, str, dict[str, Any] | None] | None:
     return (matches[-1][1], matches[-1][2], None) if matches else None
 
 
-def _parse_answer(stdout: str) -> Any:  # noqa: ANN401 - the core's JSON
-    """The one JSON document of a successful run; empty stdout or `undefined` (an action answering nothing) is None."""
-    text = stdout.strip()
-    if text in ("", "undefined"):
-        return None
-    return json.loads(text)
-
-
 async def _answer_from_cli(args: list[str], *, stdin: str | None = None, extra_env: dict[str, str] | None = None) -> Any:  # noqa: ANN401 - the core's JSON
-    """The CLI's answer, or its refusal or failure raised."""
+    """The one JSON document the CLI printed, or its refusal or failure raised."""
     run = await _run_cli(args, stdin, extra_env or {})
     if run.returncode < 0:
         raise _no_answer(run, "before it answered")
@@ -235,6 +195,6 @@ async def _answer_from_cli(args: list[str], *, stdin: str | None = None, extra_e
             raise UpstreamRequestFailed(500, message)
         raise FactoryCallError(cast("FactoryErrorCode", code), message, detail)
     try:
-        return _parse_answer(run.stdout)
+        return json.loads(run.stdout)
     except ValueError as exc:
         raise _no_answer(run, "and printed no JSON answer") from exc

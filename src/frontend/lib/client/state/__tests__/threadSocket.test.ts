@@ -1,4 +1,5 @@
-// The shared thread socket against a fake backend: resubscribe with the last cursor after a reconnect, re-read on resync.
+// The shared thread socket against a fake backend: resubscribe with the last cursor after a reconnect, re-read on resync,
+// retry of a failed reload.
 // @vitest-environment node
 import { act } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
@@ -63,6 +64,8 @@ const persisted = new Map<string, TranscriptItem[]>()
 const heldItemReads: (() => void)[] = []
 let holdItemReads = false
 const itemReads: string[] = []
+/** The statuses the next item reads fail with, one each. */
+const itemReadFailures: number[] = []
 
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
@@ -70,13 +73,16 @@ function jsonResponse(body: unknown): Response {
 
 async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   const path = new URL(String(input)).pathname
-  const [, threadId, rest] = path.match(/\/threads\/([^/]+)(\/items|\/checkpoints|\/pending|\/tool-status)?$/) ?? []
+  const [, threadId, rest] = path.match(/\/threads\/([^/]+)(\/items|\/checkpoints|\/pending|\/tool-status|\/ui-parts)?$/) ?? []
   if (!threadId) throw new Error(`Unexpected request ${path}`)
   if (!rest) return jsonResponse(summary(threadId))
   if (rest === "/checkpoints") return jsonResponse([])
   if (rest === "/pending") return jsonResponse([])
   if (rest === "/tool-status") return jsonResponse({ lines: [] })
+  if (rest === "/ui-parts") return jsonResponse({ parts: [] })
   itemReads.push(threadId)
+  const failure = itemReadFailures.shift()
+  if (failure) return new Response("down", { status: failure })
   if (holdItemReads) await new Promise<void>((resolve) => heldItemReads.push(resolve))
   return jsonResponse({ items: persisted.get(threadId) ?? [] })
 }
@@ -112,6 +118,8 @@ afterEach(() => {
   releases.splice(0).forEach((release) => release())
   persisted.clear()
   itemReads.length = 0
+  itemReadFailures.length = 0
+  vi.useRealTimers()
   holdItemReads = false
 })
 
@@ -164,6 +172,58 @@ describe("the thread socket", () => {
 
     await waitForItems("r", ["r0", "r1", "r2", "r3", "r4"])
     expect(itemReads).toEqual(["r", "r"])
+  })
+})
+
+describe("a reload whose items read failed", () => {
+  /** Longer than any delay between two attempts. */
+  const PAST_EVERY_RETRY_MS = 60_000
+
+  /** Hold `threadId` with a first items read answering `status`; resolves with the release once the failure shows. */
+  async function attachWithFailedRead(threadId: string, status: number): Promise<() => void> {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    persisted.set(threadId, [assistant("i0")])
+    itemReadFailures.push(status)
+    const release = liveThread(threadId).attach()
+    releases.push(release)
+    if (currentSocket().readyState !== FakeSocket.OPEN) currentSocket().open()
+    // Each poll advances the fake clock by the interval: too short to reach a retry
+    await vi.waitFor(() => expect(liveThread(threadId).store.get().error).not.toBeNull(), { interval: 1 })
+    expect(liveThread(threadId).store.get().isLoaded).toBe(false)
+    expect(itemReads).toEqual([threadId])
+    return release
+  }
+
+  it("loads by itself after a 503, with the events that arrived meanwhile and without its error", async () => {
+    await attachWithFailedRead("down", 503)
+    currentSocket().emit(added("down", "i1", "c1"))
+
+    await vi.waitFor(() => expect(liveThread("down").store.get()).toMatchObject({ isLoaded: true, error: null }))
+    expect(itemIds("down")).toEqual(["i0", "i1"])
+
+    await vi.advanceTimersByTimeAsync(PAST_EVERY_RETRY_MS)
+    expect(itemReads).toEqual(["down", "down"])
+  })
+
+  it("is not repeated after a 404", async () => {
+    await attachWithFailedRead("missing", 404)
+    await vi.advanceTimersByTimeAsync(PAST_EVERY_RETRY_MS)
+    expect(itemReads).toEqual(["missing"])
+  })
+
+  it("is not repeated after the last release", async () => {
+    const release = await attachWithFailedRead("left", 503)
+    release()
+    await vi.advanceTimersByTimeAsync(PAST_EVERY_RETRY_MS)
+    expect(itemReads).toEqual(["left"])
+  })
+
+  it("is not repeated once a newer reload took over", async () => {
+    await attachWithFailedRead("reread", 503)
+    await liveThread("reread").reread()
+    expect(liveThread("reread").store.get()).toMatchObject({ isLoaded: true, error: null })
+    await vi.advanceTimersByTimeAsync(PAST_EVERY_RETRY_MS)
+    expect(itemReads).toEqual(["reread", "reread"])
   })
 })
 

@@ -118,36 +118,36 @@ describe("scouts.start", () => {
     }
   });
 
-  test("a scout writes only the overviews of its writes, as itself, at its HEAD", async () => {
+  test("a scout sees its caller's folder as it is and changes nothing but the overviews of its writes", async () => {
     const repo = makeRepo();
-    scoutPlan({
-      writes: [
-        { directory: ".", summary: "ROOT-OVERVIEW", description: "ROOT-OVERVIEW" },
-        { directory: "src", summary: "SRC-OVERVIEW", description: "SRC-OVERVIEW" },
-      ],
-    });
-    const { scout } = (await callAction("scouts.start", { concern: "a", writes: ["./"], wait: true }, { cwd: repo, origin: "s" })) as { scout: ScoutView };
-    const page = await readPage(repo, "", { store: MAP_STORE });
-    expect(page.overview).toMatchObject({ parts: { summary: "ROOT-OVERVIEW", description: "ROOT-OVERVIEW" }, author: { role: "scout", id: scout.id }, stale: [] });
-    expect(scout.writes).toEqual([""]);
-    expect(scout.written).toEqual([""]);
-  });
-
-  test("a scout sees its caller's folder with uncommitted and new files, and leaves that folder and the repository as they were", async () => {
-    const repo = makeRepo();
+    // The overview it must not write is of a directory that exists.
+    mkdirSync(join(repo, "src"));
+    writeFileSync(join(repo, "src", "b.txt"), "b\n");
+    git(repo, "add", "src");
+    git(repo, "commit", "--quiet", "-m", "src");
     writeFileSync(join(repo, "staged.txt"), "staged\n");
     git(repo, "add", "staged.txt");
     writeFileSync(join(repo, "a.txt"), "a changed\n");
     writeFileSync(join(repo, "new.txt"), "new\n");
     const callerState = () => ({ head: git(repo, "rev-parse", "HEAD"), branch: git(repo, "branch", "--show-current"), status: git(repo, "status", "--porcelain"), staged: git(repo, "diff", "--cached") });
     const before = callerState();
-    scoutPlan({ read: ["a.txt", "new.txt"] });
-    const { scout } = (await callAction("scouts.start", { concern: "a", writes: WRITES, wait: true }, { cwd: repo, origin: "s" })) as { scout: ScoutView };
-    expect(scout.report).toContain("read a.txt: a changed\n");
-    expect(scout.report).toContain("read new.txt: new\n");
+    scoutPlan({
+      read: ["a.txt", "new.txt"],
+      writes: [
+        { directory: ".", summary: "ROOT-OVERVIEW", description: "ROOT-OVERVIEW" },
+        { directory: "src", summary: "SRC-OVERVIEW", description: "SRC-OVERVIEW" },
+      ],
+    });
+    const { scout } = (await callAction("scouts.start", { concern: "a", writes: ["./"], wait: true }, { cwd: repo, origin: "s" })) as { scout: ScoutView };
     const [dir] = await scoutDirs();
     const { commit } = (await readScout(dir)).declaration;
-    expect(git(repo, "ls-tree", "--name-only", commit).split("\n")).toEqual(["a.txt", "factory.yaml", "staged.txt"]);
+    const page = await readPage(repo, "", { store: MAP_STORE, commit });
+    expect(page.overview).toMatchObject({ parts: { summary: "ROOT-OVERVIEW", description: "ROOT-OVERVIEW" }, author: { role: "scout", id: scout.id }, stale: [] });
+    expect(scout.writes).toEqual([""]);
+    expect(scout.written).toEqual([""]);
+    expect(scout.report).toContain("read a.txt: a changed\n");
+    expect(scout.report).toContain("read new.txt: new\n");
+    expect(git(repo, "ls-tree", "--name-only", commit).split("\n")).toEqual(["a.txt", "factory.yaml", "src", "staged.txt"]);
     expect(git(repo, "show", `${commit}:a.txt`)).toBe("a changed");
     expect(callerState()).toEqual(before);
     await until(() => git(repo, "for-each-ref", "refs/factory/scouts") === "");

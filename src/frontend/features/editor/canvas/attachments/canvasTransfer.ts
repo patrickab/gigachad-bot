@@ -1,3 +1,5 @@
+// Hands selected ink from one mounted canvas to another, and tells a canvas which attachment windows are its own.
+// - Used by the selection (`useCanvasSelection`) and the camera (`useCanvasCamera`)
 import type { Point } from "@/lib/domain/edgeRouting"
 import { inkPoint, type StrokeData } from "@/lib/drawing"
 
@@ -35,12 +37,16 @@ export function remapAcrossCanvases(stroke: StrokeData, from: CanvasSurface, to:
   }
 }
 
-/** Innermost registered surface under the point, skipping the one being dragged from — walking up from the topmost element is what picks the nested window over its host. */
+/**
+ * Innermost registered surface under the point, null when that is the one being dragged from.
+ * Walking up from the topmost element picks a nested window over its host. The walk ends at `self`:
+ * going on would hand a move inside a nested canvas to its host.
+ */
 export function dropTargetAt(x: number, y: number, self: HTMLElement | null): StrokeDrop | null {
   let el: Element | null = document.elementFromPoint(x, y)
   while (el) {
     const drop = canvasDropTargets.get(el as HTMLElement)
-    if (drop && el !== self) return drop
+    if (drop) return el === self ? null : drop
     el = el.parentElement
   }
   return null

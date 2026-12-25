@@ -1,13 +1,20 @@
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
+import multiprocessing
+from multiprocessing.synchronize import Barrier
 from pathlib import Path
 import time
+from uuid import UUID
 
+from psycopg_pool import ConnectionPool
 import pytest
 
 from lib import attachments
+from lib.asset_store import AssetStore
 from lib.attachments import ChatUploads
+from lib.changes import UserScope
 from lib.storage_namespace import library_markdown
+from tests.conftest import create_user
 from tests.fakes import MemoryAssetStore
 
 
@@ -39,6 +46,38 @@ def test_uploads_sent_together_each_get_a_name_of_their_own(monkeypatch) -> None
         names = sorted(pool.map(upload, (b"a", b"b", b"c")))
 
     assert names == ["img-01.jpg", "img-02.jpg", "img-03.jpg"]
+
+
+class SlowAssetStore(AssetStore):
+    """Writes late, so that an upload running beside another lists the names before the other's is stored."""
+
+    def write(self, *args, **kwargs):
+        time.sleep(0.3)
+        return super().write(*args, **kwargs)
+
+
+def upload_in_worker(both_ready: Barrier, database_url: str, user_id: UUID, content: bytes) -> None:
+    with ConnectionPool(database_url, min_size=1, max_size=1) as pool:
+        uploads = ChatUploads(SlowAssetStore(UserScope(pool, user_id)), "chat-1")
+        both_ready.wait()
+        uploads.store("photo.jpg", content, "image/jpeg", overwrite=False)
+
+
+def test_images_stored_by_two_processes_at_once_are_both_kept(postgres_pool, clean_database, database_url) -> None:
+    user_id = create_user(postgres_pool)
+    context = multiprocessing.get_context("spawn")
+    both_ready = context.Barrier(2, timeout=60)
+    workers = [
+        context.Process(target=upload_in_worker, args=(both_ready, database_url, user_id, content)) for content in (b"a", b"b")
+    ]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join()
+
+    assert [worker.exitcode for worker in workers] == [0, 0]
+    stored = AssetStore(UserScope(postgres_pool, user_id)).list()
+    assert [Path(asset.logical_path).name for asset in stored] == ["img-01.jpg", "img-02.jpg"]
 
 
 def test_overwritten_image_and_deduplicated_text_keep_their_names() -> None:

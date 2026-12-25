@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # The one production deploy entry point, from a clean environment (`env -i`), so nothing inherited from the
-# calling shell reaches git, uv, npm or the units. Three modes:
+# calling shell reaches git, uv, npm or the units. Its modes:
 #
 #   redeploy.sh                                              full deploy: every area (POST /api/deploy/redeploy)
 #   redeploy.sh landed gigachad <repo> <branch> <commit>     push a landed plan, deploy what it needs
 #   redeploy.sh landed <upstream> <repo> <branch> <commit>   make an upstream's landing live (deploy_upstream):
 #                                                            pi-context-prune
+#   redeploy.sh catch-up                                     take in what other hosts landed (POST /api/deploy/catch-up,
+#                                                            gigachad-bot-catch-up.timer), nothing to do: no report
 #   redeploy.sh restart-genai-host <report file>                the deferred genai-host restart job
 #
-# Full and landed runs hold deploy.lock in the state folder (state_dir in deploy/lib.sh) and write a report
+# Full, landed and catch-up runs hold deploy.lock in the state folder (state_dir in deploy/lib.sh) and write a report
 # (deploys/<time>-<mode>.log there, `<status> <step>: <detail>` per step, path printed first).
 #
 # Areas (deploy_areas in deploy/lib.sh):
@@ -19,6 +21,8 @@
 #   It restarts gigachad-bot-genai-host.service at once: genai-host holds no agent runs (threads run in the Pi engine's
 #   own unit, factory runners are the backend's). The full deploy also requests it when the installed pi differs from
 #   the served one or genai-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
+# - frontend: builds the UI this host serves at its own tailnet address into ui/<time>-<commit> of the state folder, then switches
+#   ui/current to it. A failed build leaves the former UI. The last five builds stay for pages still open on them.
 # - factory (packages/agent-factory): a landed run promotes the factory release from the main checkout the landing
 #   happened in (`release.ts promote`, scenarios included; open Pi sessions keep theirs until /reload). The full
 #   deploy leaves the release: release.promote moves it.
@@ -44,6 +48,9 @@
 # - Failures of other runs (the deferred job, a full deploy) wait in deploy-failures.pending; the next landed run
 #   reports them as `failed earlier deploy`.
 # Exit 0 when no step failed (skips and deferrals included), 1 when one failed, 2 on a usage error.
+#
+# The network: every host deploys itself. A run that moved production tells the other hosts, each then runs `catch-up`,
+# which tells nobody. A host that was off catches up by its timer.
 set -euo pipefail
 
 unit=gigachad-bot.service
@@ -101,13 +108,15 @@ state_dir="$(state_dir)"
 pending_failures="$state_dir/deploy-failures.pending"
 
 usage() {
-    printf "usage: %s\n       %s landed <gigachad|pi-context-prune> <repo dir> <branch> <commit>\n       %s restart-genai-host <report file>\n" \
-        "$0" "$0" "$0" >&2
+    printf "usage: %s\n       %s landed <gigachad|pi-context-prune> <repo dir> <branch> <commit>\n       %s catch-up\n       %s restart-genai-host <report file>\n" \
+        "$0" "$0" "$0" "$0" >&2
     exit 2
 }
 
 report_file=""
 failures=()
+# The areas a deploy began and did not finish, one per line: every later run deploys them again.
+owed_areas="$state_dir/deploy-owed"
 
 # Writes `<status> <step>: <detail>` to stdout and the report file; a `failed` status also marks the run failed.
 report() {
@@ -266,9 +275,32 @@ request_genai_host_restart() {
     report deferred genai-host "restart requested"
 }
 
+# Sets `areas` to <needed> (one per line) and what earlier runs left undone, and records them until `settle` clears each.
+begin_areas() {
+    was_owed="$(cat "$owed_areas" 2>/dev/null || true)"
+    areas="$(printf '%s\n' "$was_owed" "$1" | sed '/^$/d' | sort -u)"
+    # `packages` is owed too until production has the ones its commit needs.
+    [[ -z $areas ]] || printf '%s\n' "$areas" packages | sort -u >"$owed_areas"
+}
+
+# Clears <area> when no step failed since the run had <failure count> failures.
+settle() {
+    local left
+    [[ ${#failures[@]} == "$2" ]] || return 0
+    left="$(grep -vx "$1" "$owed_areas" || true)"
+    printf '%s' "${left:+$left$'\n'}" >"$owed_areas"
+}
+
+# Succeeds when the packages of <lockfile> must be taken again: it changed, or an earlier run left <owed> undone.
+is_lockfile_due() {
+    [[ $'\n'$was_owed$'\n' == *$'\n'$1$'\n'* ]] || ! git -C "$prod" diff --quiet "$2" "$3" -- "$4"
+}
+
 # Rebases the production worktree onto origin/master (fetched) and takes the main checkout's packages the range changed.
 update_production_clone() {
     local old=$1 new=$2
+    # `next build` rewrites this tracked file.
+    git -C "$prod" checkout --quiet -- src/frontend/next-env.d.ts
     if [[ -n $(git -C "$prod" status --porcelain --untracked-files=no) ]]; then
         fail "production clone" "uncommitted changes in $prod"
     fi
@@ -277,7 +309,7 @@ update_production_clone() {
     git -C "$prod" submodule update --init
     git -C "$prod" --no-pager log --oneline "$old..$new"
     report ran "production clone" "at $(git -C "$prod" rev-parse --short HEAD)"
-    if ! is_python_overlay || ! git -C "$prod" diff --quiet "$old" "$new" -- uv.lock; then
+    if ! is_python_overlay || is_lockfile_due packages "$old" "$new" uv.lock; then
         # A failed overlay leaves the fallback below to install production's own venv.
         if take_python_environment; then
             report ran "python deps" "overlay on $main_dir/.venv"
@@ -286,12 +318,13 @@ update_production_clone() {
         report skipped "python deps" unchanged
     fi
     ensure_backend_entry_points
-    if [[ ! -d $prod/src/c4/node_modules ]] || ! git -C "$prod" diff --quiet "$old" "$new" -- src/c4/package-lock.json; then
+    if [[ ! -d $prod/src/c4/node_modules ]] || is_lockfile_due packages "$old" "$new" src/c4/package-lock.json; then
         take_node_modules "$main_dir" "$prod" src/c4/node_modules
         report ran "c4 deps" "snapshot of the main checkout"
     else
         report skipped "c4 deps" unchanged
     fi
+    settle packages "${#failures[@]}"
     if [[ -e $HOME/.config/systemd/user/$pi_host_unit ]]; then
         replace_pi_host_unit
     elif ! git -C "$prod" diff --quiet "$old" "$new" -- 'deploy/*.service' 'deploy/*.timer' deploy/install-systemd-service.sh; then
@@ -407,6 +440,8 @@ finish_run() {
     if [[ $mode != landed && $mode != upstream && ${#failures[@]} != 0 ]]; then
         mkdir -p "$state_dir"
         for failure in "${failures[@]}"; do
+            # A catch-up that keeps failing is told once.
+            ! grep -qsF -- "$failure (" "$pending_failures" || continue
             printf '%s (report %s)\n' "$failure" "$report_file"
         done >>"$pending_failures"
     fi
@@ -431,17 +466,19 @@ has_area() {
 
 # Runs the gigachad areas the range needs; with `all` every area (the full deploy).
 deploy_gigachad() {
-    local old=$1 new=$2 step
+    local old=$1 new=$2 step failed
     if [[ -z $areas ]]; then
-        for step in "production clone" "python deps" "c4 deps" backend "preview gate" genai-host; do
+        for step in "production clone" "python deps" "c4 deps" backend "preview gate" genai-host frontend; do
             report skipped "$step" unchanged
         done
         return
     fi
     update_production_clone "$old" "$new"
     if has_area backend; then
+        failed=${#failures[@]}
         restart_backend
         restart_preview_gate
+        settle backend "$failed"
     else
         report skipped backend unchanged
         report skipped "preview gate" unchanged
@@ -449,9 +486,91 @@ deploy_gigachad() {
     genai_host_token_file="$(prod_setting GENAI_HOST_TOKEN_FILE "$state_dir/genai-host.token")"
     if has_area genai-host || { [[ $mode == full ]] && is_genai_host_stale; }; then
         request_genai_host_restart
+        settle genai-host "${#failures[@]}"
     else
         report skipped genai-host unchanged
     fi
+    if has_area frontend; then
+        failed=${#failures[@]}
+        build_ui "$old" "$new"
+        settle frontend "$failed"
+    else
+        report skipped frontend unchanged
+    fi
+}
+
+# Builds the UI at production's commit and switches to it; the last five stay for pages still open on them.
+build_ui() {
+    local old=$1 new=$2 build ui=$state_dir/ui builds
+    if [[ ! -d $prod/src/frontend/node_modules ]] || is_lockfile_due frontend "$old" "$new" src/frontend/package-lock.json; then
+        require_main_lockfiles "$prod" "$new" "$main_dir" src/frontend/package-lock.json
+        take_node_modules "$main_dir" "$prod" src/frontend/node_modules
+    fi
+    # Its own `/api` is the page's: no address is built in.
+    if ! (cd "$prod/src/frontend" && rm -rf out && NODE_ENV=production npm run build) >&2 || [[ ! -f $prod/src/frontend/out/index.html ]]; then
+        report failed frontend "the UI did not build, the former one stays"
+        return
+    fi
+    mkdir -p "$ui"
+    # A folder of its own also for a commit built before: the one being served is never touched.
+    build="$(date +%s%N)-$(git -C "$prod" rev-parse HEAD)"
+    mv -T "$prod/src/frontend/out" "$ui/$build"
+    ln -sfn "$build" "$ui/current.next"
+    mv -T "$ui/current.next" "$ui/current"
+    # `src/backend/ui.py` serves their files to pages still open on them. The names sort by time.
+    builds=("$ui"/[0-9]*/)
+    if [[ ${#builds[@]} -gt 5 ]]; then rm -rf "${builds[@]:0:${#builds[@]}-5}"; fi
+    report ran frontend "UI at $(git -C "$prod" rev-parse --short HEAD)"
+}
+
+# Asks the network's other hosts to catch up. One that is off or has no gigachad does it later by its own timer.
+tell_other_hosts() {
+    local address addresses
+    if ! addresses="$(cd "$prod/src" && ../.venv/bin/python -m lib.machines hosts)"; then
+        report skipped network "the other hosts are unknown, see the log above: they catch up by themselves"
+        return
+    fi
+    while IFS= read -r address; do
+        [[ -n $address ]] || continue
+        if curl -sf -o /dev/null --max-time 10 -X POST "https://$address/api/deploy/catch-up"; then
+            report ran network "$address catches up"
+        else
+            report skipped network "$address did not answer, it catches up by itself"
+        fi
+    done <<<"$addresses"
+}
+
+# Brings the main checkout and production to what other hosts landed.
+deploy_catch_up() {
+    local new old
+    old="$(git -C "$prod" rev-parse HEAD)"
+    git -C "$prod" fetch --quiet origin master
+    new="$(git -C "$prod" rev-parse origin/master)"
+    # Not production's HEAD: a landing nothing of production needs leaves that behind.
+    [[ $(cat "$state_dir/caught-up" 2>/dev/null) != "$new" || -s $owed_areas ]] || return 0
+    start_report catch-up "$(short "$prod" "$old")..$(short "$prod" "$new")"
+    # Its packages are the ones production takes, and new work forks from it.
+    if ! (cd "$main_dir" && bun packages/agent-factory/src/task/upstream-runner.ts . master) >&2; then
+        fail "main checkout" "$main_dir did not take in origin/master, see the log above"
+    fi
+    report ran "main checkout" "at $(git -C "$main_dir" rev-parse --short master)"
+    deploy_master
+    if has_area factory; then
+        promote_factory "$main_dir"
+    fi
+    # What failed is owed.
+    printf '%s\n' "$new" >"$state_dir/caught-up"
+}
+
+# Promotes what production runs, other hosts' landings included, from the checkout <repo>.
+promote_factory() {
+    local repo=$1 commit
+    commit="$(git -C "$prod" rev-parse origin/master)"
+    git -C "$repo" cat-file -e "$commit" 2>/dev/null || git -C "$repo" fetch --quiet origin master
+    (cd "$repo" && bun packages/agent-factory/src/release.ts promote . "$commit") \
+        || fail "factory release" "promote of $(short "$repo" "$commit") failed"
+    report ran "factory release" "$(short "$repo" "$commit") promoted, open Pi sessions keep theirs until /reload"
+    settle factory "${#failures[@]}"
 }
 
 deploy_full() {
@@ -460,9 +579,12 @@ deploy_full() {
     git -C "$prod" fetch origin master
     new="$(git -C "$prod" rev-parse origin/master)"
     start_report full "$(short "$prod" "$old")..$(short "$prod" "$new")"
-    areas=$'backend\n'"$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas gigachad)"
+    # A factory change stays owed: the next catch-up promotes it.
+    begin_areas $'backend\nfrontend\n'"$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas gigachad)"
     deploy_gigachad "$old" "$new"
     start_pi_engine
+    # Told only of something new: two hosts would else restart each other forever.
+    [[ $old == "$new" ]] || tell_other_hosts
 }
 
 # Pushes exactly <commit> to <branch> on the repo's origin, refusing a commit not on that branch.
@@ -471,7 +593,11 @@ push_landed() {
     if ! git -C "$repo" merge-base --is-ancestor "$commit" "refs/heads/$branch"; then
         fail push "$commit is not on $branch in $repo"
     fi
-    git -C "$repo" push origin "$commit:refs/heads/$branch"
+    # The landing pushed it already; another host may have landed on top since, which git would refuse as a step back.
+    # The fetch fails for a branch origin does not have yet: the push creates it, or says what is wrong.
+    if ! git -C "$repo" fetch --quiet origin "refs/heads/$branch" || ! git -C "$repo" merge-base --is-ancestor "$commit" FETCH_HEAD; then
+        git -C "$repo" push origin "$commit:refs/heads/$branch"
+    fi
     report ran push "$(short "$repo" "$commit") to origin $branch"
 }
 
@@ -490,12 +616,11 @@ deploy_landed() {
     fi
     deploy_master
     if has_area factory; then
-        (cd "$repo" && bun packages/agent-factory/src/release.ts promote . "$commit") \
-            || fail "factory release" "promote of $(short "$repo" "$commit") failed"
-        report ran "factory release" "$(short "$repo" "$commit") promoted, open Pi sessions keep theirs until /reload"
+        promote_factory "$repo"
     else
         report skipped "factory release" unchanged
     fi
+    tell_other_hosts
 }
 
 # Deploys production's HEAD..origin/master: the areas its changed files need.
@@ -504,7 +629,7 @@ deploy_master() {
     old="$(git -C "$prod" rev-parse HEAD)"
     git -C "$prod" fetch origin master
     new="$(git -C "$prod" rev-parse origin/master)"
-    areas="$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas gigachad)"
+    begin_areas "$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas gigachad)"
     deploy_gigachad "$old" "$new"
     start_pi_engine
 }
@@ -531,6 +656,7 @@ deploy_upstream() {
 
 mode=full
 areas=""
+was_owed=""
 case ${1:-} in
     "")
         [[ $# -eq 0 ]] || usage
@@ -542,6 +668,10 @@ case ${1:-} in
             pi-context-prune) mode=upstream ;;
             *) usage ;;
         esac
+        ;;
+    catch-up)
+        [[ $# -eq 1 ]] || usage
+        mode=catch-up
         ;;
     restart-genai-host)
         [[ $# -eq 2 ]] || usage
@@ -560,6 +690,7 @@ take_deploy_lock
 trap 'finish_run $? "$BASH_COMMAND"' EXIT
 case $mode in
     full) deploy_full ;;
+    catch-up) deploy_catch_up ;;
     landed) deploy_landed "$2" "$3" "$4" "$5" ;;
     upstream) deploy_upstream "$2" "$3" "$4" "$5" ;;
 esac

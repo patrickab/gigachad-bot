@@ -11,12 +11,12 @@
  * - It has a shell but never edits: a worktree it changed is put back and its verdict is void (`failed`)
  * - It runs as a read-only role child (`agents/role-child.ts`): slot, rate-limit rerun and agent record are there
  */
-import { mkdir, readdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { TaskDiff } from "../base/git.ts";
 import type { PiEvent } from "../pool/pi-slot-host.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
-import { rateLimitError, runRoleChild, type RoleLaunch, type RoleRun } from "../agents/role-child.ts";
+import { runRoleChild, type RoleLaunch, type RoleRun } from "../agents/role-child.ts";
 import { agentEngine } from "../base/engine.ts";
 import { UI_CHECK_RESULTS, type AgentLaunch, type Finding, type Severity, type UiCheck, type UiCheckResult, type Usage } from "../answers.ts";
 import type { GateData, ReviewStatus } from "./state.ts";
@@ -196,13 +196,6 @@ export function verdictEnding(isThread: boolean): string {
   return isThread ? "your verdict as your final answer: the findings object your output schema asks for" : VERDICT_TOOL;
 }
 
-/** When a reviewer last wrote any of its session files in `dir` (epoch ms), null before any. */
-export async function lastReviewerWrite(dir: string): Promise<number | null> {
-  const names = (await readdir(dir).catch(() => [] as string[])).filter((name) => name.endsWith(".jsonl"));
-  const times = await Promise.all(names.map((name) => stat(join(dir, name)).then((file) => file.mtimeMs, () => 0)));
-  return times.length === 0 ? null : Math.max(...times);
-}
-
 export interface ReviewerRun {
   status: ReviewStatus;
   /** Empty unless `status` is `ok`. */
@@ -249,7 +242,7 @@ export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun> {
   // A cancelled or failed run never yields a verdict, even when a verdict call is already in the stream.
   let status: ReviewStatus = "ok";
   if (last.end.kind === "cancelled" || input.cancelled()) status = "aborted";
-  else if (last.end.kind !== "settled" || last.edited.length > 0 || rateLimitError(last.events) !== null) status = "failed";
+  else if (last.end.kind !== "settled" || last.edited.length > 0) status = "failed";
   else if (output.findings === null) status = "malformed";
   return {
     status,
@@ -275,9 +268,9 @@ function checkedClaims(findings: readonly Finding[], changed: readonly string[])
 
 const VERDICT_FOLLOW_UP = `You ended without calling \`${VERDICT_TOOL}\`. Call it now with your findings: a verdict written as text does not count, and an empty findings list approves.`;
 
-/** A run that ended cleanly, edited nothing, did not end on a rate limit and gave no valid verdict. */
+/** A run that ended cleanly, edited nothing and gave no valid verdict. */
 function isVerdictMissing(run: RoleRun, output: ReviewerOutput, input: ReviewerLaunch): boolean {
-  const isCleanEnd = run.end.kind === "settled" && !input.cancelled() && run.edited.length === 0 && rateLimitError(run.events) === null;
+  const isCleanEnd = run.end.kind === "settled" && !input.cancelled() && run.edited.length === 0;
   return isCleanEnd && output.findings === null;
 }
 

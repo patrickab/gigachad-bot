@@ -111,6 +111,14 @@ class FakeEngine:
             raise engine.ThreadNotFound(thread_id)
         return self.threads[thread_id]
 
+    async def move_thread(self, thread_id: str, folder: Path) -> engine.ThreadSummary:
+        self._check_up()
+        thread = self.threads[thread_id]
+        if thread.status == "running":
+            raise engine.EngineRejected(409, "A turn is running", "conflict")
+        self.threads[thread_id] = thread.model_copy(update={"cwd": str(folder)})
+        return self.threads[thread_id]
+
     async def list_threads(self, thread_ids) -> list[engine.ThreadSummary]:
         self._check_up()
         return [self.threads[thread_id] for thread_id in thread_ids if thread_id in self.threads]
@@ -157,7 +165,7 @@ def owners():
 @pytest.fixture
 def fake(monkeypatch):
     fake = FakeEngine()
-    for name in ("create_thread", "get_thread", "list_threads"):
+    for name in ("create_thread", "get_thread", "list_threads", "move_thread"):
         monkeypatch.setattr(engine, name, getattr(fake, name))
 
     async def other_call(method: str, *args, timeout: float = 0) -> None:
@@ -370,6 +378,42 @@ def test_a_latex_file_chats_in_its_project_folder_even_at_a_repository_top_and_a
         assert opened["templates"] == str(latex_templates.TEMPLATE_SETS)
     assert fake.created == [(str(repository), Deviations(), "workbench-latex")] * 2
     assert not (repository / ".omp").exists()
+
+
+def _latex_document(folder):
+    folder.mkdir(parents=True)
+    tex = folder / "main.tex"
+    tex.write_text("\\documentclass{article}\n\\begin{document}\n\\end{document}\n", encoding="utf-8")
+    return tex
+
+
+@pytest.mark.parametrize(("status", "is_moved"), [("idle", True), ("running", False)])
+def test_after_a_project_rename_the_same_thread_continues_in_the_new_folder_once_idle(client, fake, root, docs, status, is_moved):
+    old_folder = root / "latex" / "old" / "talk"
+    new_folder = root / "latex" / "new" / "talk"
+    tex = _latex_document(old_folder)
+    client.post("/api/workbench/chat", json={"path": str(tex)})
+    fake.threads["t1"] = fake.threads["t1"].model_copy(update={"status": status})
+    old_folder.parent.rename(new_folder.parent)
+    _seeded(docs, {str(new_folder / "main.tex"): {"active": "t1", "sessions": ["t1"]}})
+
+    opened = client.post("/api/workbench/chat", json={"path": str(new_folder / "main.tex")})
+
+    assert opened.status_code == 200
+    thread = opened.json()["thread"]
+    assert (thread["threadId"], thread["cwd"]) == ("t1", str(new_folder if is_moved else old_folder))
+    assert len(fake.created) == 1
+
+
+def test_a_resumed_thread_whose_folder_still_exists_stays_there(client, fake, owners, root, vault, docs):
+    tex = _latex_document(root / "latex" / "thesis" / "talk")
+    owners.register("t1")
+    fake.threads["t1"] = _summary("t1", str(vault), "workbench-latex")
+    _seeded(docs, {str(tex): {"active": "t1", "sessions": ["t1"]}})
+
+    opened = client.post("/api/workbench/chat", json={"path": str(tex)}).json()
+
+    assert (opened["thread"]["threadId"], opened["thread"]["cwd"]) == ("t1", str(vault))
 
 
 def test_a_canvas_and_a_notebook_chat_where_they_did(client, fake, root, vault, docs):

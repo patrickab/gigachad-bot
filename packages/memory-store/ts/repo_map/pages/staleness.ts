@@ -2,7 +2,7 @@
  * The single staleness rule of overviews: the baseline of a page and the reasons between two baselines. Pure, no I/O.
  *
  * - Consumes the shapes of ts/types.ts and `Baseline` of ts/pages/overviews.ts
- * - Provides `pageBaseline` and `staleReasons` to ts/pages/page.ts
+ * - Provides `pageBaseline` to ts/pages/page.ts and `staleReasons` to it and to the version choice of ts/pages/overviews.ts
  * - Staleness is by content only: no commit is stored or compared, so history rewrites of the same content change nothing
  */
 import { createHash } from "node:crypto";
@@ -27,7 +27,7 @@ function digest(text: string | null): string | null {
   return createHash("sha256").update(text).digest("hex");
 }
 
-/** The baseline of a page: its own files with their headers, its children with their latest overview texts. */
+/** The baseline of a page: its own files with their headers, its children with the texts of the overviews chosen for the same tree. */
 export function pageBaseline(files: readonly PageFile[], childOverviewTexts: ReadonlyMap<DirectoryPath, string | null>): Baseline {
   const fileDigests = Object.fromEntries(files.map((file) => [file.path, digest(file.header)]));
   const childDigests = Object.fromEntries([...childOverviewTexts].map(([path, text]) => [path, digest(text)]));

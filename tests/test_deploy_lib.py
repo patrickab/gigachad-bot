@@ -37,16 +37,16 @@ stop_tree 2 "$parent"
 
 
 AREA_CASES = [
-    ("gigachad", ["src/frontend/app/page.tsx"], []),
+    ("gigachad", ["src/frontend/app/page.tsx"], ["frontend"]),
     ("gigachad", [".docs/x.md"], []),
     ("gigachad", ["packages/memory-store/ts/index.ts", "bun.lock"], ["genai-host"]),
     ("gigachad", ["genai-host/src/server.ts"], ["genai-host"]),
     ("gigachad", ["packages/agent-factory/src/cli.ts"], ["factory"]),
     ("gigachad", ["src/backend/server.py"], ["backend"]),
     ("gigachad", ["uv.lock"], ["backend"]),
-    ("gigachad", ["deploy/addresses.json"], ["backend", "genai-host"]),
+    ("gigachad", ["deploy/addresses.json"], ["backend", "genai-host", "frontend"]),
     ("gigachad", ["pi-extensions/x.ts"], ["backend"]),
-    ("gigachad", ["genai-host/a.ts", "src/frontend/b.tsx", "src/lib/c.py", "genai-host/d.ts"], ["backend", "genai-host"]),
+    ("gigachad", ["genai-host/a.ts", "src/frontend/b.tsx", "src/lib/c.py", "genai-host/d.ts"], ["backend", "genai-host", "frontend"]),
     ("gigachad", [], []),
 ]
 

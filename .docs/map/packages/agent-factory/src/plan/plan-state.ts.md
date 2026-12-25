@@ -27,6 +27,7 @@ Facts:
 - A landing clears an earlier landing failure; a failed landing keeps an earlier landing's record
 - An intent alone does not say that the target moved: that is judged from the branch, in `plan-store.ts`
 - A `landed` event of an older release lacks the time its waves were read
+- A `landed` event marked `foundOnTarget` records a commit the target held already: no landing of the plan ran gates on it
 
 ## Directory
 
@@ -61,7 +62,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readPlanState`](#interface-readPlanState) | function | ×16 | ×31 | The kept fold of `store`; null when the store is no plan. | `packages/agent-factory/src/plan/plan-state.ts:65-69` |
+| [`readPlanState`](#interface-readPlanState) | function | ×16 | ×32 | The kept fold of `store`; null when the store is no plan. | `packages/agent-factory/src/plan/plan-state.ts:65-69` |
 | [`LandingIntent`](#interface-LandingIntent) | interface | ×2 | ×5 | What finishing a landing needs once the target moved, for a call after the landing's process died. | `packages/agent-factory/src/plan/plan-state.ts:90-100` |
 | [`appendPlanEvent`](#interface-appendPlanEvent) | function | ×2 | ×6 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
 | [`clearLandingIntent`](#interface-clearLandingIntent) | function | ×1 | ×2 |  | `packages/agent-factory/src/plan/plan-state.ts:111-113` |
@@ -73,7 +74,7 @@ Facts:
 
 <a id="interface-readPlanState"></a>
 
-**`readPlanState`** · `packages/agent-factory/src/plan/plan-state.ts:65-69` · function · ×16 files · ×31 uses
+**`readPlanState`** · `packages/agent-factory/src/plan/plan-state.ts:65-69` · function · ×16 files · ×32 uses
 
 ```ts
 export async function readPlanState(store: string): Promise<PlanState | null>

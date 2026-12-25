@@ -8,6 +8,7 @@ import type { KanbanCard, ProjectData, ProjectListItem } from "@/lib/domain/proj
 import type { Message, Usage } from "@/lib/domain/types"
 
 type SaveTabRequest = components["schemas"]["SaveTabRequest"]
+type SavedTab = components["schemas"]["SavedTab"]
 
 export async function listProjects(signal?: AbortSignal): Promise<ProjectListItem[]> {
   const { projects } = await dataOf(apiClient.GET("/api/projects", { signal }))
@@ -58,20 +59,32 @@ interface SaveProjectTabOptions {
   chatId?: string
   title?: string
   usage?: Usage
+  /** Refuse the save (412) unless the stored chat still has this revision. */
+  expectedRevision?: string
 }
 
-export async function saveProjectTab(name: string, filename: string, messages: Message[], opts: SaveProjectTabOptions = {}): Promise<{ status: string }> {
+export async function saveProjectTab(name: string, filename: string, messages: Message[], opts: SaveProjectTabOptions = {}): Promise<SavedTab> {
   // The schema types messages as open records, which the `Message` interface does not declare itself to be
   const wireMessages = messages as unknown as SaveTabRequest["messages"]
   const usage = opts.usage ? { ...opts.usage } : null
-  const body: SaveTabRequest = { messages: wireMessages, chat_id: opts.chatId ?? null, title: opts.title ?? null, usage }
+  const body: SaveTabRequest = {
+    messages: wireMessages, chat_id: opts.chatId ?? null, title: opts.title ?? null, usage,
+    expected_revision: opts.expectedRevision ?? null,
+  }
   const params = { path: { slug: name, filename } }
   return dataOf(apiClient.PUT("/api/projects/{slug}/tabs/{filename}", { params, body }))
 }
 
-/** Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise. */
-export async function saveChat(historyFile: string, projectSlug: string | null, messages: Message[], opts: { chatId: string; title: string; usage?: Usage }): Promise<void> {
+/**
+ * Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.
+ * Resolves to the chat's new revision. With an `expectedRevision` the file no longer has, rejects with an `ApiError` of status 412.
+ */
+export async function saveChat(
+  historyFile: string, projectSlug: string | null, messages: Message[],
+  opts: { chatId: string; title: string; usage?: Usage; expectedRevision?: string },
+): Promise<string> {
   const { slug, filename } = parseHistoryFile(historyFile)
-  if (slug && slug === projectSlug) await saveProjectTab(slug, filename, messages, opts)
-  else await saveChatHistory(historyFile, messages, opts)
+  const isOfProject = slug !== null && slug === projectSlug
+  const saved = isOfProject ? await saveProjectTab(slug, filename, messages, opts) : await saveChatHistory(historyFile, messages, opts)
+  return saved.revision
 }

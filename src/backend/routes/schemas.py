@@ -24,12 +24,16 @@ class OkResponse(BaseModel):
 
 
 class ChatSnapshot(BaseModel):
-    """A chat as the client saves it, whether into the history or into a project tab."""
+    """A chat as the client saves it, whether into the history or into a project tab.
+
+    With `expected_revision` the save is refused (412) unless the stored chat still has that revision.
+    """
 
     messages: list[dict[str, Any]] = []
     chat_id: str | None = None
     title: str | None = None
     usage: dict[str, int] | None = None
+    expected_revision: str | None = None
 
 
 class FileMeta(BaseModel):
@@ -58,6 +62,18 @@ class FileListResponse(BaseModel):
 class FileContent(BaseModel):
     path: str
     content: str
+
+
+class RootFileWrite(FileContent):
+    """A save of a mounted file. `base` is the text it was made from; without it the file is overwritten unchecked."""
+
+    base: str | None = None
+
+
+class RootFileWritten(OkResponse):
+    """`content` is the text the file holds now, null for a save without a `base`, which stores what it was sent."""
+
+    content: str | None = None
 
 
 class RootFile(BaseModel):

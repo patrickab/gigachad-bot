@@ -32,7 +32,7 @@ It wraps JupyterLab's notebook component so that notebooks use the app's look, M
 | [`turbopack/`](notebook/turbopack.md)                      | Build-time loaders that let Turbopack bundle the Jupyter packages' stylesheets and icons for the notebook editor. |
 | [`NotebookDocument.tsx`](notebook/NotebookDocument.tsx.md) | Mount point of the notebook editor in a tab: loads it on demand and keeps it alive when the file is renamed. |
 | [`NotebookEditor.tsx`](notebook/NotebookEditor.tsx.md)     | The notebook editor: JupyterLab's notebook panel wired to the app's files, kernels, theme and toolbar. |
-| [`NotebookToolbar.tsx`](notebook/NotebookToolbar.tsx.md)   | The notebook's controls in the app's top bar: run, interrupt, restart, add cell and the kernel picker. |
+| [`NotebookToolbar.tsx`](notebook/NotebookToolbar.tsx.md)   | The notebook's controls, in the top bar or file panel header: run, interrupt, restart, add cell, kernel picker. |
 | [`notebook-theme.css`](notebook/notebook-theme.css.md)     | Gives the notebook editor the app's look: maps app colors and fonts onto JupyterLab's and hides unused chrome. |
 | [`notebookSync.ts`](notebook/notebookSync.ts.md)           | Reads and writes notebook file text, and merges a change made on disk into the notebook open in the editor. |
 | [`notebookText.ts`](notebook/notebookText.ts.md)           | Converts a notebook to one plain text with `# %%` cell markers for Neovim, and applies edited text back. |

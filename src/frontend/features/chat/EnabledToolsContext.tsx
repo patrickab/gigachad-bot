@@ -1,3 +1,6 @@
+// Which tools the model may call in each tab's chat; the last choice is saved per user for new chats.
+// - A chat keeps the tools it started with: a toggle in one tab never changes another tab's chat
+// - Works with the tool table (`tools.ts`), the tab context and the `enabled_tools` user setting
 "use client"
 
 import { createContext, useEffect, useMemo, useState, type ReactNode } from "react"
@@ -13,8 +16,10 @@ interface EnabledToolsState {
   /** Tool names the model may call on the next send. */
   enabledTools: ToolName[]
   toggleTool: (name: ToolName) => void
-  /** Deep research gates its own settings in the options menu. */
+  /** Deep Research is enabled: gates its section in the settings menu. */
   researchEnabled: boolean
+  /** Web Search is enabled: gates its section in the settings menu. */
+  searchEnabled: boolean
 }
 
 /** The chat a tab shows: a tab's choice lasts while it shows that chat. */
@@ -38,7 +43,12 @@ export function useEnabledTools(): EnabledToolsState {
   useEffect(() => pin({ id, chatId }), [pin, id, chatId])
   return useMemo<EnabledToolsState>(() => {
     const enabledTools = enabledFor({ id, chatId })
-    return { enabledTools, toggleTool: (name) => toggle({ id, chatId }, name), researchEnabled: enabledTools.includes("deep_research") }
+    return {
+      enabledTools,
+      toggleTool: (name) => toggle({ id, chatId }, name),
+      researchEnabled: enabledTools.includes("deep_research"),
+      searchEnabled: enabledTools.includes("web_search"),
+    }
   }, [enabledFor, toggle, id, chatId])
 }
 

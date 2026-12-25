@@ -40,12 +40,14 @@ import config
 from lib import document_service, engine, extract_queue, latex, latex_templates, pi_session_files
 from lib.asset_store import AssetStore
 from lib.async_utils import KeyedLocks
+from lib.attachment_materialize import sync_library_pdf
 from lib.attachments import sync_pdf
 from lib.data_store import DataStore, InvalidStorageKey, StorageConflictError, StorageNotFoundError, validate_key
 from lib.disk_files import DiskFiles
 from lib.document_service import DocumentNameConflict, DocumentNotFound, Relocate, under
 from lib.file_roots import FileRoots
 from lib.project_store import ProjectStore
+from lib.references import is_project_document
 from lib.storage_namespace import MINERU, NOTE, PDFS, library_markdown, library_pdf, pdf_stem
 from lib.thread_configs import Deviations, ThreadConfig
 from lib.thread_imports import ThreadImports
@@ -62,6 +64,7 @@ _MAX_IMAGE_BYTES = 20 * 1024 * 1024
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 # The chat of each file key being opened in this process, so concurrent first opens share the thread the first one starts.
 _opening: KeyedLocks[str] = KeyedLocks()
+_ENGINE_CONFLICT = "conflict"  # harness-bridge's `ErrorCode` for a thread that is in use
 
 
 class FilePath(BaseModel):
@@ -152,11 +155,19 @@ def _prepared(path: Path | str, kind: Kind) -> PreparedFile:
     return PreparedFile(path=str(path), kind=kind)
 
 
-def _pdf_on_disk(key: str, assets: AssetStore) -> Path:
-    """The disk copy of the stored PDF `key`: its library mirror, written again when missing."""
+def _pdf_on_disk(key: str, docs: DataStore, assets: AssetStore) -> Path:
+    """The disk copy of the stored PDF `key`: its library mirror, written again when missing.
+
+    The library holds one PDF per name, so a project document's bytes replace those of a namesake first.
+    """
     name = PurePosixPath(key).name
     mirrored = config.DOCUMENTS / PDFS / name
-    if mirrored.is_file():
+    is_current = mirrored.is_file()
+    if is_project_document(key):
+        content, _ = docs.read_bytes(key)
+        sync_library_pdf(assets, name, content)
+        is_current = mirrored.is_file() and mirrored.read_bytes() == content
+    if is_current:
         return mirrored
     with http_errors((StorageNotFoundError, 404, "This PDF has no library copy to read")):
         return assets.mirror(assets.read(library_pdf(name)), config.DOCUMENTS)
@@ -173,7 +184,7 @@ def post_prepare(
 ) -> PreparedFile:
     """The disk file to open for `path`: an absolute file resolved in place, a stored project document moved into its workbench folder.
 
-    - A stored PDF is never moved, its library copy on disk is read where it is
+    - A stored PDF is never moved, its library copy on disk is read where it is, for a project PDF with that document's bytes
     - A stored canvas stays stored and answers its key, its sessions see it through screenshots
     - Notes stay stored and open in the document editor, so their keys answer 400
     - A workbench folder the file roots cannot reach answers 403 and nothing moves
@@ -197,7 +208,7 @@ def post_prepare(
         name = PurePosixPath(key).name if under(key, PDFS) else document_service.file_name(store, docs, key)
     kind = _kind(name)
     if kind == "pdf":
-        return _prepared(_pdf_on_disk(key, assets), kind)
+        return _prepared(_pdf_on_disk(key, docs, assets), kind)
     with http_errors((ValueError, 400, None)):
         folder = document_folder(config.WORKBENCH, kind, key.split("/")[1], Path(name).stem)
     if not roots.contains(folder / name):
@@ -455,6 +466,21 @@ async def _resumable(thread_id: str, owners: ThreadOwners) -> engine.ThreadSumma
         return None
 
 
+async def _in_existing_folder(thread: engine.ThreadSummary, folder: Path) -> engine.ThreadSummary:
+    """*thread*, moved to *folder* when its own is gone: a project rename moves a LaTeX document's folder.
+
+    A thread in use cannot be moved and stays as it is; the next open tries again.
+    """
+    if await asyncio.to_thread(Path(thread.cwd).is_dir):
+        return thread
+    try:
+        return await engine.move_thread(thread.thread_id, folder)
+    except engine.EngineRejected as exc:
+        if exc.code != _ENGINE_CONFLICT:
+            raise
+        return thread
+
+
 @router.post("/chat")
 async def post_chat(
     body: ChatTarget,
@@ -494,6 +520,8 @@ async def post_chat(
             await asyncio.to_thread(configs.create, thread.thread_id, config)
             if wanted is not None:
                 await asyncio.to_thread(links.discard, key, wanted)
+        else:
+            thread = await _in_existing_folder(thread, chat.cwd)
         link = await asyncio.to_thread(links.activate, key, thread.thread_id)
     templates = str(latex_templates.TEMPLATE_SETS) if chat.kind == "latex" else None
     return OpenedChat(

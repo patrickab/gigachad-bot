@@ -1,13 +1,13 @@
 // A thread's workspace preview in the Pi tab (contract thread-workspaces): the pinned `Preview` panel, its open button and "open as app".
 // - `useWorkspacePreview.ts` reads the preview, keeps a running one in view and starts and stops it. The panel is there while the
 //   preview is not stopped; closing it stops the preview
-// - `PiTab.tsx`'s `ThreadTab` puts `panel` into `ThreadView`'s `aside` and `openButton` into the composer's leading row; the
+// - `PiTab.tsx`'s `ThreadTab` puts `panel` into `ThreadView`'s `aside` and `openButton` into the tab's top bar; the
 //   whole-window view is a portal of the same node
 "use client"
 
-import { MonitorPlay } from "lucide-react"
+import { Eye } from "lucide-react"
 import { useMemo, useState, type ReactNode } from "react"
-import { IconButton } from "@/components/ui/IconButton"
+import { TopBarPanelButton } from "@/components/ui/PanelToggleButton"
 import { useTabActive } from "@/contexts/TabContext"
 import type { WorkspacePreview } from "@/lib/domain/threads"
 import { PreviewAppView } from "./PreviewAppView"
@@ -56,7 +56,7 @@ function ThreadPreviewTab({ threadId, control }: { threadId: string; control: Pr
 function OpenPreviewButton({ threadId, control }: { threadId: string; control: PreviewControl }) {
   const { preview } = useWorkspacePreview(threadId, false)
   if (!preview || isPanelOpen(preview, control)) return null
-  return <IconButton icon={MonitorPlay} label="Open the preview" onClick={control.start} />
+  return <TopBarPanelButton icon={Eye} label="Open the preview" onClick={control.start} />
 }
 
 export function useThreadPreview(threadId: string): ThreadPreview {

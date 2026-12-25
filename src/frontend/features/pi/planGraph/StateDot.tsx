@@ -1,15 +1,22 @@
-// The dot of a node's state in the plan graph, shared by the card and the details strip so that a state has one colour.
+// The shared state dot in the plan graph's tones, for the card, the toolbar and the details, so that a state has one look.
+// - Each tone has a sign or shape of its own besides its colour: a pulsing dot runs, a ring waits
+import { Check, Minus, UserRound, X } from "lucide-react"
+import type { ComponentProps } from "react"
+import { StatusDot } from "@/components/ui/StatusDot"
 import { cn } from "@/lib/utils"
 import type { StateTone } from "./planGraphModel"
 
-const TONE_CLASS: Record<StateTone, string> = {
-  done: "bg-diff-added",
-  running: "bg-ink animate-pulse motion-reduce:animate-none",
-  waiting: "ring-1 ring-inset ring-ink-muted",
-  owner: "bg-warning",
-  quiet: "bg-ink-faint",
+const TONE_DOT: Record<StateTone, ComponentProps<typeof StatusDot>> = {
+  done: { tone: "done", icon: Check },
+  running: { tone: "active" },
+  // Its ring would be too thin to see in a diagram zoomed out
+  waiting: { tone: "ready", hollow: true, className: "ring-[length:calc(1px*var(--diagram-stroke-scale,1))]" },
+  owner: { tone: "decision", icon: UserRound },
+  blocked: { tone: "error", icon: Minus },
+  quiet: { tone: "idle", icon: X },
 }
 
-export function StateDot({ tone }: { tone: StateTone }) {
-  return <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", TONE_CLASS[tone])} />
+export function StateDot({ tone, className }: { tone: StateTone; className?: string }) {
+  const { className: toneClassName, ...dot } = TONE_DOT[tone]
+  return <StatusDot {...dot} className={cn("h-3 w-3 motion-reduce:animate-none", toneClassName, className)} />
 }

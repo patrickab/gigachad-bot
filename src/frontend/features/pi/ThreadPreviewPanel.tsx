@@ -6,7 +6,7 @@
 "use client"
 
 import { useState } from "react"
-import { AppWindow, MonitorPlay, RotateCw } from "lucide-react"
+import { AppWindow, Eye, RotateCw } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
 import { PinnedPanel } from "@/features/editor/FilePanel"
 import { Centered, isFramed, PreviewBody, type PreviewProps } from "./PreviewBody"
@@ -32,7 +32,7 @@ export function ThreadPreviewPanel({ preview, actions, isShownAsApp }: PreviewPr
 
 export function PreviewTab(props: PreviewProps & { isShownAsApp: boolean }) {
   return (
-    <PinnedPanel id="preview" label="Preview" icon={MonitorPlay} order={PREVIEW_TAB_ORDER} onClose={props.actions.close} revealKey={props.actions.revealKey}>
+    <PinnedPanel id="preview" label="Preview" icon={Eye} order={PREVIEW_TAB_ORDER} onClose={props.actions.close} revealKey={props.actions.revealKey}>
       <ThreadPreviewPanel {...props} />
     </PinnedPanel>
   )

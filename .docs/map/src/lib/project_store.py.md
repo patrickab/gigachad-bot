@@ -12,6 +12,7 @@ Consumes:
 Provides:
 - Catalog and project state changes that are retried on a concurrent write instead of overwriting it
 - Display names for project files, separate from the file names on disk
+- A mark per project file naming the PDF it was extracted from (`extraction_of`)
 - The project linked to a mounted folder, created on demand; parallel calls for one folder end with one project
 - On delete, the chats, files and stored documents the project held, for the caller to release
 
@@ -24,10 +25,12 @@ State:
 - The catalog lives in one document in the chat namespace, each project's state in its own project.json there
 
 Facts:
+- Saving a tab writes the chat first, so a refused chat save leaves the tab as it was, while a `project.json` that keeps changing raises after the chat is stored
 - The write that first creates the catalog or a project.json has no revision to guard it, so two first writes at the same moment can lose one
 - A taken project directory is refused only when the current catalog has no entry for it, else the creation runs again: the entry came from a parallel creation
 - Changing a project deleted meanwhile raises FileNotFoundError instead of storing its entry again
-- The file list holds two shapes: a plain path, or an object with path and name
+- A file entry is a plain path, or an object with path and `name` and/or `extraction_of`; a rewrite of the list drops any other key
+- Replacing a file's path also repoints the marks that name it
 - A project without a linked folder counts as linked to a folder whose name equals its slug
 - The lookup of states by slug reads projects of every user, unlike the store itself
 - Deleting a project records its stored documents but does not delete them; that is the later release's job
@@ -58,19 +61,22 @@ Facts:
 - [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
 - [`src/lib/architecture_service.py`](architecture_service.py.md)
 - [`src/lib/document_service.py`](document_service.py.md)
+- [`src/lib/project_rename.py`](project_rename.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectStore`](#interface-ProjectStore) | class | ×10 | ×48 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:63-418` |
-| [`project_states`](#interface-project_states) | function | ×2 | ×2 | `(slug, state)` of the projects in *slugs*, of every user: for callers that know a folder, not whose project it is. | `src/lib/project_store.py:55-60` |
-| [`ProjectExists`](#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:25-26` |
-| [`Rename`](#interface-Rename) | constant | ×0 | ×0 |  | `src/lib/project_store.py:22` |
+| [`ProjectStore`](#interface-ProjectStore) | class | ×10 | ×49 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:101-484` |
+| [`may_move_project_folders`](#interface-may_move_project_folders) | function | ×2 | ×2 | Whether a rename by *user_id* of project *slug* may take the host's folders of that name along. | `src/lib/project_store.py:92-98` |
+| [`ProjectExists`](#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:28-29` |
+| [`project_states`](#interface-project_states) | function | ×1 | ×1 | `(slug, state)` of the projects in *slugs*, of every user but *except_user*: for callers that know a folder, not its… | `src/lib/project_store.py:81-89` |
+| [`ProjectFile`](#interface-ProjectFile) | class | ×0 | ×0 | What a project says about a file it references. | `src/lib/project_store.py:33-46` |
+| [`Rename`](#interface-Rename) | constant | ×0 | ×0 |  | `src/lib/project_store.py:25` |
 
 <a id="interface-ProjectStore"></a>
 
-**`ProjectStore`** · `src/lib/project_store.py:63-418` · class · ×10 files · ×48 uses
+**`ProjectStore`** · `src/lib/project_store.py:101-484` · class · ×10 files · ×49 uses
 
 ```python
 class ProjectStore
@@ -78,19 +84,22 @@ class ProjectStore
 
 Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management.
 
-<a id="interface-project_states"></a>
+<a id="interface-may_move_project_folders"></a>
 
-**`project_states`** · `src/lib/project_store.py:55-60` · function · ×2 files · ×2 uses
+**`may_move_project_folders`** · `src/lib/project_store.py:92-98` · function · ×2 files · ×2 uses
 
 ```python
-def project_states(pool: ConnectionPool, slugs: list[str]) -> list[tuple[str, dict[str, Any]]]
+def may_move_project_folders(pool: ConnectionPool, slug: str, *, user_id: UUID, has_host_access: bool) -> bool
 ```
 
-`(slug, state)` of the projects in *slugs*, of every user: for callers that know a folder, not whose project it is.
+Whether a rename by *user_id* of project *slug* may take the host's folders of that name along.
+
+- Such folders (workbench, plugins) are one per host and named by slug, which is unique per user only
+- Only a login with host access moves them, and never from under another user's project of that name
 
 <a id="interface-ProjectExists"></a>
 
-**`ProjectExists`** · `src/lib/project_store.py:25-26` · class · ×1 files · ×1 uses
+**`ProjectExists`** · `src/lib/project_store.py:28-29` · class · ×1 files · ×1 uses
 
 ```python
 class ProjectExists(ValueError)
@@ -98,9 +107,37 @@ class ProjectExists(ValueError)
 
 A new project's directory is already taken.
 
+<a id="interface-project_states"></a>
+
+**`project_states`** · `src/lib/project_store.py:81-89` · function · ×1 files · ×1 uses
+
+```python
+def project_states(pool: ConnectionPool, slugs: list[str], *, except_user: UUID | None = None) -> list[tuple[str, dict[str, Any]]]
+```
+
+`(slug, state)` of the projects in *slugs*, of every user but *except_user*: for callers that know a folder, not its owner.
+
+<a id="interface-ProjectFile"></a>
+
+**`ProjectFile`** · `src/lib/project_store.py:33-46` · class · ×0 files · ×0 uses
+
+```python
+class ProjectFile
+```
+
+What a project says about a file it references.
+
+Attributes
+----------
+name : str | None
+    Display name, None -> shown under its file name.
+extraction_of : str | None
+    Path of the PDF this Markdown was extracted from, None -> not marked as an extraction.
+    Relocating the PDF rewrites it like every stored path.
+
 <a id="interface-Rename"></a>
 
-**`Rename`** · `src/lib/project_store.py:22` · constant · ×0 files · ×0 uses
+**`Rename`** · `src/lib/project_store.py:25` · constant · ×0 files · ×0 uses
 
 ```python
 Rename

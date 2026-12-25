@@ -23,11 +23,10 @@ import {
   finishedScoutReply,
   isRetry,
   partPathsOf,
-  startFakeFactory,
+  playFactory,
   writeScoutOverviews,
   type FactoryCall,
   type FactoryReply,
-  type FakeFactory,
   type ScoutParams,
 } from "./test-support.ts";
 
@@ -53,7 +52,6 @@ interface LoggedCall {
 let repositoryDir: string;
 let workDirectory: string;
 let fakeFactoryPath: string;
-let fakeFactory: FakeFactory;
 let plan: FakePlan;
 let calls: LoggedCall[];
 const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
@@ -66,12 +64,11 @@ beforeEach(() => {
   plan = {};
   calls = [];
   fakeFactoryPath = join(world, "fake-factory");
-  fakeFactory = startFakeFactory(fakeFactoryPath, replyByPlan);
+  playFactory(fakeFactoryPath, replyByPlan);
   process.env.MEMORY_STORE_ROOT = storeRoot;
 });
 
-afterEach(async () => {
-  await fakeFactory.stop();
+afterEach(() => {
   if (savedStoreRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
   else process.env.MEMORY_STORE_ROOT = savedStoreRoot;
   cleanUpTestWorld();

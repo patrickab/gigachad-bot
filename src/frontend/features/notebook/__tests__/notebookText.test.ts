@@ -107,6 +107,41 @@ describe("applying the text to the model", () => {
         expect(model.cells.map((cell) => [cell.cell_type, cell.source])).toEqual([["markdown", "a\n%% mermaid comment\n%%"], ["code", "a = 2"]])
       })
 
+      it("splits a code cell at a marker line once, the outputs on the first part", () => {
+        const model = new FakeNotebook(notebook([code("x", "x = 1\n# %%\ny = 2", "X"), code("y", "y = 2", "Y")], minor))
+        const save = () => {
+          applyNotebookText(model, modelText(model))
+          return model.cells.map((cell) => cell.toJSON())
+        }
+        const once = save()
+        expect(model.cells.map((cell) => cell.source)).toEqual(["x = 1", "y = 2", "y = 2"])
+        expect(outputsOf(model)).toEqual(["X", "", "Y"])
+        expect(save()).toEqual(once)
+      })
+
+      const reordered = (from: NotebookCellContent[], order: number[]) => {
+        const model = new FakeNotebook(notebook(from, minor))
+        const ids = model.cells.map((cell) => cell.id)
+        applyNotebookText(model, notebookToText(order.map((index) => from[index])))
+        // Below 4.5 the cells of the file have no id, their metadata tells them apart
+        expect(model.cells.map((cell) => cell.metadata.tag)).toEqual(order.map((index) => from[index].metadata.tag))
+        if (minor === 5) expect(model.cells.map((cell) => cell.id)).toEqual(order.map((index) => ids[index]))
+        return outputsOf(model)
+      }
+
+      it("keeps a moved cell", () => {
+        expect(reordered(cells(), [1, 2, 3, 0])).toEqual(["-", "B", "C", "A"])
+      })
+
+      it("keeps two swapped cells", () => {
+        expect(reordered(cells(), [3, 1, 2, 0])).toEqual(["C", "-", "B", "A"])
+      })
+
+      it("keeps two swapped cells that resemble the one between them", () => {
+        const alike = ["a", "b", "c"].map((id) => code(id, `import x\n${id}`, id))
+        expect(reordered(alike, [2, 1, 0])).toEqual(["c", "b", "a"])
+      })
+
       it("keeps the exact source of cells the text did not change", () => {
         const model = new FakeNotebook(notebook([code("x", "x\n", "X"), code("y", "y = 1\n\n\n"), code("a", "a = 1")], minor))
         const text = modelText(model)

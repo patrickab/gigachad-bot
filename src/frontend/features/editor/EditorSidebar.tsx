@@ -1,11 +1,13 @@
 // AI help while editing: the chat sidebar that rewrites the document and the inline panel that rewrites a selection.
 // - Both stream through AssistantChat.tsx; a reply is applied unfiltered, so the prompts must keep asking for raw text only
+// - A failed reply shows its error and cannot be applied: its text is partial
 "use client"
 
 import { useEffect, useRef, useState } from "react"
 import { Check, X } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { AssistantChat, SendStopButton, useAssistantChat, useOneShotStream } from "@/components/content/AssistantChat"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { SidePanel } from "@/components/ui/SidePanel"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 
@@ -57,7 +59,7 @@ interface InlineEditPanelProps {
 /** Ctrl+I panel: streams a replacement for `selectedText` and applies it on confirm. */
 export function InlineEditPanel({ selectedText, model, onApply, onClose }: InlineEditPanelProps) {
   const [input, setInput] = useState("")
-  const { text: response, isStreaming, ask, abort, stop } = useOneShotStream(model, { appendErrors: false })
+  const { text: response, error, isStreaming, ask, abort, stop } = useOneShotStream(model, { appendErrors: false })
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => { inputRef.current?.focus() }, [])
@@ -75,6 +77,7 @@ export function InlineEditPanel({ selectedText, model, onApply, onClose }: Inlin
           </div>
         </div>
       )}
+      <ErrorText className="px-4 py-2">{error}</ErrorText>
       <div className="flex items-center gap-2 px-3 py-1.5">
         <input
           ref={inputRef}
@@ -96,7 +99,7 @@ export function InlineEditPanel({ selectedText, model, onApply, onClose }: Inlin
           <X className="h-3 w-3" />
         </button>
       </div>
-      {response && !isStreaming && (
+      {response && !isStreaming && !error && (
         <div className="flex items-center justify-end gap-3 px-3 py-1 border-t border-divider/50">
           <button onClick={onClose} className="text-[10px] text-ink-subtle hover:text-ink transition-colors">Close</button>
           <ApplyButton onClick={() => onApply(response)} />

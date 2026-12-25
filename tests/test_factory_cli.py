@@ -28,24 +28,23 @@ def use_cli(tmp_path, monkeypatch):
     return write
 
 
-async def test_a_call_sends_action_and_params_and_answers_the_clis_json_untouched(use_cli, tmp_path):
+async def test_a_call_sends_action_and_params_and_answers_the_unwrapped_result(use_cli, tmp_path):
     received = tmp_path / "received"
-    use_cli(f"""printf '%s\\n' "$@" > {received}; cat >> {received}; echo '{{"repos": ["/git/repo"], "n": null}}'""")
+    use_cli(f"""printf '%s\\n' "$@" > {received}; cat >> {received}; echo '{{"result": {{"repos": ["/git/repo"], "n": null}}}}'""")
 
     assert await factory_cli.factory_call("repos.list", {"repo": "/x"}) == {"repos": ["/git/repo"], "n": None}
-    assert received.read_text().splitlines() == ["repos.list", "-", "--json", '{"repo": "/x"}']
+    assert received.read_text().splitlines() == ["repos.list", "-", "--call", '{"repo": "/x"}']
 
 
-@pytest.mark.parametrize("stdout", ["", "undefined"])
-async def test_an_action_answering_nothing_is_none(use_cli, stdout):
-    use_cli(f'echo "{stdout}"')
+async def test_an_action_without_a_result_is_none(use_cli):
+    use_cli("echo '{}'")
 
     assert await factory_cli.factory_call("tasks.remove", {}) is None
 
 
 async def test_the_origin_runs_the_cli_as_that_session_and_none_leaves_it_unset(use_cli, monkeypatch):
     monkeypatch.delenv("PI_SESSION_ID", raising=False)
-    use_cli("""printf '"%s"' "${PI_SESSION_ID-unset}" """)
+    use_cli("""printf '{"result": "%s"}' "${PI_SESSION_ID-unset}" """)
 
     assert await factory_cli.factory_call("brainstorm.open", {}, origin="session-1") == "session-1"
     assert await factory_cli.factory_call("brainstorm.open", {}) == "unset"
@@ -59,7 +58,7 @@ async def test_the_cli_gets_the_backends_environment_without_its_database(use_cl
     monkeypatch.setenv("GIGACHAD_DATABASE_URL", "postgresql://me@127.0.0.2:5433/gigachad")
     monkeypatch.setenv("PGPASSWORD", "database-secret")
     monkeypatch.setenv("FACTORY_TEST_INHERITED", "kept")
-    use_cli("""printf '"%s %s %s"' "${GIGACHAD_DATABASE_URL-unset}" "${PGPASSWORD-unset}" "$FACTORY_TEST_INHERITED" """)
+    use_cli("""printf '{"result": "%s %s %s"}' "${GIGACHAD_DATABASE_URL-unset}" "${PGPASSWORD-unset}" "$FACTORY_TEST_INHERITED" """)
 
     assert await factory_cli.factory_call("repos.list", {}) == "unset unset kept"
 
@@ -73,7 +72,8 @@ async def test_actions_are_the_catalogue_of_factory_actions(use_cli):
 @pytest.mark.parametrize("code", factory_cli.FACTORY_ERROR_CODES)
 async def test_a_refusal_on_stdout_is_its_code_message_and_detail(use_cli, code):
     document = json.dumps({"error": {"code": code, "message": "it went wrong", "detail": {"force": True}}})
-    use_cli(f"echo '{document}'; echo 'factory: busy: other' >&2; exit 1")
+    # As the real CLI: only `--call` prints the document, any other mode a stderr line without the detail
+    use_cli(f"""echo 'factory: busy: other' >&2; [ "$3" = --call ] && echo '{document}'; exit 1""")
 
     with pytest.raises(factory_cli.FactoryCallError) as refused:
         await factory_cli.factory_call("tasks.remove", {})
@@ -134,7 +134,7 @@ async def test_a_timeout_kills_the_cli_and_fails_the_call(use_cli, tmp_path, mon
 
 
 async def test_a_call_does_not_block_the_event_loop(use_cli):
-    use_cli("sleep 0.3; echo 1")
+    use_cli("""sleep 0.3; echo '{"result": 1}'""")
     ticks = 0
 
     async def tick() -> None:

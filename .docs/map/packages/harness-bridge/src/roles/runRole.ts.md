@@ -21,6 +21,7 @@ Invariants:
 - The run's own harness, model and thinking win over all other settings
 
 Facts:
+- Pi extension paths and files to copy are resolved only for a run with places; without places the extras go to the engine as the role writes them
 - A failing revoke is not reported: it shares its cause with a failing bind (the token state file) and would hide the first error
 - A failed bind or first send leaves the created session behind; only its grants are revoked
 - The handoff is asked for again only when the output is missing or invalid, never after an `error` or an interrupt
@@ -52,12 +53,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`awaitHandoff`](#interface-awaitHandoff) | function | ×0 | ×0 | The result of a turn sent with `schema` as its output schema. A turn whose output is missing or invalid completes with… | `packages/harness-bridge/src/roles/runRole.ts:142-161` |
-| [`runRole`](#interface-runRole) | function | ×0 | ×0 |  | `packages/harness-bridge/src/roles/runRole.ts:42-73` |
+| [`awaitHandoff`](#interface-awaitHandoff) | function | ×0 | ×0 | The result of a turn sent with `schema` as its output schema. A turn whose output is missing or invalid completes with… | `packages/harness-bridge/src/roles/runRole.ts:143-162` |
+| [`runRole`](#interface-runRole) | function | ×0 | ×0 |  | `packages/harness-bridge/src/roles/runRole.ts:43-74` |
 
 <a id="interface-awaitHandoff"></a>
 
-**`awaitHandoff`** · `packages/harness-bridge/src/roles/runRole.ts:142-161` · function · ×0 files · ×0 uses
+**`awaitHandoff`** · `packages/harness-bridge/src/roles/runRole.ts:143-162` · function · ×0 files · ×0 uses
 
 ```ts
 export async function awaitHandoff(
@@ -75,7 +76,7 @@ either. `onUsage` gets what asking cost.
 
 <a id="interface-runRole"></a>
 
-**`runRole`** · `packages/harness-bridge/src/roles/runRole.ts:42-73` · function · ×0 files · ×0 uses
+**`runRole`** · `packages/harness-bridge/src/roles/runRole.ts:43-74` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInput): Promise<RoleRun<H>>

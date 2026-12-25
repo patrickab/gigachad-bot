@@ -1,5 +1,7 @@
 """The Pi tab's `!`/`!!` on threads: a run is a UI part; `!` output reaches the next send exactly once, `!!` never."""
 
+import asyncio
+from collections.abc import Callable
 from pathlib import Path
 import shutil
 from typing import Any
@@ -9,7 +11,7 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads
-from lib import engine
+from lib import engine, thread_shell
 from lib.thread_imports import ImportedThread
 from lib.thread_owners import ThreadOwners
 from lib.upstream import UpstreamUnavailable
@@ -160,6 +162,64 @@ def test_long_output_keeps_its_last_2000_lines(fake, user):
     lines = answer["output"].rstrip("\n").split("\n")
     assert answer["truncated"] is True
     assert (len(lines), lines[0], lines[-1]) == (1999, "1002", "3000")
+
+
+async def _wait_until(is_met: Callable[[], bool]) -> None:
+    async with asyncio.timeout(10):
+        while not is_met():
+            await asyncio.sleep(0.02)
+
+
+def _is_gone(process_id: int) -> bool:
+    try:
+        stat = Path(f"/proc/{process_id}/stat").read_text()
+    except (FileNotFoundError, ProcessLookupError):
+        return True
+    return stat.rpartition(")")[2].split()[0] == "Z"
+
+
+async def _wait_until_gone(process_ids: str) -> None:
+    for process_id in process_ids.split():
+        await _wait_until(lambda process_id=int(process_id): _is_gone(process_id))
+
+
+async def test_a_background_child_holds_up_no_answer_and_outlives_it(tmp_path):
+    go, survived = tmp_path / "go", tmp_path / "survived"
+    child = "until [ -e go ]; do sleep 0.02; done; echo late; echo later; touch survived"
+    try:
+        async with asyncio.timeout(10):
+            run = await thread_shell.run_shell(f"({child}) & echo started", tmp_path)
+        is_child_done_at_answer = survived.exists()
+        go.touch()
+        await _wait_until(survived.exists)
+    finally:
+        go.touch()
+
+    assert run == thread_shell.ShellRun("started\n", 0, False)
+    assert not is_child_done_at_answer
+
+
+COMMAND_WITH_CHILD = "sleep 60 & echo $$ $! > starting; mv starting started; echo out; wait"
+
+
+async def test_a_timed_out_command_leaves_no_process_behind(monkeypatch, tmp_path):
+    monkeypatch.setattr(thread_shell, "SHELL_TIMEOUT_SECONDS", 2.0)
+
+    run = await thread_shell.run_shell(COMMAND_WITH_CHILD, tmp_path)
+
+    assert run == thread_shell.ShellRun("out\n\n[killed after 2 s]", None, False)
+    await _wait_until_gone((tmp_path / "started").read_text())
+
+
+async def test_a_cancelled_command_leaves_no_process_behind(tmp_path):
+    running = asyncio.create_task(thread_shell.run_shell(COMMAND_WITH_CHILD, tmp_path))
+    await _wait_until((tmp_path / "started").exists)
+
+    running.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await running
+
+    await _wait_until_gone((tmp_path / "started").read_text())
 
 
 def test_a_read_only_import_refuses_a_run(fake, user):

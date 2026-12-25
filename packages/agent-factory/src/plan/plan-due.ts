@@ -4,10 +4,13 @@
  * - Run after a landing (`plan-landing.ts`), at the end of the wave runner's plan stage (`plan-stage.ts`), both through
  *   `pokeDuePlans`, and by `plans.start` without `plan` (the backend's sweep). Repeated and simultaneous runs are
  *   harmless: `startApprovedPlan` is idempotent and the notes are checked and written under one lock
- * - Also wakes the last ended wave of a plan whose landing was interrupted after the target moved: its plan stage
- *   finishes that landing, which nothing else would call. Not in a sandbox, which resumes nothing
+ * - Also wakes the last ended wave of a plan whose landing died, after the target moved or before (it waited for its proof
+ *   or for the target's checkout): its plan stage goes on with that landing, which nothing else would call
+ * - Starts an architect again whose turn died with its process, until `MAX_CUT_OFF_TURNS` in a row did (`architect.ts`)
+ * - A sandbox resumes neither
  * - What is due is read from the plans' standing (`plan-standing.ts`), in the current release (`startInRelease`)
- * - A plan whose architect ended failed is not due: a repeated turn would cost money without end
+ * - A plan whose architect ended failed is not due: a repeated turn would cost money without end. Nor is a finished plan
+ *   whose landing failed since its last wave ended woken
  * - A waiting plan has no wave to note on: the note goes to a wave of the plan it waits for, and is left out without one
  */
 import { basename, join } from "node:path";
@@ -18,22 +21,25 @@ import { startInRelease } from "../base/release-call.ts";
 import { isSandboxCall } from "../base/run.ts";
 import { appendToolFailure } from "../base/run-facts.ts";
 import { currentFactoryRoot, factoryHome } from "../base/settings.ts";
+import { readJob } from "../base/job.ts";
 import { errorText } from "../base/util.ts";
+import { proofKind, proofView } from "../central/central.ts";
+import type { PlanState } from "../answers.ts";
 import type { RunnerEnv } from "../task/launch.ts";
-import type { WaveFile } from "../wave/wave-record.ts";
+import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
 import { listWaves, liveWaveRunners, noteToSupervisor, pokeWave } from "../wave/wave-store.ts";
-import { readArchitectLog } from "./architect.ts";
+import { architectJob, cutOffTurns } from "./architect.ts";
 import { findBrainstorm, lookBrainstorm, sessionsOf } from "./brainstorm.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { planLinksOf } from "./plan-links.ts";
-import { planStandings, planStoreWaves, type PlanStanding } from "./plan-standing.ts";
+import { planStandings, planStoreWaves, standingLandingFailure, type PlanStanding } from "./plan-standing.ts";
 import { readPlanState } from "./plan-state.ts";
 import { landingLockPath, lastEndedWave, unfinishedLanding } from "./plan-store.ts";
 
 /** The plans that were due, by `plan_name`: the tags of the waves each start declared, or why it failed. */
 export type DuePlans = { due: { plan: string; declared: string[]; error: string | null }[] };
 type DueContext = { env?: RunnerEnv };
-type JudgedPlan = { record: Item; standing: PlanStanding };
+type JudgedPlan = { record: Item; standing: PlanStanding; specificationIds: string[] };
 /** `headline` identifies the note: it is written once, whatever `detail` says later. `dependency`: the plan whose wave carries it. */
 type OwnerNote = { dependency: Item; headline: string; detail: string };
 
@@ -67,13 +73,17 @@ async function startDuePlansHere(brainstormRepo: string, { env }: DueContext): P
   if (brainstorm === null) return { due: [] };
   const look = await lookBrainstorm(brainstorm);
   const wavesOfStore = await planStoreWaves(look);
+  const standings = await planStandings(brainstorm, look, wavesOfStore);
+  const judged = (record: Item): JudgedPlan => {
+    const specifications = look.logs.specification.items.filter((item) => item.plan_name === record.plan_name);
+    return { record, standing: standings.get(record.id)!, specificationIds: specifications.map((item) => item.id) };
+  };
+  const plans = new Map(look.logs.plan.items.map((record) => [record.id, judged(record)]));
   if (!isSandboxCall()) {
-    for (const plan of look.logs.plan.items) {
+    for (const plan of plans.values()) {
       await wakeInterruptedLanding(plan, wavesOfStore, env).catch((error: unknown) => recordFailure("wake an interrupted landing", error));
     }
   }
-  const standings = await planStandings(brainstorm, look, wavesOfStore);
-  const plans = new Map(look.logs.plan.items.map((record) => [record.id, { record, standing: standings.get(record.id)! }]));
 
   const due: DuePlans["due"] = [];
   const notes: OwnerNote[] = [];
@@ -95,12 +105,14 @@ async function startDuePlansHere(brainstormRepo: string, { env }: DueContext): P
   return { due };
 }
 
-/** Pokes the plan's last ended wave when a landing of one of its stores was interrupted. */
-async function wakeInterruptedLanding(plan: Item, wavesOfStore: ReadonlyMap<string, WaveFile[]>, env: RunnerEnv | undefined): Promise<void> {
-  const areInterrupted = await Promise.all(storesOf(plan).map(isLandingInterrupted));
-  if (!areInterrupted.includes(true)) return;
-  const wave = lastEndedWave(storesOf(plan).flatMap((store) => wavesOfStore.get(store)!));
+/** Pokes the plan's last ended wave when a landing of one of its stores was interrupted or the finished plan was left unlanded. */
+async function wakeInterruptedLanding(plan: JudgedPlan, wavesOfStore: ReadonlyMap<string, WaveFile[]>, env: RunnerEnv | undefined): Promise<void> {
+  const stores = storesOf(plan.record);
+  const waves = stores.flatMap((store) => wavesOfStore.get(store)!);
+  const wave = lastEndedWave(waves);
   if (wave === undefined) return;
+  const isInterrupted = (await Promise.all(stores.map(isLandingInterrupted))).includes(true);
+  if (!isInterrupted && !(await isLeftUnlanded(plan, waves))) return;
   // A live runner is at the plan stage itself, and may be the caller: poking it after a failure would repeat it at once.
   const isAwake = (await liveWaveRunners(wave.declaration.id)).length > 0;
   if (!isAwake) await pokeWave(wave.declaration.id, env);
@@ -113,15 +125,60 @@ async function isLandingInterrupted(store: string): Promise<boolean> {
   return !(await lockHeld(landingLockPath(store)));
 }
 
-/** Whether the plan starts now: it is `ready`, or its start was cut off before it made a wave or an architect turn. */
+/** Whether the plan could land, its landing did not fail since its last wave ended, and no process works on it. */
+async function isLeftUnlanded(plan: JudgedPlan, waves: WaveFile[]): Promise<boolean> {
+  if (plan.standing.state !== "running" || !isFinished(plan, waves)) return false;
+  const stores = storesOf(plan.record);
+  const states = (await Promise.all(stores.map(readPlanState))).filter((state) => state !== null);
+  const hasFailed = standingLandingFailure(states, waves) !== undefined || isLandingFailureNoted(plan, waves);
+  if (hasFailed) return false;
+  const areLanding = await Promise.all(stores.map((store) => lockHeld(landingLockPath(store))));
+  const runners = await Promise.all(waves.map((wave) => liveWaveRunners(wave.declaration.id)));
+  const isWorkedOn = areLanding.includes(true) || runners.flat().length > 0;
+  return !isWorkedOn && !(await isBeingProven(states));
+}
+
+/** Whether every wave of the plan is final and every specification has a merged one. */
+function isFinished({ specificationIds }: JudgedPlan, waves: WaveFile[]): boolean {
+  const mergedWaves = waves.filter((wave) => wave.fold.stage === "merged");
+  const mergedIds = new Set(mergedWaves.flatMap((wave) => wave.fold.specifications ?? []));
+  const isEveryWaveFinal = waves.every((wave) => waveFinal(wave.fold.stage));
+  return isEveryWaveFinal && mergedWaves.length > 0 && specificationIds.every((id) => mergedIds.has(id));
+}
+
+/**
+ * Whether the plan stage noted a failed landing (`landingFailureText` in `plan-stage.ts`) since the last wave ended.
+ * Not every failure is recorded in the plan's log: waking the plan for such a one would repeat its note on every sweep.
+ */
+function isLandingFailureNoted({ record }: JudgedPlan, waves: WaveFile[]): boolean {
+  const lastEndedAt = lastEndedWave(waves)?.fold.spent.since ?? "";
+  const failure = `plan ${record.plan_name}: plans.finish of `;
+  return waves.some((wave) => wave.events.some((event) => event.kind === "note" && event.at >= lastEndedAt && event.text.startsWith(failure)));
+}
+
+/** Whether a gate proof of one of the plans' central branches runs: its runner wakes the plan when it ends. */
+async function isBeingProven(plans: readonly PlanState[]): Promise<boolean> {
+  // A proof whose record does not read is none that runs.
+  const proofs = await Promise.all((await proofKind.ids()).map((id) => proofView(id).catch(() => undefined)));
+  return proofs.some((proof) => proof?.running && plans.some(({ repo, branch }) => proof.repo === repo && proof.branch === branch));
+}
+
+/**
+ * Whether the plan starts now: it is `ready`, or it has no wave and its start was cut off before an architect turn or
+ * within one. An architect that failed, or was cut off too often, makes the plan `stuck`.
+ */
 async function isDue({ record, standing }: JudgedPlan, wavesOfStore: ReadonlyMap<string, WaveFile[]>): Promise<boolean> {
   if (standing.state === "ready") return true;
   // A landed plan may have no waves either, so having none is a cut-off start only while the plan runs.
   if (standing.state !== "running" || record.approved !== "yes") return false;
   const stores = storesOf(record);
   if (stores.some((store) => wavesOfStore.get(store)!.length > 0)) return false;
-  const architectLogs = await Promise.all(stores.map(readArchitectLog));
-  return !architectLogs.flat().some((event) => event.kind === "turn");
+  const architects = await Promise.all(stores.map((store) => readJob(architectJob, store)));
+  const isBeforeFirstTurn = !architects.some(({ record: events }) => events.some((event) => event.kind === "turn"));
+  if (isBeforeFirstTurn) return true;
+  // While another store's architect works, the standing hides one that failed: the start would repeat it.
+  const isArchitectAtWork = architects.some(({ state }) => state === "running");
+  return !isSandboxCall() && !isArchitectAtWork && architects.some((architect) => cutOffTurns(architect) > 0);
 }
 
 /** The notes on a plan that does not start: one per cancelled or stuck plan it waits for, or one on its refused start. */

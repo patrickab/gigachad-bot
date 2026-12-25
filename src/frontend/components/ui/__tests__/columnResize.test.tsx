@@ -1,6 +1,7 @@
+// Tests the dragged column width (`../columnResize`): what is stored, and when a drag starts and ends.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render } from "@testing-library/react"
-import { ResizeEdges, ResizeTopEdge, useColumnWidth, useResizableHeight, useResizableWidth, type ResizableHeight, type ResizableWidth } from "../columnResize"
+import { ResizeEdges, useColumnWidth, useResizableWidth, type ResizableWidth } from "../columnResize"
 
 const BOX: ResizableWidth = { storageKey: "test-width", boxSelector: "[data-box]", defaultPx: 600, minPx: 300 }
 
@@ -12,15 +13,18 @@ beforeEach(() => {
     setItem: (key: string, value: string) => { stored.set(key, value) },
     removeItem: (key: string) => { stored.delete(key) },
   })
+  // jsdom has no pointer capture
+  HTMLElement.prototype.setPointerCapture = () => {}
 })
 
-/** jsdom has no `PointerEvent`: a mouse event of a pointer type keeps `clientX`. */
-const pointer = (type: string, clientX: number) => new MouseEvent(type, { bubbles: true, clientX })
+/** jsdom has no `PointerEvent`: a mouse event of a pointer type keeps `clientX` and `button`. */
+const pointer = (type: string, clientX: number, button = 0) => new MouseEvent(type, { bubbles: true, clientX, button })
 
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  Reflect.deleteProperty(HTMLElement.prototype, "setPointerCapture")
   stored.clear()
 })
 
@@ -69,19 +73,38 @@ describe("useResizableWidth", () => {
     givenLayout()
     render(<Harness />)
     fireEvent(strip(side), pointer("pointerdown", 500))
-    fireEvent(window, pointer("pointermove", clientX))
+    fireEvent(strip(side), pointer("pointermove", clientX))
     expect(stored.get(BOX.storageKey)).toBe(expected)
     expect(box().style.maxWidth).toBe(`${expected}px`)
   })
 
-  it("stops storing after the drag ends", () => {
+  it.each(["pointerup", "pointercancel"])("stops following the pointer after %s on the strip", (endEvent) => {
     givenLayout()
     render(<Harness />)
-    fireEvent(strip("right"), pointer("pointerdown", 500))
-    fireEvent(window, pointer("pointermove", 550))
-    fireEvent(window, pointer("pointerup", 0))
-    fireEvent(window, pointer("pointermove", 600))
+    const handle = strip("right")
+    fireEvent(handle, pointer("pointerdown", 500))
+    fireEvent(handle, pointer("pointermove", 550))
+    fireEvent(handle, pointer(endEvent, 550))
+    fireEvent(handle, pointer("pointermove", 600))
     expect(stored.get(BOX.storageKey)).toBe("700")
+  })
+
+  it("starts no drag on a right click", () => {
+    givenLayout()
+    render(<Harness />)
+    fireEvent(strip("right"), pointer("pointerdown", 500, 2))
+    fireEvent(strip("right"), pointer("pointermove", 550))
+    expect(stored.has(BOX.storageKey)).toBe(false)
+  })
+
+  it("ends a running drag on unmount", () => {
+    givenLayout()
+    const { unmount } = render(<Harness />)
+    const handle = strip("right")
+    fireEvent(handle, pointer("pointerdown", 500))
+    unmount()
+    fireEvent(handle, pointer("pointermove", 550))
+    expect(stored.has(BOX.storageKey)).toBe(false)
   })
 })
 
@@ -94,48 +117,5 @@ describe("useColumnWidth", () => {
     if (value !== null) stored.set("chat-column-width", value)
     render(<ChatColumnHarness />)
     expect(document.querySelector<HTMLElement>("[data-chat-column]")!.style.maxWidth).toBe(expected)
-  })
-})
-
-const HEIGHT_BOX: ResizableHeight = { storageKey: "test-height", boxSelector: "[data-hbox]", minPx: 96, maxViewportShare: 0.8 }
-
-function HeightHarness() {
-  const { maxHeight, startResize } = useResizableHeight(HEIGHT_BOX)
-  return (
-    <div data-hbox="" className="relative" data-max={maxHeight === null ? "null" : maxHeight}>
-      <ResizeTopEdge onResizeStart={startResize} />
-    </div>
-  )
-}
-
-const hbox = () => document.querySelector<HTMLElement>("[data-hbox]")!
-const pointerY = (type: string, clientY: number) => new MouseEvent(type, { bubbles: true, clientY })
-
-describe("useResizableHeight", () => {
-  it.each([
-    [null, "null"],
-    ["abc", "null"],
-    ["50", "null"],
-    ["450", "450"],
-  ])("given stored %s, maxHeight is %s", (value, expected) => {
-    if (value !== null) stored.set(HEIGHT_BOX.storageKey, value)
-    render(<HeightHarness />)
-    expect(hbox().dataset.max).toBe(expected)
-  })
-
-  it("drags by the upper edge within the limits and stops on pointerup", () => {
-    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(300)
-    vi.stubGlobal("innerHeight", 1000)
-    render(<HeightHarness />)
-    fireEvent(hbox().querySelector("[aria-hidden]")!, pointerY("pointerdown", 500))
-    const moveTo = (y: number) => {
-      fireEvent(window, pointerY("pointermove", y))
-      return stored.get(HEIGHT_BOX.storageKey)
-    }
-    expect(moveTo(400)).toBe("400")
-    expect(moveTo(-5000)).toBe("800")
-    expect(moveTo(5000)).toBe("96")
-    fireEvent(window, pointerY("pointerup", 5000))
-    expect(moveTo(0)).toBe("96")
   })
 })

@@ -2,11 +2,10 @@
 
 import os
 from pathlib import Path
-import sys
 
 import pytest
 
-from tests.shell import REPOSITORY, bash_output, environment_with, fake_command, run_script
+from tests.shell import REPOSITORY, bash_output, environment_with, fake_address_reader, fake_command, run_script
 
 SCRIPT = REPOSITORY / "scripts" / "setup-postgres.sh"
 LAUNCHER = REPOSITORY / "run.sh"
@@ -25,6 +24,7 @@ def setup_environment(tmp_path):
         '    printf "%s\\n" "${SETUP_TEST_VOLUME:-}"\n'
         'fi\n',
     )
+    fake_address_reader(binaries)
     environment = environment_with(binaries, HOME=str(home))
     environment.pop("POSTGRES_PASSWORD_DEV", None)
     environment.pop("SETUP_TEST_VOLUME", None)
@@ -37,14 +37,8 @@ def run_setup(environment, answer):
 
 def stop_at_dependency_installation(environment) -> None:
     """End the launcher with status 79 before any application service can launch."""
-    fake_command(
-        Path(environment["PATH"].split(os.pathsep)[0]),
-        "python3",
-        'if [[ "$1" == */src/backend/install_deps.py ]]; then\n'
-        '    exit 79\n'
-        'fi\n'
-        f'exec "{sys.executable}" "$@"\n',
-    )
+    binaries = Path(environment["PATH"].split(os.pathsep)[0])
+    fake_address_reader(binaries, before_other_python='[[ "$1" != */src/backend/install_deps.py ]] || exit 79')
 
 
 @pytest.mark.parametrize("answer", ["n\n", "\n", ""])

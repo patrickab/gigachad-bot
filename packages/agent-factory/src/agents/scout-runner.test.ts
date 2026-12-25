@@ -1,16 +1,22 @@
 /** The scout's runner (`scout-runner.ts`): its brief, a run end to end in a reading folder, whom a scout is attributed to, and the report's MEMORY section. */
-import { beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { caseDir, fakeRecord, git, ID_1, ID_2, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
-import { waitForScout } from "./scouts.ts";
+import { startIdleScouts } from "./scout-test-kit.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
 import { callAction } from "../core.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
 import { writeTask } from "../task/tasks.ts";
-import { scoutDir, scoutSnapshotRef, startScout, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
+import { cancelScout, scoutDir, scoutDirs, scoutSnapshotRef, startScout, waitForScout, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
 
+// Registered before the fixture's hooks, so it runs while the case's agent dir is still set: every scout of the case ends.
+let startRealScouts = () => {};
+afterEach(async () => {
+  startRealScouts();
+  for (const dir of await scoutDirs()) await cancelScout(dir);
+});
 useCoreFixture();
 
 beforeEach(() => {
@@ -57,16 +63,18 @@ test("a scout run end to end through startScout with the host's fake pi; its rep
 
   expect(scout).toMatchObject({ state: "done" });
   expect(scout.usage?.cost).toBeGreaterThan(0);
-  expect(readFileSync(join(dir, "report.md"), "utf8")).not.toContain("MEMORY");
+  expect(readFileSync(join(dir, "report.md"), "utf8")).toBe("RESULT\nthe answer\n");
   const slotDir = scoutFolder(declaration);
   const { slots } = await lookReadingFolders();
   expect(slots.find(({ slot }) => slot.dir === slotDir)).toBeDefined();
   expect(git(slotDir, "rev-parse", "HEAD")).toBe(declaration.commit);
   await until(() => git(repo, "for-each-ref", "refs/factory/scouts") === "");
   expect(slots.filter(({ owner }) => owner?.kind === "scout")).toEqual([]);
+  expect((await lookPiSlots()).slots).toEqual([]);
 });
 
-test("a scout is its caller's, found in a reading folder or a coder's pi-slot, and runs in a reading folder itself", async () => {
+test("a scout is its caller's, found in a reading folder or a coder's pi-slot", async () => {
+  startRealScouts = startIdleScouts();
   const repo = makeRepo();
   await writeTask({ ...fakeRecord(ID_2, repo), wave: ID_1 });
   const commit = git(repo, "rev-parse", "HEAD");
@@ -76,13 +84,10 @@ test("a scout is its caller's, found in a reading folder or a coder's pi-slot, a
   const coderLease = (await acquireSlot({ repo, checkout: { commit }, owner: coder, stop: () => false, saveDeadHolderWork: saveDeadTaskWork }))!;
   try {
     for (const { cwd, caller } of [{ cwd: readerLease.slot.dir, caller: wave }, { cwd: coderLease.slot.dir, caller: coder }]) {
-      const request = { concern: `asked by a ${caller.kind}`, writes: ["src"], wait: true };
+      const request = { concern: `asked by a ${caller.kind}`, writes: ["src"] };
       const { scout } = (await callAction("scouts.start", request, { cwd, origin: "session-1" })) as { scout: ScoutView };
-      expect(scout).toMatchObject({ state: "done", caller });
-      const readingFolders = (await lookReadingFolders()).slots.map((entry) => entry.slot.dir);
-      expect(readingFolders).toContain(scoutFolder({ caller, id: scout.id }));
+      expect(scout.caller).toEqual(caller);
     }
-    expect((await lookPiSlots()).slots.map((entry) => entry.slot.dir)).toEqual([coderLease.slot.dir]);
   } finally {
     await readerLease.release();
     await coderLease.release();

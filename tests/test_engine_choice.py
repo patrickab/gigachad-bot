@@ -1,7 +1,7 @@
 """The backend on the Pi engine, which lists sessions on disk itself (contract engine-choice).
 
-The session sweep adopts settled terminal sessions, and lists leave out import originals their import shows. The
-engine client is faked.
+The session sweep adopts settled terminal sessions, the owner's open pages hear of threads other workers registered, and
+lists leave out import originals their import shows. The engine client is faked.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 import json
 from typing import TYPE_CHECKING
 
+import psycopg
 import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
@@ -236,7 +237,7 @@ async def test_a_sweep_with_no_session_left_to_adopt_makes_no_engine_call(postgr
 
 
 async def test_known_sessions_are_adopted_newest_first_past_an_unknown_and_a_moved_one(
-    postgres_pool, owner_id, fake, scratch_pi_agent_dir
+    postgres_pool, owners, database_url, fake, scratch_pi_agent_dir
 ) -> None:
     """A session moved from the retired engine is served under its old thread id, never under its file's."""
     for session_id in ("oldest", "unknown", "newest", "moved", "middle"):
@@ -247,15 +248,28 @@ async def test_known_sessions_are_adopted_newest_first_past_an_unknown_and_a_mov
         _summary("middle", updated_at=LATER),
     ]
     fake.moved_thread_ids = {"moved": "retired-engine-thread"}
-    announced: list[tuple[UUID, str]] = []
 
-    adopted = await factory_sessions.sweep(
-        postgres_pool, announce=lambda user_id, thread_id: announced.append((user_id, thread_id))
-    )
+    with psycopg.connect(database_url, autocommit=True) as listener:
+        listener.execute(f"LISTEN {thread_owners.CHANGES_CHANNEL}")
+        adopted = await factory_sessions.sweep(postgres_pool)
+        announced = [notification.payload for notification in listener.notifies(timeout=5, stop_after=3)]
 
     assert adopted == 3
-    assert announced == [(owner_id, "newest"), (owner_id, "middle"), (owner_id, "oldest")]
+    assert announced == ["newest", "middle", "oldest"]
     assert _adopted(postgres_pool) == {"newest", "middle", "oldest"}
+
+
+def test_the_owners_open_socket_hears_of_a_thread_another_worker_registered(owners, client) -> None:
+    with client.websocket_connect("/api/threads/ws", headers={"origin": "http://localhost:2999"}) as socket:
+        # Frames are handled in order: the refusal proves the socket is served and its relays listen.
+        socket.send_json({"type": "subscribe", "threadId": "unknown"})
+        assert socket.receive_json()["type"] == "error"
+
+        # Written to the database alone, as another worker's route does: nothing in this process announces it.
+        owners.register_side_question("hidden", "parent")
+        owners.register("registered-elsewhere")
+
+        assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["registered-elsewhere"]}
 
 
 async def test_an_unreadable_record_of_created_threads_adopts_nothing(postgres_pool, owners, fake, scratch_pi_agent_dir) -> None:

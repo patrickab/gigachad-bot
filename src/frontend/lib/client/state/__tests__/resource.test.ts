@@ -6,14 +6,16 @@ import { createResource, refresh, resetResources, resourceFamily, revalidateStal
 
 const feed = vi.hoisted(() => ({
   listeners: [] as ((event: ChangeEvent) => void)[], listProjects: vi.fn(), fileRootTree: vi.fn(), fetchWorktrees: vi.fn(),
+  listChatHistories: vi.fn(async () => ({ files: [] as string[] })),
+  fetchBranchMeta: vi.fn(async () => ({}) as Record<string, object>),
 }))
 vi.mock("../../api", async (importOriginal) => ({
   ...await importOriginal<object>(),
   listProjects: feed.listProjects,
   fileRootTree: feed.fileRootTree,
   fetchWorktrees: feed.fetchWorktrees,
-  listChatHistories: async () => ({ files: [] }),
-  fetchBranchMeta: async () => ({}),
+  listChatHistories: feed.listChatHistories,
+  fetchBranchMeta: feed.fetchBranchMeta,
 }))
 vi.mock("../../streams/changes", () => ({
   subscribeToChanges: (listener: (event: ChangeEvent) => void) => {
@@ -322,6 +324,33 @@ describe("revalidateMounts", () => {
     await revalidate()
     expect(members.map((member) => member.get())).toEqual([tree("b.md").tree, worktrees("feature")])
     expect(listener).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe("historiesResource", () => {
+  it.each([
+    { change: "a new loose chat", key: "chat/new.json", operation: "write", reads: 2 },
+    { change: "a new project chat", key: "chat/p/new.json", operation: "write", reads: 2 },
+    { change: "a moved chat", key: "chat/loose.json", operation: "move", reads: 2 },
+    { change: "a deleted chat", key: "chat/p/tab.json", operation: "delete", reads: 2 },
+    { change: "an autosaved loose chat", key: "chat/loose.json", operation: "write", reads: 1 },
+    { change: "an autosaved project chat", key: "chat/p/tab.json", operation: "write", reads: 1 },
+  ] as const)("is read $reads time(s) in all after $change", async ({ key, operation, reads }) => {
+    const { historiesResource, watchDocumentLists } = await import("../resources")
+    resetResources()
+    feed.listChatHistories.mockClear().mockResolvedValue({ files: ["loose.json"] })
+    feed.fetchBranchMeta.mockResolvedValue({ "loose.json": {}, "p/tab.json": {} })
+    const stop = watchDocumentLists()
+    const unsubscribe = historiesResource.subscribe(() => {})
+    await historiesResource.load()
+
+    for (const listener of feed.listeners) {
+      listener({ seq: 1, resource_kind: "document", resource_key: key, version: null, operation, device_id: null })
+    }
+    // A re-read sends its request at once, so none is missed here.
+    expect(feed.listChatHistories).toHaveBeenCalledTimes(reads)
+    unsubscribe()
+    stop()
   })
 })
 

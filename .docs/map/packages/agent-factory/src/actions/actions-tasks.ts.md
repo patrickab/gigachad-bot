@@ -18,12 +18,14 @@ Invariants:
 - A start does its work in the current release, a retry in that of the wave's live runner, else the current one
 
 Facts:
+- A refused landing of a watched workspace shows in the wait's text and card tone but not in its `attention` list: an entry there would end a wait whose tasks still run
 - A retry's message is always sent from the caller's own release: the other release's CLI would send an orchestrator's message as the supervisor's
 - A pending task of a wave has no task record yet: cancelling one drops it from the wave, messaging one queues the text, and both answer a different shape than for a started task
 - A message counts as a decision only when it answers a question or a block
 - A message goes out in the name of the caller, supervisor or orchestrator
 - Waiting on a workspace first resumes its interrupted landing or review
 - Lists show finished tasks to agents only as a count, to keep a long history out of their context
+- The task listing leaves out finished tasks of waves outside the default wave listing, and those outside waves that ended over 7 days ago, unless asked with `all`: a view of every task ever is what made it slow
 
 ## Directory
 
@@ -62,11 +64,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TASKS`](#interface-TASKS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-tasks.ts:71-340` |
+| [`TASKS`](#interface-TASKS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-tasks.ts:73-354` |
 
 <a id="interface-TASKS"></a>
 
-**`TASKS`** · `packages/agent-factory/src/actions/actions-tasks.ts:71-340` · constant · ×1 files · ×1 uses
+**`TASKS`** · `packages/agent-factory/src/actions/actions-tasks.ts:73-354` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TASKS

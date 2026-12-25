@@ -1,6 +1,6 @@
 // The phone's new-session screen: what was typed survives switching the kind and a reload, a link's text joins it once; an
 // agent starts on the user's own model and the shown branch, a refused first message reuses its thread, and a chat's
-// first message reaches the chat's screen with its files.
+// first message reaches the chat's screen with its files. A task whose title the factory would refuse is never sent.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { Harness } from "@/lib/domain/threads"
@@ -8,6 +8,7 @@ import type { Harness } from "@/lib/domain/threads"
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }))
 const backend = vi.hoisted(() => ({
   createThread: vi.fn(), startTask: vi.fn(), sendToThread: vi.fn(), fetchThreadDefaults: vi.fn(), fetchThreadBranches: vi.fn(), saveChat: vi.fn(),
+  uploadFactoryImage: vi.fn(),
 }))
 const REPOSITORIES = vi.hoisted(() => [{ path: "/w/repo", name: "repo" }])
 const HARNESSES = vi.hoisted(() => [{
@@ -31,9 +32,8 @@ vi.mock("@/features/threads/threadLists", () => ({ useHarnessCatalog: () => ({ h
 vi.mock("@/features/factory/useFactoryTasks", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/features/factory/useFactoryTasks")>()), startTask: backend.startTask }))
 
 import { chatDraftKey, takeFirstModel } from "../chat/newChat"
-import { readDraft } from "../drafts"
+import { readDraft, updateDraft } from "../drafts"
 import { NewSession } from "../new/NewSession"
-import { loadUserSettings } from "@/lib/settings/userSettings"
 
 const CATALOG = { ollama: [], providers: [{ label: "OpenAI", provider_id: "openai", models: ["gpt"], source: null }], unavailable: [], defaults: {}, tab_order: [] }
 const LAST_MODEL = "openai/gpt"
@@ -68,6 +68,8 @@ async function open(address?: string) {
 
 describe("NewSession", () => {
   beforeEach(async () => {
+    // Attached files outlive the screen
+    updateDraft("new", { text: "", files: [], outgoing: null, error: null })
     stored.clear()
     vi.clearAllMocks()
     catalog.isRead = true
@@ -76,7 +78,6 @@ describe("NewSession", () => {
     backend.saveChat.mockResolvedValue(undefined)
     backend.fetchThreadDefaults.mockResolvedValue({ harness: "pi-bare", model: "anthropic/opus", thinking: null, modelPlace: "user" })
     backend.fetchThreadBranches.mockResolvedValue({ current: "main", branches: ["main", "next"] })
-    await act(async () => { await loadUserSettings() })
   })
 
   it("keeps what was typed onto a link's text across a switch of the kind and a reload", async () => {
@@ -187,17 +188,47 @@ describe("NewSession", () => {
     await open("/m/new")
     fireEvent.click(screen.getByText("Factory task"))
     await screen.findByRole("button", { name: "Repository: repo" })
-    type("tidy up")
+    type("chore: tidy up")
     press("Send")
     await waitFor(() => expect(backend.startTask).toHaveBeenCalledTimes(1))
-    expect([...stored.values()]).toContain("tidy up")
+    expect([...stored.values()]).toContain("chore: tidy up")
     expect(router.replace).not.toHaveBeenCalled()
     await act(async () => starting.reject(new Error("connection lost")))
     await screen.findByText(/connection lost/)
-    expect(field().value).toBe("tidy up")
+    expect(field().value).toBe("chore: tidy up")
     press("Send")
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/m/factory"))
     expect(field().value).toBe("")
+  })
+
+  it.each([
+    ["is no commit subject", "tidy up\n\nfix: the sidebar"],
+    ["is none any more once cut to a title", `fix: ${"x".repeat(80)}`],
+  ])("starts no task and keeps the draft when the first line %s", async (_case, request) => {
+    await open("/m/new")
+    fireEvent.click(screen.getByText("Factory task"))
+    await screen.findByRole("button", { name: "Repository: repo" })
+    type(request)
+    const image = new File(["x"], "sidebar.png", { type: "image/png" })
+    fireEvent.change(screen.getByLabelText("Files to attach"), { target: { files: [image] } })
+    press("Send")
+    await screen.findByText(/feat: add dark mode/)
+    expect(field().value).toBe(request)
+    expect(screen.getByRole("button", { name: "Remove sidebar.png" })).toBeInTheDocument()
+    expect(backend.uploadFactoryImage).not.toHaveBeenCalled()
+    expect(backend.startTask).not.toHaveBeenCalled()
+  })
+
+  it("starts a task titled with its first line when that is a commit subject", async () => {
+    backend.startTask.mockResolvedValueOnce(undefined)
+    await open("/m/new")
+    fireEvent.click(screen.getByText("Factory task"))
+    await screen.findByRole("button", { name: "Repository: repo" })
+    type("fix(chat): keep the draft\n\nIt is lost on reload")
+    press("Send")
+    await waitFor(() => expect(backend.startTask).toHaveBeenCalledWith({
+      repo: "/w/repo", title: "fix(chat): keep the draft", request: "fix(chat): keep the draft\n\nIt is lost on reload",
+    }))
   })
 
   it("starts nothing when the project's own model cannot be read", async () => {

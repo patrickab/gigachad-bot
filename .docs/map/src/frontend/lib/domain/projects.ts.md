@@ -7,6 +7,7 @@ Consumes:
 
 Provides:
 - Project data with the card state limited to the three kanban columns and folder contents typed as a file tree
+- A project file type that can name the PDF it was extracted from (`extraction_of`, set only by a project's document list)
 - The display name a project gives a file
 
 Facts:
@@ -44,16 +45,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectDocument`](#interface-ProjectDocument) | type | ×9 | ×29 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12` |
-| [`ProjectListItem`](#interface-ProjectListItem) | type | ×9 | ×17 | A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has… | `src/frontend/lib/domain/projects.ts:21` |
-| [`ProjectData`](#interface-ProjectData) | type | ×2 | ×11 |  | `src/frontend/lib/domain/projects.ts:18` |
-| [`KanbanCard`](#interface-KanbanCard) | type | ×1 | ×4 |  | `src/frontend/lib/domain/projects.ts:16` |
-| [`KanbanColumnId`](#interface-KanbanColumnId) | type | ×1 | ×11 |  | `src/frontend/lib/domain/projects.ts:14` |
-| [`displayName`](#interface-displayName) | function | ×1 | ×1 | The display name project `slug` gives its file `path`, undefined when it has none. | `src/frontend/lib/domain/projects.ts:27-29` |
+| [`ProjectDocument`](#interface-ProjectDocument) | type | ×9 | ×27 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:13-16` |
+| [`ProjectListItem`](#interface-ProjectListItem) | type | ×9 | ×17 | A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has… | `src/frontend/lib/domain/projects.ts:25` |
+| [`ProjectData`](#interface-ProjectData) | type | ×2 | ×11 |  | `src/frontend/lib/domain/projects.ts:22` |
+| [`KanbanCard`](#interface-KanbanCard) | type | ×1 | ×4 |  | `src/frontend/lib/domain/projects.ts:20` |
+| [`KanbanColumnId`](#interface-KanbanColumnId) | type | ×1 | ×11 |  | `src/frontend/lib/domain/projects.ts:18` |
+| [`displayName`](#interface-displayName) | function | ×1 | ×1 | The display name project `slug` gives its file `path`, undefined when it has none. | `src/frontend/lib/domain/projects.ts:31-33` |
 
 <a id="interface-ProjectDocument"></a>
 
-**`ProjectDocument`** · `src/frontend/lib/domain/projects.ts:12` · type · ×9 files · ×29 uses
+**`ProjectDocument`** · `src/frontend/lib/domain/projects.ts:13-16` · type · ×9 files · ×27 uses
 
 ```ts
 export type ProjectDocument
@@ -61,10 +62,11 @@ export type ProjectDocument
 
 A project file; `name` is its display name, else its file name.
 A folder entry (`mime` "inode/directory", a promoted LaTeX project) carries its file tree in `children`, null for a file.
+A PDF's extraction, listed in a project, names the PDF's path in `extraction_of`.
 
 <a id="interface-ProjectListItem"></a>
 
-**`ProjectListItem`** · `src/frontend/lib/domain/projects.ts:21` · type · ×9 files · ×17 uses
+**`ProjectListItem`** · `src/frontend/lib/domain/projects.ts:25` · type · ×9 files · ×17 uses
 
 ```ts
 export type ProjectListItem
@@ -74,7 +76,7 @@ A listed project; `file_names` holds the display names it gives its files, by pa
 
 <a id="interface-ProjectData"></a>
 
-**`ProjectData`** · `src/frontend/lib/domain/projects.ts:18` · type · ×2 files · ×11 uses
+**`ProjectData`** · `src/frontend/lib/domain/projects.ts:22` · type · ×2 files · ×11 uses
 
 ```ts
 export type ProjectData
@@ -82,7 +84,7 @@ export type ProjectData
 
 <a id="interface-KanbanCard"></a>
 
-**`KanbanCard`** · `src/frontend/lib/domain/projects.ts:16` · type · ×1 files · ×4 uses
+**`KanbanCard`** · `src/frontend/lib/domain/projects.ts:20` · type · ×1 files · ×4 uses
 
 ```ts
 export type KanbanCard
@@ -90,7 +92,7 @@ export type KanbanCard
 
 <a id="interface-KanbanColumnId"></a>
 
-**`KanbanColumnId`** · `src/frontend/lib/domain/projects.ts:14` · type · ×1 files · ×11 uses
+**`KanbanColumnId`** · `src/frontend/lib/domain/projects.ts:18` · type · ×1 files · ×11 uses
 
 ```ts
 export type KanbanColumnId
@@ -98,7 +100,7 @@ export type KanbanColumnId
 
 <a id="interface-displayName"></a>
 
-**`displayName`** · `src/frontend/lib/domain/projects.ts:27-29` · function · ×1 files · ×1 uses
+**`displayName`** · `src/frontend/lib/domain/projects.ts:31-33` · function · ×1 files · ×1 uses
 
 ```ts
 export function displayName(projects: ProjectDisplayNames[], slug: string | null | undefined, path: string): string | undefined

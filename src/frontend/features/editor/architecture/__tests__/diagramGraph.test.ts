@@ -1,7 +1,7 @@
-// The architecture diagram's graph: what changed between two versions, and how it is fitted into a view.
+// The architecture diagram's graph: what changed between two versions, and where a view's nodes are drawn.
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { diffGraph, fitGraph, type DiagramEdge, type DiagramGraph, type DiagramNode } from "@/features/editor/architecture/diagramGraph"
+import { diffGraph, graphFromView, growFrames, type DiagramEdge, type DiagramGraph, type DiagramNode } from "@/features/editor/architecture/diagramGraph"
 
 const KINDS = ["actor", "component", "container", "database", "system"]
 
@@ -37,6 +37,16 @@ describe("diffGraph", () => {
       op: "addElement", parent: "shop", kind: "component", title: "Ledger", description: "books\naudits",
       layout: { view: "index", x: 100, y: 200, width: 240, height: 160 },
     }])
+  })
+
+  it("does not create a drawn node again while the write of its title is under way", () => {
+    const beingCreated = node("~draft-1", { title: "Payment" })
+    const untitled = node("~draft-2", { title: "" })
+    const before = { ...base, nodes: [...base.nodes, beingCreated] }
+
+    const added = diffGraph(before, { ...before, nodes: [...before.nodes, untitled] }, "index", KINDS)
+    expect(added.ops).toEqual([])
+    expect(added.drafts).toEqual([untitled])
   })
 
   it("moves a node as a layout change only, never a model edit", () => {
@@ -80,24 +90,31 @@ describe("diffGraph", () => {
   })
 })
 
-describe("fitGraph", () => {
-  it("widens a card to its label, pushes the sibling it now overlaps, and grows every parent up the tree", () => {
+describe("the graph drawn", () => {
+  it("keeps every position and size the server answered, also with a title wider than its card", () => {
+    const card = { kind: "container", description: "", parent: null, compound: false, y: 0, width: 100, height: 60 }
     const nodes = [
-      node("svc", { compound: true, width: 300, height: 200 }),
-      node("svc.a", { parent: "svc", position: { x: 32, y: 64 }, width: 100, height: 60 }),
-      node("svc.b", { parent: "svc", position: { x: 140, y: 64 }, width: 100, height: 60 }),
-      node("bank", { position: { x: 320, y: 0 }, width: 100, height: 60 }),
-      node("far", { position: { x: 0, y: 900 }, width: 100, height: 60 }),
+      { ...card, id: "shop", title: "Shop", compound: true, x: 0, width: 300, height: 200 },
+      { ...card, id: "shop.a", title: "A title far wider than the card that shows it", parent: "shop", x: 4, y: 20 },
+      { ...card, id: "shop.b", title: "Overlapping sibling", parent: "shop", x: 90, y: 20 },
+      { ...card, id: "bank", title: "Bank", x: 290 },
     ]
-    const fitted = new Map(fitGraph(nodes, (n) => (n.id === "svc.a" ? 160 : 80)).map((n) => [n.id, n]))
+    const drawn = growFrames(graphFromView({ id: "index", title: "", file: null, scope: null, editable: true, manual: true, nodes, edges: [] }).nodes)
 
-    expect(fitted.get("svc.a")!.width).toBe(160)
-    expect(fitted.get("svc.b")!.position.x).toBe(32 + 160 + 24)
-    expect(fitted.get("svc")!.width).toBe(216 + 100 + 32)
-    expect(fitted.get("bank")!.position.x).toBe(348 + 24)
-    expect(fitted.get("far")).toBe(nodes[4])
-    // Already fitting: nothing moves.
-    const again = fitGraph([...fitted.values()], (n) => (n.id === "svc.a" ? 160 : 80))
-    expect(again).toEqual([...fitted.values()])
+    const placement = (n: { id: string, width: number, height: number }, x: number, y: number) => ({ id: n.id, x, y, width: n.width, height: n.height })
+    expect(drawn.map((n) => placement(n, n.position.x, n.position.y))).toEqual(nodes.map((n) => placement(n, n.x, n.y)))
+  })
+
+  it("grows every frame up the tree around a child that lies outside it", () => {
+    const nodes = [
+      node("shop", { width: 300, height: 200 }),
+      node("shop.api", { parent: "shop", position: { x: 40, y: 64 }, width: 240, height: 120 }),
+      node("shop.api.cart", { parent: "shop.api", position: { x: 260, y: 100 }, width: 100, height: 60 }),
+    ]
+    const [shop, api, cart] = growFrames(nodes)
+
+    expect(api).toEqual({ ...nodes[1], width: 260 + 100 + 32 - 40 })
+    expect(shop).toEqual({ ...nodes[0], width: 392 + 32 })
+    expect(cart).toBe(nodes[2])
   })
 })

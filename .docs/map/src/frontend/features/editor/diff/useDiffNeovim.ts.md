@@ -10,6 +10,7 @@ Consumes:
 
 Provides:
 - The editing session with its opening and error state, and a callback to the diff when the editor closes
+- A change on disk also becomes the open document's content, so a restart of a stopped session opens the current text
 
 Invariants:
 - The text last read or written must be recorded on every save, otherwise the change event of the editor's own save is pushed back into the buffer
@@ -41,11 +42,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDiffNeovim`](#interface-useDiffNeovim) | function | ×1 | ×1 | Edit one changed file of `root` in Neovim against HEAD; `onReturn` runs when the editor closes. | `src/frontend/features/editor/diff/useDiffNeovim.ts:10-54` |
+| [`useDiffNeovim`](#interface-useDiffNeovim) | function | ×1 | ×1 | Edit one changed file of `root` in Neovim against HEAD; `onReturn` runs when the editor closes. | `src/frontend/features/editor/diff/useDiffNeovim.ts:11-56` |
 
 <a id="interface-useDiffNeovim"></a>
 
-**`useDiffNeovim`** · `src/frontend/features/editor/diff/useDiffNeovim.ts:10-54` · function · ×1 files · ×1 uses
+**`useDiffNeovim`** · `src/frontend/features/editor/diff/useDiffNeovim.ts:11-56` · function · ×1 files · ×1 uses
 
 ```ts
 export function useDiffNeovim(root: string, onReturn: () => void)

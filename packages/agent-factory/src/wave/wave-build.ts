@@ -57,7 +57,11 @@ export async function build(fold: WaveFold, planDocumentOf: PlanDocumentOf, reco
     // A cancelled or removed conflict task left the branch on the target's tip: back to its own, and blocked.
     const undone = await undoConflictBranch(fold, states);
     if (undone !== null) return move("blocked", "conflict", undone);
-    if (allCancelled(fold, states)) return move("cancelled", null, "every task of the wave was cancelled");
+    if (allCancelled(fold, states)) {
+      await move("cancelled", null, "every task of the wave was cancelled");
+      // The next look sees the wave final and runs the plan stage.
+      return "again";
+    }
   }
   const env = process.env;
   const reviewDeps = { ...reviewEachDeps, env, log: (text: string) => log(id, text) };

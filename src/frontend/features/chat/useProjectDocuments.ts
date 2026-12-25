@@ -38,22 +38,25 @@ export function useProjectDocuments({
   // The sidebar's shared lists, which change events keep current. A failed read leaves the picker empty without the startup banner.
   const projectDocuments = useResourceFamily(null, projectDocumentsResource, projectSlug ? [projectSlug] : [])[projectSlug ?? ""] ?? NO_DOCUMENTS
   const allDocuments = useResource(null, allDocumentsResource, documentOpen) ?? NO_DOCUMENTS
-  const [architectureError, setArchitectureError] = useState("")
+  const [attachError, setAttachError] = useState("")
 
   const architectureSources = useMemo(() => projectDocuments.filter((document) => isArchitecturePath(document.path)), [projectDocuments])
 
   const handleDocumentSelect = useCallback(async (path: string) => {
     setDocumentOpen(false)
+    setAttachError("")
     // Canvas docs are attached as a rendered JPEG of their saved content
     if (path.endsWith(".canvas")) {
       try {
         const blob = await renderCanvasTextToJpeg(await loadFileViewerText(path))
-        if (!blob) return
+        if (!blob) throw new Error("it holds no ink, text or images")
         const name = baseName(path).replace(/\.canvas$/, ".jpg")
         const file = new File([blob], name, { type: "image/jpeg" })
         const att = await uploadFile(chatId, file, projectSlug, true)
         chatInputRef.current?.addAttachment(att)
-      } catch { /* */ }
+      } catch (cause) {
+        setAttachError(`Could not attach ${baseName(path)}: ${errorMessage(cause, "unknown error")}`)
+      }
     } else {
       await attachToComposer(chatInputRef, track, path)
     }
@@ -64,7 +67,7 @@ export function useProjectDocuments({
   // One text attachment holding every `.c4` source as a fenced LikeC4 block under its workspace path.
   const handleAttachArchitecture = useCallback(async () => {
     if (!projectSlug) return
-    setArchitectureError("")
+    setAttachError("")
     try {
       await track(async () => {
         const texts = await Promise.all(architectureSources.map(async (source) => ({ path: architectureSource(source.path), text: await loadFileViewerText(source.path) })))
@@ -74,7 +77,7 @@ export function useProjectDocuments({
         chatInputRef.current?.addAttachment({ ...attachment, content })
       })
     } catch (cause) {
-      setArchitectureError(errorMessage(cause, "Could not attach architecture"))
+      setAttachError(errorMessage(cause, "Could not attach architecture"))
     }
   }, [projectSlug, architectureSources, chatId, chatInputRef, track])
 
@@ -96,7 +99,8 @@ export function useProjectDocuments({
     setDocumentOpen,
     projectDocuments,
     allDocuments,
-    architectureError,
+    /** Why the last canvas or architecture was not attached, empty when nothing failed. */
+    attachError,
     /** Absent while the project has no architecture sources to attach. */
     handleAttachArchitecture: architectureSources.length > 0 ? handleAttachArchitecture : undefined,
     openDocuments,

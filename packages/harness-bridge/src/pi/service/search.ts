@@ -5,6 +5,7 @@
 //   transcript reads it (`readConversation`); a match's `item` is the id of the item holding the text
 // - Reads Pi's session files through the catalogue (`Sessions.sessionsOnDisk`), so a terminal Pi's sessions are found
 //   too. Nothing is indexed or kept in `stateDir`: each search scans the files again
+// - `workspace` and `sessions` narrow the sessions before the scan, so `limit` counts matches among the wanted ones only
 // - A session's file is parsed only when its raw text holds the query as JSON writes it (same case folding as the item
 //   match, so this check never drops a match). The check runs `SCAN_CONCURRENCY` files at a time in newest-first order
 //   and stops once `limit` sessions matched
@@ -20,7 +21,7 @@
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `SEARCH_METHODS`.
 import { open, type FileHandle } from "node:fs/promises";
 
-import { EngineError, type SearchMatch, type TranscriptItem } from "harness-bridge";
+import { EngineError, type SearchMatch, type SessionId, type TranscriptItem } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
 import { readFileUnlessMissing } from "../files";
@@ -35,7 +36,7 @@ export const SEARCH_METHODS = {
   search: "sessions.search",
 } as const;
 
-export type SearchInput = { query: string; workspace?: string; limit?: number };
+export type SearchInput = { query: string; workspace?: string; sessions?: SessionId[]; limit?: number };
 
 const QUERY_MIN_LENGTH = 2;
 const QUERY_MAX_LENGTH = 200;
@@ -70,7 +71,7 @@ type QueryPatterns = { inFile: RegExp; maxBytesInFile: number; inText: RegExp };
 async function searchSessions(sessions: Sessions, input: SearchInput): Promise<SearchMatch[]> {
   const patterns = patternsOf(validQuery(input.query));
   const limit = Math.min(validLimit(input.limit) ?? MAX_MATCHES, MAX_MATCHES);
-  const candidates = await sessionsNewestFirst(sessions, input.workspace);
+  const candidates = await wantedSessionsNewestFirst(sessions, input);
   const windows = Array.from({ length: SCAN_CONCURRENCY }, () => Buffer.allocUnsafe(SCAN_WINDOW_BYTES));
   const matches: SearchMatch[] = [];
   for (let start = 0; start < candidates.length; start += SCAN_CONCURRENCY) {
@@ -88,10 +89,13 @@ async function searchSessions(sessions: Sessions, input: SearchInput): Promise<S
   return matches;
 }
 
-async function sessionsNewestFirst(sessions: Sessions, workspace: string | undefined): Promise<CatalogueEntry[]> {
+async function wantedSessionsNewestFirst(sessions: Sessions, input: SearchInput): Promise<CatalogueEntry[]> {
+  const wantedIds = input.sessions && new Set(input.sessions);
+  const isWanted = (session: CatalogueEntry) =>
+    (input.workspace === undefined || session.workspace === input.workspace) &&
+    (wantedIds === undefined || wantedIds.has(session.id));
   const all = await sessions.sessionsOnDisk();
-  const inWorkspace = all.filter((session) => workspace === undefined || session.workspace === workspace);
-  return inWorkspace.sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+  return all.filter(isWanted).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
 }
 
 function validQuery(query: string): string {

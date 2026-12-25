@@ -46,7 +46,7 @@ import httpx
 from pydantic import BaseModel
 
 from lib.atomic_write import write_atomically
-from lib.process_owner import owned_environment
+from lib.process_owner import owned_environment, user_program_environment
 from lib.upstream import (
     UpstreamContractError,
     UpstreamRequestFailed,
@@ -326,7 +326,7 @@ class JupyterHost:
         token = secrets.token_urlsafe(32)
         jupyter_path = os.pathsep.join(filter(None, [str(home / "data"), os.environ.get("JUPYTER_PATH")]))
         environment = owned_environment({
-            **os.environ,
+            **user_program_environment(),
             "JUPYTER_RUNTIME_DIR": str(runtime),
             "JUPYTER_PATH": jupyter_path,
             "JUPYTER_NO_CONFIG": "1",
@@ -448,7 +448,7 @@ class JupyterHost:
     def _write_venv_spec(self, venv: _Venv) -> None:
         directory = self.home / "data" / "kernels" / venv.spec.name
         directory.mkdir(parents=True, exist_ok=True)
-        path = os.pathsep.join([str(venv.directory / "bin"), os.environ.get("PATH", "")])
+        path = os.pathsep.join([str(venv.directory / "bin"), user_program_environment().get("PATH", "")])
         spec = {
             "argv": [str(venv.python), "-m", "ipykernel_launcher", "-f", "{connection_file}"],
             "display_name": venv.spec.display_name,

@@ -22,31 +22,29 @@
 
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
-import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { PassageComments, passageMessage } from "@/components/content/PassageComments"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useMarkTabActivity, useTabShown } from "@/contexts/TabContext"
+import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useLoaded } from "@/hooks/useLoaded"
 import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
 import { piDraftKey, useComposerDraft } from "@/features/chat/composer/useComposerDraft"
 import { stageChip } from "@/features/chat/composer/composerChips"
 import { commentLabel, readAnswerPassage } from "@/features/conversation/answerPassage"
-import { ConversationColumn } from "@/features/conversation/ConversationColumn"
-import { TurnQuestion } from "@/features/conversation/TurnQuestion"
 import { useOpenFile } from "@/features/editor/FilePanel"
 import {
   type LiveThreadState, type LiveNotice, type ContextUsage, type Dialog, type Harness, type ModelRef,
   type NoticeAction, type OutgoingImage, type TakenBackMessage, type ThreadCommand, type ThreadSummary, fetchThreadCommands, liveThread,
   type PiFileScope,
 } from "@/lib/client"
-import { firstNamedModel, INHERITED_MODEL, modelRefFor, selectableHarnesses } from "@/lib/domain/threads"
+import { firstNamedModel, INHERITED_MODEL, isTurnInProgress, modelRefFor, selectableHarnesses } from "@/lib/domain/threads"
 import { sendModeOf, withLead } from "@/lib/workbenchLead"
 import { typedPrompt } from "@/features/threads/skillText"
 import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
 import { useHarnesses } from "@/features/threads/threadLists"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
 import { PendingMessages } from "@/features/threads/PendingMessages"
-import { isEngineOutdated } from "@/features/threads/useThreadFollowUps"
+import { isEngineOutdated, type HeldFollowUps } from "@/features/threads/useThreadFollowUps"
 import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
 import { isBtwCommand, parseSideQuestion } from "./btw"
 import type { ContextBreakdown } from "./contextUsage"
@@ -60,19 +58,6 @@ import { describeError } from "@/lib/utils"
 
 /** What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. */
 export type ThreadHeaderProps = PiTopBarHeader & { summary: ThreadSummary | null }
-
-/** Messages the engine could not take yet, held by the view, listed above the composer and sent once it can. */
-export interface ThreadFollowUps {
-  /** The held texts, oldest first. */
-  texts: string[]
-  /** Why the oldest did not go out and whether it is repeated; null when no send failed. */
-  waiting: string | null
-  /** A send is in flight: `takeBack` cannot return its text. */
-  isSending: boolean
-  hold: (text: string, images: OutgoingImage[]) => void
-  /** Hand every held text back and forget it: an interrupt puts them into the composer. */
-  takeBack: () => string[]
-}
 
 const SHELL_REFUSAL = "Shell commands (!) are not available in this chat"
 const OFFLINE_NOTICE = "Disconnected, retrying"
@@ -199,8 +184,6 @@ const selectStatusLines = (state: LiveThreadState) => state.thread.statusLines
 const selectLiveNotices = (state: LiveThreadState) => state.notices
 const selectIsEmpty = ({ isLoaded, thread: { transcript } }: LiveThreadState) =>
   isLoaded && transcript.items.length === 0 && transcript.streaming === null
-const selectHasPrompt = (state: LiveThreadState) => state.thread.transcript.items.some((item) => item.kind === "user")
-const selectNothing = () => false
 
 /** The transcript: the only part of the view that follows a streamed delta. While the thread runs in a tab that is not shown, it keeps the transcript it had. */
 function LiveThreadTranscript({ threadId, ...props }: { threadId: string } & Omit<ComponentProps<typeof ThreadTranscript>, "transcript">) {
@@ -209,25 +192,6 @@ function LiveThreadTranscript({ threadId, ...props }: { threadId: string } & Omi
   const heldTranscript = useMemo(() => isPaused ? selectTranscript(liveThread(threadId).store.get()) : null, [threadId, isPaused])
   const transcript = useThreadSelector(threadId, (state) => heldTranscript ?? selectTranscript(state))
   return <ThreadTranscript transcript={transcript} {...props} />
-}
-
-const PENDING_TURNS = [{ key: "pending-prompt", label: "", live: true }]
-const noPreview = () => null
-
-/** A prompt sent before its thread holds it (a chat's launch), shown as the transcript's own first turn card. */
-export function PendingPrompt({ text, fileLinks, paddingBottom }: { text: string; fileLinks: FileLinks; paddingBottom?: number }) {
-  return (
-    <ConversationColumn
-      turns={PENDING_TURNS}
-      renderPreview={noPreview}
-      paddingBottom={paddingBottom}
-      renderBody={() => (
-        <TurnQuestion text={text} live>
-          <LaTeXMarkdown content={text} fileLinks={fileLinks} />
-        </TurnQuestion>
-      )}
-    />
-  )
 }
 
 export interface ThreadViewProps {
@@ -249,15 +213,12 @@ export interface ThreadViewProps {
   /** Submitted once the thread is read (a new thread's first message) and reported through `onFirstSubmitted`; a failed one goes into the composer. */
   firstSubmit?: PiSubmit | null
   onFirstSubmitted?: () => void
-  /** A launched prompt, shown as a card until the transcript holds a prompt or the first message failed; `onPromptSettled` tells the owner. */
-  pendingPrompt?: string | null
-  onPromptSettled?: () => void
   /** Runs a `!` (`context` true: the next message's context) or `!!` command; absent, shell commands are refused. */
   onShell?: (command: string, context: boolean) => Promise<void>
   /** Takes a `/btw` side question and its images instead of the thread; rejects when it was not delivered. */
   onSideQuestion?: (text: string, images: OutgoingImage[]) => Promise<void>
   /** Holds Alt+Enter sends while the thread runs; absent, they go to the harness's own queue. */
-  followUps?: ThreadFollowUps
+  followUps?: HeldFollowUps
   turnActions?: ThreadTurnActions
   search?: ThreadTranscriptSearch
   /** What the context is made of; the header's context readout opens it. */
@@ -277,7 +238,7 @@ export interface ThreadViewProps {
  */
 export function ThreadView({
   threadId, cwd, files, layout = "docked", renderHeader, composerLeading, composerTrailing, insertion, onInserted, lead, onLeadSent,
-  firstSubmit = null, onFirstSubmitted, pendingPrompt = null, onPromptSettled, onShell, onSideQuestion, followUps, turnActions, search,
+  firstSubmit = null, onFirstSubmitted, onShell, onSideQuestion, followUps, turnActions, search,
   contextBreakdown, composerRoster, aside,
 }: ThreadViewProps) {
   const openFile = useOpenFile()
@@ -293,7 +254,6 @@ export function ThreadView({
   const statusLines = useThreadSelector(threadId, selectStatusLines)
   const liveNotices = useThreadSelector(threadId, selectLiveNotices)
   const isEmpty = useThreadSelector(threadId, selectIsEmpty)
-  const hasPrompt = useThreadSelector(threadId, pendingPrompt ? selectHasPrompt : selectNothing)
   const actions = useThreadActions(threadId)
   const harnesses = useHarnesses()
   const secrets = useThreadSecrets(threadId)
@@ -302,7 +262,7 @@ export function ThreadView({
   const [notice, setNotice] = useState<Notice | null>(null)
   const [returned, setReturned] = useState<PiInsertion | null>(null)
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
-  const isRunning = status === "running"
+  const isRunning = isTurnInProgress(status)
   // A message sent and a model turn that ended count as the tab's activity (the tab picker's order)
   const markActivity = useMarkTabActivity()
   const wasRunning = useRef(isRunning)
@@ -310,11 +270,17 @@ export function ThreadView({
     if (wasRunning.current && !isRunning) markActivity()
     wasRunning.current = isRunning
   }, [isRunning, markActivity])
-  const dock = useComposerDock(layout === "tab" && isEmpty && !firstSubmit && !pendingPrompt)
+  const dock = useComposerDock(layout === "tab" && isEmpty && !firstSubmit)
   const { mountColumn } = dock
 
   const showError = useCallback((reason: unknown) => setNotice({ id: String(Date.now()), text: describeError(reason), tone: "error" }), [])
   const setModel = (model: ModelRef) => void actions.setModel(model).catch(showError)
+  const answerDialog: ComponentProps<typeof PiComposer>["onAnswerDialog"] = (dialogId, answer) =>
+    void actions.answerDialog(dialogId, answer).catch(showError)
+  // A select or confirm dialog takes Escape in the composer's picker; a text dialog needs this layer, else Escape stops the turn
+  useEscapeLayer(() => {
+    if (dialog) answerDialog(dialog.request.requestId, { cancelled: true })
+  }, dialog?.request.kind === "input")
   const { controls, harnessChoice } = threadModelControls(harnesses, summary?.model ?? null, setModel)
   const header: ThreadHeaderProps = {
     summary,
@@ -323,10 +289,6 @@ export function ThreadView({
     harnessChoice: harnessChoice && fixedHarness(harnessChoice),
     column,
   }
-
-  useEffect(() => {
-    if (hasPrompt) onPromptSettled?.()
-  }, [hasPrompt, onPromptSettled])
 
   // The lead already sent: one the owner has not cleared yet never leads a second prompt
   const sentLead = useRef<string | null>(null)
@@ -431,7 +393,6 @@ export function ThreadView({
     onFirstSubmitted?.()
     if (await submission) return
     setReturned(returnedMessage(first.action, first.images.map(({ attachment }) => attachment)))
-    onPromptSettled?.()
   })
   const isFirstSent = useRef(false)
   useEffect(() => {
@@ -440,26 +401,26 @@ export function ThreadView({
     void submitFirst(firstSubmit)
   }, [firstSubmit, isLoaded])
 
-  const editTakenBack = ({ text, images }: TakenBackMessage) => setReturned(takenBackMessage(typedPrompt(text), images))
+  /** Put `messages` into the composer as one insertion: it holds one at a time, a second would replace the first. */
+  const editTakenBack = (messages: TakenBackMessage[]) => {
+    if (messages.length === 0) return
+    const text = messages.map((message) => typedPrompt(message.text)).filter(Boolean).join("\n\n")
+    setReturned(takenBackMessage(text, messages.flatMap(({ images }) => images)))
+  }
+  const takeBackHeld = () => followUps?.takeBack() ?? []
 
-  const interrupt = async () => {
+  /** Stop the turn; answers no texts for the draft, as what comes back goes in with its images. */
+  const interrupt = async (): Promise<string[]> => {
     const { returned: messages, error: failure } = await actions.interrupt()
     if (failure !== null) showError(failure)
-    if (messages.length > 0) {
-      const text = messages.map((message) => typedPrompt(message.text)).filter(Boolean).join("\n\n")
-      editTakenBack({ text, images: messages.flatMap(({ images }) => images) })
-    }
-    return followUps?.takeBack() ?? []
+    editTakenBack([...messages, ...takeBackHeld()])
+    return []
   }
 
   const connectionNotice: Notice | null = connection === "offline" ? { id: "closed", text: OFFLINE_NOTICE, tone: "error" } : null
   const readNotice: Notice | null = error ? { id: "read", text: error, tone: "error" } : null
-  const takeBackHeld = () => {
-    const texts = followUps?.takeBack() ?? []
-    setDraft((current) => [...texts, current].filter(Boolean).join("\n\n"))
-  }
   const waitingNotice: Notice | null = followUps?.waiting
-    ? { id: "waiting", text: followUps.waiting, tone: "info", action: { label: "Take back", run: takeBackHeld, disabled: followUps.isSending } }
+    ? { id: "waiting", text: followUps.waiting, tone: "info", action: { label: "Take back", run: () => editTakenBack(takeBackHeld()), disabled: followUps.isSending } }
     : null
   const viewNotices = [connectionNotice, readNotice, waitingNotice, notice].filter((shown): shown is Notice => shown !== null)
   const runNoticeCommand = (name: string, args: string) => void actions.command(name, args).catch(showError)
@@ -482,7 +443,6 @@ export function ThreadView({
     <div className="flex min-h-0 min-w-0 flex-1">
       <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {renderHeader?.(header)}
-        {pendingPrompt && !hasPrompt && <PendingPrompt text={pendingPrompt} fileLinks={fileLinks} paddingBottom={dock.paddingBottom} />}
         <LiveThreadTranscript
           threadId={threadId}
           fileLinks={fileLinks}
@@ -509,7 +469,7 @@ export function ThreadView({
             disabled={!isLoaded}
             commands={readCommands ?? NO_COMMANDS}
             dialog={composerDialog(dialog)}
-            pending={<PendingMessages threadId={threadId} held={followUps?.texts} onEdit={editTakenBack} />}
+            pending={<PendingMessages threadId={threadId} held={followUps?.texts} onEdit={(message) => editTakenBack([message])} />}
             notices={notices}
             statusLines={statusLines}
             editorText={null}
@@ -520,7 +480,7 @@ export function ThreadView({
             trailing={composerTrailing?.(header)}
             onSubmit={submit}
             onAbort={interrupt}
-            onAnswerDialog={(dialogId, answer) => void actions.answerDialog(dialogId, answer).catch(showError)}
+            onAnswerDialog={answerDialog}
           />
         </ComposerDock>
       </section>

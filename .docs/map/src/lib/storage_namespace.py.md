@@ -34,7 +34,6 @@ Facts:
 ## Imported by
 
 - [`src/backend/routes/documents.py`](../backend/routes/documents.py.md)
-- [`src/backend/routes/file_attach.py`](../backend/routes/file_attach.py.md)
 - [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
 - [`src/lib/architecture_workspace.py`](architecture_workspace.py.md)
 - [`src/lib/asset_store.py`](asset_store.py.md)
@@ -60,12 +59,12 @@ Facts:
 | [`NOTE`](#interface-NOTE) | constant | ×5 | ×10 |  | `src/lib/storage_namespace.py:17` |
 | [`GRAPH`](#interface-GRAPH) | constant | ×4 | ×5 |  | `src/lib/storage_namespace.py:19` |
 | [`PDFS`](#interface-PDFS) | constant | ×4 | ×10 |  | `src/lib/storage_namespace.py:24` |
-| [`pdf_stem`](#interface-pdf_stem) | function | ×4 | ×6 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage_namespace.py:74-76` |
 | [`project_json`](#interface-project_json) | function | ×4 | ×13 | Per-project state (kanban, tabs, files, linked root) in the chat namespace. | `src/lib/storage_namespace.py:57-59` |
 | [`ATTACHMENT`](#interface-ATTACHMENT) | constant | ×3 | ×6 |  | `src/lib/storage_namespace.py:18` |
 | [`CHAT`](#interface-CHAT) | constant | ×3 | ×15 |  | `src/lib/storage_namespace.py:15` |
 | [`MINERU`](#interface-MINERU) | constant | ×3 | ×5 |  | `src/lib/storage_namespace.py:25` |
 | [`SANDBOX`](#interface-SANDBOX) | constant | ×3 | ×6 |  | `src/lib/storage_namespace.py:26` |
+| [`pdf_stem`](#interface-pdf_stem) | function | ×3 | ×6 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage_namespace.py:74-76` |
 | [`upload_id`](#interface-upload_id) | function | ×3 | ×7 | `&lt;chat id>/&lt;name>` of the chat upload at *key*, None for any other key. | `src/lib/storage_namespace.py:111-121` |
 | [`DEFAULT_SANDBOX_SCOPE`](#interface-DEFAULT_SANDBOX_SCOPE) | constant | ×2 | ×3 |  | `src/lib/storage_namespace.py:35` |
 | [`PROJECT`](#interface-PROJECT) | constant | ×2 | ×6 |  | `src/lib/storage_namespace.py:16` |
@@ -78,7 +77,7 @@ Facts:
 | [`library_markdown`](#interface-library_markdown) | function | ×2 | ×4 | MinerU markdown extracted from the library PDF with *stem*. | `src/lib/storage_namespace.py:79-81` |
 | [`parse_sandbox_key`](#interface-parse_sandbox_key) | function | ×2 | ×3 | The parts of a sandbox manifest or run key, None for any other key. | `src/lib/storage_namespace.py:162-167` |
 | [`project_document`](#interface-project_document) | function | ×2 | ×4 |  | `src/lib/storage_namespace.py:49-50` |
-| [`project_document_prefix`](#interface-project_document_prefix) | function | ×2 | ×2 |  | `src/lib/storage_namespace.py:53-54` |
+| [`project_document_prefix`](#interface-project_document_prefix) | function | ×2 | ×3 |  | `src/lib/storage_namespace.py:53-54` |
 | [`sandbox_asset`](#interface-sandbox_asset) | function | ×2 | ×6 | Content-addressed asset key shared across all chats. | `src/lib/storage_namespace.py:172-174` |
 | [`sandbox_scope`](#interface-sandbox_scope) | function | ×2 | ×2 |  | `src/lib/storage_namespace.py:124-125` |
 | [`MEMORY`](#interface-MEMORY) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:22` |
@@ -133,16 +132,6 @@ GRAPH
 PDFS
 ```
 
-<a id="interface-pdf_stem"></a>
-
-**`pdf_stem`** · `src/lib/storage_namespace.py:74-76` · function · ×4 files · ×6 uses
-
-```python
-def pdf_stem(name: str) -> str
-```
-
-*name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by.
-
 <a id="interface-project_json"></a>
 
 **`project_json`** · `src/lib/storage_namespace.py:57-59` · function · ×4 files · ×13 uses
@@ -184,6 +173,16 @@ MINERU
 ```python
 SANDBOX
 ```
+
+<a id="interface-pdf_stem"></a>
+
+**`pdf_stem`** · `src/lib/storage_namespace.py:74-76` · function · ×3 files · ×6 uses
+
+```python
+def pdf_stem(name: str) -> str
+```
+
+*name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by.
 
 <a id="interface-upload_id"></a>
 
@@ -295,7 +294,7 @@ def project_document(slug: str, name: str) -> str
 
 <a id="interface-project_document_prefix"></a>
 
-**`project_document_prefix`** · `src/lib/storage_namespace.py:53-54` · function · ×2 files · ×2 uses
+**`project_document_prefix`** · `src/lib/storage_namespace.py:53-54` · function · ×2 files · ×3 uses
 
 ```python
 def project_document_prefix(slug: str) -> str

@@ -28,16 +28,17 @@ Facts:
 
 - [`src/frontend/features/pi/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](PiTopBar.tsx.md)
+- [`src/frontend/features/pi/planGraph/PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentLine`](#interface-AgentLine) | function | ×2 | ×2 |  | `src/frontend/features/pi/AgentLine.tsx:19-31` |
+| [`AgentLine`](#interface-AgentLine) | function | ×3 | ×3 |  | `src/frontend/features/pi/AgentLine.tsx:19-31` |
 
 <a id="interface-AgentLine"></a>
 
-**`AgentLine`** · `src/frontend/features/pi/AgentLine.tsx:19-31` · function · ×2 files · ×2 uses
+**`AgentLine`** · `src/frontend/features/pi/AgentLine.tsx:19-31` · function · ×3 files · ×3 uses
 
 ```tsx
 export function AgentLine({ role, name, tier, tokens, cost, onOpen }: AgentLineProps): ReactNode

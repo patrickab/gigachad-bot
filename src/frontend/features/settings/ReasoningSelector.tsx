@@ -1,9 +1,13 @@
-// The reasoning effort selector and the levels each model accepts.
+// The reasoning effort selector, the levels each model accepts and the level used when it lacks the stored one.
+// The fallback follows the model gateway's clamp of `medium`, so the level shown is the level the model runs at.
 "use client"
 
 import { useResource } from "@/hooks/useResource"
 import { reasoningLevelsResource } from "@/lib/client"
 import { PopoverSelector } from "@/components/ui/PopoverSelector"
+
+/** Levels tried when a model lacks the stored one: `medium`, then upwards, then downwards. */
+const FALLBACK_LEVELS = ["medium", "high", "xhigh", "max", "low", "minimal"]
 
 interface ReasoningSelectorProps {
   /** Levels from `useReasoningLevels`, undefined while loading. */
@@ -32,13 +36,14 @@ export function useReasoningLevels(model: string): string[] | undefined {
 /** Effort actually used for the model, derived so the stored choice survives model switches.
  *
  *  - Model can't reason -> `none`, stored effort untouched for the next reasoning model
- *  - Level the model lacks (e.g. `xhigh`) -> `medium`, which every reasoning model offers
+ *  - Level the model lacks -> `medium` if offered, else the next higher offered level, else the next lower one
  *  - Levels still loading -> stored effort, the backend drops unsupported params
  */
 export function effectiveReasoningEffort(levels: string[] | undefined, storedEffort: string): string {
   if (levels === undefined) return storedEffort
   if (levels.length === 0) return "none"
-  return levels.includes(storedEffort) ? storedEffort : "medium"
+  if (levels.includes(storedEffort)) return storedEffort
+  return FALLBACK_LEVELS.find((level) => levels.includes(level)) ?? "none"
 }
 
 export function ReasoningSelector({ levels, reasoningEffort, onReasoningChange, placement = "above" }: ReasoningSelectorProps) {

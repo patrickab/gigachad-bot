@@ -1,19 +1,26 @@
 // Setup every vitest file runs first: jest-dom matchers, motion settled at once, the data layer set up with the browser's
 // platform, per-test reset of session storage, shared resources and user settings, the jsdom gaps the app needs
 // (`Range.getClientRects` for CodeMirror, object URLs, `Promise.withResolvers`), and a cheaper `getComputedStyle`.
-// - Also runs for test files in the node environment: without `window`, `document` and `sessionStorage`
+// - Also runs for test files in the node environment: without `window`, `document`, `sessionStorage` and the testing library
 // - Imports the layer's own files, not `@/lib/client`: loading the barrel here would bind it before a test's `vi.mock`
 // Polyfills only fill what is missing; a test that stubs one of them restores it itself.
-import "@testing-library/jest-dom/vitest"
-// `pure`: the main entry would register its unmounting here, which then runs after the resets below
-import { configure } from "@testing-library/react/pure"
-import { afterEach, beforeAll, vi } from "vitest"
+import { flushCompileCache } from "node:module"
+import { afterAll, afterEach, beforeAll, vi } from "vitest"
 import { configureClient } from "@/lib/client/setup"
 import { resetResources } from "@/lib/client/state/resource"
 import { browserClientPlatform } from "@/lib/clientSetup"
 
-// `findBy*` and `waitFor` give up after 1 s by default: on a loaded machine that fails tests that are only slow
-configure({ asyncUtilTimeout: 8_000 })
+// Only with a document: loading the two libraries costs a test file without one more than all else here
+if (typeof document !== "undefined") {
+  await import("@testing-library/jest-dom/vitest")
+  // `pure`: the main entry would register its unmounting here, which then runs after the resets below
+  const { configure } = await import("@testing-library/react/pure")
+  // `findBy*` and `waitFor` give up after 1 s by default: on a loaded machine that fails tests that are only slow
+  configure({ asyncUtilTimeout: 8_000 })
+}
+
+// Vitest kills the worker after its file, before Node would write what it compiled to the cache of vitest.config.ts
+afterAll(() => flushCompileCache())
 
 // Set up before the test file loads: some build backend URLs while collecting
 configureClient(browserClientPlatform)

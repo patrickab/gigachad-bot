@@ -8,6 +8,7 @@ Consumes:
 - Plugin folders at `~/.config/gigachad/plugins/<project>/<plugin>/`, or under `GIGACHAD_PLUGINS_DIR`
 - The runner script, started with the project's `.venv` Python or else the backend's own, and its JSON-lines protocol
 - File watching for the plugin folder and the project folders its actions name
+- The user program environment of `lib.process_owner`, which keeps the backend's database access out of plugin processes
 
 Provides:
 - Listing that reads only `plugin.json`: no plugin code runs before a page opens, an action is called or an agent asks for the plugins' actions
@@ -23,7 +24,9 @@ State:
 - Plugins in use, their processes, listeners and watchers, in memory of the hosting process
 
 Facts:
-- The backend's `PYTHONPATH`, `PYTHONHOME` and `VIRTUAL_ENV` are stripped from the child, else its packages would leak into the project's Python
+- `PYTHONPATH` and `PYTHONHOME` are stripped here, `VIRTUAL_ENV` by the user program environment, else the backend's packages would leak into the project's Python
+- The file watcher reports the plugin's folder by its own path when its watch starts: that report is ignored, no file changed
+- A `changed` the server sends while it loads is dropped: whoever starts the server reads its data afterwards
 - An answer is one line of at most 64 MB: a longer one ends the reader, fails all open calls and makes the next use restart the server
 - A code change restarts the server only when it moves the newest modification time of the `.py` files directly in the plugin folder, not in subfolders
 - A caller that gives up on a call does not stop the action inside the plugin process
@@ -56,7 +59,7 @@ Facts:
 | [`PluginNotFound`](#interface-PluginNotFound) | class | ×4 | ×5 | No such plugin, or it has no page. | `src/lib/plugins.py:55-56` |
 | [`Plugin`](#interface-Plugin) | class | ×3 | ×9 |  | `src/lib/plugins.py:64-71` |
 | [`PluginFailed`](#interface-PluginFailed) | class | ×3 | ×4 | The plugin's own failure: its server does not start or ended, its page does not compile, its action raised. | `src/lib/plugins.py:59-60` |
-| [`PluginHost`](#interface-PluginHost) | class | ×2 | ×2 | Starts, watches and stops the servers of the plugins in use. Lives on the event loop. | `src/lib/plugins.py:318-444` |
+| [`PluginHost`](#interface-PluginHost) | class | ×2 | ×2 | Starts, watches and stops the servers of the plugins in use. Lives on the event loop. | `src/lib/plugins.py:325-453` |
 | [`Listener`](#interface-Listener) | unknown | ×1 | ×1 |  | `src/lib/plugins.py` |
 | [`HTML_PAGE_FILE`](#interface-HTML_PAGE_FILE) | constant | ×0 | ×0 |  | `src/lib/plugins.py:49` |
 | [`IDLE_SECONDS`](#interface-IDLE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/plugins.py:43` |
@@ -68,12 +71,12 @@ Facts:
 | [`all_plugins`](#interface-all_plugins) | function | ×0 | ×0 | The plugins of every project that has one, by project slug. | `src/lib/plugins.py:111-115` |
 | [`get_plugin`](#interface-get_plugin) | function | ×0 | ×0 |  | `src/lib/plugins.py:118-122` |
 | [`glob_matches`](#interface-glob_matches) | function | ×0 | ×0 | Whether the relative *path* matches *pattern*, where `**` stands for any number of folders. | `src/lib/plugins.py:149-159` |
-| [`host`](#interface-host) | constant | ×0 | ×0 |  | `src/lib/plugins.py:454` |
+| [`host`](#interface-host) | constant | ×0 | ×0 |  | `src/lib/plugins.py:463` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/plugins.py:41` |
 | [`move_project`](#interface-move_project) | function | ×0 | ×0 | Take a renamed project's plugins along, unless the new name already has some. | `src/lib/plugins.py:138-146` |
 | [`plugins_root`](#interface-plugins_root) | function | ×0 | ×0 |  | `src/lib/plugins.py:81-83` |
 | [`project_plugins`](#interface-project_plugins) | function | ×0 | ×0 | The plugins of *project*, by title: its folders that hold a `plugin.json`. | `src/lib/plugins.py:102-108` |
-| [`projects_of_folder`](#interface-projects_of_folder) | function | ×0 | ×0 | Slugs of the projects among `(slug, project state)` that *folder* belongs to: linked to it, or unlinked and named like… | `src/lib/plugins.py:447-450` |
+| [`projects_of_folder`](#interface-projects_of_folder) | function | ×0 | ×0 | Slugs of the projects among `(slug, project state)` that *folder* belongs to: linked to it, or unlinked and named like… | `src/lib/plugins.py:456-459` |
 | [`read_page`](#interface-read_page) | function | ×0 | ×0 | The plugin's page, compiled when it is React. Blocks on the compiler. | `src/lib/plugins.py:125-135` |
 
 <a id="interface-PluginNotFound"></a>
@@ -106,7 +109,7 @@ The plugin's own failure: its server does not start or ended, its page does not 
 
 <a id="interface-PluginHost"></a>
 
-**`PluginHost`** · `src/lib/plugins.py:318-444` · class · ×2 files · ×2 uses
+**`PluginHost`** · `src/lib/plugins.py:325-453` · class · ×2 files · ×2 uses
 
 ```python
 class PluginHost
@@ -204,7 +207,7 @@ Whether the relative *path* matches *pattern*, where `**` stands for any number 
 
 <a id="interface-host"></a>
 
-**`host`** · `src/lib/plugins.py:454` · constant · ×0 files · ×0 uses
+**`host`** · `src/lib/plugins.py:463` · constant · ×0 files · ×0 uses
 
 ```python
 host
@@ -248,7 +251,7 @@ The plugins of *project*, by title: its folders that hold a `plugin.json`.
 
 <a id="interface-projects_of_folder"></a>
 
-**`projects_of_folder`** · `src/lib/plugins.py:447-450` · function · ×0 files · ×0 uses
+**`projects_of_folder`** · `src/lib/plugins.py:456-459` · function · ×0 files · ×0 uses
 
 ```python
 def projects_of_folder(states: Iterable[tuple[str, dict[str, Any]]], folder: Path) -> list[str]

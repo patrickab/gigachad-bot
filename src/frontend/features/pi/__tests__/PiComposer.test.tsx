@@ -4,11 +4,13 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { installClickHints } from "@gigachad/chat-ui/hints"
 import { composerEditor, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
+import { openAgentTerminal } from "@/features/editor/ShellTerminal"
 import { clearChips, stageChip } from "@/features/chat/composer/composerChips"
 import { fetchPiFiles, keepLocalFile, pastePiVideo, uploadFile, type PiFileScope } from "@/lib/client"
 import { PiComposer, type Notice, type PiInsertion, type PiSubmit } from "../PiComposer"
 import type { ExtensionDialog } from "../types"
 
+vi.mock("@/features/editor/ShellTerminal", () => ({ openAgentTerminal: vi.fn() }))
 vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
@@ -52,8 +54,8 @@ function plainAndHtmlClipboard(text: string) {
 
 interface ComposerUpdate { disabled: boolean; insertion: PiInsertion | null; dialog?: ExtensionDialog }
 
-function renderComposer({ running = false, disabled = false, onAbort = vi.fn(async () => [] as string[]), files = { repo: "repo" } as PiFileScope, insertion = null as PiInsertion | null, onInserted = vi.fn() } = {}) {
-  const onSubmit = vi.fn<(submit: PiSubmit) => void>()
+function renderComposer({ running = false, disabled = false, onAbort = vi.fn(async () => [] as string[]), files = { repo: "repo" } as PiFileScope, insertion = null as PiInsertion | null, onInserted = vi.fn(), statusLines = {} as Record<string, string> } = {}) {
+  const onSubmit = vi.fn<(submit: PiSubmit) => void | Promise<boolean>>()
   const element = (props: ComposerUpdate) => (
     <PiComposer
       sessionKey={SESSION}
@@ -63,7 +65,7 @@ function renderComposer({ running = false, disabled = false, onAbort = vi.fn(asy
       commands={[]}
       dialog={props.dialog}
       notices={[]}
-      statusLines={{}}
+      statusLines={statusLines}
       editorText={null}
       insertion={props.insertion}
       onInserted={onInserted}
@@ -113,6 +115,12 @@ describe("PiComposer", () => {
     await waitFor(() => expect(draftText(textbox)).toBe("queued steer\n\ndraft"))
   })
 
+  it("opens the terminal on its own thread's processes from the running control", () => {
+    renderComposer({ statusLines: { "agent-proc": "1 running" } })
+    fireEvent.click(screen.getByRole("button", { name: "1 running" }))
+    expect(openAgentTerminal).toHaveBeenCalledExactlyOnceWith(SESSION)
+  })
+
   it("leaves Esc alone while idle", () => {
     const { onAbort, textbox } = renderComposer()
     pressKey(textbox, "Escape")
@@ -128,6 +136,38 @@ describe("PiComposer", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "bash", command: "make test", excludeFromContext: false } })))
     send("explain the failure")
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: "explain the failure\n\nchip body" } })))
+  })
+
+  it.each([
+    { outcome: "refused", settle: () => Promise.resolve(false) },
+    { outcome: "rejected", settle: () => Promise.reject(new Error("backend down")) },
+  ])("keeps a staged chip once when a ! command is $outcome", async ({ settle }) => {
+    const { onSubmit, textbox, send } = renderComposer()
+    onSubmit.mockImplementationOnce(settle)
+    act(() => {
+      stageChip(`pi:${SESSION}`, { label: "selection", text: "chip body" })
+    })
+    send("!make test")
+    await waitFor(() => expect(draftText(textbox)).toBe("!make test"))
+    expect(screen.getAllByRole("button", { name: "Edit selection" })).toHaveLength(1)
+    send("explain the failure")
+    await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: "explain the failure\n\nchip body" } })))
+  })
+
+  it("sends the staged chip with a prompt while a ! command still runs, and does not stage it again when that command is refused", async () => {
+    const command = Promise.withResolvers<boolean>()
+    const { onSubmit, textbox, send } = renderComposer()
+    onSubmit.mockReturnValueOnce(command.promise)
+    act(() => {
+      stageChip(`pi:${SESSION}`, { label: "selection", text: "chip body" })
+    })
+    send("!make test")
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce())
+    send("explain the failure")
+    await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: "explain the failure\n\nchip body" } })))
+    await act(async () => command.resolve(false))
+    expect(draftText(textbox)).toBe("!make test")
+    expect(screen.queryByRole("button", { name: "Edit selection" })).toBeNull()
   })
 
   it("completes @ with the files of a chat's folder", async () => {

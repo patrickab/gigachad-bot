@@ -203,7 +203,8 @@ function LaTeXMarkdownInner({
         return (
           <input
             type="checkbox"
-            checked={checked}
+            // Never undefined: an uncontrolled box would stay ticked after an edit that was refused
+            checked={!!checked}
             className="cursor-pointer"
             onChange={(event) => handleToggle(event.currentTarget, !!checked)}
           />

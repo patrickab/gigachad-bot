@@ -7,7 +7,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { ContextUsage, Engine, EngineEvent, HarnessId, ModelId, SessionId } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
 import { connectService, stopService } from "../../src/pi/client";
 import { LIFECYCLE_METHODS } from "../../src/pi/service/lifecycle";
@@ -20,6 +19,7 @@ import {
   fakePiPrompt,
   reply,
 } from "../support/fakePi";
+import { connectQuietPi } from "../support/quietService";
 
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
@@ -36,7 +36,7 @@ beforeAll(async () => {
   agentDir = join(root, "agent");
   stateDir = join(root, "state");
   await mkdir(agentDir);
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  engine = await connectQuietPi({ agentDir, stateDir });
 });
 
 afterAll(async () => {

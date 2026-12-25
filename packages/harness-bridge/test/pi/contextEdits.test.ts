@@ -11,12 +11,10 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 
 import type { AgentDefinition, Engine, EngineEvent, HarnessId, ModelId, SessionId, TranscriptItem, TurnId } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import {
   FAKE_PI_MODEL,
-  fakePiNativeCommand,
   fakePiPrompt,
   foldContext,
   pruneToolCalls,
@@ -24,6 +22,7 @@ import {
   sendCustomMessage,
   toolCall,
 } from "../support/fakePi";
+import { connectQuietPi } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -52,7 +51,7 @@ beforeAll(async () => {
   stateDir = join(root, "state");
   workspace = join(root, "workspace");
   await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  engine = await connectQuietPi({ agentDir, stateDir });
 });
 
 afterAll(async () => {
@@ -114,7 +113,7 @@ test("a fold and a prune written during a turn arrive live as the stored items, 
 test("the stored items read the same from a new service that runs no Pi process", async () => {
   await engine.close();
   await stopService(stateDir);
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  engine = await connectQuietPi({ agentDir, stateDir });
 
   expect((await engine.transcript(session)).items).toEqual(storedWhileRunning);
   expect(await piProcessesUnder(root)).toEqual([]);
@@ -154,7 +153,7 @@ async function contextEditEntryTimes(): Promise<string[]> {
 
 /** The fake Pi processes whose argv names a path below `directory`. */
 async function piProcessesUnder(directory: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", `fake-pi-native.*${directory}`]).catch((error: { code?: number }) => {
+  const { stdout } = await execFileAsync("pgrep", ["-f", `fake-pi-native --mode.*${directory}`]).catch((error: { code?: number }) => {
     if (error.code === 1) return { stdout: "" };
     throw error;
   });

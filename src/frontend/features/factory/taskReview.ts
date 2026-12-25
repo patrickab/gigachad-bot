@@ -1,8 +1,8 @@
 // Review comments on a task's diff. Consumes the editor diff's review session (notes, drafts, delivery) and the core's
-// `tasks.message`, provides `useTaskReview` (the pending comments of one task, sent as one message, `formatBranchReview`,
-// that opens a round).
+// `tasks.message`, provides `useTaskReview` (the pending comments of one task, sent as one message that
+// opens a round).
 import { useEffect, useMemo, useRef } from "react"
-import { formatBranchReview, type BranchDiffFile } from "@/features/editor/diff/branchPatch"
+import type { BranchDiffFile } from "@/features/editor/diff/branchPatch"
 import { useReviewSession, type ReviewTarget } from "@/features/editor/diff/useReviewSession"
 import type { FilePatch } from "@/features/editor/diff/useRootDiff"
 import { callFactory } from "@/lib/client"
@@ -25,7 +25,6 @@ export function useTaskReview(taskId: string, state: FactoryShownState | undefin
   const patches = useMemo<Record<string, FilePatch>>(() => Object.fromEntries(shownFiles.map((file) => [file.path, file.patch])), [shownFiles])
   const target: ReviewTarget = {
     canSend,
-    format: formatBranchReview,
     send: async (text) => {
       await callFactory("tasks.message", { id: taskId, text })
     },

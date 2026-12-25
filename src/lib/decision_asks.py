@@ -1,7 +1,7 @@
 """Decision asks and "Decided for you" entries: their store, validation and delivery (contract decision-asks-api).
 
 - Provides the request models with every validation rule of the contract, and create/answer/record/overrule functions:
-  `routes/decisions.py` serves them over HTTP, the later MCP tools `ask_decision`/`record_decision` call them directly
+  `routes/decisions.py` serves them over HTTP, the only way in: no agent tool calls them
 - Consumes PostgreSQL (`db/schema/0022_decision_asks.sql`, host-wide: no user column) and `lib.factory_cli.factory_call`:
   `tasks.message`/`waves.message` deliver, `decisions.list` supplies the factory's decisions of a session
 - Without task and wave the session's thread gets the text as injected context (`lib.engine`), its turn placed by

@@ -5,7 +5,8 @@
  *   an assignment of the slot's warm pi (`pi-slot-host.ts`); both run in a reading folder (`withRoleSlot`), bare and
  *   at a detached checkout, never in a pi-slot. A folder it changed is put back and the run reports what it changed
  *   (`edited`); the request's `dependencies` are the folder's `.deps` links
- * - A run that ends on the provider's rate limit runs again after a wait (`runRoleChild`)
+ * - A run whose last assistant message ended on a provider error ends `failed` with it, on Pi (`runInHost`) as on a
+ *   thread (`threadEnd`); on a rate limit it runs again after a wait (`runRoleChild`)
  * - Every run appends its agent record (`agent-runs.ts`) before it starts, a rerun included
  * - Its system prompt is a file in its session dir, written when its session starts: a resumed session keeps it
  * - A session's cwd is its folder (`session-move.ts`), pointed at the slot it runs in: a resume in another slot keeps
@@ -116,13 +117,17 @@ export interface RoleLaunch {
   outputSchema?: JsonSchema;
 }
 
+/** The provider error the run's last assistant message ended on, null when it ended on none. */
+function providerError(events: readonly PiEvent[]): string | null {
+  const last = events.findLast(isAssistantEnd)?.message as { stopReason?: string; errorMessage?: unknown } | undefined;
+  if (last?.stopReason !== "error") return null;
+  return typeof last.errorMessage === "string" ? last.errorMessage : "the provider ended the answer on an error without a message";
+}
+
 /** The provider's rate-limit error that ended the child's run, null when its run did not end on one. */
 export function rateLimitError(events: readonly PiEvent[]): string | null {
-  type MessageEnd = { type?: string; message?: { role?: string; stopReason?: string; errorMessage?: unknown } };
-  let last: MessageEnd["message"] = undefined;
-  for (const event of events as MessageEnd[]) if (event.type === "message_end" && event.message?.role === "assistant") last = event.message;
-  if (last?.stopReason !== "error" || typeof last.errorMessage !== "string") return null;
-  return RATE_LIMIT_PATTERN.test(last.errorMessage) ? last.errorMessage : null;
+  const error = providerError(events);
+  return error !== null && RATE_LIMIT_PATTERN.test(error) ? error : null;
 }
 
 /** The wait before the rerun after the `retry`-th rate limit (0 first); `FACTORY_RATE_LIMIT_WAIT_MS` sets the first. */
@@ -309,7 +314,7 @@ function eventSink(input: RoleLaunch, launch: LaunchRecord, onFirstAnswer: (usag
   return { events, deliver };
 }
 
-/** One assignment in the slot's host: every event, and how it ended; a refused start ends `failed`. */
+/** One assignment in the slot's host: every event, and how it ended; a refused start or a last answer on a provider error ends `failed`. */
 async function runInHost(input: RoleLaunch, assignment: Assignment, { events, deliver }: EventSink): Promise<{ events: PiEvent[]; end: RunEnd }> {
   let run: AgentRun;
   try {
@@ -330,7 +335,9 @@ async function runInHost(input: RoleLaunch, assignment: Assignment, { events, de
   const end = await Promise.race([run.idle(), abortOnCancel()]).finally(() => (isIdle = true));
   await run.close();
   await collected;
-  return { events, end };
+  // The host answers `settled` for any run pi finished, also one the provider's error ended.
+  const error = end.kind === "settled" ? providerError(events) : null;
+  return { events, end: error === null ? end : { kind: "failed", error } };
 }
 
 /** A thread turn that was started: its thread and, once it ended, the turn and its result. */

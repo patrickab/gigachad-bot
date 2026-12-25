@@ -7,10 +7,10 @@ Provides:
 
 Invariants:
 - The undo check must come before the redo check: redo also matches the physical Y key, which is labelled Z on QWERTZ keyboards
+- Presses inside inputs, textareas and contenteditable elements stay with that field
 
 Facts:
-- Presses inside text fields are taken over too unless the caller asks to skip editable targets
-- The listener is on the window, so several enabled users at once all react
+- The listener is on the window, so several enabled users at once all react unless each passes a check that accepts only its own event targets
 
 ## Directory
 
@@ -30,14 +30,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useUndoRedoKeys`](#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled`. `skipEditable` leaves presses inside text… | `src/frontend/hooks/useUndoRedoKeys.ts:7-21` |
+| [`useUndoRedoKeys`](#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled` and only for presses whose target… | `src/frontend/hooks/useUndoRedoKeys.ts:9-28` |
 
 <a id="interface-useUndoRedoKeys"></a>
 
-**`useUndoRedoKeys`** · `src/frontend/hooks/useUndoRedoKeys.ts:7-21` · function · ×2 files · ×2 uses
+**`useUndoRedoKeys`** · `src/frontend/hooks/useUndoRedoKeys.ts:9-28` · function · ×2 files · ×2 uses
 
 ```ts
-export function useUndoRedoKeys(undo: () => void, redo: () => void, enabled: boolean, skipEditable = false)
+export function useUndoRedoKeys(
+  undo: () => void,
+  redo: () => void,
+  enabled: boolean,
+  isOwnTarget: (target: EventTarget | null) => boolean = () => true,
+)
 ```
 
-Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled`. `skipEditable` leaves presses inside text fields alone.
+Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled` and only for presses whose target `isOwnTarget` accepts.

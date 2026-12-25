@@ -43,6 +43,7 @@ Facts:
 - [`packages/agent-factory/src/pi/agent-values.ts`](agent-values.ts.md)
 - [`packages/agent-factory/src/pi/tool.ts`](tool.ts.md)
 - [`packages/agent-factory/src/stats/tool-failures.ts`](../stats/tool-failures.ts.md)
+- [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 
 ## Imported by
@@ -54,12 +55,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerVariants`](#interface-registerVariants) | function | ×1 | ×1 | Loads each variant's registrations into `pi` so that every tool name is registered once. | `packages/agent-factory/src/pi/factory-agent.ts:104-149` |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/factory-agent.ts:151-211` |
+| [`registerVariants`](#interface-registerVariants) | function | ×1 | ×1 | Loads each variant's registrations into `pi` so that every tool name is registered once. | `packages/agent-factory/src/pi/factory-agent.ts:105-150` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/factory-agent.ts:152-214` |
 
 <a id="interface-registerVariants"></a>
 
-**`registerVariants`** · `packages/agent-factory/src/pi/factory-agent.ts:104-149` · function · ×1 files · ×1 uses
+**`registerVariants`** · `packages/agent-factory/src/pi/factory-agent.ts:105-150` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerVariants<Variant extends string>(
@@ -78,7 +79,7 @@ Loads each variant's registrations into `pi` so that every tool name is register
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/agent-factory/src/pi/factory-agent.ts:151-211` · function · ×0 files · ×0 uses
+**`default`** · `packages/agent-factory/src/pi/factory-agent.ts:152-214` · function · ×0 files · ×0 uses
 
 ```ts
 export default async function (pi: ExtensionAPI)

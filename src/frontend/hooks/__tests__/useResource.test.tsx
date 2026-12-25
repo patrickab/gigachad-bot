@@ -1,10 +1,14 @@
-// Tests of `hooks/useResource` against a resource whose loads each test settles itself.
-import { act, cleanup, renderHook } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+// Tests of `hooks/useResource` against a resource whose loads each test settles itself, and of the shared architecture's
+// re-read when a tab comes to the front, against a stubbed backend.
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { useResource, useResourceOnMount } from "@/hooks/useResource"
-import { revalidateOnActivation, type Resource } from "@/lib/client"
+import { architectureResource, revalidateOnActivation, type Resource } from "@/lib/client"
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 /** A resource holding `initial` whose loads the test settles one by one, each with the signal it was given. */
 function deferredResource<T>(initial: T | undefined) {
@@ -104,5 +108,56 @@ describe("useResource", () => {
     unmount()
     await act(async () => revalidateOnActivation())
     expect(loads).toHaveLength(1)
+  })
+})
+
+describe("the architecture when a tab comes to the front", () => {
+  /** Answers every request with the architecture last put on disk. */
+  function stubArchitectureOnDisk(initialTitle: string) {
+    let title = initialTitle
+    const fetchArchitecture = vi.fn(async () => Response.json({ model: { title } }))
+    vi.stubGlobal("fetch", fetchArchitecture)
+    return { fetchArchitecture, changeOnDisk: (next: string) => { title = next } }
+  }
+
+  const showArchitecture = () => renderHook(() => useResource(null, architectureResource("proj")))
+
+  it("shows the answer changed on disk", async () => {
+    const { changeOnDisk } = stubArchitectureOnDisk("old")
+    const { result } = showArchitecture()
+    await waitFor(() => expect(result.current).toEqual({ model: { title: "old" } }))
+
+    changeOnDisk("new")
+    act(() => revalidateOnActivation())
+    await waitFor(() => expect(result.current).toEqual({ model: { title: "new" } }))
+  })
+
+  it("is read anew by the next reader once no longer shown", async () => {
+    const { fetchArchitecture, changeOnDisk } = stubArchitectureOnDisk("old")
+    const closed = showArchitecture()
+    await waitFor(() => expect(closed.result.current).toBeDefined())
+    closed.unmount()
+
+    changeOnDisk("new")
+    act(() => revalidateOnActivation())
+    expect(fetchArchitecture).toHaveBeenCalledTimes(1)
+    const { result } = showArchitecture()
+    await waitFor(() => expect(result.current).toEqual({ model: { title: "new" } }))
+  })
+
+  it("keeps the held value and notifies nobody when the answer is equal", async () => {
+    const { fetchArchitecture } = stubArchitectureOnDisk("old")
+    const { result } = showArchitecture()
+    await waitFor(() => expect(result.current).toBeDefined())
+    const held = result.current
+    const listener = vi.fn()
+    const unsubscribe = architectureResource("proj").subscribe(listener)
+
+    revalidateOnActivation()
+    await act(() => architectureResource("proj").load())
+    unsubscribe()
+    expect(fetchArchitecture).toHaveBeenCalledTimes(2)
+    expect(listener).not.toHaveBeenCalled()
+    expect(result.current).toBe(held)
   })
 })

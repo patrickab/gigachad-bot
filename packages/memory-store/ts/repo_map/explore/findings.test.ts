@@ -1,12 +1,15 @@
-/** Tests of ./findings.ts: which findings lists are read, and that a run's exploration is started once and then continued. */
+/**
+ * Tests of ./findings.ts: which findings lists are read, that a run's exploration is started once and then continued, and
+ * which known findings a finder is given.
+ */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { addFindings, readFindings } from "memory-store/exploration";
+import { addFindings, readFindings, resolveFinding, settleFindings } from "memory-store/exploration";
 import { lastJsonBlock, objectAt } from "../scouting/report-block.ts";
 import type { ResolvedStore } from "../store.ts";
-import { explorationPath, FINDINGS_FORM, findingsAt, openRunExploration } from "./findings.ts";
+import { explorationPath, FINDINGS_FORM, findingsAt, knownFindingsRules, openRunExploration } from "./findings.ts";
 
 const ENTRY = {
   title: "Lock leaks", kind: "bug", area: "src/store", file: "src/store/lock.ts", line: 42, evidence: "no `finally`",
@@ -74,5 +77,43 @@ describe("the run's exploration", () => {
 
   test.each(["", "a/b", "..", "two words"])("has no path for the name %p", (name) => {
     expect(() => explorationPath(store, name)).toThrow();
+  });
+
+  const deliveredList = () => readFile(join(store.root!, "known-findings.txt"), "utf8");
+
+  test("finders get the findings of all explorations without duplicates, with verdict and resolution", async () => {
+    const options = { root: store.root };
+    const first = await openRunExploration(store, "first");
+    const titles = ["Lock leaks", "Lock leaks again", "Cache grows"];
+    await addFindings(first, findingsAt(titles.map((title) => ({ ...ENTRY, title })), "findings"), "scout-1", options);
+    const duplicate = { id: "finding-2", status: "duplicate", status_reason: "Same.", duplicate_of: "finding-1" } as const;
+    await settleFindings(first, [duplicate], "judge", options);
+    const resolution = { resolution: "fixed", commit: "abc1234", reason: "Fixed." } as const;
+    await resolveFinding(first, "finding-3", resolution, "supervisor", options);
+    const second = await openRunExploration(store, "second");
+    await addFindings(second, findingsAt([ENTRY], "findings"), "scout-2", options);
+
+    const rules = await knownFindingsRules(store, store.root!);
+
+    expect(rules.join("\n")).toContain(join(store.root!, "known-findings.txt"));
+    expect((await deliveredList()).trimEnd().split("\n")).toEqual([
+      "src/store/lock.ts:42 | bug | Lock leaks | first finding-1 | proposed",
+      "src/store/lock.ts:42 | bug | Cache grows | first finding-3 | proposed | fixed at abc1234",
+      "src/store/lock.ts:42 | bug | Lock leaks | second finding-1 | proposed",
+    ]);
+  });
+
+  test("finders are told nothing while no exploration has a finding", async () => {
+    expect(await knownFindingsRules(store, store.root!)).toEqual([]);
+    await openRunExploration(store, "first");
+
+    expect(await knownFindingsRules(store, store.root!)).toEqual([]);
+    await expect(deliveredList()).rejects.toThrow();
+  });
+
+  test("an exploration that cannot be read fails with its name", async () => {
+    await mkdir(join(store.directory, "explorations", "broken"), { recursive: true });
+
+    await expect(knownFindingsRules(store, store.root!)).rejects.toThrow("shop/explorations/broken");
   });
 });

@@ -4,7 +4,7 @@
  * - Every reader (TypeScript, shell, Python) derives from it: an entry, a default or a rule is written nowhere else in code
  * - A new entry needs a value without the file, else machines without it would break
  */
-import { hostname, totalmem } from "node:os";
+import { cpus, hostname, totalmem } from "node:os";
 
 export type SettingSource = "file" | "hardware" | "default" | "unset";
 
@@ -69,7 +69,8 @@ export function agentSlotsByMemory(memoryBytes: number): number {
 export const ENTRIES = {
   name: fromHardware(dnsLabel, () => hostname().split(".")[0].toLowerCase()),
   tailnet: optional(dnsName),
-  cores: fromHardware(integerFrom(1), () => navigator.hardwareConcurrency),
+  // Not hardwareConcurrency or availableParallelism: both shrink with the reading process's CPU quota or affinity.
+  cores: fromHardware(integerFrom(1), () => cpus().length),
   reserved: withDefault(integerFrom(0), 4),
   suiteCores: withDefault(integerFrom(1), 8),
   suites: withDefault(integerFrom(1), 2),

@@ -1,16 +1,18 @@
 /**
  * The `terminal` tool (contract gigachad-tool-server) through the MCP endpoint: its ops, exit reports and notify
- * wakes, its refusals for a session that only reads, and secrets injected by name and masked everywhere. Hermetic: a tmux socket and state directory per test,
+ * wakes, its refusals for a session that only reads, the end of a deleted session's runs, and secrets injected by name
+ * and masked everywhere. Hermetic: a tmux socket and state directory per test,
  * the tmux server killed afterwards, so no process outlives a test. A `tmux` wrapper on PATH ends a runner at the one
  * moment its output pipe's shell could be left behind. The exit report's cases: processExit.test.ts, which relies on the
  * real exits, the masked exit report, the notify wake and the silent stop tested here.
  */
 import { afterEach, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import { chmod, readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
-import { createProcessTools } from "../../src/tools/process";
-import { TEST_ROLE, TEST_SESSION } from "../support/toolServer";
+import { createProcessTools, runningTerminal } from "../../src/tools/process";
+import { startToolServer, TEST_ROLE, TEST_SESSION } from "../support/toolServer";
 import { callTerminal, cleanUpTerminals, logContaining, onCleanUp, POLL_INTERVAL_MS, startTerminal, waitFor, type TerminalHarness } from "./terminalHarness";
 
 afterEach(cleanUpTerminals);
@@ -125,6 +127,22 @@ describe("terminal", () => {
     expect(harness.deps.errorNotices).toHaveLength(1);
   });
 
+  test("a session's running processes are named by tmux socket and session, until the last one ends", async () => {
+    const harness = await startTerminal();
+    const { tmuxSocketPath } = harness;
+    expect(await runningTerminal(TEST_SESSION, tmuxSocketPath)).toBeNull();
+
+    await callTerminal(harness, { op: "start", name: "nap", command: "sleep 600" });
+    const terminal = (await runningTerminal(TEST_SESSION, tmuxSocketPath))!;
+    expect(terminal.socketPath).toBe(tmuxSocketPath);
+    const listing = spawnSync("tmux", ["-S", terminal.socketPath, "list-windows", "-t", `=${terminal.session}`, "-F", "#{window_name}"]);
+    expect(listing.stdout.toString()).toBe("agent-nap\n");
+    expect(await runningTerminal("another-session" as SessionId, tmuxSocketPath)).toBeNull();
+
+    await callTerminal(harness, { op: "stop", name: "nap" });
+    await waitFor("the end of the window", async () => (await runningTerminal(TEST_SESSION, tmuxSocketPath)) === null || undefined);
+  });
+
   test("the whole output of a run is in its log", async () => {
     const harness = await startTerminal();
     const lastNumber = 30_000;
@@ -160,6 +178,55 @@ describe("terminal", () => {
     expect(harness.deps.wakes).toHaveLength(1);
     expect(harness.deps.injections).toEqual([]);
     expect(harness.deps.publishedUiParts).toEqual([]);
+  });
+
+  test("ending a deleted session ends its processes, removes its folder and reports nothing, and leaves another session's alone", async () => {
+    const harness = await startTerminal();
+    const otherServer = await startToolServer({ tools: harness.processTools.tools, session: "other-session" as SessionId });
+    onCleanUp(() => otherServer.close());
+    await otherServer.callTool("terminal", { op: "start", name: "other", command: "exec sleep 61" });
+    const [otherFolder] = await readdir(harness.stateDirectory);
+    // One ends on the hangup, one ignores it, one ignores it in a kernel session of its own; short, should the end fail
+    const command = "sleep 62 & nohup sleep 63 & nohup setsid sleep 64 & echo ready; wait";
+    await callTerminal(harness, { op: "start", name: "server", command, notify: "never printed" });
+    await logContaining(harness, "server", "ready");
+    const sleepers = async () => {
+      const commandLines = await processesWithEnvironment(`PWD=${harness.workspace}`);
+      return commandLines.filter((commandLine) => commandLine.startsWith("sleep\0")).map((commandLine) => commandLine.split("\0")[1]).sort();
+    };
+    await waitFor("every sleeper", async () => (await sleepers()).length === 4 || undefined);
+    await waitFor("both status lines", () => harness.deps.statuses.length === 2 || undefined);
+
+    await harness.processTools.endSession(TEST_SESSION);
+    await harness.processTools.poll();
+
+    expect(await sleepers()).toEqual(["61"]);
+    expect(await readdir(harness.stateDirectory)).toEqual([otherFolder!]);
+    expect((await otherServer.callTool("terminal", { op: "list" })).text).toMatch(/^agent-other\trunning\t/);
+    expect(harness.deps.statuses).toHaveLength(2);
+    const { wakes, injections, publishedUiParts, errorNotices } = harness.deps;
+    expect([wakes, injections, publishedUiParts, errorNotices]).toEqual([[], [], [], []]);
+  });
+
+  test("a start under way when its session is deleted leaves no process and no folder", async () => {
+    let releaseSecret: (value: string) => void = () => {};
+    const secretValue = new Promise<string>((resolveValue) => (releaseSecret = resolveValue));
+    let isSecretAsked = false;
+    const resolve = () => {
+      isSecretAsked = true;
+      return secretValue;
+    };
+    const harness = await startTerminal({ secrets: { resolve } });
+    const starting = callTerminal(harness, { op: "start", name: "late", command: "nohup sleep 65", secrets: { TOKEN: "DEPLOY_TOKEN" } });
+    await waitFor("the secret's lookup", () => isSecretAsked || undefined);
+
+    await harness.processTools.endSession(TEST_SESSION);
+    releaseSecret("value");
+    await starting;
+
+    expect(await processesWithEnvironment(`PWD=${harness.workspace}`)).toEqual([]);
+    expect(await readdir(harness.stateDirectory)).toEqual([]);
+    expect(harness.deps.statuses).toEqual([]);
   });
 
   test("a process gets the child allowlist, not genai-host's tokens and keys", async () => {

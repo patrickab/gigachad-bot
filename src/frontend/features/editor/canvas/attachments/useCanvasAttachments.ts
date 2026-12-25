@@ -1,7 +1,13 @@
+// The frames and attachment windows of one canvas once placed: their measured sizes, fullscreen, edits and removal.
+// - They follow every rename and removal of their files (`fileEvents`), of this device or another, outside undo
+// - A file the add menu deletes loses its windows even when it was only unlinked from the project, which nothing announces
+// - A guest follows none: hearing other devices needs the owner's change feed, which refuses him
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { useRenameDocument } from "@/contexts/ProjectContext"
+import { onFileMove, onFileRemoval } from "@/lib/client"
+import { isInside } from "@/lib/paths"
 import { attachmentTraits } from "@/lib/domain/canvasAttachments"
 import { A4_ASPECT, FALLBACK_ASPECT, omitKey, type AttachmentPatch, type CanvasAttachment, type CanvasDocument, type CanvasFrame } from "@/lib/domain/canvasDocument"
 
@@ -9,11 +15,25 @@ interface CanvasAttachmentsOptions {
   liveRef: { readonly current: { doc: CanvasDocument } }
   commit: (next: CanvasDocument) => void
   applyChange: (next: CanvasDocument) => void
+  applyOutsideChange: (next: CanvasDocument) => void
   slug?: string
+  isGuest: boolean
 }
 
-/** Frames and attachment windows once placed: measured aspects, removal, fullscreen, patches, retitles and the add menu's file renames and deletes. */
-export function useCanvasAttachments({ liveRef, commit, applyChange, slug }: CanvasAttachmentsOptions) {
+/** `entities` with every file path passed through `follow`, where null drops the entity. The same array when nothing changed. */
+function followPaths<Entity extends { path?: string }>(entities: Entity[], follow: (path: string) => string | null): Entity[] {
+  let hasChanged = false
+  const followed = entities.flatMap((entity) => {
+    const path = entity.path && follow(entity.path)
+    if (path === entity.path) return [entity]
+    hasChanged = true
+    return path ? [{ ...entity, path }] : []
+  })
+  return hasChanged ? followed : entities
+}
+
+/** Frames and attachment windows once placed: measured aspects, removal, fullscreen, patches, retitles and following their files and the add menu's deletes. */
+export function useCanvasAttachments({ liveRef, commit, applyChange, applyOutsideChange, slug, isGuest }: CanvasAttachmentsOptions) {
   const renameDocument = useRenameDocument()
   // Aspect cache (image frames + pdf attachments), keyed by element id
   const [aspects, setAspects] = useState<Record<string, number>>({})
@@ -68,11 +88,6 @@ export function useCanvasAttachments({ liveRef, commit, applyChange, slug }: Can
     } catch { /* the stored name stays authoritative when rename fails */ }
   }, [liveRef, patchAttachment, renameDocument, slug])
 
-  // Attachments on this canvas follow a file the add menu renames; they go once its delete commits, since the file is then gone for good.
-  const followRenamedDocument = useCallback((oldPath: string, newPath: string) => {
-    editAttachments((all) => all.some((a) => a.path === oldPath) ? all.map((a) => a.path === oldPath ? { ...a, path: newPath } : a) : all)
-  }, [editAttachments])
-
   const dropDeletedDocument = useCallback((path: string) => {
     const gone = liveRef.current.doc.attachments.filter((a) => a.path === path).map((a) => a.id)
     if (gone.length === 0) return
@@ -80,8 +95,25 @@ export function useCanvasAttachments({ liveRef, commit, applyChange, slug }: Can
     setFullscreenId((id) => (id && gone.includes(id) ? null : id))
   }, [liveRef, editAttachments])
 
+  useEffect(() => {
+    if (isGuest) return
+    const followFiles = (follow: (path: string) => string | null) => {
+      const cur = liveRef.current.doc
+      const frames = followPaths(cur.frames, follow)
+      const attachments = followPaths(cur.attachments, follow)
+      if (frames !== cur.frames || attachments !== cur.attachments) applyOutsideChange({ ...cur, frames, attachments })
+    }
+    const stopMoves = onFileMove(({ from, to }) => followFiles((path) => (path === from ? to : path)))
+    // `removed` is a file or a folder
+    const stopRemovals = onFileRemoval((removed) => followFiles((path) => (isInside(path, removed) ? null : path)))
+    return () => {
+      stopMoves()
+      stopRemovals()
+    }
+  }, [isGuest, liveRef, applyOutsideChange])
+
   return {
     setAspect, aspectOf, frameAspect, removeFrame, removeAttachment, fullscreenId, toggleFullscreen,
-    patchAttachment, retitleAttachment, followRenamedDocument, dropDeletedDocument,
+    patchAttachment, retitleAttachment, dropDeletedDocument,
   }
 }

@@ -24,6 +24,7 @@ import {
 } from "../types.ts";
 import { readNote } from "../notes/read.ts";
 import type { FileNote } from "../notes/types.ts";
+import { readDirectories } from "../notes/snapshot.ts";
 import { writeNote } from "../notes/write.ts";
 import { directoryContentsOf, readPage, writeOverview } from "./page.ts";
 
@@ -342,6 +343,75 @@ describe("the store of readPage and writeOverview", () => {
     expect((await read(world, "ts")).overview).toEqual(rewritten);
     expect(rewritten.version).not.toBe(legacyItem.id);
     expect(readFileSync(legacyLogFile, "utf8")).toBe(legacyLogText);
+  });
+});
+
+describe("the overview version of a tree", () => {
+  const masterHeader = "/** Gamma. */\n";
+  const branchHeader = "/** Gamma on the branch. */\n";
+
+  /** "ts/sub" with an overview written for each of two headers of its file, the branch's last, and the commit of each. */
+  async function createTwoBranchWorld() {
+    const world = createWorld();
+    const masterOverview = await writeFirst(world, "ts/sub", "Master text.");
+    const branchCommit = commitWrite(world, "ts/sub/c.ts", branchHeader);
+    const branchOverview = writtenOf(await write(world, { directory: "ts/sub", base: masterOverview.version, text: "Branch text." }));
+    const masterCommit = commitWrite(world, "ts/sub/c.ts", masterHeader);
+    return { world, masterOverview, masterCommit, branchOverview, branchCommit };
+  }
+
+  test("a page shows the newest version written for its tree, not stale, whichever was written last", async () => {
+    const { world, masterOverview, masterCommit, branchOverview, branchCommit } = await createTwoBranchWorld();
+
+    expect((await read(world, "ts/sub", masterCommit)).overview).toEqual({ ...masterOverview, stale: [] });
+    expect((await read(world, "ts/sub", branchCommit)).overview).toEqual({ ...branchOverview, stale: [] });
+  });
+
+  test("a tree no version was written for shows the newest version, stale", async () => {
+    const { world, branchOverview } = await createTwoBranchWorld();
+    const otherCommit = commitWrite(world, "ts/sub/c.ts", "/** Neither. */\n");
+
+    const { overview } = await read(world, "ts/sub", otherCommit);
+
+    expect(overview).toEqual({ ...branchOverview, stale: [{ kind: "header_changed", path: "ts/sub/c.ts" }] });
+  });
+
+  test("ancestors follow the version chosen for the tree at every level, in pages and in the whole map", async () => {
+    const { world, masterCommit, branchCommit } = await createTwoBranchWorld();
+    const masterParent = writtenOf(await write(world, { directory: "ts", base: null, text: "Master parent.", commit: masterCommit }));
+    const masterRoot = writtenOf(await write(world, { directory: "", base: null, text: "Master root.", commit: masterCommit }));
+
+    const staleParent = (await read(world, "ts", branchCommit)).overview;
+    expect(staleParent?.stale).toEqual([{ kind: "child_overview_replaced", path: "ts/sub" }]);
+
+    const branchParent = writtenOf(await write(world, { directory: "ts", base: masterParent.version, text: "Branch parent.", commit: branchCommit }));
+    const branchRoot = writtenOf(await write(world, { directory: "", base: masterRoot.version, text: "Branch root.", commit: branchCommit }));
+
+    for (const [commit, root, parent] of [[masterCommit, masterRoot, masterParent], [branchCommit, branchRoot, branchParent]] as const) {
+      expect((await read(world, "", commit)).overview).toEqual(root);
+      expect((await read(world, "ts", commit)).overview).toEqual(parent);
+      const { directories } = await readDirectories(world.repositoryDir, { store: STORE, root: world.storeRoot, commit });
+      expect(directories.map(({ overview }) => overview?.version)).toEqual([root.version, parent.version, (await read(world, "ts/sub", commit)).overview?.version]);
+    }
+  });
+
+  test("a confirm of the version this tree shows is accepted though another tree's is newer, and keeps its text", async () => {
+    const { world, masterOverview, branchOverview, branchCommit } = await createTwoBranchWorld();
+
+    const confirmed = writtenOf(await write(world, { directory: "ts/sub", base: masterOverview.version, author: scout }));
+
+    expect(confirmed).toMatchObject({ text: "Master text.", author: scout, stale: [] });
+    expect((await read(world, "ts/sub")).overview).toEqual(confirmed);
+    expect((await read(world, "ts/sub", branchCommit)).overview).toEqual(branchOverview);
+  });
+
+  test("of concurrent writes on the version this tree shows exactly one is stored", async () => {
+    const { world, masterOverview } = await createTwoBranchWorld();
+
+    const texts = ["One.", "Two.", "Three."];
+    const results = await Promise.all(texts.map((text) => write(world, { directory: "ts/sub", base: masterOverview.version, text })));
+
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
   });
 });
 

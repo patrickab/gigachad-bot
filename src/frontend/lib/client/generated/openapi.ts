@@ -95,7 +95,10 @@ export interface paths {
         /**
          * Write Source
          * @description Hand edits must parse cleanly; the model is never saved in a state the diagram cannot show.
-         *     Connections and view entries left naming an element the edit removed are dropped with it.
+         *     Connections and view entries left naming an element the edit removed are dropped with it; any
+         *     other name that does not resolve, like a typo, refuses the save.
+         *
+         *     With a `base` the changes the source got since are merged in, 409 and nothing written when they touch the same lines.
          */
         put: operations["write_source_api_architecture__slug__source_put"];
         /**
@@ -260,6 +263,7 @@ export interface paths {
          *     otherwise the project's documents/ directory.
          *
          *     - With `create` a taken name answers 409 and the existing document stays as it is
+         *     - With a `base` the changes the document got since are merged in, 409 and nothing written when they cannot be
          */
         post: operations["write_document_api_documents_write_post"];
         delete?: never;
@@ -594,7 +598,7 @@ export interface paths {
         get: operations["load_chat_history_api_chat_histories__filename__get"];
         /**
          * Save Chat History
-         * @description Save a chat.
+         * @description Save a chat: 409 when the file holds another chat, 412 when it no longer has the expected revision.
          */
         put: operations["save_chat_history_api_chat_histories__filename__put"];
         post?: never;
@@ -1142,7 +1146,7 @@ export interface paths {
          * Post Prepare
          * @description The disk file to open for `path`: an absolute file resolved in place, a stored project document moved into its workbench folder.
          *
-         *     - A stored PDF is never moved, its library copy on disk is read where it is
+         *     - A stored PDF is never moved, its library copy on disk is read where it is, for a project PDF with that document's bytes
          *     - A stored canvas stays stored and answers its key, its sessions see it through screenshots
          *     - Notes stay stored and open in the document editor, so their keys answer 400
          *     - A workbench folder the file roots cannot reach answers 403 and nothing moves
@@ -1309,11 +1313,90 @@ export interface paths {
         put?: never;
         /**
          * Post Redeploy
-         * @description Start `redeploy.sh` as a transient user unit, it restarts this backend so it cannot be our child.
-         *
-         *     The fixed unit name refuses a second run while one is active (409).
+         * @description Deploy everything on this host; its other hosts are told by the run.
          */
         post: operations["post_redeploy_api_deploy_redeploy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deploy/catch-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Catch Up
+         * @description Take in what another host of the network landed; that host's `redeploy.sh` calls this.
+         */
+        post: operations["post_catch_up_api_deploy_catch_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Machines */
+        get: operations["get_machines_api_machines_get"];
+        /**
+         * Put Machines
+         * @description Replace the whole list.
+         */
+        put: operations["put_machines_api_machines_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Machine Statuses
+         * @description Ask every machine now, which takes seconds when one does not answer.
+         */
+        get: operations["get_machine_statuses_api_machines_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines/hosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Hosts
+         * @description The hosts the composer offers, each asked now whether gigachad answers there.
+         */
+        get: operations["get_hosts_api_machines_hosts_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1450,7 +1533,9 @@ export interface paths {
         put?: never;
         /**
          * Write File
-         * @description Overwrite a file-root file and record the change for the user's other devices.
+         * @description Write a file-root file and record the change for the user's other devices.
+         *
+         *     With a `base` the changes the file got since are merged in, 409 and nothing written when they cannot be.
          */
         post: operations["write_file_api_fileroots_file_post"];
         delete?: never;
@@ -1493,6 +1578,7 @@ export interface paths {
          *     - A file that moved inside its mount is followed, the returned `path` is where it is now
          *     - PDFs are synced into the shared library (`PDFs/<name>`), which drops the cached extraction when the file changed
          *     - `extractionFailed` tells a PDF whose extraction failed recently from one that is still extracted
+         *     - A stored project PDF (`project/<slug>/document/<name>`) is synced the same way and keeps its key as `path`
          *     - A library key (`PDFs/<name>`, what older chats stored) is still accepted and reads the library copy
          */
         post: operations["attach_file_api_fileroots_attach_post"];
@@ -1777,7 +1863,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Save Project Tab */
+        /**
+         * Save Project Tab
+         * @description Save a project's chat and its tab: 409 when the file holds another chat, 412 when it no longer has the expected revision.
+         */
         put: operations["save_project_tab_api_projects__slug__tabs__filename__put"];
         post?: never;
         delete?: never;
@@ -3459,6 +3548,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/internal/tools/runners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Runner */
+        post: operations["post_runner_api_internal_tools_runners_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/factory/call": {
         parameters: {
             query?: never;
@@ -3528,7 +3634,7 @@ export interface paths {
         };
         /**
          * Get Task Diff
-         * @description The task's code against where it branched off its target.
+         * @description The task's own code: a merged task's commit, else its branch or worktree against the core's base.
          */
         get: operations["get_task_diff_api_factory_tasks__task_id__diff_get"];
         put?: never;
@@ -4191,6 +4297,8 @@ export interface components {
         /**
          * ChatSnapshot
          * @description A chat as the client saves it, whether into the history or into a project tab.
+         *
+         *     With `expected_revision` the save is refused (412) unless the stored chat still has that revision.
          */
         ChatSnapshot: {
             /**
@@ -4208,6 +4316,8 @@ export interface components {
             usage?: {
                 [key: string]: number;
             } | null;
+            /** Expected Revision */
+            expected_revision?: string | null;
         };
         /**
          * ChatTarget
@@ -4583,6 +4693,8 @@ export interface components {
             /** Path */
             path: string;
         };
+        /** @enum {string} */
+        FileStatus: "modified" | "added" | "deleted";
         /** FileTreeNode */
         FileTreeNode: {
             /** Name */
@@ -4628,6 +4740,21 @@ export interface components {
         ForkBody: {
             /** Checkpointid */
             checkpointId: string;
+        };
+        /** Gpu */
+        Gpu: {
+            /** Index */
+            index: number;
+            /** Name */
+            name: string;
+            /** Memory Total Mb */
+            memory_total_mb: number;
+            /** Memory Free Mb */
+            memory_free_mb: number;
+            /** Busy Share */
+            busy_share: number;
+            /** Reserved */
+            reserved: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -4681,6 +4808,20 @@ export interface components {
         HiddenItems: {
             /** Tools */
             tools?: string[] | null;
+        };
+        /**
+         * HostChoice
+         * @description A host the composer lists. `origin` is where its gigachad answers, None while it does not.
+         */
+        HostChoice: {
+            /** Name */
+            name: string;
+            /** Address */
+            address: string | null;
+            /** Is Current */
+            is_current: boolean;
+            /** Origin */
+            origin: string | null;
         };
         /** ImportedFrom */
         ImportedFrom: {
@@ -4853,6 +4994,96 @@ export interface components {
              * @default []
              */
             moved: string[];
+        };
+        /**
+         * ListedDocument
+         * @description A project's document. An extraction names the path of the PDF it was made from.
+         */
+        ListedDocument: {
+            /** Path */
+            path: string;
+            /** Name */
+            name: string;
+            /** Mime */
+            mime: string;
+            /** Children */
+            children?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Extraction Of */
+            extraction_of?: string | null;
+        };
+        /**
+         * Machine
+         * @description One machine; `ssh` is what follows `ssh` on the command line, None for the machine gigachad runs on.
+         */
+        Machine: {
+            /** Name */
+            name: string;
+            /** Ssh */
+            ssh?: string | null;
+            /** Address */
+            address?: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "host" | "workhorse";
+            /** Tasks */
+            tasks: ("ci" | "cpu" | "gpu")[];
+            /**
+             * Preference
+             * @default normal
+             * @enum {string}
+             */
+            preference: "prefer" | "normal" | "less" | "manual";
+        };
+        /**
+         * MachineStatus
+         * @description What a machine reported just now; `problem` says why it cannot take work, the rest is then unknown or partial.
+         */
+        MachineStatus: {
+            /** Id */
+            id: string;
+            /** Problem */
+            problem?: string | null;
+            /**
+             * Cores
+             * @default 0
+             */
+            cores: number;
+            /**
+             * Reserved Cores
+             * @default 0
+             */
+            reserved_cores: number;
+            /**
+             * Free Cores
+             * @default 0
+             */
+            free_cores: number;
+            /**
+             * Memory Total Mb
+             * @default 0
+             */
+            memory_total_mb: number;
+            /**
+             * Memory Free Mb
+             * @default 0
+             */
+            memory_free_mb: number;
+            /**
+             * Gpus
+             * @default []
+             */
+            gpus: components["schemas"]["Gpu"][];
+            /** Gpu Problem */
+            gpu_problem?: string | null;
+            /**
+             * Reservations
+             * @default 0
+             */
+            reservations: number;
         };
         /** McpServerCount */
         McpServerCount: {
@@ -5111,6 +5342,12 @@ export interface components {
         OkResponse: {
             /** Ok */
             ok: boolean;
+        };
+        /** OmittedFile */
+        OmittedFile: {
+            /** Path */
+            path: string;
+            status: components["schemas"]["FileStatus"];
         };
         /**
          * OpenedChat
@@ -5393,6 +5630,11 @@ export interface components {
             /** Linked Root */
             linked_root?: string | null;
         };
+        /** ProjectDocumentList */
+        ProjectDocumentList: {
+            /** Documents */
+            documents: components["schemas"]["ListedDocument"][];
+        };
         /** ProjectList */
         ProjectList: {
             /** Projects */
@@ -5670,6 +5912,28 @@ export interface components {
             /** Files */
             files: components["schemas"]["RootFile"][];
         };
+        /**
+         * RootFileWrite
+         * @description A save of a mounted file. `base` is the text it was made from; without it the file is overwritten unchecked.
+         */
+        RootFileWrite: {
+            /** Path */
+            path: string;
+            /** Content */
+            content: string;
+            /** Base */
+            base?: string | null;
+        };
+        /**
+         * RootFileWritten
+         * @description `content` is the text the file holds now, null for a save without a `base`, which stores what it was sent.
+         */
+        RootFileWritten: {
+            /** Ok */
+            ok: boolean;
+            /** Content */
+            content?: string | null;
+        };
         /** RootListResponse */
         RootListResponse: {
             /** Roots */
@@ -5679,6 +5943,56 @@ export interface components {
         RootsEnabledResponse: {
             /** Enabled */
             enabled: boolean;
+        };
+        /**
+         * Runner
+         * @description A reserved place on a machine: the `screen` session to run the job in.
+         */
+        Runner: {
+            /** Machine */
+            machine: string;
+            /** Ssh */
+            ssh: string | null;
+            /** Session */
+            session: string;
+            /** Cores */
+            cores: number;
+            gpu: components["schemas"]["Gpu"] | null;
+            /**
+             * Idle Seconds
+             * @default 900
+             */
+            idle_seconds: number;
+        };
+        /**
+         * RunnerRequest
+         * @description What a task needs.
+         *
+         *     `machine` names one by its id, or by its name where only one has it. It is the only way to one with preference `manual`.
+         */
+        RunnerRequest: {
+            /**
+             * Task
+             * @enum {string}
+             */
+            task: "ci" | "cpu" | "gpu";
+            /**
+             * Cores
+             * @default 1
+             */
+            cores: number;
+            /**
+             * Memory Gb
+             * @default 0
+             */
+            memory_gb: number;
+            /**
+             * Vram Gb
+             * @default 0
+             */
+            vram_gb: number;
+            /** Machine */
+            machine?: string | null;
         };
         /** SaveTabRequest */
         SaveTabRequest: {
@@ -5697,6 +6011,8 @@ export interface components {
             usage?: {
                 [key: string]: number;
             } | null;
+            /** Expected Revision */
+            expected_revision?: string | null;
             /** Tab Name */
             tab_name?: string | null;
         };
@@ -5715,6 +6031,13 @@ export interface components {
             slug: string;
             /** Name */
             name: string;
+        };
+        /** SavedTab */
+        SavedTab: {
+            /** Status */
+            status: string;
+            /** Revision */
+            revision: string;
         };
         /**
          * SearchHit
@@ -5866,12 +6189,17 @@ export interface components {
             /** Description */
             description: string | null;
         };
-        /** SourceFile */
+        /**
+         * SourceFile
+         * @description A hand edit of a source. `base` is the text it was made from; without it the source is overwritten unchecked.
+         */
         SourceFile: {
             /** Path */
             path: string;
             /** Content */
             content: string;
+            /** Base */
+            base?: string | null;
         };
         /** StartKernelRequest */
         StartKernelRequest: {
@@ -6035,7 +6363,10 @@ export interface components {
             /** Images */
             images: components["schemas"]["MessageImage"][];
         };
-        /** TaskDiff */
+        /**
+         * TaskDiff
+         * @description *files* are all changed files, *omitted* those of them that `diff` leaves out to stay within its size limit.
+         */
         TaskDiff: {
             /** Base */
             base: string;
@@ -6043,6 +6374,8 @@ export interface components {
             diff: string;
             /** Files */
             files: components["schemas"]["FileCounts"][];
+            /** Omitted */
+            omitted?: components["schemas"]["OmittedFile"][];
         };
         /**
          * TemplateSetEntry
@@ -6736,6 +7069,8 @@ export interface components {
         /**
          * WriteDocumentRequest
          * @description A text document to store. With `create` it is new, so a taken name is refused instead of overwritten.
+         *
+         *     `base` is the text a save was made from; without it the document is overwritten unchecked.
          */
         WriteDocumentRequest: {
             /** Slug */
@@ -6752,6 +7087,26 @@ export interface components {
              * @default false
              */
             create: boolean;
+            /** Base */
+            base?: string | null;
+        };
+        /**
+         * WrittenDocument
+         * @description The written document, with the stored text when the save named its `base`.
+         */
+        WrittenDocument: {
+            /** Path */
+            path: string;
+            /** Name */
+            name: string;
+            /** Mime */
+            mime: string;
+            /** Children */
+            children?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Content */
+            content: string | null;
         };
     };
     responses: never;
@@ -7154,7 +7509,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FileListResponse"];
+                    "application/json": components["schemas"]["ProjectDocumentList"];
                 };
             };
             /** @description Validation Error */
@@ -7293,7 +7648,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FileMeta"];
+                    "application/json": components["schemas"]["WrittenDocument"];
                 };
             };
             /** @description Validation Error */
@@ -9399,6 +9754,175 @@ export interface operations {
             };
         };
     };
+    post_catch_up_api_deploy_catch_up_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_machines_api_machines_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Machine"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_machines_api_machines_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Machine"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Machine"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_machine_statuses_api_machines_status_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStatus"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_hosts_api_machines_hosts_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostChoice"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_files_api_fileroots_files_get: {
         parameters: {
             query?: never;
@@ -9690,7 +10214,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["FileContent"];
+                "application/json": components["schemas"]["RootFileWrite"];
             };
         };
         responses: {
@@ -9700,7 +10224,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OkResponse"];
+                    "application/json": components["schemas"]["RootFileWritten"];
                 };
             };
             /** @description Validation Error */
@@ -10506,7 +11030,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StatusResponse"];
+                    "application/json": components["schemas"]["SavedTab"];
                 };
             };
             /** @description Validation Error */
@@ -13765,6 +14289,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PluginCallResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_runner_api_internal_tools_runners_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunnerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Runner"];
                 };
             };
             /** @description Validation Error */

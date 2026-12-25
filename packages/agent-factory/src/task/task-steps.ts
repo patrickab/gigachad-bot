@@ -4,22 +4,25 @@
  * - The steps that read or change a task's wave (its lookup, its checked actions, pokes): `wave/wave-task-steps.ts`
  */
 import { sendCommand, liveRunners, localBranchExists, unmergedWork, type RunnerEnv, type UnmergedWork } from "./launch.ts";
-import { taskMainBranch } from "./session-inbox.ts";
+import { sessionFile } from "../agents/agent-runs.ts";
+import { sessionEntries, taskMainBranch } from "./session-inbox.ts";
+import { rebuild } from "./state.ts";
 import type { TaskRecord } from "./tasks.ts";
-import { diffFileCounts, git, treeDiff } from "../base/git.ts";
+import { diffFileCounts, git, taskBase, treeDiff } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { FactoryError, plural, short } from "../base/util.ts";
 
-/** `tasks.diff`: the patch of the task's branch against where it branched off its target, and its files' counts. */
-export async function taskDiff(record: TaskRecord): Promise<{ diff: string; files: Awaited<ReturnType<typeof diffFileCounts>> }> {
-  const target = await taskMainBranch(record.sessionDir, record.sessionId);
-  if (target === undefined) throw new FactoryError("refused", `task ${short(record.id)} has not started yet, so it has no diff`);
+/** `tasks.diff`: the patch of the task's branch against `base`, the commit its reviewer's diff starts at (`taskBase`), and its files' counts. */
+export async function taskDiff(record: TaskRecord): Promise<{ base: string; diff: string; files: Awaited<ReturnType<typeof diffFileCounts>> }> {
+  const taskEntries = await sessionEntries(await sessionFile({ dir: record.sessionDir, id: record.sessionId }), "factory-task");
+  const task = rebuild(taskEntries)?.task;
+  if (task === undefined) throw new FactoryError("refused", `task ${short(record.id)} has not started yet, so it has no diff`);
   if (!(await localBranchExists(record.repo, record.branch))) throw new FactoryError("refused", `the branch ${record.branch} of task ${short(record.id)} does not exist`);
-  const base = await git(runCommand, record.repo, ["merge-base", `refs/heads/${record.branch}`, `refs/heads/${target}`]);
+  const base = await taskBase(runCommand, record.repo, task, `refs/heads/${record.branch}`);
   const tree = await git(runCommand, record.repo, ["rev-parse", `refs/heads/${record.branch}^{tree}`]);
   const diff = await treeDiff(runCommand, record.repo, base, tree);
   const files = await diffFileCounts(runCommand, record.repo, base, tree);
-  return { diff: diff.patch, files };
+  return { base, diff: diff.patch, files };
 }
 
 async function requireNoRunner(record: TaskRecord): Promise<void> {

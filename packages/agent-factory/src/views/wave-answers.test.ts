@@ -3,15 +3,16 @@ import { describe, expect } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { callAction } from "../core.ts";
-import { caseSerial, caseTests, expectError, fakeRecord, makeRepo, registeredRepo, RUN, taskEntry, taskId, TASK_ENTRY, useCoreFixture, waveId, type Listing, writeSession } from "../task/core-test-kit.ts";
+import { caseDir, caseSerial, caseTests, expectError, fakeRecord, makeRepo, registeredRepo, RUN, runnerHolding, taskEntry, taskId, TASK_ENTRY, useCoreFixture, waveId, type Listing, writeSession } from "../task/core-test-kit.ts";
 import { ORCHESTRATOR_TURN_LOCK, orchestratorHome } from "../wave/orchestrator.ts";
 import { lockFile } from "../base/lock.ts";
-import type { OrchestratorView, TreeRow, WaveView } from "../answers.ts";
+import { WAVES_LIST_FULL_PARTS, type OrchestratorView, type TreeRow, type WavesListAnswer, type WavesListPart, type WaveView } from "../answers.ts";
+import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { lookWave } from "../wave/wave-views.ts";
 import { recordWaveKept } from "../wave/wave-kept.ts";
 import { EMPTY_TABLE } from "./view-fixtures.ts";
 import { writeMapReport } from "../agents/map-use.ts";
-import { writeTask } from "../task/tasks.ts";
+import { taskLockPath, writeTask } from "../task/tasks.ts";
 import { appendWaveEvent, createWave, RECENT_WAVES_MS } from "../wave/wave-store.ts";
 import { endedScout, seedOrchestratorRecord, sessionCall } from "../wave/wave-test-kit.ts";
 
@@ -263,6 +264,66 @@ describe("waves", () => {
     const times = allRows([...tree.now, ...tree.plans, ...tree.history]).flatMap((row) => (row.time === null ? [] : [row.time]));
     expect(times.length).toBeGreaterThan(1);
     expect(times.every(Number.isFinite)).toBe(true);
+  });
+
+  /** A session with a brainstorm, a listed wave at work, an ended one outside the listing and an active task of its own. */
+  async function sessionWithWork(): Promise<{ origin: string; repo: string; store: string; listed: string }> {
+    const repo = await registeredRepo();
+    const origin = `session-parts-${caseSerial()}`;
+    const store = `team/plan-${caseSerial()}`;
+    const longAgo = new Date(Date.now() - 2 * RECENT_WAVES_MS).toISOString();
+    const [listed, old] = [waveId(9, 1), waveId(9, 2)];
+    for (const [id, tag, createdAt] of [[listed, "s/listed", new Date().toISOString()], [old, "s/old", longAgo]] as const) {
+      await createWave({ id, repo, tag, plan: store, title: `feat: ${tag}`, request: "r", branch: `main-${tag}`, target: "main", base: "abc", origin, createdAt, overrides: {} });
+    }
+    const run = { id: `reviewer:${old}`, type: "reviewer" as const, origin, plan: store, wave: old, task: null, started: longAgo, time: 0, usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, cost: 1.5 }, firstTurn: null, active: false };
+    await appendWaveEvent(old, { at: longAgo, kind: "stage", stage: "merged", reason: null });
+    await appendWaveEvent(old, { at: longAgo, kind: "kept", runs: [run], tasks: [], began: longAgo, ended: longAgo, table: EMPTY_TABLE });
+    const outside = { ...fakeRecord(taskId(1), repo), origin };
+    await writeTask(outside);
+    writeSession(outside, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: TASK_ENTRY.timestamp, data: { state: "running", round: 1, reason: "start" } }]);
+    await runnerHolding(taskLockPath(outside.id), outside.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "runner-end") });
+    const brainstorm = await openBrainstorm(repo);
+    await brainstorm.logs.idea.add({ title: "An idea", text: "t", priority: 1 }, origin);
+    await markBrainstormSession(origin, repo);
+    return { origin, repo, store, listed };
+  }
+
+  /** `value` without what the clock moves between two calls. */
+  const atRest = (value: unknown): unknown => JSON.parse(JSON.stringify(value, (key, inner) => (key === "time" || key === "throughput" ? null : inner)));
+
+  test("waves.list answers exactly the parts asked, each as in the full answer, the short ones as what they shorten", async () => {
+    const { origin, repo, listed } = await sessionWithWork();
+    const list = async (parts?: readonly WavesListPart[]) => (await callAction("waves.list", { origin, ...(parts === undefined ? {} : { parts }) }, { cwd: repo })) as WavesListAnswer;
+    const full = await list();
+
+    expect(Object.keys(full).sort()).toEqual(["version", ...WAVES_LIST_FULL_PARTS].sort());
+    expect(full.waves.map((wave) => wave.id)).toEqual([listed]);
+    expect(full.agents.rows.some((agent) => agent.active)).toBe(true);
+    expect(full.brainstorm).not.toBeNull();
+    expect(full.tree.header.cost).toBe(1.5);
+    for (const part of WAVES_LIST_FULL_PARTS) {
+      expect(atRest(await list([part]))).toEqual(atRest({ version: full.version, [part]: full[part] }));
+    }
+    const [wave] = full.waves;
+    const { id, tag, title, stage, reason, running, interrupted, attention, counts } = wave!;
+    const waveRow = { id, tag, repo, title, stage, reason, running, interrupted, attention, counts, tasks: wave!.tasks.map((task) => ({ id: task.id, state: task.state })) };
+    expect(atRest(await list(["waveRows", "activeAgents", "cost"]))).toEqual(
+      atRest({ version: full.version, waveRows: [waveRow], activeAgents: full.agents.rows.filter((agent) => agent.active), cost: full.tree.header.cost }),
+    );
+  });
+
+  test("waves.list computes no part it was not asked for: what only that part reads may be unreadable", async () => {
+    const { origin, repo, store } = await sessionWithWork();
+    const list = (parts?: readonly WavesListPart[]) => callAction("waves.list", { origin, ...(parts === undefined ? {} : { parts }) }, { cwd: repo });
+    // The map report is read for the tree alone.
+    const report = join(process.env.MEMORY_STORE_ROOT!, store, "run", "map-report.json");
+    mkdirSync(report, { recursive: true });
+
+    await expect(list()).rejects.toThrow();
+    await expect(list(["tree"])).rejects.toThrow();
+    const others = [...WAVES_LIST_FULL_PARTS.filter((part) => part !== "tree"), "waveRows", "activeAgents", "cost"] as const;
+    expect(Object.keys(await list(others)).sort()).toEqual(["version", ...others].sort());
   });
 
   test("waves.get answers the wave's contracts and each task's request and files", async () => {

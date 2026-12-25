@@ -2,7 +2,8 @@
  * The report of an exploration: its confirmed findings as Markdown by rank and area, its rejected ones as one line each.
  * Confirmed map errors stand in a section of their own, so that the ranks hold only findings about the code. So do
  * findings with a boundary, together per boundary whatever their rank, so that work can be planned per boundary.
- * Pure: `records.ts` gives the types and the order of ranks and statuses, the caller the items.
+ * Resolved findings are left out unless all are asked for; the counts always cover them.
+ * Pure: `records.ts` gives the types, the order of ranks and statuses and what is resolved, the caller the items.
  *
  * The texts come from models, so nothing in them may reach past their own finding:
  * - A multi-line text stands in a block quote, whose end closes every heading, list and fence opened inside it
@@ -12,7 +13,7 @@
  * - A link is parsed before code, so a backtick in its target would shift every later pair: only links whose target is
  *   plain and complete stay links
  */
-import { RANKS, STATUSES, type Exploration, type Finding } from "./records.ts";
+import { FINDING_KINDS, isResolved, RANKS, STATUSES, type Exploration, type Finding } from "./records.ts";
 
 const BOUNDARY_SEPARATOR = " | ";
 const LINE_BREAK = /\r\n|\r|\n/;
@@ -81,11 +82,35 @@ function labelled(label: string, source: string): string {
   return `**${label}**\n\n${quoted(source)}`;
 }
 
+/**
+ * One line per kind among `counted`: how many are open and resolved, judged by all `findings` of the exploration.
+ * With `showsConfirmed` also how many of the open ones are confirmed.
+ */
+export function kindCounts(counted: readonly Finding[], findings: readonly Finding[], { showsConfirmed = false } = {}): string[] {
+  return FINDING_KINDS.flatMap((kind) => {
+    const ofKind = counted.filter((finding) => finding.kind === kind);
+    if (ofKind.length === 0) return [];
+    const open = ofKind.filter((finding) => !isResolved(finding, findings));
+    const confirmedCount = open.filter((finding) => finding.status === "confirmed").length;
+    const confirmed = showsConfirmed ? ` (${confirmedCount} confirmed)` : "";
+    return [`- ${kind}: ${open.length} open${confirmed}, ${ofKind.length - open.length} resolved`];
+  });
+}
+
+/** What became of a resolved finding, on one line. */
+function outcome({ resolution, resolved_commit, resolved_on, resolution_reason }: Finding): string {
+  return `${resolution} at ${resolved_commit} on ${resolved_on}: ${inline(resolution_reason)}`;
+}
+
 function head(exploration: Exploration, findings: readonly Finding[]): string[] {
   const counts = STATUSES.map((status) => `${findings.filter((finding) => finding.status === status).length} ${status}`);
   return [
     "# Exploration report",
-    `- Repository: ${inline(exploration.repository)}\n- Findings: ${counts.join(", ")}`,
+    [
+      `- Repository: ${inline(exploration.repository)}`,
+      `- Findings: ${counts.join(", ")}`,
+      ...kindCounts(findings, findings, { showsConfirmed: true }),
+    ].join("\n"),
     labelled("Goal", exploration.goal),
     labelled("Yardstick", exploration.yardstick),
   ];
@@ -95,9 +120,10 @@ const hasBoundary = (finding: Finding): boolean => finding.boundary.length > 0;
 
 function findingSection(finding: Finding): string[] {
   const rankEntry = hasBoundary(finding) ? `- Rank: ${finding.rank}\n` : "";
+  const resolutionEntry = finding.resolution ? `\n- Resolution: ${outcome(finding)}` : "";
   return [
     `#### ${finding.id}: ${inline(finding.title)}`,
-    `${rankEntry}- Kind: ${finding.kind}\n- Place: ${location(finding)}`,
+    `${rankEntry}- Kind: ${finding.kind}\n- Place: ${location(finding)}${resolutionEntry}`,
     labelled("Evidence", finding.evidence),
     labelled("Proposed change", finding.proposed_change),
     labelled("Expected gain", finding.expected_gain),
@@ -152,17 +178,21 @@ function decouplingSection(findings: readonly Finding[]): string[] {
 function rejectedSection(rejected: readonly Finding[]): string[] {
   if (rejected.length === 0) return [];
   // The id comes first: a title starting with a list or heading marker would be one at the start of a list item.
-  const entries = rejected.map((finding) => `- ${finding.id}: ${inline(finding.title)} (${location(finding)}): ${inline(finding.status_reason)}`);
+  const entries = rejected.map((finding) => {
+    const resolution = finding.resolution ? ` [${outcome(finding)}]` : "";
+    return `- ${finding.id}: ${inline(finding.title)} (${location(finding)}): ${inline(finding.status_reason)}${resolution}`;
+  });
   return ["## Rejected", entries.join("\n")];
 }
 
-/** The report of `exploration` over `findings`, given in the order they were added. */
-export function reportMarkdown(exploration: Exploration, findings: readonly Finding[]): string {
-  const confirmed = findings.filter((finding) => finding.status === "confirmed");
+/** The report of `exploration` over `findings`, given in the order they were added; `all` shows the resolved ones too. */
+export function reportMarkdown(exploration: Exploration, findings: readonly Finding[], { all = false } = {}): string {
+  const listed = all ? findings : findings.filter((finding) => !isResolved(finding, findings));
+  const confirmed = listed.filter((finding) => finding.status === "confirmed");
   const mapErrors = confirmed.filter((finding) => finding.kind === "map error");
   const decouplingFindings = confirmed.filter(hasBoundary);
   const codeFindings = confirmed.filter((finding) => finding.kind !== "map error" && !hasBoundary(finding));
-  const rejected = findings.filter((finding) => finding.status === "rejected");
+  const rejected = listed.filter((finding) => finding.status === "rejected");
   const blocks = [
     ...head(exploration, findings),
     ...RANKS.flatMap((rank) => rankSection(rank, codeFindings)),

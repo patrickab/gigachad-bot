@@ -151,6 +151,20 @@ describe("followUpMessages", () => {
     expect(followUpMessages(branch)).toEqual(["also add a second line: follow-up", "and a third line"]);
   });
 
+  test("of a thread task's log the messages sent to it, without the factory's own deliveries", () => {
+    const delivery = (customType: string, content: string) => ({ type: "custom_message", customType, content });
+    const log = [
+      custom("factory-task", task),
+      custom("factory-round", { round: 1, trigger: "start" }),
+      custom("factory-message", { text: "From the supervisor:\nalso add a second line" }),
+      delivery("factory-feedback", "Round 1: a gate failed."),
+      delivery("factory-sync", "The worktree was synced."),
+      delivery("factory-commit-ask", "Write its commit message"),
+      custom("factory-message", { text: "and a third line" }),
+    ];
+    expect(followUpMessages(log)).toEqual(["From the supervisor:\nalso add a second line", "and a third line"]);
+  });
+
   test("a branch without a task, or with only its request, has none", () => {
     expect(followUpMessages([user("hello")])).toEqual([]);
     expect(followUpMessages([custom("factory-task", task), user("Create notes.txt")])).toEqual([]);

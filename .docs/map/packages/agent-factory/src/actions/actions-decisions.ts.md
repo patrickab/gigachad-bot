@@ -17,6 +17,7 @@ Invariants:
 
 Facts:
 - The escalation rule lives here as prompt text; editing it changes when the supervisor asks the owner
+- The prompt text has the supervisor put an escalation in its reply, because no tool for asking the owner is offered
 - Both actions are refused as invalid when no session is known
 
 ## Directory

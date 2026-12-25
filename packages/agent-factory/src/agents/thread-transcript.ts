@@ -137,18 +137,22 @@ export async function recordAskedUsage(session: AgentSession, modelId: string, u
   await appendFile(askedUsagePath(session), `${JSON.stringify(entry)}\n`);
 }
 
-/** The thread's transcript as Pi message entries, oldest first; none when the engine lost the thread. */
+/**
+ * The thread's transcript as Pi message entries, oldest first, each with the `turn` it belongs to: a message steered into
+ * a running turn shares that turn. None when the engine lost the thread.
+ */
 async function threadEntriesOf(engine: Engine, thread: SessionId): Promise<Entry[]> {
   try {
     const summary = await engine.getSession(thread);
     const turns = Map.groupBy(await transcriptItems(engine, thread), (item) => item.turn);
     const lastTurn = [...turns.keys()].at(-1);
-    const messages: PiMessage[] = [];
+    const messages: { turn: string; message: PiMessage }[] = [];
     for (const [turn, items] of turns) {
       const isOpen = turn === lastTurn && summary.status === "running";
-      messages.push(...piMessages(items, isOpen ? null : await engine.awaitTurn(turn), summary.model));
+      const turnMessages = piMessages(items, isOpen ? null : await engine.awaitTurn(turn), summary.model);
+      messages.push(...turnMessages.map((message) => ({ turn, message })));
     }
-    return messages.map((message, index) => ({ type: "message", id: `${thread}:${index}`, timestamp: new Date(message.timestamp as number).toISOString(), message }));
+    return messages.map(({ turn, message }, index) => ({ type: "message", id: `${thread}:${index}`, turn, timestamp: new Date(message.timestamp as number).toISOString(), message }));
   } catch (error) {
     if (error instanceof EngineError && error.code === "not_found") return [];
     throw error;

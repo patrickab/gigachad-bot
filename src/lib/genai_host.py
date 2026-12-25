@@ -6,6 +6,7 @@
 - Provides the gateway URL and tokens
 - Provides `put_secret_value`: a thread's secret answered by value goes to genai-host's tool server, which holds it in
   memory (contract gigachad-tool-server); the value travels only in the request body, which nothing here logs
+- Provides `running_terminal`: the tmux server and session a thread's `terminal` tool processes run in, which only genai-host knows
 - Provides the Memory window's calls (`memory_tree`, `memory_topic`, `memory_edit`): genai-host's `/memory/*` routes on
   memory-store's user memory plugin (contract user-memory-wiring); a refusal keeps genai-host's `{code, message}` body
 - Provides `open_browser_stream`: genai-host's `/browser/stream` socket of a thread's browser (contract session-browser),
@@ -129,6 +130,17 @@ class EditResults(MemoryModel):
     results: list[EditApplied | EditFailed]
 
 
+class RunningTerminal(ContractModel):
+    """The tmux server (its socket) and session that hold a thread's running processes."""
+
+    socket_path: str
+    session: str
+
+
+class RunningTerminalAnswer(ContractModel):
+    terminal: RunningTerminal | None
+
+
 def base_url() -> str:
     """Base URL the backend reaches genai-host at (`GIGACHAD_GENAI_HOST_URL`)."""
     return upstream_url("GIGACHAD_GENAI_HOST_URL", DEFAULT_URL)
@@ -237,6 +249,12 @@ async def _request[Result](
 async def put_secret_value(request_id: str, thread_id: str, value: str) -> None:
     """Hand genai-host the value answering the thread's secret request *request_id*."""
     await _send("PUT", f"/tools/secret-values/{request_id}", json={"threadId": thread_id, "value": value})
+
+
+async def running_terminal(thread_id: str) -> RunningTerminal | None:
+    """Where the thread's running `terminal` processes can be attached to, None when none runs."""
+    answer = await _request("GET", "/tools/running-terminal", RunningTerminalAnswer, params={"session": thread_id})
+    return answer.terminal
 
 
 async def memory_tree(path: str | None) -> list[TopicNode]:

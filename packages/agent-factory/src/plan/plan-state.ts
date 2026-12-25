@@ -16,7 +16,7 @@ import type { PlanState } from "../answers.ts";
 
 export type PlanEvent = { at: string } & (
   | { kind: "declared"; repo: string; planName: string; branch: string; worktree: string; target: string; brainstormRepo: string; origin: string | null }
-  | { kind: "landed"; target: string; commit: string; wavesReadAt?: string }
+  | { kind: "landed"; target: string; commit: string; wavesReadAt?: string; foundOnTarget?: boolean }
   | { kind: "landing_failed"; reason: string }
   | { kind: "minors_declared"; wave: string }
 );
@@ -52,7 +52,7 @@ function applyEvent(store: string, state: PlanState | null, event: PlanEvent): P
 function planFold(store: string): Fold<PlanState | null> {
   return {
     // A new version whenever `applyEvent` or `PlanState` changes: memory-store then replays each plan once.
-    version: "2",
+    version: "3",
     initial: null,
     // SAFETY: every action of a plan log is a plan event appendPlanEvent wrote.
     step: (state, action) => applyEvent(store, state, action.data as unknown as PlanEvent),

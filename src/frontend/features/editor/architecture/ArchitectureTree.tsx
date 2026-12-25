@@ -1,15 +1,19 @@
-// The architecture window's tree of systems, modules and saved views, with create, rename and delete.
+// The architecture window's tree of systems, modules and saved views, with create and delete, beside the diagram or lying over it.
 "use client"
 
 import { useLayoutEffect, useRef } from "react"
 import { applyArchitectureOperations, deleteArchitectureSources } from "@/lib/client"
 import type { ArchitectureOperation, ArchitectureTreeEntry, ArchitectureWorkspace } from "@/lib/domain/architecture"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
-import { cn } from "@/lib/utils"
+import { SidePanel, SidePanelScroll } from "@/components/ui/SidePanel"
 import { FileTree, type FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { useFileTree } from "@/components/ui/file-tree/useFileTree"
 import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import type { Mutate } from "./useArchitectureView"
+
+const PANEL_WIDTH_PX = 240
+/** Rows, their icon buttons and the name field grow to finger size on a touch screen; a row's chevron grows to the left, so its label stays in line. */
+const TOUCH_ROWS_CLASS = "pointer-coarse:[&_[class*='group/row']]:min-h-11 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_input]:min-h-11 pointer-coarse:[&_button[aria-label]:not([aria-expanded])]:grid pointer-coarse:[&_button[aria-label]:not([aria-expanded])]:min-w-11 pointer-coarse:[&_button[aria-label]:not([aria-expanded])]:place-items-center pointer-coarse:[&_button[aria-label][aria-expanded]]:-ml-4 pointer-coarse:[&_button[aria-label][aria-expanded]]:min-w-7 pointer-coarse:[&_button[aria-label][aria-expanded]]:justify-end"
 
 // The project's architecture as files: systems (a folder whose own file declares
 // one system) with their modules, saved views, and anything else hand-written.
@@ -17,14 +21,15 @@ import type { Mutate } from "./useArchitectureView"
 // along, and the server drops the connections and view entries naming them.
 // A deleted row leaves the tree at once, but its files (and so the diagram) stay
 // until the delete commits when the undo window closes.
-export function ArchitectureTree({ slug, workspace, current, onOpen, mutate, floating }: {
+export function ArchitectureTree({ slug, workspace, current, onOpen, mutate, open, overlay }: {
   slug: string
   workspace: ArchitectureWorkspace
   current: string
   onOpen: (file: string) => void
   mutate: Mutate
-  /** A card like the app sidebar; otherwise a flat column inside a small window. */
-  floating: boolean
+  open: boolean
+  /** Lies over the diagram instead of beside it, for a window too narrow to give up the width. */
+  overlay: boolean
 }) {
   const { schedule, pending } = useUndoDelete()
   // Read when a delete commits, which may be after the user has moved to another file.
@@ -74,8 +79,8 @@ export function ArchitectureTree({ slug, workspace, current, onOpen, mutate, flo
   const viewItems = tree.filter((entry) => entry.role === "view" && !pending(deleteKey(entry.path))).map((entry) => itemOf(entry))
   const separator = <div role="separator" className="my-4 border-t border-divider/50" />
   return (
-    <nav aria-label="Architecture files" className={cn("flex shrink-0 flex-col", floating ? "mb-3 ml-3 w-60 rounded-2xl border border-divider/50 bg-surface shadow-[var(--shadow-lg)]" : "w-44 border-r border-divider/50")}>
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
+    <SidePanel side="left" open={open} width={PANEL_WIDTH_PX} label="Architecture files" className={overlay ? "absolute inset-y-0 left-0 z-10" : undefined}>
+      <SidePanelScroll className={`px-2 py-3 ${TOUCH_ROWS_CLASS}`}>
         <FileTree label="Systems" items={systemItems} controller={controller}
           create={{ label: "New system", placeholder: "System name", onSubmit: (title) => create({ op: "createSystem", title }) }} />
         {separator}
@@ -85,7 +90,7 @@ export function ArchitectureTree({ slug, workspace, current, onOpen, mutate, flo
           {separator}
           <FileTree label="Other files" items={others.map((entry) => itemOf(entry))} controller={controller} />
         </>}
-      </div>
-    </nav>
+      </SidePanelScroll>
+    </SidePanel>
   )
 }

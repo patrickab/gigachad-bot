@@ -16,6 +16,7 @@
 - An address of this machine the agent's browser opens: the workspace's preview starts when it is that preview's
 - The worktree a reading session's agent asks for (contract reading-session): stored here, carried out by
   `lib.workspace_follow_ups` once the turn ended
+- A reserved place on a machine for a job (`lib.machines`); a refusal says for every machine why it cannot take it
 - `POST /secrets/resolve` is the one answer that carries a value: nothing here logs a body or puts a value into an
   error message
 """
@@ -36,6 +37,7 @@ from lib import genai_host, plugin_service, plugins, secret_allow_list, thread_w
 from lib.factory_cli import FactoryCallError, FactoryPluginMissing
 from lib.genai_host import ContractModel
 from lib.git import main_checkout
+from lib.machines import MachinesFileInvalid, NoRunner, Runner, RunnerRequest, request_runner
 from lib.plugins import Plugin, PluginFailed, PluginNotFound
 from lib.postgres_pool import get_postgres_pool
 from lib.project_store import project_states
@@ -417,3 +419,9 @@ async def post_plugin_call(body: PluginCall) -> PluginCallResult:
         raise HTTPException(status_code=404, detail=f"This project has no plugin {body.plugin}. Plugins: {names}")
     with http_errors((PluginNotFound, 404, None), (PluginFailed, 422, None)):
         return PluginCallResult(result=await plugin_service.host().call(plugin, folder, body.action, body.input))
+
+
+@router.post("/runners")
+async def post_runner(body: RunnerRequest) -> Runner:
+    with http_errors(((NoRunner, MachinesFileInvalid), 409, None)):
+        return await request_runner(body)

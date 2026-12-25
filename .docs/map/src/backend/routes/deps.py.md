@@ -92,6 +92,7 @@ Facts:
 - [`src/backend/routes/plugins.py`](plugins.py.md)
 - [`src/backend/routes/projects.py`](projects.py.md)
 - [`src/backend/routes/share_links.py`](share_links.py.md)
+- [`src/backend/routes/terminal.py`](terminal.py.md)
 - [`src/backend/routes/thread_workspace.py`](thread_workspace.py.md)
 - [`src/backend/routes/threads.py`](threads.py.md)
 - [`src/backend/routes/tool_server.py`](tool_server.py.md)
@@ -102,34 +103,34 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_file_roots`](#interface-get_file_roots) | function | ×13 | ×45 |  | `src/backend/routes/deps.py:248-252` |
-| [`get_asset_store`](#interface-get_asset_store) | function | ×7 | ×16 |  | `src/backend/routes/deps.py:153-154` |
-| [`get_project_store`](#interface-get_project_store) | function | ×7 | ×27 |  | `src/backend/routes/deps.py:226-230` |
-| [`get_disk_files`](#interface-get_disk_files) | function | ×4 | ×6 |  | `src/backend/routes/deps.py:261-262` |
+| [`get_file_roots`](#interface-get_file_roots) | function | ×13 | ×45 |  | `src/backend/routes/deps.py:249-253` |
+| [`get_asset_store`](#interface-get_asset_store) | function | ×7 | ×17 |  | `src/backend/routes/deps.py:153-154` |
+| [`get_project_store`](#interface-get_project_store) | function | ×7 | ×27 |  | `src/backend/routes/deps.py:226-231` |
+| [`get_disk_files`](#interface-get_disk_files) | function | ×4 | ×6 |  | `src/backend/routes/deps.py:262-263` |
+| [`get_document_store`](#interface-get_document_store) | function | ×4 | ×16 |  | `src/backend/routes/deps.py:149-150` |
+| [`get_thread_owners`](#interface-get_thread_owners) | function | ×4 | ×7 |  | `src/backend/routes/deps.py:76-77` |
 | [`Configs`](#interface-Configs) | constant | ×3 | ×8 |  | `src/backend/routes/deps.py:109` |
-| [`get_document_store`](#interface-get_document_store) | function | ×3 | ×14 |  | `src/backend/routes/deps.py:149-150` |
 | [`get_model_provider_store`](#interface-get_model_provider_store) | function | ×3 | ×3 |  | `src/backend/routes/deps.py:181-182` |
 | [`get_thread_imports`](#interface-get_thread_imports) | function | ×3 | ×5 |  | `src/backend/routes/deps.py:80-81` |
-| [`get_thread_owners`](#interface-get_thread_owners) | function | ×3 | ×6 |  | `src/backend/routes/deps.py:76-77` |
 | [`is_foreign_thread`](#interface-is_foreign_thread) | function | ×3 | ×3 | Whether this process is a preview that did not create the thread; an unreadable list makes every thread foreign. | `src/backend/routes/deps.py:123-134` |
-| [`resolve_allowed`](#interface-resolve_allowed) | function | ×3 | ×10 | The live file-root file at *path*, 403 outside the allowed roots and 404 when no file lives there. | `src/backend/routes/deps.py:255-258` |
+| [`resolve_allowed`](#interface-resolve_allowed) | function | ×3 | ×10 | The live file-root file at *path*, 403 outside the allowed roots and 404 when no file lives there. | `src/backend/routes/deps.py:256-259` |
 | [`ExtractionPublisher`](#interface-ExtractionPublisher) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:58` |
 | [`Secrets`](#interface-Secrets) | constant | ×2 | ×5 |  | `src/backend/routes/deps.py:88` |
 | [`ToolStatus`](#interface-ToolStatus) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:102` |
 | [`UiParts`](#interface-UiParts) | constant | ×2 | ×6 |  | `src/backend/routes/deps.py:95` |
 | [`changes_thread`](#interface-changes_thread) | constant | ×2 | ×19 |  | `src/backend/routes/deps.py:142` |
-| [`get_architecture_store`](#interface-get_architecture_store) | function | ×2 | ×6 | The project's architecture: its linked file mount's ``docs/architecture`` when present, else the database copy. | `src/backend/routes/deps.py:265-271` |
+| [`get_architecture_store`](#interface-get_architecture_store) | function | ×2 | ×6 | The project's architecture: its linked file mount's ``docs/architecture`` when present, else the database copy. | `src/backend/routes/deps.py:266-272` |
 | [`get_chat_cleanup`](#interface-get_chat_cleanup) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:219-223` |
-| [`get_extraction_publisher`](#interface-get_extraction_publisher) | function | ×2 | ×2 | List a finished extraction `(slug, stem, markdown)` in a project's files. | `src/backend/routes/deps.py:237-245` |
-| [`get_pool`](#interface-get_pool) | function | ×2 | ×3 | The backend's Postgres pool, for libraries that take it per call (`lib.thread_workspaces`). | `src/backend/routes/deps.py:67-69` |
+| [`get_extraction_publisher`](#interface-get_extraction_publisher) | function | ×2 | ×2 | List a finished extraction `(slug, pdf path, markdown)` in a project's files. | `src/backend/routes/deps.py:238-246` |
+| [`get_pool`](#interface-get_pool) | function | ×2 | ×4 | The backend's Postgres pool, for libraries that take it per call (`lib.thread_workspaces`). | `src/backend/routes/deps.py:67-69` |
 | [`get_references`](#interface-get_references) | function | ×2 | ×3 |  | `src/backend/routes/deps.py:212-216` |
-| [`get_relocate`](#interface-get_relocate) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:233-234` |
+| [`get_relocate`](#interface-get_relocate) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:234-235` |
 | [`owned_thread`](#interface-owned_thread) | function | ×2 | ×2 | The path's thread id once the request's user owns it; another user's and unknown threads answer the same 404. | `src/backend/routes/deps.py:112-120` |
 | [`FOREIGN_THREAD`](#interface-FOREIGN_THREAD) | constant | ×1 | ×1 |  | `src/backend/routes/deps.py:61-63` |
 | [`get_canvas_store`](#interface-get_canvas_store) | function | ×1 | ×2 |  | `src/backend/routes/deps.py:161-162` |
 | [`get_chat_store`](#interface-get_chat_store) | function | ×1 | ×11 |  | `src/backend/routes/deps.py:157-158` |
 | [`get_model_defaults`](#interface-get_model_defaults) | function | ×1 | ×1 | The user's model defaults, read once per request (FastAPI caches a dependency within a request). | `src/backend/routes/deps.py:185-187` |
-| [`get_prompt_store`](#interface-get_prompt_store) | function | ×1 | ×1 |  | `src/backend/routes/deps.py:278-284` |
+| [`get_prompt_store`](#interface-get_prompt_store) | function | ×1 | ×1 |  | `src/backend/routes/deps.py:279-285` |
 | [`get_sandbox_service`](#interface-get_sandbox_service) | function | ×1 | ×1 |  | `src/backend/routes/deps.py:190-209` |
 | [`get_share_links`](#interface-get_share_links) | function | ×1 | ×3 |  | `src/backend/routes/deps.py:165-166` |
 | [`get_thread_secrets`](#interface-get_thread_secrets) | function | ×1 | ×2 |  | `src/backend/routes/deps.py:84-85` |
@@ -144,7 +145,7 @@ Facts:
 
 <a id="interface-get_file_roots"></a>
 
-**`get_file_roots`** · `src/backend/routes/deps.py:248-252` · function · ×13 files · ×45 uses
+**`get_file_roots`** · `src/backend/routes/deps.py:249-253` · function · ×13 files · ×45 uses
 
 ```python
 def get_file_roots(
@@ -155,7 +156,7 @@ def get_file_roots(
 
 <a id="interface-get_asset_store"></a>
 
-**`get_asset_store`** · `src/backend/routes/deps.py:153-154` · function · ×7 files · ×16 uses
+**`get_asset_store`** · `src/backend/routes/deps.py:153-154` · function · ×7 files · ×17 uses
 
 ```python
 def get_asset_store(scope: UserScope = Depends(get_user_scope)) -> AssetStore
@@ -163,21 +164,38 @@ def get_asset_store(scope: UserScope = Depends(get_user_scope)) -> AssetStore
 
 <a id="interface-get_project_store"></a>
 
-**`get_project_store`** · `src/backend/routes/deps.py:226-230` · function · ×7 files · ×27 uses
+**`get_project_store`** · `src/backend/routes/deps.py:226-231` · function · ×7 files · ×27 uses
 
 ```python
 def get_project_store(
     scope: UserScope = Depends(get_user_scope),
     chats: ChatStore = Depends(get_chat_store),
+    identity: RequestIdentity = Depends(get_request_identity),
 ) -> ProjectStore
 ```
 
 <a id="interface-get_disk_files"></a>
 
-**`get_disk_files`** · `src/backend/routes/deps.py:261-262` · function · ×4 files · ×6 uses
+**`get_disk_files`** · `src/backend/routes/deps.py:262-263` · function · ×4 files · ×6 uses
 
 ```python
 def get_disk_files(roots: FileRoots = Depends(get_file_roots), scope: UserScope = Depends(get_user_scope)) -> DiskFiles
+```
+
+<a id="interface-get_document_store"></a>
+
+**`get_document_store`** · `src/backend/routes/deps.py:149-150` · function · ×4 files · ×16 uses
+
+```python
+def get_document_store(scope: UserScope = Depends(get_user_scope)) -> DataStore
+```
+
+<a id="interface-get_thread_owners"></a>
+
+**`get_thread_owners`** · `src/backend/routes/deps.py:76-77` · function · ×4 files · ×7 uses
+
+```python
+def get_thread_owners(identity: RequestIdentity = Depends(get_request_identity)) -> ThreadOwners
 ```
 
 <a id="interface-Configs"></a>
@@ -186,14 +204,6 @@ def get_disk_files(roots: FileRoots = Depends(get_file_roots), scope: UserScope 
 
 ```python
 Configs
-```
-
-<a id="interface-get_document_store"></a>
-
-**`get_document_store`** · `src/backend/routes/deps.py:149-150` · function · ×3 files · ×14 uses
-
-```python
-def get_document_store(scope: UserScope = Depends(get_user_scope)) -> DataStore
 ```
 
 <a id="interface-get_model_provider_store"></a>
@@ -212,14 +222,6 @@ def get_model_provider_store(docs: DataStore = Depends(get_document_store)) -> M
 def get_thread_imports() -> ThreadImports
 ```
 
-<a id="interface-get_thread_owners"></a>
-
-**`get_thread_owners`** · `src/backend/routes/deps.py:76-77` · function · ×3 files · ×6 uses
-
-```python
-def get_thread_owners(identity: RequestIdentity = Depends(get_request_identity)) -> ThreadOwners
-```
-
 <a id="interface-is_foreign_thread"></a>
 
 **`is_foreign_thread`** · `src/backend/routes/deps.py:123-134` · function · ×3 files · ×3 uses
@@ -232,7 +234,7 @@ Whether this process is a preview that did not create the thread; an unreadable 
 
 <a id="interface-resolve_allowed"></a>
 
-**`resolve_allowed`** · `src/backend/routes/deps.py:255-258` · function · ×3 files · ×10 uses
+**`resolve_allowed`** · `src/backend/routes/deps.py:256-259` · function · ×3 files · ×10 uses
 
 ```python
 def resolve_allowed(path: str, roots: FileRoots) -> Path
@@ -282,7 +284,7 @@ changes_thread
 
 <a id="interface-get_architecture_store"></a>
 
-**`get_architecture_store`** · `src/backend/routes/deps.py:265-271` · function · ×2 files · ×6 uses
+**`get_architecture_store`** · `src/backend/routes/deps.py:266-272` · function · ×2 files · ×6 uses
 
 ```python
 def get_architecture_store(
@@ -307,19 +309,19 @@ def get_chat_cleanup(
 
 <a id="interface-get_extraction_publisher"></a>
 
-**`get_extraction_publisher`** · `src/backend/routes/deps.py:237-245` · function · ×2 files · ×2 uses
+**`get_extraction_publisher`** · `src/backend/routes/deps.py:238-246` · function · ×2 files · ×2 uses
 
 ```python
 def get_extraction_publisher(scope: UserScope = Depends(get_user_scope)) -> ExtractionPublisher
 ```
 
-List a finished extraction `(slug, stem, markdown)` in a project's files.
+List a finished extraction `(slug, pdf path, markdown)` in a project's files.
 
 Written as no device, so the device that queued the extraction refreshes its sidebar too.
 
 <a id="interface-get_pool"></a>
 
-**`get_pool`** · `src/backend/routes/deps.py:67-69` · function · ×2 files · ×3 uses
+**`get_pool`** · `src/backend/routes/deps.py:67-69` · function · ×2 files · ×4 uses
 
 ```python
 def get_pool() -> ConnectionPool
@@ -340,7 +342,7 @@ def get_references(
 
 <a id="interface-get_relocate"></a>
 
-**`get_relocate`** · `src/backend/routes/deps.py:233-234` · function · ×2 files · ×4 uses
+**`get_relocate`** · `src/backend/routes/deps.py:234-235` · function · ×2 files · ×4 uses
 
 ```python
 def get_relocate(scope: UserScope = Depends(get_user_scope)) -> Relocate
@@ -396,7 +398,7 @@ The user's model defaults, read once per request (FastAPI caches a dependency wi
 
 <a id="interface-get_prompt_store"></a>
 
-**`get_prompt_store`** · `src/backend/routes/deps.py:278-284` · function · ×1 files · ×1 uses
+**`get_prompt_store`** · `src/backend/routes/deps.py:279-285` · function · ×1 files · ×1 uses
 
 ```python
 def get_prompt_store(

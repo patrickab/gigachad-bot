@@ -35,6 +35,7 @@ The object is chosen once, when the module loads: the desktop version if Tauri's
 - [`src/frontend/features/editor/`](../features/editor.md)
 - [`src/frontend/features/navigation/`](../features/navigation.md)
 - [`src/frontend/features/notebook/`](../features/notebook.md)
+- [`src/frontend/features/pi/`](../features/pi.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/settings/`](settings.md)
@@ -43,11 +44,11 @@ The object is chosen once, when the module loads: the desktop version if Tauri's
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`platform`](platform/index.ts.md#interface-platform) | constant | ×9 | ×16 |  | `src/frontend/lib/platform/index.ts:40` |
+| [`platform`](platform/index.ts.md#interface-platform) | constant | ×10 | ×18 |  | `src/frontend/lib/platform/index.ts:40` |
 | [`SERVER_ORIGIN_STORAGE_KEY`](platform/desktop.ts.md#interface-SERVER_ORIGIN_STORAGE_KEY) | constant | ×1 | ×1 | The old place of the server origin, read once for the migration only. | `src/frontend/lib/platform/desktop.ts:41` |
 | [`ZOOM_STORAGE_KEY`](platform/desktop.ts.md#interface-ZOOM_STORAGE_KEY) | constant | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:42` |
 
-**`platform`** · `src/frontend/lib/platform/index.ts:40` · constant · ×9 files · ×16 uses
+**`platform`** · `src/frontend/lib/platform/index.ts:40` · constant · ×10 files · ×18 uses
 
 ```ts
 export const platform: Platform

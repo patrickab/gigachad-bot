@@ -150,8 +150,8 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
    * `output` empty for a success, else the error text; a nested call without a result did not finish.
    */
   | { type: "tool_call"; callId: string; name: string; input: Json; parentCallId?: string }
-  /** `diff`: the unified patch of the file change the call made. `durationMs`: how long the tool ran. */
-  | { type: "tool_result"; callId: string; output: string; isError: boolean; diff?: string; durationMs?: number; images?: ImageRef[]; parentCallId?: string }
+  /** `diff`: the unified patch of the file change the call made. `card`: see `ToolResult`. `durationMs`: how long the tool ran. */
+  | { type: "tool_result"; callId: string; output: string; isError: boolean; diff?: string; card?: Json; durationMs?: number; images?: ImageRef[]; parentCallId?: string }
   | { type: "subagent"; session: ThreadId; title: string }
   | { type: "native"; harness: HarnessId; kind: string; data: Json }
   | ({ type: "status" } & StatusLine)
@@ -247,6 +247,9 @@ export type ThreadBranches = Schemas["WorkspaceTargets"]
 /** `waiting`: a dialog or secret request is open. */
 export type ThreadStatus = "idle" | "running" | "failed" | "waiting"
 
+/** A turn that waits for an answer still runs: the user can stop it, steer it or queue a follow-up. */
+export const isTurnInProgress = (status: ThreadStatus) => status === "running" || status === "waiting"
+
 /** An image a transcript item shows, `url` under `/api/threads`. */
 export interface ThreadImage {
   url: string
@@ -259,6 +262,8 @@ export interface ToolResult {
   images: ThreadImage[]
   /** The unified patch of the file change the call made. */
   diff?: string
+  /** What the tool offers people to show in place of `content`, never read by the agent; absent when it gave none. */
+  card?: Json
   /** How long the tool ran, without the model's time; absent when it did not run or none was kept. */
   durationMs?: number
 }

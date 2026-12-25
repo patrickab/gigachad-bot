@@ -1,22 +1,19 @@
-// Connection routing with libavoid (WebAssembly, served from /libavoid.wasm):
-// right-angled routes that keep clear of every card a connection does not
-// join, with parallel stretches nudged apart so lines never run on top of
-// each other. Routing is synchronous once the library has loaded. Also the
-// unrouted fallback geometry: attach slots on card sides, elbows, rounded paths.
-import { AvoidLib } from "libavoid-js"
+// Geometry of the connections between cards, and the door to their routing.
+// - Routing runs in web workers (edgeRoutingWorker.ts, the only module that
+//   imports libavoid), since a dense diagram takes seconds. Without a worker or
+//   the library every request answers null and connections stay unrouted
+// - Geometry: attach slots on card sides, elbows, bends, rounded paths, and a
+//   route stretched after its cards until the next one arrives
 import { appPath } from "@/lib/paths"
+import { centre, type Point, type Rect } from "./edgeBend"
+import type { RoutingAnswer, RoutingRequest } from "./edgeRoutingWorker"
+
+export { bendPoint, bendThrough, centre, normalOffset, normalPoint, type Point, type Rect } from "./edgeBend"
 
 /** How connections are drawn: a preference of the window or canvas hosting the graph. */
 export type EdgeStyle = "curved" | "elbow"
 
-export interface Point { x: number, y: number }
-
 export type Side = "top" | "right" | "bottom" | "left"
-
-export interface Rect extends Point {
-  width: number
-  height: number
-}
 
 export interface RouteCard extends Rect {
   id: string
@@ -25,7 +22,7 @@ export interface RouteCard extends Rect {
   compound: boolean
 }
 
-interface RouteEdge {
+export interface RouteEdge {
   id: string
   source: string
   target: string
@@ -36,43 +33,6 @@ interface RouteEdge {
   targetPoint?: Point
 }
 
-// The slice of libavoid's embind API used here; the package ships no usable typings.
-interface Handle { delete(): void }
-interface PolyLine { size(): number, at(index: number): Point }
-interface ShapeRef extends Handle { readonly _shape: never }
-interface ConnRef extends Handle { displayRoute(): PolyLine, setRoutingCheckpoints(checkpoints: Handle): void }
-interface Router extends Handle {
-  processTransaction(): boolean
-  setRoutingParameter(parameter: unknown, value: number): void
-  setRoutingOption(option: unknown, value: boolean): void
-}
-interface PinHandle { setExclusive(exclusive: boolean): void }
-interface Avoid {
-  RouterFlag: { OrthogonalRouting: { value: number } }
-  RoutingParameter: Record<"segmentPenalty" | "crossingPenalty" | "shapeBufferDistance" | "idealNudgingDistance", unknown>
-  RoutingOption: Record<"nudgeOrthogonalSegmentsConnectedToShapes" | "nudgeSharedPathsWithCommonEndPoint", unknown>
-  Router: new (flags: number) => Router
-  Point: new (x: number, y: number) => Point & Handle
-  Rectangle: new (topLeft: Point, bottomRight: Point) => Handle
-  ShapeRef: new (router: Router, polygon: Handle) => ShapeRef
-  ShapeConnectionPin: new (shape: ShapeRef, classId: number, xOffset: number, yOffset: number, proportional: boolean, insideOffset: number, directions: number) => PinHandle
-  ConnEnd: { new (shape: ShapeRef, classId: number): Handle, new (point: Point): Handle }
-  ConnRef: new (router: Router, source: Handle, target: Handle) => ConnRef
-  Checkpoint: new (point: Point) => Handle
-  CheckpointVector: new () => Handle & { push_back(checkpoint: Handle): void }
-}
-
-// Shape connection pin class shared by every pin so ConnEnd can pick any free one.
-const PIN_CLASS = 1
-// With sides "rightward": the pin a card's outgoing connections share, and the one its incoming connections share.
-const LEAVING_PIN_CLASS = 2
-const ENTERING_PIN_CLASS = 3
-// libavoid's ConnDirFlags: the direction a connection leaves a pin in.
-const DIR_UP = 1
-const DIR_DOWN = 2
-const DIR_LEFT = 4
-const DIR_RIGHT = 8
-
 export interface RoutingStyle {
   /** "any": each end takes the card side libavoid finds cheapest. "rightward": every connection leaves a right side and enters a left one. */
   sides: "any" | "rightward"
@@ -82,130 +42,106 @@ export interface RoutingStyle {
   nudgeGap: number
 }
 
-const DEFAULT_ROUTING: RoutingStyle = { sides: "any", clearance: 16, nudgeGap: 12 }
+/** What to route: every connection around every card, all in one go. */
+export interface RouteInput {
+  cards: readonly RouteCard[]
+  edges: readonly RouteEdge[]
+  style?: RoutingStyle
+}
 
-let avoid: Avoid | null = null
+/** Routes by connection id; a connection that cannot be routed is missing. */
+export type Routes = ReadonlyMap<string, Point[]>
+
+/** "settled" routes whole diagrams, "quick" the few connections a drag moves, which must not wait behind a whole diagram. */
+export type RouterName = "settled" | "quick"
+
+type RouteRequester = (input: RouteInput) => Promise<Routes | null>
+
+const routers = new Map<RouterName, RouteRequester>()
+
+/** Routes in the background, in the order asked; null when routing is unavailable or failed. A router's worker starts with its first request. */
+export function requestRoutes(name: RouterName, input: RouteInput): Promise<Routes | null> {
+  const router = routers.get(name) ?? startRouter()
+  routers.set(name, router)
+  return router(input)
+}
+
 let loading: Promise<boolean> | null = null
 
-/** Loads libavoid once; resolves false (and logs why) if it cannot load, leaving connections unrouted. */
-export function loadRouter(wasmUrl = appPath("/libavoid.wasm")): Promise<boolean> {
-  loading ??= AvoidLib.load(wasmUrl).then(() => {
-    avoid = AvoidLib.getInstance() as unknown as Avoid
-    return true
-  }, (error: unknown) => {
-    console.error("Connection routing is unavailable; connections are drawn without avoiding cards.", error)
-    return false
-  })
+/** Starts the settled router once; resolves false if it cannot route, leaving connections unrouted. */
+export function loadRouter(): Promise<boolean> {
+  loading ??= requestRoutes("settled", { cards: [], edges: [] }).then((routes) => routes !== null)
   return loading
 }
 
-/**
- * Routes every connection; null when libavoid has not loaded. A connection is
- * missing from the result when it cannot be routed, e.g. one end inside the other.
- * Every card is an obstacle, frames are not: all connections share one router,
- * which is what lets libavoid see them all and nudge them apart.
- */
-export function routeEdges(cards: readonly RouteCard[], edges: readonly RouteEdge[], style: RoutingStyle = DEFAULT_ROUTING): Map<string, Point[]> | null {
-  const lib = avoid
-  if (!lib) return null
-  const byId = new Map(cards.map((card) => [card.id, card]))
-  const inside = (id: string, frame: string): boolean => {
-    for (let card = byId.get(id); card?.parent; card = byId.get(card.parent)) if (card.parent === frame) return true
-    return false
+function startRouter(): RouteRequester {
+  const waiting = new Map<number, (routes: Routes | null) => void>()
+  let isBroken = false
+  const giveUp = (cause: unknown) => {
+    console.error("Connection routing is unavailable; connections are drawn without avoiding cards.", cause)
+    isBroken = true
+    for (const resolve of waiting.values()) resolve(null)
+    waiting.clear()
   }
-  // One end inside the other: there is no outside route between them.
-  const routable = edges.filter((edge) => byId.has(edge.source) && byId.has(edge.target) && !inside(edge.source, edge.target) && !inside(edge.target, edge.source))
 
-  const router = new lib.Router(lib.RouterFlag.OrthogonalRouting.value)
-  const values: Handle[] = []
-  const value = <T extends Handle>(handle: T) => (values.push(handle), handle)
-  const point = (at: Point) => value(new lib.Point(at.x, at.y))
+  let worker: Worker
   try {
-    router.setRoutingParameter(lib.RoutingParameter.shapeBufferDistance, style.clearance)
-    router.setRoutingParameter(lib.RoutingParameter.idealNudgingDistance, style.nudgeGap)
-    // A bend costs 50 and a crossing 200, so routes cross only to avoid several bends
-    router.setRoutingParameter(lib.RoutingParameter.segmentPenalty, 50)
-    router.setRoutingParameter(lib.RoutingParameter.crossingPenalty, 200)
-    router.setRoutingOption(lib.RoutingOption.nudgeOrthogonalSegmentsConnectedToShapes, true)
-    router.setRoutingOption(lib.RoutingOption.nudgeSharedPathsWithCommonEndPoint, true)
-    // Each connection end takes its own exclusive pin; with sides "any" libavoid picks the side.
-    const isRightward = style.sides === "rightward"
-    const degree = new Map<string, number>()
-    for (const edge of routable) for (const end of [edge.source, edge.target]) degree.set(end, (degree.get(end) ?? 0) + 1)
-    const shapes = new Map<string, ShapeRef>()
-    for (const card of cards) {
-      if (card.compound) continue
-      const shape = new lib.ShapeRef(router, value(new lib.Rectangle(point(card), point({ x: card.x + card.width, y: card.y + card.height }))))
-      shapes.set(card.id, shape)
-      if (isRightward) {
-        // Shared pins: nudging spreads the ends that meet at one, and a pin per end makes the search many times slower
-        new lib.ShapeConnectionPin(shape, LEAVING_PIN_CLASS, 1, 0.5, true, 0, DIR_RIGHT).setExclusive(false)
-        new lib.ShapeConnectionPin(shape, ENTERING_PIN_CLASS, 0, 0.5, true, 0, DIR_LEFT).setExclusive(false)
-        continue
-      }
-      const pins = degree.get(card.id) ?? 0
-      for (let index = 1; index <= pins; index += 1) {
-        const along = index / (pins + 1)
-        // Pin position is proportional (0..1 of the card): one per side at `along`, each leaving outward
-        for (const [x, y, direction] of [[along, 0, DIR_UP], [along, 1, DIR_DOWN], [0, along, DIR_LEFT], [1, along, DIR_RIGHT]] as const) {
-          new lib.ShapeConnectionPin(shape, PIN_CLASS, x, y, true, 0, direction).setExclusive(true)
-        }
-      }
-    }
-    // A frame has no shape: attach at its given point, else the top-centre
-    const end = (id: string, at: Point | undefined, pinClass: number) => {
-      const shape = shapes.get(id)
-      if (shape) return value(new lib.ConnEnd(shape, pinClass))
-      const card = byId.get(id)!
-      return value(new lib.ConnEnd(point(at ?? { x: card.x + card.width / 2, y: card.y })))
-    }
-    const connectors = routable.map((edge) => {
-      const connector = new lib.ConnRef(router, end(edge.source, edge.sourcePoint, isRightward ? LEAVING_PIN_CLASS : PIN_CLASS), end(edge.target, edge.targetPoint, isRightward ? ENTERING_PIN_CLASS : PIN_CLASS))
-      if (edge.bend) {
-        const checkpoints = value(new lib.CheckpointVector())
-        checkpoints.push_back(value(new lib.Checkpoint(point(bendPoint(byId.get(edge.source)!, byId.get(edge.target)!, edge.bend)))))
-        connector.setRoutingCheckpoints(checkpoints)
-      }
-      return [edge.id, connector] as const
-    })
-    router.processTransaction()
-    const routes = new Map<string, Point[]>()
-    for (const [id, connector] of connectors) {
-      const line = connector.displayRoute()
-      const points: Point[] = []
-      for (let index = 0; index < line.size(); index += 1) {
-        const at = line.at(index)
-        points.push({ x: at.x, y: at.y })
-      }
-      if (points.length >= 2) routes.set(id, points)
-    }
-    return routes
-  } finally {
-    // The router owns its shapes, pins and connectors; plain values are ours to free.
-    for (const handle of values) handle.delete()
-    router.delete()
+    worker = new Worker(new URL("./edgeRoutingWorker.ts", import.meta.url), { type: "module" })
+  } catch (error) {
+    giveUp(error)
+    return () => Promise.resolve(null)
   }
+  worker.onerror = (event) => giveUp(event.message)
+  worker.onmessage = ({ data }: MessageEvent<RoutingAnswer>) => {
+    waiting.get(data.id)?.(data.routes)
+    waiting.delete(data.id)
+  }
+
+  // Absolute: a worker may run from a blob URL, against which a path does not resolve
+  const wasmUrl = new URL(appPath("/libavoid.wasm"), window.location.href).href
+  let requestCount = 0
+  return (input) => new Promise((resolve) => {
+    if (isBroken) return resolve(null)
+    const id = requestCount++
+    waiting.set(id, resolve)
+    worker.postMessage({ id, wasmUrl, input } satisfies RoutingRequest)
+  })
 }
 
-export const centre = (rect: Rect): Point => ({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 })
+/** Where `point` of a card at `before` lies once that card is at `after`. */
+const carriedAlong = (point: Point, before: Rect, after: Rect): Point => ({
+  x: after.x + (point.x - before.x) / before.width * after.width,
+  y: after.y + (point.y - before.y) / before.height * after.height,
+})
 
-/** The point `offset` off the midpoint of `a` and `b`, along the normal of the line joining them. */
-export function normalPoint(a: Point, b: Point, offset: number): Point {
-  const length = Math.hypot(b.x - a.x, b.y - a.y) || 1
-  return { x: (a.x + b.x) / 2 - (b.y - a.y) / length * offset, y: (a.y + b.y) / 2 + (b.x - a.x) / length * offset }
+/** Two cards a route joins. */
+export interface RouteEnds { source: Rect, target: Rect }
+
+/** A right-angled route whose cards moved: its ends stay attached and its segments right-angled, cards in the way are ignored. */
+export function stretchedRoute(route: Point[], before: RouteEnds, after: RouteEnds): Point[] {
+  const [first, last] = [route[0], route[route.length - 1]]
+  const from = carriedAlong(first, before.source, after.source)
+  const to = carriedAlong(last, before.target, after.target)
+  const shift = { x: from.x - first.x, y: from.y - first.y }
+  const isMovedAsWhole = Math.abs(to.x - last.x - shift.x) < 0.01 && Math.abs(to.y - last.y - shift.y) < 0.01
+  if (isMovedAsWhole) return route.map(({ x, y }) => ({ x: x + shift.x, y: y + shift.y }))
+
+  const isHorizontal = (a: Point, b: Point) => Math.abs(a.x - b.x) >= Math.abs(a.y - b.y)
+  if (route.length === 2) {
+    // A straight line steps halfway once its ends are no longer level
+    const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+    return isHorizontal(first, last)
+      ? [from, { x: middle.x, y: from.y }, { x: middle.x, y: to.y }, to]
+      : [from, { x: from.x, y: middle.y }, { x: to.x, y: middle.y }, to]
+  }
+  const corners = route.slice(1, -1).map((corner) => ({ ...corner }))
+  if (isHorizontal(first, route[1])) corners[0].y = from.y
+  else corners[0].x = from.x
+  const lastCorner = corners[corners.length - 1]
+  if (isHorizontal(route[route.length - 2], last)) lastCorner.y = to.y
+  else lastCorner.x = to.x
+  return [from, ...corners, to]
 }
-
-/** The offset that puts `normalPoint(a, b, offset)` level with `point`: its inverse. */
-export function normalOffset(a: Point, b: Point, point: Point): number {
-  const length = Math.hypot(b.x - a.x, b.y - a.y) || 1
-  return (point.x - (a.x + b.x) / 2) * -(b.y - a.y) / length + (point.y - (a.y + b.y) / 2) * (b.x - a.x) / length
-}
-
-/** Where a connection with this bend passes: off the midpoint between the card centres, along the normal of the line joining them. */
-export const bendPoint = (source: Rect, target: Rect, bend: number): Point => normalPoint(centre(source), centre(target), bend)
-
-/** The bend that makes a connection pass `point`'s projection onto the normal: the inverse of `bendPoint`. */
-export const bendThrough = (source: Rect, target: Rect, point: Point): number => normalOffset(centre(source), centre(target), point)
 
 // Soft avoidance: connections sharing a card side get their own slot on it
 // instead of all leaving from the midpoint, so their paths run in separate

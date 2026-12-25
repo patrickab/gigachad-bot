@@ -34,6 +34,8 @@ import { FakeEngine, fakeHarness } from "../support/fakeEngine";
 const FIXED_TOKEN = "f".repeat(64);
 const SESSION = "session-1" as SessionId;
 const INVALID_PARAMS = -32602;
+/** More than a wake line may hold. */
+const LONG_TEXT = `two\nlines ${"x".repeat(600)}`;
 
 type RecordedCall = { tool: string; input: { [key: string]: Json }; session: SessionId; role: string };
 
@@ -69,6 +71,7 @@ const reportTool = recordingTool("report", { text: "short summary", uiOnly: { lo
 
 const STEERING_HARNESS = fakeHarness("steering", ["steer"]);
 const INJECTING_HARNESS = fakeHarness("injecting", ["steer", "injectContext"]);
+const IDLE_CONTEXT_HARNESS = fakeHarness("idle-context", ["steer", "injectContext", "idleContext"]);
 
 /** A FakeEngine that answers `getSession` and records `injectContext`, as a wake needs. */
 class WakeableEngine extends FakeEngine {
@@ -94,7 +97,7 @@ class WakeableEngine extends FakeEngine {
 }
 
 async function startServer(overrides: Partial<ToolServerOptions> = {}) {
-  const engine = new WakeableEngine([STEERING_HARNESS, INJECTING_HARNESS]);
+  const engine = new WakeableEngine([STEERING_HARNESS, INJECTING_HARNESS, IDLE_CONTEXT_HARNESS]);
   const server = await createToolServer({
     name: "consumer",
     engine,
@@ -495,6 +498,29 @@ describe("wake", () => {
       await expect(server.wake(session, line)).rejects.toMatchObject({ code: "invalid_input" });
     }
     expect(engine.sendCalls).toHaveLength(1);
+  });
+
+  test.each([
+    { harness: IDLE_CONTEXT_HARNESS, react: false, injectedReact: false },
+    { harness: IDLE_CONTEXT_HARNESS, react: true, injectedReact: true },
+    { harness: INJECTING_HARNESS, react: false, injectedReact: true },
+  ])("a wake with a text of its own injects it whole on $harness.id: react $react as $injectedReact", async ({ harness, react, injectedReact }) => {
+    const { server, engine } = await startServer();
+    const session = await createEngineSession(engine, harness.id);
+    await boundToken(server, ["alpha"], session);
+
+    await server.wake(session, { text: LONG_TEXT, summary: "one line", react });
+    const injections = engine.injectContextCalls.map(({ input }) => input);
+    expect(injections).toMatchObject([{ text: LONG_TEXT, summary: "one line", react: injectedReact }]);
+  });
+
+  test("a wake with a text of its own is a steer of that text on a harness without injectContext", async () => {
+    const { server, engine } = await startServer();
+    const session = await createEngineSession(engine, STEERING_HARNESS.id);
+    await boundToken(server, ["alpha"], session);
+
+    await server.wake(session, { text: LONG_TEXT, summary: "one line", react: false });
+    expect(engine.sendCalls.map(({ input }) => input)).toEqual([{ message: [{ type: "text", text: LONG_TEXT }], delivery: "steer" }]);
   });
 
   test("a tool wakes its session through its context after the call returned", async () => {

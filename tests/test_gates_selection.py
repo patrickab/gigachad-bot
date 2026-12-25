@@ -1,12 +1,13 @@
 """Which steps and tests factory/gates.sh selects for a change, read from its dry run, how it judges flaky tests, which
-skipped tests it names, that a run leaves nothing behind, what it takes from the machine file and the main checkout, and
-the test times a full run records.
+skipped tests it names, that a run leaves nothing behind, what it takes from the machine file and the main checkout, how
+it books cores, the test times a full run records, and that ty and the import rules refuse what they are there for.
 
 Runs in a committed copy of this working tree, so the import graph and the selected test files are the real ones. Only
-the sources of UNREAD_PARTS are emptied there: no test may expect an import between them.
+the TypeScript outside READ_TYPESCRIPT is emptied there: no test may expect an import in it.
 """
 
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 import os
 from pathlib import Path
 import re
@@ -23,12 +24,28 @@ from tests.shell import REPOSITORY, environment_with, fake_command
 
 STEPS = "lint|types|python|frontend|genai-host|packages|openapi|c4|desktop"
 STEP_OUTPUT = re.compile(rf"^-- ({STEPS})\n(.*?)(?=^-- [a-z-]+$|^all passed)", re.M | re.S)
-# Half of the repository's code, whose imports no test here asks about: parsing it would take most of this file's time.
-UNREAD_PARTS = ("src/frontend/", "packages/agent-factory/")
+# The TypeScript whose imports a test here asks about. Parsing the rest would take most of this file's time.
+READ_TYPESCRIPT = ("genai-host/", "packages/machine-settings/")
+IMPORT_GRAPH_COMMAND = "packages/memory-store/ts/repo_map/cli.ts"
 EMPTY_MODULE = "export {};\n"
 BROAD_SUITE_FILES = 40
 RUN_START_SECONDS = 120
 CLEAN_UP_SECONDS = 30
+
+PYTEST_SAMPLE = "tests/test_skipping.py"
+SKIPPING_PYTEST = """
+import pytest
+
+@pytest.fixture
+def tool() -> None: pytest.skip("no tool")
+
+def test_runs() -> None: pass
+def test_first(tool) -> None: pass
+@pytest.mark.parametrize("case", ["a - b"])
+def test_second(tool, case) -> None: pass
+@pytest.mark.skipif(True, reason="no network")
+def test_third() -> None: pass
+"""
 
 
 def git(directory: Path, *arguments: str) -> str:
@@ -39,14 +56,17 @@ def git(directory: Path, *arguments: str) -> str:
 @pytest.fixture(scope="module")
 def repository_copy(tmp_path_factory: pytest.TempPathFactory) -> Path:
     copy = tmp_path_factory.mktemp("gates") / "repository"
-    for name in git(REPOSITORY, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0"):
+    # No step reads the documentation, half of the repository's files.
+    listed_files = ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ".", ":!.docs"]
+    for name in git(REPOSITORY, *listed_files).split("\0"):
         source = REPOSITORY / name
         if name and source.is_file():
             (copy / name).parent.mkdir(parents=True, exist_ok=True)
-            if name.startswith(UNREAD_PARTS) and source.suffix in {".ts", ".tsx"}:
+            if source.suffix in {".ts", ".tsx"} and not name.startswith(READ_TYPESCRIPT):
                 (copy / name).write_text(EMPTY_MODULE)
             else:
                 shutil.copy(source, copy / name)
+    (copy / PYTEST_SAMPLE).write_text(SKIPPING_PYTEST)
     git(copy, "init", "-q", "-b", "master")
     git(copy, "add", "-A")
     git(copy, "commit", "-q", "-m", "base")
@@ -58,13 +78,20 @@ def repository_copy(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def gates_result(repository: Path, *arguments: str, **variables: str) -> subprocess.CompletedProcess[str]:
     """A finished run with an empty home and a Docker without images, so it starts no database.
 
-    The import graph is parsed without workers: each costs more CPU time to start than it saves here.
+    The import graph's command is this repository's, as the copy's is emptied. It parses without workers: each costs more
+    CPU time to start than it saves here. The number of test workers is given: reading it from the machine file starts
+    another bun.
     """
     home = repository.parent / "home"
     home.mkdir(exist_ok=True)
     fake_command(home, "docker", "echo 'No such image' >&2; exit 1")
-    fake_command(home, "bun", f'REPO_MAP_PARSE_WORKERS=0 exec {shutil.which("bun")} "$@"')
-    environment = environment_with(home, **{"HOME": str(home), "FACTORY_SLOT_HELD": "1", **variables})
+    bun = f"""
+        [[ $1 != {IMPORT_GRAPH_COMMAND} ]] || set -- {REPOSITORY}/"$@"
+        REPO_MAP_PARSE_WORKERS=0 exec {shutil.which("bun")} "$@"
+    """
+    if not (home / "bun").exists():  # `recorded_runners` has one of its own
+        fake_command(home, "bun", bun)
+    environment = environment_with(home, **{"HOME": str(home), "FACTORY_SLOT_HELD": "1", "FACTORY_TEST_JOBS": "2", **variables})
     command = ["bash", "factory/gates.sh", *arguments]
     return subprocess.run(command, cwd=repository, env=environment, text=True, capture_output=True, check=False)
 
@@ -76,22 +103,54 @@ def run_gates(repository: Path, *arguments: str, **variables: str) -> str:
     return run.stdout
 
 
+def change_files(repository: Path, *paths: str) -> None:
+    for path in paths:
+        with (repository / path).open("a") as changed_file:
+            changed_file.write("\n")
+
+
+def undo_changes(repository: Path) -> None:
+    git(repository, "checkout", "-q", ".")
+    git(repository, "clean", "-fdq")
+
+
 @pytest.fixture
 def selected_steps(repository_copy: Path) -> Iterator[Callable[..., dict[str, str]]]:
     """`selected_steps(path, *arguments)`: the commands per step for a change of file *path*."""
 
     def select(path: str, *arguments: str) -> dict[str, str]:
-        with (repository_copy / path).open("a") as changed_file:
-            changed_file.write("\n")
+        change_files(repository_copy, path)
         return dict(STEP_OUTPUT.findall(run_gates(repository_copy, "--dry-run", *arguments)))
 
     yield select
-    git(repository_copy, "checkout", "-q", ".")
-    git(repository_copy, "clean", "-fdq")
+    undo_changes(repository_copy)
+
+
+@pytest.fixture(scope="module")
+def steps_of_changes_in_three_parts(repository_copy: Path) -> dict[str, str]:
+    """The commands per step for a change of a Python test helper, a package and a platform module of the frontend.
+
+    One run for three facts: each part is judged for itself, and starting the import graph is most of a run's cost.
+    """
+    paths = ["tests/fakes.py", "packages/harness-bridge/src/contract.ts", "src/frontend/lib/platform/desktop.ts"]
+    change_files(repository_copy, *paths)
+    try:
+        return dict(STEP_OUTPUT.findall(run_gates(repository_copy, "--dry-run", "--affected")))
+    finally:
+        undo_changes(repository_copy)
 
 
 def pytest_files(python_step: str) -> set[str]:
     return set(re.findall(r"tests/\S+\.py", python_step))
+
+
+def every_package() -> list[str]:
+    return sorted(str(path.parent.relative_to(REPOSITORY)) for path in REPOSITORY.glob("packages/*/package.json"))
+
+
+def type_checked_packages(output: str) -> list[str]:
+    """The package of every type check in *output*, repeated ones included."""
+    return sorted(re.findall(r"^-- (packages/\S+)\nbun run types$", output, re.M))
 
 
 def test_a_changed_module_runs_the_tests_that_import_it_or_read_the_sources(selected_steps) -> None:
@@ -111,8 +170,8 @@ def test_a_change_the_import_graph_cannot_judge_runs_every_python_test(selected_
     assert pytest_files(python_step) == set()
 
 
-def test_a_test_helper_is_never_handed_to_pytest(selected_steps) -> None:
-    selected = pytest_files(selected_steps("tests/fakes.py", "--affected")["python"])
+def test_a_test_helper_is_never_handed_to_pytest(steps_of_changes_in_three_parts) -> None:
+    selected = pytest_files(steps_of_changes_in_three_parts["python"])
 
     assert selected
     assert all(Path(path).name.startswith("test_") for path in selected)
@@ -123,9 +182,38 @@ def test_affected_checks_types_and_openapi_but_neither_lint_nor_a_size(selected_
 
     assert "openapi:generate" in steps["openapi"]
     assert "tsc" in steps["types"]
-    assert steps["packages"].count("bun run types") == len(list((REPOSITORY / "packages").glob("*/package.json")))
+    assert type_checked_packages(steps["types"]) == every_package()
+    assert type_checked_packages(steps["packages"]) == []
     assert "lint" not in steps
     assert not re.search(r"bun run gates", steps["packages"])
+
+
+def test_the_gate_after_a_coders_turn_checks_the_types_of_a_changed_package(selected_steps) -> None:
+    steps = selected_steps("packages/agent-factory/src/base/config.ts", "--changed", "lint", "types")
+
+    assert type_checked_packages(steps["types"]) == ["packages/agent-factory"]
+    assert "checked: genai-host pi-extensions packages/agent-factory" in steps["types"].splitlines()
+
+
+@pytest.mark.parametrize(
+    "arguments", [[], ["packages"], ["types", "packages/memory-store:types"]], ids=["full", "packages alone", "named twice"]
+)
+def test_a_run_checks_the_types_of_each_package_once(repository_copy, arguments) -> None:
+    output = run_gates(repository_copy, "--dry-run", *arguments)
+
+    assert type_checked_packages(output) == every_package()
+
+
+def test_a_pass_that_left_the_types_to_the_types_step_does_not_count_without_it(repository_copy, sample_package) -> None:
+    (sample_package / "package.json").write_text('{"scripts": {\n"types": "exit 1"\n}}')
+    target = "packages/sample:types"
+
+    with_types_step = gates_result(repository_copy, "--changed", "--reuse", "types", target)
+    alone = gates_result(repository_copy, "--reuse", target)
+
+    assert "== packages: passed" in with_types_step.stdout
+    assert "-- failed: packages/sample:types" in with_types_step.stdout
+    assert alone.returncode == 1
 
 
 def test_the_full_run_leaves_the_factory_scenarios_to_its_release(repository_copy) -> None:
@@ -155,16 +243,12 @@ def test_a_wave_task_runs_only_the_test_files_it_changed(repository_copy, tmp_pa
         assert pytest_files(selected["python"]) == {"tests/test_gates_selection.py"}
 
 
-def test_affected_builds_the_desktop_app_for_a_changed_platform_module(selected_steps) -> None:
-    steps = selected_steps("src/frontend/lib/platform/desktop.ts", "--affected")
-
-    assert "desktop" in steps
+def test_affected_builds_the_desktop_app_for_a_changed_platform_module(steps_of_changes_in_three_parts) -> None:
+    assert "desktop" in steps_of_changes_in_three_parts
 
 
-def test_a_package_imported_by_name_runs_the_tests_of_its_users(selected_steps) -> None:
-    steps = selected_steps("packages/harness-bridge/src/contract.ts", "--affected")
-
-    assert "engine.test.ts" in steps["genai-host"]
+def test_a_package_imported_by_name_runs_the_tests_of_its_users(steps_of_changes_in_three_parts) -> None:
+    assert "engine.test.ts" in steps_of_changes_in_three_parts["genai-host"]
 
 
 def test_a_package_runs_the_test_files_on_disk(repository_copy, selected_steps) -> None:
@@ -190,6 +274,119 @@ def test_a_change_of_no_known_part_checks_every_package(selected_steps) -> None:
     assert "packages/memory-store" in selected_steps("pyproject.toml", "--changed")["packages"]
 
 
+TY = "-m ty check"
+IMPORT_RULES = "lint_imports_command()"
+
+
+# --affected leaves `lint` out. The import graph judges no `__init__.py`, so this run does not start it.
+@pytest.mark.parametrize(("path", "mode"), [("src/lib/text_merge.py", "--changed"), ("src/backend/__init__.py", "--affected")])
+def test_a_change_of_a_python_source_runs_ty_and_the_import_rules(selected_steps, path, mode) -> None:
+    steps = selected_steps(path, mode)
+
+    assert TY in steps["types"]
+    assert mode == "--affected" or IMPORT_RULES in steps["lint"]
+
+
+@pytest.mark.parametrize(
+    ("typescript_paths", "projects"),
+    [([], ""), (["src/frontend/lib/domain/edgeRouting.ts"], " frontend"), (["pi-extensions/files.ts"], " pi-extensions")],
+    ids=["python alone", "with the frontend", "with an extension"],
+)
+def test_a_python_change_checks_only_the_typescript_projects_it_also_touches(
+    repository_copy, selected_steps, typescript_paths, projects
+) -> None:
+    change_files(repository_copy, *typescript_paths)
+
+    steps = selected_steps("src/lib/text_merge.py", "--changed")
+
+    assert {"lint", "types", "python", "openapi"} <= set(steps)
+    assert TY in steps["types"]
+    assert f"checked: src/lib src/backend{projects}" in steps["types"].splitlines()
+    assert ("tsc" in steps["types"]) == bool(projects)
+
+
+@pytest.mark.parametrize("mode", ["--changed", "--affected"])
+def test_a_change_of_the_type_baseline_runs_only_ty(selected_steps, mode) -> None:
+    steps = selected_steps("ty-baseline.json", mode)
+
+    assert set(steps) == {"types"}
+    ty_command, checked = steps["types"].strip().splitlines()
+    assert TY in ty_command
+    assert checked == "checked: src/lib src/backend"
+
+
+@pytest.mark.parametrize(
+    ("path", "mode"),
+    [("src/frontend/lib/domain/edgeRouting.ts", "--changed"), ("packages/agent-factory/README.md", "--affected")],
+)
+def test_a_change_without_python_runs_neither_ty_nor_the_import_rules(selected_steps, path, mode) -> None:
+    steps = selected_steps(path, mode)
+
+    assert "tsc" in steps["types"]
+    assert TY not in steps["types"]
+    assert IMPORT_RULES not in steps.get("lint", "")
+
+
+def test_a_change_of_the_explorers_units_runs_the_python_tests_that_read_them(selected_steps) -> None:
+    steps = selected_steps("packages/memory-store/ts/repo_map/deploy/repo-map-explorer.service", "--changed")
+
+    assert set(steps) == {"packages", "types", "genai-host", "python"}
+
+
+# More than a summary holds.
+MANY_ERRORS = 60
+
+
+@pytest.fixture
+def failing_typescript(repository_copy: Path) -> Iterator[None]:
+    """Packages whose TypeScript compiler finds many errors, whatever it checks."""
+    root_packages, frontend_packages = repository_copy / "node_modules", repository_copy / "src/frontend/node_modules"
+    linked_packages = root_packages.readlink()
+    root_packages.unlink()
+    for packages in (root_packages, frontend_packages):
+        (packages / "typescript-7/bin").mkdir(parents=True)
+        errors = f"printf 'lib/x.ts(%s,1): error TS2322: planted\\n' {{1..{MANY_ERRORS}}}; exit 2"
+        fake_command(packages / "typescript-7/bin", "tsc", errors)
+    yield
+    shutil.rmtree(root_packages)
+    shutil.rmtree(frontend_packages)
+    root_packages.symlink_to(linked_packages)
+
+
+def test_a_failed_types_step_names_python_and_typescript_errors(repository_copy, failing_typescript) -> None:
+    module = repository_copy / "src/lib/text_merge.py"
+    first_call = len(module.read_text().splitlines()) + 2
+    with module.open("a") as source:
+        source.write("def _planted(argument: str) -> None: ...\n" + "_planted()\n" * MANY_ERRORS)
+
+    change_files(repository_copy, "src/frontend/lib/domain/edgeRouting.ts")
+
+    run = gates_result(repository_copy, "--changed", "types")
+    undo_changes(repository_copy)
+
+    assert run.returncode == 1
+    assert f"src/lib/text_merge.py:{first_call}:1: error[missing-argument]" in run.stdout
+    assert "lib/x.ts(1,1): error TS2322" in run.stdout
+
+
+def test_a_failed_lint_step_names_the_imports_that_break_a_rule(repository_copy) -> None:
+    """`lib.disk_files` imports `lib.text_merge`: the import back closes a cycle."""
+    with (repository_copy / "src/lib/text_merge.py").open("a") as source:
+        source.write("from backend.sync import planted\nfrom lib.disk_files import planted\n")
+    frontend_packages = repository_copy / "src/frontend/node_modules"
+    frontend_packages.mkdir()  # the step waits for them, but lints no frontend file here
+
+    run = gates_result(repository_copy, "--changed", "lint")
+    undo_changes(repository_copy)
+    frontend_packages.rmdir()
+
+    assert run.returncode == 1
+    assert "backend may import lib, never the reverse BROKEN" in run.stdout
+    assert "- lib.text_merge -> backend.sync (l." in run.stdout
+    assert "no import cycles BROKEN" in run.stdout
+    assert "- .text_merge -> .disk_files (1 import)" in run.stdout
+
+
 def test_a_change_to_the_machine_settings_runs_the_python_tests_that_read_them(repository_copy, selected_steps) -> None:
     changed = selected_steps("packages/machine-settings/src/reader.ts", "--changed")
     affected = selected_steps("packages/machine-settings/src/reader.ts", "--affected")
@@ -210,24 +407,23 @@ def test_a_change_to_the_machine_settings_script_runs_every_python_and_package_t
 
 
 @pytest.fixture(scope="module")
-def passed_test(repository_copy: Path) -> str:
-    """A test whose pass on the committed files is recorded. A named test is the only step quick enough to really run."""
-    test_file = "tests/test_text_merge.py"
-    run_gates(repository_copy, "--reuse", test_file)
-    return test_file
+def passed_run(repository_copy: Path) -> str:
+    """The output of the run that recorded PYTEST_SAMPLE's pass on the committed files. A named test is the only step
+    quick enough to really run."""
+    return run_gates(repository_copy, "--reuse", PYTEST_SAMPLE)
 
 
 @pytest.mark.parametrize(
     ("fixed_path", "is_reused"),
     [("src/frontend/lib/domain/edgeRouting.ts", True), ("src/lib/text_merge.py", False), ("factory/gates.sh", False)],
 )
-def test_a_pass_is_reused_until_a_file_the_step_reads_changes(selected_steps, passed_test, fixed_path, is_reused) -> None:
-    after_fix = selected_steps(fixed_path, "--reuse", passed_test)["python"]
+def test_a_pass_is_reused_until_a_file_the_step_reads_changes(selected_steps, passed_run, fixed_path, is_reused) -> None:
+    after_fix = selected_steps(fixed_path, "--reuse", PYTEST_SAMPLE)["python"]
 
-    assert ("skipped" in after_fix) == is_reused
+    assert ("passed on these files before" in after_fix) == is_reused
 
 
-def test_a_pass_of_one_test_does_not_count_for_the_whole_step(repository_copy, passed_test) -> None:
+def test_a_pass_of_one_test_does_not_count_for_the_whole_step(repository_copy, passed_run) -> None:
     output = run_gates(repository_copy, "--dry-run", "--reuse", "python")
 
     assert "-m pytest" in dict(STEP_OUTPUT.findall(output))["python"]
@@ -271,7 +467,7 @@ def test_a_package_test_file_that_fails_again_is_all_the_rerun_line_names(reposi
     run = gates_result(repository_copy, "packages/sample:test")
 
     assert run.returncode == 1
-    assert run.stderr.splitlines()[-1] == "rerun: factory/gates.sh packages/sample/b.test.ts"
+    assert run.stderr.splitlines()[-2] == "rerun: factory/gates.sh packages/sample/b.test.ts"
 
 
 @pytest.mark.parametrize(
@@ -285,7 +481,8 @@ def test_a_flaky_file_does_not_hide_one_that_ends_its_worker(repository_copy, sa
     run = gates_result(repository_copy, "packages/sample:test", FACTORY_TEST_JOBS=workers)
 
     assert run.returncode == 1
-    assert rerun_target in run.stderr.splitlines()[-1].split()
+    [rerun_line] = [line for line in run.stderr.splitlines() if line.startswith("rerun: ")]
+    assert rerun_target in rerun_line.split()
 
 
 SEES_NO_MACHINE_FILE_TEST = """
@@ -311,38 +508,13 @@ def test_a_run_takes_its_workers_from_the_machine_file_its_tests_do_not_see(
     repository_copy, sample_package, machine_file, variable
 ) -> None:
     (sample_package / "a.test.ts").write_text(SEES_NO_MACHINE_FILE_TEST)
-    caller = {"GIGACHAD_MACHINE_FILE": str(machine_file)}
+    caller = {"GIGACHAD_MACHINE_FILE": str(machine_file), "FACTORY_TEST_JOBS": ""}
     if variable == "XDG_CONFIG_HOME":
         # Empty counts as not set: tests/__init__.py names a file, which would win.
-        caller = {"GIGACHAD_MACHINE_FILE": "", "XDG_CONFIG_HOME": str(machine_file.parents[1])}
+        caller |= {"GIGACHAD_MACHINE_FILE": "", "XDG_CONFIG_HOME": str(machine_file.parents[1])}
 
     assert "--parallel=3 " in run_gates(repository_copy, "--dry-run", "packages/sample:test", **caller)
     run_gates(repository_copy, "packages/sample:test", **caller)
-
-
-def test_factory_slot_books_by_the_machine_file_its_command_does_not_see(repository_copy, sample_package, machine_file) -> None:
-    (sample_package / "a.test.ts").write_text(SEES_NO_MACHINE_FILE_TEST)
-    seen_by_slot = machine_file.with_name("seen-by-slot")
-    slot_command = machine_file.with_name("slot-command")
-    home = repository_copy.parent / "home"
-    home.mkdir(exist_ok=True)
-    slot = f"""
-        [[ $1 == slot ]] || {{ echo "factory slot"; exit; }}
-        echo "$GIGACHAD_MACHINE_FILE" >{seen_by_slot}
-        shift 2
-        printf '%s\\n' "$@" >{slot_command}
-        exec "$@"
-    """
-    fake_command(home, "factory", slot)
-
-    run_gates(repository_copy, "packages/sample:test", FACTORY_SLOT_HELD="", GIGACHAD_MACHINE_FILE=str(machine_file))
-
-    (home / "factory").unlink()
-    assert seen_by_slot.read_text().strip() == str(machine_file)
-    # The core budget names a command by what follows `env NAME=value ...`: an option of env would become the name.
-    env, *words = slot_command.read_text().splitlines()
-    command_words = [word for word in words[: words.index("bun")] if not re.match(r"[A-Za-z_]\w*=", word)]
-    assert (env, command_words) == ("env", [])
 
 
 def test_a_refused_machine_file_is_a_broken_environment_unless_the_workers_are_booked(
@@ -351,7 +523,7 @@ def test_a_refused_machine_file_is_a_broken_environment_unless_the_workers_are_b
     machine_file.write_text("cores: many\n")
     arguments = ["--dry-run", "packages/sample:test"]
 
-    run = gates_result(repository_copy, *arguments, GIGACHAD_MACHINE_FILE=str(machine_file))
+    run = gates_result(repository_copy, *arguments, GIGACHAD_MACHINE_FILE=str(machine_file), FACTORY_TEST_JOBS="")
     booked = gates_result(repository_copy, *arguments, GIGACHAD_MACHINE_FILE=str(machine_file), FACTORY_TEST_JOBS="2")
 
     assert run.returncode == 75
@@ -382,25 +554,12 @@ def test_genai_host_test_files_that_fail_again_are_all_the_rerun_line_names(repo
     (genai_host_samples / "c.test.ts").write_text(failing_test)
     samples = [f"genai-host/samples/{name}.test.ts" for name in "abc"]
 
-    run = gates_result(repository_copy, *samples, FACTORY_TEST_JOBS="2")
+    run = gates_result(repository_copy, *samples)
 
     assert run.returncode == 1
-    assert run.stderr.splitlines()[-1] == f"rerun: factory/gates.sh {samples[1]} {samples[2]}"
+    assert run.stderr.splitlines()[-2] == f"rerun: factory/gates.sh {samples[1]} {samples[2]}"
 
 
-SKIPPING_PYTEST = """
-import pytest
-
-@pytest.fixture
-def tool() -> None: pytest.skip("no tool")
-
-def test_runs() -> None: pass
-def test_first(tool) -> None: pass
-@pytest.mark.parametrize("case", ["a - b"])
-def test_second(tool, case) -> None: pass
-@pytest.mark.skipif(True, reason="no network")
-def test_third() -> None: pass
-"""
 SKIPPING_BUN = """
 import { describe, test } from "bun:test";
 test("fails", () => { throw new Error("always"); });
@@ -420,24 +579,30 @@ test("silent", { skip: true }, () => {});
 PASSING_BUN = 'import { test } from "bun:test";\ntest("runs", () => {});\n'
 
 
+@contextmanager
+def sample_tests(repository: Path, samples: dict[str, str]) -> Iterator[None]:
+    """The test files *samples*, by path, and what the frontend's and the diagram service's runner need."""
+    links = [repository / "src/frontend/node_modules", repository / "src/c4/node_modules"]
+    links[0].symlink_to(REPOSITORY / "src/frontend/node_modules")
+    links[1].symlink_to(repository)  # the samples import no package
+    for path, source in samples.items():
+        (repository / path).write_text(source)
+    yield
+    for path in [*links, *(repository / sample for sample in samples)]:
+        path.unlink()
+
+
 @pytest.fixture
 def skipping_tests(repository_copy: Path) -> Iterator[list[str]]:
     """A test file per step: all but genai-host's skip tests, the package's fails too."""
     samples = {
-        "tests/test_skipping.py": SKIPPING_PYTEST,
         "src/frontend/skipping.test.ts": SKIPPING_VITEST,
         "genai-host/skipping.test.ts": PASSING_BUN,
         "packages/memory-store/skipping.test.ts": SKIPPING_BUN,
         "src/c4/skipping.test.ts": SKIPPING_NODE,
     }
-    links = [repository_copy / "src/frontend/node_modules", repository_copy / "src/c4/node_modules"]
-    links[0].symlink_to(REPOSITORY / "src/frontend/node_modules")
-    links[1].symlink_to(repository_copy)  # the sample imports no package
-    for path, source in samples.items():
-        (repository_copy / path).write_text(source)
-    yield list(samples)
-    for path in [*links, *(repository_copy / sample for sample in samples)]:
-        path.unlink()
+    with sample_tests(repository_copy, samples):
+        yield [PYTEST_SAMPLE, *samples]
 
 
 def test_skipped_tests_are_named_with_their_reason_below_a_passed_or_failed_step(repository_copy, skipping_tests) -> None:
@@ -449,11 +614,10 @@ def test_skipped_tests_are_named_with_their_reason_below_a_passed_or_failed_step
         step: re.findall(r"^skipped: (.*)$", lines, re.M)
         for step, lines in re.findall(r"^== (\S+): (?:passed|failed)\n((?:(?!==).*\n?)*)", verdicts, re.M)
     }
-    python_file = "tests/test_skipping.py"
     assert skipped_by_step == {
         "python": [
-            f"2 tests (no tool): {python_file} > test_first, {python_file} > test_second[a - b]",
-            f"1 test (no network): {python_file} > test_third",
+            f"2 tests (no tool): {PYTEST_SAMPLE} > test_first, {PYTEST_SAMPLE} > test_second[a - b]",
+            f"1 test (no network): {PYTEST_SAMPLE} > test_third",
         ],
         "frontend": ["1 test: src/frontend/skipping.test.ts > group > off"],
         "genai-host": [],
@@ -462,14 +626,11 @@ def test_skipped_tests_are_named_with_their_reason_below_a_passed_or_failed_step
     }
 
 
-def test_a_reused_pass_still_names_its_skipped_tests(repository_copy) -> None:
-    sample = repository_copy / "tests/test_skipping.py"
-    sample.write_text(SKIPPING_PYTEST)
-    outputs = [run_gates(repository_copy, "--reuse", "tests/test_skipping.py") for _ in range(2)]
-    sample.unlink()
+def test_a_reused_pass_still_names_its_skipped_tests(repository_copy, passed_run) -> None:
+    reusing_run = run_gates(repository_copy, "--reuse", PYTEST_SAMPLE)
 
-    assert "passed before on these files" in outputs[1]
-    first, reused = (re.findall(r"^skipped: .*$", output, re.M) for output in outputs)
+    assert "passed before on these files" in reusing_run
+    first, reused = (re.findall(r"^skipped: .*$", output, re.M) for output in (passed_run, reusing_run))
     assert first == reused != []
 
 
@@ -518,10 +679,9 @@ def timed_run(repository_copy: Path) -> Iterator[Path]:
     for name in "ab":  # two files, so that bun really runs them in parallel
         (repository_copy / f"genai-host/{name}.test.ts").write_text(BUN_TIMES)
     try:
-        run_gates(repository_copy, "python", "genai-host", FACTORY_TEST_JOBS="2")
+        run_gates(repository_copy, "python", "genai-host")
     finally:
-        git(repository_copy, "checkout", "-q", ".")
-        git(repository_copy, "clean", "-fdq")
+        undo_changes(repository_copy)
     [record] = (repository_copy / ".git/check-logs").glob("*/times-python.json")
     yield record.parent
 
@@ -643,3 +803,191 @@ def test_a_run_leaves_no_folder_process_or_container(repository_copy, tmp_path, 
     assert wait_for(lambda: not list(temp_dir.iterdir()), CLEAN_UP_SECONDS)
     assert not still_running([int(process_id)], CLEAN_UP_SECONDS)
     assert not has_docker or not run_containers(temp_dir)
+
+
+BOOKED_CORES = 3
+# Records what it was asked for, then runs the command on its cores.
+FAKE_SLOT = f"""
+[[ $1 == slot ]] || {{ echo "factory slot"; exit; }}
+[[ $2 == --use && $4 == -- ]] || exit 2
+echo "slot $3 $GIGACHAD_MACHINE_FILE" >>"$HOME/events"
+shift 4
+printf '%s\\n' "$@" >"$HOME/slot-command"
+FACTORY_TEST_JOBS={BOOKED_CORES} FACTORY_SLOT_HELD=1 exec "$@"
+"""
+
+
+def run_events(repository: Path) -> list[str]:
+    """What the fake commands of the last run recorded, in order."""
+    events = repository.parent / "home/events"
+    return events.read_text().splitlines() if events.exists() else []
+
+
+@pytest.fixture(scope="module")
+def install_factory(repository_copy: Path) -> Iterator[Callable[[str], None]]:
+    """`install_factory(body)`: put a fake `factory` on the runs' PATH and forget earlier events."""
+    home = repository_copy.parent / "home"
+    home.mkdir(exist_ok=True)
+
+    def install(body: str) -> None:
+        (home / "events").unlink(missing_ok=True)
+        fake_command(home, "factory", body)
+
+    yield install
+    (home / "factory").unlink(missing_ok=True)
+
+
+def test_factory_slot_books_by_the_machine_file_its_command_does_not_see(
+    repository_copy, sample_package, machine_file, install_factory
+) -> None:
+    (sample_package / "a.test.ts").write_text(SEES_NO_MACHINE_FILE_TEST)
+    install_factory(FAKE_SLOT)
+
+    run_gates(repository_copy, "packages/sample:test", FACTORY_SLOT_HELD="", GIGACHAD_MACHINE_FILE=str(machine_file))
+
+    assert run_events(repository_copy) == [f"slot probe {machine_file}"]
+    # The core budget names a command by its first two words after `env NAME=value ...`.
+    words = (repository_copy.parent / "home/slot-command").read_text().splitlines()
+    if words[0] == "env":
+        words = [word for word in words[1:] if not re.match(r"[A-Za-z_]\w*=", word)]
+    assert words[:2] == ["bash", "factory/gates.sh"]
+
+
+@contextmanager
+def recorded_runners(home: Path) -> Iterator[None]:
+    """Record the start, with its arguments, and the end of every `node` and `bun test`."""
+    record = """
+        echo "start $*" >>"$HOME/events"
+        {real} "$@"; code=$?
+        echo "end" >>"$HOME/events"; exit $code
+    """
+    bun = shutil.which("bun")
+    fake_command(home, "node", record.format(real=shutil.which("node")))
+    fake_command(home, "bun", f'[[ $1 == test ]] || exec {bun} "$@"\n{record.format(real=bun)}')
+    yield
+    (home / "node").unlink()
+    (home / "bun").unlink()
+
+
+WORKER_COUNT_PYTEST = """
+import os
+from pathlib import Path
+
+def test_runs() -> None:
+    with (Path(os.environ["HOME"]) / "events").open("a") as events:
+        events.write(f"pytest workers={os.environ.get('PYTEST_XDIST_WORKER_COUNT')}\\n")
+"""
+
+
+@pytest.fixture(scope="module")
+def booked_run_events(repository_copy: Path, install_factory) -> list[str]:
+    """The events of a run of every test step, each on tests of its own, on the cores of a fake `factory slot`."""
+    samples = {
+        "tests/test_first_sample.py": WORKER_COUNT_PYTEST,
+        "tests/test_second_sample.py": WORKER_COUNT_PYTEST,
+        "src/frontend/sample.test.ts": PASSING_BUN.replace("bun:test", "vitest"),
+        "genai-host/sample.test.ts": PASSING_BUN,
+        "packages/memory-store/sample.test.ts": PASSING_BUN,
+        "src/c4/sample.test.ts": PASSING_BUN.replace("bun:test", "node:test"),
+    }
+    install_factory(FAKE_SLOT)
+    with sample_tests(repository_copy, samples), recorded_runners(repository_copy.parent / "home"):
+        run_gates(repository_copy, *samples, FACTORY_SLOT_HELD="", GIGACHAD_MACHINE_FILE="")
+    return run_events(repository_copy)
+
+
+def test_a_run_of_several_test_steps_books_once_before_any_step(booked_run_events) -> None:
+    assert [event.split()[0] for event in booked_run_events].count("slot") == 1
+    assert booked_run_events[0].split() == ["slot", "probe"]
+
+
+def test_every_test_runner_gets_exactly_the_booked_cores_as_workers(booked_run_events) -> None:
+    workers = re.findall(r"(?:pytest workers|--maxWorkers|--parallel|--test-concurrency)=(\S+)", "\n".join(booked_run_events))
+
+    assert workers == [str(BOOKED_CORES)] * 6  # two of them the Python files'
+
+
+# Refuses to run the booked command: which cores a run asks for is known by then.
+REFUSING_SLOT = """
+[[ $1 == slot ]] || { echo "factory slot"; exit; }
+echo "slot $3" >>"$HOME/events"
+echo "factory: refused" >&2
+exit 127
+"""
+
+
+@pytest.mark.parametrize(
+    ("arguments", "bookings"),
+    [
+        (["python"], ["slot suite"]),
+        (["frontend", "lint"], ["slot suite"]),
+        (["packages"], ["slot suite"]),
+        (["packages/agent-factory:test"], ["slot suite"]),
+        (["genai-host"], ["slot probe"]),
+        (["tests/test_text_merge.py::test_name"], ["slot probe"]),
+        (["packages/agent-factory/src/task/gates.test.ts"], ["slot probe"]),
+        (["lint"], []),
+        (["types", "packages/memory-store:types"], []),
+        (["--dry-run", "python"], []),
+    ],
+    ids=" ".join,
+)
+def test_a_run_books_a_suite_for_most_of_a_large_suite_and_nothing_without_tests(
+    repository_copy, install_factory, arguments, bookings
+) -> None:
+    install_factory(REFUSING_SLOT)
+
+    run = gates_result(repository_copy, *arguments, FACTORY_SLOT_HELD="")
+
+    assert run_events(repository_copy) == bookings
+    if bookings:
+        assert (run.returncode, run.stderr.splitlines()[-1]) == (75, "factory: refused")
+
+
+@pytest.mark.parametrize(("path", "use"), [("tests/fakes.py", "suite"), ("src/lib/text_merge.py", "probe")])
+def test_an_affected_run_books_a_suite_when_it_reaches_most_of_one(repository_copy, install_factory, path, use) -> None:
+    python_tests = sorted((repository_copy / "tests").glob("test_*.py"))
+    if use == "suite":
+        for test_file in python_tests[: len(python_tests) * 2 // 3]:
+            test_file.write_text(f"import tests.fakes\n{test_file.read_text()}")
+        git(repository_copy, "commit", "-qam", "most tests import the fakes")
+    with (repository_copy / path).open("a") as changed_file:
+        changed_file.write("\n")
+    install_factory(REFUSING_SLOT)
+
+    gates_result(repository_copy, "--affected", FACTORY_SLOT_HELD="")
+
+    git(repository_copy, "checkout", "-q", ".")
+    if use == "suite":
+        git(repository_copy, "reset", "-q", "--hard", "HEAD~1")
+    assert run_events(repository_copy) == [f"slot {use}"]
+
+
+def test_booked_steps_that_break_off_never_pass(repository_copy, install_factory) -> None:
+    install_factory('[[ $1 == slot ]] || { echo "factory slot"; exit; }\nexit 0')
+
+    run = gates_result(repository_copy, "tests/test_text_merge.py", FACTORY_SLOT_HELD="")
+
+    assert run.returncode == 75
+    assert "all passed" not in run.stdout
+
+
+def test_a_run_inside_a_booked_one_books_nothing(repository_copy, install_factory) -> None:
+    install_factory(REFUSING_SLOT)
+
+    run_gates(repository_copy, "tests/test_text_merge.py", FACTORY_SLOT_HELD="1", FACTORY_TEST_JOBS="2")
+
+    assert run_events(repository_copy) == []
+
+
+def test_without_factory_slot_the_workers_come_from_the_machine_file(
+    repository_copy, genai_host_samples, machine_file, install_factory
+) -> None:
+    (genai_host_samples / "a.test.ts").write_text(PASSING_BUN)
+    install_factory('echo "usage: factory <action>"')
+    with recorded_runners(repository_copy.parent / "home"):
+        variables = {"FACTORY_SLOT_HELD": "", "FACTORY_TEST_JOBS": "", "GIGACHAD_MACHINE_FILE": str(machine_file)}
+        run_gates(repository_copy, "genai-host/samples/a.test.ts", **variables)
+
+    [started, _] = run_events(repository_copy)
+    assert "--parallel=3 " in started

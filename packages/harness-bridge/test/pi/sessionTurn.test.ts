@@ -44,24 +44,21 @@ const LONG_ANSWER = "x".repeat(512 * 1024);
 /** A Pi extension that ends its process right after Pi wrote `agent_settled`. */
 const EXIT_AFTER_SETTLE_EXTENSION = `
 export default function exitAfterSettle() {
-  const write = process.stdout.write.bind(process.stdout);
-  process.stdout.write = (chunk, ...rest) => {
-    if (String(chunk).includes('"type":"agent_settled"')) return write(chunk, () => process.exit(0));
-    return write(chunk, ...rest);
+  const send = fakePiWire.send;
+  fakePiWire.send = (line) => {
+    send(line);
+    if (line.includes('"type":"agent_settled"')) process.exit(0);
   };
 }
 `;
 
-/**
- * A Pi extension that ends its process at the first `get_entries` request, unanswered. It looks at stdin's chunks as they
- * are emitted: a `data` listener would start the stream before Pi listens, and a command sent by then would be lost.
- */
+/** A Pi extension that ends its process at the first `get_entries` request, unanswered. */
 const EXIT_AT_ENTRIES_REQUEST_EXTENSION = `
 export default function exitAtEntriesRequest() {
-  const emit = process.stdin.emit.bind(process.stdin);
-  process.stdin.emit = (event, ...values) => {
-    if (event === "data" && String(values[0]).includes('"type":"get_entries"')) process.exit(0);
-    return emit(event, ...values);
+  const receive = fakePiWire.receive;
+  fakePiWire.receive = (line) => {
+    if (line.includes('"type":"get_entries"')) process.exit(0);
+    receive(line);
   };
 }
 `;
@@ -71,12 +68,11 @@ const ENTRIES_DELAY_MS = 500;
 /** A Pi extension that hands Pi every `get_entries` request late, so the look for outside entries after a turn takes long. */
 const SLOW_ENTRIES_EXTENSION = `
 export default function slowEntries() {
-  const emit = process.stdin.emit.bind(process.stdin);
-  process.stdin.emit = (event, ...values) => {
-    const isEntriesRequest = event === "data" && String(values[0]).includes('"type":"get_entries"');
-    if (!isEntriesRequest) return emit(event, ...values);
-    setTimeout(() => emit(event, ...values), ${ENTRIES_DELAY_MS});
-    return true;
+  const receive = fakePiWire.receive;
+  fakePiWire.receive = (line) => {
+    const isEntriesRequest = line.includes('"type":"get_entries"');
+    if (!isEntriesRequest) return receive(line);
+    setTimeout(() => receive(line), ${ENTRIES_DELAY_MS});
   };
 }
 `;

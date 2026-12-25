@@ -12,8 +12,9 @@
  */
 import { formatDuration as formatRunDuration } from "@/features/conversation/tools/format"
 import { formatKnown, type MaybeKnown } from "@/lib/domain/factory"
+import { isTurnInProgress } from "@/lib/domain/threads"
 import { isRecord } from "@/lib/utils"
-import type { Json as ThreadJson, ThreadItem, ThreadStatus, Transcript } from "@/lib/client"
+import type { Json as ThreadJson, ThreadItem, Transcript } from "@/lib/client"
 
 const ASYNC_PREFIX = "PI_SUBAGENT_ASYNC_JSON:"
 const INSPECT_PREFIX = "PI_SUBAGENT_INSPECT_JSON:"
@@ -171,8 +172,6 @@ function widgetLines(payload: ThreadJson): string[] | undefined {
 
 /** What a thread's rows are made of. */
 type RowsSource = Pick<Transcript, "items" | "status">
-
-export const isTurnInProgress = (status: ThreadStatus) => status === "running" || status === "waiting"
 
 /** The items of the turn that runs now: those after its user message, none while the thread is idle or failed. */
 function runningTurnItems(transcript: RowsSource): ReadonlySet<ThreadItem> {

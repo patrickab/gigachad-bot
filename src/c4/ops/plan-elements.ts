@@ -74,7 +74,8 @@ export function setDescription(c: PlanContext, op: Op<'setDescription'>): Plan {
   return { edits: [insertBodyProperty(c, element, `description ${descriptionValue(description, indent)}`)] }
 }
 
-/** Properties precede nested elements in a body: insert after the last property or tag line, else first. */
+/** Properties precede nested elements in a body: insert after the last property or tag line, else first.
+ *  A body closing on that line takes the property before its brace. */
 function insertBodyProperty(c: PlanContext, element: ElementNode, line: string): TextEdit {
   const body = element.body
   if (!body) return c.openBody(element, [line])
@@ -85,8 +86,9 @@ function insertBodyProperty(c: PlanContext, element: ElementNode, line: string):
   if (anchor) {
     const anchorEnd = cst(anchor).end
     const lineEnd = text.indexOf('\n', anchorEnd)
-    const at = lineEnd === -1 ? text.length : lineEnd
-    return insertAt(file, at, `\n${inner}${line}`)
+    const closingBrace = cst(body).end - 1
+    const closesOnAnchorLine = lineEnd === -1 || closingBrace < lineEnd
+    return insertAt(file, closesOnAnchorLine ? anchorEnd : lineEnd, `\n${inner}${line}`)
   }
   const open = cst(body).offset + 1
   return insertAt(file, open, `\n${inner}${line}`)
@@ -104,13 +106,14 @@ export function setLabel(c: PlanContext, op: Op<'setLabel'>): Plan {
   const relation = c.relation(op.relation)
   const file = c.ws.documentPath(relation)
   const label = singleLine(op.label)
+  if (!relation.target) throw new OperationError('Unexpected connection shape in source')
+  // The node itself: `propertyNode` finds no `target` when it is a dotted reference like `shop.api`.
+  const targetEnd = cst(relation.target).end
   const title = propertyNode(relation, 'title')
   if (title) {
-    const edit = label ? c.replace(title, file, quote(label)) : { file, start: propertyNode(relation, 'target')!.end, end: title.end, text: '' }
+    const edit = label ? c.replace(title, file, quote(label)) : { file, start: targetEnd, end: title.end, text: '' }
     return { edits: [edit] }
   }
   if (!label) return { edits: [] }
-  const target = propertyNode(relation, 'target')
-  if (!target) throw new OperationError('Unexpected connection shape in source')
-  return { edits: [insertAt(file, target.end, ` ${quote(label)}`)] }
+  return { edits: [insertAt(file, targetEnd, ` ${quote(label)}`)] }
 }

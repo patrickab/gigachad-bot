@@ -13,7 +13,8 @@
  *   also when the run was killed (`bun test` runs no exit handler): runners and pi hosts are detached and would go on
  *   for good. It knows them by `FACTORY_TEST_RUN`, so no process of a test may start without it (`withCurrentEnv`)
  * - No machine sampler (`FACTORY_MACHINE_SAMPLER`): every runner a test starts would start one beside it
- * - Pi's library loads at the first call of one of its functions (`pi/test-preload.ts`), here and in every bun process a
+ * - No automatic git maintenance (`GIT_CONFIG_COUNT`): each commit, merge and rebase would start a process for it
+ * - Pi's library and a few others load at the first call of one of their functions (`pi/test-preload.ts`), here and in every bun process a
  *   test starts (`BUN_OPTIONS`). Those also share the user's cache of transpiled files: a test's own `HOME` starts empty
  * - No factory role variables: a test starts as no factory role, so a run from an agent's session inherits none (its
  *   own tests set the ones they need)
@@ -39,9 +40,10 @@ setDefaultTimeout(30_000);
 
 /**
  * Waits for the test process `$1` to end, ends what carries its run folder `$2` (also a run nested in it), removes the
- * folder. The processes go first: a late write would bring the folder back. `chmod`: dependency checkouts have no write bits.
+ * folder. In a subshell whose parent ends at once: a `bun test --parallel` worker kills its descendants when it is done.
+ * The processes go first: a late write would bring the folder back. `chmod`: dependency checkouts have no write bits.
  */
-const REAPER = `while kill -0 "$1"; do sleep 1; done
+const REAPER = `(tail --pid="$1" -f /dev/null
 for signal in TERM KILL KILL KILL KILL; do
   leftovers=$(grep -lszF "FACTORY_TEST_RUN=$2" /proc/[0-9]*/environ)
   [ -n "$leftovers" ] || break
@@ -52,7 +54,7 @@ for signal in TERM KILL KILL KILL KILL; do
   sleep 2
 done
 chmod -R u+rwX "$2"
-rm -rf "$2"`;
+rm -rf "$2") &`;
 
 /**
  * The longest temp dir under which every unix socket of a test fits its limit of 108 bytes, the closing NUL included.
@@ -95,6 +97,7 @@ process.env.FACTORY_MACHINE_SAMPLER = "off";
 process.env.FACTORY_SLOT_HELD = "1";
 delete process.env.FACTORY_TEST_JOBS;
 process.env.TMPDIR = runFolder;
+Object.assign(process.env, { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "maintenance.auto", GIT_CONFIG_VALUE_0: "false" });
 process.env.PATH = `${bin}:${process.env.PATH ?? ""}`;
 process.env.PI_CODING_AGENT_DIR = join(runFolder, "agent");
 process.env.MEMORY_STORE_ROOT = join(runFolder, "memory_store");

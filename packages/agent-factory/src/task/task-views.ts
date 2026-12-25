@@ -7,6 +7,8 @@
  * - A session's summary is parsed again only when its file changed; a finished task's, and any session's at rest, is
  *   cached on disk (`cachedSummary`). A session with engine threads is read through `agentSessionEntries` (its transcript
  *   grows without its file changing): only its finished summary is reused
+ * - An agent's silence counts from its `lastActivity`: a thread's work never touches its session's file, and what the
+ *   factory writes for it there or sends into its running turn is no sign of life
  */
 import type { AgentLaunch, Finding, GraphSpan, MinorFinding, NoteData, Settings, SlotWait, State, TaskRole, Timeout, Usage, WaveStage } from "../answers.ts";
 import { readFile, stat } from "node:fs/promises";
@@ -16,7 +18,7 @@ import { agentSessionIds, agentSessions, readAgentRecords, sessionFile, sessionT
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { agentSessionEntries } from "../agents/thread-transcript.ts";
 import { factoryHome } from "../base/settings.ts";
-import { COMMIT_ASK_TYPE, isFactoryTurn, isFinal, isFactoryPrompt, messageText, rebuild, isResting, SNAPSHOT_VERSION, spentUntil, type RoundData, type TaskAgents, type Trigger, type Snapshot, type Spent } from "./state.ts";
+import { COMMIT_ASK_TYPE, isFactoryTurn, isFinal, isFactoryPrompt, messageText, rebuild, isResting, SNAPSHOT_VERSION, spentUntil, type RoundData, type StateData, type TaskAgents, type Trigger, type Snapshot, type Spent } from "./state.ts";
 import type { TestSelection } from "./gates.ts";
 import { listTasks, tagInGroup, type TaskRecord } from "./tasks.ts";
 import { addUsage, FactoryError, isRecord, jsonLines, NO_USAGE, short, writeAtomic } from "../base/util.ts";
@@ -59,7 +61,7 @@ export interface TaskView {
   /** What its runner waits for: cores for a gate, a pi-slot for its coder; absent otherwise. */
   waitingForSlot?: SlotWait;
   /**
-   * While a live runner holds it `running`: the last write of the agent at work, null while none is. The coder works
+   * While a live runner holds it `running`: the last activity (`lastActivity`) of the agent at work, null while none is. The coder works
    * while its turn is open (its session's last entry is no finished assistant message); after the turn the factory's
    * steps run (gates, hooks, merge), which are no silence. A wait for cores or a slot is no silence either.
    */
@@ -139,6 +141,8 @@ export interface SessionSummary {
   firstTurnUsage: Usage | null;
   /** The timestamp of the session's first entry, null without entries. */
   started: string | null;
+  /** The timestamp of the last entry in which a thread worked or got work to start on (`isThreadActivity`), null without one. */
+  threadActivityAt: string | null;
   lastMessage: string | null;
   /** The tokens the session holds now: the input side of its last model request (input + cache read + cache write). */
   context: number | null;
@@ -168,6 +172,16 @@ function reportHandoff(text: string): string | null {
 }
 
 /**
+ * Whether `entry` shows a thread at work (an answer, a tool call or its result) or starts its work: the task's `running`
+ * state, or the message that opens a turn. A message into the turn already open (`openTurn`) shows nothing.
+ */
+function isThreadActivity(entry: Record<string, unknown>, openTurn: unknown): boolean {
+  if (entry.type === "custom" && entry.customType === "factory-state") return (entry.data as StateData).state === "running";
+  if (entry.type !== "message" || !isRecord(entry.message)) return false;
+  return entry.message.role !== "user" || entry.turn !== openTurn;
+}
+
+/**
  * The plugin's reducer (`rebuild`), and what no custom entry holds: usage, the coder's last message and the handoff of
  * its report, the last message holding a `Handoff` label (neither counts its answer to the commit message ask).
  */
@@ -179,8 +193,12 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
   let handoffAt: string | null = null;
   let context: number | null = null;
   let answeringCommitAsk = false;
+  let threadActivityAt: string | null = null;
+  let openTurn: unknown;
   const rounds: SessionSummary["rounds"] = [];
   for (const entry of entries) {
+    if (isThreadActivity(entry, openTurn)) threadActivityAt = String(entry.timestamp);
+    if (entry.type === "message") openTurn = entry.turn;
     if (entry.type === "custom" && entry.customType === "factory-round") rounds.push(entry.data as RoundData);
     if (entry.type === "custom_message" && entry.customType === COMMIT_ASK_TYPE) answeringCommitAsk = true;
     if (entry.type === "custom" && entry.customType === "factory-round") answeringCommitAsk = false;
@@ -206,7 +224,7 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
   const lastMessageRecord = lastMessageEntry?.message as Record<string, unknown> | undefined;
   const isTurnEnded = lastMessageRecord?.role === "assistant" && lastMessageRecord.stopReason !== "toolUse";
   const started = entries.length === 0 ? null : String(entries[0].timestamp);
-  return { snapshot: rebuild(entries), ownUsage, firstTurnUsage, started, lastMessage, context, rounds, turnEnded: isTurnEnded ? String(lastMessageEntry?.timestamp) : null, handoff, handoffAt };
+  return { snapshot: rebuild(entries), ownUsage, firstTurnUsage, started, threadActivityAt, lastMessage, context, rounds, turnEnded: isTurnEnded ? String(lastMessageEntry?.timestamp) : null, handoff, handoffAt };
 }
 
 /** How long a session's file must be unchanged before its summary is stored: one still being written is not stored on every read. */
@@ -327,7 +345,7 @@ export async function taskLook(record: TaskRecord, wave: TaskWave): Promise<Task
   const waitingForSlot = (await isWaitingForCores(runners)) ? "cores" : isQueuedForPiSlot ? "pi-slot" : undefined;
   const session = { dir: record.sessionDir, id: record.sessionId };
   const sessionPath = await sessionFile(session);
-  const { snapshot, ownUsage: sessionOwnUsage, firstTurnUsage, lastMessage, context, rounds, turnEnded } = await sessionSummary(session);
+  const { snapshot, ownUsage: sessionOwnUsage, firstTurnUsage, lastMessage, context, rounds, turnEnded, threadActivityAt } = await sessionSummary(session);
   const agents = snapshot?.task.agents ?? null;
   const ownUsage = sessionPath === null && !running ? null : (sessionOwnUsage ?? { ...NO_USAGE });
   const scouts = await readScouts({ kind: "task", id: record.id });
@@ -335,6 +353,8 @@ export async function taskLook(record: TaskRecord, wave: TaskWave): Promise<Task
   const usage = taskUsage(runs, taskReviewRecords(record.id, wave), record.id);
   // The task has a state once it wrote a `factory-state` entry.
   const last = snapshot?.at ? snapshot : null;
+  const isCoderWorking = running && last?.state === "running" && !waitingForSlot && turnEnded === null;
+  const silentSince = isCoderWorking ? await lastActivity(session, threadActivityAt) : null;
   const { sessionDir: _dir, contracts: _contracts, contractNotes: _notes, start: _start, ...fields } = record;
   const view: Omit<TaskView, "actions"> = {
     ...fields,
@@ -365,17 +385,23 @@ export async function taskLook(record: TaskRecord, wave: TaskWave): Promise<Task
     flaky: snapshot?.flaky ?? [],
     ...(snapshot?.testSelection ? { testSelection: snapshot.testSelection } : {}),
     ...(waitingForSlot ? { waitingForSlot } : {}),
-    silentSince: running && last?.state === "running" && !waitingForSlot && sessionPath !== null ? await silentSince(sessionPath, turnEnded) : null,
+    silentSince: silentSince === null ? null : new Date(silentSince).toISOString(),
     ...(snapshot?.timeouts ? { timeouts: snapshot.timeouts } : {}),
   };
   const spent = snapshot ? spentUntil(snapshot, view.interrupted, new Date().toISOString()) : {};
   return { view: { ...view, actions: TASK_ACTIONS.filter((action) => refusal(view, action, wave) === null) }, ownUsage, firstTurnUsage, spent, scouts };
 }
 
-/** `TaskView.silentSince` of a task running in `sessionPath`. */
-async function silentSince(sessionPath: string, turnEnded: string | null): Promise<string | null> {
-  if (turnEnded !== null) return null;
-  return new Date((await stat(sessionPath)).mtimeMs).toISOString();
+/**
+ * When the session's agent last did something (epoch ms), null before anything: the last write of a Pi session's file; of
+ * a session with engine threads, whose work is in their transcripts, `threadActivityAt` (its summary's).
+ */
+export async function lastActivity(session: AgentSession, threadActivityAt: string | null): Promise<number | null> {
+  const isThreadSession = (await sessionThreads(session)).length > 0;
+  if (isThreadSession) return threadActivityAt === null ? null : Date.parse(threadActivityAt);
+  const path = await sessionFile(session);
+  const file = path === null ? null : await stat(path).catch(() => null);
+  return file?.mtimeMs ?? null;
 }
 
 /**
@@ -478,6 +504,26 @@ export async function taskTimeline(record: TaskRecord, since: number): Promise<{
     if (kind) entries.push({ at: typeof entry.timestamp === "string" ? entry.timestamp : "", ...kind });
   }
   return { entries, next: since + end };
+}
+
+/** How long a finished task outside waves stays in the default listing, from its last state entry; the Plans tab's window. */
+const RECENT_TASKS_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Those of `records` in the default listing: unfinished, of a wave in `listedWaveIds`, or outside waves and ended within `RECENT_TASKS_MS`. */
+export async function currentTasks(records: readonly TaskRecord[], listedWaveIds: ReadonlySet<string>): Promise<TaskRecord[]> {
+  const oldestListedAt = Date.now() - RECENT_TASKS_MS;
+  const isCurrent = await Promise.all(records.map((record) => isCurrentTask(record, listedWaveIds, oldestListedAt)));
+  return records.filter((_record, index) => isCurrent[index]);
+}
+
+/** Asks the record first: the session's summary is read only where the record leaves the answer open. */
+async function isCurrentTask(record: TaskRecord, listedWaveIds: ReadonlySet<string>, oldestListedAt: number): Promise<boolean> {
+  const isInListedWave = record.wave !== null && listedWaveIds.has(record.wave);
+  const isRecent = (at: string) => record.wave === null && Date.parse(at) >= oldestListedAt;
+  if (isInListedWave || isRecent(record.createdAt)) return true;
+  const { snapshot } = await sessionSummary({ dir: record.sessionDir, id: record.sessionId });
+  const endedAt = snapshot !== undefined && isFinal(snapshot.state) ? snapshot.at : null;
+  return endedAt === null || isRecent(endedAt);
 }
 
 /** The tasks of `repo` (every repository's without), only those in the tag group `tag` when given. */

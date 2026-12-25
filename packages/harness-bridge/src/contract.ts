@@ -417,6 +417,8 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
    * A nested call's `output` is empty when its result is not kept. `diff`: the unified patch of the file change the call
    * made, for people only, never part of what the agent read; absent when the harness reports none. `durationMs`: how long
    * the tool ran, without the model's time; absent when it did not run, the harness kept none, and on a nested call.
+   * `card`: what the tool offers people to show in place of `output`, opaque JSON whose shape is between the tool and
+   * the consumer; never part of what the agent read; absent when the tool gave none, and on a nested call.
    */
   | {
       type: "tool_result";
@@ -424,6 +426,7 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
       output: string;
       isError: boolean;
       diff?: string;
+      card?: Json;
       durationMs?: number;
       images?: ImageRef[];
       parentCallId?: string;
@@ -604,7 +607,8 @@ export interface Engine {
     cursor?: Cursor;
     limit?: number;
   }): Promise<Page<SessionSummary>>;
-  search(query: string, opts?: { workspace?: string; limit?: number }): Promise<SearchMatch[]>;
+  /** `sessions` restricts the search to these sessions before `limit` applies: none match for an empty list, absent means all. */
+  search(query: string, opts?: { workspace?: string; sessions?: SessionId[]; limit?: number }): Promise<SearchMatch[]>;
   archive(id: SessionId, archived: boolean): Promise<void>;
   pin(id: SessionId, pinned: boolean): Promise<void>;
   /** The name becomes the session's `title`, also in the harness's own UI; `updatedAt` stays. A blank one rejects `invalid_input`. */
@@ -656,6 +660,8 @@ export interface Engine {
    * `{ session }` carries every event of that session; `{ all: true }` carries `session.updated`, `session.deleted`,
    * `dialog.requested` and `dialog.ended` of every session, and no other kind.
    * - Every `dialog.requested` is followed by exactly one `dialog.ended`, unless the engine's service ended in between
+   * - A `{ session }` subscription without a cursor gets the session's still open dialogs as `dialog.requested`, after
+   *   its live values; an ended one never again. One with a cursor gets only the events after it, besides the live values
    * - A cursor resumes only the scope kind it came from: one of the other kind rejects `invalid_input`
    */
   events(scope: { session: SessionId } | { all: true }, from?: Cursor): AsyncIterable<EngineEvent>;

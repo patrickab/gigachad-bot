@@ -3,15 +3,16 @@
 A user can register several file roots (an Obsidian vault is just one flavor of file root). The list of roots is the
 single source of truth for file locations (nothing is configured in ``config.py``): it lives in ``vault_roots`` rows
 for the authenticated user (``file_roots_repository``). With no registry the roots are empty until the user adds one, or
-until Pi sessions are listed: their git repositories are mounted then (``mount_repositories_of``).
+until Pi sessions are listed: their git repositories are mounted then (``mount_repositories_of``), but those the user
+unmounted. Mounting and unmounting write only their own folder: another request may have changed the rest since the load.
 
 Listings (flat list, tree, relocation) honor ``.gitignore`` files (``file_walk``). Explicit paths (attach, read, write)
 are not filtered, only validated against the roots. A root that is a git clone also admits its worktrees (``git_worktree``).
 
 Root files are used as **live references**: attaching one to a chat stores its path, never a copy. Edits through the
-app replace the actual file whole (``atomic_write``). All paths handed to the UI are absolute, and every read/write is
-validated to live under one of the roots. Logins with host access also reach their home directory outside the roots,
-except credential stores (``host_access``).
+app replace the actual file whole (``atomic_write``) and keep its CRLF line endings. All paths handed to the UI are
+absolute, and every read/write is validated to live under one of the roots. Logins with host access also reach their
+home directory outside the roots, except credential stores (``host_access``).
 """
 
 from __future__ import annotations
@@ -46,6 +47,23 @@ def _writable_mode(file: Path) -> int | None:
     return stat.S_IMODE(file.stat().st_mode)
 
 
+def _has_windows_line_endings(file: Path) -> bool:
+    """Whether every line of *file* ends in CRLF. False when it does not exist, has no line ending or mixes them."""
+    if not file.is_file():
+        return False
+    content = file.read_bytes()
+    windows_endings = content.count(b"\r\n")
+    return windows_endings > 0 and windows_endings == content.count(b"\n")
+
+
+def _with_windows_line_endings(text: str) -> str:
+    return text.replace("\r\n", "\n").replace("\n", "\r\n")
+
+
+def _resolved(path: str) -> Path:
+    return Path(path).expanduser().resolve()
+
+
 class FileRoots:
     """All access to the user's file-root roots goes through this class."""
 
@@ -55,12 +73,9 @@ class FileRoots:
         self._roots: list[Path] = []
         self._worktrees: dict[Path, list[Path]] | None = None
         for entry in self._repository.load():
-            path = Path(entry).expanduser().resolve()
+            path = _resolved(entry)
             if path not in self._roots:
                 self._roots.append(path)
-
-    def _save_roots(self) -> None:
-        self._repository.save([str(root) for root in self._roots])
 
     # ─── roots management ───
 
@@ -73,12 +88,12 @@ class FileRoots:
 
     def add_root(self, path: str) -> Path:
         """Mount *path*, returning the resolved folder."""
-        resolved = Path(path).expanduser().resolve()
+        resolved = _resolved(path)
         if not resolved.is_dir():
             raise ValueError(f"Not a directory: {path}")
         if resolved not in self._roots:
             self._roots.append(resolved)
-        self._save_roots()
+        self._repository.add(str(resolved))
         return resolved
 
     def mount_repositories_of(self, folders: Iterable[str]) -> list[Path]:
@@ -86,19 +101,23 @@ class FileRoots:
 
         - Several folders of one repository, its worktrees included, share one mount; a mounted checkout stays as it is
         - A folder outside every git work tree, or a checkout host access cannot read, is never mounted
+        - A checkout the user unmounted stays so until `add_root` mounts it
         """
         checkouts = {remembered_main_checkout(Path(folder)) for folder in set(folders)}
         mountable = {checkout.resolve() for checkout in checkouts if checkout is not None and host_readable(checkout.resolve())}
-        added = sorted(mountable - set(self._roots))
-        if added:
-            self._roots.extend(added)
-            self._save_roots()
+        missing = sorted(mountable - set(self._roots))
+        if not missing:
+            return []
+        added = [Path(folder) for folder in self._repository.add_unless_removed([str(checkout) for checkout in missing])]
+        self._roots.extend(added)
         return added
 
     def remove_root(self, path: str) -> None:
-        resolved = Path(path).expanduser().resolve()
+        """Unmount *path*, whatever spelling it was registered in."""
+        resolved = _resolved(path)
         self._roots = [r for r in self._roots if r != resolved]
-        self._save_roots()
+        registered_as = [entry for entry in self._repository.load() if _resolved(entry) == resolved]
+        self._repository.remove(str(resolved), registered_as)
 
     # ─── path safety ───
 
@@ -237,10 +256,14 @@ class FileRoots:
     def write(self, path: str, content: str) -> Path:
         """Replace a file-root file whole or, on a failure, not at all (validated under a file root), returning its resolved path.
 
-        The file keeps its mode, and a symlink its place: the file it points to is replaced.
+        - The file keeps its mode, and a symlink its place: the file it points to is replaced
+        - A CRLF file keeps its line endings whichever *content* has, as `read` and the editors hand out LF
         """
         target = self._root_for(path)
-        write_atomically(target, content.encode("utf-8"), mode=_writable_mode(target))
+        mode = _writable_mode(target)
+        if _has_windows_line_endings(target):
+            content = _with_windows_line_endings(content)
+        write_atomically(target, content.encode("utf-8"), mode=mode)
         return target
 
     def create(self, path: str, data: str | bytes) -> Path:

@@ -2,8 +2,9 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { SourceEditor } from "@/features/mobile/files/SourceEditor"
+import { ApiError } from "@/lib/client"
 
-const disk = vi.hoisted(() => ({ text: "", read: null as Promise<void> | null, announce: (_path: string) => {} }))
+const disk = vi.hoisted(() => ({ text: "", read: null as Promise<void> | null, announce: (_path: string) => {}, write: vi.fn() }))
 
 vi.mock("@/hooks/useFollowFiles", () => ({ useFollowFiles: (_paths: string[], onChange: (path: string) => void) => { disk.announce = onChange } }))
 vi.mock("@/lib/client", async (importOriginal) => ({
@@ -11,7 +12,7 @@ vi.mock("@/lib/client", async (importOriginal) => ({
   syncCursorReady: async () => {},
   subscribeToChanges: () => () => {},
   loadFileViewerText: async () => { await disk.read; return disk.text },
-  writeRootFile: async (_path: string, text: string) => { disk.text = text },
+  writeRootFile: disk.write,
 }))
 
 const stored = new Map<string, string>()
@@ -22,6 +23,7 @@ vi.stubGlobal("localStorage", {
 })
 
 const CHANGED_NOTE = /changed on disk/
+const pressSave = () => fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
 async function openEditor() {
   const view = render(<SourceEditor path="/work/main.tex" />)
@@ -39,6 +41,55 @@ describe("SourceEditor", () => {
   beforeEach(() => {
     stored.clear()
     disk.text = "one"
+    disk.write.mockReset().mockImplementation(async (_path: string, text: string) => { disk.text = text })
+  })
+
+  it("saves over the text the edit was made from and shows what was merged, also when the change went unnoticed", async () => {
+    const { field } = await openEditor()
+    fireEvent.change(field, { target: { value: "one\nmine" } })
+    disk.text = "theirs\none"
+    disk.write.mockResolvedValueOnce("theirs\none\nmine")
+    pressSave()
+    await waitFor(() => expect(field.value).toBe("theirs\none\nmine"))
+    expect(disk.write).toHaveBeenCalledExactlyOnceWith("/work/main.tex", "one\nmine", "one")
+  })
+
+  it("saves a restored edit over the text it began from, not over the one just read", async () => {
+    await editAndLeave("one two")
+    disk.text = "other"
+    await openEditor()
+    await screen.findByText(CHANGED_NOTE)
+    pressSave()
+    await waitFor(() => expect(disk.write).toHaveBeenCalledExactlyOnceWith("/work/main.tex", "one two", "one"))
+  })
+
+  describe("after a save refused for a change in the same lines", () => {
+    async function openRefused() {
+      await editAndLeave("mine")
+      disk.text = "theirs"
+      const { field } = await openEditor()
+      await screen.findByText(CHANGED_NOTE)
+      disk.write.mockRejectedValueOnce(new ApiError("Not saved, save again to replace", 409))
+      pressSave()
+      await screen.findByText("Not saved, save again to replace")
+      expect(field.value).toBe("mine")
+      return field
+    }
+
+    it("saves the user's own text over the file's version on the next save", async () => {
+      await openRefused()
+      pressSave()
+      await waitFor(() => expect(disk.write).toHaveBeenLastCalledWith("/work/main.tex", "mine", "theirs"))
+      await waitFor(() => expect(screen.queryByRole("button", { name: /Sav/ })).toBeNull())
+    })
+
+    it("takes the file's version on discard", async () => {
+      const field = await openRefused()
+      fireEvent.click(screen.getByRole("button", { name: "Discard" }))
+      await waitFor(() => expect(field.value).toBe("theirs"))
+      expect(screen.queryByText("Not saved, save again to replace")).toBeNull()
+      expect(stored.size).toBe(0)
+    })
   })
 
   it("restores an unsaved edit after the view was left", async () => {

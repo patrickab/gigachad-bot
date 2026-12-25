@@ -1,46 +1,30 @@
-// Editor of a database-stored canvas: the collaboration hook loads and saves it.
+// Full-screen editor of a database-stored canvas, over its collaboration in `CanvasEditor.tsx`.
 "use client"
 
-import { CanvasEditor } from "./CanvasEditor"
+import { CollaborativeCanvasEditor } from "./CanvasEditor"
 import type { DocumentEditorProps } from "@/features/editor/TextDocumentEditor"
 import { canvasEndpoint } from "@/lib/client"
-import { useCollaborativeCanvas } from "@/features/editor/canvas/useCollaborativeCanvas"
 import { baseName } from "@/lib/paths"
 import { useDisplayName } from "@/contexts/ProjectContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useModeLabel } from "@/hooks/useModeLabel"
-import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 
-/** Database canvas: the collaboration hook owns loading and saving. */
+/** Database canvas: its collaboration owns loading and saving. */
 export function CanvasDocumentEditor({ path, slug, onClose, onModeLabel }: DocumentEditorProps) {
-  const { document: canvasDocument, replace, status, retry } = useCollaborativeCanvas(canvasEndpoint(path))
   const shownName = useDisplayName()(slug, path) ?? baseName(path)
 
   useModeLabel(shownName, true, onModeLabel)
 
   useEscapeLayer(onClose)
 
-  if (!canvasDocument) {
-    return status === "error"
-      ? <LoadFailure message="Failed to load this canvas. Its stored content was left untouched." onRetry={retry} />
-      : <LoadingPlaceholder />
-  }
-
-  const editor = (
-    <>
-      {status === "error" && (
-        <div role="status" className="flex items-center justify-between gap-2 px-3 py-1 text-[10px] text-ink-faint border-b border-divider/50">
-          <span>Canvas sync interrupted. Changes will retry automatically.</span>
-          <button onClick={retry} className="rounded px-1.5 py-0.5 text-ink-subtle hover:text-ink hover:bg-hover transition-colors">Retry</button>
-        </div>
-      )}
-      <CanvasEditor
-        doc={canvasDocument}
-        onChange={replace}
-        slug={slug}
-        docPath={path}
-      />
-    </>
+  return (
+    <CollaborativeCanvasEditor
+      endpoint={canvasEndpoint(path)}
+      slug={slug}
+      docPath={path}
+      className="absolute inset-0 z-30 bg-paper"
+      loadFailureMessage="Failed to load this canvas. Its stored content was left untouched."
+      loadStateSize="panel"
+    />
   )
-  return <div className="absolute inset-0 z-30 flex flex-col bg-paper">{editor}</div>
 }

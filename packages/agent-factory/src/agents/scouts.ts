@@ -50,8 +50,10 @@ export const SCOUT_RUNNER_PATH = join(import.meta.dirname, "scout-runner.ts");
 export const SCOUT_ID_ENV = "FACTORY_SCOUT_ID";
 /** The scout child's environment: its directory, its map's store and the commit it stamps facts with. */
 export const SCOUT_DIR_ENV = "FACTORY_SCOUT_DIR";
-export const SCOUT_MAP_STORE_ENV = ROLES.scout.planValue;
+export const SCOUT_MAP_STORE_ENV = "FACTORY_SCOUT_MAP_STORE";
 export const SCOUT_COMMIT_ENV = "FACTORY_SCOUT_COMMIT";
+/** The store of the plan the scout was sent for; unset without a plan. */
+export const SCOUT_PLAN_ENV = ROLES.scout.planValue;
 
 /** The ref that keeps a scout's snapshot of its caller's folder alive while the scout runs. */
 export function scoutSnapshotRef(id: string): string {

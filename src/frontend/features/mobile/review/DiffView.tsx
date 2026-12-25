@@ -111,7 +111,7 @@ function FileCard({ file, notes, actions, startsOpen }: { file: BranchDiffFile; 
       </button>
       {isOpen && (lines
         ? <FileLines path={file.path} lines={lines} notes={notes} actions={actions} />
-        : <p className="px-3 pb-3 text-xs text-ink-faint">No text diff for this file</p>)}
+        : <p className="px-3 pb-3 text-xs text-ink-faint">{file.isTooLarge ? "Too large to show here" : "No text diff for this file"}</p>)}
     </section>
   )
 }

@@ -8,6 +8,7 @@ Consumes:
 - The scout engine, which runs the scouts and gives refused pages one retry
 - The check log, which says which pages are checked and which scouts an aborted run left open
 - The JSON block at the end of a scout's report
+- In an exploring run, the rules on findings and on the findings already known
 
 Provides:
 - Checked and unchecked pages with reasons, corrections, wrong documentation and the number of findings added
@@ -15,7 +16,7 @@ Provides:
 
 Invariants:
 - A scout is recorded before it is waited for and settled once it ended, so the next check of the same kind (notes or overviews) collects the recorded scouts an aborted run left open; an abort before the record loses that scout's result
-- Findings are stored before the check is settled: an abort in between loads the report again, which adds nothing twice
+- Findings are stored before the check is settled: an abort in between loads the report again, which skips the findings held, unless one was since resolved as fixed or obsolete
 - A page whose check scout or writing scout may still run gets no other scout in this run
 - Both scouts of a job are judged against the text from before the first one
 - Overviews run one depth at a time, deepest first, each planned from the map as it is then
@@ -30,6 +31,7 @@ Facts:
 - Findings for an exploration deleted meanwhile are dropped, else their scout would stay open and fail later runs
 - When findings are asked for, a report without the list `findings` is unusable as a whole
 - The request overrules two rules of the scout's standing prompt: trusting header comments and overviews, and writing a note for each file read
+- The list of known findings is written once for each set of groups run, before their scouts, so a retry does not see findings added meanwhile
 
 ## Directory
 

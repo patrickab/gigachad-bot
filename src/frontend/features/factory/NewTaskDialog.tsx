@@ -2,10 +2,12 @@
 // - A lone task always runs in the fast lane (no reviewer, merges on its gates): the dialog offers no merge or review choice
 // - Only a big model that differs from the repo's settings is sent as an override; Start stays off until the settings
 //   and a non-empty factory models list are loaded
+// - The factory refuses a title that is no conventional commit subject: Start stays off until `COMMIT_TITLE_RE` matches
 // - Start closes at once: the start runs on as a launch on the board (`launchTask`)
 "use client"
 
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useId, useRef, useState } from "react"
+import { COMMIT_TITLE_RE } from "agent-factory/answers"
 import { Factory } from "lucide-react"
 import { handleListKey } from "@gigachad/chat-ui"
 import { Dialog } from "@/components/ui/Dialog"
@@ -61,6 +63,7 @@ export function NewTaskDialog({ repo, open, onClose }: {
   const [error, setError] = useState("")
   const pictures = useRequestImages()
   const titleRef = useRef<HTMLInputElement>(null)
+  const titleHintId = useId()
 
   // Every opening starts from an empty form and the repo's saved settings.
   useResetOnOpen(open, () => {
@@ -84,7 +87,9 @@ export function NewTaskDialog({ repo, open, onClose }: {
     void launchTask({ repo, title: title.trim(), request: text, ...(Object.keys(overrides).length > 0 ? { overrides } : {}) })
     onClose()
   }, "Could not store the images")
-  const canSubmit = !starting && settings !== null && !noFactoryModels && title.trim() !== "" && request.trim() !== ""
+  const isTitleConventional = COMMIT_TITLE_RE.test(title.trim())
+  const isTitleRefused = title.trim() !== "" && !isTitleConventional
+  const canSubmit = !starting && settings !== null && !noFactoryModels && isTitleConventional && request.trim() !== ""
   const submit = () => {
     if (!canSubmit || settings === null) return
     const overrides = changedOverrides(settings, { models })
@@ -97,17 +102,26 @@ export function NewTaskDialog({ repo, open, onClose }: {
         onSubmit={(event) => { event.preventDefault(); submit() }}
         className="flex flex-col gap-3 px-5 pb-5"
       >
-        <input
-          ref={titleRef}
-          type="text"
-          aria-label="Title"
-          placeholder="Title"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          className={FIELD_CLASS}
-          autoComplete="off"
-          spellCheck={false}
-        />
+        <div className="flex flex-col gap-1">
+          <input
+            ref={titleRef}
+            type="text"
+            aria-label="Title"
+            aria-invalid={isTitleRefused}
+            aria-describedby={isTitleRefused ? titleHintId : undefined}
+            placeholder="Title, like feat: add dark mode"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            className={FIELD_CLASS}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          {isTitleRefused && (
+            <p id={titleHintId} className="text-[11px] text-ink-subtle">
+              To start, write the title as a commit subject: “feat: add dark mode” or “fix(chat): keep the draft”
+            </p>
+          )}
+        </div>
         <textarea
           aria-label="Request"
           placeholder="Request"

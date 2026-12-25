@@ -45,7 +45,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`renderPageToPng`](#interface-renderPageToPng) | function | ×2 | ×2 | Page region as PNG bytes on white. Embeds are fetched images plus already-decoded canvas images. | `src/frontend/lib/canvasExport.ts:179-193` |
 | [`CanvasEmbedRect`](#interface-CanvasEmbedRect) | interface | ×1 | ×1 | A rendered PDF page already lives in a same-origin canvas. Reuse that decoded bitmap for whiteboard screenshots instead… | `src/frontend/lib/canvasExport.ts:88-94` |
-| [`EmbedRect`](#interface-EmbedRect) | interface | ×1 | ×2 | An image to fetch and draw at canvas position (x, y), `width` wide; its height follows the source image. | `src/frontend/lib/canvasExport.ts:8-13` |
+| [`EmbedRect`](#interface-EmbedRect) | interface | ×1 | ×1 | An image to fetch and draw at canvas position (x, y), `width` wide; its height follows the source image. | `src/frontend/lib/canvasExport.ts:8-13` |
 | [`renderCanvasToJpeg`](#interface-renderCanvasToJpeg) | function | ×1 | ×1 | Crops to the bounding box of all content plus `padding`. Rejects when there is nothing to render. | `src/frontend/lib/canvasExport.ts:209-217` |
 | [`renderStrokesToJpeg`](#interface-renderStrokesToJpeg) | function | ×1 | ×1 |  | `src/frontend/lib/canvasExport.ts:219-226` |
 
@@ -81,7 +81,7 @@ bitmap for whiteboard screenshots instead of fetching and rendering its source a
 
 <a id="interface-EmbedRect"></a>
 
-**`EmbedRect`** · `src/frontend/lib/canvasExport.ts:8-13` · interface · ×1 files · ×2 uses
+**`EmbedRect`** · `src/frontend/lib/canvasExport.ts:8-13` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface EmbedRect

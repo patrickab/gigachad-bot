@@ -4,7 +4,7 @@
 // - The core's answers are untyped by the schema (contract exception): `callFactory`'s caller names them from `lib/factory-answers`
 import type { components } from "../generated/openapi"
 import { apiClient, dataOf, fileForm, post } from "../http/request"
-import type { FactoryActionName, FactoryActions, FactoryPreview, FactoryTaskDiff } from "@/lib/domain/factory"
+import type { FactoryActionName, FactoryPreview, FactoryTaskDiff } from "@/lib/domain/factory"
 
 /**
  * Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the
@@ -19,11 +19,6 @@ export function callFactory<T>(
 ): Promise<T> {
   const origin = options.origin === undefined ? {} : { origin: options.origin }
   return post<T>("/factory/call", { action, params, ...origin })
-}
-
-/** The core's actions with their parameter schemas, read as the domain's typed catalogue (the schema leaves them open). */
-export async function getFactoryActions(): Promise<FactoryActions> {
-  return await dataOf(apiClient.GET("/api/factory/actions")) as FactoryActions
 }
 
 const taskPath = (id: string) => ({ path: { task_id: id } })

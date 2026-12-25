@@ -13,11 +13,11 @@ export type FactoryShownState = FactoryTaskState | "starting" | "interrupted" | 
  * The state the screens show for `task`.
  *
  * - `starting`: its session has no factory state yet, shown as "Launching session" until the agent works
- * - `interrupted`: the core reports the task interrupted (running or merging, no runner lives)
+ * - `interrupted`: the core reports the task interrupted (no runner lives), also before its first factory state
  */
 export function shownState(task: Pick<FactoryTask, "state" | "interrupted">): FactoryShownState {
-  if (task.state === null) return "starting"
-  return task.interrupted ? "interrupted" : knownState(task.state)
+  if (task.interrupted) return "interrupted"
+  return task.state === null ? "starting" : knownState(task.state)
 }
 
 /** `state` itself when this frontend knows it, else `unknown`. */

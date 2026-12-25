@@ -10,12 +10,13 @@ Provides:
 
 Invariants:
 - Recognition of inline code is deliberately narrow: commands such as /compact, fractions and text with spaces must stay code
+- Resolving a link must not throw on malformed percent escapes: it runs while an answer renders, and half-streamed URLs end inside an escape
 
 Facts:
+- A link whose percent escapes do not decode is taken as written, as a whole: its valid escapes stay encoded too
 - Colons in generated links are percent-encoded, because the URL sanitizer reads a colon before any slash as a scheme
 - A trailing line and column number is dropped, so links open the file and not the line
 - Home paths keep their tilde for the file API to expand
-- A link with a malformed percent sequence makes path resolution throw
 - Adapted from the MIT-licensed ompweb project; its copyright line must stay
 
 ## Directory
@@ -31,12 +32,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolveLocalFileHref`](#interface-resolveLocalFileHref) | function | ×2 | ×2 | Absolute path a markdown link or inline code names, null for anything else (URLs, anchors, API paths). | `src/frontend/lib/fileLinks.ts:12-25` |
-| [`remarkInlineCodeFileLinks`](#interface-remarkInlineCodeFileLinks) | function | ×1 | ×1 | Remark plugin: inline code holding one local path becomes a link to it, code already inside a link stays. | `src/frontend/lib/fileLinks.ts:43-54` |
+| [`resolveLocalFileHref`](#interface-resolveLocalFileHref) | function | ×2 | ×2 | Absolute path a markdown link or inline code names, null for anything else (URLs, anchors, API paths). | `src/frontend/lib/fileLinks.ts:21-34` |
+| [`remarkInlineCodeFileLinks`](#interface-remarkInlineCodeFileLinks) | function | ×1 | ×1 | Remark plugin: inline code holding one local path becomes a link to it, code already inside a link stays. | `src/frontend/lib/fileLinks.ts:52-63` |
 
 <a id="interface-resolveLocalFileHref"></a>
 
-**`resolveLocalFileHref`** · `src/frontend/lib/fileLinks.ts:12-25` · function · ×2 files · ×2 uses
+**`resolveLocalFileHref`** · `src/frontend/lib/fileLinks.ts:21-34` · function · ×2 files · ×2 uses
 
 ```ts
 export function resolveLocalFileHref(href: string, base: string): string | null
@@ -48,7 +49,7 @@ Absolute path a markdown link or inline code names, null for anything else (URLs
 
 <a id="interface-remarkInlineCodeFileLinks"></a>
 
-**`remarkInlineCodeFileLinks`** · `src/frontend/lib/fileLinks.ts:43-54` · function · ×1 files · ×1 uses
+**`remarkInlineCodeFileLinks`** · `src/frontend/lib/fileLinks.ts:52-63` · function · ×1 files · ×1 uses
 
 ```ts
 export function remarkInlineCodeFileLinks()

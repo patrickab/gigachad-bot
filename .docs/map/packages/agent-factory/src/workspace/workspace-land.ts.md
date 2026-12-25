@@ -8,11 +8,13 @@ Consumes:
 - The factory configuration at the merge base: `gates`, `task_gates`, `gates_at_task_merge`, `protected`, `changelog`, `hooks.after_land`
 - The commit message stored in the record; without one the thread that did the work is asked outside its conversation, else the committer agent writes it from the diff in a reading folder
 - The changelog entry the workspace's agent wrote, stored in the record by its host
+- The record's `thread`, stored by the host: it is also the origin of the after-land hook, so it must be the id the session's notifier looks with (its Pi session id)
 
 Provides:
 - `lastLand` in the record: the landed commit with a `detail` when the branch keeps work that did not land, or a refusal with reason (empty, conflict, gates, moved, failed) and a hint for the caller
 - Restart of an interrupted landing or review, for callers outside a sandbox
 - The cost of writing the commit message, added to the record's `costs`
+- The after-land hook and a refused push declared under the record's `thread`, so their end is due to that session as a notice; without a thread nobody is told
 
 Invariants:
 - At most one merge per landing: the intent is written before the target moves, and a resumed job whose target holds that commit only finishes the landing
@@ -31,6 +33,7 @@ Facts:
 - The merge runs `gates` and `task_gates`, but `task_gates` alone when `gates_at_task_merge` is off and there are any
 - A landing that skips gates also skips the merge queue, but keeps the conflict, marker and protected-path checks, the push and the hook; the choice is stored for a resume
 - Push and after-land hook run only when the target is the default branch, and their failure never undoes the landing
+- A hook that does not start is only logged by the runner, also when the record knows its thread
 - A thread idle for over 30 minutes is not asked for the message: its whole context would be paid in full, the committer reads only the diff
 - On the default branch with `changelog: true`, a missing entry has the message written anew even when one was agreed; the agreed message still wins
 - Stale map notes never refuse a workspace landing, because outside agents have no map tools

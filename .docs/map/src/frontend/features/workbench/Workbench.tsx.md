@@ -9,7 +9,7 @@ Consumes:
 - An owner that draws the rendered pane, follows path changes and holds the notice channel
 
 Provides:
-- The rendered pane gets the text Neovim and the disk last agreed on, and actions to move or command Neovim
+- The rendered pane gets the text Neovim and the disk last agreed on, a way to read the file again without waiting for its change event, and actions to move or command Neovim
 - A jump from source to the rendered spot brings the pane back when the view hides it
 
 Invariants:
@@ -51,14 +51,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Workbench`](#interface-Workbench) | function | ×2 | ×2 | One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in… | `src/frontend/features/workbench/Workbench.tsx:89-144` |
-| [`WorkbenchProps`](#interface-WorkbenchProps) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/Workbench.tsx:54-76` |
-| [`WorkbenchPane`](#interface-WorkbenchPane) | interface | ×1 | ×1 | What the rendered pane draws from: where it sits, the synced text, why it could not load, and what it may do to Neovim. | `src/frontend/features/workbench/Workbench.tsx:36-44` |
+| [`Workbench`](#interface-Workbench) | function | ×2 | ×2 | One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in… | `src/frontend/features/workbench/Workbench.tsx:91-147` |
+| [`WorkbenchProps`](#interface-WorkbenchProps) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/Workbench.tsx:56-78` |
+| [`WorkbenchPane`](#interface-WorkbenchPane) | interface | ×1 | ×1 | What the rendered pane draws from: where it sits, the synced text, why it could not load, and what it may do to Neovim. | `src/frontend/features/workbench/Workbench.tsx:36-46` |
 | [`WorkbenchEditorActions`](#interface-WorkbenchEditorActions) | interface | ×0 | ×0 | What the rendered pane and the `center` controls may do to Neovim. Refusals show in the workbench's notice. | `src/frontend/features/workbench/Workbench.tsx:27-33` |
 
 <a id="interface-Workbench"></a>
 
-**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:89-144` · function · ×2 files · ×2 uses
+**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:91-147` · function · ×2 files · ×2 uses
 
 ```tsx
 export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, ...chatProps }: WorkbenchProps)
@@ -76,7 +76,7 @@ One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neov
 
 <a id="interface-WorkbenchProps"></a>
 
-**`WorkbenchProps`** · `src/frontend/features/workbench/Workbench.tsx:54-76` · interface · ×2 files · ×2 uses
+**`WorkbenchProps`** · `src/frontend/features/workbench/Workbench.tsx:56-78` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface WorkbenchProps extends WorkbenchChatProps
@@ -84,7 +84,7 @@ export interface WorkbenchProps extends WorkbenchChatProps
 
 <a id="interface-WorkbenchPane"></a>
 
-**`WorkbenchPane`** · `src/frontend/features/workbench/Workbench.tsx:36-44` · interface · ×1 files · ×1 uses
+**`WorkbenchPane`** · `src/frontend/features/workbench/Workbench.tsx:36-46` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchPane

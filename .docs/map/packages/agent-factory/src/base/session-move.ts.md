@@ -36,19 +36,20 @@ Facts:
 - [`packages/agent-factory/src/pool/pi-slot-host-runner.ts`](../pool/pi-slot-host-runner.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
+- [`packages/agent-factory/src/wave/in-process-agents-test-kit.ts`](../wave/in-process-agents-test-kit.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`moveSession`](#interface-moveSession) | function | ×3 | ×3 | Points the session's folder at `slotDir`. Its file (null before its first run) is rewritten, atomically, only where it… | `packages/agent-factory/src/base/session-move.ts:29-40` |
-| [`sessionFolder`](#interface-sessionFolder) | constant | ×3 | ×4 | The folder the session works in: its header's cwd. | `packages/agent-factory/src/base/session-move.ts:14` |
+| [`moveSession`](#interface-moveSession) | function | ×4 | ×4 | Points the session's folder at `slotDir`. Its file (null before its first run) is rewritten, atomically, only where it… | `packages/agent-factory/src/base/session-move.ts:29-40` |
+| [`sessionFolder`](#interface-sessionFolder) | constant | ×4 | ×5 | The folder the session works in: its header's cwd. | `packages/agent-factory/src/base/session-move.ts:14` |
 | [`lastSlotDir`](#interface-lastSlotDir) | constant | ×2 | ×3 | The slot folder the session ran in last, null before its first run. | `packages/agent-factory/src/base/session-move.ts:17` |
 | [`rewriteSessionPaths`](#interface-rewriteSessionPaths) | function | ×0 | ×0 | Replaces `fromDir` by `toDir` wherever `fromDir` stands as a whole path prefix. | `packages/agent-factory/src/base/session-move.ts:20-23` |
 
 <a id="interface-moveSession"></a>
 
-**`moveSession`** · `packages/agent-factory/src/base/session-move.ts:29-40` · function · ×3 files · ×3 uses
+**`moveSession`** · `packages/agent-factory/src/base/session-move.ts:29-40` · function · ×4 files · ×4 uses
 
 ```ts
 export async function moveSession(session: Session, sessionFile: string | null, slotDir: string): Promise<void>
@@ -59,7 +60,7 @@ names a slot no longer behind the folder: a header from before session folders, 
 
 <a id="interface-sessionFolder"></a>
 
-**`sessionFolder`** · `packages/agent-factory/src/base/session-move.ts:14` · constant · ×3 files · ×4 uses
+**`sessionFolder`** · `packages/agent-factory/src/base/session-move.ts:14` · constant · ×4 files · ×5 uses
 
 ```ts
 export const sessionFolder

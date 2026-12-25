@@ -2,7 +2,7 @@
  * Factory task state, without Pi, git or I/O.
  *
  * - Provides the entry shapes the extension writes (`factory-task`, `-round`, `-gate`, `-review`, `-merge-intent`,
- *   `-merge`, `-state`, `-commit-message`, `-question`)
+ *   `-merge`, `-state`, `-commit-message`, `-question`, `-message`)
  * - Provides the reducer that rebuilds a task from those entries (`rebuild`), the same one that tracks it live (`applyEntry`)
  * - Provides the round budget, the `/factory start` payload check and the feedback texts the coder reads
  * - Feedback texts are as short as what the coder must act on (thread coders pay per token): the recorded entries
@@ -130,7 +130,7 @@ export function spentUntil(snapshot: Snapshot, interrupted: boolean, now: string
 }
 
 /** The shape of `Snapshot` in a cached session summary (`cache/sessions`): a cache of another version is read again. Raise it with every change of Snapshot or of the summary. */
-export const SNAPSHOT_VERSION = 13;
+export const SNAPSHOT_VERSION = 14;
 
 /** What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. */
 export interface Snapshot {
@@ -210,6 +210,8 @@ export interface EntryData {
   "factory-question": QuestionData;
   "factory-timeout": Timeout;
   "factory-note": NoteData;
+  /** A message sent to a thread coder; a Pi coder's is a user `message` entry of its session. */
+  "factory-message": { text: string };
   /** A lone task's landing: what the push of its target did (`land-hook.ts` `PushOutcome.line`). */
   "factory-push": { line: string };
 }
@@ -292,6 +294,8 @@ const REDUCERS: { [K in EntryType]: Reducer<K> } = {
   "factory-commit-message": (snapshot, commitMessage) => snapshot && { ...snapshot, commitMessage },
   "factory-question": (snapshot, { text, ask }) => snapshot && { ...snapshot, question: text, ask },
   "factory-note": (snapshot, note) => snapshot && { ...snapshot, notes: [...(snapshot.notes ?? []), note] },
+  // Kept for `followUpMessages`, which reads the entries: the task's state does not depend on it.
+  "factory-message": (snapshot) => snapshot,
   "factory-push": (snapshot, { line }) => snapshot && { ...snapshot, push: line },
   "factory-timeout": (snapshot, timeout) => snapshot && { ...snapshot, timeouts: [...(snapshot.timeouts ?? []), timeout] },
 };
@@ -336,17 +340,19 @@ export function isFactoryPrompt(text: string): boolean {
 /**
  * The user's messages to the task of a session branch after its request, in order: the user `message` entries after
  * the `factory-task` entry but the first (the request `/factory start` sends), `/factory` commands and the prompts of
- * `/factory retry`. Feedback is a `custom_message` entry and never one of them.
+ * `/factory retry`. Feedback is a `custom_message` entry and never one of them. A thread task's log holds no user
+ * `message` entries: its messages are the `factory-message` entries.
  */
 export function followUpMessages(entries: Iterable<{ type: string }>): string[] {
   let messages: string[] | undefined;
   let requestSeen = false;
   for (const entry of entries) {
-    const { customType, message } = entry as { customType?: unknown; message?: { role?: unknown; content?: unknown } };
+    const { customType, data, message } = entry as { customType?: unknown; data?: unknown; message?: { role?: unknown; content?: unknown } };
     if (entry.type === "custom" && customType === "factory-task") {
       messages = [];
       requestSeen = false;
     }
+    if (entry.type === "custom" && customType === "factory-message") messages?.push((data as EntryData["factory-message"]).text);
     if (!messages || entry.type !== "message" || message?.role !== "user") continue;
     const text = messageText(message);
     if (!requestSeen) {

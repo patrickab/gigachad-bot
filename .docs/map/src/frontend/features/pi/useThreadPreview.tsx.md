@@ -28,7 +28,7 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
+- [`src/frontend/components/ui/PanelToggleButton.tsx`](../../components/ui/PanelToggleButton.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/pi/PreviewAppView.tsx`](PreviewAppView.tsx.md)
 - [`src/frontend/features/pi/PreviewBody.tsx`](PreviewBody.tsx.md)

@@ -125,6 +125,18 @@ describe("useWorkbenchEditor", () => {
     expect(synced().get(MAIN)).toBe("agent edit")
   })
 
+  it("shows an outside change while the session is stopped, and a restart opens with it", async () => {
+    const { result, session } = await openEditor()
+    editor.ops.setContent.mockReturnValueOnce(false)
+
+    api.loadFileViewerText.mockResolvedValueOnce("agent edit")
+    await act(async () => follow.changed?.(MAIN))
+    expect(result.current.shownText).toBe("agent edit")
+
+    act(() => result.current.restart())
+    expect(session().document?.content).toBe("agent edit")
+  })
+
   it("saves each file under the path Neovim names, one write at a time", async () => {
     const { session, synced, props } = await openEditor()
     const slow = Promise.withResolvers<void>()

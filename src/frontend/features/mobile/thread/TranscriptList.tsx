@@ -1,9 +1,10 @@
 // The phone's scrolling transcript of one agent thread, smooth on thousands of items without a virtualization library.
-// - Renders only the newest `PAGE_SIZE` items at first; "Show earlier" adds a page and keeps the reader's place
+// - At the bottom renders only the newest `PAGE_SIZE` items; "Show earlier" adds a page and keeps the reader's place
 // - Rows skip layout and paint off screen (`content-visibility: auto`) and are memoized per item, so a streamed delta
 //   re-renders the streaming row only
 // - Consecutive tool calls and thoughts are one row (`StepGroup`): the phone shows what was said, the steps open on tap
-// - Follows the bottom while the reader is there; scrolled up, new items do not move the view
+// - Follows the bottom while the reader is there; scrolled up, the first shown item is held, so new items neither remove
+//   what is being read nor move it. Back at the bottom only the newest page is shown again
 // - Reads the transcript through `useThreadSelector`: it is the only part of the conversation that re-renders per delta
 "use client"
 
@@ -39,7 +40,8 @@ interface TranscriptItemsProps {
 
 /** The scrolling items themselves, also for a transcript that is only read (a factory agent's session). */
 export function TranscriptItems({ items, streaming, isRunning }: TranscriptItemsProps) {
-  const [shownCount, setShownCount] = useState(PAGE_SIZE)
+  /** Index of the first shown item once the reader scrolled up or asked for earlier ones, null while the newest page is followed. */
+  const [heldFirstShown, setHeldFirstShown] = useState<number | null>(null)
   const [isAway, setIsAway] = useState(false)
   const scrollerRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLOListElement>(null)
@@ -47,7 +49,9 @@ export function TranscriptItems({ items, streaming, isRunning }: TranscriptItems
   /** The scroll height before "Show earlier" prepended a page, to keep the reader's place. */
   const heightBeforePrependRef = useRef<number | null>(null)
 
-  const firstShown = Math.max(0, items.length - shownCount)
+  const newestPageStart = Math.max(0, items.length - PAGE_SIZE)
+  // Removed turns can shorten the transcript to before the held index
+  const firstShown = Math.min(heldFirstShown ?? newestPageStart, newestPageStart)
   const rows = useMemo(() => transcriptRows(items.slice(firstShown)), [items, firstShown])
 
   useLayoutEffect(() => {
@@ -57,7 +61,17 @@ export function TranscriptItems({ items, streaming, isRunning }: TranscriptItems
     heightBeforePrependRef.current = null
     if (heightBeforePrepend !== null) scroller.scrollTop += scroller.scrollHeight - heightBeforePrepend
     else if (isFollowingRef.current) scroller.scrollTop = scroller.scrollHeight
-  }, [items, streaming, shownCount])
+  }, [items, streaming, firstShown])
+
+  const trackReader = (scroller: HTMLElement) => {
+    const wasFollowing = isFollowingRef.current
+    const isFollowing = isNearBottom(scroller)
+    isFollowingRef.current = isFollowing
+    setIsAway(!isFollowing)
+    if (!isFollowing) setHeldFirstShown((held) => held ?? firstShown)
+    // Grouped steps can make a page shorter than the screen: "Show earlier" then leaves the reader at the bottom
+    else if (!wasFollowing) setHeldFirstShown(null)
+  }
 
   // Rows get their real height only once drawn, and the keyboard shrinks the view: both would leave the newest item behind
   useEffect(() => {
@@ -71,12 +85,7 @@ export function TranscriptItems({ items, streaming, isRunning }: TranscriptItems
 
   const showEarlier = () => {
     heightBeforePrependRef.current = scrollerRef.current?.scrollHeight ?? null
-    setShownCount((count) => count + PAGE_SIZE)
-  }
-
-  const noteScroll = (scroller: HTMLElement) => {
-    isFollowingRef.current = isNearBottom(scroller)
-    setIsAway(!isFollowingRef.current)
+    setHeldFirstShown(Math.max(0, firstShown - PAGE_SIZE))
   }
 
   const showLatest = () => {
@@ -86,7 +95,7 @@ export function TranscriptItems({ items, streaming, isRunning }: TranscriptItems
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={scrollerRef} onScroll={(event) => noteScroll(event.currentTarget)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div ref={scrollerRef} onScroll={(event) => trackReader(event.currentTarget)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <ol ref={listRef} aria-label="Transcript" className="flex flex-col gap-2 px-4 py-3">
           {firstShown > 0 && (
             <li>

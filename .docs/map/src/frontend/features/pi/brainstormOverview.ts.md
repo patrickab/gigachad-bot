@@ -46,15 +46,16 @@ Facts:
 - [`src/frontend/features/pi/brainstormDocument.ts`](brainstormDocument.ts.md)
 - [`src/frontend/features/pi/decideInbox.ts`](decideInbox.ts.md)
 - [`src/frontend/features/pi/fastLaneCards.ts`](fastLaneCards.ts.md)
+- [`src/frontend/features/pi/planGraph/planGraphModel.ts`](planGraph/planGraphModel.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OverviewCard`](#interface-OverviewCard) | type | ×4 | ×11 |  | `src/frontend/features/pi/brainstormOverview.ts:116` |
+| [`OverviewCard`](#interface-OverviewCard) | type | ×4 | ×13 |  | `src/frontend/features/pi/brainstormOverview.ts:116` |
 | [`QuestionLine`](#interface-QuestionLine) | interface | ×4 | ×8 | answers: the decisions whose `from` names the question directly; empty = open question. ideaIds: ids of the idea… | `src/frontend/features/pi/brainstormOverview.ts:37` |
+| [`AgentEntry`](#interface-AgentEntry) | interface | ×3 | ×5 | An agent node as its row shows it (contract agent-window); `handle` opens its window. tier null also for a tier the… | `src/frontend/features/pi/brainstormOverview.ts:41-43` |
 | [`PlanCard`](#interface-PlanCard) | interface | ×3 | ×7 |  | `src/frontend/features/pi/brainstormOverview.ts:91-115` |
-| [`AgentEntry`](#interface-AgentEntry) | interface | ×2 | ×4 | An agent node as its row shows it (contract agent-window); `handle` opens its window. tier null also for a tier the… | `src/frontend/features/pi/brainstormOverview.ts:41-43` |
 | [`IdeaCard`](#interface-IdeaCard) | interface | ×2 | ×4 |  | `src/frontend/features/pi/brainstormOverview.ts:82-90` |
 | [`OverviewDot`](#interface-OverviewDot) | type | ×2 | ×8 | done green, notYet grey, working pulsing, blocked danger; needsYou the accent, set only on cards of the needsYou… | `src/frontend/features/pi/brainstormOverview.ts:31` |
 | [`OverviewSection`](#interface-OverviewSection) | interface | ×2 | ×3 | title: "Needs you" \| "Building" \| "Ideas" \| "Landed" \| "Parked"; isOpenAtFirst false for landed and parked only. | `src/frontend/features/pi/brainstormOverview.ts:28` |
@@ -64,13 +65,14 @@ Facts:
 | [`OverviewSectionKey`](#interface-OverviewSectionKey) | type | ×1 | ×4 |  | `src/frontend/features/pi/brainstormOverview.ts:26` |
 | [`TaskLine`](#interface-TaskLine) | interface | ×1 | ×1 | A fast-lane task an idea led to, or a task of a specification's wave; agents: its own, graph order. | `src/frontend/features/pi/brainstormOverview.ts:45` |
 | [`WaveLine`](#interface-WaveLine) | interface | ×1 | ×1 | A wave of a specification: its stage and its tasks, graph order. | `src/frontend/features/pi/brainstormOverview.ts:47` |
-| [`brainstormOverview`](#interface-brainstormOverview) | function | ×1 | ×1 | The Brainstorm tab's sections, non-empty ones only, in OVERVIEW_SECTIONS order; ideas before plans on equal priority. | `src/frontend/features/pi/brainstormOverview.ts:469-572` |
+| [`agentEntry`](#interface-agentEntry) | function | ×1 | ×1 | An agent node as its row's entry; none for a node without its agent's data. | `src/frontend/features/pi/brainstormOverview.ts:343-347` |
+| [`brainstormOverview`](#interface-brainstormOverview) | function | ×1 | ×1 | The Brainstorm tab's sections, non-empty ones only, in OVERVIEW_SECTIONS order; ideas before plans on equal priority. | `src/frontend/features/pi/brainstormOverview.ts:470-573` |
 | [`emptySection`](#interface-emptySection) | constant | ×1 | ×1 | The section `key` without cards, for a list that adds cards of its own to it. | `src/frontend/features/pi/brainstormOverview.ts:124-125` |
 | [`ChainGroup`](#interface-ChainGroup) | interface | ×0 | ×0 | One idea of a plan's chain with the chain records filed under it; idea null for the records reaching no chain idea.… | `src/frontend/features/pi/brainstormOverview.ts:63-68` |
 
 <a id="interface-OverviewCard"></a>
 
-**`OverviewCard`** · `src/frontend/features/pi/brainstormOverview.ts:116` · type · ×4 files · ×11 uses
+**`OverviewCard`** · `src/frontend/features/pi/brainstormOverview.ts:116` · type · ×4 files · ×13 uses
 
 ```ts
 export type OverviewCard
@@ -87,6 +89,16 @@ export interface QuestionLine
 answers: the decisions whose `from` names the question directly; empty = open question.
 ideaIds: ids of the idea records in the question's reach, log order; what an answer's decision comes from beside the question.
 
+<a id="interface-AgentEntry"></a>
+
+**`AgentEntry`** · `src/frontend/features/pi/brainstormOverview.ts:41-43` · interface · ×3 files · ×5 uses
+
+```ts
+export interface AgentEntry
+```
+
+An agent node as its row shows it (contract agent-window); `handle` opens its window. tier null also for a tier the frontend does not know.
+
 <a id="interface-PlanCard"></a>
 
 **`PlanCard`** · `src/frontend/features/pi/brainstormOverview.ts:91-115` · interface · ×3 files · ×7 uses
@@ -94,16 +106,6 @@ ideaIds: ids of the idea records in the question's reach, log order; what an ans
 ```ts
 export interface PlanCard extends CardBase
 ```
-
-<a id="interface-AgentEntry"></a>
-
-**`AgentEntry`** · `src/frontend/features/pi/brainstormOverview.ts:41-43` · interface · ×2 files · ×4 uses
-
-```ts
-export interface AgentEntry
-```
-
-An agent node as its row shows it (contract agent-window); `handle` opens its window. tier null also for a tier the frontend does not know.
 
 <a id="interface-IdeaCard"></a>
 
@@ -192,9 +194,19 @@ export interface WaveLine
 
 A wave of a specification: its stage and its tasks, graph order.
 
+<a id="interface-agentEntry"></a>
+
+**`agentEntry`** · `src/frontend/features/pi/brainstormOverview.ts:343-347` · function · ×1 files · ×1 uses
+
+```ts
+export function agentEntry(node: BrainstormGraphNode): AgentEntry[]
+```
+
+An agent node as its row's entry; none for a node without its agent's data.
+
 <a id="interface-brainstormOverview"></a>
 
-**`brainstormOverview`** · `src/frontend/features/pi/brainstormOverview.ts:469-572` · function · ×1 files · ×1 uses
+**`brainstormOverview`** · `src/frontend/features/pi/brainstormOverview.ts:470-573` · function · ×1 files · ×1 uses
 
 ```ts
 export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[]

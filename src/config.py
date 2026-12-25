@@ -1,7 +1,8 @@
 # Backend settings read from the environment: storage roots, CORS origins, production checks, the session sweep,
 # a preview's own threads, the home folders shared with other programs (Pi's agent folder, the memory store).
-# Invariants: CORS_ORIGINS is the owner's list only. The desktop origin tauri://localhost is always trusted, unlisted: no web
-# page can send that Origin, so only the desktop app can, and access to the host stays Tailscale-only.
+# Invariants: CORS_ORIGINS is the owner's list, to which run-backend.sh adds production's own tailnet origin. The desktop origin
+# tauri://localhost is always trusted, unlisted: no web page can send that Origin, so only the desktop app can, and access to the
+# host stays Tailscale-only.
 
 import os
 from pathlib import Path

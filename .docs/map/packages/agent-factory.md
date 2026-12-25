@@ -8,7 +8,7 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 
 ## Boundaries
 
-- Imports no code of the app that calls it, but some of its texts and checks name gigachad's conventions, such as its `ask_decision` tool
+- Imports no code of the app that calls it, but some of its texts name gigachad's conventions, such as its machine settings file
 - Its library surface is the exports listed in its package.json; gigachad's backend and genai-host call the `factory` command instead, and the frontend uses committed copies of the two answer files
 - Commands, stored formats and published answers are read by older and newer releases alike: they change additively, or by the procedure in `AGENTS.md`
 
@@ -29,7 +29,7 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
 | [`roles/`](agent-factory/roles.md)                | Role files of the factory's agents: the prompt, the tools and the answer format each kind of agent works with. |
-| [`scripts/`](agent-factory/scripts.md)            | Developer commands of the agent factory: regenerate its sample answers and measure the size of its agents' tools. |
+| [`scripts/`](agent-factory/scripts.md)            | Developer and one-time commands of the agent factory: sample answers, tool sizes, supervisor cost, moving old data. |
 | [`src/`](agent-factory/src.md)                    | Source of the agent factory, which has coding agents build changes in the background, checks them and merges them. |
 | [`.gitignore`](agent-factory/.gitignore.md)       | Keeps installed packages and local run output of the agent factory package out of git. |
 | [`AGENTS.md`](agent-factory/AGENTS.md.md)         | The rules every change to the agent factory must keep: design, safety, tests, code layout and stored formats. |

@@ -25,6 +25,11 @@ class FakeSocket {
 
   close() {}
 
+  /** The connection breaks under the client. */
+  drop() {
+    act(() => this.onclose?.({ reason: "" }))
+  }
+
   open() {
     this.readyState = FakeSocket.OPEN
     act(() => this.onopen?.())
@@ -113,6 +118,28 @@ describe("useThreadSecrets", () => {
     expect(socket.sent.at(-1)).toEqual({ type: "subscribe", threadId: THREAD })
     await vi.waitFor(() => expect(result.current.requests).toEqual([secretRequest("r2")]))
     expect(secretReads).toBe(readsAfterSubscribe + 2)
+    unmount()
+  })
+
+  it("shows a secret requested while the socket was down after the reconnect", async () => {
+    const { result, unmount } = renderHook(() => useThreadSecrets(THREAD))
+    const socket = currentSocket()
+    if (socket.readyState !== FakeSocket.OPEN) socket.open()
+    socket.emit({
+      type: "event", threadId: THREAD,
+      event: { type: "turn.started", turn: "turn-1", cursor: "c1", session: THREAD, at },
+    })
+    await vi.waitFor(() => expect(secretReads).toBe(2))
+
+    socket.drop()
+    openRequests = [secretRequest("r1")]
+    act(() => { window.dispatchEvent(new Event("online")) })
+    const reconnected = currentSocket()
+    expect(reconnected).not.toBe(socket)
+    reconnected.open()
+
+    expect(reconnected.sent).toEqual([{ type: "subscribe", threadId: THREAD, cursor: "c1" }])
+    await vi.waitFor(() => expect(result.current.requests).toEqual([secretRequest("r1")]))
     unmount()
   })
 

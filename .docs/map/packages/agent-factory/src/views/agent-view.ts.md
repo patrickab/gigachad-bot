@@ -8,7 +8,7 @@ Consumes:
 - Factory error codes (`invalid`, `not_found`, `busy`, `refused`) and the wording of error messages: both choose the suggested next action
 
 Provides:
-- Scrubbed text: a home directory becomes `~`, any other absolute path of two or more parts `<path>` unless the caller keeps paths, a uuid its first 8 characters
+- Scrubbed text: a home directory becomes `~`, any other absolute path of two or more parts `<path>` unless the caller keeps paths, a uuid its first 8 characters unless it is inside a kept path
 - One-line errors in the form `code: message · next: way out`; a thrown value that is no factory error reads as `failed`
 
 Invariants:
@@ -18,7 +18,9 @@ Invariants:
 Facts:
 - The way out of `not_found` and `refused` is picked by matching words in the message (repository, branch, model, wave), so rewording an error elsewhere can change the hint
 - The hint does not know the reader's role: `waves.list` is named to a coder too, whose tool lacks it
-- With `keepPaths` only the home directory and uuids are replaced; a repository path under a home then reads `~/…`, which the actions' `repo` param does not expand
+- With `keepPaths` a uuid counts as inside a path when a `/` stands before it in the same word, and stays full: scout and proof files lie in folders named by uuids, so a shortened one names no file
+- Without `keepPaths` a path under a home reads `~/…` with its uuids shortened, so it cannot always be opened
+- With `keepPaths` a repository path under a home reads `~/…`, which the actions' `repo` param does not expand
 - A refusal whose detail carries `force: true` tells the agent to repeat the call with force
 
 ## Directory
@@ -43,13 +45,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryToolError`](#interface-factoryToolError) | function | ×4 | ×5 | A failed tool call as the agent's one line; an error that is not a `FactoryError` is `failed`. | `packages/agent-factory/src/views/agent-view.ts:53-56` |
-| [`agentError`](#interface-agentError) | function | ×2 | ×2 | An error as one line: `code: message · next: the way out`. | `packages/agent-factory/src/views/agent-view.ts:48-50` |
-| [`scrub`](#interface-scrub) | function | ×2 | ×6 | A home directory as `~`, any other absolute path as `&lt;path>`, a uuid (task, wave, session) as its short id. With… | `packages/agent-factory/src/views/agent-view.ts:19-22` |
+| [`factoryToolError`](#interface-factoryToolError) | function | ×4 | ×5 | A failed tool call as the agent's one line; an error that is not a `FactoryError` is `failed`. | `packages/agent-factory/src/views/agent-view.ts:58-61` |
+| [`agentError`](#interface-agentError) | function | ×2 | ×2 | An error as one line: `code: message · next: the way out`. | `packages/agent-factory/src/views/agent-view.ts:53-55` |
+| [`scrub`](#interface-scrub) | function | ×2 | ×6 | A home directory as `~`, any other absolute path as `&lt;path>`, a uuid (task, wave, session) as its short id. With… | `packages/agent-factory/src/views/agent-view.ts:23-27` |
 
 <a id="interface-factoryToolError"></a>
 
-**`factoryToolError`** · `packages/agent-factory/src/views/agent-view.ts:53-56` · function · ×4 files · ×5 uses
+**`factoryToolError`** · `packages/agent-factory/src/views/agent-view.ts:58-61` · function · ×4 files · ×5 uses
 
 ```ts
 export function factoryToolError(error: unknown): string
@@ -59,7 +61,7 @@ A failed tool call as the agent's one line; an error that is not a `FactoryError
 
 <a id="interface-agentError"></a>
 
-**`agentError`** · `packages/agent-factory/src/views/agent-view.ts:48-50` · function · ×2 files · ×2 uses
+**`agentError`** · `packages/agent-factory/src/views/agent-view.ts:53-55` · function · ×2 files · ×2 uses
 
 ```ts
 export function agentError(error: { code: string; message: string; detail?: { force?: boolean } }): string
@@ -69,11 +71,12 @@ An error as one line: `code: message · next: the way out`.
 
 <a id="interface-scrub"></a>
 
-**`scrub`** · `packages/agent-factory/src/views/agent-view.ts:19-22` · function · ×2 files · ×6 uses
+**`scrub`** · `packages/agent-factory/src/views/agent-view.ts:23-27` · function · ×2 files · ×6 uses
 
 ```ts
 export function scrub(text: string, keepPaths = false): string
 ```
 
 A home directory as `~`, any other absolute path as `<path>`, a uuid (task, wave, session) as its short id. With
-`keepPaths` (the `repos.*` answers, whose repository paths are the handles an agent passes back) only the home goes.
+`keepPaths` (the `repos.*` answers, whose repository paths are the handles an agent passes back, and the file a notice
+points to) only a path's home goes: a uuid inside it stays full.

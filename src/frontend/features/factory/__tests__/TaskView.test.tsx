@@ -9,12 +9,15 @@ const core = vi.hoisted(() => ({
   message: vi.fn<(id: string, text: string) => Promise<unknown>>(),
   diff: vi.fn<(id: string) => Promise<string>>(),
   timeline: vi.fn<(id: string, since: number) => Promise<FactoryTimeline>>(),
+  /** The `lastMessage` only `tasks.get` answers. */
+  lastMessage: null as string | null,
 }))
 const api = vi.hoisted(() => ({
   callFactory: vi.fn(async (action: string, params: Record<string, unknown>) => {
     const id = params.id as string
     if (action === "tasks.message") return core.message(id, params.text as string)
     if (action === "tasks.timeline") return core.timeline(id, params.since as number)
+    if (action === "tasks.get") return { ...store.task, lastMessage: core.lastMessage }
     if (["tasks.retry", "tasks.cancel"].includes(action)) return core.command(action, id)
     throw new Error(`unexpected ${action}`)
   }),
@@ -34,7 +37,8 @@ const store = vi.hoisted(() => ({
 }))
 
 vi.mock("@/lib/client/api", () => api)
-vi.mock("@/features/factory/useFactoryTasks", () => ({
+vi.mock("@/features/factory/useFactoryTasks", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/features/factory/useFactoryTasks")>(),
   useFactoryTasks: (repo: string) => {
     store.listedRepos.push(repo)
     return { tasks: [], error: null, refresh: async () => {} }
@@ -92,6 +96,7 @@ const buttons = () => screen.queryAllByRole("button").map((button) => button.tex
 beforeEach(() => {
   store.task = undefined
   store.listedRepos = []
+  core.lastMessage = null
   api.callFactory.mockClear()
   core.command.mockReset().mockResolvedValue({})
   core.diff.mockReset().mockResolvedValue("")
@@ -279,6 +284,12 @@ async function comment(text: string, note: string) {
 
 const sendReview = () => screen.queryByRole("button", { name: /^Send review/ })
 
+/** The message of a review with one comment on the line `new` of `DIFF`. */
+const reviewMessage = (location: string, note: string) => [
+  "Address each review note using its quoted diff context.",
+  `1. ${location}\n\`\`\`diff\n-old\n+new\n\`\`\`\nSelected code:\n\`\`\`\nnew\n\`\`\`\n${note}`,
+].join("\n\n")
+
 describe("TaskView review", () => {
   beforeEach(() => {
     Object.defineProperty(Range.prototype, "getBoundingClientRect", { configurable: true, value: () => ({ left: 100, bottom: 100, height: 10 }) })
@@ -295,7 +306,7 @@ describe("TaskView review", () => {
 
     fireEvent.click(sendReview()!)
     await waitFor(() => expect(sendReview()).toBeNull())
-    expect(core.message).toHaveBeenCalledWith("t1", "Review of the diff:\n\na.txt:1\n```\nnew\n```\nUse a constant")
+    expect(core.message).toHaveBeenCalledWith("t1", reviewMessage("`a.txt:1`", "Use a constant"))
     expect(screen.queryByText("Use a constant")).toBeNull()
   })
 
@@ -330,7 +341,7 @@ describe("TaskView review", () => {
     expect(await screen.findByText("a.txt · no longer in diff")).toBeTruthy()
     expect(screen.getByText("Keep this")).toBeTruthy()
     fireEvent.click(sendReview()!)
-    await waitFor(() => expect(core.message).toHaveBeenCalledWith("t1", "Review of the diff:\n\na.txt:1\n```\nnew\n```\nKeep this"))
+    await waitFor(() => expect(core.message).toHaveBeenCalledWith("t1", reviewMessage("`a.txt:1` (outdated, original location)", "Keep this")))
   })
 
   it("discards the comments when the shown task finishes", async () => {
@@ -344,13 +355,22 @@ describe("TaskView review", () => {
 })
 
 describe("TaskView panes", () => {
-  it("opens on the session and offers the handoff once the coder rests after saying something", async () => {
-    store.task = task("blocked")
-    core.timeline.mockResolvedValue({ entries: [{ at: "t", kind: "coder", data: { text: "## Done\nAll **fixed**" } } as FactoryTimelineEntry], next: 1 })
-    render(view())
+  it("opens on the session and offers the task's last message as the handoff once the coder rests, not the commit message after it", async () => {
+    const said = (text: string): FactoryTimelineEntry => ({ at: "t", kind: "coder", data: { text } })
+    store.task = task("running")
+    core.timeline.mockResolvedValue({ entries: [said("## Done\nAll **fixed**"), said("feat: add the button")], next: 1 })
+    const shown = render(view())
     expect(screen.getByTestId("task-session")).toBeTruthy()
+    await waitFor(() => expect(screen.getByTestId("agent-panel").textContent).toBe("2 entries"))
+    expect(screen.queryByRole("tab", { name: "Handoff" })).toBeNull()
 
+    core.lastMessage = "## Done\nAll **fixed**"
+    store.task = task("blocked")
+    expect(store.task).not.toHaveProperty("lastMessage")
+    shown.rerender(view())
     fireEvent.click(await screen.findByRole("tab", { name: "Handoff" }))
-    expect(screen.getByLabelText("Coder handoff").textContent).toContain("All fixed")
+    const handoff = screen.getByLabelText("Coder handoff").textContent
+    expect(handoff).toContain("All fixed")
+    expect(handoff).not.toContain("feat: add the button")
   })
 })

@@ -1,9 +1,12 @@
 """The diff viewer lists a repository's changes and builds one patch per file."""
 
+import os
+
 import pytest
 
 from backend.routes import file_git as file_git_route
 from lib.git_diff import UnsupportedDiffContent, changed_files, file_contents, file_patch, head_commit, line_counts
+from lib.git_worktree import status as worktree_status
 from tests.conftest import git
 from tests.support.file_roots import mounted_roots
 from tests.support.routes import route_client
@@ -113,6 +116,30 @@ def test_binary_and_unchanged_files_have_no_patch(repository):
 
     assert file_patch(repository, "image.bin") is None
     assert file_patch(repository, "kept.txt") is None
+
+
+def test_reading_changes_leaves_the_index_untouched(repository):
+    """A rewrite of the index takes its lock, on which an agent's commit at that moment fails."""
+    (repository / "gone.txt").write_text("changed\n")
+    os.utime(repository / "kept.txt", (1, 1))
+    index = repository / ".git" / "index"
+    before = index.read_bytes()
+
+    files = changed_files(repository)
+    line_counts(repository, files, head_commit(repository))
+    file_patch(repository, "gone.txt")
+    worktree_status(repository, None)
+
+    assert index.read_bytes() == before
+
+
+def test_a_file_that_is_not_utf8_has_a_patch(repository):
+    (repository / "kept.txt").write_bytes("one\nMüller\n".encode("latin-1"))
+
+    status, patch = file_patch(repository, "kept.txt")
+
+    assert status == "modified"
+    assert "+M\N{REPLACEMENT CHARACTER}ller" in patch.splitlines()
 
 
 def test_contents_pair_head_with_working_tree(repository):

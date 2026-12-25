@@ -6,7 +6,7 @@ A plan's waves merge into a central branch of the plan; this is the step that br
 
 Consumes:
 - The plan's waves, all of them merged or cancelled, and a merged wave for each of its specifications in this repository
-- The proof of the central branch's tip: a recorded run of the gates
+- The proof of the central branch's tip: a recorded run of the gates; a tip that a wave's merge or a plan's landing produced needs none
 - The shared landing of central branches (`central/land.ts`) under a plan's rules, which also tells the branches below the target and does the push and the `after_land` hooks
 - The plan store's cross-repository dependencies, linked for the proof and the merge gates
 - The plan report and the plan card, handed in by the caller because they lie above this tier
@@ -42,9 +42,10 @@ Facts:
 - A conflict fix moves the central branch to a commit that holds conflict markers, on which the fix task then works; no marker shows a conflict in factory.yaml, so the task's request names the commits of the other versions
 - Declaring a fix wave also records `landing_failed`, so that the plan's end counts as handled
 - A fix wave needs a merged wave to start after; without one a stop fails the landing at once
-- A failed proof is never reused: once no fix wave is left, a new proof runs
+- A failed proof is never reused: once no fix wave is left, a new proof runs, unless a wave's merge or a plan's landing produced the tip, which then counts as green
 - A failed after-land hook start throws although the plan has landed, and skips its report, card and notes; a failed map render, report or owner notes are only told in the note
 - When the tip is on the target already and no intent stands for it, no report, card or push follows
+- Such a landing again of another tip than the last landing's is recorded as only found on the target: its gates did not run, so it still needs a proof
 - Rendered map files the globs do not match are no reason to fail a conflict
 - Uncommitted worktree changes are checked against protection on a merge computed without the worktree; the sync after its reset takes the same target commit, so the check holds for it
 
@@ -70,12 +71,12 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-due.ts`](plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-state.ts`](plan-state.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](plan-store.ts.md)
+- [`packages/agent-factory/src/plan/sync-facts.ts`](sync-facts.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](../wave/wave-declare.ts.md)
 - [`packages/agent-factory/src/wave/wave-fixes.ts`](../wave/wave-fixes.ts.md)
-- [`packages/agent-factory/src/wave/wave-proof-gate.ts`](../wave/wave-proof-gate.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 

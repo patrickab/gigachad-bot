@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { TurnId } from "harness-bridge";
 import type { AgentRole } from "../agents/agent-roles.ts";
 import { recordAgentLaunch, type AgentCaller } from "../agents/agent-runs.ts";
+import { piMessages } from "../agents/thread-transcript.ts";
 import { coldResumes, readColdResumes, recordColdResumes } from "./cold-resumes.ts";
 import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
 import type { OrchestratorTurn, WaveEvent, WaveFile } from "../wave/wave-record.ts";
@@ -40,6 +42,21 @@ describe("coldResumes", () => {
   ];
   test.each(cases)("%s", (_name, entries, cold) => {
     expect(coldResumes(entries, "coder", []).map((resume) => resume.entry)).toEqual(cold);
+  });
+
+  test("two thread turns more than the cache lifetime apart are no cold resume, two such Pi requests are", () => {
+    const threadTurn = (id: string, minutes: number) => {
+      const usage = { inputTokens: 100, outputTokens: 10, cacheReadTokens: 0, cacheWriteTokens: 1000, costUsd: 0.5 };
+      const answer = { id, turn: id as TurnId, at: time(minutes), type: "assistant", text: "done" } as const;
+      const [message] = piMessages([answer], { status: "completed", usage }, "p/m");
+      return { type: "message", id, timestamp: time(minutes), message };
+    };
+    const piRequest = (id: string, minutes: number) => request(id, minutes, { cacheWrite: 1000 });
+    const coldEntries = (call: typeof threadTurn | typeof piRequest) =>
+      coldResumes([call("a1", 1), user("u2", 70), call("a2", 71)], "coder", []).map((resume) => resume.entry);
+
+    expect(coldEntries(threadTurn)).toEqual([]);
+    expect(coldEntries(piRequest)).toEqual(["a2"]);
   });
 
   test("computes the numbers of a cold resume", () => {

@@ -16,7 +16,7 @@ from backend.routes.deps import (
     get_relocate,
 )
 import config
-from lib import latex, latex_templates
+from lib import attachment_materialize, latex, latex_templates
 from lib.chat_store import ChatStore
 from lib.data_store import StorageConflictError
 from lib.disk_files import DiskFiles
@@ -109,6 +109,23 @@ def test_a_stored_pdf_is_read_from_its_library_copy_on_disk_and_never_moved(root
     assert client.post("/api/workbench/prepare", json={"path": "PDFs/paper.pdf"}).json()["path"] == prepared["path"]
     assert assets.read_keys == []
     assert client.post("/api/workbench/prepare", json={"path": "PDFs/missing.pdf"}).status_code == 404
+
+
+def test_preparing_a_project_pdf_puts_its_own_bytes_on_disk_not_its_namesakes(root, vault, docs, projects, documents, monkeypatch):
+    monkeypatch.setattr(attachment_materialize, "DOCUMENTS", documents)
+    projects.create_project("Lecture")
+    assets = MirroringAssets()
+    for slug, content in (("thesis", b"%PDF thesis"), ("lecture", b"%PDF lecture")):
+        key = f"project/{slug}/document/slides.pdf"
+        docs.write_bytes(key, content)
+        projects.add_file(slug, key)
+        attachment_materialize.sync_library_pdf(assets, "slides.pdf", content)
+    client = workbench_client(projects, docs, mounted_roots(vault, root), assets=assets)
+
+    prepared = client.post("/api/workbench/prepare", json={"path": "project/thesis/document/slides.pdf"}).json()
+
+    assert prepared == {"path": str(documents / "PDFs" / "slides.pdf"), "kind": "pdf"}
+    assert (documents / "PDFs" / "slides.pdf").read_bytes() == b"%PDF thesis"
 
 
 @pytest.mark.parametrize(

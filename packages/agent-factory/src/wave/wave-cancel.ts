@@ -3,6 +3,7 @@
  * task's branch move undone (`cancelWaveWork`). The wave's central branch stays.
  * - `cancelWave` appends the stage first: a runner (or a poke) that looks then sees the wave rest and starts nothing
  * - `cancelWaveWork` stops no runner: the wave's own runner calls it too
+ * - `cancelWave` wakes the runner of a plan's wave last: its look at the final wave runs the plan stage (`plan-stage.ts`)
  */
 import type { WaveView } from "../answers.ts";
 import { cancelScouts } from "../agents/scouts.ts";
@@ -18,7 +19,7 @@ import { recordNeverStart } from "./wave-queue.ts";
 import { recordWaveKept } from "./wave-kept.ts";
 
 export async function cancelWave(waveId: string, env: RunnerEnv | undefined): Promise<{ wave: WaveView }> {
-  const { id } = (await findWave(waveId)).declaration;
+  const { id, plan } = (await findWave(waveId)).declaration;
   await appendWaveEvents(id, (fold) => {
     if (waveFinal(fold.stage)) throw new FactoryError("refused", `wave ${short(id)} is ${fold.stage} already`);
     return [{ kind: "stage", stage: "cancelled", reason: null }];
@@ -32,8 +33,12 @@ export async function cancelWave(waveId: string, env: RunnerEnv | undefined): Pr
   }
   const failures = await cancelWaveWork(id, env);
   await recordWaveKept(id);
+  // Read before the poke: the view would show the woken runner as the cancelled wave's.
+  const { view } = await lookWave(id);
+  // A wave without a plan has no plan stage; a runner would only hold up its `waves.remove`.
+  if (plan !== null) await pokeWave(id, env).catch(() => undefined);
   if (failures.length > 0) throw new FactoryError("failed", `wave ${short(id)} is cancelled, but cleaning up after it failed (${failures.join("; ")}); cancel its tasks with tasks.cancel, put its branch back by hand`);
-  return { wave: (await lookWave(id)).view };
+  return { wave: view };
 }
 
 /**

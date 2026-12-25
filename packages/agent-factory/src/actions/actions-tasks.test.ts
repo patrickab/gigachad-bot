@@ -1,23 +1,30 @@
-/** The tasks namespace (`actions-tasks.ts`) and `TaskView` (`task-views.ts`), over the fixture of `core-test-kit.ts`; `tasks.wait` over waves: `actions-waves.test.ts`. */
+/**
+ * The tasks namespace (`actions-tasks.ts`) and `TaskView` (`task-views.ts`), over the fixture of `core-test-kit.ts`;
+ * `tasks.wait` over waves: `actions-waves.test.ts`.
+ * - Real runners: a start that fails, two tasks in turn, a wait for a pi-slot, a cancel of a running task and a message
+ *   through a new runner. What an action answers, records or sends to a runner is read from a stub or a stand-in
+ */
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { callAction } from "../core.ts";
+import { actionView } from "./factory-tool.ts";
 import { ACTIONS } from "./namespaces.ts";
 import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { summarize, type TaskView, type TimelineEntry } from "../task/task-views.ts";
-import { caseDir, commitSettings, expectError, failure, fakeRecord, git, ID_1, ID_2, makeRepo, RUN, noted, prompts, recordOf, runnerEnded, runnerHolding, setMachine, startTask, stateOf, until, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { caseDir, commitSettings, expectError, failure, fakeRecord, git, ID_1, ID_2, makeRepo, RUN, noted, prompts, recordOf, registeredRepo, runnerEnded, runnerHolding, setMachine, startTask, stateOf, until, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { taskInboxPath } from "../task/launch.ts";
-import { lastFactoryState, takeInboxLine } from "../task/session-inbox.ts";
-import { listTasks, lockTask, taskLockPath, taskLogPath, writeTask, type TaskRecord } from "../task/tasks.ts";
+import { takeInboxLine, writeInboxOffset } from "../task/session-inbox.ts";
+import { listTasks, lockTask, taskLockPath, taskLogPath, taskStart, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { unlockFile } from "../base/lock.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { liveWaveRunners, waveLockPath, appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
 import { startableKeys } from "../wave/wave-tasks.ts";
+import { updateWorkspace, type WorkspaceRecord } from "../workspace/workspaces.ts";
 import type { AgentLaunch, State, WaveView } from "../answers.ts";
 import { factoryHome } from "../base/settings.ts";
 import { SNAPSHOT_VERSION, type StartPayload, type TaskAgents } from "../task/state.ts";
@@ -122,6 +129,27 @@ describe("task reads", () => {
     expect(tasks.find((task) => task.id === ids[0])).toEqual(listed);
   });
 
+  test("tasks.list answers the current tasks, with all the whole history, for a repository and for a tag", async () => {
+    const [repo, otherRepo] = [makeRepo(), makeRepo(true, "other")];
+    const endedWave = waveId(7, 1);
+    const longAgo = new Date(Date.now() - 2 * waveStore.RECENT_WAVES_MS).toISOString();
+    await createWave({ id: endedWave, repo, tag: "plan/w1", plan: null, title: "feat: Wave", request: "r", branch: "main-plan-w1", target: "main", base: "abc", origin: null, createdAt: longAgo, overrides: {} });
+    await appendWaveEvent(endedWave, { at: longAgo, kind: "stage", stage: "merged", reason: null });
+    // The fixture's state entries are of 2026-01-01: a finished one is older than the window.
+    const open = await writeRestingTask(repo, "blocked", { tag: "team/a" });
+    const ended = await writeRestingTask(repo, "done", { tag: "team/b" });
+    const endedInWave = await writeRestingTask(repo, "done", { tag: "team/a", wave: endedWave });
+    const elsewhere = await writeRestingTask(otherRepo, "done", { tag: "team/a" });
+    const listedIds = async (params: object) => ((await callAction("tasks.list", params, { cwd: repo })) as { tasks: TaskView[] }).tasks.map((task) => task.id).sort();
+    const idsOf = (...records: TaskRecord[]) => records.map((record) => record.id).sort();
+
+    expect(await listedIds({})).toEqual(idsOf(open));
+    expect(await listedIds({ repo })).toEqual(idsOf(open));
+    expect(await listedIds({ repo, all: true })).toEqual(idsOf(open, ended, endedInWave));
+    expect(await listedIds({ tag: "team/a" })).toEqual(idsOf(open));
+    expect(await listedIds({ tag: "team/a", all: true })).toEqual(idsOf(open, endedInWave, elsewhere));
+  });
+
   test("tasks.timeline reads from since on; a torn last line is read once it is whole", async () => {
     const record = fakeRecord(ID_1, "/r");
     await writeTask(record);
@@ -216,7 +244,7 @@ describe("task actions", () => {
     const params = { title: "feat: Add b", request: "add b.txt", tier: "small", thinking: "low" };
     const started = (await callAction("tasks.start", params, { cwd: repo })) as TaskView;
     const record = await recordOf(started);
-    const payload = JSON.parse(record.start.slice("/factory start ".length)) as StartPayload;
+    const payload = JSON.parse((await taskStart(record)).slice("/factory start ".length)) as StartPayload;
     expect(payload.settings).not.toHaveProperty("models");
     expect(payload.settings).not.toHaveProperty("thinking");
     expect(payload.agents.coder).toEqual({ tier: "small", model: "a/b", thinking: "low" });
@@ -227,19 +255,19 @@ describe("task actions", () => {
     const repo = makeRepo();
     const started = (await callAction("tasks.start", { title: "feat: Add b", request: "add b.txt" }, { cwd: repo })) as TaskView;
     const record = await recordOf(started);
-    const payload = JSON.parse(record.start.slice("/factory start ".length)) as StartPayload;
+    const payload = JSON.parse((await taskStart(record)).slice("/factory start ".length)) as StartPayload;
     expect(payload.settings).toEqual({ branch: "main", maxRounds: 2, outputReportTokens: 25000, outputStopTokens: 100000, lane: "fast" });
     expect(Object.keys(payload.agents)).toEqual(["coder"]);
     expect(started.contextHandles.reviewer).toBeNull();
   });
 
-  test("start returns once the runner is spawned; get, then remove", async () => {
+  test("start in the caller's repository; get, then remove", async () => {
+    stubTaskRunners();
     const repo = makeRepo();
     const started = (await callAction("tasks.start", { title: "feat: Add b", request: "add b.txt", repo: "." }, { cwd: repo })) as TaskView;
     expect(started.repo).toBe(repo);
     const record = await recordOf(started);
-    await until(async () => (await stateOf(record)) === "blocked");
-    await until(() => runnerEnded(record));
+    writeFileSync(taskLogPath(record.id), "the runner's log\n");
     const view = (await callAction("tasks.get", { id: record.id.slice(0, 6) })) as TaskView;
     expect([view.state, view.round, view.reason, view.running]).toEqual(["blocked", 1, "gates", false]);
     expect(view.actions).toEqual(["tasks.retry", "tasks.cancel", "tasks.remove", "tasks.message"]);
@@ -265,22 +293,21 @@ describe("task actions", () => {
     const repo = makeRepo();
     const record = await writeRestingTask(repo);
     commitOnBranch(repo, record.branch, "a.txt", "a\nmore\n");
-    const diff = (await callAction("tasks.diff", { id: record.id })) as { diff: string; files: object[] };
+    const diff = (await callAction("tasks.diff", { id: record.id })) as { base: string; diff: string; files: object[] };
+    expect(diff.base).toBe(git(repo, "rev-parse", "main"));
     expect(diff.files).toEqual([
       { path: "a.txt", added: 1, removed: 0 },
     ]);
     expect(diff.diff).toContain("+more");
   }, 30_000);
 
-  test("retry from blocked sends /factory retry, the runner ends with the task blocked again", async () => {
-    const repo = makeRepo();
-    const record = await writeRestingTask(repo);
+  test("retry from blocked sends /factory retry", async () => {
+    const startRunner = stubTaskRunners();
+    const record = await writeRestingTask(makeRepo());
     const view = (await callAction("tasks.retry", { id: record.id })) as TaskView;
     expect(view.id).toBe(record.id);
-    await until(() => prompts().includes("/factory retry"));
-    await until(async () => (await lastFactoryState(record.sessionDir, record.sessionId))?.reason === "gates");
-    await until(() => runnerEnded(record));
-  }, 30_000);
+    expect(sentCommands(startRunner)).toEqual([[record.id, "/factory retry"]]);
+  });
 
   test("cancel of a running task stops its runner first; remove refuses while it runs", async () => {
     process.env.FAKE_PI_HOLD = "1";
@@ -362,13 +389,13 @@ describe("task actions", () => {
 
 describe("tasks.message", () => {
   test("a resting task gets the message through a new runner", async () => {
-    const repo = makeRepo();
-    const record = await writeRestingTask(repo);
+    const startRunner = stubTaskRunners();
+    const record = await writeRestingTask(makeRepo());
     const view = (await callAction("tasks.message", { id: record.id, text: "please fix it" })) as TaskView;
     expect(view.id).toBe(record.id);
-    await until(() => prompts().includes("From the supervisor:\nplease fix it"));
+    expect(sentCommands(startRunner)).toEqual([[record.id, "From the supervisor:\nplease fix it"]]);
     expect(existsSync(taskInboxPath(record.id))).toBe(false);
-  }, 30_000);
+  });
 
   test("a message sent as the runner ends, after its last look at the inbox: the coder gets it once, a final task refuses it", async () => {
     const startRunner = stubTaskRunners();
@@ -402,14 +429,17 @@ describe("tasks.message", () => {
   test("a running task's live runner gets an inbox line; no state and merging are refused", async () => {
     await writeTask(fakeRecord(ID_1, "/r"));
     await expectError(callAction("tasks.message", { id: ID_1, text: "hi" }), "refused");
-    process.env.FAKE_PI_HOLD = "1";
-    const repo = makeRepo();
-    const record = await startTask(repo);
-    await until(async () => (await stateOf(record)) === "running");
-    const view = (await callAction("tasks.message", { id: record.id, text: "also do c" })) as TaskView;
-    expect(view.running).toBe(true);
-    expect(readFileSync(taskInboxPath(record.id), "utf8")).toBe('{"text":"From the supervisor:\\nalso do c"}\n');
-    expect(prompts()).not.toContain("From the supervisor:\nalso do c");
+    const startRunner = stubTaskRunners();
+    const record = await writeRestingTask(makeRepo(), "running");
+    await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "runner-end") });
+    const sent = callAction("tasks.message", { id: record.id, text: "also do c" });
+    // The call ends once the runner has marked the line as sent.
+    const inbox = taskInboxPath(record.id);
+    await until(() => existsSync(inbox));
+    await writeInboxOffset(inbox, statSync(inbox).size);
+    expect(((await sent) as TaskView).running).toBe(true);
+    expect(readFileSync(inbox, "utf8")).toBe('{"text":"From the supervisor:\\nalso do c"}\n');
+    expect(sentCommands(startRunner)).toEqual([]);
 
     const merging = fakeRecord(ID_2, "/r");
     await writeTask(merging);
@@ -434,6 +464,7 @@ describe("runner environment", () => {
     await callAction("tasks.message", { id: record.id, text: "more" }, { env });
     await until(() => noted("env").length === 1);
     expect(noted<{ secret?: string }>("env").map((seen) => seen.secret)).toEqual([undefined]);
+    expect(prompts()).toEqual(["From the supervisor:\nmore"]);
   }, 30_000);
 
 });
@@ -657,5 +688,33 @@ describe("tasks.wait", () => {
     await waitTask(ID_1, "w", "running");
     const result = await wait({ ids: [ID_1] });
     expect([result.attention, result.timedOut, result.tasks[0].interrupted]).toEqual([[ID_1], false, true]);
+  });
+
+  /** The answer and the agent's text of a wait for a workspace whose landing or review left `outcome`. */
+  async function waitForWorkspace(outcome: Partial<WorkspaceRecord>): Promise<{ attention: string[]; text: string }> {
+    const { id } = await callAction("workspaces.open", { repo: await registeredRepo(), title: "add b" });
+    await updateWorkspace(id, (record) => ({ ...record, ...outcome }));
+    const params = { workspaces: [id] };
+    const result = await callAction("tasks.wait", params);
+    return { attention: result.attention, text: actionView("tasks.wait", params, result).text };
+  }
+
+  test("the text after a refused landing names the refusal and its reason, not that everything rests", async () => {
+    const { attention, text } = await waitForWorkspace({ lastLand: { ok: false, reason: "gates", detail: "the gate bun test failed" } });
+    expect(text).toContain("refused (gates): the gate bun test failed");
+    expect(text).not.toContain("everything rests");
+    expect(attention).toEqual([]);
+  });
+
+  test("the text after a landing that went through reads as resting", async () => {
+    const { text } = await waitForWorkspace({ state: "landed", lastLand: { ok: true, commit: "abcdef1234567890" } });
+    expect(text).toContain("everything rests");
+    expect(text).not.toContain("refused");
+  });
+
+  test("the text after a review shows its verdict and findings", async () => {
+    const { text } = await waitForWorkspace({ review: { state: "done", verdict: "changes", findings: ["b.txt lacks its header"] } });
+    expect(text).toContain("changes, 1 finding");
+    expect(text).toContain("b.txt lacks its header");
   });
 });

@@ -1,5 +1,6 @@
 // React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the rows of a filter, kept live
-// while mounted, and each row's dot with its unread mark, shared by the desktop's Pi lists and the phone's sessions list.
+// while mounted, each row's dot with its unread mark and the match of a search by title and folder, shared by the
+// desktop's Pi lists and the phone's sessions list.
 // - A mark's `label` doubles as its rank in a group (`MARK_RANK`): renaming one changes which mark a group shows
 import { useEffect, useState, useSyncExternalStore } from "react"
 import type { StatusTone } from "@/components/ui/StatusDot"
@@ -28,6 +29,12 @@ export function useThreadSessionStatus(threadId: string | null): SessionStatus {
   const marks = useReadMarks()
   const row = threadId === null ? undefined : rows.find((candidate) => candidate.key === threadId)
   return row ? sessionStatus(row, marks[row.key]) : IDLE_SESSION_STATUS
+}
+
+/** Whether every word of `query` stands in the title or folder of `row`, ignoring case. */
+export function isSessionNamed(row: SessionRow, query: string): boolean {
+  const text = `${row.title} ${row.cwd}`.toLowerCase()
+  return query.toLowerCase().split(/\s+/).every((word) => text.includes(word))
 }
 
 /** A session's dot: its tone, whether only its ring shows, and its accessible name. */

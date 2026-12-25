@@ -1,6 +1,7 @@
 // The phone's sessions list (`/m/sessions`): agent sessions and chats in one list, what waits and
-// what runs first, then newest first, filtered by the server
-// searches of both while a query is entered (`sessionEntries.ts`).
+// what runs first, then newest first, filtered by a search of
+// both while a query is entered (`sessionEntries.ts`).
+// - Archived sessions show in search results only, where their menu restores them
 // - Agent rows stay live through the data layer's pushed thread list (`useSessionRows`); chats have no push, so they are
 //   re-read whenever the app returns to the foreground
 // - Decisions that agents ask for stand above the list (`OpenAsks`); a row's menu holds the session's actions
@@ -116,7 +117,8 @@ export function SessionList() {
   const search = useDebouncedSearch(query.trim(), searchSessions)
 
   const isSearching = query.trim() !== ""
-  const found = isSearching ? matchedEntries(rows, search.hits ?? []) : sessionEntries(rows, chats ?? [])
+  const unarchivedRows = rows.filter((row) => !row.thread.archived)
+  const found = isSearching ? matchedEntries(rows, query.trim(), search.hits ?? []) : sessionEntries(unarchivedRows, chats ?? [])
   const entries = found.filter((entry) => filter === "all" || entry.kind === filter)
   const grouped = GROUPS.map((name) => ({ name, entries: entries.filter((entry) => groupOf(entry, statuses.get(entry.key), nowMs) === name) }))
   const ordered = isSearching ? [{ name: "", entries }] : grouped.filter((group) => group.entries.length > 0)

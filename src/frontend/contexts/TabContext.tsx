@@ -3,6 +3,7 @@
 // - A tab never reads `ChromeTabContext`: sharing one context with the chrome would re-render every tab on a switch
 // - A `pi` item names an agent thread (`piThreadOf`) or, legacy, a pre-thread Pi session (`pi.sessionId`, read only by the Pi
 //   tab's `LegacySessionTab`, which imports it and rewrites the tab to its thread)
+// - A tab showing its chat is in the chat's project (`chatProjectOf`), one showing an item is in the item's
 // - Works with TabManager (navigation), tabWorkingDirectory and every surface that shows an item
 "use client"
 
@@ -10,6 +11,7 @@ import { createContext, use, useCallback, useContext } from "react"
 import type { TabConfig } from "@/contexts/SettingsContext"
 import type { PiView } from "@/lib/domain/types"
 import type { ThreadSummary } from "@/lib/domain/threads"
+import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { opensInWorkbench } from "@/lib/domain/workbench"
 
 /** Top-level workspace mode of a tab. */
@@ -74,6 +76,8 @@ export interface Tab {
   title: string | null
   config: TabConfig
   projectSlug: string | null
+  /** The project of the unsaved chat, kept while an item moves `projectSlug`: read it through `chatProjectOf`. */
+  chatProjectSlug: string | null
   workspaceItem: WorkspaceItem | null
   /** The chat covers the held item. */
   itemHidden: boolean
@@ -109,6 +113,11 @@ export function piThreadOf(tab: Tab): string | null {
 /** Tab fields that show `item` on its surface, in its project. */
 export function showingItem(item: WorkspaceItem): Pick<Tab, "workspaceItem" | "projectSlug" | "itemHidden"> {
   return { workspaceItem: item, projectSlug: item.projectSlug, itemHidden: false }
+}
+
+/** The project of the tab's chat: a saved chat's is the one its file is in. */
+export function chatProjectOf(tab: Tab): string | null {
+  return tab.historyFile ? parseHistoryFile(tab.historyFile).slug : tab.chatProjectSlug
 }
 
 /** Actions bound to one tab; each is stable for the tab's lifetime. */

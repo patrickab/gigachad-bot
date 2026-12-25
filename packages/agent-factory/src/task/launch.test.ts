@@ -1,12 +1,12 @@
 /** Starting and deleting a task (`launch.ts`) with real git and the kit's fake `pi`; only `launchTask` starts real runners. */
 import { describe, expect, test } from "bun:test";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, statSync, writeFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import { join } from "node:path";
 import { caseDir, fakeRecord, git, ID_1, makeRepo, runnerEnded, until, useCoreFixture } from "./core-test-kit.ts";
 import { deleteTask, launchTask, stackCommit, taskInboxPath } from "./launch.ts";
 import { runCommand } from "../base/run.ts";
-import { listTasks, writeTask } from "./tasks.ts";
+import { listTasks, tasksDir, taskStart, writeTask } from "./tasks.ts";
 
 useCoreFixture();
 
@@ -36,11 +36,21 @@ describe("launchTask", () => {
     expect(record.branch).toMatch(/^add-a-greeting-[0-9a-f]{8}$/);
     expect(record.branch.endsWith(record.id.slice(0, 8))).toBe(true);
     expect(git(repo, "rev-parse", record.branch)).toBe(stack);
-    expect(JSON.parse(record.start.replace("/factory start ", "")).settings.branch).toBe("feature");
+    expect(JSON.parse((await taskStart(record)).replace("/factory start ", "")).settings.branch).toBe("feature");
     expect(record.sessionDir).toBe(join(caseDir, "agent", "factory", "sessions", `--${record.repo.slice(1).replaceAll("/", "-")}--`));
     expect(record.sessionId).not.toBe("");
     expect([record.tag, record.plan, record.wave]).toEqual([userInfo().username, null, null]);
     expect(await listTasks()).toEqual([record]);
+    await until(() => runnerEnded(record));
+  });
+
+  test("the record holds no start command; its start file existed before it", async () => {
+    const record = await launchTask({ repo: makeRepo(), target: "main", title: "Add b", request: "add b.txt" });
+
+    const [listed] = await listTasks();
+    expect(listed).not.toHaveProperty("start");
+    const writtenAt = (extension: string) => statSync(join(tasksDir(), `${record.id}.${extension}`), { bigint: true }).mtimeNs;
+    expect(writtenAt("start")).toBeLessThan(writtenAt("json"));
     await until(() => runnerEnded(record));
   });
 

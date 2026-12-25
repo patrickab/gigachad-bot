@@ -30,6 +30,21 @@ export type ToolDeps = {
   widgets: WidgetStore;
   plugins: PluginStore;
   workspaces: WorkspaceActions;
+  /** Reserve a place on one of the user's machines; a refusal rejects with `BackendError`. */
+  requestRunner(request: RunnerRequest, signal: AbortSignal): Promise<Runner>;
+};
+
+/** What a job needs, as the backend's `lib/machines.py` reads it; `machine` names one instead of the best. */
+export type RunnerRequest = { task: "ci" | "cpu" | "gpu"; cores?: number; memory_gb?: number; vram_gb?: number; machine?: string };
+
+/** The reserved `screen` session on a machine; `ssh` is null for the machine gigachad runs on. */
+export type Runner = {
+  machine: string;
+  ssh: string | null;
+  session: string;
+  cores: number;
+  gpu: { index: number; name: string; memory_free_mb: number } | null;
+  idle_seconds: number;
 };
 
 /** A plugin of a project with its actions; `error` says why they cannot be listed. */

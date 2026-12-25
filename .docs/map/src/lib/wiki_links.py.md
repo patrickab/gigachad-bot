@@ -10,15 +10,17 @@ Consumes:
 
 Provides:
 - Markdown whose images load through `/api/fileviewer/raw` and whose links carry a `#file:<path>` target
+- Fenced code blocks and inline code spans come back as written, and names in them cause no walk
 - Each mount is walked at most once per note, and only when a name is found neither beside the note nor in an earlier mount
 
 Invariants:
 - Embeds are rewritten before plain links, since `![[x]]` also matches the plain link pattern
+- Fenced blocks are split off before inline code is matched, else a stray backtick could pair with one inside a block
 - The roots must be iterable repeatedly: a generator would be empty after the first lookup
 - The file names of a mount are kept for one call only, so the next call sees new and deleted files
 
 Facts:
-- The link pattern also matches code such as a shell script's `[[ ... ]]` tests, so a file with one makes every mount be walked
+- Code is found by patterns, not a Markdown parser: code blocks marked only by indentation are still rewritten, and an unclosed fence in a quote or list item runs to the end of the text
 - Only paths resolved from the note's own folder go through the caller's access check; a file found in a mount is returned without it
 - The note's folder wins over the mounts, and an earlier mount over a later one
 - The walk can list a folder's subfolders before its own files, so a match higher up replaces one found below the same folder
@@ -43,11 +45,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolve_wiki_content`](#interface-resolve_wiki_content) | function | ×1 | ×2 | Rewrite the wiki links of *content*, read at *source_path*, against *roots*; *contains* admits a resolved path. | `src/lib/wiki_links.py:73-110` |
+| [`resolve_wiki_content`](#interface-resolve_wiki_content) | function | ×1 | ×2 | Rewrite the wiki links of *content*, read at *source_path*, against *roots*; *contains* admits a resolved path. | `src/lib/wiki_links.py:121-158` |
 
 <a id="interface-resolve_wiki_content"></a>
 
-**`resolve_wiki_content`** · `src/lib/wiki_links.py:73-110` · function · ×1 files · ×2 uses
+**`resolve_wiki_content`** · `src/lib/wiki_links.py:121-158` · function · ×1 files · ×2 uses
 
 ```python
 def resolve_wiki_content(content: str, source_path: str, roots: Iterable[Path], contains: Callable[[Path], bool]) -> str

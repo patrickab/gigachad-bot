@@ -1,5 +1,6 @@
 // Sidebar primitives: `SidePanel`, a floating card anchored to a window edge whose width eases open and closed and can be
 // dragged, and `SidePanelScroll`, its scroll area with edge fades and an overlay thumb instead of the native scrollbar.
+// - With `sheet` the same mounted panel lies at the bottom of its column and eases its height instead (components/diagram/DiagramDetails.tsx)
 // - Every sidebar is a SidePanel with a SidePanelScroll for its scrolling content (.docs/ui.md)
 // - The scroller's fades and thumb are written to the DOM directly, so scrolling never re-renders the content
 // - `scrollerRef` hands out the scrolling element itself (e.g. the Brainstorm panel saves and restores its `scrollTop`)
@@ -15,21 +16,41 @@ const MAX_WIDTH = 600
 /** Space between the card and the window edge it is anchored to. */
 const GUTTER_PX = 20
 const EASE_S = 0.2
+/** A sheet let go below this share of its height closes, above it the sheet springs back. */
+const SHEET_KEPT_SHARE = 0.75
+/** A downward flick this fast closes a sheet however short it was. */
+const SHEET_FLICK_PX_PER_MS = 0.5
+const SHEET_FLICK_MIN_PX = 16
 
 type Side = "left" | "right"
+
+/** The panel as a bottom sheet of a flex column: `height` in px, `onDismiss` runs when its top edge was pulled down. */
+export interface PanelSheet { height: number; onDismiss: () => void }
 
 /** Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the cards' fill, the panel shadow. */
 export const SIDEBAR_CARD_CLASS = "rounded-2xl bg-surface shadow-[var(--shadow-panel)]"
 
 /**
- * The card's width easing to `open ? width : 0`, the content's width, and a drag handler for the inner edge.
+ * The card's extent (its width, a sheet's height) easing to `open ? extent : 0`, the content's extent, and the drag handlers for the inner edge and the sheet's top.
  *
  * - The content keeps its open width while the card eases, the card clips it, so it slides with the edge instead of reflowing
- * - A drag sets both at once and reports the final width through `onWidthChange`, external changes never fight it
+ * - A drag of the inner edge sets both at once and reports the final width through `onWidthChange`, external changes never fight it
+ * - A sheet eases only opening and closing: it follows its box, and a switch between width and height, at once
  */
-function usePanelWidth(side: Side, open: boolean, width: number, onWidthChange: ((width: number) => void) | undefined, maxWidth: number, onShut: (() => void) | undefined) {
-  const cardWidth = useMotionValue(open ? width : 0)
-  const contentWidth = useMotionValue(width)
+function usePanelExtent({ side, open, width, onWidthChange, maxWidth, onShut, sheet }: {
+  side: Side
+  open: boolean
+  width: number
+  onWidthChange: ((width: number) => void) | undefined
+  maxWidth: number
+  onShut: (() => void) | undefined
+  sheet: PanelSheet | undefined
+}) {
+  const isSheet = sheet !== undefined
+  const extent = sheet?.height ?? width
+  const cardExtent = useMotionValue(open ? extent : 0)
+  const contentExtent = useMotionValue(extent)
+  const shown = useRef({ open, isSheet })
   /** Ends the running drag's listeners and body styles, null while not dragging. */
   const stopDrag = useRef<(() => void) | null>(null)
   const reduceMotion = useReducedMotion()
@@ -37,19 +58,23 @@ function usePanelWidth(side: Side, open: boolean, width: number, onWidthChange: 
 
   useEffect(() => {
     if (stopDrag.current) return
-    if (open) contentWidth.set(width)
-    const controls = animate(cardWidth, open ? width : 0, { duration: reduceMotion ? 0 : EASE_S, ease: "easeOut", onComplete: () => settled() })
+    const previous = shown.current
+    shown.current = { open, isSheet }
+    const isSheetInvolved = isSheet || previous.isSheet
+    const isInstant = reduceMotion || (isSheetInvolved && previous.open === open)
+    if (open) contentExtent.set(extent)
+    const controls = animate(cardExtent, open ? extent : 0, { duration: isInstant ? 0 : EASE_S, ease: "easeOut", onComplete: () => settled() })
     return controls.stop
-  }, [open, width, cardWidth, contentWidth, reduceMotion])
+  }, [open, extent, isSheet, cardExtent, contentExtent, reduceMotion])
   // A drag cut short by unmounting (e.g. closing the tab) must not leave the app unselectable
   useEffect(() => () => stopDrag.current?.(), [])
 
   // Pointer capture keeps the drag on the handle while the pointer crosses an iframe (previews)
-  const handlePointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+  const handleEdgePointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || !onWidthChange) return
     event.preventDefault()
     const startX = event.clientX
-    const startWidth = cardWidth.get()
+    const startWidth = cardExtent.get()
     // The inner edge moves: rightward widens a left card, leftward a right one
     const direction = side === "left" ? 1 : -1
     const clamp = (px: number) => Math.min(maxWidth, Math.max(MIN_WIDTH, px))
@@ -57,17 +82,40 @@ function usePanelWidth(side: Side, open: boolean, width: number, onWidthChange: 
       pageCursor: "col-resize",
       onMove: (moved) => {
         const next = clamp(startWidth + direction * (moved.clientX - startX))
-        cardWidth.set(next)
-        contentWidth.set(next)
+        cardExtent.set(next)
+        contentExtent.set(next)
       },
       onEnd: () => {
         stopDrag.current = null
-        onWidthChange(clamp(cardWidth.get()))
+        onWidthChange(clamp(cardExtent.get()))
       },
     })
-  }, [side, cardWidth, contentWidth, onWidthChange, maxWidth])
+  }, [side, cardExtent, contentExtent, onWidthChange, maxWidth])
 
-  return { cardWidth, contentWidth, handlePointerDown }
+  const handleGripPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || !sheet) return
+    event.preventDefault()
+    const { height, onDismiss } = sheet
+    const startY = event.clientY
+    const startTime = event.timeStamp
+    let isFlick = false
+    stopDrag.current = capturePointerDrag(event.currentTarget, event.pointerId, {
+      onMove: (moved) => {
+        const pulled = Math.max(0, moved.clientY - startY)
+        cardExtent.set(Math.max(0, height - pulled))
+        isFlick = pulled >= SHEET_FLICK_MIN_PX && pulled / (moved.timeStamp - startTime) >= SHEET_FLICK_PX_PER_MS
+      },
+      onEnd: () => {
+        stopDrag.current = null
+        const isDismissed = isFlick || cardExtent.get() < height * SHEET_KEPT_SHARE
+        // Springs back first: the owner may keep the sheet open, and closing takes the easing over from here
+        animate(cardExtent, height, { duration: reduceMotion ? 0 : EASE_S, ease: "easeOut" })
+        if (isDismissed) onDismiss()
+      },
+    })
+  }
+
+  return { cardExtent, contentExtent, handleEdgePointerDown, handleGripPointerDown }
 }
 
 /**
@@ -77,9 +125,11 @@ function usePanelWidth(side: Side, open: boolean, width: number, onWidthChange: 
  * - Stays mounted while closed (state, scroll position and Neovim survive), then inert and hidden from assistive tech;
  *   `onShut` lets the owner stop costly content once it can no longer be seen
  * - `onWidthChange` makes the inner edge a drag handle between `MIN_WIDTH` and `maxWidth`, the owner keeps the width
+ * - `sheet` lays it out as a bottom sheet as wide as its parent; it may come and go, the content stays mounted.
+ *   Its top 44 px pull it down: what is to be pressed there needs `relative z-20`
  * - Scrolling content goes in a `SidePanelScroll`
  */
-export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WIDTH, onShut, label, className, children, ref }: {
+export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WIDTH, onShut, sheet, label, className, children, ref }: {
   side: Side
   open: boolean
   /** Open width in px. */
@@ -88,35 +138,44 @@ export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WID
   maxWidth?: number
   /** Runs once the closing animation ended, when the content can no longer be seen. */
   onShut?: () => void
+  /** Set: a bottom sheet instead of a side card, `side`, `width` and `onWidthChange` then do nothing. */
+  sheet?: PanelSheet
   /** Accessible name of the panel landmark. */
   label?: string
   className?: string
   children: ReactNode
   ref?: Ref<HTMLElement>
 }) {
-  const { cardWidth, contentWidth, handlePointerDown } = usePanelWidth(side, open, width, onWidthChange, maxWidth, onShut)
-  const gutter = useTransform(cardWidth, (px) => Math.min(GUTTER_PX, px))
+  const { cardExtent, contentExtent, handleEdgePointerDown, handleGripPointerDown } = usePanelExtent({ side, open, width, onWidthChange, maxWidth, onShut, sheet })
+  const gutter = useTransform(cardExtent, (px) => Math.min(GUTTER_PX, px))
+  const gutterEdge = side === "left" ? "marginLeft" : "marginRight"
   return (
     <motion.aside
       ref={ref}
       aria-label={label}
       aria-hidden={!open}
       inert={!open}
-      style={{ width: cardWidth, [side === "left" ? "marginLeft" : "marginRight"]: gutter }}
+      // Both layouts name every property: motion leaves one that goes missing at its last value
+      style={sheet ? { height: cardExtent, width: "100%", [gutterEdge]: 0 } : { height: "auto", width: cardExtent, [gutterEdge]: gutter }}
       // Fades with the width's easing, closed it casts no shadow
       className={cn("relative mb-5 mt-3.5 flex shrink-0 overflow-hidden transition-opacity ease-out",
-        SIDEBAR_CARD_CLASS, !open && "opacity-0", side === "right" && "justify-end", className)}
+        SIDEBAR_CARD_CLASS, !open && "opacity-0", side === "right" && "justify-end", sheet && "mb-0 mt-0 rounded-b-none border-t border-divider", className)}
     >
-      <motion.div style={{ width: contentWidth }} className="flex min-h-0 shrink-0 flex-col">
+      <motion.div style={sheet ? { height: contentExtent, width: "100%" } : { height: "auto", width: contentExtent }} className="flex min-h-0 shrink-0 flex-col">
         {children}
       </motion.div>
-      {onWidthChange && (
+      {sheet && (
+        <div aria-hidden className="absolute inset-x-0 top-0 z-10 flex h-11 cursor-grab touch-none justify-center pt-1.5 active:cursor-grabbing" onPointerDown={handleGripPointerDown}>
+          <div className="h-1 w-9 rounded-full bg-ink-faint/50" />
+        </div>
+      )}
+      {onWidthChange && !sheet && (
         <div
           role="separator"
           aria-orientation="vertical"
           aria-label="Resize sidebar"
           className={cn("absolute inset-y-0 z-10 w-1.5 cursor-col-resize transition-colors hover:bg-hover active:bg-hover", side === "left" ? "right-0" : "left-0")}
-          onPointerDown={handlePointerDown}
+          onPointerDown={handleEdgePointerDown}
         />
       )}
     </motion.aside>

@@ -25,7 +25,7 @@ A write names the version its writer read and is validated against the tree of a
 
 | Name                                    | Description |
 | --------------------------------------- | --- |
-| [`overviews.ts`](pages/overviews.ts.md) | Stores every version of each directory's overview in an append-only log per directory, and reads the latest. |
+| [`overviews.ts`](pages/overviews.ts.md) | Stores every version of each directory's overview in an append-only log per directory, and picks the one that fits. |
 | [`page.ts`](pages/page.ts.md)           | Reads a directory's page (overview, files with notes, subdirectories) and checks and stores new overviews. |
 | [`render.ts`](pages/render.ts.md)       | Turns a directory's overview into markdown; agents see it when their overview write names an outdated base. |
 | [`staleness.ts`](pages/staleness.ts.md) | The one rule that decides whether a directory's overview is out of date, and why. |
@@ -48,17 +48,19 @@ A write names the version its writer read and is validated against the tree of a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`changeRowLine`](pages/page.ts.md#interface-changeRowLine) | function | ×2 | ×2 | One where-to-change row as readers see it: the change, then its paths. | `packages/memory-store/ts/repo_map/pages/page.ts:293-295` |
-| [`writeOverview`](pages/page.ts.md#interface-writeOverview) | function | ×2 | ×1 | Store a new version of the overview of `write.directory` when `write.base` is its latest. | `packages/memory-store/ts/repo_map/pages/page.ts:318-337` |
-| [`StoredOverview`](pages/overviews.ts.md#interface-StoredOverview) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/pages/overviews.ts:33-45` |
-| [`checkAuthor`](pages/page.ts.md#interface-checkAuthor) | function | ×1 | ×2 | Throws `invalid_author` unless role and id are each one non-empty line; the one author check of overviews and notes. | `packages/memory-store/ts/repo_map/pages/page.ts:208-211` |
-| [`directoryContentsOf`](pages/page.ts.md#interface-directoryContentsOf) | function | ×1 | ×1 | The contents of `directory` in `tree`, each own file with its header from `headers` (absent or null: none). | `packages/memory-store/ts/repo_map/pages/page.ts:105-113` |
-| [`latestOverviews`](pages/overviews.ts.md#interface-latestOverviews) | function | ×1 | ×2 | The latest version of each of `directories` that has one; creates nothing. | `packages/memory-store/ts/repo_map/pages/overviews.ts:132-144` |
-| [`overviewWithReasons`](pages/page.ts.md#interface-overviewWithReasons) | function | ×1 | ×1 | The latest overview of `directory` with its stale reasons for `contents`; null when it has none. | `packages/memory-store/ts/repo_map/pages/page.ts:148-155` |
-| [`readPage`](pages/page.ts.md#interface-readPage) | function | ×1 | ×0 | The page of `directory` at `options.commit` (default HEAD) with its overview and stale reasons. | `packages/memory-store/ts/repo_map/pages/page.ts:179-200` |
+| [`changeRowLine`](pages/page.ts.md#interface-changeRowLine) | function | ×2 | ×2 | One where-to-change row as readers see it: the change, then its paths. | `packages/memory-store/ts/repo_map/pages/page.ts:334-336` |
+| [`writeOverview`](pages/page.ts.md#interface-writeOverview) | function | ×2 | ×1 | Store a new version of the overview of `write.directory` when `write.base` is the one its page shows at `commit`. | `packages/memory-store/ts/repo_map/pages/page.ts:359-378` |
+| [`StoredOverview`](pages/overviews.ts.md#interface-StoredOverview) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/pages/overviews.ts:39-51` |
+| [`checkAuthor`](pages/page.ts.md#interface-checkAuthor) | function | ×1 | ×2 | Throws `invalid_author` unless role and id are each one non-empty line; the one author check of overviews and notes. | `packages/memory-store/ts/repo_map/pages/page.ts:250-253` |
+| [`directoriesFrom`](pages/page.ts.md#interface-directoriesFrom) | function | ×1 | ×2 | `directory` and every directory of `tree` below it, sorted. | `packages/memory-store/ts/repo_map/pages/page.ts:113-116` |
+| [`directoryContentsOf`](pages/page.ts.md#interface-directoryContentsOf) | function | ×1 | ×1 | The contents of `directory` in `tree`, each own file with its header from `headers` (absent or null: none). | `packages/memory-store/ts/repo_map/pages/page.ts:119-127` |
+| [`overviewVersions`](pages/overviews.ts.md#interface-overviewVersions) | function | ×1 | ×2 | Every version of each of `directories` that has one, oldest first; creates nothing. | `packages/memory-store/ts/repo_map/pages/overviews.ts:120-134` |
+| [`overviewWithReasons`](pages/page.ts.md#interface-overviewWithReasons) | function | ×1 | ×1 | The overview of `directory` in `overviews` with its stale reasons for `contents`; null when it has none. | `packages/memory-store/ts/repo_map/pages/page.ts:190-197` |
+| [`overviewsForTree`](pages/page.ts.md#interface-overviewsForTree) | function | ×1 | ×1 | The overview each directory of `versionsByDirectory` shows in `tree`. | `packages/memory-store/ts/repo_map/pages/page.ts:151-165` |
+| [`readPage`](pages/page.ts.md#interface-readPage) | function | ×1 | ×0 | The page of `directory` at `options.commit` (default HEAD) with its overview and stale reasons. | `packages/memory-store/ts/repo_map/pages/page.ts:221-242` |
 | [`renderPage`](pages/render.ts.md#interface-renderPage) | function | ×1 | ×0 | The page's title and overview as markdown. | `packages/memory-store/ts/repo_map/pages/render.ts:31-34` |
 
-**`changeRowLine`** · `packages/memory-store/ts/repo_map/pages/page.ts:293-295` · function · ×2 files · ×2 uses
+**`changeRowLine`** · `packages/memory-store/ts/repo_map/pages/page.ts:334-336` · function · ×2 files · ×2 uses
 
 ```ts
 export function changeRowLine({ change, paths }: ChangeRow): string
@@ -66,24 +68,24 @@ export function changeRowLine({ change, paths }: ChangeRow): string
 
 One where-to-change row as readers see it: the change, then its paths.
 
-**`writeOverview`** · `packages/memory-store/ts/repo_map/pages/page.ts:318-337` · function · ×2 files · ×1 uses
+**`writeOverview`** · `packages/memory-store/ts/repo_map/pages/page.ts:359-378` · function · ×2 files · ×1 uses
 
 ```ts
 export async function writeOverview(write: OverviewWrite): Promise<WriteResult>
 ```
 
-Store a new version of the overview of `write.directory` when `write.base` is its latest.
+Store a new version of the overview of `write.directory` when `write.base` is the one its page shows at `commit`.
 
-- `text` writes free prose, `parts` a structured overview, neither confirms the latest version
+- `text` writes free prose, `parts` a structured overview, neither confirms the shown version
 - Checks run author, text/parts, directory, then the rows' paths at `commit`; a refusal stores nothing
 
-**`StoredOverview`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:33-45` · interface · ×1 files · ×1 uses
+**`StoredOverview`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:39-51` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface StoredOverview
 ```
 
-**`checkAuthor`** · `packages/memory-store/ts/repo_map/pages/page.ts:208-211` · function · ×1 files · ×2 uses
+**`checkAuthor`** · `packages/memory-store/ts/repo_map/pages/page.ts:250-253` · function · ×1 files · ×2 uses
 
 ```ts
 export function checkAuthor(author: Author): void
@@ -91,7 +93,15 @@ export function checkAuthor(author: Author): void
 
 Throws `invalid_author` unless role and id are each one non-empty line; the one author check of overviews and notes.
 
-**`directoryContentsOf`** · `packages/memory-store/ts/repo_map/pages/page.ts:105-113` · function · ×1 files · ×1 uses
+**`directoriesFrom`** · `packages/memory-store/ts/repo_map/pages/page.ts:113-116` · function · ×1 files · ×2 uses
+
+```ts
+export function directoriesFrom(tree: ModuleTree, directory: DirectoryPath): DirectoryPath[]
+```
+
+`directory` and every directory of `tree` below it, sorted.
+
+**`directoryContentsOf`** · `packages/memory-store/ts/repo_map/pages/page.ts:119-127` · function · ×1 files · ×1 uses
 
 ```ts
 export function directoryContentsOf(
@@ -103,18 +113,18 @@ export function directoryContentsOf(
 
 The contents of `directory` in `tree`, each own file with its header from `headers` (absent or null: none).
 
-**`latestOverviews`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:132-144` · function · ×1 files · ×2 uses
+**`overviewVersions`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:120-134` · function · ×1 files · ×2 uses
 
 ```ts
-export async function latestOverviews(
+export async function overviewVersions(
   store: ResolvedStore,
   directories: readonly DirectoryPath[],
-): Promise<Map<DirectoryPath, StoredOverview>>
+): Promise<Map<DirectoryPath, StoredOverview[]>>
 ```
 
-The latest version of each of `directories` that has one; creates nothing.
+Every version of each of `directories` that has one, oldest first; creates nothing.
 
-**`overviewWithReasons`** · `packages/memory-store/ts/repo_map/pages/page.ts:148-155` · function · ×1 files · ×1 uses
+**`overviewWithReasons`** · `packages/memory-store/ts/repo_map/pages/page.ts:190-197` · function · ×1 files · ×1 uses
 
 ```ts
 export function overviewWithReasons(
@@ -124,9 +134,23 @@ export function overviewWithReasons(
 ): Overview | null
 ```
 
-The latest overview of `directory` with its stale reasons for `contents`; null when it has none.
+The overview of `directory` in `overviews` with its stale reasons for `contents`; null when it has none.
 
-**`readPage`** · `packages/memory-store/ts/repo_map/pages/page.ts:179-200` · function · ×1 files · ×0 uses
+**`overviewsForTree`** · `packages/memory-store/ts/repo_map/pages/page.ts:151-165` · function · ×1 files · ×1 uses
+
+```ts
+export function overviewsForTree(
+  tree: ModuleTree,
+  headers: ReadonlyMap<string, string | null>,
+  versionsByDirectory: ReadonlyMap<DirectoryPath, readonly StoredOverview[]>,
+): Map<DirectoryPath, StoredOverview>
+```
+
+The overview each directory of `versionsByDirectory` shows in `tree`.
+
+`versionsByDirectory` must cover every directory below each of its directories: a parent's choice follows its children's.
+
+**`readPage`** · `packages/memory-store/ts/repo_map/pages/page.ts:221-242` · function · ×1 files · ×0 uses
 
 ```ts
 export async function readPage(

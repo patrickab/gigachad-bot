@@ -47,6 +47,8 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/features/pi/brainstormOverview.ts`](../brainstormOverview.ts.md)
+- [`src/frontend/features/pi/decideInbox.ts`](../decideInbox.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../../lib/domain/brainstorm.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
@@ -63,72 +65,81 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NodeFacts`](#interface-NodeFacts) | interface | ×2 | ×2 | A node's figures from the brainstorm's graph; times in ms since the epoch, null while unknown. | `src/frontend/features/pi/planGraph/planGraphModel.ts:137-149` |
-| [`StateTone`](#interface-StateTone) | type | ×2 | ×4 | `owner`: does not go on without the owner. | `src/frontend/features/pi/planGraph/planGraphModel.ts:112` |
-| [`figuresOf`](#interface-figuresOf) | function | ×2 | ×2 | Agents at work, time taken and cost, as far as known. | `src/frontend/features/pi/planGraph/planGraphModel.ts:204-212` |
-| [`stateLook`](#interface-stateLook) | function | ×2 | ×2 | A state's words and tone; a newer factory's unknown state is shown as its own text. | `src/frontend/features/pi/planGraph/planGraphModel.ts:127-129` |
-| [`GraphCard`](#interface-GraphCard) | interface | ×1 | ×1 |  | `src/frontend/features/pi/planGraph/planGraphModel.ts:10` |
-| [`GraphChain`](#interface-GraphChain) | interface | ×1 | ×2 |  | `src/frontend/features/pi/planGraph/planGraphModel.ts:69` |
-| [`GraphRelation`](#interface-GraphRelation) | interface | ×1 | ×1 |  | `src/frontend/features/pi/planGraph/planGraphModel.ts:96` |
-| [`PlanCount`](#interface-PlanCount) | interface | ×1 | ×1 |  | `src/frontend/features/pi/planGraph/planGraphModel.ts:228` |
-| [`VisibleGraph`](#interface-VisibleGraph) | interface | ×1 | ×2 | `endedPlanCount`: the plans the ended switch hides or reveals, the same number in both positions. | `src/frontend/features/pi/planGraph/planGraphModel.ts:16` |
-| [`chainOf`](#interface-chainOf) | function | ×1 | ×1 | What to highlight for a card: all it waits for and all that waits for it, transitively, with their holders and contents. | `src/frontend/features/pi/planGraph/planGraphModel.ts:76-94` |
-| [`linkCandidates`](#interface-linkCandidates) | function | ×1 | ×1 | The plans `planId` may still link to without closing a loop. | `src/frontend/features/pi/planGraph/planGraphModel.ts:246-253` |
-| [`linkLines`](#interface-linkLines) | function | ×1 | ×1 | A plan's `after` lines (contract plan-links): `&lt;id>` or `&lt;id>: &lt;reason>`. | `src/frontend/features/pi/planGraph/planGraphModel.ts:256-261` |
-| [`nodeFacts`](#interface-nodeFacts) | function | ×1 | ×1 | The facts of every node of `work`; a node missing in the graph has none. | `src/frontend/features/pi/planGraph/planGraphModel.ts:152-183` |
-| [`planCounts`](#interface-planCounts) | function | ×1 | ×1 | The shown plans that have not ended, counted by what they need, the owner's first; an empty group is left out. | `src/frontend/features/pi/planGraph/planGraphModel.ts:235-243` |
-| [`relationsOf`](#interface-relationsOf) | function | ×1 | ×1 | A node's direct links in both directions, over the whole `work`, also plans not shown. | `src/frontend/features/pi/planGraph/planGraphModel.ts:99-107` |
-| [`shortTitle`](#interface-shortTitle) | function | ×1 | ×1 | The title without what its place in the graph or its state already says: `plan/wave: feat(scope): what` is `What`. | `src/frontend/features/pi/planGraph/planGraphModel.ts:215-219` |
-| [`visibleGraph`](#interface-visibleGraph) | function | ×1 | ×1 | The cards and connections to draw; a parent comes before its children, siblings keep the order of `work.nodes`, ended… | `src/frontend/features/pi/planGraph/planGraphModel.ts:27-47` |
-| [`waitLabel`](#interface-waitLabel) | function | ×1 | ×1 | What a waiting node waits for, in a few words; null without an open link. | `src/frontend/features/pi/planGraph/planGraphModel.ts:222-226` |
-| [`GraphConnection`](#interface-GraphConnection) | interface | ×0 | ×0 | Runs from the dependency (`source`) to the node waiting for it (`target`); `parent` holds both. | `src/frontend/features/pi/planGraph/planGraphModel.ts:12-14` |
-| [`GraphView`](#interface-GraphView) | interface | ×0 | ×0 |  | `src/frontend/features/pi/planGraph/planGraphModel.ts:17-21` |
-| [`StateLook`](#interface-StateLook) | interface | ×0 | ×0 |  | `src/frontend/features/pi/planGraph/planGraphModel.ts:113` |
-| [`minutesLabel`](#interface-minutesLabel) | function | ×0 | ×0 | `45m`, `1h05m`: whole minutes, for figures that are not refreshed every second. | `src/frontend/features/pi/planGraph/planGraphModel.ts:196-201` |
-
-<a id="interface-NodeFacts"></a>
-
-**`NodeFacts`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:137-149` · interface · ×2 files · ×2 uses
-
-```ts
-export interface NodeFacts
-```
-
-A node's figures from the brainstorm's graph; times in ms since the epoch, null while unknown.
+| [`StateTone`](#interface-StateTone) | type | ×3 | ×9 | `owner`: the owner has to decide. `blocked`: does not go on by itself, first the affair of its wave's orchestrator. | `src/frontend/features/pi/planGraph/planGraphModel.ts:118` |
+| [`NodeFacts`](#interface-NodeFacts) | interface | ×2 | ×6 | What is known of a node beside `work`; times in ms since the epoch, null while unknown. | `src/frontend/features/pi/planGraph/planGraphModel.ts:152-174` |
+| [`shortTitle`](#interface-shortTitle) | function | ×2 | ×2 | The title without what its place in the graph or its state already says: `plan/wave: feat(scope): what` is `What`. | `src/frontend/features/pi/planGraph/planGraphModel.ts:291-295` |
+| [`CardSummary`](#interface-CardSummary) | interface | ×1 | ×3 | What a card says of its node, in finished words: two equal summaries look the same. | `src/frontend/features/pi/planGraph/planGraphModel.ts:307-320` |
+| [`GraphCard`](#interface-GraphCard) | interface | ×1 | ×1 |  | `src/frontend/features/pi/planGraph/planGraphModel.ts:16` |
+| [`GraphChain`](#interface-GraphChain) | interface | ×1 | ×2 |  | `src/frontend/features/pi/planGraph/planGraphModel.ts:75` |
+| [`GraphRelation`](#interface-GraphRelation) | interface | ×1 | ×1 |  | `src/frontend/features/pi/planGraph/planGraphModel.ts:102` |
+| [`NodeIssue`](#interface-NodeIssue) | interface | ×1 | ×2 | `decision`: waits for the owner. `blocked`: stuck, and itself the cause. | `src/frontend/features/pi/planGraph/planGraphModel.ts:149` |
+| [`PlanCount`](#interface-PlanCount) | interface | ×1 | ×1 |  | `src/frontend/features/pi/planGraph/planGraphModel.ts:417` |
+| [`StateLook`](#interface-StateLook) | interface | ×1 | ×1 |  | `src/frontend/features/pi/planGraph/planGraphModel.ts:119` |
+| [`VisibleGraph`](#interface-VisibleGraph) | interface | ×1 | ×1 | `endedPlanCount`: the plans the ended switch hides or reveals, the same number in both positions. | `src/frontend/features/pi/planGraph/planGraphModel.ts:22` |
+| [`WorkAgent`](#interface-WorkAgent) | interface | ×1 | ×1 | An agent of a node; times in ms since the epoch. | `src/frontend/features/pi/planGraph/planGraphModel.ts:143-147` |
+| [`blockersOf`](#interface-blockersOf) | function | ×1 | ×1 | The blocked nodes that hold up a node stuck only behind others, over any number of nodes between; none for any other… | `src/frontend/features/pi/planGraph/planGraphModel.ts:370-379` |
+| [`builtLabel`](#interface-builtLabel) | function | ×1 | ×1 | How much of a running plan is built, e.g. `96%`: its specifications count only once whole waves are done. null for any… | `src/frontend/features/pi/planGraph/planGraphModel.ts:406-409` |
+| [`capitalized`](#interface-capitalized) | constant | ×1 | ×1 |  | `src/frontend/features/pi/planGraph/planGraphModel.ts:297` |
+| [`cardSummary`](#interface-cardSummary) | function | ×1 | ×1 |  | `src/frontend/features/pi/planGraph/planGraphModel.ts:324-341` |
+| [`chainOf`](#interface-chainOf) | function | ×1 | ×1 | What to highlight for a card: all it waits for and all that waits for it, transitively, with their holders and contents. | `src/frontend/features/pi/planGraph/planGraphModel.ts:82-100` |
+| [`linkCandidates`](#interface-linkCandidates) | function | ×1 | ×1 | The plans `planId` may still link to without closing a loop. | `src/frontend/features/pi/planGraph/planGraphModel.ts:445-452` |
+| [`linkLines`](#interface-linkLines) | function | ×1 | ×1 | A plan's `after` lines (contract plan-links): `&lt;id>` or `&lt;id>: &lt;reason>`. | `src/frontend/features/pi/planGraph/planGraphModel.ts:455-460` |
+| [`minutesLabel`](#interface-minutesLabel) | function | ×1 | ×1 | `45m`, `1h05m`: whole minutes, for figures that are not refreshed every second. | `src/frontend/features/pi/planGraph/planGraphModel.ts:271-276` |
+| [`nodeFacts`](#interface-nodeFacts) | function | ×1 | ×1 | The facts of every node of `work`; the figures of a node missing in the graph are unknown. | `src/frontend/features/pi/planGraph/planGraphModel.ts:179-216` |
+| [`nodeLook`](#interface-nodeLook) | function | ×1 | ×2 | A node's state in words and tone. | `src/frontend/features/pi/planGraph/planGraphModel.ts:356-363` |
+| [`planCounts`](#interface-planCounts) | function | ×1 | ×1 | The shown plans that have not ended, each counted once by what it needs, the owner's first; an empty group is left out. | `src/frontend/features/pi/planGraph/planGraphModel.ts:433-442` |
+| [`relationsOf`](#interface-relationsOf) | function | ×1 | ×1 | A node's direct links in both directions, over the whole `work`, also plans not shown. | `src/frontend/features/pi/planGraph/planGraphModel.ts:105-113` |
+| [`roleLabels`](#interface-roleLabels) | constant | ×1 | ×1 | `2 coders`, `1 reviewer`. | `src/frontend/features/pi/planGraph/planGraphModel.ts:402-403` |
+| [`visibleGraph`](#interface-visibleGraph) | function | ×1 | ×1 | The cards and connections to draw; a parent comes before its children, siblings keep the order of `work.nodes`, ended… | `src/frontend/features/pi/planGraph/planGraphModel.ts:33-53` |
+| [`GraphConnection`](#interface-GraphConnection) | interface | ×0 | ×0 | Runs from the dependency (`source`) to the node waiting for it (`target`); `parent` holds both. | `src/frontend/features/pi/planGraph/planGraphModel.ts:18-20` |
+| [`GraphView`](#interface-GraphView) | interface | ×0 | ×0 |  | `src/frontend/features/pi/planGraph/planGraphModel.ts:23-27` |
+| [`figuresOf`](#interface-figuresOf) | function | ×0 | ×0 | Agents at work, time taken and cost, as far as known; `nowMs` null for an ended node, whose time is unknown without its… | `src/frontend/features/pi/planGraph/planGraphModel.ts:279-288` |
+| [`stateLook`](#interface-stateLook) | function | ×0 | ×0 | A state's words and tone; a newer factory's unknown state is shown as its own text. | `src/frontend/features/pi/planGraph/planGraphModel.ts:133-135` |
+| [`waitLabel`](#interface-waitLabel) | function | ×0 | ×0 | What a waiting node waits for, in a few words; null without an open link. | `src/frontend/features/pi/planGraph/planGraphModel.ts:300-304` |
 
 <a id="interface-StateTone"></a>
 
-**`StateTone`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:112` · type · ×2 files · ×4 uses
+**`StateTone`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:118` · type · ×3 files · ×9 uses
 
 ```ts
 export type StateTone
 ```
 
-`owner`: does not go on without the owner.
+`owner`: the owner has to decide. `blocked`: does not go on by itself, first the affair of its wave's orchestrator.
 
-<a id="interface-figuresOf"></a>
+<a id="interface-NodeFacts"></a>
 
-**`figuresOf`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:204-212` · function · ×2 files · ×2 uses
-
-```ts
-export function figuresOf(facts: NodeFacts | undefined, nowMs: number): string[]
-```
-
-Agents at work, time taken and cost, as far as known.
-
-<a id="interface-stateLook"></a>
-
-**`stateLook`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:127-129` · function · ×2 files · ×2 uses
+**`NodeFacts`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:152-174` · interface · ×2 files · ×6 uses
 
 ```ts
-export function stateLook(state: string): StateLook
+export interface NodeFacts
 ```
 
-A state's words and tone; a newer factory's unknown state is shown as its own text.
+What is known of a node beside `work`; times in ms since the epoch, null while unknown.
+
+<a id="interface-shortTitle"></a>
+
+**`shortTitle`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:291-295` · function · ×2 files · ×2 uses
+
+```ts
+export function shortTitle({ kind, title }: Pick<WorkNode, "kind" | "title">): string
+```
+
+The title without what its place in the graph or its state already says: `plan/wave: feat(scope): what` is `What`.
+
+<a id="interface-CardSummary"></a>
+
+**`CardSummary`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:307-320` · interface · ×1 files · ×3 uses
+
+```ts
+export interface CardSummary
+```
+
+What a card says of its node, in finished words: two equal summaries look the same.
 
 <a id="interface-GraphCard"></a>
 
-**`GraphCard`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:10` · interface · ×1 files · ×1 uses
+**`GraphCard`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:16` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface GraphCard
@@ -136,7 +147,7 @@ export interface GraphCard
 
 <a id="interface-GraphChain"></a>
 
-**`GraphChain`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:69` · interface · ×1 files · ×2 uses
+**`GraphChain`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:75` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface GraphChain
@@ -144,23 +155,41 @@ export interface GraphChain
 
 <a id="interface-GraphRelation"></a>
 
-**`GraphRelation`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:96` · interface · ×1 files · ×1 uses
+**`GraphRelation`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:102` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface GraphRelation
 ```
 
+<a id="interface-NodeIssue"></a>
+
+**`NodeIssue`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:149` · interface · ×1 files · ×2 uses
+
+```ts
+export interface NodeIssue
+```
+
+`decision`: waits for the owner. `blocked`: stuck, and itself the cause.
+
 <a id="interface-PlanCount"></a>
 
-**`PlanCount`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:228` · interface · ×1 files · ×1 uses
+**`PlanCount`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:417` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PlanCount
 ```
 
+<a id="interface-StateLook"></a>
+
+**`StateLook`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:119` · interface · ×1 files · ×1 uses
+
+```ts
+export interface StateLook
+```
+
 <a id="interface-VisibleGraph"></a>
 
-**`VisibleGraph`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:16` · interface · ×1 files · ×2 uses
+**`VisibleGraph`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:22` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface VisibleGraph
@@ -168,9 +197,57 @@ export interface VisibleGraph
 
 `endedPlanCount`: the plans the ended switch hides or reveals, the same number in both positions.
 
+<a id="interface-WorkAgent"></a>
+
+**`WorkAgent`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:143-147` · interface · ×1 files · ×1 uses
+
+```ts
+export interface WorkAgent extends AgentEntry
+```
+
+An agent of a node; times in ms since the epoch.
+
+<a id="interface-blockersOf"></a>
+
+**`blockersOf`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:370-379` · function · ×1 files · ×1 uses
+
+```ts
+export function blockersOf(work: WorkGraph, node: WorkNode, factsById: ReadonlyMap<string, NodeFacts>): WorkNode[]
+```
+
+The blocked nodes that hold up a node stuck only behind others, over any number of nodes between; none for any other node.
+
+<a id="interface-builtLabel"></a>
+
+**`builtLabel`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:406-409` · function · ×1 files · ×1 uses
+
+```ts
+export function builtLabel({ kind, state }: WorkNode, facts: NodeFacts | undefined): string | null
+```
+
+How much of a running plan is built, e.g. `96%`: its specifications count only once whole waves are done. null for any other node.
+
+<a id="interface-capitalized"></a>
+
+**`capitalized`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:297` · constant · ×1 files · ×1 uses
+
+```ts
+export const capitalized
+```
+
+<a id="interface-cardSummary"></a>
+
+**`cardSummary`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:324-341` · function · ×1 files · ×1 uses
+
+```ts
+export function cardSummary(
+  node: WorkNode, factsById: ReadonlyMap<string, NodeFacts>, nodeById: ReadonlyMap<string, WorkNode>, nowMs: number,
+): CardSummary
+```
+
 <a id="interface-chainOf"></a>
 
-**`chainOf`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:76-94` · function · ×1 files · ×1 uses
+**`chainOf`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:82-100` · function · ×1 files · ×1 uses
 
 ```ts
 export function chainOf(graph: VisibleGraph, id: string): GraphChain
@@ -182,7 +259,7 @@ Its connections are only those on a path through the card. Empty for an id witho
 
 <a id="interface-linkCandidates"></a>
 
-**`linkCandidates`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:246-253` · function · ×1 files · ×1 uses
+**`linkCandidates`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:445-452` · function · ×1 files · ×1 uses
 
 ```ts
 export function linkCandidates(work: WorkGraph, planId: string): WorkNode[]
@@ -192,7 +269,7 @@ The plans `planId` may still link to without closing a loop.
 
 <a id="interface-linkLines"></a>
 
-**`linkLines`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:256-261` · function · ×1 files · ×1 uses
+**`linkLines`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:455-460` · function · ×1 files · ×1 uses
 
 ```ts
 export function linkLines(links: readonly Pick<WorkLink, "id" | "reason">[]): string[]
@@ -200,29 +277,55 @@ export function linkLines(links: readonly Pick<WorkLink, "id" | "reason">[]): st
 
 A plan's `after` lines (contract plan-links): `<id>` or `<id>: <reason>`.
 
-<a id="interface-nodeFacts"></a>
+<a id="interface-minutesLabel"></a>
 
-**`nodeFacts`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:152-183` · function · ×1 files · ×1 uses
+**`minutesLabel`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:271-276` · function · ×1 files · ×1 uses
 
 ```ts
-export function nodeFacts(work: WorkGraph, graphNodes: readonly BrainstormGraphNode[]): ReadonlyMap<string, NodeFacts>
+export function minutesLabel(ms: number): string
 ```
 
-The facts of every node of `work`; a node missing in the graph has none.
+`45m`, `1h05m`: whole minutes, for figures that are not refreshed every second.
+
+<a id="interface-nodeFacts"></a>
+
+**`nodeFacts`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:179-216` · function · ×1 files · ×1 uses
+
+```ts
+export function nodeFacts(
+  work: WorkGraph, graphNodes: readonly BrainstormGraphNode[], decisionsByNodeId: ReadonlyMap<string, readonly DecisionItem[]> = NO_DECISIONS,
+): ReadonlyMap<string, NodeFacts>
+```
+
+The facts of every node of `work`; the figures of a node missing in the graph are unknown.
+
+<a id="interface-nodeLook"></a>
+
+**`nodeLook`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:356-363` · function · ×1 files · ×2 uses
+
+```ts
+export function nodeLook(node: WorkNode, factsById: ReadonlyMap<string, NodeFacts>): StateLook
+```
+
+A node's state in words and tone.
+
+- Running work reads by its phase, where known
+- A node stuck only behind a blocked sibling waits
+- A draft plan needs the owner only while a decision of his is open on it
 
 <a id="interface-planCounts"></a>
 
-**`planCounts`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:235-243` · function · ×1 files · ×1 uses
+**`planCounts`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:433-442` · function · ×1 files · ×1 uses
 
 ```ts
-export function planCounts(work: WorkGraph, shownPlanIds: ReadonlySet<string>): PlanCount[]
+export function planCounts(work: WorkGraph, shownPlanIds: ReadonlySet<string>, factsById = NO_FACTS): PlanCount[]
 ```
 
-The shown plans that have not ended, counted by what they need, the owner's first; an empty group is left out.
+The shown plans that have not ended, each counted once by what it needs, the owner's first; an empty group is left out.
 
 <a id="interface-relationsOf"></a>
 
-**`relationsOf`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:99-107` · function · ×1 files · ×1 uses
+**`relationsOf`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:105-113` · function · ×1 files · ×1 uses
 
 ```ts
 export function relationsOf(work: WorkGraph, id: string): { waitsFor: GraphRelation[]; neededBy: GraphRelation[] }
@@ -230,19 +333,19 @@ export function relationsOf(work: WorkGraph, id: string): { waitsFor: GraphRelat
 
 A node's direct links in both directions, over the whole `work`, also plans not shown.
 
-<a id="interface-shortTitle"></a>
+<a id="interface-roleLabels"></a>
 
-**`shortTitle`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:215-219` · function · ×1 files · ×1 uses
+**`roleLabels`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:402-403` · constant · ×1 files · ×1 uses
 
 ```ts
-export function shortTitle({ kind, title }: Pick<WorkNode, "kind" | "title">): string
+export const roleLabels
 ```
 
-The title without what its place in the graph or its state already says: `plan/wave: feat(scope): what` is `What`.
+`2 coders`, `1 reviewer`.
 
 <a id="interface-visibleGraph"></a>
 
-**`visibleGraph`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:27-47` · function · ×1 files · ×1 uses
+**`visibleGraph`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:33-53` · function · ×1 files · ×1 uses
 
 ```ts
 export function visibleGraph(work: WorkGraph, view: GraphView): VisibleGraph
@@ -250,19 +353,9 @@ export function visibleGraph(work: WorkGraph, view: GraphView): VisibleGraph
 
 The cards and connections to draw; a parent comes before its children, siblings keep the order of `work.nodes`, ended plans come last.
 
-<a id="interface-waitLabel"></a>
-
-**`waitLabel`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:222-226` · function · ×1 files · ×1 uses
-
-```ts
-export function waitLabel(node: WorkNode, nodeById: ReadonlyMap<string, WorkNode>): string | null
-```
-
-What a waiting node waits for, in a few words; null without an open link.
-
 <a id="interface-GraphConnection"></a>
 
-**`GraphConnection`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:12-14` · interface · ×0 files · ×0 uses
+**`GraphConnection`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:18-20` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface GraphConnection
@@ -272,26 +365,38 @@ Runs from the dependency (`source`) to the node waiting for it (`target`); `pare
 
 <a id="interface-GraphView"></a>
 
-**`GraphView`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:17-21` · interface · ×0 files · ×0 uses
+**`GraphView`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:23-27` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface GraphView
 ```
 
-<a id="interface-StateLook"></a>
+<a id="interface-figuresOf"></a>
 
-**`StateLook`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:113` · interface · ×0 files · ×0 uses
-
-```ts
-export interface StateLook
-```
-
-<a id="interface-minutesLabel"></a>
-
-**`minutesLabel`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:196-201` · function · ×0 files · ×0 uses
+**`figuresOf`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:279-288` · function · ×0 files · ×0 uses
 
 ```ts
-export function minutesLabel(ms: number): string
+export function figuresOf(facts: NodeFacts | undefined, nowMs: number | null): string[]
 ```
 
-`45m`, `1h05m`: whole minutes, for figures that are not refreshed every second.
+Agents at work, time taken and cost, as far as known; `nowMs` null for an ended node, whose time is unknown without its end.
+
+<a id="interface-stateLook"></a>
+
+**`stateLook`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:133-135` · function · ×0 files · ×0 uses
+
+```ts
+export function stateLook(state: string): StateLook
+```
+
+A state's words and tone; a newer factory's unknown state is shown as its own text.
+
+<a id="interface-waitLabel"></a>
+
+**`waitLabel`** · `src/frontend/features/pi/planGraph/planGraphModel.ts:300-304` · function · ×0 files · ×0 uses
+
+```ts
+export function waitLabel(node: WorkNode, nodeById: ReadonlyMap<string, WorkNode>): string | null
+```
+
+What a waiting node waits for, in a few words; null without an open link.

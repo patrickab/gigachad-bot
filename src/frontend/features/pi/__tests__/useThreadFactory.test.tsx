@@ -17,14 +17,7 @@ import { FilePanelProvider, FilePanelSlot, PinnedPanel } from "@/features/editor
 import { AgentWindowContext } from "../agentWindow"
 import { useThreadFactory } from "../useThreadFactory"
 
-const NO_WORK = {
-  waves: [], orchestrators: [], plans: [], brainstorm: null, brainstormRef: null,
-  tree: {
-    header: { active: 0, cost: 7, perTask: { window: { kind: "all" }, plans: 0, tasks: 0, cost: null, allInCost: null, time: null, throughput: null } },
-    now: [], plans: [], history: [], unknown: [],
-  },
-  agents: { rows: [], window: { kind: "all" }, foot: [], totals: [] },
-}
+const NO_WORK = { waveRows: [], activeAgents: [], cost: 7, brainstormRef: null }
 
 function Thread() {
   const { aside, header } = useThreadFactory("t1", "/w/repo")

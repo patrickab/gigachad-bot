@@ -6,7 +6,8 @@ Consumes:
 - An answer split into reasoning and text segments, in the order the model wrote them
 
 Provides:
-- The message with its actions: edit for questions, branch for answers
+- The message with its actions: edit for questions, copy and branch for answers
+- Copying an answer takes its text without the reasoning and its tags; an answer without text offers no copy
 - An answer with one fold per reasoning segment at its place in the text, also for collapsed previews
 - One outline and one set of heading links for the whole answer, however many reasoning blocks lie between its texts
 - A reveal counter that opens all reasoning of an answer in the commit it changes in, for search hits
@@ -49,12 +50,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssistantMessageContent`](#interface-AssistantMessageContent) | function | ×1 | ×1 | An answer: its text with each reasoning block folded where the model wrote it. | `src/frontend/features/chat/messages/ChatMessage.tsx:95-114` |
-| [`ChatMessage`](#interface-ChatMessage) | constant | ×1 | ×2 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:167` |
+| [`AssistantMessageContent`](#interface-AssistantMessageContent) | function | ×1 | ×1 | An answer: its text with each reasoning block folded where the model wrote it. | `src/frontend/features/chat/messages/ChatMessage.tsx:96-115` |
+| [`ChatMessage`](#interface-ChatMessage) | constant | ×1 | ×2 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:168` |
 
 <a id="interface-AssistantMessageContent"></a>
 
-**`AssistantMessageContent`** · `src/frontend/features/chat/messages/ChatMessage.tsx:95-114` · function · ×1 files · ×1 uses
+**`AssistantMessageContent`** · `src/frontend/features/chat/messages/ChatMessage.tsx:96-115` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AssistantMessageContent({ content, isStreaming = false, compact, headOnly = false, reasoningRevealSeq }: AssistantMessageContentProps)
@@ -64,7 +65,7 @@ An answer: its text with each reasoning block folded where the model wrote it.
 
 <a id="interface-ChatMessage"></a>
 
-**`ChatMessage`** · `src/frontend/features/chat/messages/ChatMessage.tsx:167` · constant · ×1 files · ×2 uses
+**`ChatMessage`** · `src/frontend/features/chat/messages/ChatMessage.tsx:168` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const ChatMessage

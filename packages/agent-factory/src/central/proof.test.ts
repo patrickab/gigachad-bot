@@ -189,6 +189,30 @@ test("a wave's merge commit is green without a proof", async () => {
   expect(proofCount()).toBe(0);
 });
 
+describe("proveCentral", () => {
+  const { isWaveMerge } = landedCommits;
+  const cases = [
+    { produced: "a plan's landing", handed: "both lookups", lookups: landedCommits, isProven: false },
+    { produced: "a wave's merge", handed: "both lookups", lookups: landedCommits, isProven: false },
+    { produced: "neither", handed: "both lookups", lookups: landedCommits, isProven: true },
+    { produced: "a wave's merge", handed: "the wave-merge lookup", lookups: { isWaveMerge }, isProven: false },
+    { produced: "a plan's landing", handed: "the wave-merge lookup", lookups: { isWaveMerge }, isProven: true },
+    { produced: "a wave's merge", handed: "no lookup", lookups: {}, isProven: true },
+    { produced: "a plan's landing", handed: "no lookup", lookups: {}, isProven: true },
+  ];
+  test.each(cases)("commit of $produced, $handed handed: proven $isProven", async ({ produced, lookups, isProven }) => {
+    const repo = repoWith('merge_gates:\n  - ["true"]\n');
+    const commit = git(repo, "rev-parse", "main");
+    const plan = await makeCentral("plan", repo);
+    await mergedPlanWave(repo, plan.id, plan.branch, produced === "a wave's merge" ? commit : "another-commit");
+    await appendPlanEvent(plan.id, { kind: "landed", target: "main", commit: produced === "a plan's landing" ? commit : "another-commit" });
+
+    const proof = await proveCentral(repo, "main", commit, null, process.env, lookups);
+    expect([proof !== null, proofCount()]).toEqual([isProven, isProven ? 1 : 0]);
+    if (proof !== null) await until(async () => (await proofView(proof)).state === "passed");
+  });
+});
+
 describe("a plan whose waves all ended two days ago", () => {
   test("the passing proof of its central branch wakes an ended wave, which lands the plan", async () => {
     const repo = repoWith('merge_gates:\n  - ["true"]\n');

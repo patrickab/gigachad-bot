@@ -1,0 +1,68 @@
+// Choosing a canvas in the document picker: it is attached as a picture, or a message says why not.
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { act, cleanup, renderHook } from "@testing-library/react"
+import type { ChatInputHandle } from "@/features/chat/composer/ChatInput"
+import { useProjectDocuments } from "@/features/chat/useProjectDocuments"
+
+const { loadFileViewerText, uploadFile } = vi.hoisted(() => ({ loadFileViewerText: vi.fn(), uploadFile: vi.fn() }))
+vi.mock("@/lib/client", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client")>(),
+  loadFileViewerText,
+  uploadFile,
+}))
+// jsdom cannot rasterize
+vi.mock("@/lib/canvasExport", () => ({ renderCanvasToJpeg: async () => new Blob(["jpeg"], { type: "image/jpeg" }) }))
+
+const EMPTY_CANVAS = { version: 1, strokes: [], texts: [], frames: [], attachments: [] }
+const WINDOW_ONLY_CANVAS = JSON.stringify({
+  ...EMPTY_CANVAS,
+  attachments: [{ id: "inner", kind: "canvas", path: "/repo/inner.canvas", x: 0, y: 0, width: 600, height: 400 }],
+})
+const IMAGE_CANVAS = JSON.stringify({
+  ...EMPTY_CANVAS,
+  frames: [{ id: "image", kind: "image", path: "/repo/image.png", x: 0, y: 0, width: 100, height: 100 }],
+})
+const UPLOADED = { name: "board.jpg" }
+
+const addAttachment = vi.fn()
+
+function renderPicker() {
+  const chatInputRef = { current: { addAttachment } as unknown as ChatInputHandle }
+  const track = <T,>(work: () => Promise<T>) => work()
+  return renderHook(() => useProjectDocuments({ isActive: true, chatShown: true, projectSlug: null, chatId: "chat", chatInputRef, track })).result
+}
+
+beforeEach(() => {
+  loadFileViewerText.mockResolvedValue(IMAGE_CANVAS)
+  uploadFile.mockResolvedValue(UPLOADED)
+})
+afterEach(() => {
+  cleanup()
+  vi.resetAllMocks()
+})
+
+it.each([
+  ["has nothing to draw", () => loadFileViewerText.mockResolvedValue(WINDOW_ONLY_CANVAS)],
+  ["cannot be read", () => loadFileViewerText.mockRejectedValue(new Error("gone"))],
+  ["fails to upload", () => uploadFile.mockRejectedValue(new Error("too large"))],
+])("yields a message and no attachment when the canvas %s", async (_case, arrange) => {
+  arrange()
+  const picker = renderPicker()
+
+  await act(() => picker.current.handleDocumentSelect("/repo/board.canvas"))
+
+  expect(picker.current.attachError).toContain("board.canvas")
+  expect(addAttachment).not.toHaveBeenCalled()
+})
+
+it("clears the message with the next choice", async () => {
+  uploadFile.mockRejectedValueOnce(new Error("too large"))
+  const picker = renderPicker()
+  await act(() => picker.current.handleDocumentSelect("/repo/board.canvas"))
+  expect(picker.current.attachError).not.toBe("")
+
+  await act(() => picker.current.handleDocumentSelect("/repo/board.canvas"))
+
+  expect(picker.current.attachError).toBe("")
+  expect(addAttachment).toHaveBeenCalledWith(UPLOADED)
+})

@@ -17,3 +17,8 @@ export const LazyPiPackageGallery = dynamic(
   () => import("./PiPackageGallery").then((m) => ({ default: m.PiPackageGallery })),
   { ssr: false },
 )
+
+export const LazyMachinesWindow = dynamic(
+  () => import("./MachinesWindow").then((m) => ({ default: m.MachinesWindow })),
+  { ssr: false },
+)

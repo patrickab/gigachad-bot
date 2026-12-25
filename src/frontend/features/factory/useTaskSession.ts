@@ -1,7 +1,7 @@
 // A factory agent's session as a read-only transcript. Consumes `GET /api/threads/legacy/<id>/items` (`fetchLegacySessionItems`,
 // contract legacy-session-transcript: the persisted Pi session file as ThreadItems), provides `useTaskSession` (the transcript,
 // read again whenever the task moves) for `TaskSession`.
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useTabActive } from "@/contexts/TabContext"
 import { usePolling } from "@/hooks/usePolling"
 import { fetchLegacySessionItems, type LegacySessionItems } from "@/lib/client"
@@ -29,7 +29,7 @@ function isSameRead(shown: ReadMark | null, seen: ReadMark): boolean {
 }
 
 /**
- * Reads of session `sessionId`, one at a time: a read asked for while one is pending is dropped.
+ * Reads of session `sessionId`, one at a time: a read asked for while one is pending is dropped, and so is every read of an empty id.
  *
  * A read of the same items shows nothing: the session file is append-only and item ids are stable per entry, so the item count and
  * the last item's id say whether an item was added or the branch moved. A tool result fills its existing call item instead of adding
@@ -39,7 +39,7 @@ function sessionReader(sessionId: string, show: (transcript: Transcript) => void
   let reading = false
   let shown: ReadMark | null = null
   return () => {
-    if (reading) return
+    if (sessionId === "" || reading) return
     reading = true
     fetchLegacySessionItems(sessionId)
       .then((read) => {
@@ -58,13 +58,13 @@ function sessionReader(sessionId: string, show: (transcript: Transcript) => void
  *
  * - Read again whenever `revision` changes, so the read when a task stops still lands, and every `TIMELINE_POLL_MS` while `running`
  * - The poll pauses while the page is hidden or the app tab is not in front, and reads once when either returns
- * - `sessionId` is fixed per mount: key the owner by task
+ * - `sessionId` is empty until the task is known, then read at once; once known it is fixed per mount: key the owner by task
  * - A failed read keeps the transcript and sets `error`, the next successful one clears it
  */
 export function useTaskSession(sessionId: string, revision: string, running: boolean): { transcript: Transcript | null; error: string } {
   const [transcript, setTranscript] = useState<Transcript | null>(null)
   const [error, setError] = useState("")
-  const [read] = useState(() => sessionReader(sessionId, setTranscript, setError))
+  const read = useMemo(() => sessionReader(sessionId, setTranscript, setError), [sessionId])
   const isTabActive = useTabActive()
 
   useEffect(() => { read() }, [read, revision])

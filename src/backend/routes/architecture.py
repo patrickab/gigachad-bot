@@ -13,19 +13,23 @@ retried when another edit committed first.
 """
 
 import asyncio
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
+from backend.http_plumbing import http_errors
 from backend.routes.deps import get_architecture_store, get_project_store
 from lib import architecture_service, c4_service
 from lib.architecture_service import Change, require_project
 from lib.architecture_workspace import ArchitectureError, ArchitectureNotFound, ArchitectureStore, Snapshot
 from lib.c4_service import ApplyResult, C4Model
 from lib.project_store import ProjectStore
+from lib.text_merge import TextMergeConflict, TextMergeError, text_over
 
 router = APIRouter(prefix="/api/architecture", tags=["architecture"])
+
+_CHANGED_MEANWHILE = "The source changed meanwhile in the same lines, so your text was not saved."
 
 
 class WorkspaceResponse(BaseModel):
@@ -41,8 +45,11 @@ class OperationsRequest(BaseModel):
 
 
 class SourceFile(BaseModel):
+    """A hand edit of a source. `base` is the text it was made from; without it the source is overwritten unchecked."""
+
     path: str
     content: str
+    base: str | None = None
 
 
 class NewSourceFile(BaseModel):
@@ -89,9 +96,17 @@ async def apply_operations(
 @router.put("/{slug}/source", response_model=WorkspaceResponse)
 async def write_source(file: SourceFile, store: ArchitectureStore = Depends(get_architecture_store)) -> WorkspaceResponse:
     """Hand edits must parse cleanly; the model is never saved in a state the diagram cannot show.
-    Connections and view entries left naming an element the edit removed are dropped with it."""
-    change = Change([{"op": "pruneDangling"}], edit=lambda sources: {**sources, file.path: file.content}, strict=True)
-    return _response(await architecture_service.apply(store, change))
+    Connections and view entries left naming an element the edit removed are dropped with it; any
+    other name that does not resolve, like a typo, refuses the save.
+
+    With a `base` the changes the source got since are merged in, 409 and nothing written when they touch the same lines."""
+
+    def save(sources: dict[str, str]) -> dict[str, str]:
+        return {**sources, file.path: text_over(file.path, file.content, file.base, sources.get(file.path))}
+
+    change = Change([], edit=save, strict=True, prune=True)
+    with http_errors((TextMergeConflict, 409, _CHANGED_MEANWHILE), (TextMergeError, 500, None)):
+        return _response(await architecture_service.apply(store, change))
 
 
 @router.post("/{slug}/source", response_model=WorkspaceResponse)
@@ -113,7 +128,9 @@ async def create_source(
 
 
 @router.delete("/{slug}/source", response_model=WorkspaceResponse)
-async def delete_source(path: list[str] = Query(...), store: ArchitectureStore = Depends(get_architecture_store)) -> WorkspaceResponse:
+async def delete_source(
+    path: Annotated[list[str], Query()], store: ArchitectureStore = Depends(get_architecture_store),
+) -> WorkspaceResponse:
     """Deletes every ``path`` together (a system with its modules). Connections and view
     entries naming their elements go with them; it is refused only while the remaining
     files still need something else in them, e.g. the element kinds a ``specification`` declares.
@@ -127,5 +144,5 @@ async def delete_source(path: list[str] = Query(...), store: ArchitectureStore =
             raise ArchitectureNotFound(f"Source file not found: {missing[0]}")
         return {name: text for name, text in sources.items() if name not in path}
 
-    change = Change([{"op": "pruneDangling"}], edit=drop, strict=True)
+    change = Change([], edit=drop, strict=True, prune=True)
     return _response(await architecture_service.apply(store, change))

@@ -4,7 +4,8 @@
  * - A coder's report is owed to it: `held` (its `agent_before_settle`) waits until every owed scout ended, so the
  *   coder's turn does not end before its scouts reported. A supervisor's report is a factory notice
  * - One report per scout: a waited call (`notices.claim`) and the notifier (`notices.pending`) claim the same key in
- *   the core, and the notifier skips the scouts a call waits for
+ *   the core, and the notifier skips the scouts a call waits for. The wait itself names no session, so `scouts.get`
+ *   leaves the claim to the call. A joined scout's notice stays due to the session that started it
  * - Scouts are started and read through the CLI child (`callFactoryToolChild`, `factoryCall`), in the caller's cwd.
  *   A wait is one child (`scouts.get` with `wait`) per scout, ended by its abort signal
  * - A factory agent's variant (`REVIEW_SCOUT`, `reviewScoutCall`) is Pi-free: the agent tool table (`agent-tools.ts`)
@@ -36,6 +37,7 @@ const STOP_CHECK_MS = 200;
 /** The scout once it ended; as it stands when `signal` aborts or after the 15 minutes `scouts.get` waits at most. */
 async function waitForScoutEnd(id: string, cwd: string, signal: AbortSignal | undefined): Promise<ScoutView> {
   try {
+    // Without `origin`: with it the action claims the report, which `claimReport` would take for the notifier's delivery.
     return (await factoryCall("scouts.get", { id, wait: true }, { cwd, signal })).scout;
   } catch (error) {
     if (!signal?.aborted) throw error;
@@ -50,6 +52,9 @@ const claimReport = async (id: string, { cwd, origin }: ScoutCaller) => (await f
 /** Who calls `scout`: the cwd the scout explores and the session its notices and joins are recorded for. */
 export type ScoutCaller = { cwd: string; origin: string };
 const callerOf = (ctx: ExtensionContext): ScoutCaller => ({ cwd: ctx.cwd, origin: ctx.sessionManager.getSessionId() });
+
+/** Whether the scout's report notice is due to the caller's session: false for a joined scout of somebody else. */
+const isNoticeDueTo = ({ origin }: ScoutCaller, scout: ScoutView) => scout.caller.kind === "session" && scout.caller.id === origin;
 
 type ScoutCallAnswer = { text: string; result: { scout: ScoutView; timedOut: boolean; joined: boolean } };
 
@@ -116,7 +121,7 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
     if (!scoutEnded(view)) return { text: `${await answerText(view, true, joined, cwd)}\n${later}`, result: { scout: view, timedOut: true, joined } };
     if (coder) owed.delete(view.id);
     // The notifier may have claimed it before this call waited for it: then it was delivered there.
-    else if (!(await claimReport(view.id, caller))) {
+    else if (isNoticeDueTo(caller, view) && !(await claimReport(view.id, caller))) {
       return { text: `scout ${short(view.id)} ${view.state}: its report arrived as a factory report`, result: { scout: view, timedOut: false, joined } };
     }
     return { text: await answerText(view, false, joined, cwd), result: { scout: view, timedOut: false, joined } };

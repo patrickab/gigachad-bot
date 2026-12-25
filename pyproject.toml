@@ -131,3 +131,31 @@ addopts = "-ra --import-mode=importlib -p no:langsmith_plugin"
 filterwarnings = [
     "ignore::DeprecationWarning",
 ]
+
+[tool.ty]
+# Known errors, written by `ty check --update-baseline`, never by hand. It only shrinks: fix a new error instead of adding it.
+baseline = "ty-baseline.json"
+
+[tool.ty.environment]
+root = ["src"]
+python-version = "3.12"
+
+[tool.ty.rules]
+deprecated = "ignore"
+redundant-cast = "ignore"
+
+[tool.importlinter]
+root_packages = ["lib", "backend"]
+include_external_packages = true
+# Three cycles exist only through `TYPE_CHECKING` imports, which are harmless at run time.
+exclude_type_checking_imports = true
+
+[[tool.importlinter.contracts]]
+name = "backend may import lib, never the reverse"
+type = "layers"
+layers = ["backend", "lib"]
+
+[[tool.importlinter.contracts]]
+name = "no import cycles"
+type = "acyclic_siblings"
+ancestors = ["lib", "backend"]

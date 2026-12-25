@@ -367,7 +367,7 @@ export async function planReport(store: string) {
       const taskIds = new Map(wave.fold.tasks.map((task) => [task.key, task.started ? task.id : null]));
       const tasks = await Promise.all(report.tasks.map(async (task) => ({ ...task, questions: await questionsOf(taskIds.get(task.key) ?? null) })));
       const feedback = (await waveFeedback(wave.declaration.plan, wave.declaration.id)).length;
-      return { ...report, specifications: servedSpecifications(wave.declaration.specifications, specifications), feedback, tasks };
+      return { ...report, specifications: servedSpecifications(wave.fold.specifications, specifications), feedback, tasks };
     }),
   );
   const waveRuns = figures.waves.flatMap((wave) => wave.runs);

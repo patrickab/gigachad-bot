@@ -1,3 +1,4 @@
+// Tests which reasoning level a model gets and how the selector keeps the user's choice; the levels request is faked.
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
@@ -29,6 +30,23 @@ function Harness({ initialModel }: { initialModel: string }) {
 }
 
 const settle = () => act(async () => {})
+
+describe("effectiveReasoningEffort", () => {
+  it.each([
+    { offered: ["none", "low", "medium", "high"], stored: "low", effective: "low" },
+    { offered: ["none", "low", "medium", "high"], stored: "xhigh", effective: "medium" },
+    { offered: ["low", "medium", "high"], stored: "none", effective: "medium" },
+    { offered: ["none", "high", "max"], stored: "medium", effective: "high" },
+    { offered: ["none", "high", "max"], stored: "none", effective: "none" },
+    { offered: ["none", "low", "max"], stored: "medium", effective: "max" },
+    { offered: ["none", "minimal", "low"], stored: "medium", effective: "low" },
+    { offered: ["none"], stored: "medium", effective: "none" },
+    { offered: [], stored: "high", effective: "none" },
+    { offered: undefined, stored: "high", effective: "high" },
+  ])("uses $effective for stored $stored when $offered is offered", ({ offered, stored, effective }) => {
+    expect(effectiveReasoningEffort(offered, stored)).toBe(effective)
+  })
+})
 
 describe("ReasoningSelector", () => {
   it("keeps the default effort when the first selected model can reason", async () => {

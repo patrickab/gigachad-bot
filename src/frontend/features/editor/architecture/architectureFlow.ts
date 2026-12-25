@@ -4,6 +4,8 @@ import type { Edge, Node, ReactFlowInstance } from "@xyflow/react"
 import type { DiagramEdge, DiagramNode } from "@/features/editor/architecture/diagramGraph"
 import { nestCards } from "@/components/diagram/nestedNodes"
 
+/** The narrowest card a user can draw or resize one to; the text wraps inside it. */
+export const NODE_MIN_WIDTH = 80
 export const NODE_MIN_HEIGHT = 48
 
 // Drag/resize commits round to this grid, so autosaved positions stay stable
@@ -20,7 +22,8 @@ export interface NodeRemoval {
 export type NodePatch = Partial<Pick<DiagramNode, "title" | "bullets" | "kind" | "width" | "height" | "position">>
 
 export interface ArchitectureNodeData extends DiagramNode, Record<string, unknown> {
-  onChange: (id: string, patch: NodePatch) => void
+  /** Absent when read-only: the card then shows its text plainly and takes no input. */
+  onChange?: (id: string, patch: NodePatch) => void
   /** Kinds a selected node may switch to; empty when it cannot. */
   kinds: readonly string[]
   /** True exactly once, for the node the user just created. */

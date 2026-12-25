@@ -6,21 +6,25 @@ The factory reuses its worktree folders (extra checkouts agents work in), so a f
 
 Consumes:
 - The task's repository, branch, target branch and merged commit from its caller
+- The base of an unmerged task's diff from its caller, who asks the factory for it
 - git in the repository's checkout, whose worktree list says which folder holds the task's branch
 
 Provides:
-- The task's diff against the point where it branched off, with line counts per file and lockfiles last
+- The task's diff against its base, with line counts per file and lockfiles last
+- A diff over the size limit leaves out whole files and names them with their status
 - The task's files as plain files in a new folder
-- An error when the code is gone or the task has no target branch yet
+- An error when the code is gone or the task has no target branch yet, also as a check before the factory is asked
 
 Invariants:
 - No folder is read but the one git lists on the task's branch at that moment
 - The worktree's own index is never written: a snapshot of uncommitted work is staged in a scratch copy
 
 Facts:
+- Without a base from the caller the diff starts at the merge base with the target, which shows a stacked task's predecessors as its own changes
 - Snapshots include untracked files but leave out nested git repositories
-- The diff text is cut at one million characters, which can end it in the middle of a file; the file counts stay complete
-- A merged task is compared with the merge commit's first parent, not with its target branch
+- The diff text holds at most one million characters in whole file sections; a section that does not fit is skipped and later ones may still be shown; the file counts stay complete
+- A file git quotes in its `diff --git` line is listed as omitted once the diff is over the limit
+- A merged task is compared with the merge commit's first parent, not with its target branch or a given base
 - A worktree can stand on a branch whose ref is missing; its diff is refused as unavailable instead of failing with a git error
 - The export destination must not exist yet, and the archive is held in memory
 - Calls block on git, so async callers run them in a thread
@@ -44,20 +48,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryTaskRef`](#interface-FactoryTaskRef) | class | ×3 | ×8 | What locates a task's code. `target` is the branch it merges into, None until the task started. | `src/lib/factory_task_code.py:31-38` |
-| [`TaskCodeUnavailable`](#interface-TaskCodeUnavailable) | class | ×3 | ×3 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_task_code.py:41-42` |
-| [`TaskDiff`](#interface-TaskDiff) | class | ×2 | ×2 |  | `src/lib/factory_task_code.py:53-58` |
-| [`task_diff`](#interface-task_diff) | function | ×2 | ×2 | The task's code against where it branched off its target, lockfiles last. | `src/lib/factory_task_code.py:145-153` |
-| [`export_task_code`](#interface-export_task_code) | function | ×1 | ×1 | Write the files of the task's head into *destination*, which must not exist yet. | `src/lib/factory_task_code.py:156-166` |
-| [`FileCounts`](#interface-FileCounts) | class | ×0 | ×0 |  | `src/lib/factory_task_code.py:45-50` |
-| [`LOCKFILE_NAMES`](#interface-LOCKFILE_NAMES) | constant | ×0 | ×0 |  | `src/lib/factory_task_code.py:26` |
-| [`MAX_PATCH_CHARS`](#interface-MAX_PATCH_CHARS) | constant | ×0 | ×0 |  | `src/lib/factory_task_code.py:25` |
-| [`SHORT_ID_LENGTH`](#interface-SHORT_ID_LENGTH) | constant | ×0 | ×0 |  | `src/lib/factory_task_code.py:27` |
-| [`task_head`](#interface-task_head) | function | ×0 | ×0 | Commit or tree id of the task's code now. | `src/lib/factory_task_code.py:90-100` |
+| [`FactoryTaskRef`](#interface-FactoryTaskRef) | class | ×3 | ×9 | What locates a task's code. `target` is the branch it merges into, None until the task started. | `src/lib/factory_task_code.py:36-43` |
+| [`TaskCodeUnavailable`](#interface-TaskCodeUnavailable) | class | ×3 | ×3 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_task_code.py:46-47` |
+| [`TaskDiff`](#interface-TaskDiff) | class | ×2 | ×2 | *files* are all changed files, *omitted* those of them that `diff` leaves out to stay within its size limit. | `src/lib/factory_task_code.py:68-76` |
+| [`task_diff`](#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last. A diff over the limit leaves out whole files. | `src/lib/factory_task_code.py:202-218` |
+| [`export_task_code`](#interface-export_task_code) | function | ×1 | ×1 | Write the files of the task's head into *destination*, which must not exist yet. | `src/lib/factory_task_code.py:221-231` |
+| [`require_diffable`](#interface-require_diffable) | function | ×1 | ×1 | Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit. | `src/lib/factory_task_code.py:130-139` |
+| [`FileCounts`](#interface-FileCounts) | class | ×0 | ×0 |  | `src/lib/factory_task_code.py:50-55` |
+| [`LOCKFILE_NAMES`](#interface-LOCKFILE_NAMES) | constant | ×0 | ×0 |  | `src/lib/factory_task_code.py:30` |
+| [`MAX_PATCH_CHARS`](#interface-MAX_PATCH_CHARS) | constant | ×0 | ×0 |  | `src/lib/factory_task_code.py:29` |
+| [`OmittedFile`](#interface-OmittedFile) | class | ×0 | ×0 |  | `src/lib/factory_task_code.py:61-65` |
+| [`SHORT_ID_LENGTH`](#interface-SHORT_ID_LENGTH) | constant | ×0 | ×0 |  | `src/lib/factory_task_code.py:31` |
+| [`task_head`](#interface-task_head) | function | ×0 | ×0 | Commit or tree id of the task's code now. | `src/lib/factory_task_code.py:108-118` |
 
 <a id="interface-FactoryTaskRef"></a>
 
-**`FactoryTaskRef`** · `src/lib/factory_task_code.py:31-38` · class · ×3 files · ×8 uses
+**`FactoryTaskRef`** · `src/lib/factory_task_code.py:36-43` · class · ×3 files · ×9 uses
 
 ```python
 class FactoryTaskRef
@@ -67,7 +73,7 @@ What locates a task's code. `target` is the branch it merges into, None until th
 
 <a id="interface-TaskCodeUnavailable"></a>
 
-**`TaskCodeUnavailable`** · `src/lib/factory_task_code.py:41-42` · class · ×3 files · ×3 uses
+**`TaskCodeUnavailable`** · `src/lib/factory_task_code.py:46-47` · class · ×3 files · ×3 uses
 
 ```python
 class TaskCodeUnavailable(LookupError)
@@ -77,25 +83,31 @@ The task's code or its base cannot be found any more (or yet).
 
 <a id="interface-TaskDiff"></a>
 
-**`TaskDiff`** · `src/lib/factory_task_code.py:53-58` · class · ×2 files · ×2 uses
+**`TaskDiff`** · `src/lib/factory_task_code.py:68-76` · class · ×2 files · ×2 uses
 
 ```python
 class TaskDiff(BaseModel)
 ```
 
+*files* are all changed files, *omitted* those of them that `diff` leaves out to stay within its size limit.
+
 <a id="interface-task_diff"></a>
 
-**`task_diff`** · `src/lib/factory_task_code.py:145-153` · function · ×2 files · ×2 uses
+**`task_diff`** · `src/lib/factory_task_code.py:202-218` · function · ×2 files · ×2 uses
 
 ```python
-def task_diff(task: FactoryTaskRef) -> TaskDiff
+def task_diff(task: FactoryTaskRef, factory_base: str | None = None) -> TaskDiff
 ```
 
-The task's code against where it branched off its target, lockfiles last.
+The task's code against its base, lockfiles last. A diff over the limit leaves out whole files.
+
+factory_base : str | None
+    str -> the commit the factory diffs an unmerged task against; a merged task ignores it
+    None -> where the task's branch left its target
 
 <a id="interface-export_task_code"></a>
 
-**`export_task_code`** · `src/lib/factory_task_code.py:156-166` · function · ×1 files · ×1 uses
+**`export_task_code`** · `src/lib/factory_task_code.py:221-231` · function · ×1 files · ×1 uses
 
 ```python
 def export_task_code(task: FactoryTaskRef, destination: Path) -> None
@@ -103,9 +115,19 @@ def export_task_code(task: FactoryTaskRef, destination: Path) -> None
 
 Write the files of the task's head into *destination*, which must not exist yet.
 
+<a id="interface-require_diffable"></a>
+
+**`require_diffable`** · `src/lib/factory_task_code.py:130-139` · function · ×1 files · ×1 uses
+
+```python
+def require_diffable(task: FactoryTaskRef) -> None
+```
+
+Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit.
+
 <a id="interface-FileCounts"></a>
 
-**`FileCounts`** · `src/lib/factory_task_code.py:45-50` · class · ×0 files · ×0 uses
+**`FileCounts`** · `src/lib/factory_task_code.py:50-55` · class · ×0 files · ×0 uses
 
 ```python
 class FileCounts(BaseModel)
@@ -113,7 +135,7 @@ class FileCounts(BaseModel)
 
 <a id="interface-LOCKFILE_NAMES"></a>
 
-**`LOCKFILE_NAMES`** · `src/lib/factory_task_code.py:26` · constant · ×0 files · ×0 uses
+**`LOCKFILE_NAMES`** · `src/lib/factory_task_code.py:30` · constant · ×0 files · ×0 uses
 
 ```python
 LOCKFILE_NAMES
@@ -121,15 +143,23 @@ LOCKFILE_NAMES
 
 <a id="interface-MAX_PATCH_CHARS"></a>
 
-**`MAX_PATCH_CHARS`** · `src/lib/factory_task_code.py:25` · constant · ×0 files · ×0 uses
+**`MAX_PATCH_CHARS`** · `src/lib/factory_task_code.py:29` · constant · ×0 files · ×0 uses
 
 ```python
 MAX_PATCH_CHARS
 ```
 
+<a id="interface-OmittedFile"></a>
+
+**`OmittedFile`** · `src/lib/factory_task_code.py:61-65` · class · ×0 files · ×0 uses
+
+```python
+class OmittedFile(BaseModel)
+```
+
 <a id="interface-SHORT_ID_LENGTH"></a>
 
-**`SHORT_ID_LENGTH`** · `src/lib/factory_task_code.py:27` · constant · ×0 files · ×0 uses
+**`SHORT_ID_LENGTH`** · `src/lib/factory_task_code.py:31` · constant · ×0 files · ×0 uses
 
 ```python
 SHORT_ID_LENGTH
@@ -137,7 +167,7 @@ SHORT_ID_LENGTH
 
 <a id="interface-task_head"></a>
 
-**`task_head`** · `src/lib/factory_task_code.py:90-100` · function · ×0 files · ×0 uses
+**`task_head`** · `src/lib/factory_task_code.py:108-118` · function · ×0 files · ×0 uses
 
 ```python
 def task_head(task: FactoryTaskRef) -> str

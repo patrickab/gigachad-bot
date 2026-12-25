@@ -12,7 +12,8 @@ export type Operation =
   | { op: 'addElement', parent: string | null, kind: string, title: string, description?: string, layout?: { view: string } & NodePin }
   | { op: 'addRelation', source: string, target: string, label?: string }
   | { op: 'delete', elements: string[], relations: string[] }
-  | { op: 'pruneDangling' }
+  /** `before`: the sources as they were before the hand edit. */
+  | { op: 'pruneDangling', before: Sources }
   | { op: 'setTitle', element: string, title: string }
   | { op: 'setDescription', element: string, description: string }
   | { op: 'setKind', element: string, kind: string }
