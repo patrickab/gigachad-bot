@@ -41,12 +41,9 @@
 //   entries show at once), through `sessionFiles`, the cache of parsed files every group reads stored entries from
 // - Hooks for operation groups: `runTurn` (a turn with a key the group chose), `cancelTurnStart`, `runningTurnOf`,
 //   `onTurnStarting` (called synchronously as a turn is handed to its Pi process),
-<<<<<<< 5d7bc8a99f28c26c76e38294031d73f296765722
-//   `liveSessionOf` (the running Pi process, if any), `liveSessionStarted` (starting one, under the writer lock),
+//   `liveSessionOf` (the running Pi process, if any), `liveSessionOfRunningTurn` (the running turn's, waited for while
+//   the turn starts it), `liveSessionStarted` (starting one, under the writer lock),
 //   `liveSessionHoldingFile` (the same, restarted first when behind the file),
-=======
-//   `liveSessionOf` (the running Pi process, if any), `liveSessionOfRunningTurn` (the same, waited for while a turn starts it), `liveSessionStarted` (starting one, under the writer lock),
->>>>>>> 36ac8e868a69f244b157ddd42a21b1e81d59798d
 //   `onTurnEnded` (called synchronously as a turn stops running, so a group can start the next one before the session
 //   reads idle), `onLiveSessionStarted` (to `observe` a new Pi process's events), `withWriter`, `writeThroughPi`,
 //   `announce` / `announceSession`, `sessionFileAdded` (a session file a group wrote), `conversationOf` (live or
@@ -129,7 +126,7 @@ type RunningTurnState = RunningTurn & {
   end(result: TurnResult): Promise<void>;
   /** Set once the turn is handed to its Pi process; before that a cancel ends it without reaching Pi. */
   hasReachedPi: boolean;
-  /** Resolves once the turn's Pi process runs; stays pending when the turn ends without one. */
+  /** Resolves once the turn's Pi process runs and holds the whole file; stays pending when the turn ends without one. */
   processStarted: ReturnType<typeof Promise.withResolvers<void>>;
   isCancelled: boolean;
 };
@@ -253,14 +250,8 @@ export class Sessions {
     prompt: TurnPrompt,
     accepted: ReturnType<typeof Promise.withResolvers<void>>,
   ): Promise<void> {
-<<<<<<< 5d7bc8a99f28c26c76e38294031d73f296765722
     await this.writeThroughPi(id, async (live) => {
-=======
-    const session = await this.catalogue.get(id);
-    await this.api.withSessionWriter(session, async () => {
-      const live = await this.liveSessionHoldingFile(id);
       turn.processStarted.resolve();
->>>>>>> 36ac8e868a69f244b157ddd42a21b1e81d59798d
       if (turn.isCancelled) {
         await turn.end(TURN_CANCELLED);
         accepted.resolve();
@@ -305,6 +296,7 @@ export class Sessions {
   private takeOwnTurn(live: LiveSession, key: string): TurnListener | null {
     if (this.runningTurns.has(live.id)) return null;
     const turn = this.recordRunningTurn(live.id, key);
+    turn.processStarted.resolve();
     turn.hasReachedPi = true;
     for (const listener of this.turnStartingListeners) listener(live.id, turn, live);
     const runUnderWay = { id: live.id, file: live.file, isUnderWay: true } as const;
@@ -405,18 +397,20 @@ export class Sessions {
   }
 
   /**
-   * The live session of a session that may be running a turn: while the turn starts its Pi process, answers once that
-   * runs. `undefined` once no turn runs and no process is left; the caller can then take the writer lock in the same
-   * synchronous step, ahead of any later turn.
+   * The live session a running turn of `id` runs in: while the turn starts, answers once its Pi process holds the whole
+   * file, since an older process may be replaced until then. `undefined` once no turn runs; the caller can then take
+   * the writer lock.
    */
   async liveSessionOfRunningTurn(id: SessionId): Promise<LiveSession | undefined> {
     for (;;) {
-      const live = this.liveSessionOf(id);
       const turn = this.runningTurns.get(id);
-      if (live !== undefined || turn === undefined) return live;
+      if (turn === undefined) return undefined;
       await Promise.race([turn.processStarted.promise, turn.result]);
-      // The process can be gone again already: then only the turn's end changes anything
-      if (this.liveSessionOf(id) === undefined) await turn.result;
+      const live = this.liveSessionOf(id);
+      const isStillRunning = this.runningTurns.get(id) === turn;
+      if (isStillRunning && live !== undefined) return live;
+      // The turn is ending, or its process is gone already: only the turn's end changes anything
+      await turn.result;
     }
   }
 

@@ -2,14 +2,10 @@
 // an idle session with and without a running Pi process shows in `getSession` and in the session file as Pi records
 // it, and the next turn runs on the new model; with a running Pi whose settings give a model switch another level, the
 // reported level is the one Pi runs with and a level passed along holds; a thinking level alone changes only the
-<<<<<<< 5d7bc8a99f28c26c76e38294031d73f296765722
-// level; `rename`, which is recorded the same way; an unknown model rejects `invalid_input` and leaves the session and
-// its file as they were. Turns another writer added before a model change or a rename stay in the conversation, and a
+// level; `rename`, which is recorded the same way; both while a turn's Pi process starts or is replaced; an unknown
+// model rejects `invalid_input` and leaves the session and its file as they were. Turns another writer added before a model change or a rename stay in the conversation, and a
 // terminal Pi in the same folder blocks no later message (that test runs its own service, since the quiet one sees no
 // other process).
-=======
-// level; `rename`, which is recorded the same way; both while a turn's Pi process starts; an unknown model rejects `invalid_input` and leaves the session and its file as they were.
->>>>>>> 36ac8e868a69f244b157ddd42a21b1e81d59798d
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { appendFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
@@ -30,17 +26,15 @@ import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import { parseSessionFile, type PiEntry } from "../../src/pi/sessionFile";
-<<<<<<< 5d7bc8a99f28c26c76e38294031d73f296765722
 import {
+  busyUntilAborted,
   FAKE_PI_MESSAGE_USAGE,
   FAKE_PI_MODEL,
   FAKE_PI_SECOND_MODEL,
   fakePiNativeCommand,
+  fakePiPrompt,
   revealConversation,
 } from "../support/fakePi";
-=======
-import { busyUntilAborted, FAKE_PI_MODEL, FAKE_PI_SECOND_MODEL, fakePiNativeCommand, fakePiPrompt } from "../support/fakePi";
->>>>>>> 36ac8e868a69f244b157ddd42a21b1e81d59798d
 import { startQuietService } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
@@ -49,11 +43,8 @@ const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const SECOND_MODEL = `${FAKE_PI_SECOND_MODEL.provider}/${FAKE_PI_SECOND_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TURN_TIMEOUT_MS = 30_000;
-<<<<<<< 5d7bc8a99f28c26c76e38294031d73f296765722
 const STAND_IN_CODE = "setInterval(() => {}, 1000)";
-=======
 const SLOW_START_SECONDS = 1;
->>>>>>> 36ac8e868a69f244b157ddd42a21b1e81d59798d
 
 let root: string;
 let agentDir: string;
@@ -234,7 +225,6 @@ test(
 );
 
 test(
-<<<<<<< 5d7bc8a99f28c26c76e38294031d73f296765722
   "rename after another writer added turns to an idle session with a running Pi keeps them in the conversation",
   async () => {
     const session = await newSession();
@@ -291,7 +281,32 @@ test(
       if (terminalPid !== undefined) process.kill(terminalPid, "SIGKILL");
       await watchingEngine.close();
       await stopService(watchingStateDir);
-=======
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a rename while a turn replaces a Pi process that is behind the file is made without waiting for the turn's end",
+  async () => {
+    const session = await newSession();
+    await runTurn(session, "before the terminal");
+    await appendTerminalExchange(session, "asked in the terminal", "answered in the terminal");
+
+    const sent = engine.send(session, { message: [{ type: "text", text: fakePiPrompt(busyUntilAborted()) }] });
+    await engine.rename(session, "Named while Pi is replaced");
+    expect(await engine.getSession(session)).toMatchObject({ title: "Named while Pi is replaced", status: "running" });
+
+    const turn = await sent;
+    await engine.interrupt(session);
+    expect((await engine.awaitTurn(turn)).status).toBe("interrupted");
+    expect(await transcriptTexts(session)).toContain("asked in the terminal");
+    expect(countOf(await entriesOf(session), "session_info")).toBe(1);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
   "a rename and a model switch while the turn's Pi process starts are made once, without waiting for the turn's end",
   async () => {
     const slowRoot = await mkdtemp(join(root, "slow-"));
@@ -318,7 +333,6 @@ test(
     } finally {
       await slowEngine.close();
       await stopService(slow.stateDir);
->>>>>>> 36ac8e868a69f244b157ddd42a21b1e81d59798d
     }
   },
   TURN_TIMEOUT_MS,
