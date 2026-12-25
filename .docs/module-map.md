@@ -552,7 +552,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── shellDescriptionExtension.ts  Pi extension of the Pi engine, loaded into every Pi process the service starts: Pi's `bash` tool with one more input,…
 │   │   │   │   ├── structuredOutput.ts           Lets a program get JSON of a given schema from a Pi agent: writes the request into the prompt and checks the answer.
 │   │   │   │   ├── toolHookExtension.ts          Pi extension that holds a session's tool calls until the service allows them, for sessions with an approval hook.
-│   │   │   │   └── transcriptItems.ts            Turns a Pi conversation into turns and transcript items, the same way for stored files and for live streaming.
+│   │   │   │   └── transcriptItems.ts            Turns a Pi conversation into turns, transcript items and model requests, alike for stored files and live streaming.
 │   │   │   ├── places/                           Works out an agent thread's full setup by merging global, role, project and per-thread settings.
 │   │   │   │   ├── expandHome.ts                 The package's one expansion of a leading `~`, used for place and role files, extras identities, the Pi agent dir and…
 │   │   │   │   ├── layer.ts                      Defines the common in-memory shape every source of agent settings is read into before the sources are merged.
@@ -1326,10 +1326,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   └── DiffView.tsx              A branch's changes at phone width: one card per file that opens to its unified diff, lines wrapped instead of scrolled…
 │   │   │   │   ├── routes.ts                     The addresses of the phone UI's pages and the query parameters they carry.
 │   │   │   │   ├── screenTrail.ts                The addresses of the phone screens walked through, the shown one last, in step with the browser's history: a screen…
-│   │   │   │   ├── sessions/                     The phone's start list: agent sessions and chats in one list, newest first, searchable by content.
+│   │   │   │   ├── sessions/                     The phone's start list: agent sessions and chats in one list, newest first, searchable and with actions per row.
 │   │   │   │   │   ├── OpenAsks.tsx              The decisions agents wait for (contract decision-asks-api), above the phone's sessions: each question opens a sheet…
 │   │   │   │   │   ├── SessionActions.tsx        The actions on one session as the rows of a bottom sheet: pin, archive and delete an agent session (sessions list and…
-│   │   │   │   │   ├── SessionList.tsx           The phone's start list: agent sessions and chats together, newest first, with a search over their content.
+│   │   │   │   │   ├── SessionList.tsx           The phone's start list: agent sessions and chats together, newest first, with a search by content, title and folder.
 │   │   │   │   │   └── sessionEntries.ts         Merges agent sessions, chats and search hits into the one list the phone shows.
 │   │   │   │   ├── thread/                       One agent session on the phone: its live conversation, the changes of its worktree and the factory work it supervises.
 │   │   │   │   │   ├── ShownView.tsx             The full-screen view of what a phone session shows (`shown.tsx`): a widget, a file or the worktree's app preview.
@@ -1524,7 +1524,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── renderers.ts                  The registry through which features add their own rendering for special items in an agent thread's transcript.
 │   │   │   │   ├── skillText.ts                  Recognises the skill text a sent message starts with and shows it as the short `/skill:` call the user typed.
 │   │   │   │   ├── threadLists.ts                Gives components the catalogue of agent engines and their models.
-│   │   │   │   ├── threadSessions.ts             Gives components the live session lists and works out each session's status dot, including unread and cache state.
+│   │   │   │   ├── threadSessions.ts             Gives components the live session lists, each session's status dot and the match of a search by title and folder.
 │   │   │   │   ├── threadUsage.ts                Gives components an agent thread's token and cost totals, kept current while the thread is shown.
 │   │   │   │   ├── threadWorkspace.ts            Gives components the state of an agent thread's workspace and its preview, kept up to date by polling while in view.
 │   │   │   │   ├── useThread.ts                  Connects a view to one agent thread: its live transcript and status, and the actions a user can take on it.
