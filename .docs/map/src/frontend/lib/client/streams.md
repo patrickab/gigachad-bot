@@ -2,9 +2,9 @@
 
 The frontend's live connections to the backend, which report changes and agent activity as they happen.
 
-Open views follow other devices, running agents, files on disk and the agent factory (which runs coding agents in the background) through these connections instead of polling. Some carry the new data itself, such as canvas edits, thread events or browser images; others only say that something changed, and the listener reads it again.
+Open views follow other devices, running agents, files on disk and the agent factory (which runs coding agents in the background) through these connections; a few reads are still polled, such as a running factory task's timeline and a thread's code workspace. Some carry the new data itself, such as canvas edits, thread events or browser images; others only say that something changed, and the listener reads it again.
 
-Except for the agent browser's stream, each one supplies only how to open its connection, and `connection.ts` does the rest: it opens on the first subscriber, retries after a drop, closes after the last one leaves and combines all states into the connection state the app shows. After a drop, a stream that knows its last position resumes from there; one without a position tells its subscribers to read their state again. The thread socket keeps a position per thread, because many threads share its one connection. Disk changes are not handed to the views that watch a path but announced as file events in the neighbouring `state` directory.
+Except for the agent browser's stream, each one supplies how to open its connection and, where it needs them, the order of its positions, its retry delays and how long it outlives its last subscriber, and `connection.ts` does the rest: it opens on the first subscriber, retries after a drop, closes after the last one leaves and combines all states into the connection state the app shows. After a drop, a stream that knows its last position resumes from there; one without a position tells its subscribers to read their state again. The thread socket keeps a position per thread, because many threads share its one connection. Disk changes are not handed to the views that watch a path but announced as file events in the neighbouring `state` directory.
 
 ## Boundaries
 

@@ -18,7 +18,7 @@ Invariants:
 Facts:
 - Tolerant reads treat a malformed document like a missing one; use the strict read before overwriting based on content
 - Listing metadata can write: missing entries are derived from the documents and stored back with the hash of the content read
-- The multi-document write is atomic but unguarded, the last writer wins
+- The multi-document write is atomic; only documents given an expected revision are guarded, for the others the last writer wins
 
 ## Directory
 

@@ -88,12 +88,12 @@ interface Refusal {
 
 /** The one thing the owner must know first, as the bar's short label. */
 function workspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
-  if (workspace.follow_up) return { label: workspace.follow_up.kind === "merge" ? "merge scheduled" : "fixing merge", tone: "active" }
+  if (workspace.follow_up) return workspace.follow_up.kind === "merge" ? { label: "merge scheduled", tone: "landing" } : { label: "fixing merge", tone: "active" }
   switch (workspace.state) {
     case "landed": return workspace.full_run ? FULL_RUN_STATUS[workspace.full_run.state] : { label: "merged", tone: "done" }
     case "released": return { label: "parked", tone: "idle" }
-    case "landing": return { label: "merging", tone: "active" }
-    case "reviewing": return { label: "reviewing", tone: "active" }
+    case "landing": return { label: "merging", tone: "landing" }
+    case "reviewing": return { label: "reviewing", tone: "landing" }
     case "conflict": return { label: "conflict", tone: "error" }
     case "open": return openWorkspaceStatus(workspace)
   }

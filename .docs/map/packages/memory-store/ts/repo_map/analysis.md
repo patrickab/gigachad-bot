@@ -2,9 +2,9 @@
 
 Source code analysis of repo-map: finds what each file defines, what it imports and which files those imports mean.
 
-The map's pages, staleness checks, import graph and affected-tests selection all rest on knowing what a file offers and which files it depends on. This directory derives that from the source text with tree-sitter, a parser library with one grammar per language. A file in a language without rules stays in the map, but without imports and definitions.
+The map's pages, staleness checks and import graph rest on knowing what a file offers and which files it depends on. This directory derives that from the source text with tree-sitter, a parser library with one grammar per language. A file in a language without rules stays in the map, but without imports and definitions.
 
-A caller hands `index.ts` a batch of file contents. The pool looks each file up in an on-disk cache under the repository's store and parses the rest, on worker threads when there are enough files to pay for them; each result is cached as soon as it is known. The extraction is the same for every language and takes the differences from the rules in `languages/`. `resolve.ts` then maps the imports as written to files of the repository; this step is never cached, because its answer changes when files appear or vanish. A syntax error, a dead worker or a cache failure does not end the run, but a grammar that cannot load does.
+A caller hands `index.ts` a batch of file contents. The pool looks each file up in an on-disk cache under the repository's store and parses the rest, on worker threads when there are enough files to pay for them; each result is cached as soon as it is known, except one standing in for a failure. The extraction is the same for every language and takes the differences from the rules in `languages/`. `resolve.ts` then maps the imports as written to files of the repository; this step is never cached, because its answer changes when files appear or vanish. A syntax error, a dead worker or a cache failure does not end the run, but a grammar that cannot load does, as does an extraction error on the calling thread.
 
 ## Boundaries
 
@@ -15,7 +15,7 @@ A caller hands `index.ts` a batch of file contents. The pool looks each file up 
 
 ## Where to change
 
-- Support a new language or correct how one language's imports and definitions are read: `packages/memory-store/ts/repo_map/analysis/languages`
+- Support a new language, or correct how one language's imports and definitions are read, which needs a bump of that language's version: `packages/memory-store/ts/repo_map/analysis/languages`
 - Change what is extracted for every language, which needs a bump of the core extraction version in the cache: `packages/memory-store/ts/repo_map/analysis/cache.ts`, `packages/memory-store/ts/repo_map/analysis/extract.ts`, `packages/memory-store/ts/repo_map/analysis/types.ts`
 - Tune how many threads parse and from how many files on: `packages/memory-store/ts/repo_map/analysis/pool.ts`
 

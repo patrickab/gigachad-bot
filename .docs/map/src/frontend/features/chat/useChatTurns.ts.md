@@ -6,7 +6,7 @@ It sits between the chat view and the chat store. Before a send it re-reads refe
 
 Consumes:
 - The tab's configuration, prompts and enabled tools, which decide the request
-- The tab's save function, which rejects on failure
+- The tab's save functions, which reject on failure; the one for a stopped or failed answer also when another device continued the chat
 - The app's undoable deletion
 
 Provides:
@@ -19,7 +19,7 @@ Invariants:
 - An edit saves the shortened history first and touches the chat only when that succeeded
 - A stopped or failed answer is saved with its question, because the draft is already cleared
 - Removing a reference never deletes its source file; only uploads are deleted, after the undo window
-- An undo must not land in another chat loaded into the tab meanwhile, nor a failed autosave be told there
+- An undo must not land in another chat loaded into the tab meanwhile
 
 Facts:
 - Reads finish later than they start, so results are patched into the chat as it is then, not as it was

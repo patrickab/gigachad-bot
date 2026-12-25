@@ -4,7 +4,7 @@ Building blocks of the app's PDF viewer: drawing pages, zooming, theme tinting, 
 
 The scrolling PDF viewer one level up is assembled from these parts, and the LaTeX, workbench and mobile file views use some of them directly. They exist so that long documents scroll and zoom without blank pages while only a few pages are drawn at full quality.
 
-Page sizes are read first, so every page has a box of its final size and a known offset before it is drawn (`pdfLayout.ts`). While the user scrolls, `usePdfPageWindow.ts` decides which pages are drawn in full and which keep only a small picture, and `PdfPageSlot.tsx` carries that out for one page, showing an older picture until the new drawing is ready. Zooming first stretches the existing pictures and redraws them sharply once it rests. A page reports both a finished and a failed drawing, because the viewer waits for that report before it swaps in a rebuilt document.
+Every page has a box and a known offset before it is drawn (`pdfLayout.ts`): the first page's size stands in for all of them until every page's size is read. While the user scrolls, `usePdfPageWindow.ts` decides which pages are drawn in full and which keep only a small picture, and `PdfPageSlot.tsx` carries that out for one page, showing an older picture until the new drawing is ready. Zooming first stretches the existing pictures and redraws them sharply once it rests. A page reports both a finished and a failed drawing, because the viewer waits for that report before it swaps in a rebuilt document.
 
 ## Boundaries
 

@@ -10,6 +10,7 @@ Consumes:
 Provides:
 - Namespace names, and functions that build keys for project data, uploads, library PDFs, annotations and sandbox records
 - Parsing of sandbox record keys
+- The identity of a chat upload by chat id and file name, whatever project it lies under
 
 Invariants:
 - A slug, ID or name placed in a key is a single segment without separators

@@ -2,22 +2,24 @@
 
 Connects the backend to the agent engine: starts agent threads by role, keeps their setup current and streams events.
 
-The backend never talks to the agent engine, the shared service that runs coding-agent sessions, directly; it goes through this layer over HTTP and a websocket. The layer turns a plain role name into a thread's full setup of model, instructions, skills and tools, and hides that older threads come from a retired engine.
+The backend does not talk to the agent engine, the shared service that runs coding-agent sessions, directly; it goes through this layer over HTTP and a websocket. The layer turns a plain role name into a thread's full setup of model, instructions, skills and tools, and hides that older threads come from a retired engine.
 
-A small keeper process (`piService.ts`), in a service unit of its own, starts the engine and brings it back, so a restart of genai-host does not end running agent turns. The bridge in `index.ts` connects to that engine lazily and passes every call first through the guard that keeps preview copies of the app off the user's real threads (`ownThreads.ts`). A call that may start an agent then waits for `threadSetup.ts`, which resolves the role again and applies the setup only when its version changed; if that fails, the turn runs with the old setup and the thread gets a notice. Tool access is issued before a thread is created and revoked when creation or binding fails; a thread whose binding failed is deleted again. Applied setup versions, factory grants, own threads and the retired engine's threads are kept in files, so they survive a restart.
+A small keeper process (`piService.ts`), separate from genai-host, starts the engine and brings it back, so a restart of genai-host does not end running agent turns. The bridge in `index.ts` connects to that engine on first use. In a workspace's live preview, engine calls first pass a guard (`ownThreads.ts`) that refuses changes to the user's real threads. Sending a message and most other calls that may start an agent process then wait for `threadSetup.ts`, which resolves the role again and applies the setup only when its version changed; if that fails, the turn still runs and the thread gets a notice. A new thread's tool access is issued before the thread is created and revoked when creation or binding fails. Applied setup versions, factory grants and the ids of a preview's own threads are kept in files, so they survive a restart.
 
 ## Boundaries
 
-- The backend reaches the agent engine only through this bridge, never directly
-- genai-host's tool server uses this bridge's guarded connection and opens no second one
+- The backend reaches the agent engine through this bridge, never directly
+- genai-host's own tool server uses this bridge's guarded connection and opens no second one
+- genai-host itself never starts or replaces the engine; that is left to the keeper process, or to the agent factory where its machine settings configure an engine
 - The retired engine's stored threads are only read at runtime, never written
 
 ## Where to change
 
 - Let the backend call another engine method: `genai-host/src/engine/index.ts`, `genai-host/src/engine/ownThreads.ts`
 - Change what a role or place file can set on a thread: `genai-host/src/engine/roleDefinition.ts`
-- Change when a changed role reaches threads that already exist: `genai-host/src/engine/threadSetup.ts`
+- Change when a changed role reaches threads that already exist: `genai-host/src/engine/index.ts`, `genai-host/src/engine/threadSetup.ts`
 - Change how moved or frozen threads of the retired engine are listed and read: `genai-host/src/engine/piThreads.ts`, `genai-host/src/engine/threadsStore.ts`
+- Change how fast the engine comes back after a crash: `genai-host/src/engine/index.ts`, `genai-host/src/engine/piService.ts`
 
 ## Parent
 

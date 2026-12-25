@@ -11,12 +11,12 @@ Consumes:
 
 Provides:
 - Whether tasks may start: passed, still running, or failed with a detail that says what to do
-- A new proof event after moving the wave's branch to the target's current tip
+- A new proof event after moving the wave's central branch to the target's current tip
 - Whether a wave's merge produced a commit, handed to the shared proof code that may not read wave records
 
 Invariants:
 - A wave without a proof counts as passed; so does one whose proof was flaky
-- Proving again works only while the wave's branch is still empty
+- Proving again works only while the wave's central branch is still empty
 
 Facts:
 - Proving again reads the plan store's dependencies of now, not those stored on the wave's declaration

@@ -5,14 +5,14 @@ Stores, opens, renames and releases workspaces: long-lived worktrees for agents 
 A workspace gives an outside agent its own branch and prepared folder, forked from the branch it will later land on. This file owns the record of each one, which the sync, review, landing and full-run steps read and update. The factory ends a workspace only by a landing or an explicit release, never on its own by age, because it may hold the only copy of its work; the app's backend asks for the release of one that rests unused.
 
 Consumes:
-- The shared fork and clean-up of central branches (`central/fork.ts`): a workspace's folder is a pool slot pinned to it, within the machine's cap
+- The pool of prepared folders: a workspace's folder is a pool slot pinned to it, within the machine's cap
 - The registered repositories; a workspace opens only in one of them, on a target branch that holds a `factory.yaml`
 - The turn locks that `workspace-turns.ts` writes
 
 Provides:
 - Locked read and write of a workspace record, and lookup by id or unique prefix
 - The published view of a workspace, with its branch position, summed cost and full-run state
-- The branches a workspace can fork from and land on, and whether a landing on its target is published (pushed unless the repository sets `push: false`, and the after-land hook)
+- The branches a workspace can fork from and land on
 - Storage of the commit message, the changelog entry and the thread to ask, for the coming landing
 - Whether any session, or any other than a given one, is in a turn, and the refusal as `busy` while one is
 
@@ -34,7 +34,7 @@ Facts:
 - The listing leaves out landed and released workspaces, while a lookup by id still finds them
 - A release frees the slot before it clears the record's path: one cut short in between leaves a path another workspace can then hold; the repeated release commits open work only from a slot still pinned to the workspace, so it touches nothing in it
 - A full run recorded as `running` whose lock is free is shown as `error`; the record is read again after the lock check, as the runner writes the end before it gives up the lock
-- Only the default branch is published (push and after-land hook); any other target stays local
+- Only a landing on the default branch is published (push and after-land hook); any other target stays local
 - Open work is committed from a tree snapshot without touching index or files, so the commit holds it even in the middle of a rebase
 - A new branch name is checked as a full ref, because git's branch check would expand `@{-N}` to another branch
 - Records of older releases lack some optional fields, so absence has a meaning of its own

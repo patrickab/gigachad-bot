@@ -2,15 +2,15 @@
 
 The infinite drawing canvas: handwriting, text notes, pages, images and live document windows, edited together live.
 
-The same editing surface serves every way a canvas is stored: an unsaved scratch canvas in the browser, a canvas in the database, one kept as a file on disk, one opened through a share link, and canvases nested inside others.
+The same editing surface serves every place a canvas is edited on the desktop: an unsaved scratch canvas in the browser, a canvas in the database, one kept as a file on disk, one opened through a share link, and canvases nested inside others.
 
-A wrapper per kind of storage loads the document and mounts `CanvasEditor.tsx`, which holds no document itself: it joins camera, ink, selection and attachments and reports each edit to its owner. Every local edit passes through `useCanvasHistory.ts`, which records gestures so that undo reverts only the user's own changes. For database, shared and nested file canvases `useCollaborativeCanvas.ts` shows the edit at once, sends it in small batches and applies the server's ordered stream of accepted changes; after network failures it retries and keeps the canvas editable. Canvas files on disk have no live sync and are autosaved as a whole. Zoom, selection and undo steps live in the open editor and are lost when it closes.
+A wrapper per case loads the document and mounts `CanvasEditor.tsx`, which holds no document itself: it joins camera, ink, selection and attachments and reports each edit to its owner. Local edits pass through `useCanvasHistory.ts`, which records gestures so that undo spares changes other people made afterwards. For database and shared canvases, and for nested ones that refer to a canvas in the database, `useCollaborativeCanvas.ts` shows the edit at once, sends it as small changes and applies the server's ordered stream of accepted ones; when the network fails it retries a limited number of times and keeps the canvas editable. A canvas file opened on its own has no live sync: it is autosaved as a whole and read again when it changes on disk while nothing is unsaved. Zoom, selection and undo steps live in the open editor and are lost when it closes.
 
 ## Boundaries
 
-- Code outside opens canvases through `LazyCanvas.ts`, which must import canvas code only dynamically, so the editor stays out of other bundles
+- Code outside opens the canvas editors through `LazyCanvas.ts`, which must import canvas code only dynamically, so the editor stays out of other bundles
 - Document writes inside the editor go through the canvas history, otherwise two writes before the next render lose one of them
-- The PDF viewer builds on the ink rules, toolbar parts, history and live sync here, so a change to them reaches it too
+- The PDF viewer builds on the ink rules, toolbar parts, history and live sync here, and the architecture editor on the toolbar parts, so a change to them reaches those too
 - Attachment windows must not import the editor for nested canvases: it is passed to them as a function to avoid an import cycle
 
 ## Where to change
@@ -77,17 +77,17 @@ A wrapper per kind of storage loads the document and mounts `CanvasEditor.tsx`, 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SEPARATOR`](canvas/CanvasToolbar.tsx.md#interface-SEPARATOR) | constant | ×3 | ×4 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:16` |
-| [`ToolButton`](canvas/CanvasToolbar.tsx.md#interface-ToolButton) | unknown | ×2 | ×5 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx` |
-| [`toolButton`](canvas/CanvasToolbar.tsx.md#interface-toolButton) | unknown | ×2 | ×2 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx` |
+| [`ToolButton`](canvas/CanvasToolbar.tsx.md#interface-ToolButton) | function | ×2 | ×5 | Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also reports that as aria-pressed. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:156-167` |
+| [`toolButton`](canvas/CanvasToolbar.tsx.md#interface-toolButton) | constant | ×2 | ×2 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:153` |
 | [`useCanvasView`](canvas/useCanvasView.ts.md#interface-useCanvasView) | function | ×2 | ×2 | Own which canvas or architecture a tab's canvas mode shows; selecting one clears the other. | `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` |
 | [`CanvasCaptureContext`](canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not… | `src/frontend/features/editor/canvas/LazyCanvas.ts:7` |
 | [`ERASER_RADIUS_PX`](canvas/ink/canvasInk.ts.md#interface-ERASER_RADIUS_PX) | constant | ×1 | ×1 | Eraser radius in screen px. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:33` |
-| [`InkTools`](canvas/CanvasToolbar.tsx.md#interface-InkTools) | unknown | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx` |
+| [`InkTools`](canvas/CanvasToolbar.tsx.md#interface-InkTools) | function | ×1 | ×1 | Pen, highlighter and eraser, stroke width and the selected tool's colour. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:121-136` |
 | [`LazyCanvasDocumentEditor`](canvas/LazyCanvas.ts.md#interface-LazyCanvasDocumentEditor) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:15-18` |
 | [`LazyCanvasWorkspace`](canvas/LazyCanvas.ts.md#interface-LazyCanvasWorkspace) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would pull the canvas editor (ink, camera, attachments,… | `src/frontend/features/editor/canvas/LazyCanvas.ts:10-13` |
 | [`LazyFileCanvasEditor`](canvas/LazyCanvas.ts.md#interface-LazyFileCanvasEditor) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:20-23` |
 | [`LazySharedCanvas`](canvas/LazyCanvas.ts.md#interface-LazySharedCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:25-28` |
-| [`UndoRedoButtons`](canvas/CanvasToolbar.tsx.md#interface-UndoRedoButtons) | unknown | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx` |
+| [`UndoRedoButtons`](canvas/CanvasToolbar.tsx.md#interface-UndoRedoButtons) | function | ×1 | ×1 | Undo and Redo, with `separator` between them. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:170-183` |
 | [`appendPointerSamples`](canvas/ink/canvasInk.ts.md#interface-appendPointerSamples) | function | ×1 | ×1 | Appends every coalesced sample of a pointer move: they carry the pen's full sample rate (~240Hz) instead of one point… | `src/frontend/features/editor/canvas/ink/canvasInk.ts:52-54` |
 | [`finishStroke`](canvas/ink/canvasInk.ts.md#interface-finishStroke) | function | ×1 | ×1 | Closes a stroke's points and returns them, or null when too short to keep. pointercancel and lostpointercapture carry… | `src/frontend/features/editor/canvas/ink/canvasInk.ts:61-64` |
 | [`newStroke`](canvas/ink/canvasInk.ts.md#interface-newStroke) | function | ×1 | ×1 | New stroke of the given ink. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:82-84` |
@@ -96,7 +96,7 @@ A wrapper per kind of storage loads the document and mounts `CanvasEditor.tsx`, 
 | [`strokesAfterErase`](canvas/ink/canvasInk.ts.md#interface-strokesAfterErase) | function | ×1 | ×1 | Strokes that survive an eraser of radius `threshold` centred at (ex, ey), all in canvas units. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:113-124` |
 | [`useCanvasHistory`](canvas/useCanvasHistory.ts.md#interface-useCanvasHistory) | function | ×1 | ×1 | Undo/redo for one canvas, one entry per local gesture: the doc before it and its latest write. Travelling diffs the two… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:19-95` |
 | [`useCollaborativeCanvas`](canvas/useCollaborativeCanvas.ts.md#interface-useCollaborativeCanvas) | function | ×1 | ×1 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:74-230` |
-| [`useInkSettings`](canvas/CanvasToolbar.tsx.md#interface-useInkSettings) | unknown | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx` |
+| [`useInkSettings`](canvas/CanvasToolbar.tsx.md#interface-useInkSettings) | function | ×1 | ×1 | Ink tool state: pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:103-118` |
 
 **`SEPARATOR`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:16` · constant · ×3 files · ×4 uses
 
@@ -104,9 +104,24 @@ A wrapper per kind of storage loads the document and mounts `CanvasEditor.tsx`, 
 export const SEPARATOR
 ```
 
-**`ToolButton`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx` · unknown · ×2 files · ×5 uses
+**`ToolButton`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:156-167` · function · ×2 files · ×5 uses
 
-**`toolButton`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx` · unknown · ×2 files · ×2 uses
+```tsx
+export function ToolButton({ icon: Icon, label, active = false, toggle = false, ...props }: {
+  icon: LucideIcon
+  label: string
+  active?: boolean
+  toggle?: boolean
+} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "aria-pressed" | "className" | "children">)
+```
+
+Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also reports that as aria-pressed.
+
+**`toolButton`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:153` · constant · ×2 files · ×2 uses
+
+```tsx
+export const toolButton
+```
 
 **`useCanvasView`** · `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` · function · ×2 files · ×2 uses
 
@@ -132,7 +147,13 @@ export const ERASER_RADIUS_PX
 
 Eraser radius in screen px.
 
-**`InkTools`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx` · unknown · ×1 files · ×1 uses
+**`InkTools`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:121-136` · function · ×1 files · ×1 uses
+
+```tsx
+export function InkTools({ ink }: { ink: InkSettings })
+```
+
+Pen, highlighter and eraser, stroke width and the selected tool's colour.
 
 **`LazyCanvasDocumentEditor`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:15-18` · constant · ×1 files · ×1 uses
 
@@ -160,7 +181,19 @@ export const LazyFileCanvasEditor
 export const LazySharedCanvas
 ```
 
-**`UndoRedoButtons`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx` · unknown · ×1 files · ×1 uses
+**`UndoRedoButtons`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:170-183` · function · ×1 files · ×1 uses
+
+```tsx
+export function UndoRedoButtons({ onUndo, onRedo, canUndo, canRedo, separator }: {
+  onUndo: () => void
+  onRedo: () => void
+  canUndo: boolean
+  canRedo: boolean
+  separator?: ReactNode
+})
+```
+
+Undo and Redo, with `separator` between them.
 
 **`appendPointerSamples`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:52-54` · function · ×1 files · ×1 uses
 
@@ -236,4 +269,10 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
 Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge
 the revision holding a batch; the gapless stream is the single source of content.
 
-**`useInkSettings`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx` · unknown · ×1 files · ×1 uses
+**`useInkSettings`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:103-118` · function · ×1 files · ×1 uses
+
+```tsx
+export function useInkSettings(): InkSettings
+```
+
+Ink tool state: pen and highlighter keep their own colour, the size applies to both.

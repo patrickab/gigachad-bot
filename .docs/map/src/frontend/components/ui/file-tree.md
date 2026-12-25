@@ -4,17 +4,17 @@ The shared tree widget for projects, files, sessions and diffs, with its open br
 
 The navigation sidebar, the agent sessions, the diff view and the architecture view all show nested rows. This one widget gives them the same indentation, selection, drag and drop, menus and inline forms, while each caller keeps the meaning of its rows.
 
-A caller passes its rows as data with optional callbacks; an action without a callback is not shown. It also passes a controller from `useFileTree.ts`, which holds the open branches in browser storage so that trees with the same key stay in step across tabs and reloads. Selection and open forms live in the tree itself. When a create, move or rename callback fails, the tree shows the reason in place.
+A caller passes its rows as data with optional callbacks; an action without a callback is not shown. It also passes a controller from `useFileTree.ts`, which holds the open branches; given a storage key, it keeps them in browser storage so that trees with the same key stay in step across tabs and reloads. Selection and the open create form live in the tree itself; which row is being renamed is kept by the caller (`useInlineRename.ts`). When a create, move or rename callback fails, the tree shows the reason: at the open form, or below the rows when there is none.
 
 ## Boundaries
 
-- The widget knows nothing of projects, sessions or files: what a row does belongs in the caller's callbacks
+- The widget knows nothing of projects or sessions, and of files only their git state and that rows dragged together are file paths: what a row does belongs in the caller's callbacks
 - Row ids must be unique across a tree, and must be file paths where rows can be selected together or the tree is keyed by path
 
 ## Where to change
 
 - Give rows a new ability, menu entry or drop behaviour: `src/frontend/components/ui/file-tree/FileTree.tsx`
-- Change which branches start open or how that is remembered: `src/frontend/components/ui/file-tree/useFileTree.ts`
+- Change how open branches are remembered: `src/frontend/components/ui/file-tree/useFileTree.ts`
 
 ## Parent
 

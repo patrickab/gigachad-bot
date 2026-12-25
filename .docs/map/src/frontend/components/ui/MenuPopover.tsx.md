@@ -8,6 +8,7 @@ Consumes:
 Provides:
 - Open state on its own, for menus that bring their own markup
 - A short fade on close, during which the menu content is still told it is open
+- Escape pressed inside an open menu's box closes it, puts the focus back on the trigger and reaches nothing around the menu; the pill popover and the select list share that key handling
 
 Invariants:
 - The trigger must render exactly one element and the menu must be the one after it: placement and fading address the wrapper's second child
@@ -17,6 +18,8 @@ State:
 - Open and fading-out flags, local to each menu
 
 Facts:
+- The key handler sits on the wrapper, not in the capture phase, so an input inside the menu that takes Escape for itself comes first
+- With the focus outside the menu's box a document listener closes it, and a part around the focused element may take the same Escape too
 - Room is measured within every scrolling or clipping ancestor, not only the viewport
 - A timer, not the animation's end, unmounts the menu, so it also closes where nothing animates
 - Flip placement uses layout offsets because the entrance animation already shifts the visible box

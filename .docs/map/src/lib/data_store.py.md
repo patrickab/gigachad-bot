@@ -9,6 +9,7 @@ Provides:
 - Error types for missing keys, invalid keys and lost write races
 - Key validation that rejects absolute and traversing paths
 - Text helpers over a store
+- Creating a file only when its key is free, refused with FileExistsError otherwise
 
 Invariants:
 - A batch of writes and deletes with a stale revision writes nothing; in the database any other failure undoes the whole batch too, in a workspace folder it can leave a part written

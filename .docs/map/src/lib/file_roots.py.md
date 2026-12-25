@@ -15,10 +15,11 @@ Provides:
 - Following a moved file by its name inside the root that held it
 - Mounting the primary checkout of the git repositories that hold given folders, one mount per repository; worktrees of a bare clone are mounted one by one
 - Wiki links, embeds and relative images in markdown rewritten to links to root files
+- Writes that leave the old file whole when they fail, and keep its permission bits and a symlink to it
 
 Invariants:
 - Read, write and create resolve symlinks first and check and use the resolved path
-- Rename checks the resolved folder and the new path, then renames the entry itself, so a symlink is renamed and not its target
+- Rename checks the resolved folder, the new path and the entry itself, then renames the entry, so a symlink is renamed and not its target, and an unmounted credential store cannot be renamed into a readable name
 - `.gitignore` filters listings and folder expansion, never access to an explicitly named path
 - Relocation answers only when exactly one visible file has the name; several matches count as not found
 
@@ -32,7 +33,9 @@ Facts:
 - The picker lists a file under nested roots once, but every root is still walked: an outer root's `.gitignore` can hide files the inner root shows
 - The tree shows nested roots in full, so a file appears under each of them
 - The tree can show an active worktree's files in place of the clone's; the node's `mount` still names the registered root
-- `create` fails on an existing file, `write` overwrites it without any revision check
+- `create` fails on an existing file, `write` replaces it without any revision check
+- A write replaces the file by a rename: the folder must be writable, hard links to the old file are cut and the file then belongs to the app's user
+- A write checks write protection itself, because a rename would ignore it
 - The path check looks up worktrees only when no registered root holds the path, which keeps git calls rare
 - A clone whose worktrees git cannot list is treated as having none, without an error
 

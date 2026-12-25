@@ -2,7 +2,7 @@
 
 Replaces a file on disk in one step, so readers never see half-written content.
 
-The content goes to a temporary file beside the target, which is then renamed over it. A linked repository's architecture files, Jupyter, previews, Pi model settings and mirrored assets are written this way.
+The content goes to a temporary file beside the target, which is then renamed over it. Mounted files, a linked repository's architecture files, Jupyter, previews, Pi model settings and mirrored assets are written this way.
 
 Consumes:
 - A target directory that already exists

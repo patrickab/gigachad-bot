@@ -47,11 +47,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Resource`](#interface-Resource) | interface | ×6 | ×10 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:7-20` |
+| [`Resource`](#interface-Resource) | interface | ×5 | ×9 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:7-20` |
 | [`createResource`](#interface-createResource) | function | ×5 | ×16 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:55-183` |
 | [`refresh`](#interface-refresh) | function | ×4 | ×6 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/client/state/resource.ts:210-214` |
 | [`resourceFamily`](#interface-resourceFamily) | function | ×3 | ×7 | One resource per key, created on first use with `options`, e.g. the reasoning levels of each model. | `src/frontend/lib/client/state/resource.ts:193-207` |
 | [`onResourcesReset`](#interface-onResourcesReset) | function | ×2 | ×2 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:230-232` |
+| [`HUNG_REQUEST_MS`](#interface-HUNG_REQUEST_MS) | constant | ×1 | ×1 | The startup read's bound: an outdated request older than this is aborted, it may hang on a dead connection. | `src/frontend/lib/client/state/resource.ts:47` |
 | [`ResourceFamily`](#interface-ResourceFamily) | interface | ×1 | ×2 | One resource per key, created on first use, and the members created so far. | `src/frontend/lib/client/state/resource.ts:186-190` |
 | [`resetResources`](#interface-resetResources) | function | ×1 | ×1 | Forget every resource's value and read in progress without notifying, so one test's values never reach the next. | `src/frontend/lib/client/state/resource.ts:235-238` |
 | [`retryWhenStale`](#interface-retryWhenStale) | function | ×1 | ×1 | Run `read` once at the next `revalidateStale`, unless `signal` aborted by then. | `src/frontend/lib/client/state/resource.ts:222-227` |
@@ -60,7 +61,7 @@ Facts:
 
 <a id="interface-Resource"></a>
 
-**`Resource`** · `src/frontend/lib/client/state/resource.ts:7-20` · interface · ×6 files · ×10 uses
+**`Resource`** · `src/frontend/lib/client/state/resource.ts:7-20` · interface · ×5 files · ×9 uses
 
 ```ts
 export interface Resource<T>
@@ -113,6 +114,16 @@ export function onResourcesReset(forget: () => void): void
 ```
 
 Run `forget` with every `resetResources`, for state kept beside a resource.
+
+<a id="interface-HUNG_REQUEST_MS"></a>
+
+**`HUNG_REQUEST_MS`** · `src/frontend/lib/client/state/resource.ts:47` · constant · ×1 files · ×1 uses
+
+```ts
+export const HUNG_REQUEST_MS
+```
+
+The startup read's bound: an outdated request older than this is aborted, it may hang on a dead connection.
 
 <a id="interface-ResourceFamily"></a>
 

@@ -3,7 +3,7 @@
 Works out which stored files are still used, and deletes derived data once a delete leaves it unused.
 Entry: Command `python -m lib.references --dry-run`: lists unused stored data per user
 
-Chats, projects, canvases and uploads share library PDFs, PDF annotations and project documents, so deleting one item must not remove what another still uses. Deletes of chats, projects, documents and uploads hand over what they let go of; the cleanup removes the item's own data, then sweeps in rounds, each deleted key releasing what it held in turn. Failures after the item's own data is gone are only logged, and a dry-run command lists what stayed behind, except workbench folders.
+Chats, projects, canvases and uploads share library PDFs, PDF annotations and project documents, so deleting one item must not remove what another still uses. Deletes of chats, projects, documents and uploads hand over what they let go of; the cleanup removes the item's own data, except uploads another chat still shows, then sweeps in rounds, each deleted key releasing what it held in turn. Failures after the item's own data is gone are only logged, and a dry-run command lists what stayed behind, except workbench folders.
 
 Consumes:
 - Reference lists stored in document metadata, so a delete reads the bodies of holders only where that metadata is missing or out of date
@@ -21,19 +21,24 @@ Invariants:
 - Callers that delete or unlink something themselves run the cleanup only after that committed, so a failed delete loses no shared data; notes and single uploads are deleted by the cleanup itself, before anything shared
 - Only library PDFs, annotation canvases and project documents are deleted by the sweep
 - Notes canvases always count as users; project canvases count only while something in use references them
+- A chat upload is deleted only when no stored chat, or on removing one attachment no other chat, shows it
 
 State:
 - Hashes of host files per instance, renewed when size or modification time changes
 
 Facts:
-- Uploads stored under a released chat's id and its current project are deleted without a use check, also when another chat's copied messages still link to them, as after merging a branch
-- Chat reference lists hold only an attachment's `vaultPath` and the library copy of a PDF, not the URL of an upload
+- An upload is matched to the chats showing it by chat id and file name, not by project: attachment URLs keep the project slug and server of upload time
+- While any stored chat is unreadable no chat upload is deleted, and an attachment without an upload URL or `vaultPath` keeps every upload of its file name
+- Deleting one attachment ignores the one chat the upload belongs to, because that chat is saved without the attachment only later
+- An upload whose own chat is gone is deleted when the last chat showing it is deleted
+- Chat metadata lists references (`vaultPath`, the library copy of a PDF) and shown uploads apart: `refs` and `uploads`
 - A workbench folder is deleted from disk as a whole, and stays while any chat, project or canvas in use references something inside it, not only a project
 - An annotation canvas is tied to a PDF's content hash, so it stays while any stored PDF, referenced host PDF or recorded host file has that hash
 - Library PDFs are matched by file name, so a referenced host PDF of the same name keeps one alive
 - When recording a host file the canvas hash is read first, so metadata written against changed content is dropped
 - Older canvases name their collections differently; both sets of names are read
 - MinerU output (text extracted from PDFs) is never deleted by this cleanup; it goes when a library PDF is replaced by one with other content
+- Sandbox files deleted chats showed are only recorded in the release; the sandbox service deletes them
 
 ## Directory
 

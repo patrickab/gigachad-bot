@@ -17,8 +17,8 @@ Both forms load the same page, stylesheet and browser code, which is bundled on 
 - Add data to the graph, the pages or the search: `packages/memory-store/ts/repo_map/visualize/graph.ts`, `packages/memory-store/ts/repo_map/visualize/types.ts`
 - Change a panel: sidebar, canvas, page or search: `packages/memory-store/ts/repo_map/visualize/client`
 - Add a server route or change who may reach the viewer: `packages/memory-store/ts/repo_map/visualize/server.ts`
-- Add a font or a vendored browser library: `packages/memory-store/ts/repo_map/visualize/assets.ts`, `packages/memory-store/ts/repo_map/visualize/page.ts`
-- Change colours or the page frame: `packages/memory-store/ts/repo_map/visualize/styles.css`
+- Add a font or a vendored browser library: `packages/memory-store/ts/repo_map/visualize/assets.ts`
+- Change the theme's colours or the style of the page frame: `packages/memory-store/ts/repo_map/visualize/styles.css`
 
 ## Parent
 

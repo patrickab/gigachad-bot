@@ -1,8 +1,10 @@
 # `packages/completion-bridge`
 
-Package that runs the app's chat completions, model list and provider quota, through either Pi or OMP.
+Package that runs the app's chat completions through Pi or OMP, and its model list and provider quota through Pi.
 
-genai-host, the local service that offers models to the app over HTTP, calls this package for the actual model work and keeps only the web side. Two adapters stand behind one interface: Pi's model library, and the OMP command-line tool, which takes Anthropic models when it is installed. A shared test suite holds both to the same behaviour.
+genai-host, the local service that offers models to the app over HTTP, calls this package for the actual model work and keeps only the web side. Two adapters stand behind one interface: Pi's model library, and the OMP command-line tool, which sends Anthropic subscription requests as its own client. A shared test suite holds both to the same behaviour.
+
+genai-host holds one bridge, which picks the adapter per request: Anthropic models go to OMP when it is installed with stored logins and not switched off, everything else goes to Pi. A failed OMP call is not retried on Pi; its error reaches the caller.
 
 ## Boundaries
 
@@ -12,7 +14,7 @@ genai-host, the local service that offers models to the app over HTTP, calls thi
 
 ## Where to change
 
-- Add another way of reaching models (a new adapter): `packages/completion-bridge/README.md`, `packages/completion-bridge/src/conformance`, `packages/completion-bridge/src/route.ts`
+- Add another way of reaching models (a new adapter); genai-host must also create it before it takes effect: `packages/completion-bridge/README.md`, `packages/completion-bridge/src/conformance`, `packages/completion-bridge/src/route.ts`
 - Change which models go to Pi and which to OMP: `packages/completion-bridge/src/route.ts`
 
 ## Parent

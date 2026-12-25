@@ -2,12 +2,12 @@
 
 Editor extensions for the message box: markdown colours, rendered formulas and typing aids while a draft is written.
 
-The text editor of the message box, one level up, loads these three independent extensions. They change how the draft looks and how keys behave, but colours and rendered formulas never alter its text. All three read the editor's markdown syntax tree to leave code alone.
+The text editor of the message box, one level up, loads these three independent extensions. They change how the draft looks and how keys behave, but colours and rendered formulas never alter its text. All three read the editor's markdown syntax tree to spare code: formulas and word marks skip inline code and code blocks, the typing aids only code blocks.
 
 ## Boundaries
 
 - Keys handled here rank below the message box's own, which keep plain Enter for sending
-- The rule for which dollar closes a formula comes from src/frontend/components/content/markdown/math.ts, which sent messages use too
+- Live math takes its single-dollar rule from the markdown renderer (src/frontend/components/content/markdown/math.ts), so a change to that rule reaches drafts too
 - List continuation follows the shared rule of the chat UI package, which plain text fields use too
 
 ## Parent

@@ -2,7 +2,7 @@
 
 The rules for chat attachments: what the model reads of them, their URLs, and refreshing files they refer to.
 
-An attachment is either an upload copied into the chat or a live reference to a file on disk (it has a `vaultPath`). These functions prepare both for sending, re-read references so the model sees the current file, and store edits back to the source.
+An attachment is either an upload copied into the chat or a live reference to an app document or a file on disk (it has a `vaultPath`). These functions prepare both for sending, re-read references so the model sees the current file, and store edits back to the source.
 
 Consumes:
 - Attachment and message records of saved chats
@@ -21,6 +21,8 @@ Invariants:
 - A missing reference is never saved: writing it would recreate the deleted file
 
 Facts:
+- A loaded attachment of an app document takes its URL from `vaultPath`: a project rename rewrites that key but leaves the stored URL on the old one
+- Uploads, files on disk and library PDFs keep their stored URL: a missing PDF's URL names its library copy while `vaultPath` still names the lost file
 - Stored URLs are absolute against the origin of the upload, so only their path is trusted and rebased onto the current API
 - Chat id and project do not locate an upload reliably: uploads stay under the project that was active when sent
 - Images are referenced by name and switched off once sent; text attachments stay active

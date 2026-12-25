@@ -2,20 +2,23 @@
 
 The Jupyter notebook editor: edits and runs `.ipynb` files in the app and keeps them in step with disk and Neovim.
 
-It wraps JupyterLab's notebook component so that notebooks use the app's look, markdown display, file saving and top bar. An agent, Neovim or git can change a notebook while it is open, so outside changes are merged into the open notebook instead of replacing it. `NotebookDocument.tsx` loads the heavy editor on demand and keeps it through a rename. The editor then gets the content from `useNotebookFile.ts`, which saves edits after a short pause and merges disk changes, and a kernel (the process that runs the cells) from `useNotebookKernel.ts`, reached through the backend's Jupyter proxy. The live notebook model is the single source of truth: Neovim edits a plain text version of it through `notebookTextStore.ts`, and a save is refused if the notebook changed since that text was handed out. A kernel outlives its editor and is stopped when the notebook's last tab closes, or by the backend once idle.
+It wraps JupyterLab's notebook component so that notebooks use the app's look, Markdown and plot display, file saving and top bar. An agent, Neovim or git can change a notebook while it is open, so outside changes are merged into the open notebook instead of replacing it.
+
+`NotebookDocument.tsx` loads the heavy editor on demand and keeps it through a rename. The editor gets the content from `useNotebookFile.ts`, which saves edits after a short pause and merges disk changes, and a kernel (the process that runs the cells) from `useNotebookKernel.ts`, reached through the backend's Jupyter proxy. The live notebook model is the single source of truth: Neovim edits a plain text version of it through `notebookTextStore.ts`, and a save from there is refused if the notebook's text changed since it was handed out. A kernel outlives its editor: the backend stops it when `useKernelShutdown.ts` reports that the last tab with the notebook as its own content closed, or once it is idle.
 
 ## Boundaries
 
-- The notebook libraries load only in the browser and only behind `NotebookDocument.tsx`; a static import of the editor breaks server rendering
+- The notebook libraries load only in the browser and behind `NotebookDocument.tsx`: a static import of the editor breaks server rendering
 - The merge logic in `notebookSync.ts` never imports the Jupyter packages
-- The browser reaches Jupyter only through the backend's proxy and never sees the server's real token
+- The browser reaches Jupyter through the backend's proxy and never sees the server's real token
 
 ## Where to change
 
 - Change who wins when the file and the open notebook were both edited: `src/frontend/features/notebook/notebookSync.ts`
 - Change when a notebook is saved automatically: `src/frontend/features/notebook/useNotebookFile.ts`
 - Change how a notebook appears as text in Neovim, or how edited text maps back to cells: `src/frontend/features/notebook/notebookText.ts`, `src/frontend/features/notebook/notebookTextStore.ts`
-- Fix a notebook library that fails to load or bundle: `src/frontend/features/notebook/empty.css`, `src/frontend/features/notebook/turbopack`, `src/frontend/features/notebook/webpackGlobals.ts`
+- Change how a kind of cell output is displayed: `src/frontend/features/notebook/notebook-theme.css`, `src/frontend/features/notebook/outputRenderers.tsx`
+- Fix a notebook library that fails to load or bundle: `src/frontend/features/notebook/turbopack`, `src/frontend/features/notebook/webpackGlobals.ts`
 - Change when kernels start, restart or stop: `src/frontend/features/notebook/NotebookEditor.tsx`, `src/frontend/features/notebook/useKernelShutdown.ts`, `src/frontend/features/notebook/useNotebookKernel.ts`
 
 ## Parent

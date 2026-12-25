@@ -10,19 +10,22 @@ Consumes:
 Provides:
 - Grants that are issued first, then bound to a thread or revoked
 - The last grant bound to a thread with its connection entry, for the setup refresh
-- Revocation of a deleted thread's grants
+- Revocation of a deleted thread's grants, tried again at later deletions when it failed
 
 Invariants:
 - genai-host can read an entry, token included, only from this record: neither the factory command nor the engine gives it back
 - A token never appears in a log or an error message; a malformed answer is reported by its field names only
 - A thread whose engine session id differs from its own id (a moved thread) is bound and looked up with both ids
 - Deleting a thread without a recorded grant never runs the factory command
+- A deleted thread's grants stay recorded, marked as deleted, until the factory revoked them: dropping them earlier would leave a valid token nobody revokes
 
 State:
 - The bound grants, in the state file it is given, else in memory and lost on restart
 
 Facts:
-- A deleted thread's grants leave the record before the factory is asked to revoke them: a revocation that fails is only logged and never tried again, so the token stays valid at the factory
+- A failed revocation is only logged, the thread's deletion stands; it is tried again only when another thread with a recorded grant is deleted, so until then the token stays valid at the factory
+- A deletion revokes its own thread first and stops at the first failure, so a hanging factory command holds it for one timeout only
+- Revoking a single grant by its id does not drop the record of a deleted thread's grant: the factory drops only unbound grants by id
 - A call is stopped after 30 seconds, because it can hold up the start of a thread
 - A refusal with code `invalid` is the caller's fault, every other failure counts as the factory being unavailable
 - A recorded grant without an entry gets replaced at the thread's next config change, while the old one stays valid

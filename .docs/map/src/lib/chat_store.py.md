@@ -12,7 +12,7 @@ Provides:
 - Tree operations whose writes and deletes commit in one transaction
 - Lists and tree metadata without reading chat bodies, except those whose stored metadata is missing or outdated
 - Case-insensitive text search, newest chats first, read in batches until enough matched
-- A record of what deleted chats referenced, for the caller to clean up
+- A record of what deleted chats referenced and which uploads and sandbox files they showed, for the caller to clean up
 
 Invariants:
 - Uploads and derived data of deleted chats are released by the caller after the commit, never before
@@ -23,14 +23,16 @@ State:
 - An index from chat id to storage key, built on first use, kept per store instance and updated after each commit
 
 Facts:
-- Saves and tree operations are not revision-checked: the last writer wins
+- Chat files are written without a revision check, the last writer wins; only the `project.json` a delete rewrites is guarded, and the delete is staged again on fresh state when it changed
 - Saving merges over the stored chat, so empty messages, titles or usage never clear what is there
-- Branching copies the branch-point pair into the child, and merging appends the child's messages from that same pair on: a parent that still holds the pair ends up with it twice
+- A merge finds what both histories share by comparing role and text from the start, and appends only the child's messages after that
 - A merge is refused once the parent has pairs beyond the branch point
 - Reading tree metadata also removes links to missing children from the chat files
 - Loading returns nothing for any failed read, a missing chat and a storage error alike; a filename that is no valid key raises
 - Files starting with `_` are left out of lists and search but count as histories; folders starting with `_` are hidden from all three
 - Legacy chats are bare message lists and are still read
+- A delete leaves an unreadable `project.json` as it is instead of replacing it
+- Chat metadata lists the sandbox files a chat's messages name (`sandbox_assets`), found by storage key anywhere in the messages; metadata stored without the field is derived again
 
 ## Directory
 

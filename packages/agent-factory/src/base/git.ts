@@ -19,6 +19,9 @@ const PATCH_KEEP_CHARS = 1_000_000;
 /** `git patch-id` prints the id (40 hex), a space and a commit id. */
 const PATCH_ID_CHARS = 40;
 
+/** The changelog a landing writes into its commit. */
+export const CHANGELOG_FILE = "CHANGELOG.md";
+
 /** Lockfiles: their bodies are noise in a review and go last in a patch. A change to one makes a merge run `hooks.after_merge`. */
 export const LOCKFILES = ["uv.lock", "package-lock.json", "bun.lock", "bun.lockb"];
 
@@ -90,6 +93,17 @@ export async function mergeTrees(exec: Exec, cwd: string, base: string, ours: st
   if (result.killed || (result.exitCode !== 0 && result.exitCode !== 1)) throw new Error(`git merge-tree: ${result.output.trim()}`);
   const [tree = "", ...paths] = nulList(result.stdout);
   return { tree, conflicts: result.exitCode === 1 ? [...new Set(paths)] : [] };
+}
+
+/**
+ * The commit merging `theirs` into `ours` (first parent `ours`), built without a worktree; null with the conflicting
+ * paths. `mergeBase` (a commit or tree) replaces the merge base git finds.
+ */
+export async function mergeCommit(exec: Exec, cwd: string, ours: string, theirs: string, message: string, mergeBase?: string): Promise<{ commit: string | null; conflicts: string[] }> {
+  const base = mergeBase ?? (await git(exec, cwd, ["merge-base", ours, theirs]));
+  const { tree, conflicts } = await mergeTrees(exec, cwd, base, ours, theirs);
+  if (conflicts.length > 0) return { commit: null, conflicts };
+  return { commit: await git(exec, cwd, ["commit-tree", "--no-gpg-sign", tree, "-p", ours, "-p", theirs, "-m", message]), conflicts: [] };
 }
 
 export type TaskGit = { branch: string; mainBranch: string; baseSha: string };

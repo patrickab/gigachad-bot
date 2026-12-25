@@ -12,10 +12,10 @@ Provides:
 - Name resolution for after: by id, id prefix or tag, refusing itself, cycles and cancelled waves
 - One look at the waves ahead: still waiting for, stacked on, or never able to start
 - The start of a queued wave, and pokes for the waves behind one that moved
-- Moving a still empty wave branch to a new base, also used to prove a base again
+- Moving a still empty central branch to a new base, also used to prove a base again
 
 Invariants:
-- This file never moves a wave branch holding commits of its own; resolving a wave's conflict with its target does (`wave-fixes.ts`)
+- This file never moves a wave's central branch holding commits of its own; resolving a wave's conflict with its target does (`wave-fixes.ts`)
 - A queued wave starts only when every wave it names has all its tasks merged into its branch
 - Names resolve only among waves on the same target branch
 

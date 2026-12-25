@@ -7,12 +7,12 @@ Each command parses its arguments, calls the repo-map module that does the work,
 ## Boundaries
 
 - Commands hold no map logic: selection, rendering, populating and serving belong to the modules they call
-- The map viewer is loaded only when its command runs, so no other command loads it
-- Only repo-map's top-level code imports from this directory
+- The map viewer's server, page assets and export are loaded only when its command runs; render and affected-tests load just its `visualize/graph.ts`, through `repository.ts`
+- Outside tests, only repo-map's top-level code imports from this directory
 
 ## Where to change
 
-- Change how a repository name or path on the command line is understood: `packages/memory-store/ts/repo_map/cli/repository.ts`
+- Change how the viewer, render and affected-tests commands understand a repository name or path: `packages/memory-store/ts/repo_map/cli/repository.ts`
 
 ## Parent
 

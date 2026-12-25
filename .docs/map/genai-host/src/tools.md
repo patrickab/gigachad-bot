@@ -4,22 +4,24 @@ The tools gigachad gives its agents (browser, terminal, web search, secrets, mem
 
 Agent threads of every harness, and a Pi running in a terminal, get the app's own abilities from here over MCP, the protocol by which agents call external tools. The directory also serves the live picture of an agent's browser to the user, who can take over control.
 
-At start, `host.ts` launches one tool server with every tool module listed in `index.ts`. A thread reaches it with a token bound to its session and role. The tools are written against the dependencies declared in `deps.ts`; the host fulfils them through the engine connection it is given and through the backend client in `backend.ts`. Browsers and terminal processes run outside genai-host's own lifetime where systemd is available, and terminal records, browser logins and bound tokens lie on disk, so they survive a restart. Messages between agents and secrets the user typed in are held in memory and are lost with it.
+At start, `host.ts` launches one tool server with the tool modules listed in `index.ts`. A thread reaches it with a token bound to its session and role, a terminal Pi with one fixed token. The tools are written against the dependencies declared in `deps.ts`; the host fulfils them through the engine connection it is given and through the backend client in `backend.ts`. Browsers and terminal processes outlive genai-host where systemd is available, and terminal records, browser logins and bound tokens lie on disk, so after a restart the agents keep their tools and still hear when a process ends. Messages between agents and secrets the user typed in are held in memory and are lost with it.
 
 ## Boundaries
 
 - The server opens no second engine connection: it uses the engine bridge's
 - An agent asking for a secret gets only a handle or a name, never the value
 - Processes started for agents get an allow-listed environment, never a copy of genai-host's own
-- The browser sessions module runs agent-browser; the browser tool checks an agent's command line against its refused flags and commands before handing it over
+- In genai-host only the browser sessions module starts agent-browser, the command-line tool that drives Chrome
+- genai-host imports no agent factory code: the limits on agent browsers are written out here and must match the factory's
 
 ## Where to change
 
 - Add a new agent tool: `genai-host/src/tools/deps.ts`, `genai-host/src/tools/index.ts`
 - Give tools something new from the engine or the backend: `genai-host/src/tools/backend.ts`, `genai-host/src/tools/deps.ts`, `genai-host/src/tools/host.ts`
-- Change which secrets a role may use: `genai-host/src/tools/host.ts`
+- Change how it is decided which secrets a role may use: `genai-host/src/tools/host.ts`
 - Let agent-started processes see another environment variable: `genai-host/src/tools/childEnv.ts`
 - Allow or refuse a browser command: `genai-host/src/tools/browser.ts`
+- Change how much CPU an agent's browser may use or how long it stays open: `genai-host/src/tools/browserSessions.ts`, `genai-host/src/tools/childEnv.ts`
 
 ## Parent
 

@@ -2,25 +2,30 @@
 
 Saves a tab's chat to its history file: save-as, quick save and the save after each turn.
 
-A chat without a history file is unsaved, and all saves but save-as do nothing for it. Save-as names the chat and gives the tab its file; turns sent after that are saved automatically when their answer ends, a reply already streaming at that moment is not.
+A chat without a history file is unsaved, and all saves but save-as do nothing for it. Save-as names the chat and gives the tab its file; from then on every answer that ends is saved there, also one that was already streaming when the chat was named.
 
 Consumes:
-- The tab's history file and title, and the chat's current messages and usage
+- The tab's chat id, history file and title, and the chat's current messages and usage
 - The backend's 409 answer for a file that holds another chat
 
 Provides:
 - Saves that reject on failure, so the caller can tell the user
+- A save for a stopped or failed answer that rejects when another device continued the chat
 - A save-as that rejects with a message naming the wanted name
 
 Invariants:
-- Turn saves are chained, so an older write never lands after a newer one
+- All saves, save-as and quick save included, are chained, so an older write never lands after a newer one
+- A save looks up the file when its turn in the chain comes, by the chat it was created for: never the file of another chat opened in the tab meanwhile
+- A stopped or failed answer never replaces a stored chat that is longer, or as long with another last question; the save of a completed answer and the quick save have no such check
 - A failed save-as leaves the tab's file and title as they were: adopting another chat's file would make every later save fail
+- A save-as written after the tab opened another chat does not give that chat its file or title
 
 State:
-- The chain of pending saves in a ref per tab
+- The chain of pending saves, and the file and title per chat of the tab, in refs
 
 Facts:
-- Quick save and save-as do not go through the chain
+- A running turn keeps the save functions it was sent with, so they must not capture the history file
+- Save-as records the new file inside the chain, because the next save there can run before the tab renders with it
 - A failed refresh of the chat lists does not count as a failed save
 
 ## Directory

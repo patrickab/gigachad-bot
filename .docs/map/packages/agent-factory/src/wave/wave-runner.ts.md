@@ -3,7 +3,7 @@
 The background process that drives one wave, stage by stage, until nothing is left to do or someone must decide.
 Entry: The wave runner process: `bun wave-runner.ts <wave id>`, spawned detached by a poke of the wave
 
-A wave is a group of tasks built, reviewed and merged together. A poke starts this process when no other one drives the wave; it then looks at the wave's log again and again and runs the step its stage asks for: start, orchestrate and build, review, merge. It also pokes the waves that come after this one, whose own runners start them, merges its repository target, once green, into the plan and wave branches still being built on it, and lands the finished plan.
+A wave is a group of tasks built, reviewed and merged together. A poke starts this process when no other one drives the wave; it then looks at the wave's log again and again and runs the step its stage asks for: start, orchestrate and build, review, merge and what follows the landing. It also pokes the waves that come after this one, whose own runners start them, merges its repository target, once green, into the central branches of plans and waves still being built on it, and lands the finished plan.
 
 Consumes:
 - The wave's log, which decides the next step; the poke marker only wakes the loop
@@ -20,7 +20,7 @@ Invariants:
 - A stopping runner records no stage change of an orchestrate, build, review or merge step except a landed merge, so the next runner repeats that step from its start: every step must be repeatable
 - The poke marker is cleared before the log is read and checked again after the lock is released, else a poke in between is lost
 - The runner does not rest while a background job (orchestrator turn, task review) runs, and awaits those jobs before it exits
-- Dependents are poked after the wave's merge event is written: that event is what makes the landed commit count as green without a proof
+- What follows a landing (`followWaveLanding` of wave-review.ts) comes after the wave's merge event is written: that event is what makes the landed commit count as green without a proof
 
 State:
 - Nothing of its own on disk: progress lives in the wave's log; the stopping flag, command runner and jobs live in wave-process.ts

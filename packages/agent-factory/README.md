@@ -127,6 +127,7 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `gates` | fast checks (types, lint): after every coder turn of a wave's task and every task's merge |
 | `task_gates` | extra commands at every task's merge, after `gates` |
 | `gates_at_task_merge` | `false`: a wave task's or workspace's merge runs `task_gates` only (default `true`) |
+| `merge_batch` | How many merges waiting for the same target, with the same gates, share one gate run at most (default `1`: each runs its own). A failed batch falls back to a run each |
 | `merge_gates` | every check and suite: once per wave, after its review approved (default: `gates`) |
 | `protected` | globs the coder must not touch (default `.factory/**`) |
 | `push` | push a landed target upstream (default `true`) |
@@ -183,7 +184,7 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 | `<home>/repos/`, `releases/` | registered repositories; releases (`current`, previous; `users/<commit>/<pid>` marks a process that loaded the plugin from one) |
 | `<root>/<repo>/` (map store) | its map; per plan `owner-notes.md` (appended once per wave at landing) and `run/` (`plan.jsonl`, `plan.fold`, `contract/`, `report.md`) |
 | `<root>/<repo>/<plan>/run/waves/<tag>/<id 8>/` | a wave's home: `wave.jsonl`, `.fold`, `orchestrator/`, `reviews/`, `sessions/` |
-| repository git dir | `factory-merge.lock` (a branch's move), `factory-after-merge.lock` (an `after_merge` hook), `factory-merge-pool/targets/<url-encoded branch>/` (a merge queue per target branch); refs `refs/factory/...` |
+| repository git dir | `factory-merge.lock` (a branch's move), `factory-after-merge.lock` (an `after_merge` hook), `factory-merge-pool/targets/<url-encoded branch>/` (a merge queue per target branch; `batch.json` in it: what its last batch passed or failed); refs `refs/factory/...` |
 | `<repo>/../worktrees/<repo>/` | worktrees of pi-slots (`slot-<n>`) and reading folders (`read-<n>`), gate proofs, central branches |
 
 **Machine facts** (`<home>/run-facts/machine/`, written and read only by `src/base/run-facts.ts`):

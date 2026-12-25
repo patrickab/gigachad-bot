@@ -13,7 +13,9 @@ Provides:
 - A failed save is shown above the canvas until a later save succeeds
 
 Invariants:
-- A file whose read fails is never shown as an empty canvas, because autosave could then overwrite its content; a confirmed-missing file starts blank, but so does one with invalid JSON or an unknown version
+- A file that cannot be read or is no valid canvas shows a message instead of an empty canvas, because autosave could then overwrite its content; a confirmed-missing or blank file starts as an empty canvas
+- The save shortcut does nothing while that message shows: after a disk change the hook still holds the older drawing
+- Mounted once per path: kept across a path change, a pending drawing would be saved into the other file
 
 Facts:
 - A failed save is not retried by itself: the next edit, the save shortcut or closing writes again

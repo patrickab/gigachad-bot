@@ -8,10 +8,10 @@ Consumes:
 
 Provides:
 - The transcript as one paragraph, empty when the recording holds no speech.
-- 503 without voxtype, 413 for a too large recording, 504 after 120 s, 502 when voxtype fails.
+- 401 without a login, 503 without voxtype, 413 for a too large recording, 504 after 120 s, 502 when voxtype fails.
 
 Facts:
-- The route takes no request identity: it starts voxtype also for a request without a login and for one another site sent.
+- Any login may dictate, host access is not needed; a request another site sent is not refused.
 - The transcript is whatever follows the first blank line of voxtype's output; a changed output format yields empty text, not an error.
 - Whisper's silence and noise markers such as `[BLANK_AUDIO]` or `(wind)` are stripped, and so are lowercase words in parentheses.
 - The recording exists only in a temporary folder during the request.

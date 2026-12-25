@@ -2,9 +2,9 @@
 
 The frontend's HTTP access to the backend: typed requests, file downloads, streamed replies and the device id.
 
-Every backend request of the data layer passes through here, so a backend restart or a stale connection does not surface as a failure in each feature. A call gets the id of this installation attached, which lets the feed of changes tell its own writes from those of other devices. If the backend is unreachable, requests that are safe to repeat wait up to 30 seconds for it; any refused request ends in one uniform error with status, code and detail.
+Every backend request of the data layer passes through here, except the live connections of the neighbouring `streams` directory, so a backend restart or a stale connection does not surface as a failure in each feature. A call gets the id of this installation attached, which lets the feed of changes tell its own writes from those of other devices. If the backend is unreachable, requests that are safe to repeat wait up to 30 seconds for it; any refused request ends in one uniform error with its status, and with a code and detail where the backend's answer names them.
 
-Chat replies and text recognition come back as event streams from a POST request, which the browser's own EventSource cannot send. `request.ts` starts the stream, `sse.ts` splits it into events, and for chat `streaming.ts` folds each event into the message being shown. A broken stream is not resumed: reading it throws, and the tool calls the turn left open have to be settled as errors.
+Chat replies and text recognition come back as event streams from a POST request, which the browser's own EventSource cannot send. `request.ts` starts the stream, `sse.ts` splits it into events, and for chat `streaming.ts` decodes each event and folds tool calls and errors into the message being shown, while the chat turn that reads the stream appends the text. A broken stream is not resumed: reading it throws, and the tool calls the turn left open have to be settled as errors.
 
 ## Boundaries
 

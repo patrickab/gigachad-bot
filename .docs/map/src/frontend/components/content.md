@@ -2,15 +2,15 @@
 
 Shared viewers for content anywhere in the app: markdown, PDFs, untrusted HTML, charts and a small assistant chat.
 
-Chats, documents, canvases, the phone UI and plugins all show the same kinds of content, much of it written by models. These components give each kind one look and behaviour, and keep the hard parts in one place: isolating foreign HTML from the user's session, loading heavy PDF and chart libraries only when needed, and replacing a missing file with a clear notice.
+Chats, documents, canvases, the phone UI and plugins show the same kinds of content, much of it written by models. These components give each kind one look and behaviour, and keep the hard parts in one place: isolating foreign HTML from the user's session, loading heavy PDF and chart libraries only when needed, and replacing a missing file with a clear notice.
 
-Most components work on their own; markdown and PDF are assembled from parts. The markdown component (`LaTeXMarkdown.tsx`) cleans and draws text with the helpers in `markdown/`, and when its host accepts changes it hands back the whole source with each edit applied. The PDF viewer is reached only through `LazyPdfViewer.tsx`. It uses `pdf/` to draw just the pages near the visible area, and loads a rebuilt document hidden until its pages are ready to take over.
+Most components work on their own; markdown and PDF are assembled from parts. The markdown component (`LaTeXMarkdown.tsx`) cleans and draws text with the helpers in `markdown/`, and when its host accepts changes it hands back the whole source with each edit applied. The PDF viewer (`PdfViewer.tsx`), which most surfaces load on demand through `LazyPdfViewer.tsx`, uses `pdf/` to draw just the pages near the visible area. It loads a rebuilt document hidden until the pages near the visible area have drawn or failed to; a rebuilt document that cannot be loaded replaces the shown one with its error.
 
 ## Boundaries
 
-- Depends on shared UI, contexts, hooks and libraries, never on `src/frontend/features`, which build on it
-- The PDF viewer and page preview are imported only through `LazyPdfViewer.tsx`; a static import pulls the PDF libraries into the server bundle
-- Untrusted HTML is shown only in `HtmlFrame.tsx`, whose sandbox must never allow same-origin access
+- Depends on shared UI, contexts, hooks, libraries and the chat-ui package, not on `src/frontend/features`, which build on it
+- Code that is not itself loaded on demand imports the PDF viewer and page preview through `LazyPdfViewer.tsx`; a static import pulls the PDF libraries into its server bundle
+- HTML from agents or plugins shown inside the app goes through `HtmlFrame.tsx`, whose sandbox must not allow same-origin access
 
 ## Where to change
 
@@ -18,6 +18,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 - Change PDF scrolling, zooming or the swap to a rebuilt file: `src/frontend/components/content/PdfViewer.tsx`, `src/frontend/components/content/pdf`
 - Change what agent-written or plugin HTML may do or load: `src/frontend/components/content/HtmlFrame.tsx`
 - Change which chart styles a model may override: `src/frontend/components/content/plotTheme.ts`
+- Change how fast streamed text appears in the small assistants: `src/frontend/components/content/AssistantChat.tsx`
 
 ## Parent
 

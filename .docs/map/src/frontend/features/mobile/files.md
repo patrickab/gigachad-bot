@@ -6,7 +6,7 @@ The phone page for a canvas attachment and the phone's workbench document page b
 
 ## Boundaries
 
-- Must not import the desktop's architecture editor or its connection routing library
+- Must not import the desktop's architecture editor; from the shared connection routing module it takes geometry helpers and does not start the router
 - Views take a path and nothing else, so any phone page can show a file
 
 ## Where to change

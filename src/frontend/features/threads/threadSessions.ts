@@ -37,16 +37,17 @@ export interface SessionStatusMark {
   label: string
 }
 
-type MarkedStatus = Pick<SessionStatus, "running" | "waiting" | "unread"> & Partial<Pick<SessionStatus, "failed" | "cachedUntil">>
+type MarkedStatus = Pick<SessionStatus, "running" | "waiting" | "unread"> & Partial<Pick<SessionStatus, "failed" | "cachedUntil" | "workspaceJob">>
 
 /**
  * The dot of a session's state at `now`, null while idle, read and cold.
  *
- * - Waiting, running (pulsing) and failed win
+ * - Waiting wins, then a review or merge of the session's work (yellow), running (pulsing) and failed
  * - Otherwise filled means unread, hollow read; green means ready: the prompt cache is warm, so going on is cheap
  */
 export function sessionStatusMark(status: MarkedStatus, now = Date.now()): SessionStatusMark | null {
   if (status.waiting) return { tone: "attention", hollow: false, label: "Waiting" }
+  if (status.workspaceJob) return { tone: "landing", hollow: false, label: status.workspaceJob }
   if (status.running) return { tone: "active", hollow: false, label: "Running" }
   if (status.failed) return { tone: "error", hollow: false, label: "Failed" }
   const ready = status.cachedUntil !== undefined && status.cachedUntil > now
@@ -55,7 +56,7 @@ export function sessionStatusMark(status: MarkedStatus, now = Date.now()): Sessi
 }
 
 /** Rank of a mark for the one a group of sessions shows: what needs the user first. */
-const MARK_RANK = ["Waiting", "Running", "Failed", "Unread, ready", "Unread", "Ready"]
+const MARK_RANK = ["Waiting", "Reviewing", "Merging", "Merge scheduled", "Running", "Failed", "Unread, ready", "Unread", "Ready"]
 
 /** The most pressing mark of `statuses` at `now`, null when none has one. */
 export function sessionGroupMark(statuses: readonly MarkedStatus[], now = Date.now()): SessionStatusMark | null {

@@ -100,7 +100,7 @@ afterEach(() => {
 })
 
 describe("PiSessionPicker", () => {
-  it("opens on Alt+A with every session newest first, its age and directory, marks them, and opens a picked one", async () => {
+  it("opens on Alt+A with every session newest first, its age, project and worktree, marks them, and opens a picked one", async () => {
     pi.repositories = [{ name: "proj", path: "/git/proj" }]
     pi.threads = [
       thread("old", 3 * HOUR),
@@ -108,10 +108,10 @@ describe("PiSessionPicker", () => {
       thread("fresh", HOUR, { cwd: "/git/worktrees/proj/feat" }),
     ]
     const onOpenItem = await renderPicker()
-    await waitFor(() => expect(screen.getByRole("option", { name: /fresh/ })).toHaveTextContent("feat"))
+    await waitFor(() => expect(screen.getByRole("option", { name: /fresh/ })).toHaveTextContent("1hproj · feat"))
 
     expect(screen.getAllByRole("option").map((option) => option.textContent?.split(/\dh/)[0])).toEqual(["fresh", "busy", "old"])
-    expect(screen.getByRole("option", { name: /busy/ })).toHaveTextContent("2h/git/proj")
+    expect(screen.getByRole("option", { name: /busy/ })).toHaveTextContent("2hproj")
     expect(within(screen.getByRole("option", { name: /busy/ })).getByRole("img", { name: "Running" })).toBeInTheDocument()
     expect(within(screen.getByRole("option", { name: /fresh/ })).getByRole("img", { name: "Unread" })).toBeInTheDocument()
 

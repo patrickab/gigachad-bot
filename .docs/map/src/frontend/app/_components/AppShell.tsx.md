@@ -14,6 +14,7 @@ Provides:
 - Opening a project returns to its last used tab, else its last tab, else starts a new chat
 - Tabs follow projects renamed and chats moved in this window, and files moved on this or another device
 - Pi run notifications, the click hints and the project dashboard for the whole app
+- A chat branch opens in the tab that asked for it, also when another tab is in front by then
 - A Pi thread is marked read when its tab becomes the frontmost one while the page is visible
 
 Invariants:

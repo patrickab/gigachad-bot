@@ -71,7 +71,7 @@ Facts:
 - [`src/frontend/features/pi/PiTopBar.tsx`](../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../features/pi/PiWorkspacePicker.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../features/pi/RepoWiki.tsx.md)
-- [`src/frontend/features/pi/SessionCard.tsx`](../features/pi/SessionCard.tsx.md)
+- [`src/frontend/features/pi/SessionInbox.tsx`](../features/pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../features/workbench/MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](../features/workbench/NotebookWorkbench.tsx.md)
@@ -100,13 +100,13 @@ Facts:
 | [`extOf`](#interface-extOf) | function | ×6 | ×8 | Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). | `src/frontend/lib/paths.ts:40-44` |
 | [`relativeIn`](#interface-relativeIn) | function | ×6 | ×9 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:78-81` |
 | [`appPath`](#interface-appPath) | function | ×5 | ×8 | `path` (with its leading slash) of this app under the base path it is served at. | `src/frontend/lib/paths.ts:31-33` |
-| [`shortPath`](#interface-shortPath) | function | ×5 | ×6 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
+| [`shortPath`](#interface-shortPath) | function | ×5 | ×7 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
 | [`trimSlash`](#interface-trimSlash) | function | ×4 | ×12 | `path` without trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:67-69` |
 | [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×3 | ×4 | Natural, case-insensitive order for paths and file names ("file2" before "file10"). | `src/frontend/lib/paths.ts:64` |
 | [`isNotebookPath`](#interface-isNotebookPath) | function | ×3 | ×3 | Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path). | `src/frontend/lib/paths.ts:56-58` |
-| [`abbreviatePath`](#interface-abbreviatePath) | function | ×2 | ×3 | `path` cut to `&lt;root>&lt;first dir>/.../&lt;last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole. | `src/frontend/lib/paths.ts:19-23` |
 | [`isDiskPath`](#interface-isDiskPath) | constant | ×2 | ×4 | Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed. | `src/frontend/lib/paths.ts:61` |
 | [`FileKind`](#interface-FileKind) | type | ×1 | ×1 |  | `src/frontend/lib/paths.ts:37` |
+| [`abbreviatePath`](#interface-abbreviatePath) | function | ×1 | ×1 | `path` cut to `&lt;root>&lt;first dir>/.../&lt;last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole. | `src/frontend/lib/paths.ts:19-23` |
 | [`relativeTo`](#interface-relativeTo) | function | ×1 | ×1 | `path` relative to the directory `folder`: `chapters/intro.tex`, or `../main.tex` when it lies above or beside the… | `src/frontend/lib/paths.ts:84-91` |
 
 <a id="interface-baseName"></a>
@@ -184,7 +184,7 @@ export function appPath(path: string): string
 
 <a id="interface-shortPath"></a>
 
-**`shortPath`** · `src/frontend/lib/paths.ts:14-16` · function · ×5 files · ×6 uses
+**`shortPath`** · `src/frontend/lib/paths.ts:14-16` · function · ×5 files · ×7 uses
 
 ```ts
 export function shortPath(path: string): string
@@ -222,16 +222,6 @@ export function isNotebookPath(path: string): boolean
 
 Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path).
 
-<a id="interface-abbreviatePath"></a>
-
-**`abbreviatePath`** · `src/frontend/lib/paths.ts:19-23` · function · ×2 files · ×3 uses
-
-```ts
-export function abbreviatePath(path: string): string
-```
-
-`path` cut to `<root><first dir>/.../<last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole.
-
 <a id="interface-isDiskPath"></a>
 
 **`isDiskPath`** · `src/frontend/lib/paths.ts:61` · constant · ×2 files · ×4 uses
@@ -249,6 +239,16 @@ Disk paths are absolute, a stored key like `project/notes.md` is not and gets it
 ```ts
 export type FileKind
 ```
+
+<a id="interface-abbreviatePath"></a>
+
+**`abbreviatePath`** · `src/frontend/lib/paths.ts:19-23` · function · ×1 files · ×1 uses
+
+```ts
+export function abbreviatePath(path: string): string
+```
+
+`path` cut to `<root><first dir>/.../<last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole.
 
 <a id="interface-relativeTo"></a>
 

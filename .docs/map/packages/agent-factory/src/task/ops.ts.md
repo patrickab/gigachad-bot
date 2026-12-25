@@ -17,7 +17,7 @@ Provides:
 
 Invariants:
 - An entry written to the log must also go through the snapshot's reducer, else the snapshot is wrong: `record` does both; the Pi host applies the reducer itself for the entries of a round's end, which Pi appends, and for timeouts
-- A wave's refusal to merge is asked right before the merge: nothing may reach the wave's branch once its review began
+- A wave's refusal to merge is asked right before the merge: nothing may reach the wave's central branch once its review began
 - Only a task outside a wave pushes its target, runs `hooks.after_land`, renders the module map, writes a changelog entry and triggers the sync of dependent worktrees
 - A verdict applies only while the task is `reviewing` in the named round, so a repeated delivery changes nothing
 

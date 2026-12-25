@@ -4,18 +4,18 @@ The web frontend's shared vocabulary: types of what the backend answers, and the
 
 Desktop views, phone views and the API clients all handle the same things: chats, agent threads, canvases, projects, diagrams and the agent factory's background coding tasks. Naming those things and their rules once keeps a saved canvas, a model choice or an unknown cost reading the same everywhere. API clients type the backend's answers with these definitions, and views draw from them.
 
-Most shapes come from the generated API schema, sometimes narrowed by assertion without a runtime check. Where the backend passes loose JSON through (agent thread events, architecture models, memory edits, the usage report), the shapes are hand-written copies, and no type check notices when they drift. Factory answers are the exception that is checked at runtime: the factory is released separately, so its answers pass through a parser that returns either the typed answer or one readable problem. Apart from the lazily loaded line routing library for diagrams, the rules are plain functions over the data they are given.
+Many shapes come from the generated API schema, sometimes narrowed by assertion without a runtime check. Others are hand-written copies, and no type check notices when they drift: agent thread events, architecture models, memory edits, the usage report and the factory's tasks. The factory is released separately, so its answers to the supported actions pass through a parser that returns either the typed answer or one readable problem; answers of other actions, such as a single task or wave, are read unchecked. The text of a saved canvas is refused with an error when it is no canvas, because one shown as empty would be saved over the file; blank text is a new, empty canvas. The routing of diagram connections around cards runs in a web worker that lives here too, because it takes seconds on a dense diagram.
 
 ## Boundaries
 
 - Depends only on the frontend's `lib` and the committed factory answer types in `lib/factory-answers`, never on features, components, hooks or contexts
 - Any part of the frontend may import from here: the app shell, features, components, contexts, hooks and the API clients
-- Only the factory answer parser takes runtime values from the factory's published package; the other files import types only, so the bundle carries nothing of the release
+- Only the factory answer parser takes runtime values from the factory's published package; the other files import types only, so they add nothing of the release to the bundle
 
 ## Where to change
 
 - Follow a changed event or transcript item of harness-bridge, the library that runs the agent threads: `src/frontend/lib/domain/threads.ts`
-- Accept a new or changed answer of the agent factory: `src/frontend/lib/domain/brainstorm.ts`, `src/frontend/lib/domain/factory.ts`, `src/frontend/lib/domain/factoryAnswers.ts`
+- Accept a new or changed answer of the agent factory, or a new state or action in its graph of plans, waves and tasks: `src/frontend/lib/domain/brainstorm.ts`, `src/frontend/lib/domain/factory.ts`, `src/frontend/lib/domain/factoryAnswers.ts`
 - Add a kind of live window that can be placed on a canvas: `src/frontend/lib/domain/canvasAttachments.ts`, `src/frontend/lib/domain/canvasDocument.ts`
 - Offer the chat model another tool, or change the shape of a chat message: `src/frontend/lib/domain/types.ts`
 - Change which model and thinking level a thread starts on or may switch to: `src/frontend/lib/domain/threads.ts`
@@ -35,7 +35,7 @@ Most shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`canvasAttachments.ts`](domain/canvasAttachments.ts.md) | Defines how each kind of window on a canvas behaves: its title, default size, resizing, renaming and export |
 | [`canvasDocument.ts`](domain/canvasDocument.ts.md)       | The canvas document model: what a canvas contains, how it loads, how changes are applied, compared and undone |
 | [`decisions.ts`](domain/decisions.ts.md)                 | Types of the decisions API: questions agents ask the owner, and decisions taken without the owner that can be overruled |
-| [`edgeRouting.ts`](domain/edgeRouting.ts.md)             | Computes the paths of connection lines in diagrams so they avoid cards and do not run on top of each other |
+| [`edgeRouting.ts`](domain/edgeRouting.ts.md)             | Geometry of connection lines in diagrams, and the requests that have them routed around cards in the background |
 | [`factory.ts`](domain/factory.ts.md)                     | Types of everything the agent factory answers, plus the shared cost, duration and wave stage texts of its views |
 | [`factoryAnswers.ts`](domain/factoryAnswers.ts.md)       | Checks the agent factory's answers before views use them, turning an unknown shape into one problem line |
 | [`files.ts`](domain/files.ts.md)                         | Types of browsed folders, worktrees and git changes, and the check whether a file is new since a folder was listed |
@@ -168,7 +168,7 @@ Most shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`TexProject`](domain/latex.ts.md#interface-TexProject) | type | ×4 | ×6 | The LaTeX project a file belongs to. | `src/frontend/lib/domain/latex.ts:24` |
 | [`ThreadStatus`](domain/threads.ts.md#interface-ThreadStatus) | type | ×4 | ×8 | `waiting`: a dialog or secret request is open. | `src/frontend/lib/domain/threads.ts:248` |
 | [`ThreadUsage`](domain/threads.ts.md#interface-ThreadUsage) | type | ×4 | ×9 | The thread's token and cost sums (`GET /threads/{id}/usage`); `costUsd` is null or absent when the harness reports none. | `src/frontend/lib/domain/threads.ts:193` |
-| [`ThreadWorkspaceState`](domain/threads.ts.md#interface-ThreadWorkspaceState) | type | ×4 | ×10 | A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). | `src/frontend/lib/domain/threads.ts:362` |
+| [`ThreadWorkspaceState`](domain/threads.ts.md#interface-ThreadWorkspaceState) | type | ×4 | ×9 | A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). | `src/frontend/lib/domain/threads.ts:362` |
 | [`ToolStatusLine`](domain/threads.ts.md#interface-ToolStatusLine) | type | ×4 | ×7 | A tool server's status line set now on a thread (`GET /threads/{id}/tool-status`); a cleared line is absent. | `src/frontend/lib/domain/threads.ts:173` |
 | [`TopicNode`](domain/memory.ts.md#interface-TopicNode) | type | ×4 | ×10 | A topic in the tree: `path` is slash-separated from the top (`coding/python`), `descriptor` its one-line description. | `src/frontend/lib/domain/memory.ts:11` |
 | [`TurnId`](domain/threads.ts.md#interface-TurnId) | type | ×4 | ×11 |  | `src/frontend/lib/domain/threads.ts:23` |
@@ -199,6 +199,7 @@ Most shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`ThreadCommand`](domain/threads.ts.md#interface-ThreadCommand) | type | ×3 | ×2 | Narrowed: the schema allows a null `description`, the command menu expects text. | `src/frontend/lib/domain/threads.ts:350` |
 | [`ThreadContextFold`](domain/threads.ts.md#interface-ThreadContextFold) | type | ×3 | ×2 | A range of the conversation the harness folded into `summary`; `children` are the earlier folds it covers, oldest first. | `src/frontend/lib/domain/threads.ts:286-297` |
 | [`ThreadSearchResult`](domain/threads.ts.md#interface-ThreadSearchResult) | type | ×3 | ×3 | Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one. | `src/frontend/lib/domain/threads.ts:346` |
+| [`ThreadWorkspace`](domain/threads.ts.md#interface-ThreadWorkspace) | type | ×3 | ×10 | The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what… | `src/frontend/lib/domain/threads.ts:365` |
 | [`TopicFact`](domain/memory.ts.md#interface-TopicFact) | type | ×3 | ×5 | A fact of a topic; `at`, `by` and `why` belong to its last change. | `src/frontend/lib/domain/memory.ts:14` |
 | [`modelRefFor`](domain/threads.ts.md#interface-modelRefFor) | function | ×3 | ×5 | `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without… | `src/frontend/lib/domain/threads.ts:405-408` |
 | [`mountOf`](domain/files.ts.md#interface-mountOf) | constant | ×3 | ×7 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:14` |
@@ -247,7 +248,6 @@ Most shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`PromptMeta`](domain/types.ts.md#interface-PromptMeta) | type | ×2 | ×5 |  | `src/frontend/lib/domain/types.ts:203` |
 | [`SHELL_UI_PART_TOOL`](domain/threads.ts.md#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:451` |
 | [`StoredImage`](domain/latex.ts.md#interface-StoredImage) | type | ×2 | ×2 | A pasted image stored on disk: its absolute `path`, its `placeholder_path` (image folder and file name) relative to the… | `src/frontend/lib/domain/latex.ts:36` |
-| [`ThreadWorkspace`](domain/threads.ts.md#interface-ThreadWorkspace) | type | ×2 | ×9 | The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what… | `src/frontend/lib/domain/threads.ts:365` |
 | [`ToolName`](domain/types.ts.md#interface-ToolName) | type | ×2 | ×9 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:39` |
 | [`ToolNotice`](domain/threads.ts.md#interface-ToolNotice) | interface | ×2 | ×2 | A tool server's notice as the `tool_notice` frame relays it; `id` is unique per notice. | `src/frontend/lib/domain/threads.ts:176-182` |
 | [`Topic`](domain/memory.ts.md#interface-Topic) | type | ×2 | ×2 | A topic with its facts. | `src/frontend/lib/domain/memory.ts:17` |
@@ -861,7 +861,7 @@ export type ThreadUsage
 
 The thread's token and cost sums (`GET /threads/{id}/usage`); `costUsd` is null or absent when the harness reports none.
 
-**`ThreadWorkspaceState`** · `src/frontend/lib/domain/threads.ts:362` · type · ×4 files · ×10 uses
+**`ThreadWorkspaceState`** · `src/frontend/lib/domain/threads.ts:362` · type · ×4 files · ×9 uses
 
 ```ts
 export type ThreadWorkspaceState
@@ -1083,6 +1083,14 @@ export type ThreadSearchResult
 ```
 
 Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one.
+
+**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:365` · type · ×3 files · ×10 uses
+
+```ts
+export type ThreadWorkspace
+```
+
+The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what the backend does next by itself (`follow_up`).
 
 **`TopicFact`** · `src/frontend/lib/domain/memory.ts:14` · type · ×3 files · ×5 uses
 
@@ -1443,14 +1451,6 @@ export type StoredImage
 ```
 
 A pasted image stored on disk: its absolute `path`, its `placeholder_path` (image folder and file name) relative to the folder it is stored under, the `reference` line to insert into the open file and the `changed` absolute paths of other files the paste rewrote (the root when `graphicx` was added).
-
-**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:365` · type · ×2 files · ×9 uses
-
-```ts
-export type ThreadWorkspace
-```
-
-The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what the backend does next by itself (`follow_up`).
 
 **`ToolName`** · `src/frontend/lib/domain/types.ts:39` · type · ×2 files · ×9 uses
 

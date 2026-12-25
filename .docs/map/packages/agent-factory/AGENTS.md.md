@@ -7,9 +7,11 @@ Read by whoever changes the factory's own code, before the change. It says which
 Consumes:
 - The code locations it names for each decision gate (where a model, tier, thinking level or stage is chosen): moving one of those functions makes the list wrong
 - The command lines of the CLI, the wave runner and the task runner, which it lists as interfaces between releases
+- The runner entries under src/, which it lists by path with who starts them
 
 Provides:
 - The area directories and their one-way import order, from shared helpers up to the Pi extension and entry points
+- The rule for shared code of central branches: it knows no kind, and code outside src/central imports its operations from central.ts alone
 - The procedure for a stored-format change: a one-time script that a release promotion runs once
 - The compatibility rule for published answers: additive changes only, a break raises that answer's version and regenerates the committed shapes
 - The interfaces through which one release (the factory's code as one landed commit) starts work in another, and the rule to change them additively
@@ -21,6 +23,7 @@ Invariants:
 - The import order written here agrees with the tier table that `src/area-order.test.ts` enforces
 
 Facts:
+- The import order test does not check that code outside src/central imports only central.ts
 - New runners start from the promoted release, not from landed code, so a reader of the previous release must still read what the new one writes, or rollback is lost
 - After a rollback a newer chat calls an older release, so the interfaces between releases must hold in both directions
 - The factory reads the release a wave runs on from its runner's command line, which also protects that release from deletion: spawning the runner through the `current` link would lose both

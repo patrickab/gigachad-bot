@@ -45,6 +45,7 @@ Facts:
 - [`src/frontend/components/ui/PillTabs.tsx`](../components/ui/PillTabs.tsx.md)
 - [`src/frontend/components/ui/PopoverSelector.tsx`](../components/ui/PopoverSelector.tsx.md)
 - [`src/frontend/components/ui/SaveAsModal.tsx`](../components/ui/SaveAsModal.tsx.md)
+- [`src/frontend/components/ui/SessionCard.tsx`](../components/ui/SessionCard.tsx.md)
 - [`src/frontend/components/ui/SidePanel.tsx`](../components/ui/SidePanel.tsx.md)
 - [`src/frontend/components/ui/Skeleton.tsx`](../components/ui/Skeleton.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../components/ui/StatusDot.tsx.md)
@@ -174,7 +175,6 @@ Facts:
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../features/pi/PiWorkspacePicker.tsx.md)
 - [`src/frontend/features/pi/PlanTree.tsx`](../features/pi/PlanTree.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../features/pi/RepoWiki.tsx.md)
-- [`src/frontend/features/pi/SessionCard.tsx`](../features/pi/SessionCard.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../features/pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/ShellNotices.tsx`](../features/pi/ShellNotices.tsx.md)
 - [`src/frontend/features/pi/SubagentMessages.tsx`](../features/pi/SubagentMessages.tsx.md)
@@ -240,9 +240,9 @@ Facts:
 | [`isRecord`](#interface-isRecord) | function | ×17 | ×67 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:61-63` |
 | [`isModKey`](#interface-isModKey) | function | ×15 | ×15 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:35-37` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×7 | ×7 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:28-32` |
-| [`compactElapsed`](#interface-compactElapsed) | function | ×5 | ×6 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:45-51` |
 | [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×5 | ×5 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:13-15` |
 | [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×3 | ×3 | Read `blob` as a `data:` URL. | `src/frontend/lib/utils.ts:66-73` |
+| [`compactElapsed`](#interface-compactElapsed) | function | ×3 | ×4 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:45-51` |
 | [`isAltOnly`](#interface-isAltOnly) | function | ×3 | ×4 | True when Alt is the only modifier held, the modifier of the shell's shortcuts (Alt+T, Alt+A). | `src/frontend/lib/utils.ts:40-42` |
 | [`toggled`](#interface-toggled) | function | ×1 | ×2 | Copy of `set` with `value` removed when present, added otherwise. | `src/frontend/lib/utils.ts:54-58` |
 
@@ -304,16 +304,6 @@ export function isEditableTarget(target: EventTarget | null, { includeSelect = f
 
 True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`.
 
-<a id="interface-compactElapsed"></a>
-
-**`compactElapsed`** · `src/frontend/lib/utils.ts:45-51` · function · ×5 files · ×6 uses
-
-```ts
-export function compactElapsed(thenMs: number, nowMs: number): string
-```
-
-Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d".
-
 <a id="interface-isTerminalKeyEvent"></a>
 
 **`isTerminalKeyEvent`** · `src/frontend/lib/utils.ts:13-15` · function · ×5 files · ×5 uses
@@ -333,6 +323,16 @@ export function blobToDataUrl(blob: Blob): Promise<string>
 ```
 
 Read `blob` as a `data:` URL.
+
+<a id="interface-compactElapsed"></a>
+
+**`compactElapsed`** · `src/frontend/lib/utils.ts:45-51` · function · ×3 files · ×4 uses
+
+```ts
+export function compactElapsed(thenMs: number, nowMs: number): string
+```
+
+Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d".
 
 <a id="interface-isAltOnly"></a>
 

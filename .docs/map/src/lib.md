@@ -2,11 +2,27 @@
 
 The backend's logic behind its routes: storage, model calls, agent threads, factory access, previews and documents.
 
-The web routes call into these modules, which hold the rules, the stored state and the clients of other services. PostgreSQL keeps most of the app's own data; the LaTeX and Markdown documents created in the workbench, for one, are files on disk. genai-host, a companion service, runs model calls and agent threads (one thread is one agent conversation), and the agent factory, which has coding agents build changes in the background, is driven through its command line tool, while its state files on disk are also read and watched directly.
+The web routes call into these modules, which hold the rules, the stored state and the clients of other services. Most of the app's own data lies in PostgreSQL, while workbench documents and the folders a user mounted are real files on disk. genai-host, a companion service, runs model calls and agent threads (one thread is one agent conversation). The agent factory, which has coding agents build changes in the background, is driven through its command line tool, and its state files are watched for changes.
 
-Documents (chats, projects, notes and more), binary files such as uploads, and the list of mounted folders go through stores bound to one user: each change and its entry in the user's change log commit together, and other devices catch up from that log. A write to a file in a mounted folder is logged only after it reached the disk, and settings, share links and agent threads are not in that log. Deleting a chat, a project or a project's document happens in two steps: the delete commits first, then a cleanup in `references.py` removes a deleted chat's uploads and, of the data others may share, only what nothing else uses. A note or a single upload is deleted by that cleanup itself.
+Stores of documents, uploads and mounted folders are bound to one user and enter each change in that user's change log, from which other devices catch up; a write to a file on disk is logged only after it happened. Deleting a chat or project commits first, then `references.py` removes what nothing else uses.
 
-A user's message to an agent passes `thread_sends.py`, which adds what the agent must know; `engine.py` then hands it to genai-host. `thread_workspaces.py` records which thread works in which worktree (its own git checkout) and decides where the turn of a message runs: there, in a fresh worktree once the old one was released, or, while a merge starts or runs and after it landed, reading the repository's main checkout without changing it. A reading agent that has to change something asks for a worktree. A message sent while the agent works waits in the engine, and `thread_sends.py` can take it back as the user typed it. `thread_workspaces.py` also stores the steps still due after a review or merge was started, and with them whether the agent asked to go on in a fresh worktree after the merge. The background job `workspace_follow_ups.py` carries these out. It starts a merge once no thread works in the worktree and, when the merge waits for a turn, that turn and the asking thread's latest one there completed with no message left waiting. After a merge that followed a review it wakes the agent, in that fresh worktree or to report from the repository's main checkout, unless a message of the user came first. An agent that asked for a worktree is woken there the same way. A step that starts the merge or a turn of the agent is claimed in the database before it runs, so it does not take effect twice. Steps still due survive a restart; one interrupted midway goes on only when its review or merge visibly runs, else the user is told.
+A user's message to an agent passes `thread_sends.py`, which adds what the agent must know, and `engine.py` hands it to genai-host. `thread_workspaces.py` decides where that turn runs: in the thread's worktree (its own git checkout), or reading the repository's main checkout without changing it, as while a merge runs and after it landed. It also stores the steps still due after a review or merge was started, and the background job `workspace_follow_ups.py` carries them out: it passes review results to the agent, starts the merge once no session works in the worktree, and wakes the agent after a merge that followed a review unless a user's message came first. Each step with an effect is claimed in the database before it runs, so it is not repeated after a restart; when a worker died in such a step, the effect is not tried again.
+
+## Boundaries
+
+- The backend app, its routes and the LaTeX template scripts import from here; modules here do not import the routes
+- `engine.py` and the stores of thread settings, secrets, status lines and tool output do not check who owns a thread: callers check it through `thread_owners.py`
+- Factory actions go through `factory_cli.py`, which keeps backend-only environment variables from the runners it starts
+- `plugin_runner.py` runs in a project's own Python: standard library only, valid on Python 3.9
+
+## Where to change
+
+- Change what is kept or removed when a chat, project, document or upload is deleted: `src/lib/chat_cleanup.py`, `src/lib/references.py`
+- Store a new kind of data that links to other documents, so that renames and cleanup follow it: `src/lib/project_rename.py`, `src/lib/references.py`, `src/lib/storage_namespace.py`
+- Change what an agent is told along with a user's message: `src/lib/thread_sends.py`, `src/lib/thread_workspaces.py`
+- Change what happens by itself after an agent's review or merge: `src/lib/thread_workspaces.py`, `src/lib/workspace_follow_ups.py`
+- Change how running previews of the app get their ports, processes and database: `src/lib/app_slots.py`, `src/lib/factory_preview.py`, `src/lib/workspace_preview.py`
+- Keep another credential file from being opened through the file views: `src/lib/host_access.py`
 
 ## Parent
 

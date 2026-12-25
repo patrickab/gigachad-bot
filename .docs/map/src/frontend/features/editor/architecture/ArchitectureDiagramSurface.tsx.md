@@ -2,16 +2,19 @@
 
 The interactive architecture diagram canvas: draw, move, connect, label and delete boxes and connections.
 
-The architecture window mounts it for the view a LikeC4 file (`.c4`, architecture written as text) opens in. It draws on the shared diagram surface, which owns the camera. It knows nothing about LikeC4 or the server: it takes a graph, and hands an edit back as a whole new graph for its host to save, except the removal of elements from a saved view, which it hands over as their ids.
+The architecture window mounts it for the view a LikeC4 file (`.c4`, architecture written as text) opens in. It draws on the shared diagram surface, which owns the camera, and shows the one selected element or connection in the shared details panel. It knows nothing about LikeC4 or the server: it takes a graph, and hands an edit back as a whole new graph for its host to save, except the removal of elements from a saved view, which it hands over as their ids.
 
 Consumes:
 - A graph with absolute node positions; the host must feed the edited graph back, since the surface keeps no saved copy of its own
-- The top bar's `drawing` and `view` slots when both exist; without them the toolbar is drawn above the diagram
+- The `drawing` and `view` slots of the surrounding slot provider; without them its controls are not shown
+- A `hostScale` only while the diagram is embedded in a drawing canvas: with one, the camera follows every resize of its box, also the one of the details panel
+- React Flow's pane element, whose box on the screen tells which part of the diagram is visible
 
 Provides:
 - Every edit of the graph as one complete graph through `onChange`; with `onRemoveFromView`, removed elements are not such an edit
 - Removal from the current view instead of from the model when the host passes `onRemoveFromView`
 - Selection of the node named by `select` whenever that value changes
+- Details of a lone selected element or connection while the host keeps `detailsShown` true; none for a draft or several selected items
 
 Invariants:
 - Callbacks read the graph through a ref, so they edit the latest graph and do not change with it; they do change whenever the host passes a new `onChange`
@@ -25,12 +28,14 @@ State:
 - The id of the node just created, claimed once by its card, which opens title editing and brings the card into view
 
 Facts:
+- The toolbar adds a node without a parent in a free place of the visible part; a drawn node instead lands in the element under its centre
 - Only a selected card is draggable; a mouse or touch drag on any other card pans the canvas, a pen draws on it unless the surface is read-only
-- Switching the connection style clears every saved bend, because the bend of an unrouted connection means a different offset in each style; once libavoid has routed it, it means the same in both
+- Revealing the selected card and refitting after a return into the drawing canvas wait two frames: the camera's own move for the resized box comes first and would cut them short
+- A selection made before React Flow is ready reveals nothing, so the first view of the whole graph stays
+- Switching the connection style keeps the saved bends, which mean the same in both styles
 - Where top-level drawing is off (a saved view), a node drawn outside every element is silently dropped
 - Deleting a connection is a model edit even in a saved view, where deleting a node only removes it from the view
 - Nodes are filled in a layout effect because their callbacks read refs, which render must not touch
-- The shared surface shows no canvas while the graph has no node, so a pen cannot draw the first one
 
 ## Directory
 

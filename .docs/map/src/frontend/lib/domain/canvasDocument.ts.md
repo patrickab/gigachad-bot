@@ -18,9 +18,11 @@ Invariants:
 - An upsert replaces the whole entity; it does not merge fields
 - Unchanged collections keep their array reference; the history difference uses that to skip them
 - Loading keeps top-level fields it does not know: a canvas file is saved whole, so a dropped field would be lost on disk
+- Loading throws for invalid JSON, another version or entity lists that are not lists of objects, since a canvas shown as empty would be saved over the file; only blank text is a new, empty canvas
 
 Facts:
-- Invalid JSON or an unknown version loads as an empty canvas, which a caller cannot tell from a really empty one
+- The refusal follows `canonical_snapshot` in `src/lib/canvas_store.py`; callers have to catch it
+- The version of a nested inline canvas is not checked, only its entity lists
 - A legacy stroke without an id gets a random one on each load, so parsing the same text twice gives different ids
 - Entities are compared as JSON values whatever their key order, because the server's log stores them as jsonb, which reorders keys
 - Turning a PDF window's page is navigation: history ignores it, and undoing another change keeps the current page

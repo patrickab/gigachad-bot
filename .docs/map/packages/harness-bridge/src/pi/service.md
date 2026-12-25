@@ -2,23 +2,24 @@
 
 The background service that runs Pi agent sessions and serves them to applications over a local socket.
 
-Pi is a coding agent whose sessions each run in a Pi process. This service owns those processes in a detached process of its own, one service per state directory, so sessions keep running when the application that started them goes away and a client that reconnects misses nothing. The harness-bridge client for Pi launches it and calls its methods.
+Pi is a coding agent whose running sessions each have a Pi process. This service owns those processes in a detached process of its own, so sessions keep running when the application that started them goes away, unless a stop of that application's systemd unit ends all the unit's processes, and a client that reconnects with the cursor of its last event gets the stored events it missed. The harness-bridge client for Pi launches it and calls its methods; a second service for the same state directory gives way to the one already answering there.
 
-The server offers shared basics (an event log on disk, a writer lock per session), and each feature, such as forking, search or side questions, is an operation group that registers its methods there. A message goes through turn control to the shared session state, which takes the writer lock, gets a Pi process and sends the turn; the live session turns Pi's event stream into transcript events, which the event log stores and replays. Conversations live only in Pi's session files; agent setups, marks, tool gates and running turns are files in the state directory, while pending messages and open dialogs are held in memory and lost on a restart. After a crash, `lifecycle.ts` ends every turn that was cut off before any client is answered.
+The server holds the shared basics (an event log on disk, a writer lock per session), and each feature, such as forking, search or side questions, is an operation group that registers its methods there. A message that starts a turn goes through turn control, which holds what the agent has not read yet, to the shared session state, which takes the writer lock, gets a Pi process and sends the turn; a steer read during a running turn goes from turn control straight to the Pi process; the live session turns Pi's event stream into transcript events, which the event log stores and replays. Conversations are read from Pi's session files, or from the live session while a turn runs, and the event log keeps their items as events too; agent setups, archive and pin marks, tool gates and the list of running turns are files in the state directory, while pending messages, open dialogs and unread injected context are held in memory and lost on a restart. After a crash of the service, `lifecycle.ts` ends the turns recorded as running before any client is answered; a turn whose start never reached the session file gets no end event.
 
 ## Boundaries
 
 - The service writes a session file only inside that session's writer lock or through the Pi process that already has the session open
 - The writer lock is not reentrant; it refuses a session that a Pi outside the service holds, except for callers that lock by bare session id
-- Clients reach the service only through the socket protocol, whose three core methods never change shape
-- The server knows nothing of sessions: session features register with it, never the other way round
-- Only the Pi part of harness-bridge imports from this directory
+- Clients reach the service through the socket protocol, whose three core methods never change shape
+- The server holds no session logic: session features register with it, never the other way round
+- Only the Pi part of harness-bridge and its tests import from this directory
 
 ## Where to change
 
 - Add a new session operation or capability: `packages/harness-bridge/src/pi/service/sessionMethods.ts`
 - Change the shape of an existing method or message, which needs a protocol version raise: `packages/harness-bridge/src/pi/service/protocol.ts`
 - Change when a turn starts, ends or counts as failed: `packages/harness-bridge/src/pi/service/lifecycle.ts`, `packages/harness-bridge/src/pi/service/liveSession.ts`, `packages/harness-bridge/src/pi/service/sessions.ts`
+- Change what happens to messages and injected context when a turn ends or is interrupted: `packages/harness-bridge/src/pi/service/injectedContext.ts`, `packages/harness-bridge/src/pi/service/turnControl.ts`
 - Change how a session open in a terminal Pi is detected and refused: `packages/harness-bridge/src/pi/service/outsideWriters.ts`, `packages/harness-bridge/src/pi/service/writerLock.ts`
 
 ## Parent

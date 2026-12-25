@@ -4,13 +4,14 @@ Rendering rules and in-place editing for markdown shown in the app: math, tables
 
 Markdown written by models or read from documents breaks a plain renderer: prices look like formulas, unknown tags vanish, equal headings clash across texts on one page. The markdown component one level up uses these parts to clean the text before and while it is parsed, to draw its elements, and to let a reader edit the result where it stands.
 
-Editing never touches the rendered output. A click on a block or table cell opens its markdown source in a text field over it (`BlockLayer.tsx`, `TableCellEditor.tsx`), and saving goes through the source side (`sourceBlocks.ts`, `markdownTables.ts`), which matches rendered elements to source text by their order and returns the whole new source to the host. Where the counts do not match, no edit is offered. If the text changed underneath in the meantime, the editor stays open so nothing typed is lost.
+Editing changes the markdown source, not the rendered text, and only where the host takes edits. A click on a block or table cell opens its markdown source in a text field over it (`BlockLayer.tsx`, `TableCellEditor.tsx`). Opening an editor matches rendered elements to source text by their order, and saving builds the whole new source (`sourceBlocks.ts`, `markdownTables.ts`), which the editor hands to the host. Where the counts do not match, no edit is offered. If the table row being edited changed in the source meanwhile, or the block's original text is no longer found there, the editor stays open on save so nothing typed is lost.
 
 ## Boundaries
 
 - The parsing extensions used to find blocks and tables in the source must match the renderer's, or edits land on the wrong text
-- The message box's live math (src/frontend/components/ui/composerEditor/liveMath.ts) takes the rule for which dollar closes a formula from here, so a change shows in drafts too
-- Features render markdown through the component in src/frontend/components/content; only the outline and the heading links are also used directly, by a chat answer that spans several texts
+- The address step, left out for texts with a document folder or file links, runs after the renderer's sanitizer and before the formula step: both rely on what the sanitizer removed
+- The message box's live math (src/frontend/components/ui/composerEditor/liveMath.ts) imports the single-dollar rule from `math.ts`, so a change to it reaches drafts too
+- Features render markdown through the component in src/frontend/components/content; chat messages also use the outline and the heading links directly, for an answer that spans several texts
 
 ## Where to change
 

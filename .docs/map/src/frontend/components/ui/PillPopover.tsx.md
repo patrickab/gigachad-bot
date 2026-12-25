@@ -11,6 +11,7 @@ Provides:
 - Open state owned by the caller, so content can close its own panel
 - Focus inside a closing panel returns to the trigger
 - The raised card look for anything shown beside a panel
+- Escape pressed on the trigger or in the panel, also one in the page body, closes the popover and reaches nothing around it
 
 Invariants:
 - Centered alignment works only for a panel placed at the trigger in the page body
@@ -19,7 +20,7 @@ Invariants:
 Facts:
 - A centered panel is placed twice: its width is known only after it has mounted
 - Scrolling does not move a panel in the page body: only opening and resizing measure again
-- Escape is listened for on the document, not through the app's stack of Escape handlers
+- With the focus elsewhere Escape is heard on the document, not through the app's stack of Escape handlers
 
 ## Directory
 

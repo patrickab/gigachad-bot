@@ -21,6 +21,7 @@ Invariants:
 - A chat whose history has loaded, or that had none, keeps its messages when it is saved under a new name or moved; while its history is missing, a move reads it again
 - A new tab's model comes from the last used one, never from a name written in the code
 - Before branching, a tab that holds more messages than the history file saves them, because the opened branch replaces them in the tab
+- Save-as clears the turn error before it writes, not after: a reply that ends meanwhile may have reported its own failed save
 
 State:
 - The messages and the streaming flag, in a chat store of their own for each chat the tab takes
@@ -28,7 +29,6 @@ State:
 Facts:
 - Branching leaves a history file that is as long as the tab's chat or longer unwritten, since another device may have continued the chat
 - A failed history load is swallowed and leaves the chat in its loading state, so its empty messages are not taken for an empty chat
-- Loading another chat clears the turn error of the one before
 - The reset shortcut clears the messages without asking
 - The shortcuts listen in the capture phase to win over focused editors, but leave keys typed in a terminal alone
 - A history that arrives after the tab moved to another chat is dropped

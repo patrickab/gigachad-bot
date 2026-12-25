@@ -16,6 +16,7 @@ Invariants:
 
 Facts:
 - Sandbox failures are logged and not raised, because the chats are already gone; the reference tracker also logs failures while it releases a deleted chat's uploads and references, so the sandbox cleanup still runs
+- Sandbox files the deleted chats showed are released after the chats' sandbox state: a merged branch's records are gone by then, so only the messages name its files
 
 ## Directory
 

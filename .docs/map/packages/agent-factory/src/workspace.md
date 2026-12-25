@@ -2,9 +2,9 @@
 
 Gives agents outside the factory a long-lived branch and folder, keeps it current, reviews it and lands it.
 
-An outside host such as gigachad opens a workspace, a prepared git worktree on a branch of its own, so that its agent works apart from others and still gets the factory's checks, reviewer and merge. It ends only by a landing or an explicit release, never by age, because it may hold the only copy of its work.
+An outside host such as gigachad opens a workspace, a prepared git worktree on a branch of its own, so that its agent works apart from others and still gets the factory's checks, reviewer and merge. The factory ends one only by a landing or an explicit release, never by age, because it may hold the only copy of its work.
 
-One JSON record per workspace in the factory home holds its state, and every step changes it under that record's lock. A request to land or review marks the record and starts a background process; if that process dies, the next reader outside a sandbox (an app's preview) starts it again. A landing merges after the blocking checks, or at once when the request skips them, then the same process follows the repository's full checks on the landed commit: a failure there never undoes the landing, but on the default branch it starts one repair task. When a target branch moves, another background process merges its proven tip into the plans, waves and resting workspaces based on it. Sessions mark their turns with lock files: a sync never changes files under a running tool, a landing or release is refused as busy while a turn runs, and no turn begins from a landing's start until its folder is freed or it failed. A workspace that was busy when its target moved catches up between two steps of its turn.
+One JSON record per workspace in the factory home holds its state and is changed only under its lock. A request to land or review marks the record and starts a background process; if that process dies, the next reader outside a sandbox (an app's preview) starts it again. A landing merges after the blocking checks, which a request can skip, and the same process then follows the repository's full checks, if it has any, on the landed commit: a failure there never undoes the landing, but on the default branch it starts a repair task unless one is unfinished. When a target branch moves while the repository has an open or conflicting workspace, another background process has the shared sync of `central/` merge the branch's tip, once its checks passed, into the plans, waves and resting workspaces based on it; a workspace that was busy catches up between two steps of its turn or when it comes to rest. Sessions with the factory's Pi extension mark their turns with lock files, which keep syncs from changing files under a running tool and make a landing or release fail as busy; an agent that marks no turns is not seen and gets no automatic sync.
 
 ## Boundaries
 
@@ -14,9 +14,9 @@ One JSON record per workspace in the factory home holds its state, and every ste
 ## Where to change
 
 - Change what is checked or repaired before a landing's merge, how its commit message is found or how a refusal is told: `packages/agent-factory/src/workspace/workspace-land.ts`
-- Change when a repair task starts after a landing: `packages/agent-factory/src/workspace/workspace-full-run.ts`
+- Change which kinds of branches a move of a target branch brings up to date: `packages/agent-factory/src/workspace/target-moved-runner.ts`
 - Change what an agent is told about conflicts and merged changes during its turn: `packages/agent-factory/src/workspace/workspace-sync.ts`
-- Change when a turn may begin, or what a running turn keeps out: `packages/agent-factory/src/workspace/workspace-turns.ts`
+- Change when a turn may begin, or what a running turn keeps out: `packages/agent-factory/src/workspace/workspace-turns.ts`, `packages/agent-factory/src/workspace/workspaces.ts`
 - Change what the reviewer is given or how its verdict is recorded: `packages/agent-factory/src/workspace/workspace-review-runner.ts`
 - Add a field to the workspace record or its published view: `packages/agent-factory/src/workspace/workspaces.ts`
 

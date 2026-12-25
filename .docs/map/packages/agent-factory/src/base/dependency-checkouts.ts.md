@@ -46,6 +46,7 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-stage.ts`](../plan/plan-stage.ts.md)
 - [`packages/agent-factory/src/pool/borrowed-folder.ts`](../pool/borrowed-folder.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
+- [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
 - [`packages/agent-factory/src/wave/gates-prove.ts`](../wave/gates-prove.ts.md)
 
 ## Interfaces
@@ -53,7 +54,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`linkDependencies`](#interface-linkDependencies) | function | ×3 | ×3 | Makes `&lt;dir>/.deps/` hold exactly a link per dependency to its shared read-only checkout of `plan` (the plan name),… | `packages/agent-factory/src/base/dependency-checkouts.ts:29-38` |
-| [`linkedDependencies`](#interface-linkedDependencies) | function | ×1 | ×1 | What `linkDependencies` linked into `&lt;dir>/.deps/`, read back from the links; undefined when it holds none. | `packages/agent-factory/src/base/dependency-checkouts.ts:41-48` |
+| [`linkedDependencies`](#interface-linkedDependencies) | function | ×2 | ×2 | What `linkDependencies` linked into `&lt;dir>/.deps/`, read back from the links; undefined when it holds none. | `packages/agent-factory/src/base/dependency-checkouts.ts:41-48` |
 | [`removePlanCheckouts`](#interface-removePlanCheckouts) | function | ×1 | ×1 | Removes every shared checkout of `plan` (git worktree remove in its repository, then the folder). | `packages/agent-factory/src/base/dependency-checkouts.ts:51-62` |
 
 <a id="interface-linkDependencies"></a>
@@ -68,7 +69,7 @@ Makes `<dir>/.deps/` hold exactly a link per dependency to its shared read-only 
 
 <a id="interface-linkedDependencies"></a>
 
-**`linkedDependencies`** · `packages/agent-factory/src/base/dependency-checkouts.ts:41-48` · function · ×1 files · ×1 uses
+**`linkedDependencies`** · `packages/agent-factory/src/base/dependency-checkouts.ts:41-48` · function · ×2 files · ×2 uses
 
 ```ts
 export async function linkedDependencies(dir: string): Promise<{ plan: string; dependencies: WaveDependency[] } | undefined>

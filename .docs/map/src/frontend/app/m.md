@@ -26,13 +26,13 @@ Opening `/m` forwards to the sessions list, the start screen, from which a saved
 | Name                            | Description |
 | ------------------------------- | --- |
 | [`canvas/`](m/canvas.md)        | The phone page `/m/canvas`: shows one drawing canvas full screen, read-only. |
-| [`canvases/`](m/canvases.md)    | The phone page `/m/canvases`: lists the global and per-project drawing canvases to open. |
+| [`canvases/`](m/canvases.md)    | The phone page `/m/canvases`: lists the global drawing canvases and those of active projects to open. |
 | [`chat/`](m/chat.md)            | The phone page `/m/chat`: shows one saved chat as a conversation. |
 | [`document/`](m/document.md)    | The phone page `/m/document`: shows one Markdown or LaTeX document rendered, together with its chat. |
-| [`file/`](m/file.md)            | The phone page `/m/file`: shows a file attached to a canvas full screen, as Markdown, PDF or diagram. |
+| [`file/`](m/file.md)            | The phone page `/m/file`: shows a file attached to a canvas full screen, as Markdown, plot, PDF or diagram. |
 | [`sessions/`](m/sessions.md)    | The phone page `/m/sessions`: the phone UI's start screen, listing agent sessions and chats together, with search. |
 | [`thread/`](m/thread.md)        | The phone page `/m/thread`: shows one agent session as a live conversation. |
-| [`workbench/`](m/workbench.md)  | The phone page `/m/workbench`: lists each project's Markdown and LaTeX documents to open. |
+| [`workbench/`](m/workbench.md)  | The phone page `/m/workbench`: lists each active project's Markdown and LaTeX documents to open. |
 | [`layout.tsx`](m/layout.tsx.md) | The frame of the phone UI under `/m`: an edge-to-edge viewport and what installs it to the home screen. |
 | [`page.tsx`](m/page.tsx.md)     | The phone UI's start page `/m`, which forwards to the list of sessions. |
 

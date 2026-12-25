@@ -2,15 +2,15 @@
 
 Everything that opens a file or document in the desktop app: text, canvas, architecture, PDF and diff views, terminals.
 
-Tabs, chats, workbenches and the factory screens all open files, and this directory gives them one shared way to do it. A path is either absolute, meaning a file on the host's disk, or the key of a document stored by the app; that difference decides how it loads and saves. Text is edited in Neovim, which runs on the backend and is shown through a browser terminal, or in a plain browser code editor when the user turned Neovim off.
+Tabs, chats, workbenches and the factory screens all open files, and this directory gives them shared views and editors for it. A path is either absolute, meaning a file on the host's disk, or the key of a document stored by the app; that difference decides how it loads and saves. Text is edited in Neovim, which runs on the backend and is shown through a browser terminal. When the user turned Neovim off, documents open in a plain browser code editor, and the side panel shows text read-only.
 
-`DocumentEditor.tsx` picks the view for a document by its path, while a file link in a conversation goes to `FilePanel.tsx`, the panel beside a tab's chat, which renders it through `RootFileView.tsx`. With Neovim, `NeovimEditor.tsx` owns the session and holds the unsaved text; `useWorkbenchEditor.ts` keeps several files as buffers of one session and merges changes made on disk into them. Terminals live outside React, so hiding or moving a view does not end the session, but closing the document discards unsaved edits. A file that cannot be loaded shows a message, and its stored content stays untouched.
+`DocumentEditor.tsx` picks the view for a document by its path, while a file link in a conversation goes to `FilePanel.tsx`, the panel beside a tab's chat, which renders it through `RootFileView.tsx`. With Neovim, `NeovimEditor.tsx` runs the session that holds the unsaved text; `useWorkbenchEditor.ts` keeps several files as buffers of one session and merges changes made on disk into them. Terminals live outside React, so hiding or moving a view does not end the session, but closing the document discards unsaved edits. A text document that fails to load shows an error, and its stored content stays untouched.
 
 ## Boundaries
 
 - Start page code loads the heavy editors only through the `Lazy*` modules: a static import puts them in the start page's bundle
 - Neovim messages must match the backend route `src/backend/routes/neovim.py` on both sides
-- Notebooks opened as a tab do not pass through the document editor; only the side panel opens them from here
+- PDFs, notebooks on disk, and Markdown and LaTeX files a tab opens in the workbench do not pass through `DocumentEditor.tsx`: the tab gives them surfaces of their own
 
 ## Where to change
 

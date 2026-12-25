@@ -12,6 +12,7 @@ Provides:
 - Prompt texts by name with their {{block}} includes replaced
 - Raw prompt text for editing, plus saving, deleting and ordering
 - One-time seeding of a new user's library
+- Creating a prompt only when its slug is free, refused with PromptNameConflict otherwise
 
 Invariants:
 - An existing collection is never seeded again, so deleted prompts stay deleted

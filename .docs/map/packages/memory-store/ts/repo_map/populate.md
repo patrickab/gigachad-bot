@@ -4,7 +4,7 @@ The `repo-map populate` command: has agents write and check a repository's map a
 
 It fills a map in bulk instead of file by file. The writing is done by scouts, read-only agents that the agent factory starts on request.
 
-A run first finds the files that need a note, measures their size and divides them into groups one scout can handle. Each group's source is packed into text parts, and a scout writes the notes from them. Other scouts then check the notes against the source, before overviews are written from them. Overviews follow from the deepest directories up, because each one builds on the overviews below it, and are checked as well. After each writing round the map itself, not the scout's report, shows what was written, and missed paths get one retry unless their scout may still run. In a run with a named exploration, further scouts then search the code for findings and judges settle them. Finally the map is rendered into the repository's `.docs` and a report names everything missed, unchecked, skipped, too large or left over. A run can also be limited to one of its passes. The temporary work directory is kept when the run is incomplete.
+A run first finds the files that need a note, measures their size and divides them into groups one scout can handle. Each group's source is packed into text parts, and a scout writes the notes from them. Other scouts then check the notes against the source, before overviews are written from them. Overviews follow from the deepest directories up, because each one builds on the overviews below it, and are checked as well. After each writing round the map itself, not the scout's report, shows what was written, and missed paths get one retry unless their scout may still run. In a run with a named exploration, further scouts then search the code for findings and judges settle them. Finally the map is rendered into the repository's `.docs` and a report names everything missed, unchecked, skipped, too large or left over. A dry run starts no scout and renders nothing: it lists what each pass would do. A run can also be limited to one of its passes. The temporary work directory is kept when the run is incomplete.
 
 ## Boundaries
 
@@ -16,7 +16,7 @@ A run first finds the files that need a note, measures their size and divides th
 - Change what note-writing scouts are told or how their work is checked: `packages/memory-store/ts/repo_map/populate/fan-out.ts`
 - Change what overview-writing scouts are told or shown: `packages/memory-store/ts/repo_map/populate/overview-pass.ts`, `packages/memory-store/ts/repo_map/populate/overview-views.ts`
 - Change how many scouts run at once, or how failures are retried: `packages/memory-store/ts/repo_map/populate/scout-rounds.ts`
-- Change how much work one scout gets: `packages/memory-store/ts/repo_map/populate/overview-views.ts`, `packages/memory-store/ts/repo_map/populate/pack.ts`, `packages/memory-store/ts/repo_map/populate/split.ts`
+- Change how much work one scout gets: `packages/memory-store/ts/repo_map/populate/overview-views.ts`, `packages/memory-store/ts/repo_map/populate/split.ts`
 - Change the order of the passes or when a run counts as complete: `packages/memory-store/ts/repo_map/populate/populate.ts`
 
 ## Parent

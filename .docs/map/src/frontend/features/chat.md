@@ -4,13 +4,13 @@ The chat with a language model: conversation view, message box, attachments, too
 
 Each tab of the app can hold one chat, with its own messages, enabled tools and history file. The message box and its placement are also used by agent sessions, so a change to them shows in both.
 
-A message starts in the message box (`composer/`), which hands text and attachments to `useChatTurns.ts`. That step re-reads attached files that refer to a source on disk, extracts text from uploads and passes the request to `chatStore.ts`, which keeps the tab's messages in memory and streams the reply into them at an even pace. `ChatContainer.tsx` draws the messages as question and answer pairs. When an answer ends, completed, stopped or failed, `useChatPersistence.ts` saves the chat, provided it already has a history file; the diagrams and plots of a completed answer are stored as documents before that. A save that fails is told beside the message box.
+A message starts in the message box (`composer/`), which hands text and attachments to `useChatTurns.ts`. That step re-reads active attachments that refer to an app document or a file on disk, extracts text from uploads and passes the request to `chatStore.ts`, which keeps the tab's messages in memory and streams the reply into them at an even pace, while `ChatContainer.tsx` draws them as question and answer pairs. When an answer ends, `useChatPersistence.ts` saves the chat, provided it already has a history file; the diagrams and plots of a completed answer are stored as documents before that. A stopped or failed answer is not saved over a stored chat that another device has continued. A failed save after an answer is told to the user.
 
 ## Boundaries
 
 - Scrolling, turn cards and tool call rows come from `src/frontend/features/conversation/`, which agent sessions share; only chat-specific content is drawn here
-- Which kind of result a tool call carries is decided in `lib/toolCalls.ts`; the drawing code here never checks tool names
-- The app shell and the agent session view (`src/frontend/features/pi/`) build on this directory
+- Which kind of result a tool call carries is decided in `lib/toolCalls.ts`; `toolRenderers.tsx` picks the display by that kind, not by tool name
+- The app shell (`src/frontend/app/_components/`) and the agent session view (`src/frontend/features/pi/`) build on this directory
 
 ## Where to change
 
@@ -18,6 +18,7 @@ A message starts in the message box (`composer/`), which hands text and attachme
 - Change what the model reads of an attached file: `src/frontend/features/chat/attachments.ts`, `src/frontend/features/chat/useChatTurns.ts`
 - Change what happens when an earlier question is edited: `src/frontend/features/chat/useChatTurns.ts`
 - Change how a chat opens at a search hit: `src/frontend/features/chat/ChatContainer.tsx`, `src/frontend/features/chat/ChatPicker.tsx`
+- Change what happens when two devices continue the same chat: `src/frontend/features/chat/useChatPersistence.ts`
 - Change the greeting and position of the message box in an empty conversation: `src/frontend/features/chat/ComposerDock.tsx`
 
 ## Parent
@@ -28,7 +29,7 @@ A message starts in the message box (`composer/`), which hands text and attachme
 
 | Name                                                         | Description |
 | ------------------------------------------------------------ | --- |
-| [`composer/`](chat/composer.md)                              | The message box of every conversation: draft text, attachments, drawings, staged text, suggestions and sending. |
+| [`composer/`](chat/composer.md)                              | The message box of desktop chats and agents: draft text, attachments, drawings, staged text, suggestions and sending. |
 | [`messages/`](chat/messages.md)                              | Draws the messages of a conversation: questions, answers with their reasoning, attachments and code results. |
 | [`preview/`](chat/preview.md)                                | Shows a chat attachment without leaving the conversation: a peek on hover, a full view, or editing in Neovim. |
 | [`ChatContainer.tsx`](chat/ChatContainer.tsx.md)             | The chat view: the conversation's question and answer pairs, the floating composer and attachment previews. |
@@ -94,7 +95,7 @@ A message starts in the message box (`composer/`), which hands text and attachme
 | [`ChatContainerProps`](chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:65-98` |
 | [`ChatContextUsage`](chat/ContextUsage.tsx.md#interface-ChatContextUsage) | function | ×1 | ×1 | A chat's readout, `12.3k \| 1%`: the last turn's tokens against the selected model's context window, tokens only when it… | `src/frontend/features/chat/ContextUsage.tsx:23-42` |
 | [`ChatInput`](chat/composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×1 | ×1 |  | `src/frontend/features/chat/composer/ChatInput.tsx:88-337` |
-| [`ChatPicker`](chat/ChatPicker.tsx.md#interface-ChatPicker) | function | ×1 | ×1 | Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's… | `src/frontend/features/chat/ChatPicker.tsx:72-75` |
+| [`ChatPicker`](chat/ChatPicker.tsx.md#interface-ChatPicker) | function | ×1 | ×1 | Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's… | `src/frontend/features/chat/ChatPicker.tsx:68-71` |
 | [`ComposerCompletion`](chat/composer/CompletionMenu.tsx.md#interface-ComposerCompletion) | interface | ×1 | ×3 | One suggestion for the draft. Applying it replaces `text.slice(from, to)` with `insert`, caret at `from + caretOffset`. | `src/frontend/features/chat/composer/CompletionMenu.tsx:21-26` |
 | [`DraftPicker`](chat/composer/CompletionMenu.tsx.md#interface-DraftPicker) | interface | ×1 | ×1 | A choice the draft filters, shown in the menu instead of suggestions, e.g. a Pi extension's `select`. | `src/frontend/features/chat/composer/CompletionMenu.tsx:115-120` |
 | [`EnabledToolsProvider`](chat/EnabledToolsContext.tsx.md#interface-EnabledToolsProvider) | function | ×1 | ×2 |  | `src/frontend/features/chat/EnabledToolsContext.tsx:60-101` |
@@ -265,7 +266,7 @@ A chat's readout, `12.3k | 1%`: the last turn's tokens against the selected mode
 export const ChatInput
 ```
 
-**`ChatPicker`** · `src/frontend/features/chat/ChatPicker.tsx:72-75` · function · ×1 files · ×1 uses
+**`ChatPicker`** · `src/frontend/features/chat/ChatPicker.tsx:68-71` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatPicker({ onOpenChat }: { onOpenChat: OpenChat })

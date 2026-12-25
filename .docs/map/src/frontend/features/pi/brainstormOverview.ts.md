@@ -51,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OverviewCard`](#interface-OverviewCard) | type | ×4 | ×12 |  | `src/frontend/features/pi/brainstormOverview.ts:116` |
+| [`OverviewCard`](#interface-OverviewCard) | type | ×4 | ×11 |  | `src/frontend/features/pi/brainstormOverview.ts:116` |
 | [`QuestionLine`](#interface-QuestionLine) | interface | ×4 | ×8 | answers: the decisions whose `from` names the question directly; empty = open question. ideaIds: ids of the idea… | `src/frontend/features/pi/brainstormOverview.ts:37` |
-| [`PlanCard`](#interface-PlanCard) | interface | ×3 | ×6 |  | `src/frontend/features/pi/brainstormOverview.ts:91-115` |
+| [`PlanCard`](#interface-PlanCard) | interface | ×3 | ×7 |  | `src/frontend/features/pi/brainstormOverview.ts:91-115` |
 | [`AgentEntry`](#interface-AgentEntry) | interface | ×2 | ×4 | An agent node as its row shows it (contract agent-window); `handle` opens its window. tier null also for a tier the… | `src/frontend/features/pi/brainstormOverview.ts:41-43` |
-| [`IdeaCard`](#interface-IdeaCard) | interface | ×2 | ×3 |  | `src/frontend/features/pi/brainstormOverview.ts:82-90` |
+| [`IdeaCard`](#interface-IdeaCard) | interface | ×2 | ×4 |  | `src/frontend/features/pi/brainstormOverview.ts:82-90` |
 | [`OverviewDot`](#interface-OverviewDot) | type | ×2 | ×8 | done green, notYet grey, working pulsing, blocked danger; needsYou the accent, set only on cards of the needsYou… | `src/frontend/features/pi/brainstormOverview.ts:31` |
 | [`OverviewSection`](#interface-OverviewSection) | interface | ×2 | ×3 | title: "Needs you" \| "Building" \| "Ideas" \| "Landed" \| "Parked"; isOpenAtFirst false for landed and parked only. | `src/frontend/features/pi/brainstormOverview.ts:28` |
 | [`SpecificationLine`](#interface-SpecificationLine) | interface | ×2 | ×4 | repo: directory name (last path segment) of `specification.repo`, or of the brainstorm's repo when empty stage: one… | `src/frontend/features/pi/brainstormOverview.ts:54-57` |
@@ -70,7 +70,7 @@ Facts:
 
 <a id="interface-OverviewCard"></a>
 
-**`OverviewCard`** · `src/frontend/features/pi/brainstormOverview.ts:116` · type · ×4 files · ×12 uses
+**`OverviewCard`** · `src/frontend/features/pi/brainstormOverview.ts:116` · type · ×4 files · ×11 uses
 
 ```ts
 export type OverviewCard
@@ -89,7 +89,7 @@ ideaIds: ids of the idea records in the question's reach, log order; what an ans
 
 <a id="interface-PlanCard"></a>
 
-**`PlanCard`** · `src/frontend/features/pi/brainstormOverview.ts:91-115` · interface · ×3 files · ×6 uses
+**`PlanCard`** · `src/frontend/features/pi/brainstormOverview.ts:91-115` · interface · ×3 files · ×7 uses
 
 ```ts
 export interface PlanCard extends CardBase
@@ -107,7 +107,7 @@ An agent node as its row shows it (contract agent-window); `handle` opens its wi
 
 <a id="interface-IdeaCard"></a>
 
-**`IdeaCard`** · `src/frontend/features/pi/brainstormOverview.ts:82-90` · interface · ×2 files · ×3 uses
+**`IdeaCard`** · `src/frontend/features/pi/brainstormOverview.ts:82-90` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface IdeaCard extends CardBase

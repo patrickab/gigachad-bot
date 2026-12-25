@@ -2,7 +2,7 @@
 
 Handwriting on the canvas: turns pen, mouse and eraser input into strokes and draws the finished ones.
 
-The PDF viewer uses the same ink rules, so writing on a PDF feels like writing on a canvas. A press reaches `useInkSurface.ts` first, which asks the rules in `canvasInk.ts` whether it draws or erases; a press it does not claim goes on to the canvas and pans. The running stroke is drawn straight into the SVG, without a render per pointer move, and is committed to the document on release as one undo step. `CanvasStrokeLayer.tsx` then draws it with all other finished strokes, a layer that stays untouched while the canvas pans or zooms. The same input handling drives the drag of a lasso or screenshot box while one of those tools is active.
+The PDF viewer uses the same ink rules, so writing on a PDF feels like writing on a canvas. A press on the drawing layer, except on frame controls and the selection shape, reaches `useInkSurface.ts` first, which asks the rules in `canvasInk.ts` whether it draws or erases. A press it does not claim goes on to the canvas: there a mouse drag or one with Space held pans, and the middle mouse button or the pen's side button switches tools. The running stroke is drawn straight into the SVG, without a render per pointer move, and is committed to the document on release as one undo step. `CanvasStrokeLayer.tsx` then draws it with all other finished strokes, a layer that stays untouched while the canvas pans or zooms. The same input handling drives the drag of a lasso or screenshot box while one of those tools is active.
 
 ## Boundaries
 
@@ -48,7 +48,7 @@ The PDF viewer uses the same ink rules, so writing on a PDF feels like writing o
 | [`HIGHLIGHT_COLORS`](ink/canvasInk.ts.md#interface-HIGHLIGHT_COLORS) | constant | ×1 | ×2 | Highlighter presets, the first is the default. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:14-19` |
 | [`InkTool`](ink/canvasInk.ts.md#interface-InkTool) | type | ×1 | ×4 | Selected ink tool. None selected: the stylus writes with the pen, the mouse keeps its default (pan, read). | `src/frontend/features/editor/canvas/ink/canvasInk.ts:22` |
 | [`PRESET_COLORS`](ink/canvasInk.ts.md#interface-PRESET_COLORS) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:6-11` |
-| [`StrokeSize`](ink/canvasInk.ts.md#interface-StrokeSize) | type | ×1 | ×3 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:24` |
+| [`StrokeSize`](ink/canvasInk.ts.md#interface-StrokeSize) | type | ×1 | ×4 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:24` |
 | [`appendPointerSamples`](ink/canvasInk.ts.md#interface-appendPointerSamples) | function | ×1 | ×1 | Appends every coalesced sample of a pointer move: they carry the pen's full sample rate (~240Hz) instead of one point… | `src/frontend/features/editor/canvas/ink/canvasInk.ts:52-54` |
 | [`finishStroke`](ink/canvasInk.ts.md#interface-finishStroke) | function | ×1 | ×1 | Closes a stroke's points and returns them, or null when too short to keep. pointercancel and lostpointercapture carry… | `src/frontend/features/editor/canvas/ink/canvasInk.ts:61-64` |
 | [`newStroke`](ink/canvasInk.ts.md#interface-newStroke) | function | ×1 | ×1 | New stroke of the given ink. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:82-84` |
@@ -108,7 +108,7 @@ Selected ink tool. None selected: the stylus writes with the pen, the mouse keep
 export const PRESET_COLORS
 ```
 
-**`StrokeSize`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:24` · type · ×1 files · ×3 uses
+**`StrokeSize`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:24` · type · ×1 files · ×4 uses
 
 ```ts
 export type StrokeSize

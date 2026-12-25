@@ -15,7 +15,7 @@ const config: FactoryConfig = {
   push: true,
   render_map: true,
   changelog: false,
-  gates_at_task_merge: true,
+  gates_at_task_merge: true, merge_batch: 1,
 };
 
 function snapshotOf(settings: Partial<Settings> = {}, round = 1, runFirstRound = 1): Snapshot {

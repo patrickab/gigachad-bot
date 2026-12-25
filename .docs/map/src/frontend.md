@@ -2,18 +2,19 @@
 
 The app's web frontend: the desktop workspace, the phone UI and shared-link pages, built with Next.js as static files.
 
-It is the part of the system the user sees and works in: chats, coding agents, editors and the screens of the agent factory (background coding tasks). A build produces plain files without a Node server, and both the browser deployment and the Linux desktop app show those same files; everything dynamic comes from the Python backend.
+It is the part of the system the user sees and works in: chats, coding agents, editors and the screens of the agent factory (background coding tasks). A build produces plain files without a Node server, and both the browser deployment and the Linux desktop app show those same files; the user's data and live updates come from the Python backend.
 
-A page in `app/` gives an address its screen and first sets up access to the backend. It then mounts views from `features/`, which hold the actual behaviour and are put together from the shared `components/`, `hooks/` and `contexts/`. Every read, change and live update goes through the data layer in `lib/client`, which keeps shared copies of backend data so that all views agree. The TypeScript types of that data are generated from the backend's API schema, so a schema change there has to be regenerated here.
+A page in `app/` gives an address its screen and first sets up access to the backend. It then mounts views from `features/`, which hold the actual behaviour and are put together from the shared `components/`, `hooks/` and `contexts/`. Screens read, change and follow backend data through the data layer in `lib/client`, which keeps shared copies so that all views agree; the script that loads the colour scheme before the first paint runs ahead of it. The TypeScript types of that data are generated from the backend's API schema, so a schema change there has to be regenerated here.
 
 ## Boundaries
 
 - Features import each other only where `eslint.config.mjs` lists the pair; any other import between folders fails lint unless a policy there allows it
-- Shared folders never import from `features/`, and `packages/` never imports the app's modules
-- The data layer `lib/client` is reached only through its entry and stays free of React and browser globals
-- Only `lib/platform` may use Tauri, the desktop app's native interface, and only `features/notebook` the Jupyter libraries
+- Shared folders never import from `features/`, and `packages/` imports the app's modules only in its tests
+- App code reaches the data layer `lib/client` only through its entry; the layer stays free of React and browser globals
+- Only `lib/platform` and the inline theme script in `app/layout.tsx` may use Tauri, the desktop app's native interface, and only `features/notebook` the Jupyter libraries
 - No Next.js server features such as rewrites, route handlers or cookies: the static export refuses them, in development too
 - Panels loaded on demand are never imported statically outside tests and other on-demand code; `eslint.config.mjs` lists them
+- The build and the tests read the development backend's address from `deploy/addresses.json` outside this folder, so a hosted build must include it
 
 ## Where to change
 

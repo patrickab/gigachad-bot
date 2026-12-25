@@ -2,16 +2,15 @@
 
 The repository map: describes what each file and directory of a repository is for, as a library, command and viewer.
 
-The map gives people and agents a way to find the code a task concerns without reading everything. It combines what can be computed from the source, such as imports and definitions, with written texts: a note per file and an overview per directory. These texts are stored outside the repository, one store per repository shared by all its worktrees, and are marked stale when the code they describe changes.
+The map gives people and agents a way to find the code a task concerns without reading everything. It combines what can be computed from the source, such as imports and definitions, with written texts: a note per file and an overview per directory. These texts are stored outside the repository, in one store shared by all worktrees of a repository, and are marked stale when what they describe changes.
 
-A read takes the files from git, analyses their source and attaches the stored notes and overviews with their state. From this the views are computed, which the text output, the markdown pages in `.docs` and the browser viewer all build on. Texts are written through the library, or for a whole repository by the populate command, which has agents write them and other agents check them against the source; a text based on an outdated read is refused. The same import analysis also selects the tests a change can affect and answers "all" whenever it cannot tell.
+A read takes the files from git, analyses their source and attaches the stored notes and overviews with their state. From this the views are computed, on which the text output, the markdown pages in `.docs` and the browser viewer build. Texts are written through the library, where a write based on an outdated read is refused, or for a whole repository by the populate command: it has agents write them, has other agents check them against the source and, on request, has agents search the code for problems. The same import analysis also selects the tests a change can affect; it answers "all" for a changed path the import graph cannot judge, but misses tests that reach code without a resolved import.
 
 ## Boundaries
 
 - Other packages use the map only through `index.ts`; anything it does not export is internal
-- The library entry neither exports nor loads the browser viewer
+- The library entry neither exports nor loads the browser viewer, and it does not offer the populate command
 - All git access goes through `git.ts`, which never changes a repository's index, working tree or refs
-- `DECISIONS.md` is generated from a plan's brainstorm and is never edited by hand
 
 ## Where to change
 
@@ -39,7 +38,7 @@ A read takes the files from git, analyses their source and attaches the stored n
 | [`notes/`](repo_map/notes.md)                        | Reads, checks and stores the notes that describe each file of a repository, and decides whether a note is still valid. |
 | [`pages/`](repo_map/pages.md)                        | Reads, checks and stores the overview of each directory, and decides when an overview is out of date. |
 | [`populate/`](repo_map/populate.md)                  | The `repo-map populate` command: has agents write and check a repository's map and, on request, explore its code. |
-| [`render/`](repo_map/render.md)                      | Writes a repository's map as linked markdown pages into its `.docs` folder. |
+| [`render/`](repo_map/render.md)                      | Writes a repository's map as linked markdown pages, by default into its `.docs` folder. |
 | [`views/`](repo_map/views.md)                        | Computes what the map shows for the whole repository, a directory or a file, and formats it as text. |
 | [`visualize/`](repo_map/visualize.md)                | The map viewer: a web page for browsing repository maps, served locally or saved as a copy that opens from disk. |
 | [`DECISIONS.md`](repo_map/DECISIONS.md.md)           | Generated log of design decisions for the repository map, the memory store and the agent factory, with reasons. |

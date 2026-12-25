@@ -2,21 +2,21 @@
 
 The architecture editor: draw, connect and edit a project's software architecture as a diagram or as text.
 
-A project's architecture is written in LikeC4, a text language kept in `.c4` files that only the server changes. This editor lets a person work on that model by drawing boxes and connections instead of writing the source; it opens in a tab or as a window on a drawing canvas.
+A project's architecture is written in LikeC4, a text language kept in `.c4` files. This editor lets a person work on that model by drawing boxes and connections instead of writing the source; it opens in a tab or as a window on a drawing canvas.
 
-`useArchitectureView.ts` loads the project's parsed model, which all its windows share, and `diagramGraph.ts` turns the view of the open file into a graph of boxes and connections, drawn at the positions and sizes the server saved. `ArchitectureDiagramSurface.tsx` draws that graph and hands every edit back as a whole new graph. The difference between the two graphs becomes a list of operations for the server; the edit shows at once and is replaced by the server's answer, and a refused edit appears as an error above the diagram. Writes of a project run one after another across all its windows, and a newly drawn box stays a local draft until it has a title.
+`useArchitectureView.ts` loads the project's parsed model, which all its windows share, and `diagramGraph.ts` turns the view of the open file into a graph of boxes and connections, drawn at the positions and sizes the server answers, except that a frame grows around children lying outside it. `ArchitectureDiagramSurface.tsx` draws that graph with the shared diagram parts and hands an edit back as a whole new graph, except removals from a saved view, which it reports by element. The difference between the two graphs becomes a list of operations for the server; the edit shows at once and is replaced by the server's answer, and a refused edit appears as an error above the diagram. A newly drawn box stays a local draft until it has a title.
 
 ## Boundaries
 
 - Code outside opens the editor through `LazyArchitectureWindow.ts`: a static import of the window pulls React Flow and libavoid into the importer's bundle
-- The diagram surface knows nothing of LikeC4 or the server; it only takes a graph and returns an edited one
-- All writes, text edits included, go through the project's write queue, otherwise they lose their order
+- The diagram surface does not talk to the server or read LikeC4 source; it takes a graph whose box ids are LikeC4's dotted element names and hands edits to its host
+- Writes made in the editor, text edits included, must go through the project's write queue, which keeps them in order across all its windows; a source saved in the document editor bypasses it
 
 ## Where to change
 
 - Allow a new kind of diagram edit to be saved to the model: `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx`, `src/frontend/features/editor/architecture/diagramGraph.ts`, `src/frontend/features/editor/architecture/graphEdits.ts`
-- Change how connections are routed, bent or drawn: `src/frontend/features/editor/architecture/ArchitectureEdge.tsx`, `src/frontend/features/editor/architecture/useEdgeGeometry.ts`
-- Change how cards size themselves to their text: `src/frontend/features/editor/architecture/ArchitectureNodeCard.css`, `src/frontend/features/editor/architecture/useCardFit.ts`
+- Change how connections are bent, labelled or routed: `src/frontend/features/editor/architecture/ArchitectureEdge.tsx`, `src/frontend/features/editor/architecture/useEdgeGeometry.ts`
+- Change how cards size themselves to their text: `src/frontend/features/editor/architecture/ArchitectureNodeCard.tsx`, `src/frontend/features/editor/architecture/useCardFit.ts`
 - Change what adding to or removing from a saved view does: `src/frontend/features/editor/architecture/ArchitectureViewPicker.tsx`, `src/frontend/features/editor/architecture/ArchitectureWindow.tsx`, `src/frontend/features/editor/architecture/useRemoveFromViewOffer.ts`
 - Change how edits are saved, queued or reconciled with other devices: `src/frontend/features/editor/architecture/useArchitectureView.ts`
 
@@ -41,10 +41,10 @@ A project's architecture is written in LikeC4, a text language kept in `.c4` fil
 | [`architectureLabelWidth.ts`](architecture/architectureLabelWidth.ts.md)           | Holds the narrowest width an architecture card can be drawn with or resized to. |
 | [`architectureSketch.ts`](architecture/architectureSketch.ts.md)                   | Produces the hand-drawn outlines of the architecture diagram's cards and curved connections. |
 | [`diagramGraph.ts`](architecture/diagramGraph.ts.md)                               | Defines the graph the architecture editor edits and translates it to and from the LikeC4 model. |
-| [`graphEdits.ts`](architecture/graphEdits.ts.md)                                   | Pure functions for the architecture diagram's edits: patch, duplicate, find the enclosing box, end a drag. |
+| [`graphEdits.ts`](architecture/graphEdits.ts.md)                                   | Pure functions for the architecture diagram's edits: patch, duplicate, find a node's place or parent, end a drag. |
 | [`useArchitectureView.ts`](architecture/useArchitectureView.ts.md)                 | Loads a project's architecture for one window and saves its edits to the server, one at a time in order. |
 | [`useCardFit.ts`](architecture/useCardFit.ts.md)                                   | Grows an architecture card to the text its user types and sets how small it can be resized. |
-| [`useCardText.ts`](architecture/useCardText.ts.md)                                 | Text editing inside an architecture card: title and bullet drafts, caret moves and the save on leaving. |
+| [`useCardText.ts`](architecture/useCardText.ts.md)                                 | Text editing inside an architecture card: title and bullet drafts, caret moves and the text to save on leaving. |
 | [`useEdgeGeometry.ts`](architecture/useEdgeGeometry.ts.md)                         | Gives the architecture diagram's connections their routes and edits, including a bend while it is dragged. |
 | [`useNodeClipboard.ts`](architecture/useNodeClipboard.ts.md)                       | Keyboard copy, paste and duplicate for the selected cards of the architecture diagram. |
 | [`useRemoveFromViewOffer.ts`](architecture/useRemoveFromViewOffer.ts.md)           | Removes elements from a saved architecture view, then offers to delete them from the model as well. |

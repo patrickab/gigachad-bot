@@ -2,9 +2,9 @@
 
 The Python web server behind the app: its web API, access checks, live sync and helper processes.
 
-The frontend reaches stored data, host files, agents and the agent factory through this server. The app has no login of its own: Tailscale, the private network in front of it, names the user in request headers, and anything that runs code on the host also needs a granted host permission.
+The frontend reaches stored data, host files, agents and the agent factory through this server. The app has no login of its own: Tailscale, the private network in front of it, names the user in request headers, and areas that run code on the host also need a granted host permission. Guests with a share link need no login and reach one resource; genai-host, the service that runs the agents, calls with a token of its own.
 
-`server.py` runs in every worker process; at start it updates the database schema and starts the background work. A request passes the origin and identity checks and reaches a route in `routes/`, which leaves most of the work to the backend's libraries. Notebook kernels and plugin servers run in two separate processes (`jupyter_service.py`, `plugin_service.py`), so they survive a backend reload; the workers reach them over local sockets. `sync.py` passes database change notifications on to a user's open tabs. `preview_gate.py` is a server of its own on a separate origin: it lets only logins with the host permission reach the running app copy of a factory task.
+`server.py` runs in every worker process; at start it updates the database schema and starts the background work. A request passes the access checks of its route in `routes/`, which leaves most of the work to the backend's libraries. Notebook kernels and plugin servers run in two separate processes (`jupyter_service.py`, `plugin_service.py`), so they survive a backend reload; the workers reach them over local sockets. `sync.py` passes database change notifications on to a user's open tabs. `preview_gate.py` is a server of its own on a separate origin: it lets only logins with the host permission, or the local development login, reach the running app copy of a factory task.
 
 ## Boundaries
 
@@ -38,7 +38,7 @@ The frontend reaches stored data, host files, agents and the agent factory throu
 | [`reverse_proxy.py`](backend/reverse_proxy.py.md)       | Shared helpers for passing HTTP answers and WebSockets from another local server on to the browser. |
 | [`server.py`](backend/server.py.md)                     | The backend application: puts together all routes, browser access rules and background services. |
 | [`sync.py`](backend/sync.py.md)                         | Passes database change notifications on to each user's open browser tabs, so devices stay in sync. |
-| [`websocket_origin.py`](backend/websocket_origin.py.md) | Decides which web pages may open sockets or send Jupyter and plugin requests to the backend, to stop hostile sites. |
+| [`websocket_origin.py`](backend/websocket_origin.py.md) | Decides which web pages may open sockets or send host requests to the backend, to stop hostile sites. |
 
 ## Entry points
 

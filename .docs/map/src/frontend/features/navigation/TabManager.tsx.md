@@ -12,6 +12,7 @@ Consumes:
 Provides:
 - A stable per-tab context with that tab's state and actions, and a separate one for the chrome bound to the front tab
 - Item placement: switch to a tab already holding the file, else a new tab beside a LaTeX workbench for images, else a buffer of the tab holding that LaTeX project, else the front tab
+- A chat shown in the tab the caller names, by default the front one
 - An announcement when the last tab holding a file lets go of it, so state outside the tab such as a notebook's kernel can end
 - Tab shortcuts: Alt+T opens, Alt+W closes, Tab and Shift+Tab cycle outside text fields and file trees
 
