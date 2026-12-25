@@ -37,7 +37,9 @@ Facts:
 
 - [`src/backend/routes/machines.py`](../backend/routes/machines.py.md)
 - [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
+- [`src/lib/login_sync.py`](login_sync.py.md)
 - [`src/lib/settings_sync.py`](settings_sync.py.md)
+- [`src/lib/usage_sync.py`](usage_sync.py.md)
 
 ## Interfaces
 
@@ -56,14 +58,15 @@ Facts:
 | [`MachineUnreachable`](#interface-MachineUnreachable) | class | ×0 | ×0 | The machine did not answer, or a script on it failed. | `src/lib/machines.py:117-118` |
 | [`Preference`](#interface-Preference) | constant | ×0 | ×0 |  | `src/lib/machines.py:40` |
 | [`Task`](#interface-Task) | constant | ×0 | ×0 |  | `src/lib/machines.py:39` |
+| [`host_addresses`](#interface-host_addresses) | function | ×0 | ×0 | This host's tailnet address, None when it is no host of a network, and those of the others. | `src/lib/machines.py:343-347` |
 | [`host_choices`](#interface-host_choices) | function | ×0 | ×0 | The hosts of the network, each asked now whether its gigachad answers. | `src/lib/machines.py:249-257` |
 | [`known_machines`](#interface-known_machines) | function | ×0 | ×0 | The saved machines with their tailnet addresses, then the user's other Linux machines on the tailnet. | `src/lib/machines.py:227-246` |
 | [`load_machines`](#interface-load_machines) | function | ×0 | ×0 |  | `src/lib/machines.py:211-218` |
 | [`machine_statuses`](#interface-machine_statuses) | function | ×0 | ×0 | Ask every machine that has a task at once; one that does not answer has a `problem`. | `src/lib/machines.py:260-262` |
 | [`machines_file`](#interface-machines_file) | function | ×0 | ×0 |  | `src/lib/machines.py:206-208` |
-| [`other_host_addresses`](#interface-other_host_addresses) | function | ×0 | ×0 | The tailnet addresses of the network's other hosts. | `src/lib/machines.py:338-343` |
+| [`other_host_addresses`](#interface-other_host_addresses) | function | ×0 | ×0 | The tailnet addresses of the network's other hosts. | `src/lib/machines.py:338-340` |
 | [`save_machines`](#interface-save_machines) | function | ×0 | ×0 |  | `src/lib/machines.py:221-224` |
-| [`tailnet_login`](#interface-tailnet_login) | function | ×0 | ×0 | The login this machine belongs to on the tailnet, as Serve names it to the other hosts; None without a tailnet. | `src/lib/machines.py:346-352` |
+| [`tailnet_login`](#interface-tailnet_login) | function | ×0 | ×0 | The login this machine belongs to on the tailnet, as Serve names it to the other hosts; None without a tailnet. | `src/lib/machines.py:350-356` |
 
 <a id="interface-MachinesFileInvalid"></a>
 
@@ -189,6 +192,16 @@ Preference
 Task
 ```
 
+<a id="interface-host_addresses"></a>
+
+**`host_addresses`** · `src/lib/machines.py:343-347` · function · ×0 files · ×0 uses
+
+```python
+async def host_addresses() -> tuple[str | None, list[str]]
+```
+
+This host's tailnet address, None when it is no host of a network, and those of the others.
+
 <a id="interface-host_choices"></a>
 
 **`host_choices`** · `src/lib/machines.py:249-257` · function · ×0 files · ×0 uses
@@ -239,7 +252,7 @@ def machines_file() -> Path
 
 <a id="interface-other_host_addresses"></a>
 
-**`other_host_addresses`** · `src/lib/machines.py:338-343` · function · ×0 files · ×0 uses
+**`other_host_addresses`** · `src/lib/machines.py:338-340` · function · ×0 files · ×0 uses
 
 ```python
 async def other_host_addresses() -> list[str]
@@ -257,7 +270,7 @@ def save_machines(machines: list[Machine]) -> None
 
 <a id="interface-tailnet_login"></a>
 
-**`tailnet_login`** · `src/lib/machines.py:346-352` · function · ×0 files · ×0 uses
+**`tailnet_login`** · `src/lib/machines.py:350-356` · function · ×0 files · ×0 uses
 
 ```python
 async def tailnet_login() -> str | None

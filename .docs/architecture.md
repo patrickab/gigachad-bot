@@ -135,7 +135,7 @@ A new setting goes into exactly one registry:
 | Agent threads | The Pi engine; moved and frozen threads in genai-host's threads store. The backend holds ownership, configuration, workspace and UI-only parts |
 | Factory state | The factory core (`~/.pi/agent/factory`). The backend keeps none |
 | User memory | memory-store files under `~/.pi/memory_store`, written only by genai-host. Its Pi extension `genai-host/extensions/user-memory.ts` reads them into a session's prompt |
-| Token usage | PostgreSQL `usage_*`, host-wide, rebuilt from the session files of Pi, OMP, Claude Code and Codex. Written only by `lib/usage_report.py` |
+| Token usage | PostgreSQL `usage_*`, host-wide, rebuilt from the session files of Pi, OMP, Claude Code and Codex by `lib/usage_report.py`, with a copy of the other hosts' records kept by `lib/usage_sync.py` |
 | Project plugins | Disk, `~/.config/gigachad/plugins/<project>/<plugin>/`: one set per host, no user |
 | Decision asks | PostgreSQL, host-wide: no user column |
 | Diff notes, drafts, device settings | The browser |

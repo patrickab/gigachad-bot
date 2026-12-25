@@ -6,6 +6,7 @@
 - Provides the gateway URL and tokens
 - Provides `put_secret_value`: a thread's secret answered by value goes to genai-host's tool server, which holds it in
   memory (contract gigachad-tool-server); the value travels only in the request body, which nothing here logs
+- Provides `renew_login`: Pi renews one of its logins ahead of time, for the exchange between hosts (`lib.login_sync`)
 - Provides `running_terminal`: the tmux server and session a thread's `terminal` tool processes run in, which only genai-host knows
 - Provides the Memory window's calls (`memory_tree`, `memory_topic`, `memory_edit`): genai-host's `/memory/*` routes on
   memory-store's user memory plugin (contract user-memory-wiring); a refusal keeps genai-host's `{code, message}` body
@@ -18,6 +19,7 @@
 """
 
 from collections.abc import Mapping
+from datetime import timedelta
 import logging
 import os
 from pathlib import Path
@@ -251,6 +253,12 @@ async def _request[Result](
 async def put_secret_value(request_id: str, thread_id: str, value: str) -> None:
     """Hand genai-host the value answering the thread's secret request *request_id*."""
     await _send("PUT", f"/tools/secret-values/{request_id}", json={"threadId": thread_id, "value": value})
+
+
+async def renew_login(provider: str, min_validity: timedelta) -> None:
+    """Have Pi renew its login for *provider* unless it stays valid for *min_validity*."""
+    body = {"provider": provider, "minValidityMs": int(min_validity.total_seconds() * 1000)}
+    await _send("POST", "/logins/renew", json=body)
 
 
 async def running_terminal(thread_id: str) -> RunningTerminal | None:

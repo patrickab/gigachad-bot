@@ -2,7 +2,7 @@
 
 Shows the web browser an agent is using as a live panel tab that the user can watch and take control of.
 
-Agents can drive a browser through a tool. The thread's file panel gets an Agent tab when a browser call runs, or when the user opens it after the thread called the tool; the tab streams the page's picture from the backend and sends the user's input back.
+Agents can drive a browser through a tool. The thread's file panel gets an Agent tab when a browser call runs, or when the user opens it with the Browser button in the panel's bar after the thread called the tool; the tab streams the page's picture from the backend and sends the user's input back.
 
 Consumes:
 - The thread's browser stream: frames, open pages, control status and connection state
@@ -10,7 +10,7 @@ Consumes:
 - Whether the file panel shows the tab and is not collapsed
 
 Provides:
-- The panel for the thread view's side area and the button that opens the tab; the panel renders nothing while the tab is closed
+- One node for the thread view's side area, holding the panel's Browser button and the tab while open
 - The connection, page list and input functions the browser panel draws from
 
 Invariants:
