@@ -4,16 +4,16 @@
 // orphaned stand-in for a terminal Pi holds is refused open_elsewhere and keeps its file.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
 import { EngineError, type AgentDefinition, type Engine, type HarnessId, type ModelId, type SessionId } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
-import { busyUntilAborted, FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, reply, writeFileToolCall } from "../support/fakePi";
+import { busyUntilAborted, FAKE_PI_MODEL, fakePiPrompt, reply, writeFileToolCall } from "../support/fakePi";
+import { connectQuietPi, whileTerminalPiHolds } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -21,8 +21,6 @@ const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TEST_TIMEOUT_MS = 30_000;
 const PROCESS_POLL_INTERVAL_MS = 50;
-/** What the stand-in for a terminal Pi runs: nothing, until it is killed. */
-const STAND_IN_CODE = "setInterval(() => {}, 1000)";
 const WRITTEN_FILE = "kept.txt";
 const WRITTEN_CONTENT = "kept\n";
 /**
@@ -51,7 +49,7 @@ afterAll(async () => {
 });
 
 function connectEngine(): Promise<Engine> {
-  return connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  return connectQuietPi({ agentDir, stateDir });
 }
 
 async function newWorkspace(): Promise<string> {
@@ -141,27 +139,6 @@ test(
   TEST_TIMEOUT_MS,
 );
 
-/** Runs `action` while an orphaned stand-in for a terminal Pi holds the session file `file` by argv. */
-async function whileTerminalPiHolds(file: string, workspace: string, action: () => Promise<void>): Promise<void> {
-  const standInDirectory = await mkdtemp(join(root, "stand-in-"));
-  const piProgram = join(standInDirectory, "pi");
-  await symlink(process.execPath, piProgram);
-  // Started through a shell that exits at once: the stand-in is no descendant of this test or the service.
-  const { stdout } = await execFileAsync(
-    "sh",
-    ["-c", '"$@" </dev/null >/dev/null 2>&1 & echo $!', "sh", piProgram, "-e", STAND_IN_CODE, "--session", file],
-    { cwd: workspace },
-  );
-  const standInPid = Number(stdout.trim());
-  try {
-    await waitFor(async () => (await processesNaming(file)).includes(String(standInPid)));
-    await action();
-  } finally {
-    process.kill(standInPid, "SIGKILL");
-  }
-  await waitFor(async () => (await processesNaming(file)).length === 0);
-}
-
 test(
   "deleting a session a terminal Pi holds rejects open_elsewhere and keeps its file",
   async () => {
@@ -170,7 +147,7 @@ test(
     const file = await sessionFileOf(session);
     const bytesBefore = await readFile(file);
 
-    await whileTerminalPiHolds(file, workspace, async () => {
+    await whileTerminalPiHolds({ file, workspace, stateDir }, async () => {
       const refusal = await engine.deleteSession(session).catch((error: unknown) => error);
       expect(refusal).toBeInstanceOf(EngineError);
       expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });

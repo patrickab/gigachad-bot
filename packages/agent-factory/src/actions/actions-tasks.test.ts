@@ -1,4 +1,9 @@
-/** The tasks namespace (`actions-tasks.ts`) and `TaskView` (`task-views.ts`), over the fixture of `core-test-kit.ts`; `tasks.wait` over waves: `actions-waves.test.ts`. */
+/**
+ * The tasks namespace (`actions-tasks.ts`) and `TaskView` (`task-views.ts`), over the fixture of `core-test-kit.ts`;
+ * `tasks.wait` over waves: `actions-waves.test.ts`.
+ * - Real runners: a start that fails, two tasks in turn, a wait for a pi-slot, a cancel of a running task and a message
+ *   through a new runner. What an action answers, records or sends to a runner is read from a stub or a stand-in
+ */
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -10,7 +15,7 @@ import { sessionFile } from "../agents/agent-runs.ts";
 import { summarize, type TaskView, type TimelineEntry } from "../task/task-views.ts";
 import { caseDir, commitSettings, expectError, failure, fakeRecord, git, ID_1, ID_2, makeRepo, RUN, noted, prompts, recordOf, runnerEnded, runnerHolding, setMachine, startTask, stateOf, until, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { taskInboxPath } from "../task/launch.ts";
-import { lastFactoryState, takeInboxLine } from "../task/session-inbox.ts";
+import { takeInboxLine, writeInboxOffset } from "../task/session-inbox.ts";
 import { listTasks, lockTask, taskLockPath, taskLogPath, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { unlockFile } from "../base/lock.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
@@ -233,13 +238,13 @@ describe("task actions", () => {
     expect(started.contextHandles.reviewer).toBeNull();
   });
 
-  test("start returns once the runner is spawned; get, then remove", async () => {
+  test("start in the caller's repository; get, then remove", async () => {
+    stubTaskRunners();
     const repo = makeRepo();
     const started = (await callAction("tasks.start", { title: "feat: Add b", request: "add b.txt", repo: "." }, { cwd: repo })) as TaskView;
     expect(started.repo).toBe(repo);
     const record = await recordOf(started);
-    await until(async () => (await stateOf(record)) === "blocked");
-    await until(() => runnerEnded(record));
+    writeFileSync(taskLogPath(record.id), "the runner's log\n");
     const view = (await callAction("tasks.get", { id: record.id.slice(0, 6) })) as TaskView;
     expect([view.state, view.round, view.reason, view.running]).toEqual(["blocked", 1, "gates", false]);
     expect(view.actions).toEqual(["tasks.retry", "tasks.cancel", "tasks.remove", "tasks.message"]);
@@ -272,15 +277,13 @@ describe("task actions", () => {
     expect(diff.diff).toContain("+more");
   }, 30_000);
 
-  test("retry from blocked sends /factory retry, the runner ends with the task blocked again", async () => {
-    const repo = makeRepo();
-    const record = await writeRestingTask(repo);
+  test("retry from blocked sends /factory retry", async () => {
+    const startRunner = stubTaskRunners();
+    const record = await writeRestingTask(makeRepo());
     const view = (await callAction("tasks.retry", { id: record.id })) as TaskView;
     expect(view.id).toBe(record.id);
-    await until(() => prompts().includes("/factory retry"));
-    await until(async () => (await lastFactoryState(record.sessionDir, record.sessionId))?.reason === "gates");
-    await until(() => runnerEnded(record));
-  }, 30_000);
+    expect(sentCommands(startRunner)).toEqual([[record.id, "/factory retry"]]);
+  });
 
   test("cancel of a running task stops its runner first; remove refuses while it runs", async () => {
     process.env.FAKE_PI_HOLD = "1";
@@ -362,13 +365,13 @@ describe("task actions", () => {
 
 describe("tasks.message", () => {
   test("a resting task gets the message through a new runner", async () => {
-    const repo = makeRepo();
-    const record = await writeRestingTask(repo);
+    const startRunner = stubTaskRunners();
+    const record = await writeRestingTask(makeRepo());
     const view = (await callAction("tasks.message", { id: record.id, text: "please fix it" })) as TaskView;
     expect(view.id).toBe(record.id);
-    await until(() => prompts().includes("From the supervisor:\nplease fix it"));
+    expect(sentCommands(startRunner)).toEqual([[record.id, "From the supervisor:\nplease fix it"]]);
     expect(existsSync(taskInboxPath(record.id))).toBe(false);
-  }, 30_000);
+  });
 
   test("a message sent as the runner ends, after its last look at the inbox: the coder gets it once, a final task refuses it", async () => {
     const startRunner = stubTaskRunners();
@@ -402,14 +405,17 @@ describe("tasks.message", () => {
   test("a running task's live runner gets an inbox line; no state and merging are refused", async () => {
     await writeTask(fakeRecord(ID_1, "/r"));
     await expectError(callAction("tasks.message", { id: ID_1, text: "hi" }), "refused");
-    process.env.FAKE_PI_HOLD = "1";
-    const repo = makeRepo();
-    const record = await startTask(repo);
-    await until(async () => (await stateOf(record)) === "running");
-    const view = (await callAction("tasks.message", { id: record.id, text: "also do c" })) as TaskView;
-    expect(view.running).toBe(true);
-    expect(readFileSync(taskInboxPath(record.id), "utf8")).toBe('{"text":"From the supervisor:\\nalso do c"}\n');
-    expect(prompts()).not.toContain("From the supervisor:\nalso do c");
+    const startRunner = stubTaskRunners();
+    const record = await writeRestingTask(makeRepo(), "running");
+    await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "runner-end") });
+    const sent = callAction("tasks.message", { id: record.id, text: "also do c" });
+    // The call ends once the runner has marked the line as sent.
+    const inbox = taskInboxPath(record.id);
+    await until(() => existsSync(inbox));
+    await writeInboxOffset(inbox, statSync(inbox).size);
+    expect(((await sent) as TaskView).running).toBe(true);
+    expect(readFileSync(inbox, "utf8")).toBe('{"text":"From the supervisor:\\nalso do c"}\n');
+    expect(sentCommands(startRunner)).toEqual([]);
 
     const merging = fakeRecord(ID_2, "/r");
     await writeTask(merging);
@@ -434,6 +440,7 @@ describe("runner environment", () => {
     await callAction("tasks.message", { id: record.id, text: "more" }, { env });
     await until(() => noted("env").length === 1);
     expect(noted<{ secret?: string }>("env").map((seen) => seen.secret)).toEqual([undefined]);
+    expect(prompts()).toEqual(["From the supervisor:\nmore"]);
   }, 30_000);
 
 });

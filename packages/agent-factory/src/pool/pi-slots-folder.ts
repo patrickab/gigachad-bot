@@ -40,6 +40,8 @@ const INSTALLED_PATHS = ["/.venv", "node_modules"];
 const PACKAGES_RECORD = "pi-slot.packages.json";
 /** How deep agent-worktree looks for a `node_modules` below the primary checkout. */
 const PACKAGE_SEARCH_DEPTH = "4";
+/** The mode of a submodule's entry in git's index. */
+const SUBMODULE_MODE = "160000";
 /** Room for the three paths `git rev-parse` answers about a folder. */
 const REV_PARSE_STDOUT_CHARS = 16_000;
 /** How long preparing a folder waits for another process to release git's `index.lock`. */
@@ -165,7 +167,16 @@ function isExecutable(path: string): boolean {
   }
 }
 
+/** Whether the index holds a submodule entry: `git submodule foreach` walks those alone. */
+async function hasSubmodules(repo: string): Promise<boolean> {
+  const modes = await git(runCommand, repo, ["ls-files", "--format=%(objectmode)"]);
+  return modes.split("\n").includes(SUBMODULE_MODE);
+}
+
+/** The paths of the initialised submodules, nested ones too. */
 async function submodulePaths(repo: string): Promise<string[]> {
+  // `git submodule` is a shell script of about eight processes, run for every folder prepared.
+  if (!(await hasSubmodules(repo))) return [];
   const listing = await git(runCommand, repo, ["submodule", "foreach", "--quiet", "--recursive", 'printf "%s\\0" "$displaypath"']);
   return nulList(listing);
 }

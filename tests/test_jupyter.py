@@ -2,7 +2,8 @@
 
 - Most tests share one real Jupyter Server (about two seconds to start), venvs are wrappers around the test interpreter
 - A real `ipykernel` costs about 0.4 s: tests that need any one kernel share `shared_kernel`, tests that only follow which
-  kernel a notebook has start `IDLE_KERNEL`, a process that runs no code
+  kernel a notebook has, or that it ends, start `IDLE_KERNEL`, a process that runs no code
+- The Jupyter service of the module is a second real server: the tests of it as a process share it, the one that kills it too
 """
 
 import contextlib
@@ -46,6 +47,7 @@ from lib.disk_files import DiskFiles
 from lib.jupyter import JupyterHost
 from lib.jupyter_service import RemoteJupyterHost
 from lib.postgres_data_store import PostgresDataStore
+from lib.process_owner import reap_orphans
 from lib.project_rename import PostgresProjectRenamer
 from lib.project_store import ProjectStore
 from lib.references import References
@@ -59,6 +61,7 @@ ORIGIN = "http://localhost:2999"
 SERVER = "/api/jupyter/server"
 # The kernelspec of a process that waits for the interrupt Jupyter ends a kernel with. Kernels start with SIGINT ignored.
 IDLE_KERNEL = "idle"
+OTHER_IDLE_KERNEL = "other-idle"
 IDLE_KERNEL_CODE = "import signal; signal.signal(signal.SIGINT, signal.SIG_DFL); signal.pause()"
 
 
@@ -101,6 +104,11 @@ def kernel_processes(kernel_id: str) -> list[int]:
             if entry.name.isdigit() and connection_file in (entry / "cmdline").read_bytes():
                 pids.append(int(entry.name))
     return pids
+
+
+def parent_process(pid: int) -> int:
+    [parent] = [line.split()[1] for line in Path(f"/proc/{pid}/status").read_text().splitlines() if line.startswith("PPid:")]
+    return int(parent)
 
 
 def kernel_directory(kernel_id: str) -> str:
@@ -269,23 +277,24 @@ class World:
 
 @pytest.fixture(scope="module")
 def world(tmp_path_factory):
-    """One real Jupyter Server for the module, `IDLE_KERNEL` as a second discovered kernelspec, `proj/.venv` as a venv."""
+    """One real Jupyter Server for the module, the idle kernels as further discovered kernelspecs, `proj/.venv` as a venv."""
     base = tmp_path_factory.mktemp("jupyter").resolve()
     home = base / "home"
     project = home / "proj"
     project.mkdir(parents=True)
     fake_venv(project)
-    extra = base / "extra" / "kernels" / IDLE_KERNEL
-    extra.mkdir(parents=True)
-    (extra / "kernel.json").write_text(
-        json.dumps(
-            {
-                "argv": [sys.executable, "-S", "-c", IDLE_KERNEL_CODE, "{connection_file}"],
-                "display_name": "Idle",
-                "language": "python",
-            }
+    for name, display_name in ((IDLE_KERNEL, "Idle"), (OTHER_IDLE_KERNEL, "Other idle")):
+        extra = base / "extra" / "kernels" / name
+        extra.mkdir(parents=True)
+        (extra / "kernel.json").write_text(
+            json.dumps(
+                {
+                    "argv": [sys.executable, "-S", "-c", IDLE_KERNEL_CODE, "{connection_file}"],
+                    "display_name": display_name,
+                    "language": "python",
+                }
+            )
         )
-    )
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("HOME", str(home))
         patch.setenv("GIGACHAD_JUPYTER_HOME", str(base / "jupyter"))
@@ -305,9 +314,15 @@ def start(world, path, name):
 
 
 @pytest.fixture
-def shared_kernel(world):
-    """The one real kernel of the tests that need any running kernel and leave it running."""
-    return start(world, notebook(world.project / "shared.ipynb"), "python3")
+def shared_notebook(world):
+    return notebook(world.project / "sub" / "shared.ipynb")
+
+
+@pytest.fixture
+def shared_kernel(world, shared_notebook):
+    """The one real kernel of the tests that need any running kernel and leave it running, from the notebook's default, the venv."""
+    listed = world.client.get("/api/jupyter/kernelspecs", params={"path": str(shared_notebook)}).json()
+    return start(world, shared_notebook, listed["default"])
 
 
 def execute(client, kernel_id, code):
@@ -354,36 +369,27 @@ def test_the_kernelspecs_of_a_notebook_list_what_jupyter_finds_and_the_venv(worl
     assert by_name[IDLE_KERNEL]["display_name"] == "Idle"
 
 
-def test_the_kernel_runs_in_the_folder_of_the_notebook_and_is_reused_for_the_same_kernelspec(world):
-    nb = notebook(world.project / "sub" / "cwd.ipynb")
+def test_the_kernel_runs_in_the_folder_of_the_notebook_and_is_reused_for_the_same_kernelspec(world, shared_notebook, shared_kernel):
+    again = start(world, shared_notebook, shared_kernel["name"])
 
-    first = start(world, nb, "python3")
-    second = start(world, nb, "python3")
-
-    assert first == second and first["name"] == "python3"
-    assert execute(world.client, first["kernel_id"], "import os; print(os.getcwd())").strip() == str(nb.parent)
-    assert execute(world.client, first["kernel_id"], "1 + 1") == "2"
+    assert again == shared_kernel
+    assert execute(world.client, again["kernel_id"], "import os; print(os.getcwd())").strip() == str(shared_notebook.parent)
+    assert execute(world.client, again["kernel_id"], "1 + 1") == "2"
 
 
-def test_a_venv_spec_starts_the_kernel_of_that_venv(world):
-    nb = notebook(world.project / "venv.ipynb")
-    default = world.client.get("/api/jupyter/kernelspecs", params={"path": str(nb)}).json()["default"]
-
-    kernel = start(world, nb, default)
-
-    assert kernel["name"] == default
-    assert execute(world.client, kernel["kernel_id"], "import os; print(os.environ['VIRTUAL_ENV'])").strip() == str(
-        world.project / ".venv"
-    )
+def test_a_venv_spec_starts_the_kernel_of_that_venv(world, shared_kernel):
+    assert shared_kernel["name"].startswith("venv-")
+    virtual_env = execute(world.client, shared_kernel["kernel_id"], "import os; print(os.environ['VIRTUAL_ENV'])")
+    assert virtual_env.strip() == str(world.project / ".venv")
 
 
 def test_another_kernelspec_replaces_the_kernel_of_the_notebook(world):
     nb = notebook(world.project / "switch.ipynb")
-    first = start(world, nb, "python3")
+    first = start(world, nb, IDLE_KERNEL)
 
-    second = start(world, nb, IDLE_KERNEL)
+    second = start(world, nb, OTHER_IDLE_KERNEL)
 
-    assert second["name"] == IDLE_KERNEL and second["kernel_id"] != first["kernel_id"]
+    assert second["name"] == OTHER_IDLE_KERNEL and second["kernel_id"] != first["kernel_id"]
     assert world.client.get(f"{SERVER}/api/kernels/{first['kernel_id']}").status_code == 404
     assert world.client.get(f"{SERVER}/api/kernels/{second['kernel_id']}").status_code == 200
 
@@ -704,7 +710,7 @@ def test_a_server_that_cannot_start_is_unavailable(tmp_path, home, monkeypatch):
 @requires_proc
 def test_a_server_that_died_is_started_again_without_the_kernels_it_took_along(world):
     nb = notebook(world.project / "died.ipynb")
-    first = start(world, nb, "python3")
+    first = start(world, nb, IDLE_KERNEL)
     kernels = kernel_processes(first["kernel_id"])
     world.host._server.process.kill()
     world.host._server.process.wait()
@@ -715,34 +721,6 @@ def test_a_server_that_died_is_started_again_without_the_kernels_it_took_along(w
     assert still_running(kernels, 5) == []
     assert second["kernel_id"] != first["kernel_id"]
     assert execute(world.client, second["kernel_id"], "1 + 2") == "3"
-
-
-@pytest.fixture
-def backend_with_a_kernel(backend_process, tmp_path, home):
-    """A backend-like parent with a Jupyter Server and one kernel: the parent, the server's pid and the kernel's pids."""
-    backend, started = backend_process(f"""
-        import json, time
-        from pathlib import Path
-        from lib.jupyter import JupyterHost
-        host = JupyterHost(Path({str(tmp_path / "jupyter")!r}))
-        kernel = host.start_kernel({str(notebook(home / "a.ipynb"))!r}, "python3", {str(home)!r})
-        server = host._server
-        print(json.dumps({{"server": server.process.pid, "scratch": server.scratch.name, "kernel_id": kernel.kernel_id}}), flush=True)
-        time.sleep(600)
-    """)
-    yield backend, started["server"], kernel_processes(started["kernel_id"])
-    shutil.rmtree(started["scratch"], ignore_errors=True)  # the runtime folder a killed backend could not delete
-
-
-@requires_proc
-def test_the_server_and_its_kernels_end_when_the_backend_is_killed(backend_with_a_kernel):
-    backend, server, kernels = backend_with_a_kernel
-
-    backend.kill()
-    backend.wait()
-
-    assert kernels
-    assert still_running([server, *kernels], 20) == []
 
 
 @pytest.fixture
@@ -796,10 +774,11 @@ def test_deleting_a_document_folder_shuts_down_the_kernels_of_its_notebooks(worl
 
 
 @requires_proc
-def test_stopping_the_host_ends_the_server_its_kernels_and_its_files(world, shared_kernel):
+def test_stopping_the_host_ends_the_server_its_kernels_and_its_files(world):
     """The last test of `world`: a later one would pay for another server."""
     host = world.host
-    kernels = kernel_processes(shared_kernel["kernel_id"])
+    kernel = start(world, notebook(world.project / "stopped.ipynb"), IDLE_KERNEL)
+    kernels = kernel_processes(kernel["kernel_id"])
     process = host._server.process
     scratch = Path(host._server.scratch.name)
     assert scratch.is_dir()
@@ -813,34 +792,62 @@ def test_stopping_the_host_ends_the_server_its_kernels_and_its_files(world, shar
     assert not scratch.exists()
 
 
-@pytest.fixture
-def jupyter_service_socket(tmp_path, home, monkeypatch):
-    """The Jupyter service running as its own process on a Unix socket, stopped (with its kernels) afterwards."""
+class JupyterServiceProcess:
+    """The Jupyter service as its own process on a Unix socket, for notebooks below `home`."""
+
+    def __init__(self, base: Path, socket: Path) -> None:
+        self.home = base / "home"
+        self.home.mkdir()
+        self.process: subprocess.Popen | None = None
+        self._jupyter_home = base / "jupyter"
+        self._socket = socket
+
+    def ensure_running(self) -> None:
+        """Start the service, also again after a test killed it."""
+        if self.process is not None and self.process.poll() is None:
+            return
+        self._socket.unlink(missing_ok=True)
+        self.process = subprocess.Popen(  # noqa: S603
+            [sys.executable, "-m", "uvicorn", "backend.jupyter_service:app", "--app-dir", str(SRC), "--uds", str(self._socket),
+             "--no-access-log"],
+            env={**os.environ, "HOME": str(self.home), "GIGACHAD_JUPYTER_HOME": str(self._jupyter_home)},
+        )
+        with httpx.Client(transport=httpx.HTTPTransport(uds=str(self._socket)), base_url="http://jupyter-service") as probe:
+            deadline = time.monotonic() + 30
+            while not (self._socket.exists() and probe.get("/health").status_code == 200):
+                assert self.process.poll() is None and time.monotonic() < deadline, "the Jupyter service did not start"
+                time.sleep(0.1)
+
+    def stop(self) -> None:
+        """Stop the service and its kernels."""
+        if self.process is not None:
+            self.process.terminate()
+            self.process.wait(30)
+
+
+@pytest.fixture(scope="module")
+def service_process(tmp_path_factory):
     folder = Path(tempfile.mkdtemp(prefix="gj-"))  # a socket path must stay below ~100 bytes
     socket = folder / "service.sock"
-    environment = {**os.environ, "HOME": str(home), "GIGACHAD_JUPYTER_HOME": str(tmp_path / "jupyter")}
-    process = subprocess.Popen(  # noqa: S603
-        [sys.executable, "-m", "uvicorn", "backend.jupyter_service:app", "--app-dir", str(SRC), "--uds", str(socket),
-         "--no-access-log"],
-        env=environment,
-    )
-    try:
-        with httpx.Client(transport=httpx.HTTPTransport(uds=str(socket)), base_url="http://jupyter-service") as probe:
-            deadline = time.monotonic() + 30
-            while not (socket.exists() and probe.get("/health").status_code == 200):
-                assert process.poll() is None and time.monotonic() < deadline, "the Jupyter service did not start"
-                time.sleep(0.1)
-        monkeypatch.setenv(jupyter_service.SOCKET_VARIABLE, str(socket))
-        yield socket
-    finally:
-        process.terminate()
-        process.wait(30)
-        shutil.rmtree(folder, ignore_errors=True)
+    service = JupyterServiceProcess(tmp_path_factory.mktemp("jupyter-service").resolve(), socket)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv(jupyter_service.SOCKET_VARIABLE, str(socket))
+        yield service
+    service.stop()
+    shutil.rmtree(folder, ignore_errors=True)
 
 
-def test_backend_workers_share_the_kernels_of_the_jupyter_service(jupyter_service_socket, home, monkeypatch):
+@pytest.fixture
+def service(service_process):
+    """The running Jupyter service, which the backend's workers reach."""
+    service_process.ensure_running()
+    return service_process
+
+
+def test_backend_workers_share_the_kernels_of_the_jupyter_service(service, monkeypatch):
     """Two workers (each its own `RemoteJupyterHost`): a kernel one starts, the other binds a session to, runs code in and renames."""
     monkeypatch.setattr(websocket_origin, "CORS_ORIGINS", ["*"])
+    home = service.home
     nb = notebook(home / "nb" / "a.ipynb")
     with client_for(RemoteJupyterHost(), home) as first, client_for(RemoteJupyterHost(), home) as second:
         started = first.post("/api/jupyter/kernel", json={"path": str(nb), "name": "python3"})
@@ -859,6 +866,24 @@ def test_backend_workers_share_the_kernels_of_the_jupyter_service(jupyter_servic
 
         assert first.delete("/api/jupyter/kernel", params={"path": str(renamed)}).status_code == 204
         assert second.get(f"{SERVER}/api/kernels/{kernel_id}").status_code == 404
+
+
+@requires_proc
+def test_the_server_and_its_kernels_end_when_the_service_is_killed(reaper_lock, service):
+    kernel = RemoteJupyterHost().start_kernel(str(notebook(service.home / "killed.ipynb")), "python3", str(service.home))
+    kernels = kernel_processes(kernel.kernel_id)
+    server = parent_process(kernels[0])
+    [runtime] = {Path(argument).parent for argument in Path(f"/proc/{kernels[0]}/cmdline").read_text().split("\0")
+                 if argument.endswith(f"kernel-{kernel.kernel_id}.json")}
+
+    try:
+        service.process.kill()
+        service.process.wait()
+
+        assert still_running([server, *kernels], 20) == []
+    finally:
+        reap_orphans()
+        shutil.rmtree(runtime, ignore_errors=True)  # a killed service could not delete it
 
 
 def test_a_worker_without_its_jupyter_service_answers_unavailable(home, tmp_path, monkeypatch):

@@ -1,4 +1,7 @@
-/** The full run after a landing, through the actions a client calls: a fake `pi`, the real proof runner, the land runner in this process but for one case. */
+/**
+ * The full run after a landing, with a fake `pi` and the real proof runner. One case lands through the actions a client
+ * calls and the detached land runner; the others follow the full run of a commit put on the target (`followLanded`).
+ */
 import { expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,7 +12,8 @@ import { failingLogPath } from "../central/central.ts";
 import { caseDir, git, registeredRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { listTasks } from "../task/tasks.ts";
 import { useInProcessRunners } from "./runner-test-kit.ts";
-import { findWorkspace } from "./workspaces.ts";
+import { landWithFullRun } from "./workspace-full-run.ts";
+import { findWorkspace, updateWorkspace } from "./workspaces.ts";
 
 const runners = useInProcessRunners();
 useCoreFixture();
@@ -24,6 +28,20 @@ async function repoWith(factoryYaml: string): Promise<string> {
   writeFileSync(join(repo, "factory.yaml"), `gates: []\n${factoryYaml}\n`);
   git(repo, "commit", "-qam", "chore: gates");
   return repo;
+}
+
+/** The view of a new workspace once the full run of its landing ended; the landing is a stand-in: an empty commit on main, recorded as landed. */
+async function followLanded(repo: string): Promise<WorkspaceView> {
+  const { id } = await callAction("workspaces.open", { repo, title: "add b" });
+  const commit = git(repo, "commit-tree", "main^{tree}", "-p", "main", "-m", "Add b");
+  const land = async () => {
+    git(repo, "update-ref", "refs/heads/main", commit);
+    await updateWorkspace(id, (record) => ({ ...record, state: "landed", lastLand: { ok: true, commit } }));
+  };
+  await landWithFullRun(id, land, process.env);
+  const view = await callAction("workspaces.get", { id });
+  expect(view.lastLand).toEqual({ ok: true, commit });
+  return view;
 }
 
 /** Lands a new workspace adding `file`; its view once the full run ended. No view may say `landed` before it names its run. */
@@ -47,7 +65,7 @@ test(
   async () => {
     const repo = await repoWith(`merge_gates: [${shell("echo rerun: only-this; exit 1")}]`);
 
-    const first = await landAndFollow(repo, "b.txt");
+    const first = await followLanded(repo);
 
     const [task, ...others] = await listTasks(repo);
     expect(others).toEqual([]);
@@ -57,14 +75,14 @@ test(
     expect(git(repo, "rev-parse", task!.branch)).toBe(landedCommit);
     for (const fact of [landedCommit, "rerun: only-this", failingLogPath(first.fullRun!.proof)]) expect(task!.start).toContain(fact);
 
-    const second = await landAndFollow(repo, "c.txt");
+    const second = await followLanded(repo);
 
     expect(second.fullRun).toMatchObject({ state: "failed", fixTask: first.fullRun!.fixTask });
     expect(second.fullRun!.proof).not.toBe(first.fullRun!.proof);
     expect(await listTasks(repo)).toHaveLength(1);
 
     await callAction("tasks.cancel", { id: task!.id });
-    const third = await landAndFollow(repo, "d.txt");
+    const third = await followLanded(repo);
     expect(third.fullRun!.fixTask).not.toBeNull();
     expect(third.fullRun!.fixTask!.id).not.toBe(task!.id);
   },
@@ -72,13 +90,13 @@ test(
 );
 
 test.each([
-  // One landing with the real runners: a detached land process that starts a real fix task.
-  { head: "another branch", checkout: ["checkout", "-q", "-b", "other"], isIsolated: true },
-  { head: "a detached HEAD", checkout: ["checkout", "-q", "--detach"], isIsolated: false },
+  // The one real landing, with the real runners: a detached land process that starts a real fix task.
+  { head: "another branch", checkout: ["checkout", "-q", "-b", "other"], isRealLanding: true },
+  { head: "a detached HEAD", checkout: ["checkout", "-q", "--detach"], isRealLanding: false },
 ])(
   "the fix task targets the landed branch while the primary checkout has $head, which stays checked out",
-  async ({ checkout, isIsolated }) => {
-    if (isIsolated) runners.isolated();
+  async ({ checkout, isRealLanding }) => {
+    if (isRealLanding) runners.isolated();
     const repo = await repoWith(`merge_gates: [${shell("exit 1")}]`);
     // The default branch stays main whatever is checked out.
     git(repo, "update-ref", "refs/remotes/origin/main", "main");
@@ -86,7 +104,7 @@ test.each([
     git(repo, ...checkout);
     const headBefore = git(repo, "rev-parse", "--abbrev-ref", "HEAD");
 
-    const { fullRun, target } = await landAndFollow(repo, "b.txt");
+    const { fullRun, target } = isRealLanding ? await landAndFollow(repo, "b.txt") : await followLanded(repo);
 
     const [task] = await listTasks(repo);
     expect(target).toBe("main");
@@ -104,7 +122,7 @@ test(
     // The gate takes the factory's models away: no task can start from then on.
     const repo = await repoWith(`merge_gates: [${shell(`rm -f ${modelsPath()}; exit 1`)}]`);
 
-    const view = await landAndFollow(repo, "b.txt");
+    const view = await followLanded(repo);
 
     expect(view.state).toBe("landed");
     expect(view.fullRun).toMatchObject({ state: "failed", fixTask: null });
@@ -124,7 +142,7 @@ test.each(runsWithoutFixTask)(
   async (_case, factoryYaml, state) => {
     const repo = await repoWith(factoryYaml());
 
-    const { fullRun } = await landAndFollow(repo, "b.txt");
+    const { fullRun } = await followLanded(repo);
 
     expect(fullRun).toMatchObject({ state, fixTask: null });
     expect(fullRun!.failing === null).toBe(state === "passed");

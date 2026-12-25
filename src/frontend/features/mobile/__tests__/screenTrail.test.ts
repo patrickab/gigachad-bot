@@ -1,4 +1,5 @@
 // Back on the phone goes to a phone screen only where the browser's history holds one before the shown screen.
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const router = { replace: () => {} }

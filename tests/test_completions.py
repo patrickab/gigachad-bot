@@ -6,7 +6,6 @@ import json
 from typing import Any
 
 import httpx
-import openai
 import pytest
 
 from lib import completions, genai_host
@@ -43,6 +42,8 @@ class Gateway:
 @pytest.fixture
 def gateway(monkeypatch: pytest.MonkeyPatch) -> Gateway:
     """Serve scripted gateway replies through the real SDK."""
+    import openai  # ~0.5 s of CPU: at the top of the file, every pytest worker would pay it while collecting
+
     scripted = Gateway()
 
     def client(base_url: str, api_key: str) -> openai.OpenAI:
@@ -93,6 +94,8 @@ def test_text_returns_the_answer_and_names_an_unserved_model(gateway: Gateway) -
 
 
 def test_a_mid_stream_gateway_error_raises(gateway: Gateway) -> None:
+    import openai
+
     failure = {"error": {"message": "overloaded", "type": "error"}}
     gateway.replies.append(httpx.Response(200, content=_sse(_chunk(content="a"), failure)))
 

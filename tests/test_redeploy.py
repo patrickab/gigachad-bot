@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-from tests.shell import REPOSITORY, environment_with, fake_command, run_script
+from tests.shell import REPOSITORY, environment_with, fake_address_reader, fake_command, run_script
 
 ACTIVE_UNITS = "gigachad-bot.service gigachad-bot-genai-host.service gigachad-bot-preview-gate.service"
 GIGACHAD_FILES = {
@@ -126,6 +126,7 @@ esac
 esac
 """,
     )
+    fake_address_reader(binaries)
     fake_command(binaries, "systemd-run", f'echo "$*" >>{log}/systemd-run\n')
     fake_command(binaries, "pi", "echo 1\n")
     fake_command(
@@ -534,20 +535,18 @@ def test_unexpected_error_is_recorded_with_its_command_and_exit_code(deployment:
 def test_a_service_that_does_not_come_up_fails_the_run_after_the_other_areas(
     deployment: Deployment, unit: str, seconds_to_start: int | None, expected_failure: str | None
 ):
-    """The fake sleep returns at once and counts the seconds waited, *seconds_to_start* None never comes up."""
-    binaries, log = deployment.root / "bin", deployment.root / "log"
-    fake_command(binaries, "sleep", f'echo "$1" >>{log}/sleep\n')
-    is_started = "false" if seconds_to_start is None else f"(($(cat {log}/sleep | wc -l) >= {seconds_to_start}))"
-    fake_command(
-        binaries,
-        "systemctl",
-        f"""echo "$*" >>{log}/systemctl
-case " $* " in
-    *" is-active "*" {unit} "*) {is_started} ;;
-    *" is-active "*) [[ " $ACTIVE_UNITS " == *" ${{@: -1}} "* ]] ;;
-esac
-""",
-    )
+    """The fake sleep returns at once and counts the seconds waited, *seconds_to_start* None never comes up.
+
+    Both fakes are shell functions: a wait asks them hundreds of times, each a process less.
+    """
+    is_started = "false" if seconds_to_start is None else f"((${{waited_seconds:-0}} >= {seconds_to_start}))"
+    deployment.environment["BASH_FUNC_sleep%%"] = "() { waited_seconds=$((${waited_seconds:-0} + $1)); }"
+    deployment.environment["BASH_FUNC_systemctl%%"] = f"""() {{
+    case " $* " in
+        *" is-active "*" {unit} "*) echo "$*" >>{deployment.root}/log/systemctl; {is_started} ;;
+        *) command systemctl "$@" ;;
+    esac
+}}"""
     commit(deployment.landed, "src/backend/server.py", "app = 12\n")
     commit(deployment.landed, "genai-host/src/server.ts", "serve 12\n")
     landed_commit = commit(deployment.landed, "packages/agent-factory/src/cli.ts", "factory 12\n")

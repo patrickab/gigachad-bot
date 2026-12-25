@@ -1,3 +1,5 @@
+// Which of Pi's own models a thread's model names.
+// @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { piModelFor } from "../piModels"
 import type { PiModel } from "../types"
