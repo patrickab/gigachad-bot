@@ -2,11 +2,11 @@
 
 The content of the plan graph's details panel: what a selected plan, wave or task does, needs and allows.
 
-Cards of the plan graph cut their text and show links only as lines; this gives the owner everything about one of them in full, the most pressing first: state and reason, open decisions, progress, figures, links, what holds it up inside, and its agents. For a plan it also offers the changes the factory allows at that moment. The box around it, with closing and focus, is the shared panel mounted by the plan graph.
+Cards of the plan graph cut their text and show links only as lines; this gives the owner everything about one of them in full, the most pressing first: state and reason, open decisions, what holds it up inside, progress, figures, links, and its agents. For a plan it also offers the changes the factory allows at that moment. The box around it, with closing and focus, is the shared panel mounted by the plan graph.
 
 Consumes:
 - The node's `actions`, which alone decide what is offered
-- The facts, links, link candidates and state words of the graph's model
+- The facts, links, link candidates, blockers and state words of the graph's model
 - A function that runs a change and tells whether it was accepted, and where the plan's changes stand
 - The window host for agents; without one the agents are not listed
 
@@ -16,6 +16,7 @@ Provides:
 - An agent's window from its row
 
 Invariants:
+- The selected and each linked node are named by the model's rule for a node's state, never by the bare state, else panel and card disagree
 - The links shown come from the work graph, never from a local copy, so a refused change has nothing to undo
 - A change of links sends the plan's whole list, built from its stored links
 - An unknown figure reads as unknown, never as 0; an ended node without a known end has an unknown run time
@@ -25,7 +26,7 @@ State:
 - Which long lists are shown whole, in component state, lost with the selection
 
 Facts:
-- A stuck node that only waits behind another stuck one reads as waiting, with links to those it waits for; without facts it reads as blocked
+- A stuck node that only waits behind others reads as waiting and links to the blocked nodes at the start of that chain, not to those between; without facts it reads as blocked
 - A link to a deleted plan is missing from the work graph and so has no row; sending the shown links again drops it, which a stuck plan with editable links offers as a button
 - A decision that is the plan's approval gets no row: the panel's Approve button answers it
 - Escape closes the plan picker, then the new link; only the next one reaches the panel

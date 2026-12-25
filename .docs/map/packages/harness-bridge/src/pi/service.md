@@ -51,7 +51,7 @@ The server holds the shared basics (an event log on disk, a writer lock per sess
 | [`outsideWriters.ts`](service/outsideWriters.ts.md)     | Decides whether a Pi started outside the service, such as one in a terminal, has a session open. |
 | [`paths.ts`](service/paths.ts.md)                       | Names where the Pi service keeps its state, log and socket. |
 | [`protocol.ts`](service/protocol.ts.md)                 | Defines the messages the Pi service and its clients exchange over their socket. |
-| [`recordedChange.ts`](service/recordedChange.ts.md)     | A change to a session that Pi records as entries in the session file, made through whoever may write the file: |
+| [`recordedChange.ts`](service/recordedChange.ts.md)     | Makes a change that Pi records in the session file, such as a new model or name, through whoever may write the file. |
 | [`rename.ts`](service/rename.ts.md)                     | Operation group of a session's name: `rename` (capability `rename`). |
 | [`runUsage.ts`](service/runUsage.ts.md)                 | Reports the tokens and cost of a running turn while it runs. |
 | [`search.ts`](service/search.ts.md)                     | Finds the sessions whose conversation contains a text, newest first. |
