@@ -3,6 +3,7 @@
 "use client"
 
 import { useState } from "react"
+import { createPortal } from "react-dom"
 import dynamic from "next/dynamic"
 import { X } from "lucide-react"
 import type { Attachment } from "@/lib/domain/types"
@@ -10,6 +11,7 @@ import { mediaSource } from "@/lib/client"
 import { FileImage } from "@/components/content/MissingFile"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { useNeovimSetting, type NeovimSetting } from "@/contexts/SettingsContext"
+import { useTabActive } from "@/contexts/TabContext"
 import { FilePanel } from "@/features/editor/FilePanel"
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { PDF_MIME, RawAttachment, RenderedAttachment, isMarkdownAttachment, renderableMarkdown, type ContentChange } from "./AttachmentView"
@@ -70,13 +72,18 @@ function AttachmentPanel({ attachment, onClose, onContentChange }: {
 /** An image over the chat in a floating window sized to it: backdrop click, Escape or the close button close it. */
 function ImageWindow({ attachment, onClose }: { attachment: Attachment; onClose: () => void }) {
   const label = useAttachmentLabel(attachment)
-  return (
+  const isTabActive = useTabActive()
+  // In the body: a transcript clips to its column and a canvas lies under the sidebar, both would cut the window off.
+  // Out of its tab's element it has to leave with the tab by itself
+  if (!isTabActive) return null
+  return createPortal(
     <FloatingWindow label={label} onClose={onClose} panelClassName="relative h-auto max-h-[90vh] w-auto max-w-[90vw]">
       <button type="button" aria-label="Close image" onClick={onClose} className="absolute right-2 top-2 rounded-md bg-paper/80 p-1 text-ink-subtle transition-colors hover:bg-surface-elevated hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
         <X className="h-3.5 w-3.5" />
       </button>
       <FileImage src={mediaSource(attachment.url)} name={attachment.name} missingClassName="px-16 py-10" className="block max-h-[90vh] max-w-[90vw] object-contain" />
-    </FloatingWindow>
+    </FloatingWindow>,
+    document.body,
   )
 }
 

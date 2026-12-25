@@ -1035,7 +1035,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── ComposerEditor.tsx            The text editor inside the desktop message composers: a growing markdown field with highlighting and live math.
 │   │   │       ├── ConnectionStatus.tsx          Small status line telling the user the backend connection is connecting, reconnecting or offline.
 │   │   │       ├── ContainerCard.tsx             A collapsible card in a board column that groups other cards, with title, progress, description and meta line.
-│   │   │       ├── ContentArea.tsx               Tracks where the visible main content is, so dialogs and floating windows center on it, not on the window.
 │   │   │       ├── DataTable.tsx                 Sortable, filterable table over plain records, offered to plugin pages as their table.
 │   │   │       ├── Dialog.tsx                    The shell of small centered dialogs: dimmed backdrop, animated card and an icon-and-title header.
 │   │   │       ├── Disclosure.tsx                A row with a chevron that opens and closes the content below it.

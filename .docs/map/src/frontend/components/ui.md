@@ -42,7 +42,6 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`ComposerEditor.tsx`](ui/ComposerEditor.tsx.md)       | The text editor inside the desktop message composers: a growing markdown field with highlighting and live math. |
 | [`ConnectionStatus.tsx`](ui/ConnectionStatus.tsx.md)   | Small status line telling the user the backend connection is connecting, reconnecting or offline. |
 | [`ContainerCard.tsx`](ui/ContainerCard.tsx.md)         | A collapsible card in a board column that groups other cards, with title, progress, description and meta line. |
-| [`ContentArea.tsx`](ui/ContentArea.tsx.md)             | Tracks where the visible main content is, so dialogs and floating windows center on it, not on the window. |
 | [`DataTable.tsx`](ui/DataTable.tsx.md)                 | Sortable, filterable table over plain records, offered to plugin pages as their table. |
 | [`Dialog.tsx`](ui/Dialog.tsx.md)                       | The shell of small centered dialogs: dimmed backdrop, animated card and an icon-and-title header. |
 | [`Disclosure.tsx`](ui/Disclosure.tsx.md)               | A row with a chevron that opens and closes the content below it. |
@@ -144,7 +143,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×20 | ×40 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
 | [`LoadFailure`](ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×11 | ×13 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
 | [`StyledSelect`](ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×11 | ×16 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
-| [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×9 | ×18 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
+| [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×9 | ×18 | Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
 | [`StatusTone`](ui/StatusDot.tsx.md#interface-StatusTone) | type | ×9 | ×12 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
 | [`InTopBar`](ui/top-bar/TopBarSlots.tsx.md#interface-InTopBar) | function | ×8 | ×26 | Renders `children` into the `name` slot, or nothing while that slot is not mounted. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:53-56` |
 | [`ViewSwitch`](ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×8 | ×12 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:10-35` |
@@ -230,11 +229,10 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`ComposerEditor`](ui/ComposerEditor.tsx.md#interface-ComposerEditor) | constant | ×1 | ×1 | A growing markdown editor for a composer's draft, scrolling past `MAX_HEIGHT_PX`. | `src/frontend/components/ui/ComposerEditor.tsx:102-203` |
 | [`ComposerSendButton`](ui/Composer.tsx.md#interface-ComposerSendButton) | function | ×1 | ×1 | Stop while streaming, a spinner while `busy`, send otherwise; `ready` already includes "not disabled". `hasFollowUp`… | `src/frontend/components/ui/Composer.tsx:128-148` |
 | [`Container`](ui/ContainerCard.tsx.md#interface-Container) | function | ×1 | ×4 | A card-shaped container in a column. Top to bottom: the title row (a button that opens and closes the container: title… | `src/frontend/components/ui/ContainerCard.tsx:31-75` |
-| [`ContentAreaProvider`](ui/ContentArea.tsx.md#interface-ContentAreaProvider) | function | ×1 | ×2 | Collect content areas, the regions overlays and floating controls center on. | `src/frontend/components/ui/ContentArea.tsx:24-32` |
 | [`DEFAULT_DRAG_KIND`](ui/file-tree/FileTree.tsx.md#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:120` |
 | [`DataTableColumn`](ui/DataTable.tsx.md#interface-DataTableColumn) | interface | ×1 | ×2 |  | `src/frontend/components/ui/DataTable.tsx:12-18` |
 | [`FileTreeCreateChoice`](ui/file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:22-30` |
-| [`ModalBackdrop`](ui/ModalBackdrop.tsx.md#interface-ModalBackdrop) | function | ×1 | ×2 | Full-screen fading overlay that centers its children over the content area and calls `onClose` when the backdrop itself… | `src/frontend/components/ui/ModalBackdrop.tsx:9-28` |
+| [`ModalBackdrop`](ui/ModalBackdrop.tsx.md#interface-ModalBackdrop) | function | ×1 | ×2 | Full-screen fading overlay that centers its children in the app window and calls `onClose` when the backdrop itself is… | `src/frontend/components/ui/ModalBackdrop.tsx:8-22` |
 | [`NO_TOP_BAR_FIT`](ui/top-bar/TopBarFit.tsx.md#interface-NO_TOP_BAR_FIT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:19` |
 | [`PAGE_CLASS`](ui/top-bar/TopBarFit.tsx.md#interface-PAGE_CLASS) | constant | ×1 | ×1 | The look of a page (Neovim, the rendered file) on a barrier surface: rounded, raised, clipping what scrolls inside it. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:53` |
 | [`PAGE_GUTTER`](ui/top-bar/TopBarFit.tsx.md#interface-PAGE_GUTTER) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:50` |
@@ -251,7 +249,6 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`TreeContinuingGuides`](ui/TreeGuides.tsx.md#interface-TreeContinuingGuides) | function | ×1 | ×1 | The guides of the levels above that run on, over the full height of the enclosing `relative` box. | `src/frontend/components/ui/TreeGuides.tsx:48-50` |
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Hierarchy glyph: one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
 | [`toolButton`](ui/ToolbarButtons.tsx.md#interface-toolButton) | constant | ×1 | ×2 |  | `src/frontend/components/ui/ToolbarButtons.tsx:10` |
-| [`useContentAreaRef`](ui/ContentArea.tsx.md#interface-useContentAreaRef) | function | ×1 | ×1 | Ref callback that registers its element as a content area. | `src/frontend/components/ui/ContentArea.tsx:35-38` |
 
 **`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×71 files · ×222 uses
 
@@ -309,7 +306,7 @@ Custom listbox with arrow, Home, and End key navigation. Arrows change the value
 export function FloatingWindow({ children, onClose, label, overlayClassName, panelClassName }: FloatingWindowProps)
 ```
 
-Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`.
+Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`.
 
 - Takes focus on open unless a child already focused itself, so Escape and keys reach it
 - The panel fades and grows in, instantly under reduced motion
@@ -1210,17 +1207,6 @@ export function Container({ label, icon, count, description, meta, defaultOpen, 
 A card-shaped container in a column. Top to bottom: the title row (a button that opens and closes the container:
 title left, truncating, `count` right), the description toggle, the meta line, then while open its content.
 
-**`ContentAreaProvider`** · `src/frontend/components/ui/ContentArea.tsx:24-32` · function · ×1 files · ×2 uses
-
-```tsx
-export function ContentAreaProvider({ children }: { children: ReactNode })
-```
-
-Collect content areas, the regions overlays and floating controls center on.
-
-- Each workspace's `main` registers, a nested pane (e.g. a PDF beside its chat) narrows it
-- Hidden and inert (outgoing tab) areas are skipped, without any area overlays center on the viewport
-
 **`DEFAULT_DRAG_KIND`** · `src/frontend/components/ui/file-tree/FileTree.tsx:120` · constant · ×1 files · ×1 uses
 
 ```tsx
@@ -1241,13 +1227,13 @@ export interface FileTreeCreateChoice
 
 A second input of a create form, e.g. the branch a new worktree starts from.
 
-**`ModalBackdrop`** · `src/frontend/components/ui/ModalBackdrop.tsx:9-28` · function · ×1 files · ×2 uses
+**`ModalBackdrop`** · `src/frontend/components/ui/ModalBackdrop.tsx:8-22` · function · ×1 files · ×2 uses
 
 ```tsx
 export function ModalBackdrop({ onClose, className, children }: { onClose?: () => void; className?: string; children?: ReactNode })
 ```
 
-Full-screen fading overlay that centers its children over the content area and calls `onClose` when the backdrop itself is clicked. Fades instantly under reduced motion.
+Full-screen fading overlay that centers its children in the app window and calls `onClose` when the backdrop itself is clicked. Fades instantly under reduced motion.
 
 **`NO_TOP_BAR_FIT`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:19` · constant · ×1 files · ×1 uses
 
@@ -1407,11 +1393,3 @@ Hierarchy glyph: one node branching into three, drawn like lucide icons.
 ```tsx
 export const toolButton
 ```
-
-**`useContentAreaRef`** · `src/frontend/components/ui/ContentArea.tsx:35-38` · function · ×1 files · ×1 uses
-
-```tsx
-export function useContentAreaRef(): ((area: HTMLElement | null) => (() => void) | undefined) | undefined
-```
-
-Ref callback that registers its element as a content area.

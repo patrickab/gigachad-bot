@@ -43,7 +43,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FloatingWindow`](#interface-FloatingWindow) | function | ×10 | ×20 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
+| [`FloatingWindow`](#interface-FloatingWindow) | function | ×10 | ×20 | Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
 | [`FLOATING_PANEL_CLASS`](#interface-FLOATING_PANEL_CLASS) | constant | ×1 | ×1 | Look of a floating window's panel, shared by `FloatingWindow` and the picker preview. | `src/frontend/components/ui/FloatingWindow.tsx:19` |
 | [`FloatingPanel`](#interface-FloatingPanel) | function | ×1 | ×2 | A floating window's panel: fades and grows in, instantly under reduced motion. | `src/frontend/components/ui/FloatingWindow.tsx:22-50` |
 
@@ -55,7 +55,7 @@ Facts:
 export function FloatingWindow({ children, onClose, label, overlayClassName, panelClassName }: FloatingWindowProps)
 ```
 
-Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`.
+Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`.
 
 - Takes focus on open unless a child already focused itself, so Escape and keys reach it
 - The panel fades and grows in, instantly under reduced motion

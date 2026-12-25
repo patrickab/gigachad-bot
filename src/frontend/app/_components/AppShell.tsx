@@ -24,7 +24,6 @@ import { newThreadSessionKey } from "@/features/pi/PiTab"
 import { takeHostHandoff } from "@/lib/hostHandoff"
 import { startPiNotifications } from "@/features/pi/notifications"
 import { newPiItem, piThreadOf, showingItem, threadItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
-import { ContentAreaProvider } from "@/components/ui/ContentArea"
 import { useKernelShutdown } from "@/features/notebook/useKernelShutdown"
 import { fetchPiRepositories, markThreadRead, onFileMove, watchDocumentLists } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
@@ -172,7 +171,7 @@ export function AppShell() {
   const closeDashboard = useCallback(() => setDashboardSlug(null), [])
 
   return (
-    <ContentAreaProvider>
+    <>
       <AmbientBackdrop />
       <BranchProvider onFileClick={handleOpenChat} onHistoriesMoved={handleHistoriesMoved}>
         <SidebarProvider>
@@ -204,6 +203,6 @@ export function AppShell() {
           </MemoryViewerProvider>
         </SidebarProvider>
       </BranchProvider>
-    </ContentAreaProvider>
+    </>
   )
 }

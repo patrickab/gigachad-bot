@@ -50,7 +50,7 @@ export function FloatingPanel({ children, className, style, ref, onClick, ...ari
 }
 
 /**
- * Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`.
+ * Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`.
  *
  * - Takes focus on open unless a child already focused itself, so Escape and keys reach it
  * - The panel fades and grows in, instantly under reduced motion

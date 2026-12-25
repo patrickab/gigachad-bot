@@ -9,12 +9,13 @@ import { CanvasWorkspace } from "@/features/editor/canvas/CanvasWorkspace"
 import { emptyCanvasDoc, parseCanvasDoc, serializeCanvasDoc, type CanvasDocument } from "@/lib/domain/canvasDocument"
 import { readStorage, writeStorage } from "@/lib/storage"
 
+const tab = vi.hoisted(() => ({ isActive: true }))
 const api = vi.hoisted(() => ({
   createDocument: vi.fn(async (_scope: string, name: string, _content: string) => ({ path: `note/${name}`, name, mime: "application/json" })),
 }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client/api")>(), ...api }))
 vi.mock("@/contexts/TabContext", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/contexts/TabContext")>(), useTabActive: () => true,
+  ...await importOriginal<typeof import("@/contexts/TabContext")>(), useTabActive: () => tab.isActive,
 }))
 vi.mock("@/features/editor/canvas/CanvasEditor", () => ({
   CanvasEditor: ({ doc, onChange }: { doc: CanvasDocument; onChange: (doc: CanvasDocument) => void }) => <>
@@ -189,4 +190,17 @@ it("stores a drawing made right before the tab closes", () => {
   tab.close()
 
   expect(storedScratch()).toBe(serializeCanvasDoc(drawingAt(40)))
+})
+
+it("opens Save As outside the canvas, which lies under the sidebar, and takes it along when its tab leaves the front", async () => {
+  const { container, rerender } = render(<div><CanvasWorkspace slug={null} onCreated={() => {}} /></div>)
+  fireEvent.keyDown(document, { key: "s", altKey: true })
+  expect(container).not.toContainElement(await screen.findByLabelText("Save Canvas"))
+  tab.isActive = false
+  try {
+    rerender(<div><CanvasWorkspace slug={null} onCreated={() => {}} /></div>)
+    await waitFor(() => expect(screen.queryByLabelText("Save Canvas")).toBeNull())
+  } finally {
+    tab.isActive = true
+  }
 })

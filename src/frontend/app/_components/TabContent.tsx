@@ -5,7 +5,7 @@
 // - Works with useTabChat (the chat's state), WorkspaceSurface (the item's surface) and TabContext
 "use client"
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefCallback } from "react"
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { anchorSceneFallback } from "deepfocus-ambient"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
 import { SaveAsModal } from "@/components/ui/SaveAsModal"
@@ -13,7 +13,6 @@ import { ChatContainer, type ChatContainerProps, type ChatReveal } from "@/featu
 import type { ChatStore } from "@/features/chat/chatStore"
 import { moveComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { piDraftKey } from "@/features/pi/composerInput"
-import { useContentAreaRef } from "@/components/ui/ContentArea"
 import { FileViewer } from "@/features/editor/FileViewer"
 import { DocumentPicker } from "@/features/editor/DocumentPicker"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
@@ -67,17 +66,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
   const { tab, isActive, setWorkspaceItem, dropItem } = useTab()
   const markActivity = useMarkTabActivity()
   const { projectSlug, config } = tab
-  const registerContentArea = useContentAreaRef()
   const [mainArea, setMainArea] = useState<HTMLElement | null>(null)
-  const contentAreaRef = useCallback<RefCallback<HTMLElement>>((main) => {
-    if (!main) return
-    setMainArea(main)
-    const unregister = registerContentArea?.(main)
-    return () => {
-      setMainArea(null)
-      unregister?.()
-    }
-  }, [registerContentArea])
   // Without a composer anchor the scene sits at the middle of the area between the sidebars, not of the window
   useEffect(() => {
     if (!isActive || !mainArea) return
@@ -162,7 +151,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
     // Unclipped: a surface running under the sidebar reaches left of the tab stack, the app's chrome clips
     <div className="relative flex h-full">
       {/* No paper of its own: the ocean backdrop, or a shared frame laid under this tab, shows through */}
-      <main ref={contentAreaRef} className="flex-1 min-w-0 flex flex-col relative">
+      <main ref={setMainArea} className="flex-1 min-w-0 flex flex-col relative">
         <WorkspaceSurface
           modelProps={modelProps}
           reasoningLevels={reasoningLevels}

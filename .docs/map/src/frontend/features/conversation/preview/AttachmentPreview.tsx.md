@@ -12,6 +12,7 @@ The full preview of a chat attachment: an image in a floating window, anything e
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/ViewSwitch.tsx`](../../../components/ui/ViewSwitch.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../../contexts/SettingsContext.tsx.md)
+- [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/conversation/preview/AttachmentView.tsx`](AttachmentView.tsx.md)
 - [`src/frontend/features/conversation/preview/NeovimAttachment.tsx`](NeovimAttachment.tsx.md)
 - [`src/frontend/features/conversation/useAttachmentLabel.ts`](../useAttachmentLabel.ts.md)
@@ -29,11 +30,11 @@ The full preview of a chat attachment: an image in a floating window, anything e
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AttachmentPreview`](#interface-AttachmentPreview) | function | ×3 | ×3 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:90-98` |
+| [`AttachmentPreview`](#interface-AttachmentPreview) | function | ×3 | ×3 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:97-105` |
 
 <a id="interface-AttachmentPreview"></a>
 
-**`AttachmentPreview`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:90-98` · function · ×3 files · ×3 uses
+**`AttachmentPreview`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:97-105` · function · ×3 files · ×3 uses
 
 ```tsx
 export function AttachmentPreview({ attachment, onClose, onContentChange }: {
