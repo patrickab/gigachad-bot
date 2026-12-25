@@ -1,19 +1,20 @@
 # `src/frontend/features/conversation/tools/DiffView.tsx`
 
-Shows a tool's result in its expanded row: a side-by-side diff for file changes, plain text otherwise.
+Draws what an opened tool call shows: a file change, a file's text, a shell command or terminal output.
 
 Consumes:
-- Tool result details carrying either a unified patch or the display diff of Pi, the agent engine
-- The diff parsers of the same folder
+- Parsed unified patches, or a tool result's details holding a `patch` or `diff` text
+- Syntax highlighting from the chat-ui package and the terminal text reader of this folder
 
 Provides:
-- Picks the diff text of a result: the patch field first, then the diff field
-- Falls back to coloured raw lines when neither diff format parses
-- Plain output that says "(no output)" when empty and turns red when the tool failed
+- A line-by-line diff view with removed and added lines tinted
+- Long output and file text clipped to 24 lines from one end, the rest one click away
 
 Facts:
-- Hunk separator rows are dropped in the side-by-side view, so a gap shows only as a jump in line numbers
-- File headers appear only when the diff covers more than one file
+- Text shown at its end follows appended lines only while the reader stays at the end
+- Code over 200,000 characters stays uncoloured
+- The whole output must be present in the browser: clipping only limits what is drawn
+- A diff takes `details.patch` before `details.diff`
 
 ## Directory
 

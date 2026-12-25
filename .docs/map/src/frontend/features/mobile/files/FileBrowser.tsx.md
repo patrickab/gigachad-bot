@@ -1,6 +1,16 @@
 # `src/frontend/features/mobile/files/FileBrowser.tsx`
 
-The phone's files channel (`/m/files`): the mounted folders and the projects, one folder's entries, or one project's…
+The phone's files screens: mounted folders and projects, one folder's entries, one project's documents, and search.
+
+Consumes:
+- The mounts' whole file tree, the flat list of all mounted files, and projects with their documents
+
+Provides:
+- Folder browsing with breadcrumbs and a fuzzy file search, ranked in the browser
+
+Facts:
+- The home and folder screens load the whole tree of every mount and read it again on each mount of the screen
+- The flat file list is read only once a search is typed
 
 ## Directory
 

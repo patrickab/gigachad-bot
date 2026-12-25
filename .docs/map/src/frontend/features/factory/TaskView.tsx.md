@@ -43,6 +43,7 @@ Facts:
 - [`src/frontend/components/ui/PillTabs.tsx`](../../components/ui/PillTabs.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
 - [`src/frontend/contexts/tabWorkingDirectory.ts`](../../contexts/tabWorkingDirectory.ts.md)
+- [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
 - [`src/frontend/features/editor/diff/BranchDiff.tsx`](../editor/diff/BranchDiff.tsx.md)
 - [`src/frontend/features/factory/AgentPanel.tsx`](AgentPanel.tsx.md)
 - [`src/frontend/features/factory/PreviewPane.tsx`](PreviewPane.tsx.md)
@@ -68,11 +69,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`),… | `src/frontend/features/factory/TaskView.tsx:63-162` |
+| [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`),… | `src/frontend/features/factory/TaskView.tsx:64-164` |
 
 <a id="interface-TaskView"></a>
 
-**`TaskView`** · `src/frontend/features/factory/TaskView.tsx:63-162` · function · ×1 files · ×1 uses
+**`TaskView`** · `src/frontend/features/factory/TaskView.tsx:64-164` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskView({ repo, taskId, onBack }: {

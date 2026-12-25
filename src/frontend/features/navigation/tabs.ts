@@ -4,7 +4,7 @@
 // - Works with TabManager (navigation) and TabContext (the tab and item shapes)
 import { createContext } from "react"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
-import { chatProjectOf, scratchItem, showingItem, shownItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
+import { chatProjectOf, showingItem, shownItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { ITEM_KINDS, type ShownName } from "@/features/navigation/itemKinds"
 import { relocatedWorkbenchPath, workbenchKindOf } from "@/lib/domain/workbench"
 import { baseName, isInside, kindOf } from "@/lib/paths"
@@ -40,7 +40,7 @@ export function relocatedTab(tab: Tab, oldSlug: string, newSlug: string): Tab {
 }
 
 /** The project that stores the file `path`, null for a loose note. A file on disk names none and stays in `currentSlug`. */
-function projectOfMovedFile(path: string, currentSlug: string | null): string | null {
+export function projectOfMovedFile(path: string, currentSlug: string | null): string | null {
   if (path.startsWith("note/")) return null
   return /^project\/([^/]+)\//.exec(path)?.[1] ?? currentSlug
 }
@@ -112,6 +112,8 @@ function withChatProject(tab: Tab): Tab {
   return { ...tab, chatProjectSlug, projectSlug: shownItem(tab) ? tab.projectSlug : chatProjectSlug }
 }
 
+const isOldScratch = (item: WorkspaceItem | null) => (item?.kind as string | undefined) === "scratch"
+
 /** The tabs `raw` (a `JSON.stringify(SavedTabs)`) holds with current config defaults, or null when it holds none or is malformed. */
 export function parseSavedTabs(raw: string | null): SavedTabs | null {
   if (!raw) return null
@@ -119,10 +121,11 @@ export function parseSavedTabs(raw: string | null): SavedTabs | null {
     const saved = JSON.parse(raw) as Partial<SavedTabs>
     if (!Array.isArray(saved.tabs)) return null
     // Another build's tab of a kind this one does not know (an older one's omp or learn): nothing shows it
-    const kept = (saved.tabs as (Tab & { appMode?: string })[]).filter((tab) => tab.appMode !== "omp" && (!tab.workspaceItem || Object.hasOwn(ITEM_KINDS, tab.workspaceItem.kind)))
+    // or of the unsaved canvas an older build had: `storeOldScratch` keeps that one, the tab goes on with its chat
+    const kept = (saved.tabs as (Tab & { appMode?: string })[]).filter((tab) => tab.appMode !== "omp" && (!tab.workspaceItem || isOldScratch(tab.workspaceItem) || Object.hasOwn(ITEM_KINDS, tab.workspaceItem.kind)))
     const tabs = kept.map(({ appMode, ...tab }): Tab => {
-      // An older build's tab: `appMode` named its surface, "chat" over an item hid it, "canvas" without one was the scratch canvas
-      const workspaceItem = appMode === "canvas" && !tab.workspaceItem ? scratchItem(tab.projectSlug) : tab.workspaceItem
+      // An older build's tab: `appMode` named its surface, "chat" over an item hid it
+      const workspaceItem = isOldScratch(tab.workspaceItem) ? null : tab.workspaceItem
       const itemHidden = tab.itemHidden ?? (appMode === "chat" && workspaceItem !== null)
       return withChatProject({ ...tab, config: { ...DEFAULT_TAB_CONFIG, ...tab.config }, workspaceItem, itemHidden })
     })
@@ -171,6 +174,8 @@ export function tabsAfterRemoval(tabs: Tab[], path: string, activeId: string, fr
 /** Id of the tab that takes over when `id` closes: the one before it, else the new first tab. */
 export function tabAfterClosing(tabs: Tab[], id: string): string {
   const remaining = tabs.filter((tab) => tab.id !== id)
+  const origin = tabs.find((tab) => tab.id === id)?.openedFrom
+  if (origin && remaining.some((tab) => tab.id === origin)) return origin
   return remaining[Math.max(0, tabs.findIndex((tab) => tab.id === id) - 1)]?.id ?? ""
 }
 

@@ -60,6 +60,7 @@ Facts:
 - [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](../../features/editor/canvas/camera/useCanvasCamera.ts.md)
 - [`src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx`](../../features/editor/canvas/selection/CanvasSelectionOverlay.tsx.md)
 - [`src/frontend/features/editor/canvas/selection/useCanvasSelection.ts`](../../features/editor/canvas/selection/useCanvasSelection.ts.md)
+- [`src/frontend/features/editor/snapViews.tsx`](../../features/editor/snapViews.tsx.md)
 - [`src/frontend/features/factory-panel/planGraph/PlanGraphSurface.tsx`](../../features/factory-panel/planGraph/PlanGraphSurface.tsx.md)
 - [`src/frontend/features/factory-panel/planGraph/planGraphLayout.ts`](../../features/factory-panel/planGraph/planGraphLayout.ts.md)
 - [`src/frontend/features/mobile/files/architectureGeometry.ts`](../../features/mobile/files/architectureGeometry.ts.md)
@@ -74,7 +75,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Point`](edgeBend.ts.md#interface-Point) | re-export | ×19 | ×70 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
-| [`EdgeStyle`](#interface-EdgeStyle) | type | ×7 | ×10 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:15` |
+| [`EdgeStyle`](#interface-EdgeStyle) | type | ×8 | ×11 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:15` |
 | [`Rect`](edgeBend.ts.md#interface-Rect) | re-export | ×6 | ×15 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`RouteCard`](#interface-RouteCard) | interface | ×5 | ×15 |  | `src/frontend/lib/domain/edgeRouting.ts:19-24` |
 | [`centre`](edgeBend.ts.md#interface-centre) | re-export | ×3 | ×3 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
@@ -111,7 +112,7 @@ Defined in [`src/frontend/lib/domain/edgeBend.ts`](edgeBend.ts.md#interface-Poin
 
 <a id="interface-EdgeStyle"></a>
 
-**`EdgeStyle`** · `src/frontend/lib/domain/edgeRouting.ts:15` · type · ×7 files · ×10 uses
+**`EdgeStyle`** · `src/frontend/lib/domain/edgeRouting.ts:15` · type · ×8 files · ×11 uses
 
 ```ts
 export type EdgeStyle

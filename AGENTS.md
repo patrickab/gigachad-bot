@@ -42,6 +42,7 @@
 | `.docs/architecture.md` | Implementation contracts per subsystem, among them the Jupyter rules |
 | `.docs/module-map.md` | Which file owns what |
 | `.docs/ui.md` | Any change the user sees: UI style and hints |
+| `src/frontend/components/ui/snap-view/README.md` | Content that floats and snaps into the sidebar, side panel or a tab (`SnapView`): use it for any new such view, keep it current with that folder |
 | `.docs/deployment.md` | Production: deploy, identity, services, verification, rollback |
 | `.docs/gigachad-network.md` | The user's machines as one network: switching hosts, host access, jobs on other machines; keep it current when these change |
 | `.docs/remote-inference.md` | Remote OCR and Ollama: SSH tunnels, environment |

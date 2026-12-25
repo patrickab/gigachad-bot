@@ -6,6 +6,7 @@ import type { ReactNode } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { FilePanelProvider, FilePanelSlot, useOpenFile } from "../FilePanel"
 import { ArchitectureSourceEditor, TextDocumentEditor } from "../TextDocumentEditor"
+import { KeyScope } from "@/contexts/KeyScope"
 import { DocumentEditor } from "../DocumentEditor"
 import { architectureResource, type ChangeEvent } from "@/lib/client"
 import type { CanvasDocument } from "@/lib/domain/canvasDocument"
@@ -64,13 +65,14 @@ class FakeSocket {
   }
 }
 
-const neovim = vi.hoisted(() => ({ enabled: false, setContent: vi.fn(), save: async (_text: string, _path: string, _base: string): Promise<unknown> => undefined }))
+const neovim = vi.hoisted(() => ({ enabled: false, setContent: vi.fn(), send: (_command: { type: string; content?: string; path?: string }): boolean => false, save: async (_text: string, _path: string, _base: string): Promise<unknown> => undefined }))
+neovim.send = (command) => command.type === "set_content" && neovim.setContent(command.content, command.path)
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: true, enabled: neovim.enabled, setPreferred: () => {} }) }))
 vi.mock("../NeovimEditor", () => ({
   NeovimEditor: () => <div>neovim</div>,
   useNeovimTerminal: (_document: unknown, save: (text: string, path: string, base: string) => Promise<unknown>) => {
     neovim.save = save
-    return { terminal: null, status: { state: "running" }, restart: () => {}, send: (command: { type: string; content?: string; path?: string }) => command.type === "set_content" && neovim.setContent(command.content, command.path) }
+    return { unsaved: new Map(), saveUnsaved: async () => {}, terminal: null, status: { state: "running" }, restart: () => {}, send: neovim.send }
   },
 }))
 vi.mock("../AssistedConsoleEditor", () => ({
@@ -166,6 +168,10 @@ it("a dirty plain editor keeps its text, and follows again once saved", async ()
   await changeOnDisk(PATH, "theirs")
   expect(textbox).toHaveValue("mine")
 
+  // Ctrl+S in a canvas window over the editor is not its save
+  render(<KeyScope><button>drawing</button></KeyScope>)
+  fireEvent.keyDown(screen.getByRole("button", { name: "drawing" }), { key: "s", ctrlKey: true })
+  expect(api.writeRootFile).not.toHaveBeenCalled()
   fireEvent.keyDown(document, { key: "s", ctrlKey: true })
   await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledWith(PATH, "mine", "one"))
   await changeOnDisk(PATH, "theirs again")

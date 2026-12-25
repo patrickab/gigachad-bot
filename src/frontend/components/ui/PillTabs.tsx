@@ -7,7 +7,7 @@
 
 "use client"
 
-import { Fragment, type KeyboardEvent, type ReactNode } from "react"
+import { Fragment, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
 import { X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { IconButton } from "./IconButton"
@@ -48,8 +48,8 @@ function focusTabForKey(tablist: HTMLElement, key: string) {
  * - An option with `close` gets a close button right after its pill
  */
 export function PillTabs<T extends string>({ options, value, onChange, tabs, className, pillClassName, disabled, quiet = false }: {
-  /** `ariaLabel` names an icon-only option. */
-  options: readonly { value: T; label: ReactNode; ariaLabel?: string; close?: { label: string; onClick: () => void } }[]
+  /** `ariaLabel` names an icon-only option; `onPointerDown` starts a drag of the pill, a plain click still selects it. */
+  options: readonly { value: T; label: ReactNode; ariaLabel?: string; close?: { label: string; onClick: () => void }; onPointerDown?: (event: PointerEvent<HTMLElement>) => void }[]
   value: T
   onChange: (value: T) => void
   tabs?: TabSemantics
@@ -95,10 +95,12 @@ export function PillTabs<T extends string>({ options, value, onChange, tabs, cla
               } : { "aria-pressed": selected }}
               disabled={disabled}
               onClick={() => onChange(option.value)}
+              onPointerDown={option.onPointerDown}
               className={cn(
                 PILL_CLASS,
                 PILL_FOCUS_CLASS,
                 pillClassName,
+                option.onPointerDown && "touch-none",
                 quiet
                   ? selected ? "bg-hover text-ink-muted" : "text-ink-subtle hover:text-ink-muted"
                   : selected ? "bg-surface-elevated text-ink" : "text-ink-muted hover:bg-surface/50 hover:text-ink",

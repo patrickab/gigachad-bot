@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { motion } from "framer-motion"
 import { X, Check, Maximize2, Minimize2, Undo2, Trash2, Pencil } from "lucide-react"
+import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import { cn, isModKey } from "@/lib/utils"
 import { type StrokeData, STROKE_OPTIONS as BASE_STROKE_OPTIONS, penPressure, strokeOutlinePath } from "@/lib/drawing"
 import { renderStrokesToJpeg } from "@/lib/canvasExport"
@@ -59,9 +60,10 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
   }, [])
 
   useEscapeLayer(onClose)
+  const isOwnKeyTarget = useIsOwnKeyTarget()
 
   useEventListener("document", "keydown", (e) => {
-    if (isModKey(e) && e.key === "z") {
+    if (isModKey(e) && e.key === "z" && isOwnKeyTarget(e.target)) {
       e.preventDefault()
       handleUndo()
     }

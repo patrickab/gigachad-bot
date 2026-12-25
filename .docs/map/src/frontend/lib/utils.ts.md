@@ -25,6 +25,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/app/_components/FloatViewButton.tsx`](../app/_components/FloatViewButton.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/app/_components/useTabChat.ts`](../app/_components/useTabChat.ts.md)
 - [`src/frontend/components/content/AssistantChat.tsx`](../components/content/AssistantChat.tsx.md)
@@ -35,6 +36,7 @@ Facts:
 - [`src/frontend/components/diagram/DiagramCard.tsx`](../components/diagram/DiagramCard.tsx.md)
 - [`src/frontend/components/diagram/DiagramDetails.tsx`](../components/diagram/DiagramDetails.tsx.md)
 - [`src/frontend/components/diagram/DiagramLine.tsx`](../components/diagram/DiagramLine.tsx.md)
+- [`src/frontend/components/diagram/DiagramSurface.tsx`](../components/diagram/DiagramSurface.tsx.md)
 - [`src/frontend/components/ui/BoardColumn.tsx`](../components/ui/BoardColumn.tsx.md)
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/components/ui/Composer.tsx`](../components/ui/Composer.tsx.md)
@@ -62,6 +64,7 @@ Facts:
 - [`src/frontend/components/ui/TreeGuides.tsx`](../components/ui/TreeGuides.tsx.md)
 - [`src/frontend/components/ui/ViewSwitch.tsx`](../components/ui/ViewSwitch.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](../components/ui/file-tree/FileTree.tsx.md)
+- [`src/frontend/components/ui/snap-view/SnapWindows.tsx`](../components/ui/snap-view/SnapWindows.tsx.md)
 - [`src/frontend/contexts/StartupReadContext.tsx`](../contexts/StartupReadContext.tsx.md)
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../contexts/UndoDeleteContext.tsx.md)
 - [`src/frontend/features/chat/ChatPicker.tsx`](../features/chat/ChatPicker.tsx.md)
@@ -242,6 +245,7 @@ Facts:
 - [`src/frontend/features/workbench/FileChat.tsx`](../features/workbench/FileChat.tsx.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../features/workbench/MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](../features/workbench/NotebookWorkbench.tsx.md)
+- [`src/frontend/features/workbench/Workbench.tsx`](../features/workbench/Workbench.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../features/workbench/WorkbenchFrame.tsx.md)
 - [`src/frontend/features/workbench/usePreparedWorkbench.ts`](../features/workbench/usePreparedWorkbench.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../hooks/useAsyncAction.ts.md)
@@ -262,12 +266,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×125 | ×364 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`cn`](#interface-cn) | function | ×128 | ×369 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](#interface-errorMessage) | function | ×59 | ×83 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
 | [`describeError`](#interface-describeError) | function | ×41 | ×53 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
 | [`isRecord`](#interface-isRecord) | function | ×18 | ×55 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:80-82` |
-| [`isModKey`](#interface-isModKey) | function | ×16 | ×16 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:46-48` |
-| [`isEditableTarget`](#interface-isEditableTarget) | function | ×7 | ×7 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:39-43` |
+| [`isModKey`](#interface-isModKey) | function | ×17 | ×17 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:46-48` |
+| [`isEditableTarget`](#interface-isEditableTarget) | function | ×8 | ×8 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:39-43` |
 | [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×6 | ×6 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:24-26` |
 | [`compactElapsed`](#interface-compactElapsed) | function | ×4 | ×5 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:56-62` |
 | [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×3 | ×3 | Read `blob` as a `data:` URL. | `src/frontend/lib/utils.ts:85-92` |
@@ -279,7 +283,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×125 files · ×364 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×128 files · ×369 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -317,7 +321,7 @@ True for a plain object (not null, not an array), its values typed `V`: the shap
 
 <a id="interface-isModKey"></a>
 
-**`isModKey`** · `src/frontend/lib/utils.ts:46-48` · function · ×16 files · ×16 uses
+**`isModKey`** · `src/frontend/lib/utils.ts:46-48` · function · ×17 files · ×17 uses
 
 ```ts
 export function isModKey(event: { ctrlKey: boolean; metaKey: boolean }): boolean
@@ -327,7 +331,7 @@ True when Ctrl or Cmd is held, the platform-neutral shortcut modifier.
 
 <a id="interface-isEditableTarget"></a>
 
-**`isEditableTarget`** · `src/frontend/lib/utils.ts:39-43` · function · ×7 files · ×7 uses
+**`isEditableTarget`** · `src/frontend/lib/utils.ts:39-43` · function · ×8 files · ×8 uses
 
 ```ts
 export function isEditableTarget(target: EventTarget | null, { includeSelect = false }: { includeSelect?: boolean } = {}): boolean

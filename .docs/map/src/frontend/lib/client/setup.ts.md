@@ -47,7 +47,7 @@ Facts:
 | [`getApiBase`](#interface-getApiBase) | function | ×5 | ×15 |  | `src/frontend/lib/client/setup.ts:50-52` |
 | [`clientPlatform`](#interface-clientPlatform) | function | ×3 | ×4 | The installed platform; throws before `configureClient`. | `src/frontend/lib/client/setup.ts:44-48` |
 | [`onForeground`](#interface-onForeground) | function | ×3 | ×3 | `listener` on every return to the foreground; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:75-77` |
-| [`onOnline`](#interface-onOnline) | function | ×2 | ×2 | `listener` on every network return; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:65-67` |
+| [`onOnline`](#interface-onOnline) | function | ×2 | ×3 | `listener` on every network return; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:65-67` |
 | [`ClientPlatform`](#interface-ClientPlatform) | interface | ×1 | ×1 |  | `src/frontend/lib/client/setup.ts:14-30` |
 | [`onOffline`](#interface-onOffline) | function | ×1 | ×1 | `listener` on every network loss; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:70-72` |
 | [`onStorageChange`](#interface-onStorageChange) | function | ×1 | ×1 | `listener` on every write to `storage` by another app instance; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:80-82` |
@@ -94,7 +94,7 @@ export function onForeground(listener: () => void): () => void
 
 <a id="interface-onOnline"></a>
 
-**`onOnline`** · `src/frontend/lib/client/setup.ts:65-67` · function · ×2 files · ×2 uses
+**`onOnline`** · `src/frontend/lib/client/setup.ts:65-67` · function · ×2 files · ×3 uses
 
 ```ts
 export function onOnline(listener: () => void): () => void

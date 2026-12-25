@@ -19,6 +19,7 @@ import { createElement, useCallback, useMemo, useRef, useSyncExternalStore } fro
 import { scrollToTurn, type ConversationReveal } from "@/features/conversation/ConversationColumn"
 import { currentRange, scrollToRange, useTextHighlights, type TextFinder, type TextHighlight } from "@/features/conversation/useTextHighlights"
 import type { LiveThreadState, ThreadItem } from "@/lib/client"
+import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import { useTabActive } from "@/contexts/TabContext"
 import { useEventListener } from "@/hooks/useEventListener"
 import { splitSkill } from "@/features/threads/skillText"
@@ -201,8 +202,9 @@ export function useThreadSearch(threadId: string): ThreadTranscriptSearch | unde
     focusThreadSearchHit(threadId, query, neighbouringHit(matches, hit, delta) ?? hit, shownHits)
   }, [threadId, query, hit, isLoaded, matches, shownHits])
   const tabActive = useTabActive()
+  const isOwnKeyTarget = useIsOwnKeyTarget()
   useEventListener("window", "keydown", (event) => {
-    if (!isSearchKeyTarget(event.target, scrollRef.current)) return
+    if (!isOwnKeyTarget(event.target) || !isSearchKeyTarget(event.target, scrollRef.current)) return
     if (event.key === "Escape") clearThreadSearchHit()
     else if (event.key === "Enter") step(event.shiftKey ? -1 : 1)
     else return

@@ -80,6 +80,7 @@ Facts:
 - [`src/frontend/app/_components/AppShell.tsx`](../../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/TabContent.tsx`](../../app/_components/TabContent.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
+- [`src/frontend/features/workbench/WorkbenchChat.tsx`](../workbench/WorkbenchChat.tsx.md)
 
 ## Interfaces
 
@@ -89,6 +90,7 @@ Facts:
 | [`CarriedDraft`](#interface-CarriedDraft) | interface | ×1 | ×2 | What an empty composer's folder pick brings into the launcher; its text and chips move through the draft's store. | `src/frontend/features/pi/PiTab.tsx:61-70` |
 | [`LaunchHarness`](#interface-LaunchHarness) | interface | ×1 | ×1 | The harness an empty chat's first message starts its session on, picked in the chat's bar. | `src/frontend/features/pi/PiTab.tsx:73-80` |
 | [`PiTab`](#interface-PiTab) | function | ×1 | ×2 | A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a… | `src/frontend/features/pi/PiTab.tsx:130-169` |
+| [`ThreadTab`](#interface-ThreadTab) | function | ×1 | ×1 | A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo, its state and its… | `src/frontend/features/pi/PiTab.tsx:193-233` |
 | [`UPLOAD_RUNNING`](#interface-UPLOAD_RUNNING) | constant | ×1 | ×1 | Why a folder is not switched yet: the composer that uploads goes with the old one. | `src/frontend/features/pi/PiTab.tsx:58` |
 | [`useLaunchHarness`](#interface-useLaunchHarness) | function | ×1 | ×1 | The harness and model a new thread starts on, picked in the model dropdown's Manage models. | `src/frontend/features/pi/PiTab.tsx:91-110` |
 
@@ -145,6 +147,25 @@ A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its contro
 - A tab without either is the new-thread launcher (`NewThreadTab`); its first send creates the thread, reports it through
   `onViewChange` and is sent once the thread is read
 - `carried` goes into the launcher once, then `onCarriedTaken`; `onFolder` takes a folder picked there (null: back to the chat), with the images to carry
+
+<a id="interface-ThreadTab"></a>
+
+**`ThreadTab`** · `src/frontend/features/pi/PiTab.tsx:193-233` · function · ×1 files · ×1 uses
+
+```tsx
+export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = null, onFirstSubmitted, openThread, ...fileChat }: {
+  threadId: string
+  repo: string
+  slots: PiTopBarSlots
+  modelProps: PiCatalogProps
+  firstSubmit?: PiSubmit | null
+  onFirstSubmitted?: () => void
+  openThread: (threadId: string) => void
+} & Pick<ThreadViewProps, "insertion" | "onInserted" | "lead" | "onLeadSent">)
+```
+
+A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo, its state and its workspace's controls
+left in the composer's row, cost and cache share right; factory, findings, /btw, browser, preview and workspace diff panels beside it. `openThread` puts a thread a turn action opened in its place.
 
 <a id="interface-UPLOAD_RUNNING"></a>
 

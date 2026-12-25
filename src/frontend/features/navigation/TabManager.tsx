@@ -22,6 +22,10 @@ interface TabManagerProps {
   /** The app's chrome, rendered once inside the `TabContext` of the tab in front. Gets the tab stack to place. */
   chrome?: (stack: React.ReactNode) => React.ReactNode
   onTabsChange?: (tabs: Tab[]) => void
+  /** The user closes tab `id`, before it goes; a tab whose file is deleted goes without. */
+  onCloseTab?: (id: string) => void
+  /** Ids of the tabs whose content also shows outside them, joined by spaces: they are mounted and nothing opened replaces what they show. */
+  busyTabs?: string
   onActiveTabChange?: (tab: Tab) => void
   defaultConfig?: TabConfig
   ref?: React.Ref<TabManagerHandle>
@@ -105,8 +109,9 @@ function tabActions(id: string, updateTab: UpdateTab, setMode: SetMode): TabActi
     setModeLabel: (label, loading) => setMode(id, label, loading),
     updateConfig: (config) => updateTab(id, (t) => ({ config: { ...t.config, ...config } })),
     setWorkspaceItem: (workspaceItem) => updateTab(id, () => showingItem(workspaceItem)),
-    hideItem: () => updateTab(id, (t) => ({ itemHidden: true, projectSlug: chatProjectOf(t) })),
-    dropItem: () => updateTab(id, (t) => ({ workspaceItem: null, itemHidden: false, projectSlug: chatProjectOf(t) })),
+    // From here on the tab is a chat of its own, no longer one laid over another tab
+    hideItem: () => updateTab(id, (t) => ({ itemHidden: true, openedFrom: undefined, projectSlug: chatProjectOf(t) })),
+    dropItem: () => updateTab(id, (t) => ({ workspaceItem: null, itemHidden: false, openedFrom: undefined, projectSlug: chatProjectOf(t) })),
     setHistoryFile: (historyFile) => updateTab(id, () => ({ historyFile })),
     setTitle: (title) => updateTab(id, () => ({ title })),
   }
@@ -136,7 +141,7 @@ function ActiveTabScope({ tab, updateTab, setMode, children }: { tab: Tab; updat
   return <ChromeTabContext.Provider value={value}>{children}</ChromeTabContext.Provider>
 }
 
-export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, defaultConfig = DEFAULT_TAB_CONFIG, ref }: TabManagerProps) {
+export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCloseTab, onActiveTabChange, defaultConfig = DEFAULT_TAB_CONFIG, ref }: TabManagerProps) {
   const [tabs, setTabs] = useState<Tab[]>([INITIAL_TAB])
   const { activeTab, setActiveTab, phaseOf, isShown, onAnimationEnd } = useWorkspaceSwitch(INITIAL_TAB.id)
   const [modes, setModes] = useState<Record<string, TabMode>>({})
@@ -163,6 +168,12 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
     if (restored.current) window.sessionStorage.setItem(SAVED_TABS_KEY, JSON.stringify({ tabs, activeId: activeTab }))
   }, [tabs, activeTab])
 
+  const openInNewTab = (patch: Partial<Tab>) => {
+    const opened = { ...nextTab(defaultConfig), ...patch }
+    setTabs((prev) => [...prev, opened])
+    setActiveTab(opened.id)
+  }
+
   const updateTab = useCallback((id: string, patch: (tab: Tab) => Partial<Tab>) => {
     setTabs((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch(t) } : t)))
   }, [])
@@ -176,8 +187,13 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
       setActiveTab(tab.id)
     },
     showChat: (historyFile, tabId = activeTab) => {
+      if (busyTabs.split(" ").includes(tabId)) {
+        openInNewTab({ historyFile, projectSlug: parseHistoryFile(historyFile).slug })
+        return
+      }
       updateTab(tabId, (tab) => ({
         projectSlug: parseHistoryFile(historyFile).slug,
+        openedFrom: undefined,
         ...(tab.historyFile !== historyFile ? {
           historyFile, chatId: crypto.randomUUID(), title: null, workspaceItem: null, itemHidden: false,
           config: { ...tab.config, tools: null },
@@ -196,9 +212,7 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
       }
       // An image never replaces a LaTeX workbench: it opens in a new tab, so the editor session survives.
       if (opensBesideWorkbench(tabs.find((tab) => tab.id === activeTab), item)) {
-        const opened = { ...nextTab(defaultConfig), ...showingItem(item), chatProjectSlug: item.projectSlug }
-        setTabs((prev) => [...prev, opened])
-        setActiveTab(opened.id)
+        openInNewTab({ ...showingItem(item), chatProjectSlug: item.projectSlug })
         return
       }
       // Another file of an open LaTeX project switches that tab's buffer instead of taking the current tab.
@@ -206,6 +220,10 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
       if (project) {
         updateTab(project.id, (tab) => texBufferShown(tab, item.path))
         setActiveTab(project.id)
+        return
+      }
+      if (busyTabs.split(" ").includes(activeTab)) {
+        openInNewTab({ ...showingItem(item), chatProjectSlug: item.projectSlug })
         return
       }
       updateTab(activeTab, (tab) => ({
@@ -230,7 +248,7 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
     relocateDocument: (oldPath, newPath) => {
       setTabs((current) => current.map((tab) => renamedTab(tab, oldPath, newPath)))
     },
-  }), [tabs, activeTab, updateTab, setActiveTab, defaultConfig])
+  }), [tabs, activeTab, updateTab, setActiveTab, defaultConfig, busyTabs])
 
   useEffect(() => {
     onTabsChangeRef.current?.(tabs)
@@ -270,6 +288,7 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
 
   // Closing the last tab leaves a fresh chat, the start page
   const closeTab = useCallback((id: string) => {
+    onCloseTab?.(id)
     if (tabs.length <= 1) {
       const fresh = nextTab(defaultConfig)
       setTabs([fresh])
@@ -278,7 +297,7 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
     }
     setTabs((prev) => prev.filter((t) => t.id !== id))
     if (id === activeTab) setActiveTab(tabAfterClosing(tabs, id))
-  }, [tabs, activeTab, setActiveTab, defaultConfig])
+  }, [tabs, activeTab, setActiveTab, defaultConfig, onCloseTab])
 
   const cycleTab = useCallback((delta: 1 | -1) => {
     setActiveTab((current) => {
@@ -346,7 +365,7 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
           onAnimationEnd={(event) => onAnimationEnd(tab.id, event.animationName)}
           style={{ display: isShown(tab.id) || tab.id === peekedTabId ? undefined : "none" }}
         >
-          {openedTabs.has(tab.id) && (
+          {(openedTabs.has(tab.id) || busyTabs.split(" ").includes(tab.id)) && (
             <TabScope key={tab.chatId} tab={tab} isActive={tab.id === activeTab} updateTab={updateTab} setMode={setMode}>
               {children}
             </TabScope>

@@ -10,4 +10,4 @@ Static files served as they are: the app's icons and the manifest that installs 
 
 | Name                                                     | Description |
 | -------------------------------------------------------- | --- |
-| [`manifest.webmanifest`](public/manifest.webmanifest.md) | ? |
+| [`manifest.webmanifest`](public/manifest.webmanifest.md) | Web app manifest that lets a phone install the phone UI to its home screen. |

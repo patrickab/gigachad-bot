@@ -1,6 +1,7 @@
 // The canvas every diagram is drawn on: the app's one mount of React Flow, with its look, gestures and view controls.
 // - A feature brings its cards, connections and editing handlers; useSurfaceCamera owns where the view is
 // - React Flow mounts once the box has a size; mounted earlier, inside a hidden panel, it would frame nothing
+// - Delete and Backspace are heard here, not by React Flow, which would take those pressed in another `KeyScope` too
 // - Without a card, only an editable diagram mounts it: the first card can be drawn there
 // - Load it only through a feature's Lazy module: it brings React Flow and its stylesheet along
 "use client"
@@ -11,7 +12,11 @@ import "@xyflow/react/dist/style.css"
 import "./DiagramSurface.css"
 import { Maximize, Minus, Plus } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
+import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
+import { useTabActive } from "@/contexts/TabContext"
+import { useEventListener } from "@/hooks/useEventListener"
 import type { ViewportSize } from "@/lib/domain/viewport"
+import { isEditableTarget, isModKey } from "@/lib/utils"
 import { detailAtZoom, DiagramDetailContext, type DiagramDetail } from "./useDiagramDetail"
 import { MAX_ZOOM, MIN_ZOOM, useSurfaceCamera, type DiagramFraming } from "./useSurfaceCamera"
 
@@ -70,6 +75,14 @@ export function DiagramSurface<FlowNode extends Node, FlowEdge extends Edge>({
     useSurfaceCamera<FlowNode, FlowEdge>({ boxRef, nodes, showsEmpty: isEditable, framing, autoFit, hostScale })
   useImperativeHandle(ref, () => ({ ...commands, flow }), [commands, flow])
 
+  const isOwnKeyTarget = useIsOwnKeyTarget()
+  const isTabActive = useTabActive()
+  useEventListener("window", "keydown", (event) => {
+    if ((event.key !== "Delete" && event.key !== "Backspace") || event.repeat || isModKey(event) || event.altKey || event.shiftKey) return
+    if (!flow || isEditableTarget(event.target, { includeSelect: true }) || !isOwnKeyTarget(event.target)) return
+    void flow.deleteElements({ nodes: flow.getNodes().filter((node) => node.selected), edges: flow.getEdges().filter((edge) => edge.selected) })
+  }, { active: isEditable && isTabActive })
+
   const [detail, setDetail] = useState<DiagramDetail>("full")
   const handleNodesChange = useCallback((changes: NodeChange<FlowNode>[]) => {
     onNodesChange?.(changes)
@@ -96,7 +109,7 @@ export function DiagramSurface<FlowNode extends Node, FlowEdge extends Edge>({
               onInit={setFlow} defaultViewport={firstViewport} minZoom={MIN_ZOOM * zoomScale} maxZoom={MAX_ZOOM * zoomScale}
               nodesDraggable={isEditable} nodesConnectable={isEditable} elementsSelectable={isEditable}
               nodesFocusable={isEditable} edgesFocusable={isEditable} disableKeyboardA11y={!isEditable} autoPanOnNodeFocus={false}
-              deleteKeyCode={isEditable ? ["Backspace", "Delete"] : null}
+              deleteKeyCode={null}
               // Every other gesture is the camera's
               panOnDrag={isEditable ? [0, 1, 2] : true} panOnScroll={false} zoomOnScroll={false} zoomOnPinch={false} zoomOnDoubleClick={false}
               proOptions={{ hideAttribution: true }}

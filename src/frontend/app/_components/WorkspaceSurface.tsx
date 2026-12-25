@@ -3,15 +3,15 @@
  * - Provides the conversation bar's measured fit (`TopBarFitContext`) to the bar's controls and the chat column
  * - Provides the factory agent window's opener (`AgentWindowContext`) and mounts that one window (`AgentWindow`)
  * - Trap: a card bar (its controls cover the column) moves a conversation's surface below the bar; otherwise it runs under the bar
- * - The item's kind alone picks the surface: a `canvas` item its document editor, a `scratch` item the unsaved canvas
+ * - The item's kind alone picks the surface: a `canvas` item its document editor
  * - A canvas runs on under the floating sidebar cards: `useSidebarInsets` alone sets its `left` and `right`, never a style prop
- * - A canvas stored in the app has a share button in the bar; share links cannot point to a mounted file, the scratch canvas or an architecture
+ * - A canvas stored in the app has a share button in the bar; share links cannot point to a mounted file or an architecture
  * - A notebook or LaTeX file opens its workbench only where the platform hosts it (`platform.hasFeature`), else the document editor
  */
 "use client"
 
-import { useCallback, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react"
-import { X } from "lucide-react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react"
+import { Columns2, PictureInPicture2, X } from "lucide-react"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ModelDropdown } from "@/features/settings/ModelDropdown"
@@ -20,10 +20,10 @@ import { ThemeToggle } from "@/features/settings/ThemeToggle"
 import { ShareButton } from "@/features/sharing/ShareButton"
 import { LazyDocumentEditor } from "@/features/editor/LazyDocumentEditor"
 import { LazyDiffViewer } from "@/features/editor/diff/LazyDiffViewer"
-import { FilePanelToggle } from "@/features/editor/FilePanel"
+import { FilePanelToggle, useFreePanelFront } from "@/features/editor/FilePanel"
 import { LazyPdfAssistant } from "@/features/editor/pdf/LazyPdfAssistant"
 import { LazyAnnotatedPdfViewer } from "@/features/editor/pdf/LazyAnnotatedPdfViewer"
-import { CanvasCaptureContext, LazyCanvasWorkspace } from "@/features/editor/canvas/LazyCanvas"
+import { CanvasCaptureContext } from "@/features/editor/canvas/LazyCanvas"
 import { LazyArchitectureWindow } from "@/features/editor/architecture/LazyArchitectureWindow"
 import { LazyAgentWindow, LazyChangelogView, LazyFactorySurface } from "@/features/factory/LazyFactory"
 import { LazyPluginTab } from "@/features/plugins/LazyPlugin"
@@ -41,12 +41,19 @@ import { TopBar, TopBarPill, TopBarTransparent } from "@/components/ui/top-bar/T
 import { ITEM_KINDS } from "@/features/navigation/itemKinds"
 import { useSidebar } from "@/features/navigation/SidebarContext"
 import { TopBarSlot, useTopBarSlot } from "@/components/ui/top-bar/TopBarSlots"
-import { fileItem, scratchItem, shownItem, tabSurface, useMarkTabActivity, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { fileItem, shownItem, tabSurface, useMarkTabActivity, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { FloatViewButton, FloatWorkbenchButton } from "./FloatViewButton"
 import { useEventListener } from "@/hooks/useEventListener"
 import { isEditableTarget } from "@/lib/utils"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import type { ChatStore } from "@/features/chat/chatStore"
 import { workbenchKindOf } from "@/lib/domain/workbench"
+import { IconButton } from "@/components/ui/IconButton"
+import { closeView, floatView, navigateView, openViews, ownedViewId, PUT_AWAY, returnView } from "@/components/ui/snap-view/openViews"
+import { useStore } from "@/hooks/useStore"
+import { workbenchView } from "@/features/workbench/snapWorkbenchView"
+import { canvasView, diagramView, documentView } from "@/features/editor/snapViews"
+import { pluginView } from "@/features/plugins/snapPluginView"
 import { architectureSlug } from "@/lib/domain/architecturePaths"
 import type { EdgeStyle } from "@/lib/domain/edgeRouting"
 import { isDiskPath, isNotebookPath } from "@/lib/paths"
@@ -176,7 +183,7 @@ export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runs
 
 /** The top bar and the surface of the tab's current mode. */
 export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort, chat, chatBody, launcher, launchHarness }: WorkspaceSurfaceProps) {
-  const { tab, setModeLabel, updateConfig, hideItem, setWorkspaceItem } = useTab()
+  const { tab, setModeLabel, updateConfig, hideItem, dropItem, setWorkspaceItem } = useTab()
   const [pdfChatOpen, setPdfChatOpen] = useState(false)
   /** How the conversation bar fits against the chat column (collapsed names, or a card), see `TopBarFit`. */
   const [barFit, setBarFit] = useState<TopBarFit>(NO_TOP_BAR_FIT)
@@ -188,6 +195,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
   const { config, projectSlug } = tab
   const launchPicking = useHarnessModelPicking(launchHarness?.controls, launchHarness?.choice ?? undefined, modelProps.models)
   const piSlots = { thinking: useTopBarSlot("reasoning"), model: useTopBarSlot("model"), usage: useTopBarSlot("usage") }
+  const freePanelFront = useFreePanelFront()
   const filePanelToggle = <TopBarTransparent><FilePanelToggle /></TopBarTransparent>
   const closeFile = <TopBarTransparent>
     <ThemeToggle />
@@ -195,16 +203,17 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
       <X className="h-4 w-4" />
     </button>
   </TopBarTransparent>
-  const openChat = (open: () => void) => <TopBarTransparent><PanelToggleButton open={false} onClick={open} openLabel="Open chat" closeLabel="Close chat" /></TopBarTransparent>
+  const openChat = (open: () => void) => <TopBarTransparent><PanelToggleButton open={false} onClick={() => { freePanelFront(); open() }} openLabel="Open chat" closeLabel="Close chat" /></TopBarTransparent>
   // A conversation's bar, a chat's and a Pi tab's: reasoning, model (whose list switches the harness) and wide mode at the left,
   // the context readout and theme toggle at the right
-  const conversationBar = ({ reasoning, model, usage }: { reasoning: ReactNode; model: ReactNode; usage: ReactNode }) => ({
+  const conversationBar = ({ reasoning, model, usage, actions }: { reasoning: ReactNode; model: ReactNode; usage: ReactNode; actions?: ReactNode }) => ({
     left: <>
       {reasoning}
       {model}
       <TopBarSlot name="wideToggle">{(ref) => <TopBarTransparent ref={ref} fitIgnore />}</TopBarSlot>
     </>,
     right: <>
+      {actions}
       <TopBarPill>{usage}</TopBarPill>
       <TopBarPill><ThemeToggle /></TopBarPill>
       {filePanelToggle}
@@ -221,33 +230,43 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     right: <>
       {closeFile}
       {!workbenchDrawerOpen && openChat(() => setWorkbenchDrawerOpen(true))}
+      {filePanelToggle}
     </>,
   }
   const workbenchChatProps = { drawerOpen: workbenchDrawerOpen, onDrawerOpenChange: setWorkbenchDrawerOpen, modelProps }
-  // A stored or mounted canvas has a Pi chat, a screenshot opens it and lands in its draft. The scratch canvas has none
+  // A stored or mounted canvas has a Pi chat, a screenshot opens it and lands in its draft.
   const [canvasChatOpen, setCanvasChatOpen] = useState(false)
   const [canvasInsertion, setCanvasInsertion] = useState<PiInsertion | null>(null)
   const [architectureEdgeStyle, setArchitectureEdgeStyle] = useState<EdgeStyle>("elbow")
   const captureCount = useRef(0)
   const attachCapture = useCallback((png: File) => {
+    freePanelFront()
     setCanvasChatOpen(true)
     setCanvasInsertion({ id: ++captureCount.current, text: "", files: [png] })
-  }, [])
+  }, [freePanelFront])
   const shown = itemForPlatform(shownItem(tab))
+  // The document of the tab's workbench in a window or panel: the tab shows its chat like an agent's
+  const isWorkbench = shown?.kind === "workbench"
+  const ownView = useStore(openViews, (views) => isWorkbench ? views.find((view) => view.owner === tab.id) : undefined)
+  const ownViewId = ownedViewId(workbenchView.kind, tab.id)
+  const workbenchPath = isWorkbench ? shown.path : null
+  const workbenchSlug = isWorkbench ? shown.projectSlug : null
+  useEffect(() => {
+    if (workbenchPath === null) {
+      if (openViews.get().some((view) => view.id === ownViewId)) returnView(ownViewId)
+    } else if (ownView && (ownView.path !== workbenchPath || ownView.projectSlug !== workbenchSlug)) navigateView(ownViewId, { path: workbenchPath, projectSlug: workbenchSlug })
+  }, [ownView, ownViewId, workbenchPath, workbenchSlug])
   const canvasPath = shown?.kind === "canvas" ? shown.path : null
   const canvasChatPath = hostAccess ? canvasPath : null
   const shareableCanvasKey = canvasPath && !isDiskPath(canvasPath) ? canvasPath : null
 
-  // The bar of the drawing surfaces (canvas, scratch, architecture): their tools in the center, their view controls at the right
-  const drawingBar = (share: ReactNode, end: ReactNode) => ({
-    left: null,
+  // The bar of the drawing surfaces (canvas, architecture): their own actions at the left, their tools in the center, their view controls at the right
+  const drawingBar = (actions: ReactNode, end: ReactNode) => ({
+    left: actions && <TopBarPill>{actions}</TopBarPill>,
     center: <TopBarSlot name="drawing">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
     right: <>
       <TopBarSlot name="view">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>
-      <TopBarPill>
-        {share}
-        <ThemeToggle />
-      </TopBarPill>
+      <div className="contents @max-[620px]:hidden"><TopBarPill><ThemeToggle /></TopBarPill></div>
       {end}
     </>,
     raised: true,
@@ -273,10 +292,13 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
       }
       case "canvas": return {
         ...drawingBar(
-          // Keyed: a link created for one canvas must not stay shown for the next
-          shareableCanvasKey && <ShareButton key={shareableCanvasKey} target={{ kind: "document", key: shareableCanvasKey }} className="size-8.5 rounded-full text-ink-muted [&>svg]:size-4" />,
+          shareableCanvasKey && <>
+            {/* Keyed: a link created for one canvas must not stay shown for the next */}
+            <ShareButton key={shareableCanvasKey} target={{ kind: "document", key: shareableCanvasKey }} className="size-8.5 rounded-full text-ink-muted [&>svg]:size-4" />
+            <FloatViewButton kind={canvasView} path={shareableCanvasKey} />
+          </>,
           canvasChatPath
-            ? !canvasChatOpen && openChat(() => setCanvasChatOpen(true))
+            ? <>{!canvasChatOpen && openChat(() => setCanvasChatOpen(true))}{filePanelToggle}</>
             : filePanelToggle,
         ),
         runsUnderTopBar: true,
@@ -286,7 +308,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
             key={shown.path}
             path={shown.path}
             slug={shown.projectSlug ?? ""}
-            onClose={() => setWorkspaceItem(scratchItem(projectSlug))}
+            onClose={dropItem}
             onModeLabel={setModeLabel}
           />
           {canvasChatPath && canvasChatOpen && (
@@ -302,18 +324,8 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
           )}
         </CanvasCaptureContext.Provider>,
       }
-      case "scratch": return {
-        ...drawingBar(null, filePanelToggle),
-        runsUnderTopBar: true,
-        runsUnderSidebars: true,
-        body: <LazyCanvasWorkspace
-          slug={projectSlug}
-          onCreated={(path) => setWorkspaceItem({ kind: "canvas", path, projectSlug })}
-          onModeLabel={setModeLabel}
-        />,
-      }
       case "architecture": return {
-        ...drawingBar(null, filePanelToggle),
+        ...drawingBar(<FloatViewButton kind={diagramView} path={shown.path} />, filePanelToggle),
         runsUnderTopBar: false,
         body: <LazyArchitectureWindow
           path={shown.path}
@@ -347,10 +359,11 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
             <TopBarSlot name="pdf">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>
           </div> : undefined,
           right: <>
+            {shown.kind === "document" && <TopBarPill><FloatViewButton kind={documentView} path={shown.path} /></TopBarPill>}
             {closeFile}
             {isPdfDocument
-              ? !pdfChatOpen && openChat(() => setPdfChatOpen(true))
-              : filePanelToggle}
+              && !pdfChatOpen && openChat(() => setPdfChatOpen(true))}
+            {filePanelToggle}
           </>,
           runsUnderTopBar: isPdfDocument,
           raised: isPdfDocument,
@@ -395,15 +408,28 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
         ) : chatBody,
       }
       case "workbench": return {
-        ...workbenchBar,
+        ...(ownView ? conversationBar({
+          reasoning: <TopBarSlot name="reasoning">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
+          model: <TopBarSlot name="model">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
+          usage: <TopBarSlot name="usage">{(ref) => <div ref={ref} className="contents" />}</TopBarSlot>,
+          actions: <TopBarPill>
+            <TopBarSlot name="sessions">{(ref) => <div ref={ref} className="flex items-center" />}</TopBarSlot>
+            {ownView.dockedIn === PUT_AWAY && <IconButton icon={PictureInPicture2} label="Show document" onClick={() => floatView(ownView.id)} />}
+            <IconButton icon={Columns2} label="Open workbench" onClick={() => returnView(ownView.id)} />
+          </TopBarPill>,
+        }) : {
+          ...workbenchBar,
+          right: <><TopBarPill><FloatWorkbenchButton path={shown.path} projectSlug={shown.projectSlug} /></TopBarPill>{workbenchBar.right}</>,
+        }),
         runsUnderTopBar: true,
-        raised: workbenchKindOf(shown.path) === "latex",
+        raised: !ownView && workbenchKindOf(shown.path) === "latex",
         body: (
           <WorkbenchItemBody
             item={shown}
             onItemChange={setWorkspaceItem}
             onModeLabel={setModeLabel}
-            onClose={hideItem}
+            // `:q` in a window closes the window, the chat in the tab stays
+            onClose={ownView ? () => closeView(ownView.id) : hideItem}
             {...workbenchChatProps}
           />
         ),
@@ -417,7 +443,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
       }
       case "plugin": return {
         left: null,
-        right: <>{closeFile}{filePanelToggle}</>,
+        right: <><TopBarPill><FloatViewButton kind={pluginView} path={shown.path} title={shown.pluginTitle} /></TopBarPill>{closeFile}{filePanelToggle}</>,
         runsUnderTopBar: false,
         body: <LazyPluginTab key={`${shown.projectSlug}/${shown.path}`} slug={shown.projectSlug ?? ""} name={shown.path} title={shown.pluginTitle ?? shown.path} />,
       }
@@ -425,7 +451,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
   }
   const surface = surfaceFor()
   // A chat and a Pi tab have a column the bar fits against
-  const conversation = shown?.kind === undefined || shown.kind === "pi"
+  const conversation = shown?.kind === undefined || shown.kind === "pi" || ownView !== undefined
   // The tab picker's order: a keystroke on a canvas, an edit in a document, notebook or workbench (agent turns mark it in `ThreadView`)
   const bodyRef = useRef<HTMLDivElement>(null)
   useSidebarInsets(bodyRef, surface.runsUnderSidebars ?? false)

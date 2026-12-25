@@ -27,6 +27,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/components/ui/ComposerEditor.tsx`](../ComposerEditor.tsx.md)
+- [`src/frontend/components/ui/composerEditor/markdownDraft.ts`](markdownDraft.ts.md)
 
 ## Interfaces
 

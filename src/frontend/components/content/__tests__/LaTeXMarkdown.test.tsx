@@ -2,8 +2,9 @@
 import katex from "katex"
 import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import { composerEditor, draftCaret, draftText, pressKey, typeInto } from "@/components/ui/__tests__/composerDriver"
 import { apiRoot, fileViewerRawUrl } from "@/lib/client"
 
 async function renderMarkdown(content: string): Promise<HTMLElement> {
@@ -201,17 +202,19 @@ describe("LaTeXMarkdown blocks and outline", () => {
     }
     render(<Host />)
     fireEvent.click(await screen.findByText("b"))
-    const field = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Block" })
-    expect(field.value).toBe("- a\n- b")
-    fireEvent.keyDown(field, { key: "Enter" })
-    expect(field.value).toBe("- a\n- b\n- ")
-    fireEvent.change(field, { target: { value: "- a\n- b\n- c" } })
+    const field = composerEditor("Block")
+    expect(draftText(field)).toBe("- a\n- b")
+    typeInto(field, "- a\n- b")
+    pressKey(field, "Enter")
+    expect(draftText(field)).toBe("- a\n- b\n- ")
+    typeInto(field, "- a\n- b\n- c")
+    expect(text).toBe(source)
     fireEvent.blur(field)
     expect(text).toBe(source.replace("- b", "- b\n- c"))
 
     fireEvent.click(await screen.findByText("One"))
-    fireEvent.change(screen.getByRole("textbox", { name: "Block" }), { target: { value: "# Gone" } })
-    fireEvent.keyDown(screen.getByRole("textbox", { name: "Block" }), { key: "Escape" })
+    typeInto(composerEditor("Block"), "# Gone")
+    pressKey(composerEditor("Block"), "Escape")
     expect(screen.queryByRole("textbox")).toBeNull()
     expect(text).not.toContain("Gone")
   })
@@ -224,12 +227,61 @@ describe("LaTeXMarkdown blocks and outline", () => {
     const markdown = (content: string) => <LaTeXMarkdown content={content} onContentChange={(next) => writes.push(next)} />
     const { rerender } = render(markdown("# T\n\nNotes\n"))
     fireEvent.click(await screen.findByText("Notes", { selector: "p" }))
-    fireEvent.change(screen.getByRole("textbox", { name: "Block" }), { target: { value: "My notes" } })
+    typeInto(composerEditor("Block"), "My notes")
     rerender(markdown(changed))
-    fireEvent.blur(screen.getByRole("textbox", { name: "Block" }))
+    fireEvent.blur(composerEditor("Block"))
 
     expect(writes).toEqual(expected)
-    expect(screen.queryByDisplayValue("My notes") !== null).toBe(expected.length === 0)
+    expect(screen.queryByRole("textbox", { name: "Block" }) !== null).toBe(expected.length === 0)
+  })
+
+  it("writes a block while it is typed, keeps the page still meanwhile and what was typed on Escape", async () => {
+    let text = "# T\n\nNotes\n\nEnd\n"
+    let change: (next: string) => void = () => {}
+    function Host() {
+      const [content, setContent] = useState(text)
+      change = (next) => { text = next; setContent(next) }
+      return <LaTeXMarkdown content={content} onContentChange={change} savesWhileTyping />
+    }
+    render(<Host />)
+    fireEvent.click(await screen.findByText("Notes"))
+    // An open fence would swallow the end of the text
+    typeInto(composerEditor("Block"), "One\n\n```\ncode")
+    await waitFor(() => expect(text).toBe("# T\n\nOne\n\n```\ncode\n\nEnd\n"))
+    expect(screen.getByText("End", { selector: "p" })).toBeInTheDocument()
+    // Another writer changes the text above; the next edit still lands in its own place
+    act(() => change(text.replace("# T", "# Title")))
+    typeInto(composerEditor("Block"), "One\n\nTwo")
+    await waitFor(() => expect(text).toBe("# Title\n\nOne\n\nTwo\n\nEnd\n"))
+    typeInto(composerEditor("Block"), "One\n\nThree")
+    pressKey(composerEditor("Block"), "Escape")
+    expect(text).toBe("# Title\n\nOne\n\nThree\n\nEnd\n")
+    expect(await screen.findByText("Three", { selector: "p" })).toBeInTheDocument()
+  })
+
+  it("Escape keeps a block emptied while typing is saved empty, also when the host takes the key", async () => {
+    let text = "One\n\nTwo\n"
+    function Host() {
+      const [content, setContent] = useState(text)
+      return <LaTeXMarkdown content={content} onContentChange={(next) => { text = next; setContent(next) }} savesWhileTyping />
+    }
+    render(<Host />)
+    fireEvent.click(await screen.findByText("Two"))
+    typeInto(composerEditor("Block"), "")
+    await act(() => new Promise((resolve) => { setTimeout(resolve, 300) }))
+    expect(text).toContain("Two")
+    fireEvent.keyDown(document.body, { key: "Escape" })
+    expect(text).not.toContain("Two")
+  })
+
+  it("puts the cursor into the clicked formula, whose LaTeX shows while the others stay drawn", async () => {
+    const { container } = render(<LaTeXMarkdown content={"a $x^2$ b $\\pi$ c"} onContentChange={() => {}} />)
+    await waitFor(() => expect(container.querySelectorAll(".katex")).toHaveLength(2))
+    fireEvent.click(container.querySelectorAll(".katex")[1])
+    const field = composerEditor("Block")
+    expect(draftCaret(field)).toBe("a $x^2$ b $\\pi".length)
+    expect(field.querySelectorAll(".cm-liveMath")).toHaveLength(1)
+    expect(field.querySelector(".cm-tex-command")?.textContent).toBe("\\pi")
   })
 
   it("never opens an editor in read-only markdown", async () => {

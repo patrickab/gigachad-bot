@@ -125,6 +125,22 @@ describe("files closed by tabs", () => {
     stop()
   })
 
+  it("reports a tab closed by hand, not one that goes with its deleted file", () => {
+    const manager = createRef<TabManagerHandle>()
+    const onCloseTab = vi.fn()
+    let strip!: TabStripValue
+    function Probe() {
+      strip = useContext(TabStripContext)!
+      return null
+    }
+    render(<TabManager ref={manager} onCloseTab={onCloseTab}><Probe /></TabManager>)
+    const byHand = notebookTab()
+    act(() => { manager.current!.openTab(byHand); manager.current!.openTab(tabShowing(doc)) })
+    act(() => announceFileRemoval(doc.path))
+    act(() => strip.close(byHand.id))
+    expect(onCloseTab.mock.calls).toEqual([[byHand.id]])
+  })
+
   it("announces the file a tab leaves for another item, not the one it keeps", () => {
     const { manager, closed, stop } = mount()
     const tab = notebookTab()

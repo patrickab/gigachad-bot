@@ -33,9 +33,13 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/HtmlFrame.tsx`](../../components/content/HtmlFrame.tsx.md)
+- [`src/frontend/components/ui/snap-view/defineSnapView.ts`](../../components/ui/snap-view/defineSnapView.ts.md)
+- [`src/frontend/components/ui/snap-view/detachDrag.ts`](../../components/ui/snap-view/detachDrag.ts.md)
+- [`src/frontend/components/ui/snap-view/openViews.ts`](../../components/ui/snap-view/openViews.ts.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../editor/RootFileView.tsx.md)
+- [`src/frontend/features/editor/snapViews.tsx`](../editor/snapViews.tsx.md)
 - [`src/frontend/features/threads/renderers.ts`](../threads/renderers.ts.md)
 - [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
@@ -50,11 +54,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadWidgets`](#interface-ThreadWidgets) | function | ×1 | ×2 | `children` (the thread's view) with its widgets: `panel` tabs for the opened ones, and what the rows open them with. | `src/frontend/features/pi/ThreadWidgets.tsx:76-111` |
+| [`ThreadWidgets`](#interface-ThreadWidgets) | function | ×1 | ×2 | `children` (the thread's view) with its widgets: `panel` tabs for the opened ones, and what the rows open them with. | `src/frontend/features/pi/ThreadWidgets.tsx:80-114` |
 
 <a id="interface-ThreadWidgets"></a>
 
-**`ThreadWidgets`** · `src/frontend/features/pi/ThreadWidgets.tsx:76-111` · function · ×1 files · ×2 uses
+**`ThreadWidgets`** · `src/frontend/features/pi/ThreadWidgets.tsx:80-114` · function · ×1 files · ×2 uses
 
 ```tsx
 export function ThreadWidgets({ threadId, children }: { threadId: string; children: ReactNode })

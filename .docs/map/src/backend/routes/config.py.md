@@ -1,22 +1,23 @@
 # `src/backend/routes/config.py`
 
-Tells the browser its model defaults and allowed host features, and reads or changes the user's settings.
+Tells the browser its model defaults and allowed host features, and reads, changes and syncs the user's settings.
 
 Consumes:
-- Model provider store for the default models.
-- The request identity, which says whether the login has host access.
-- The user's settings store.
+- Model provider store for the default models
+- The request identity, which says whether the login has host access
+- The user's settings store and the settings sync between the user's hosts
 
 Provides:
-- `host_access` and `neovim_available`, from which the browser learns which host-only features this login has.
-- Settings that contain only what the user set: unset ones are left out of the answer.
+- `host_access` and `neovim_available`, from which the browser learns which host-only features this login has
+- Settings that contain only what the user set: unset ones are left out of the answer
+- An exchange of newer settings with another host of the user, called by that host and not by the browser
 
 Invariants:
-- `neovim_available` is true only when Neovim is installed with a configuration folder and the login has host access.
+- `neovim_available` is true only when Neovim is installed with a configuration folder and the login has host access
 
 Facts:
-- A settings patch changes only the fields it names; sending null resets a field.
-- The empty model defaults in the response model exist only for stub stores in tests; the schema still lists them as required.
+- A settings patch changes only the fields it names; sending null resets a field
+- The empty model defaults in the response model exist only for stub stores in tests
 
 ## Directory
 

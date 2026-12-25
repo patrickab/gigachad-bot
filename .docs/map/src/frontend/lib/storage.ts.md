@@ -30,8 +30,8 @@ Facts:
 - [`src/frontend/components/ui/file-tree/useFileTree.ts`](../components/ui/file-tree/useFileTree.ts.md)
 - [`src/frontend/features/conversation/composer/composerChips.ts`](../features/conversation/composer/composerChips.ts.md)
 - [`src/frontend/features/conversation/composer/useComposerDraft.ts`](../features/conversation/composer/useComposerDraft.ts.md)
-- [`src/frontend/features/editor/canvas/CanvasWorkspace.tsx`](../features/editor/canvas/CanvasWorkspace.tsx.md)
 - [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../features/editor/canvas/FileCanvasEditor.tsx.md)
+- [`src/frontend/features/editor/canvas/oldScratch.ts`](../features/editor/canvas/oldScratch.ts.md)
 - [`src/frontend/features/editor/diff/review.ts`](../features/editor/diff/review.ts.md)
 - [`src/frontend/features/factory-panel/FactorySidebar.tsx`](../features/factory-panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/factory-panel/useSessionWaves.ts`](../features/factory-panel/useSessionWaves.ts.md)
@@ -50,9 +50,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readStorage`](#interface-readStorage) | function | ×12 | ×17 | `localStorage.getItem(key)`, null when storage is unavailable. | `src/frontend/lib/storage.ts:9-15` |
-| [`writeStorage`](#interface-writeStorage) | function | ×9 | ×11 | `localStorage.setItem(key, value)`, silently skipped when storage is unavailable or full. | `src/frontend/lib/storage.ts:18-24` |
-| [`removeStorage`](#interface-removeStorage) | function | ×4 | ×5 | `localStorage.removeItem(key)`, silently skipped when storage is unavailable. | `src/frontend/lib/storage.ts:27-33` |
+| [`readStorage`](#interface-readStorage) | function | ×12 | ×16 | `localStorage.getItem(key)`, null when storage is unavailable. | `src/frontend/lib/storage.ts:9-15` |
+| [`writeStorage`](#interface-writeStorage) | function | ×8 | ×10 | `localStorage.setItem(key, value)`, silently skipped when storage is unavailable or full. | `src/frontend/lib/storage.ts:18-24` |
+| [`removeStorage`](#interface-removeStorage) | function | ×5 | ×6 | `localStorage.removeItem(key)`, silently skipped when storage is unavailable. | `src/frontend/lib/storage.ts:27-33` |
 | [`readStorageOrMemory`](#interface-readStorageOrMemory) | function | ×3 | ×3 | The value under `key`: the one this tab could not store, else the stored one. | `src/frontend/lib/storage.ts:49-51` |
 | [`writeStorageOrMemory`](#interface-writeStorageOrMemory) | function | ×3 | ×3 | Store `value` under `key` (null removes it); kept in memory for this tab when `localStorage` refuses it. | `src/frontend/lib/storage.ts:54-61` |
 | [`readUnsavedEdit`](#interface-readUnsavedEdit) | function | ×2 | ×4 |  | `src/frontend/lib/storage.ts:69-72` |
@@ -63,7 +63,7 @@ Facts:
 
 <a id="interface-readStorage"></a>
 
-**`readStorage`** · `src/frontend/lib/storage.ts:9-15` · function · ×12 files · ×17 uses
+**`readStorage`** · `src/frontend/lib/storage.ts:9-15` · function · ×12 files · ×16 uses
 
 ```ts
 export function readStorage(key: string): string | null
@@ -73,7 +73,7 @@ export function readStorage(key: string): string | null
 
 <a id="interface-writeStorage"></a>
 
-**`writeStorage`** · `src/frontend/lib/storage.ts:18-24` · function · ×9 files · ×11 uses
+**`writeStorage`** · `src/frontend/lib/storage.ts:18-24` · function · ×8 files · ×10 uses
 
 ```ts
 export function writeStorage(key: string, value: string): void
@@ -83,7 +83,7 @@ export function writeStorage(key: string, value: string): void
 
 <a id="interface-removeStorage"></a>
 
-**`removeStorage`** · `src/frontend/lib/storage.ts:27-33` · function · ×4 files · ×5 uses
+**`removeStorage`** · `src/frontend/lib/storage.ts:27-33` · function · ×5 files · ×6 uses
 
 ```ts
 export function removeStorage(key: string): void

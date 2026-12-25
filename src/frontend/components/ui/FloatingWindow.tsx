@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from "react"
-import { motion, useReducedMotion } from "framer-motion"
+import { useEffect, useRef, type MouseEvent, type ReactNode, type Ref } from "react"
+import { motion, useReducedMotion, type MotionStyle } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { ModalBackdrop } from "@/components/ui/ModalBackdrop"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
@@ -22,7 +22,7 @@ export const FLOATING_PANEL_CLASS = "flex flex-col overflow-hidden rounded-2xl b
 export function FloatingPanel({ children, className, style, ref, onClick, ...aria }: {
   children?: ReactNode
   className?: string
-  style?: CSSProperties
+  style?: MotionStyle
   ref?: Ref<HTMLDivElement>
   onClick?: (event: MouseEvent<HTMLDivElement>) => void
   role?: string

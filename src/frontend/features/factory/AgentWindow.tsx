@@ -10,6 +10,7 @@
 "use client"
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { keyScopeOf } from "@/contexts/KeyScope"
 import type { AgentRow } from "agent-factory/answers"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
@@ -272,7 +273,7 @@ function TaskAgent({ role, taskId, repo }: { role: string; taskId: string; repo:
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.metaKey || event.ctrlKey || event.altKey || keyScopeOf(event.target) !== null) return
       if (isInTextField(event.target) || isInTextField(document.activeElement)) return
       const step = { h: -1, l: 1 }[event.key]
       const scroll = { j: -SCROLL_STEP_PX, k: SCROLL_STEP_PX }[event.key]

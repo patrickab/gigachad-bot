@@ -1,6 +1,16 @@
 # `src/frontend/lib/client/state/documentChanges.ts`
 
-The changes to existing documents: delete, rename and move. Each sends the request, announces the removed, moved or…
+Deletes, renames and moves documents and updates open views and document lists to match.
+
+Consumes:
+- The document API requests, the file events and the shared document lists
+
+Provides:
+- One call per change that sends the request, announces removed, moved or rewritten files and reads the affected lists again
+
+Invariants:
+- Files are announced before any list is read, since an open editor saves to the old path until then
+- A refused request announces nothing
 
 ## Directory
 

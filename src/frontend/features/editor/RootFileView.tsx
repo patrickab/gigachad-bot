@@ -5,6 +5,9 @@
 "use client"
 
 import { useEffect, useEffectEvent, useMemo, useState } from "react"
+import { PictureInPicture2 } from "lucide-react"
+import { IconButton } from "@/components/ui/IconButton"
+import { openSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
@@ -22,6 +25,7 @@ import { createNotebookTextStore } from "@/features/notebook/notebookTextStore"
 import { FilePanel, LOAD_MESSAGES } from "./FilePanel"
 import { NeovimEditor } from "./NeovimEditor"
 import { RawFileView } from "./RawFileView"
+import { fileView } from "./snapViews"
 import { useWorkbenchEditor } from "./useWorkbenchEditor"
 
 /** Markdown renders as itself, any other text as a code block highlighted by its extension. */
@@ -48,9 +52,13 @@ export interface RootFileViewProps {
 export function RootFileView(props: RootFileViewProps) {
   const label = useFileLabel(props.path)
   const kind = kindOf(props.path)
-  if (kind === "image" || kind === "pdf") return <FilePanel label={label} onClose={props.onClose}><RawFileView path={props.path} kind={kind} /></FilePanel>
+  if (kind === "image" || kind === "pdf") return <FilePanel label={label} onClose={props.onClose} actions={<FloatFileButton path={props.path} onFloat={props.onClose} />}><RawFileView path={props.path} kind={kind} /></FilePanel>
   if (isNotebookPath(props.path)) return <NotebookFileView path={props.path} label={label} onClose={props.onClose} />
   return <TextFileView {...props} label={label} />
+}
+
+function FloatFileButton({ path, onFloat }: { path: string; onFloat: () => void }) {
+  return <IconButton icon={PictureInPicture2} label="Float file" className="h-6 w-6" onClick={() => { onFloat(); openSnapView(fileView, { path, projectSlug: null }) }} />
 }
 
 // The preview never saves

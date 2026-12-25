@@ -45,7 +45,7 @@ Pi enters through extensions. `index.ts` decides at every session start whether 
 | [`map-tools.ts`](pi/map-tools.ts.md)                         | The tools with which agents read and write the repository's map of directory overviews and file notes |
 | [`notifier.ts`](pi/notifier.ts.md)                           | Watches the factory's records and delivers news of tasks, waves and scouts to the session that started them |
 | [`read-only-bash.ts`](pi/read-only-bash.ts.md)               | Keeps the shell of agents that must not change files read-only, by refusing commands that write |
-| [`register-factory-tool.ts`](pi/register-factory-tool.ts.md) | Registers the `factory` tool in a Pi session: `tool.ts` makes its calls, `cards-tui.ts` draws its results. |
+| [`register-factory-tool.ts`](pi/register-factory-tool.ts.md) | Registers the `factory` tool in a Pi session, with the schema of the caller's role and cards for its results. |
 | [`reviewer-tool.ts`](pi/reviewer-tool.ts.md)                 | Gives the reviewer, orchestrator and architect agents their tools and records what each ends its turn with |
 | [`scout-map-write.ts`](pi/scout-map-write.ts.md)             | The Pi extension that gives a scout, the read-only exploring agent, its map and git tools and a guarded shell |
 | [`scout-tool.ts`](pi/scout-tool.ts.md)                       | The tool that sends a scout to answer a question about the code, and tracks the report owed to the caller |
@@ -53,7 +53,7 @@ Pi enters through extensions. `index.ts` decides at every session start whether 
 | [`task-detail-tui.ts`](pi/task-detail-tui.ts.md)             | The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail |
 | [`task-session.ts`](pi/task-session.ts.md)                   | Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge |
 | [`test-preload.ts`](pi/test-preload.ts.md)                   | Makes tests start faster by loading a few large libraries only when one of their functions is called |
-| [`thread-shell.ts`](pi/thread-shell.ts.md)                   | The shell of a reading role's engine thread (contract factory-thread-agents): the extension its Pi loads ahead of the… |
+| [`thread-shell.ts`](pi/thread-shell.ts.md)                   | Guards the shell of a read-only agent's engine thread and hands its commands the agent's values. |
 | [`thread-supervisors.ts`](pi/thread-supervisors.ts.md)       | Delivers factory notices to engine threads from outside their Pi process, as context added to the thread |
 | [`tool.ts`](pi/tool.ts.md)                                   | How agents' factory tool calls and the Pi modules run factory actions: each in a fresh CLI process, free of Pi |
 | [`workspace-session.ts`](pi/workspace-session.ts.md)         | Hooks of a Pi session in a factory workspace: syncs its worktree and keeps runs out while it lands |

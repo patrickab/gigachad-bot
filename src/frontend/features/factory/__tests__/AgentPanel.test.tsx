@@ -25,6 +25,7 @@ vi.mock("@/features/factory/useFactoryTasks", () => ({
 }))
 vi.mock("@/features/factory/TaskSession", () => ({ TaskSession: () => <div data-testid="task-session" /> }))
 vi.mock("@/features/editor/FilePanel", () => ({
+  useFreePanelFront: () => () => {},
   FilePanel: ({ label, children }: { label: string; children: ReactNode }) => <section aria-label={label}>{children}</section>,
 }))
 

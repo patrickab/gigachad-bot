@@ -1,6 +1,16 @@
 # `src/frontend/features/mobile/files/DiskFileScreen.tsx`
 
-One file of a mounted folder on the phone (`/m/file?path=`): image, PDF and HTML as such, text rendered with its source…
+The phone page for one file of a mounted folder: shows it, edits text files and starts an agent session beside it.
+
+Consumes:
+- The file readers and source editor of the phone UI
+- The mounts' whole file tree, to find the mount that holds the file
+
+Provides:
+- A read and an edit view of one file on disk
+
+Facts:
+- Each mount of this screen reads the whole tree of every mount again
 
 ## Directory
 

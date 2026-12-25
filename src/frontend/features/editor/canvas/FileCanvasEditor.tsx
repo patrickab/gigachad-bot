@@ -9,6 +9,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import { readUnsavedEdit, storeUnsavedEdit } from "@/lib/storage"
 import { CanvasEditor } from "./CanvasEditor"
 import { EditorShell } from "@/features/editor/EditorShell"
@@ -88,10 +89,11 @@ export function FileCanvasEditor({ path, slug, onClose, onModeLabel }: FileCanva
   // Autosave once the canvas has been quiet for a second; a requested save also writes unchanged text.
   const flush = useDebouncedSave(canvasDoc, save, AUTOSAVE_DELAY_MS)
   const isTabActive = useTabActive()
+  const isOwnKeyTarget = useIsOwnKeyTarget()
   useEventListener("document", "keydown", (event) => {
     if (isTabActive && isModKey(event) && (event.key === "s" || event.key === "Enter")) {
       event.preventDefault()
-      if (!loadError) flush(true)
+      if (!loadError && isOwnKeyTarget(event.target)) flush(true)
     }
   })
   useEscapeLayer(onClose)

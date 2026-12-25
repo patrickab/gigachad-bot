@@ -18,8 +18,8 @@ import { opensInWorkbench } from "@/lib/domain/workbench"
 export type AppSurface = "chat" | "canvas" | "document" | "pi" | "workbench" | "factory" | "plugin"
 
 export interface WorkspaceItem {
-  kind: "canvas" | "architecture" | "scratch" | "document" | "diff" | "changelog" | "pi" | "workbench" | "factory" | "plugin"
-  /** A `scratch` item is the unsaved canvas, its path "". A `diff` item holds the mounted directory it compares against HEAD, a `changelog` item the mounted directory whose merges it lists, a `pi` item its repo name, a `workbench` item its file, a `factory` item `<repo>` for its board or `<repo>/<task id>`, a `plugin` item its plugin's name in `projectSlug`. */
+  kind: "canvas" | "architecture" | "document" | "diff" | "changelog" | "pi" | "workbench" | "factory" | "plugin"
+  /** A `diff` item holds the mounted directory it compares against HEAD, a `changelog` item the mounted directory whose merges it lists, a `pi` item its repo name, a `workbench` item its file, a `factory` item `<repo>` for its board or `<repo>/<task id>`, a `plugin` item its plugin's name in `projectSlug`. */
   path: string
   projectSlug: string | null
   /** The path a `workbench` item was opened under, kept when the file is renamed so its editor session goes on. */
@@ -38,7 +38,6 @@ export interface WorkspaceItem {
 const SURFACE_OF: Record<WorkspaceItem["kind"], AppSurface> = {
   canvas: "canvas",
   architecture: "canvas",
-  scratch: "canvas",
   document: "document",
   diff: "document",
   changelog: "document",
@@ -81,6 +80,8 @@ export interface Tab {
   workspaceItem: WorkspaceItem | null
   /** The chat covers the held item. */
   itemHidden: boolean
+  /** Id of the tab this one was opened over: closing it goes back there. */
+  openedFrom?: string
 }
 
 /** The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). */
@@ -92,11 +93,6 @@ export function shownItem(tab: Tab): WorkspaceItem | null {
 export function tabSurface(tab: Tab): AppSurface {
   const item = shownItem(tab)
   return item ? SURFACE_OF[item.kind] : "chat"
-}
-
-/** A new unsaved canvas of `projectSlug`. */
-export function scratchItem(projectSlug: string | null): WorkspaceItem {
-  return { kind: "scratch", path: "", projectSlug }
 }
 
 /** The tab's shown item when it is of `kind`, else null. */

@@ -57,6 +57,7 @@ The app installs that adapter through `setup.ts` before the first request; using
 - [`src/frontend/app/share/`](../app/share.md)
 - [`src/frontend/components/content/`](../components/content.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
+- [`src/frontend/components/ui/snap-view/`](../components/ui/snap-view.md)
 - [`src/frontend/contexts/`](../contexts.md)
 - [`src/frontend/features/chat/`](../features/chat.md)
 - [`src/frontend/features/chat/messages/`](../features/chat/messages.md)
@@ -137,7 +138,11 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`SessionStatus`](client/state/sessionRows.ts.md#interface-SessionStatus) | re-export | ×5 | ×14 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:28` |
 | [`SessionStatus`](client/state/sessionRows.ts.md#interface-SessionStatus) | interface | ×5 | ×14 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:49-58` |
 | [`Transcript`](client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×5 | ×8 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/lib/client/index.ts:30` |
+| [`canvasEndpoint`](client/api/canvases.ts.md#interface-canvasEndpoint) | function | ×5 | ×5 |  | `src/frontend/lib/client/api/canvases.ts:18-20` |
+| [`canvasEndpoint`](client/api/canvases.ts.md#interface-canvasEndpoint) | re-export | ×5 | ×5 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
 | [`configureClient`](client/setup.ts.md#interface-configureClient) | function | ×5 | ×6 | Install the platform every request and stream of the layer uses; call once, before the first request. | `src/frontend/lib/client/setup.ts:39-41` |
+| [`onFileMove`](client/state/fileEvents.ts.md#interface-onFileMove) | re-export | ×5 | ×5 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:24` |
+| [`onFileMove`](client/state/fileEvents.ts.md#interface-onFileMove) | function | ×5 | ×5 | Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event).… | `src/frontend/lib/client/state/fileEvents.ts:24-33` |
 | [`projectsResource`](client/state/resources.ts.md#interface-projectsResource) | re-export | ×5 | ×8 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
 | [`projectsResource`](client/state/resources.ts.md#interface-projectsResource) | constant | ×5 | ×8 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:74` |
 | [`ConnectionState`](client/streams/connection.ts.md#interface-ConnectionState) | re-export | ×4 | ×6 | from src/frontend/lib/client/streams/connection.ts | `src/frontend/lib/client/index.ts:15` |
@@ -145,8 +150,6 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`Json`](domain/threads.ts.md#interface-Json) | re-export | ×4 | ×7 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
 | [`attachReference`](client/api/references.ts.md#interface-attachReference) | function | ×4 | ×5 | Attach any document as a live reference, re-read on every send. | `src/frontend/lib/client/api/references.ts:26-32` |
 | [`attachReference`](client/api/references.ts.md#interface-attachReference) | re-export | ×4 | ×5 | from src/frontend/lib/client/api/references.ts | `src/frontend/lib/client/index.ts:12` |
-| [`canvasEndpoint`](client/api/canvases.ts.md#interface-canvasEndpoint) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/canvases.ts:18-20` |
-| [`canvasEndpoint`](client/api/canvases.ts.md#interface-canvasEndpoint) | re-export | ×4 | ×4 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
 | [`configureClient`](client/setup.ts.md#interface-configureClient) | re-export | ×4 | ×4 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:5` |
 | [`factoryRead`](client/state/factoryReads.ts.md#interface-factoryRead) | re-export | ×4 | ×4 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:22` |
 | [`factoryRead`](client/state/factoryReads.ts.md#interface-factoryRead) | function | ×4 | ×4 | The shared read of a view's declaration: equal action and params give the same one. | `src/frontend/lib/client/state/factoryReads.ts:153-160` |
@@ -158,8 +161,6 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`mediaSource`](client/api/uploads.ts.md#interface-mediaSource) | re-export | ×4 | ×7 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`modelsResource`](client/state/resources.ts.md#interface-modelsResource) | re-export | ×4 | ×5 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
 | [`modelsResource`](client/state/resources.ts.md#interface-modelsResource) | constant | ×4 | ×5 |  | `src/frontend/lib/client/state/resources.ts:31` |
-| [`onFileMove`](client/state/fileEvents.ts.md#interface-onFileMove) | re-export | ×4 | ×4 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:24` |
-| [`onFileMove`](client/state/fileEvents.ts.md#interface-onFileMove) | function | ×4 | ×4 | Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event).… | `src/frontend/lib/client/state/fileEvents.ts:24-33` |
 | [`rootTreeResource`](client/state/resources.ts.md#interface-rootTreeResource) | re-export | ×4 | ×6 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
 | [`rootTreeResource`](client/state/resources.ts.md#interface-rootTreeResource) | constant | ×4 | ×6 | The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. | `src/frontend/lib/client/state/resources.ts:94` |
 | [`syncCursorReady`](client/streams/changes.ts.md#interface-syncCursorReady) | re-export | ×4 | ×4 | from src/frontend/lib/client/streams/changes.ts | `src/frontend/lib/client/index.ts:14` |
@@ -181,6 +182,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`markThreadRead`](client/state/sessionRows.ts.md#interface-markThreadRead) | function | ×3 | ×3 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:163-168` |
 | [`notesResource`](client/state/resources.ts.md#interface-notesResource) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
 | [`notesResource`](client/state/resources.ts.md#interface-notesResource) | constant | ×3 | ×3 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:77` |
+| [`onFileRemoval`](client/state/fileEvents.ts.md#interface-onFileRemoval) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:24` |
+| [`onFileRemoval`](client/state/fileEvents.ts.md#interface-onFileRemoval) | function | ×3 | ×3 | Call `listener` with the path (a file or a folder) of everything deleted by this device (`announceFileRemoval`) or by… | `src/frontend/lib/client/state/fileEvents.ts:62-71` |
 | [`prepareWorkbench`](client/api/workbench.ts.md#interface-prepareWorkbench) | function | ×3 | ×3 | Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back. | `src/frontend/lib/client/api/workbench.ts:16-18` |
 | [`prepareWorkbench`](client/api/workbench.ts.md#interface-prepareWorkbench) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`promptsResource`](client/state/resources.ts.md#interface-promptsResource) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
@@ -265,8 +268,6 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`loadCanvasSnapshot`](client/api/canvases.ts.md#interface-loadCanvasSnapshot) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadTexProject`](client/api/latex.ts.md#interface-loadTexProject) | function | ×2 | ×2 | The LaTeX project of the file at absolute *path*: its folder, root `.tex` and, when no root was found, the candidates. | `src/frontend/lib/client/api/latex.ts:14-16` |
 | [`loadTexProject`](client/api/latex.ts.md#interface-loadTexProject) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
-| [`onFileRemoval`](client/state/fileEvents.ts.md#interface-onFileRemoval) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:24` |
-| [`onFileRemoval`](client/state/fileEvents.ts.md#interface-onFileRemoval) | function | ×2 | ×2 | Call `listener` with the path (a file or a folder) of everything deleted by this device (`announceFileRemoval`) or by… | `src/frontend/lib/client/state/fileEvents.ts:62-71` |
 | [`onResourcesReset`](client/state/resource.ts.md#interface-onResourcesReset) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:26` |
 | [`onResourcesReset`](client/state/resource.ts.md#interface-onResourcesReset) | function | ×2 | ×2 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:230-232` |
 | [`parseFiles`](client/api/uploads.ts.md#interface-parseFiles) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/uploads.ts:96-100` |
@@ -569,8 +570,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`onFileClosed`](client/state/fileEvents.ts.md#interface-onFileClosed) | function | ×1 | ×1 | Call `listener` with the path of every file the last tab showing it left: that tab closed, was deleted, or opened… | `src/frontend/lib/client/state/fileEvents.ts:79-82` |
 | [`onForeground`](client/setup.ts.md#interface-onForeground) | re-export | ×1 | ×1 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:5` |
 | [`onForeground`](client/setup.ts.md#interface-onForeground) | function | ×1 | ×1 | `listener` on every return to the foreground; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:75-77` |
-| [`onOnline`](client/setup.ts.md#interface-onOnline) | re-export | ×1 | ×1 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:5` |
-| [`onOnline`](client/setup.ts.md#interface-onOnline) | function | ×1 | ×1 | `listener` on every network return; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:65-67` |
+| [`onOnline`](client/setup.ts.md#interface-onOnline) | re-export | ×1 | ×2 | from src/frontend/lib/client/setup.ts | `src/frontend/lib/client/index.ts:5` |
+| [`onOnline`](client/setup.ts.md#interface-onOnline) | function | ×1 | ×2 | `listener` on every network return; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:65-67` |
 | [`openDefaultWorktree`](client/api/git.ts.md#interface-openDefaultWorktree) | function | ×1 | ×1 | Open the inferred default branch without pulling or switching the main checkout. | `src/frontend/lib/client/api/git.ts:17-19` |
 | [`openDefaultWorktree`](client/api/git.ts.md#interface-openDefaultWorktree) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:11` |
 | [`openPdfAnnotations`](client/api/canvases.ts.md#interface-openPdfAnnotations) | function | ×1 | ×1 | Annotation canvas key of a PDF, shared by every copy with the same bytes. Creates the empty canvas on first use. | `src/frontend/lib/client/api/canvases.ts:10-13` |
@@ -954,6 +955,16 @@ What a row's dot shows.
 
 Defined in [`src/frontend/lib/client/state/threadTypes.ts`](client/state/threadTypes.ts.md#interface-Transcript)
 
+**`canvasEndpoint`** · `src/frontend/lib/client/api/canvases.ts:18-20` · function · ×5 files · ×5 uses
+
+```ts
+export function canvasEndpoint(canvasKey: string): CanvasEndpoint
+```
+
+**`canvasEndpoint`** · `src/frontend/lib/client/index.ts:11` · re-export · ×5 files · ×5 uses
+
+Defined in [`src/frontend/lib/client/api/canvases.ts`](client/api/canvases.ts.md#interface-canvasEndpoint)
+
 **`configureClient`** · `src/frontend/lib/client/setup.ts:39-41` · function · ×5 files · ×6 uses
 
 ```ts
@@ -961,6 +972,18 @@ export function configureClient(platform: ClientPlatform): void
 ```
 
 Install the platform every request and stream of the layer uses; call once, before the first request.
+
+**`onFileMove`** · `src/frontend/lib/client/index.ts:24` · re-export · ×5 files · ×5 uses
+
+Defined in [`src/frontend/lib/client/state/fileEvents.ts`](client/state/fileEvents.ts.md#interface-onFileMove)
+
+**`onFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:24-33` · function · ×5 files · ×5 uses
+
+```ts
+export function onFileMove(listener: FileMoveListener): () => void
+```
+
+Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event). Returns the unsubscribe.
 
 **`projectsResource`** · `src/frontend/lib/client/index.ts:27` · re-export · ×5 files · ×8 uses
 
@@ -1003,16 +1026,6 @@ Attach any document as a live reference, re-read on every send.
 **`attachReference`** · `src/frontend/lib/client/index.ts:12` · re-export · ×4 files · ×5 uses
 
 Defined in [`src/frontend/lib/client/api/references.ts`](client/api/references.ts.md#interface-attachReference)
-
-**`canvasEndpoint`** · `src/frontend/lib/client/api/canvases.ts:18-20` · function · ×4 files · ×4 uses
-
-```ts
-export function canvasEndpoint(canvasKey: string): CanvasEndpoint
-```
-
-**`canvasEndpoint`** · `src/frontend/lib/client/index.ts:11` · re-export · ×4 files · ×4 uses
-
-Defined in [`src/frontend/lib/client/api/canvases.ts`](client/api/canvases.ts.md#interface-canvasEndpoint)
 
 **`configureClient`** · `src/frontend/lib/client/index.ts:5` · re-export · ×4 files · ×4 uses
 
@@ -1071,18 +1084,6 @@ Defined in [`src/frontend/lib/client/state/resources.ts`](client/state/resources
 ```ts
 export const modelsResource
 ```
-
-**`onFileMove`** · `src/frontend/lib/client/index.ts:24` · re-export · ×4 files · ×4 uses
-
-Defined in [`src/frontend/lib/client/state/fileEvents.ts`](client/state/fileEvents.ts.md#interface-onFileMove)
-
-**`onFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:24-33` · function · ×4 files · ×4 uses
-
-```ts
-export function onFileMove(listener: FileMoveListener): () => void
-```
-
-Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event). Returns the unsubscribe.
 
 **`rootTreeResource`** · `src/frontend/lib/client/index.ts:27` · re-export · ×4 files · ×6 uses
 
@@ -1200,6 +1201,18 @@ export const notesResource
 ```
 
 Canvases and notes outside any project.
+
+**`onFileRemoval`** · `src/frontend/lib/client/index.ts:24` · re-export · ×3 files · ×3 uses
+
+Defined in [`src/frontend/lib/client/state/fileEvents.ts`](client/state/fileEvents.ts.md#interface-onFileRemoval)
+
+**`onFileRemoval`** · `src/frontend/lib/client/state/fileEvents.ts:62-71` · function · ×3 files · ×3 uses
+
+```ts
+export function onFileRemoval(listener: (path: string) => void): () => void
+```
+
+Call `listener` with the path (a file or a folder) of everything deleted by this device (`announceFileRemoval`) or by another one (a `delete` change event). Returns the unsubscribe.
 
 **`prepareWorkbench`** · `src/frontend/lib/client/api/workbench.ts:16-18` · function · ×3 files · ×3 uses
 
@@ -1701,18 +1714,6 @@ The LaTeX project of the file at absolute *path*: its folder, root `.tex` and, w
 **`loadTexProject`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/latex.ts`](client/api/latex.ts.md#interface-loadTexProject)
-
-**`onFileRemoval`** · `src/frontend/lib/client/index.ts:24` · re-export · ×2 files · ×2 uses
-
-Defined in [`src/frontend/lib/client/state/fileEvents.ts`](client/state/fileEvents.ts.md#interface-onFileRemoval)
-
-**`onFileRemoval`** · `src/frontend/lib/client/state/fileEvents.ts:62-71` · function · ×2 files · ×2 uses
-
-```ts
-export function onFileRemoval(listener: (path: string) => void): () => void
-```
-
-Call `listener` with the path (a file or a folder) of everything deleted by this device (`announceFileRemoval`) or by another one (a `delete` change event). Returns the unsubscribe.
 
 **`onResourcesReset`** · `src/frontend/lib/client/index.ts:26` · re-export · ×2 files · ×2 uses
 
@@ -3438,11 +3439,11 @@ export function onForeground(listener: () => void): () => void
 
 `listener` on every return to the foreground; a no-op stop when the platform reports none.
 
-**`onOnline`** · `src/frontend/lib/client/index.ts:5` · re-export · ×1 files · ×1 uses
+**`onOnline`** · `src/frontend/lib/client/index.ts:5` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/setup.ts`](client/setup.ts.md#interface-onOnline)
 
-**`onOnline`** · `src/frontend/lib/client/setup.ts:65-67` · function · ×1 files · ×1 uses
+**`onOnline`** · `src/frontend/lib/client/setup.ts:65-67` · function · ×1 files · ×2 uses
 
 ```ts
 export function onOnline(listener: () => void): () => void

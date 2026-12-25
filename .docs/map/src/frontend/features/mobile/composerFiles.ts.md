@@ -1,6 +1,19 @@
 # `src/frontend/features/mobile/composerFiles.ts`
 
-Files the phone composer holds, and their way to an agent thread and back.
+Prepares the files of the phone's message box, shrinking large photos before they are sent to an agent.
+
+A phone camera's original is many megabytes, which a mobile connection sends slowly and the model scales down anyway.
+
+Consumes:
+- The browser's bitmap decoding and canvas encoding
+
+Provides:
+- Images at most 2000 px on the long edge, at quality 0.85
+- Conversion between composer files and a thread's base64 images
+
+Facts:
+- PNG and WebP keep their format for transparency; other formats become JPEG
+- GIF and SVG are never rescaled, and an image within the limit is sent unchanged
 
 ## Directory
 

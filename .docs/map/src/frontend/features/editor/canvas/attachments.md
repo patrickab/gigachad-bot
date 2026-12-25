@@ -34,6 +34,7 @@ Besides ink and text notes, a canvas holds two kinds of placed content. Frames a
 
 - [`src/frontend/components/content/`](../../../components/content.md)
 - [`src/frontend/components/ui/`](../../../components/ui.md)
+- [`src/frontend/components/ui/snap-view/`](../../../components/ui/snap-view.md)
 - [`src/frontend/contexts/`](../../../contexts.md)
 - [`src/frontend/features/editor/architecture/`](../architecture.md)
 - [`src/frontend/features/editor/canvas/`](../canvas.md)
@@ -55,15 +56,15 @@ Besides ink and text notes, a canvas holds two kinds of placed content. Frames a
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CanvasAddMenu`](attachments/CanvasAddMenu.tsx.md#interface-CanvasAddMenu) | function | ×1 | ×1 | The toolbar's "+" popover: pages, project images/PDFs/documents, an architecture window and canvases. It shows the… | `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:60-182` |
-| [`CanvasAttachmentWindow`](attachments/CanvasAttachmentWindow.tsx.md#interface-CanvasAttachmentWindow) | function | ×1 | ×1 | A live, scrollable window over the canvas for a PDF, document, architecture diagram or nested canvas. Never baked into… | `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:54-155` |
-| [`CanvasFrameView`](attachments/CanvasFrameView.tsx.md#interface-CanvasFrameView) | function | ×1 | ×1 | A page or image frame: pointer-transparent content with a top drag band, resize corner and delete button. | `src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx:24-111` |
+| [`CanvasAttachmentWindow`](attachments/CanvasAttachmentWindow.tsx.md#interface-CanvasAttachmentWindow) | function | ×1 | ×1 | A live, scrollable window over the canvas for a PDF, document, architecture diagram or nested canvas. Never baked into… | `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:54-156` |
+| [`CanvasFrameView`](attachments/CanvasFrameView.tsx.md#interface-CanvasFrameView) | function | ×1 | ×1 | A page or image frame: pointer-transparent content with a top drag band, resize corner and delete button. | `src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx:25-112` |
 | [`StrokeDrop`](attachments/canvasTransfer.ts.md#interface-StrokeDrop) | type | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:15` |
 | [`dropTargetAt`](attachments/canvasTransfer.ts.md#interface-dropTargetAt) | function | ×1 | ×1 | Innermost registered surface under the point, null when that is the one being dragged from. Walking up from the topmost… | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:45-53` |
 | [`inOwnAttachment`](attachments/canvasTransfer.ts.md#interface-inOwnAttachment) | function | ×1 | ×1 | True when an event landed in an attachment window that *this* surface owns — those (PDFs, nested canvases) handle their… | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:60-63` |
 | [`registerDropTarget`](attachments/canvasTransfer.ts.md#interface-registerDropTarget) | function | ×1 | ×1 | Register `el` as a drop surface; returns the unregister function. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:19-22` |
 | [`remapAcrossCanvases`](attachments/canvasTransfer.ts.md#interface-remapAcrossCanvases) | function | ×1 | ×1 | Rewrite a stroke from one canvas's units into another's, going through client px, so it keeps both its position and its… | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:28-38` |
 | [`useCanvasAttachments`](attachments/useCanvasAttachments.ts.md#interface-useCanvasAttachments) | function | ×1 | ×1 | Frames and attachment windows once placed: measured aspects, removal, fullscreen, patches, retitles and following their… | `src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts:35-117` |
-| [`useCanvasInsert`](attachments/useCanvasInsert.ts.md#interface-useCanvasInsert) | function | ×1 | ×1 | Everything that puts new content on a canvas: pages, image frames, attachment windows and pasted images. | `src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts:28-99` |
+| [`useCanvasInsert`](attachments/useCanvasInsert.ts.md#interface-useCanvasInsert) | function | ×1 | ×1 | Everything that puts new content on a canvas: pages, image frames, attachment windows and pasted images. | `src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts:30-101` |
 | [`useCanvasScreenshot`](attachments/useCanvasScreenshot.ts.md#interface-useCanvasScreenshot) | function | ×1 | ×1 | Rasterizes a canvas-space rectangle, hands it to `CanvasCaptureContext` and copies it to the clipboard as PNG; only the… | `src/frontend/features/editor/canvas/attachments/useCanvasScreenshot.ts:20-54` |
 
 **`CanvasAddMenu`** · `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:60-182` · function · ×1 files · ×1 uses
@@ -77,7 +78,7 @@ It shows the shared list of the project's documents, or of the loose notes, so t
 editor offers other canvases, so a canvas window can hold a file without handing out more.
 Documents (generated tool artifacts included) are renamed and deleted in place: a rename moves the file, canvases and chats follow its new path.
 
-**`CanvasAttachmentWindow`** · `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:54-155` · function · ×1 files · ×1 uses
+**`CanvasAttachmentWindow`** · `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:54-156` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasAttachmentWindow({
@@ -91,7 +92,7 @@ A live, scrollable window over the canvas for a PDF, document, architecture diag
 - A borderless card lying on the canvas. Its title, buttons and resize grip show on hover or focus (always on touch screens)
 - Picked up by its title bar or grip it lifts: a deeper shadow until the release
 
-**`CanvasFrameView`** · `src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx:24-111` · function · ×1 files · ×1 uses
+**`CanvasFrameView`** · `src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx:25-112` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasFrameView({ frame: f, aspect, scale, onDragStart, onRemove, onAspect }: CanvasFrameViewProps)
@@ -154,10 +155,10 @@ export function useCanvasAttachments({ liveRef, commit, applyChange, applyOutsid
 
 Frames and attachment windows once placed: measured aspects, removal, fullscreen, patches, retitles and following their files and the add menu's deletes.
 
-**`useCanvasInsert`** · `src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts:28-99` · function · ×1 files · ×1 uses
+**`useCanvasInsert`** · `src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts:30-101` · function · ×1 files · ×1 uses
 
 ```ts
-export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, active }: CanvasInsertOptions)
+export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, active, isPasteTarget }: CanvasInsertOptions)
 ```
 
 Everything that puts new content on a canvas: pages, image frames, attachment windows and pasted images.

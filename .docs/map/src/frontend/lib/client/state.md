@@ -30,7 +30,7 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
-| [`documentChanges.ts`](state/documentChanges.ts.md) | The changes to existing documents: delete, rename and move. Each sends the request, announces the removed, moved or… |
+| [`documentChanges.ts`](state/documentChanges.ts.md) | Deletes, renames and moves documents and updates open views and document lists to match. |
 | [`factoryReads.ts`](state/factoryReads.ts.md)       | Shares the agent factory's lists of tasks, waves, plans and releases between views and keeps them current. |
 | [`factoryViews.ts`](state/factoryViews.ts.md)       | What each view reads of the factory (contract factory-read-client): per read the action, the params built from the… |
 | [`fileEvents.ts`](state/fileEvents.ts.md)           | Tells editors and lists when a file moved, changed, was deleted or is no longer open, on this or another device. |
@@ -72,11 +72,11 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | interface | ×7 | ×12 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
 | [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | constant | ×6 | ×6 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:80-88` |
 | [`SessionStatus`](state/sessionRows.ts.md#interface-SessionStatus) | interface | ×5 | ×14 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:49-58` |
+| [`onFileMove`](state/fileEvents.ts.md#interface-onFileMove) | function | ×5 | ×5 | Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event).… | `src/frontend/lib/client/state/fileEvents.ts:24-33` |
 | [`projectsResource`](state/resources.ts.md#interface-projectsResource) | constant | ×5 | ×8 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:74` |
 | [`announceFileChange`](state/fileEvents.ts.md#interface-announceFileChange) | function | ×4 | ×5 | Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk,… | `src/frontend/lib/client/state/fileEvents.ts:36-38` |
 | [`factoryRead`](state/factoryReads.ts.md#interface-factoryRead) | function | ×4 | ×4 | The shared read of a view's declaration: equal action and params give the same one. | `src/frontend/lib/client/state/factoryReads.ts:153-160` |
 | [`modelsResource`](state/resources.ts.md#interface-modelsResource) | constant | ×4 | ×5 |  | `src/frontend/lib/client/state/resources.ts:31` |
-| [`onFileMove`](state/fileEvents.ts.md#interface-onFileMove) | function | ×4 | ×4 | Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event).… | `src/frontend/lib/client/state/fileEvents.ts:24-33` |
 | [`rootTreeResource`](state/resources.ts.md#interface-rootTreeResource) | constant | ×4 | ×6 | The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. | `src/frontend/lib/client/state/resources.ts:94` |
 | [`threadWorkspaceResource`](state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | constant | ×4 | ×9 | The workspace and preview of each thread, by its id. | `src/frontend/lib/client/state/threadWorkspace.ts:18-21` |
 | [`architectureResource`](state/resources.ts.md#interface-architectureResource) | constant | ×3 | ×8 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:109-112` |
@@ -84,6 +84,7 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`deleteSessionRow`](state/sessionRows.ts.md#interface-deleteSessionRow) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:300-304` |
 | [`markThreadRead`](state/sessionRows.ts.md#interface-markThreadRead) | function | ×3 | ×3 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:163-168` |
 | [`notesResource`](state/resources.ts.md#interface-notesResource) | constant | ×3 | ×3 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:77` |
+| [`onFileRemoval`](state/fileEvents.ts.md#interface-onFileRemoval) | function | ×3 | ×3 | Call `listener` with the path (a file or a folder) of everything deleted by this device (`announceFileRemoval`) or by… | `src/frontend/lib/client/state/fileEvents.ts:62-71` |
 | [`promptsResource`](state/resources.ts.md#interface-promptsResource) | constant | ×3 | ×3 | Resolved system prompt per prompt slug. | `src/frontend/lib/client/state/resources.ts:37` |
 | [`renameDocument`](state/documentChanges.ts.md#interface-renameDocument) | function | ×3 | ×3 | Rename `path` of project `scope` (a note when empty) and resolve with the renamed document. | `src/frontend/lib/client/state/documentChanges.ts:18-27` |
 | [`watchDocumentLists`](state/resources.ts.md#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:203-267` |
@@ -94,7 +95,6 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`fileRootsEnabledResource`](state/resources.ts.md#interface-fileRootsEnabledResource) | constant | ×2 | ×3 | Whether any file root is mounted. | `src/frontend/lib/client/state/resources.ts:46` |
 | [`harnessesResource`](state/threadLists.ts.md#interface-harnessesResource) | constant | ×2 | ×3 | Every harness and its models: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/lib/client/state/threadLists.ts:11` |
 | [`hostsResource`](state/resources.ts.md#interface-hostsResource) | constant | ×2 | ×2 | The hosts of the network; each read asks them again whether they answer. | `src/frontend/lib/client/state/resources.ts:71` |
-| [`onFileRemoval`](state/fileEvents.ts.md#interface-onFileRemoval) | function | ×2 | ×2 | Call `listener` with the path (a file or a folder) of everything deleted by this device (`announceFileRemoval`) or by… | `src/frontend/lib/client/state/fileEvents.ts:62-71` |
 | [`onResourcesReset`](state/resource.ts.md#interface-onResourcesReset) | function | ×2 | ×2 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:230-232` |
 | [`pinSessionRow`](state/sessionRows.ts.md#interface-pinSessionRow) | function | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:273-276` |
 | [`refresh`](state/resource.ts.md#interface-refresh) | function | ×2 | ×2 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/client/state/resource.ts:210-214` |
@@ -204,6 +204,14 @@ export interface SessionStatus
 
 What a row's dot shows.
 
+**`onFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:24-33` · function · ×5 files · ×5 uses
+
+```ts
+export function onFileMove(listener: FileMoveListener): () => void
+```
+
+Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event). Returns the unsubscribe.
+
 **`projectsResource`** · `src/frontend/lib/client/state/resources.ts:74` · constant · ×5 files · ×8 uses
 
 ```ts
@@ -233,14 +241,6 @@ The shared read of a view's declaration: equal action and params give the same o
 ```ts
 export const modelsResource
 ```
-
-**`onFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:24-33` · function · ×4 files · ×4 uses
-
-```ts
-export function onFileMove(listener: FileMoveListener): () => void
-```
-
-Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event). Returns the unsubscribe.
 
 **`rootTreeResource`** · `src/frontend/lib/client/state/resources.ts:94` · constant · ×4 files · ×6 uses
 
@@ -293,6 +293,14 @@ export const notesResource
 ```
 
 Canvases and notes outside any project.
+
+**`onFileRemoval`** · `src/frontend/lib/client/state/fileEvents.ts:62-71` · function · ×3 files · ×3 uses
+
+```ts
+export function onFileRemoval(listener: (path: string) => void): () => void
+```
+
+Call `listener` with the path (a file or a folder) of everything deleted by this device (`announceFileRemoval`) or by another one (a `delete` change event). Returns the unsubscribe.
 
 **`promptsResource`** · `src/frontend/lib/client/state/resources.ts:37` · constant · ×3 files · ×3 uses
 
@@ -386,14 +394,6 @@ export const hostsResource
 ```
 
 The hosts of the network; each read asks them again whether they answer.
-
-**`onFileRemoval`** · `src/frontend/lib/client/state/fileEvents.ts:62-71` · function · ×2 files · ×2 uses
-
-```ts
-export function onFileRemoval(listener: (path: string) => void): () => void
-```
-
-Call `listener` with the path (a file or a folder) of everything deleted by this device (`announceFileRemoval`) or by another one (a `delete` change event). Returns the unsubscribe.
 
 **`onResourcesReset`** · `src/frontend/lib/client/state/resource.ts:230-232` · function · ×2 files · ×2 uses
 

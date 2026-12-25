@@ -27,6 +27,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/contexts/KeyScope.tsx`](../../../contexts/KeyScope.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/editor/architecture/architectureFlow.ts`](architectureFlow.ts.md)
 - [`src/frontend/features/editor/architecture/diagramGraph.ts`](diagramGraph.ts.md)
@@ -42,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useNodeClipboard`](#interface-useNodeClipboard) | function | ×1 | ×1 | Ctrl+C, Ctrl+V and Ctrl+D on the surface's selected nodes, while `enabled` and the tab is shown. | `src/frontend/features/editor/architecture/useNodeClipboard.ts:12-59` |
+| [`useNodeClipboard`](#interface-useNodeClipboard) | function | ×1 | ×1 | Ctrl+C, Ctrl+V and Ctrl+D on the surface's selected nodes, while `enabled` and the tab is shown, for presses in the… | `src/frontend/features/editor/architecture/useNodeClipboard.ts:13-61` |
 
 <a id="interface-useNodeClipboard"></a>
 
-**`useNodeClipboard`** · `src/frontend/features/editor/architecture/useNodeClipboard.ts:12-59` · function · ×1 files · ×1 uses
+**`useNodeClipboard`** · `src/frontend/features/editor/architecture/useNodeClipboard.ts:13-61` · function · ×1 files · ×1 uses
 
 ```ts
 export function useNodeClipboard({ graphRef, nodes, emit, selectCopies, topLevelDrawing, enabled }: {
@@ -61,4 +62,4 @@ export function useNodeClipboard({ graphRef, nodes, emit, selectCopies, topLevel
 })
 ```
 
-Ctrl+C, Ctrl+V and Ctrl+D on the surface's selected nodes, while `enabled` and the tab is shown.
+Ctrl+C, Ctrl+V and Ctrl+D on the surface's selected nodes, while `enabled` and the tab is shown, for presses in the surface's own `KeyScope`.

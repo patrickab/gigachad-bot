@@ -26,12 +26,12 @@ The phone's files section and its document pages are built from these parts, so 
 | Name                                                            | Description |
 | --------------------------------------------------------------- | --- |
 | [`ArchitectureFileView.tsx`](files/ArchitectureFileView.tsx.md) | Shows an architecture diagram read-only on the phone, with touch pan, pinch zoom and a fit button. |
-| [`DiskFileScreen.tsx`](files/DiskFileScreen.tsx.md)             | One file of a mounted folder on the phone (`/m/file?path=`): image, PDF and HTML as such, text rendered with its source… |
-| [`FileBrowser.tsx`](files/FileBrowser.tsx.md)                   | The phone's files channel (`/m/files`): the mounted folders and the projects, one folder's entries, or one project's… |
-| [`FileReader.tsx`](files/FileReader.tsx.md)                     | A file to look at on the phone, following it on disk: a PDF with touch zoom, image and HTML as such, other text… |
+| [`DiskFileScreen.tsx`](files/DiskFileScreen.tsx.md)             | The phone page for one file of a mounted folder: shows it, edits text files and starts an agent session beside it. |
+| [`FileBrowser.tsx`](files/FileBrowser.tsx.md)                   | The phone's files screens: mounted folders and projects, one folder's entries, one project's documents, and search. |
+| [`FileReader.tsx`](files/FileReader.tsx.md)                     | Shows a file from disk on the phone, choosing the PDF view or the general file preview by its kind. |
 | [`MarkdownFileView.tsx`](files/MarkdownFileView.tsx.md)         | Shows a document file read-only on the phone: formatted Markdown, or a chart for a saved plot. |
 | [`PdfFileView.tsx`](files/PdfFileView.tsx.md)                   | Shows a PDF on the phone at screen width, zoomed by pinch or touch buttons. |
-| [`SourceEditor.tsx`](files/SourceEditor.tsx.md)                 | A text file edited in place at phone width: a plain text field with line wrapping, saved by its button. |
+| [`SourceEditor.tsx`](files/SourceEditor.tsx.md)                 | Plain text editor for a disk file at phone width, saved by a button. |
 | [`ViewControls.tsx`](files/ViewControls.tsx.md)                 | Floating touch buttons, such as zoom and fit, for the phone's file views. |
 | [`architectureGeometry.ts`](files/architectureGeometry.ts.md)   | Geometry of the phone's architecture diagram: fitting it on screen and drawing connections between boxes. |
 | [`index.ts`](files/index.ts.md)                                 | The phone's full-screen file views offered to its pages: architecture, Markdown and PDF. |

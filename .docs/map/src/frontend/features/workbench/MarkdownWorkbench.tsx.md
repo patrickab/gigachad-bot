@@ -46,11 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MarkdownWorkbench`](#interface-MarkdownWorkbench) | function | ×0 | ×0 | One `.md` file in the workbench: Neovim, its rendered preview and the Pi chat drawer. | `src/frontend/features/workbench/MarkdownWorkbench.tsx:68-80` |
+| [`MarkdownWorkbench`](#interface-MarkdownWorkbench) | function | ×0 | ×0 | One `.md` file in the workbench: Neovim, its rendered preview and the Pi chat drawer. | `src/frontend/features/workbench/MarkdownWorkbench.tsx:70-82` |
 
 <a id="interface-MarkdownWorkbench"></a>
 
-**`MarkdownWorkbench`** · `src/frontend/features/workbench/MarkdownWorkbench.tsx:68-80` · function · ×0 files · ×0 uses
+**`MarkdownWorkbench`** · `src/frontend/features/workbench/MarkdownWorkbench.tsx:70-82` · function · ×0 files · ×0 uses
 
 ```tsx
 export function MarkdownWorkbench({ projectSlug, onNavigate, onModeLabel, ...props }: MarkdownWorkbenchProps)
@@ -58,7 +58,7 @@ export function MarkdownWorkbench({ projectSlug, onNavigate, onModeLabel, ...pro
 
 One `.md` file in the workbench: Neovim, its rendered preview and the Pi chat drawer.
 
-- The preview renders the synced text, so it follows every save and every agent edit
+- The preview renders what Neovim holds: unsaved typing shows at once, and every save and agent edit
 - An edit in the preview is written to the file, merged with changes made there meanwhile; Neovim takes it like any change from outside, merged into unsaved edits
 - An edit refused because the same lines changed is told in the notice
 - Mermaid and markmap documents fill the page height

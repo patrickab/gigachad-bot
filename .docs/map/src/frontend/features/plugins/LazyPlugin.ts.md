@@ -22,16 +22,17 @@ Facts:
 ## Imported by
 
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
+- [`src/frontend/features/plugins/snapPluginView.tsx`](snapPluginView.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyPluginTab`](#interface-LazyPluginTab) | constant | ×1 | ×1 |  | `src/frontend/features/plugins/LazyPlugin.ts:6-9` |
+| [`LazyPluginTab`](#interface-LazyPluginTab) | constant | ×2 | ×2 |  | `src/frontend/features/plugins/LazyPlugin.ts:6-9` |
 
 <a id="interface-LazyPluginTab"></a>
 
-**`LazyPluginTab`** · `src/frontend/features/plugins/LazyPlugin.ts:6-9` · constant · ×1 files · ×1 uses
+**`LazyPluginTab`** · `src/frontend/features/plugins/LazyPlugin.ts:6-9` · constant · ×2 files · ×2 uses
 
 ```ts
 export const LazyPluginTab

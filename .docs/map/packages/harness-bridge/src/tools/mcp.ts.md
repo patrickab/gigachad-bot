@@ -7,9 +7,11 @@ MCP is the protocol through which agent harnesses use outside tools. The tool se
 Consumes:
 - An already authenticated caller, with the role and tool names of its token
 - The official MCP SDK
+- The call order of `callOrder.ts`, on a server with a tool marked `inOrder`
 
 Provides:
-- Tool listing and tool calls, limited to what the caller's token names
+- Tool listing and tool calls, limited to what the caller's token names; a tool's `listingFor` decides what a role is listed
+- Calls of marked tools held until their turn, with progress like a running call
 - A context per call through which a tool can wake its session or set status lines and notices, also after it returned
 
 Invariants:
@@ -17,8 +19,11 @@ Invariants:
 - A tool the token does not name is refused as invalid parameters and never runs
 - UI-only output never enters the MCP result
 - The root entry `harness-bridge` does not load the MCP SDK; `harness-bridge/pi` does, since the Pi adapter imports the SDK's JSON Schema validator (`src/pi/structuredOutput.ts`)
+- A call gets a turn only when the SDK will pass it to the handler, which ends the turn; a turn of a request answered with an HTTP error is ended too
 
 Facts:
+- A request is counted for the call order when its body is read, before the SDK handles it
+- Calls sent in a JSON-RPC batch are counted but not ordered
 - A tool that throws becomes an error result for the model, not a protocol error
 - A fixed-token call must name its session, in the call's `_meta` or in the `Harness-Bridge-Session` header
 - The metadata key for Claude Code's tool call id is not verified against a real client

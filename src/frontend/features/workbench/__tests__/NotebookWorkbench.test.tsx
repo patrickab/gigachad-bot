@@ -17,6 +17,7 @@ const neovim = vi.hoisted(() => ({
   send: vi.fn<(command: NeovimCommand) => boolean>(() => true),
 }))
 const notebook = vi.hoisted(() => ({ model: null as FakeNotebook | null, persist: vi.fn(async () => true), run: vi.fn() }))
+vi.mock("@/features/editor/FilePanel", () => ({ useFreePanelFront: () => () => {} }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ enabled: neovim.enabled }) }))
 // Neovim notes the sessions it is asked for, the notebook binds `notebook.model` into the store once mounted
 vi.mock("@/features/editor/NeovimEditor", () => ({
@@ -27,7 +28,7 @@ vi.mock("@/features/editor/NeovimEditor", () => ({
     neovim.save = save
     neovim.quit = quit
     neovim.options = options
-    return { terminal: null, status: { state: "running" }, restart: () => {}, send: neovim.send }
+    return { unsaved: new Map(), saveUnsaved: async () => {}, terminal: null, status: { state: "running" }, restart: () => {}, send: neovim.send }
   },
 }))
 // Keyed by the generation like the real one, so another notebook in the tab mounts afresh and binds `notebook.model` as it is then

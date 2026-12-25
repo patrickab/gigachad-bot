@@ -6,6 +6,10 @@ export type NeovimCommand =
   | { type: "open_file"; path: string; line?: number; column?: number }
   /** The file changed on disk: the buffer of `path` takes `content`, merged into its unsaved edits. */
   | { type: "set_content"; content: string; path: string }
+  /** An edit of `path` made from `base`, a text with unsaved edits: the buffer takes the change to `content` as unsaved too. */
+  | { type: "edit_content"; content: string; base: string; path: string }
+  /** Save the buffer of `path` like `:w` when it has unsaved edits. */
+  | { type: "write"; path: string }
   /** The file of buffer `from` was renamed to `path`, the buffer keeps its unsaved edits. */
   | { type: "renamed"; from: string; path: string }
   /** Lines below the cursor of the shown buffer. */
@@ -48,6 +52,8 @@ export const QUEUES_WHILE_CONNECTING: Record<NeovimCommand["type"], boolean> = {
   open_file: true,
   renamed: true,
   set_content: false,
+  edit_content: false,
+  write: false,
   insert_lines: false,
   insert_frame: false,
   insert_image: false,

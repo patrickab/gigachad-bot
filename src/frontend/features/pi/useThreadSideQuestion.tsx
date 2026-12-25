@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
-import { useOpenFile } from "@/features/editor/FilePanel"
+import { useOpenFile, useFreePanelFront } from "@/features/editor/FilePanel"
 import {
   liveThread, type OutgoingImage, type ThreadSummary, type Transcript, deleteThread, fetchSideQuestions, interruptThread,
   postSideQuestion, sendToThread,
@@ -57,6 +57,7 @@ export function useThreadSideQuestion(threadId: string): ThreadSideQuestion {
   const transcripts = useTranscripts(forkIds)
   const cwd = useThreadSelector(threadId, selectCwd)
   const openFile = useOpenFile()
+  const freePanelFront = useFreePanelFront()
 
   useEffect(() => {
     const controller = new AbortController()
@@ -89,6 +90,7 @@ export function useThreadSideQuestion(threadId: string): ThreadSideQuestion {
     const fork = await postSideQuestion(threadId)
     setRead((previous) => ({ threadId, forks: [...(previous.threadId === threadId ? previous.forks : []), fork] }))
     setLocal((previous) => ({ ...previous, askedQuestions: { ...previous.askedQuestions, [fork.threadId]: question } }))
+    freePanelFront()
     try {
       await sendToThread(fork.threadId, sideQuestionText(question), images, "prompt")
     } catch (reason) {
@@ -97,7 +99,7 @@ export function useThreadSideQuestion(threadId: string): ThreadSideQuestion {
       deleteThread(fork.threadId).catch(() => {})
       throw reason
     }
-  }, [threadId, removeFork])
+  }, [threadId, removeFork, freePanelFront])
 
   const actions = useMemo<BtwActions>(() => ({
     followUp,

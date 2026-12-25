@@ -1,6 +1,12 @@
 # `deploy/addresses.json`
 
-?
+The one list of local addresses and ports of the app's services, for development, production and shared ones.
+
+Provides:
+- Hosts and ports per profile for backend, genai-host, database and helper services, the preview port range and the tailnet ports
+
+Facts:
+- The development and production profiles use different ports, so both run on one host
 
 ## Directory
 

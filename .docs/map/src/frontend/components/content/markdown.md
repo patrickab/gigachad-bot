@@ -49,6 +49,7 @@ Editing changes the markdown source, not the rendered text, and only where the h
 
 ## Imports from
 
+- [`src/frontend/components/ui/composerEditor/`](../ui/composerEditor.md)
 - [`src/frontend/packages/chat-ui/src/`](../../packages/chat-ui/src.md)
 
 ## Imported by
@@ -65,7 +66,7 @@ Editing changes the markdown source, not the rendered text, and only where the h
 | [`Outline`](markdown/Outline.tsx.md#interface-Outline) | function | ×2 | ×2 |  | `src/frontend/components/content/markdown/Outline.tsx:30-57` |
 | [`followAnchorLink`](markdown/anchors.ts.md#interface-followAnchorLink) | function | ×2 | ×2 | Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the… | `src/frontend/components/content/markdown/anchors.ts:55-63` |
 | [`selectionToMarkdown`](markdown/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | function | ×2 | ×2 | Markdown for the current selection inside `root`, or null when nothing is selected. | `src/frontend/components/content/markdown/selectionToMarkdown.ts:139-148` |
-| [`BlockLayer`](markdown/BlockLayer.tsx.md#interface-BlockLayer) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/BlockLayer.tsx:52-126` |
+| [`BlockLayer`](markdown/BlockLayer.tsx.md#interface-BlockLayer) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/BlockLayer.tsx:100-184` |
 | [`EDITABLE_TABLE_COMPONENTS`](markdown/components.tsx.md#interface-EDITABLE_TABLE_COMPONENTS) | constant | ×1 | ×1 | Table elements of an editable document: focusable cells and the strips that add a row or a column (TableCellEditor.tsx… | `src/frontend/components/content/markdown/components.tsx:31-44` |
 | [`FORMULA_COMPONENTS`](markdown/formulas.tsx.md#interface-FORMULA_COMPONENTS) | constant | ×1 | ×1 |  | `src/frontend/components/content/markdown/formulas.tsx:78` |
 | [`TASK_CHECKBOX`](markdown/boxGlyphs.ts.md#interface-TASK_CHECKBOX) | constant | ×1 | ×1 | Selects task checkboxes, which have a `[ ]` in the source. | `src/frontend/components/content/markdown/boxGlyphs.ts:20` |
@@ -105,13 +106,14 @@ export function selectionToMarkdown(selection: Selection, root: HTMLElement): st
 
 Markdown for the current selection inside `root`, or null when nothing is selected.
 
-**`BlockLayer`** · `src/frontend/components/content/markdown/BlockLayer.tsx:52-126` · function · ×1 files · ×1 uses
+**`BlockLayer`** · `src/frontend/components/content/markdown/BlockLayer.tsx:100-184` · function · ×1 files · ×1 uses
 
 ```tsx
-export function BlockLayer({ root, readSource, writeSource, onEditingChange }: {
+export function BlockLayer({ root, readSource, writeSource, savesWhileTyping = false, onEditingChange }: {
   root: RefObject<HTMLDivElement | null>
   readSource: () => string
   writeSource: (next: string) => void
+  savesWhileTyping?: boolean
   onEditingChange?: (cancel: (() => void) | null) => void
 })
 ```

@@ -37,6 +37,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
 - [`src/frontend/components/ui/PanelToggleButton.tsx`](../../components/ui/PanelToggleButton.tsx.md)
 - [`src/frontend/components/ui/PillTabs.tsx`](../../components/ui/PillTabs.tsx.md)
 - [`src/frontend/components/ui/SidePanel.tsx`](../../components/ui/SidePanel.tsx.md)
@@ -54,10 +55,12 @@ Facts:
 - [`src/frontend/app/_components/TabContent.tsx`](../../app/_components/TabContent.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/features/conversation/preview/AttachmentPreview.tsx`](../conversation/preview/AttachmentPreview.tsx.md)
+- [`src/frontend/features/editor/DockedViews.tsx`](DockedViews.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](RootFileView.tsx.md)
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](pdf/PdfAssistant.tsx.md)
 - [`src/frontend/features/factory-panel/FactorySidebar.tsx`](../factory-panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/factory/AgentPanel.tsx`](../factory/AgentPanel.tsx.md)
+- [`src/frontend/features/factory/TaskView.tsx`](../factory/TaskView.tsx.md)
 - [`src/frontend/features/pi/BrowserPanel.tsx`](../pi/BrowserPanel.tsx.md)
 - [`src/frontend/features/pi/BtwPanel.tsx`](../pi/BtwPanel.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../pi/RepoWiki.tsx.md)
@@ -73,25 +76,54 @@ Facts:
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../workbench/DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../workbench/FileChat.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../workbench/Workbench.tsx.md)
+- [`src/frontend/features/workbench/WorkbenchChat.tsx`](../workbench/WorkbenchChat.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilePanel`](#interface-FilePanel) | function | ×7 | ×18 | Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then… | `src/frontend/features/editor/FilePanel.tsx:364-393` |
-| [`PinnedPanel`](#interface-PinnedPanel) | function | ×7 | ×16 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:402-433` |
-| [`PanelLauncher`](#interface-PanelLauncher) | function | ×4 | ×4 | Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on every click, also while the panel is open;… | `src/frontend/features/editor/FilePanel.tsx:436-442` |
-| [`useOpenFile`](#interface-useOpenFile) | function | ×3 | ×3 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:108-110` |
-| [`usePanelTabShown`](#interface-usePanelTabShown) | function | ×3 | ×3 | Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content… | `src/frontend/features/editor/FilePanel.tsx:118-121` |
-| [`LOAD_MESSAGES`](#interface-LOAD_MESSAGES) | constant | ×2 | ×4 |  | `src/frontend/features/editor/FilePanel.tsx:444-449` |
-| [`FilePanelProvider`](#interface-FilePanelProvider) | function | ×1 | ×2 | Own one tab's right file panel, which shares the width with the chat. | `src/frontend/features/editor/FilePanel.tsx:137-221` |
-| [`FilePanelSlot`](#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself, placed right after the tab's main surface: the right `SidePanel`. | `src/frontend/features/editor/FilePanel.tsx:231-276` |
-| [`FilePanelToggle`](#interface-FilePanelToggle) | function | ×1 | ×1 | Top bar toggle opening the collapsed or empty file panel. Expanded, the panel's own corner holds the toggle. | `src/frontend/features/editor/FilePanel.tsx:279-283` |
-| [`useRevealPanelTab`](#interface-useRevealPanelTab) | function | ×1 | ×1 | Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is. | `src/frontend/features/editor/FilePanel.tsx:113-115` |
+| [`PinnedPanel`](#interface-PinnedPanel) | function | ×8 | ×18 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:438-477` |
+| [`FilePanel`](#interface-FilePanel) | function | ×7 | ×18 | Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then… | `src/frontend/features/editor/FilePanel.tsx:396-427` |
+| [`useFreePanelFront`](#interface-useFreePanelFront) | function | ×6 | ×6 | Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`,… | `src/frontend/features/editor/FilePanel.tsx:135-137` |
+| [`PanelLauncher`](#interface-PanelLauncher) | function | ×4 | ×4 | Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on every click, also while the panel is open;… | `src/frontend/features/editor/FilePanel.tsx:480-486` |
+| [`useOpenFile`](#interface-useOpenFile) | function | ×3 | ×3 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:125-127` |
+| [`usePanelTabShown`](#interface-usePanelTabShown) | function | ×3 | ×3 | Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content… | `src/frontend/features/editor/FilePanel.tsx:140-143` |
+| [`LOAD_MESSAGES`](#interface-LOAD_MESSAGES) | constant | ×2 | ×4 |  | `src/frontend/features/editor/FilePanel.tsx:488-493` |
+| [`FilePanelProvider`](#interface-FilePanelProvider) | function | ×1 | ×2 | Own one tab's right file panel, which shares the width with the chat. | `src/frontend/features/editor/FilePanel.tsx:159-249` |
+| [`FilePanelSlot`](#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself, placed right after the tab's main surface: the right `SidePanel`. | `src/frontend/features/editor/FilePanel.tsx:259-304` |
+| [`FilePanelToggle`](#interface-FilePanelToggle) | function | ×1 | ×1 | Top bar toggle opening the collapsed or empty file panel. Expanded, the panel's own corner holds the toggle. | `src/frontend/features/editor/FilePanel.tsx:307-311` |
+| [`useRevealPanelTab`](#interface-useRevealPanelTab) | function | ×1 | ×1 | Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is. A held… | `src/frontend/features/editor/FilePanel.tsx:130-132` |
+
+<a id="interface-PinnedPanel"></a>
+
+**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:438-477` · function · ×8 files · ×18 uses
+
+```tsx
+export function PinnedPanel({ id, label, icon, order, isActive = false, onClose, isHeld = false, detach, revealKey = null, children }: {
+  id: string
+  label: string
+  icon: LucideIcon
+  order: number
+  isActive?: boolean
+  onClose?: () => void
+  isHeld?: boolean
+  detach?: TabDetach
+  revealKey?: string | null
+  children: ReactNode
+})
+```
+
+Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the same card with only its tab.
+
+- Pinned tabs sort by `order`; with `onClose` the tab has a close button
+- Opening a file switches to the file's tab, the pinned tabs stay one click away
+- A new non-null `revealKey` (the newest `/btw` question) shows this tab and expands the panel
+- `isHeld` keeps it in front of what opens by itself, once revealed, picked or pressed. The others also mount again with an old `revealKey`, so a click outside the panel that opens one calls `useFreePanelFront`
+- `detach` lets the user take the content out, by the header's button or by dragging the tab
 
 <a id="interface-FilePanel"></a>
 
-**`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:364-393` · function · ×7 files · ×18 uses
+**`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:396-427` · function · ×7 files · ×18 uses
 
 ```tsx
 export function FilePanel({ label, onClose, actions, width, bare = false, children }: {
@@ -107,34 +139,22 @@ export function FilePanel({ label, onClose, actions, width, bare = false, childr
 Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then `label`, `actions` and a close button.
 
 - `width` px replaces the half-share open width
-- `bare` keeps only the toggle and `actions`, the toggle then closes through `onClose`, for owners with their own reopen control (PDF chat, workbench chat)
+- `bare` keeps only the toggle and `actions`, the toggle then closes through `onClose`, for owners with their own reopen control (PDF chat, workbench chat). It may open by itself, so a held tab stays in front: a click that opens it calls `useFreePanelFront`
+- Beside pinned tabs a `bare` one gets the tab row too, with its `actions` in a row below while it shows
 
-<a id="interface-PinnedPanel"></a>
+<a id="interface-useFreePanelFront"></a>
 
-**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:402-433` · function · ×7 files · ×16 uses
+**`useFreePanelFront`** · `src/frontend/features/editor/FilePanel.tsx:135-137` · function · ×6 files · ×6 uses
 
 ```tsx
-export function PinnedPanel({ id, label, icon, order, isActive = false, onClose, revealKey = null, children }: {
-  id: string
-  label: string
-  icon: LucideIcon
-  order: number
-  isActive?: boolean
-  onClose?: () => void
-  revealKey?: string | null
-  children: ReactNode
-})
+export function useFreePanelFront(): () => void
 ```
 
-Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the same card with only its tab.
-
-- Pinned tabs sort by `order`; with `onClose` the tab has a close button
-- Opening a file switches to the file's tab, the pinned tabs stay one click away
-- A new non-null `revealKey` (the newest `/btw` question) shows this tab and expands the panel
+Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`, a `PinnedPanel` or `useRevealPanelTab`. What opens by itself must not call it.
 
 <a id="interface-PanelLauncher"></a>
 
-**`PanelLauncher`** · `src/frontend/features/editor/FilePanel.tsx:436-442` · function · ×4 files · ×4 uses
+**`PanelLauncher`** · `src/frontend/features/editor/FilePanel.tsx:480-486` · function · ×4 files · ×4 uses
 
 ```tsx
 export function PanelLauncher({ id, label, icon, order, onOpen }: Launcher)
@@ -144,7 +164,7 @@ Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on eve
 
 <a id="interface-useOpenFile"></a>
 
-**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:108-110` · function · ×3 files · ×3 uses
+**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:125-127` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useOpenFile(): (path: string, line?: number) => void
@@ -154,7 +174,7 @@ Open an absolute file path in this tab's file panel, at 1-based `line` when give
 
 <a id="interface-usePanelTabShown"></a>
 
-**`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:118-121` · function · ×3 files · ×3 uses
+**`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:140-143` · function · ×3 files · ×3 uses
 
 ```tsx
 export function usePanelTabShown(id: string): boolean
@@ -164,7 +184,7 @@ Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidde
 
 <a id="interface-LOAD_MESSAGES"></a>
 
-**`LOAD_MESSAGES`** · `src/frontend/features/editor/FilePanel.tsx:444-449` · constant · ×2 files · ×4 uses
+**`LOAD_MESSAGES`** · `src/frontend/features/editor/FilePanel.tsx:488-493` · constant · ×2 files · ×4 uses
 
 ```tsx
 export const LOAD_MESSAGES: Record<FileLoadFailure, string>
@@ -172,7 +192,7 @@ export const LOAD_MESSAGES: Record<FileLoadFailure, string>
 
 <a id="interface-FilePanelProvider"></a>
 
-**`FilePanelProvider`** · `src/frontend/features/editor/FilePanel.tsx:137-221` · function · ×1 files · ×2 uses
+**`FilePanelProvider`** · `src/frontend/features/editor/FilePanel.tsx:159-249` · function · ×1 files · ×2 uses
 
 ```tsx
 export function FilePanelProvider({ children }: { children: ReactNode })
@@ -187,7 +207,7 @@ Own one tab's right file panel, which shares the width with the chat.
 
 <a id="interface-FilePanelSlot"></a>
 
-**`FilePanelSlot`** · `src/frontend/features/editor/FilePanel.tsx:231-276` · function · ×1 files · ×1 uses
+**`FilePanelSlot`** · `src/frontend/features/editor/FilePanel.tsx:259-304` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilePanelSlot()
@@ -202,7 +222,7 @@ The panel itself, placed right after the tab's main surface: the right `SidePane
 
 <a id="interface-FilePanelToggle"></a>
 
-**`FilePanelToggle`** · `src/frontend/features/editor/FilePanel.tsx:279-283` · function · ×1 files · ×1 uses
+**`FilePanelToggle`** · `src/frontend/features/editor/FilePanel.tsx:307-311` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilePanelToggle()
@@ -212,10 +232,10 @@ Top bar toggle opening the collapsed or empty file panel. Expanded, the panel's 
 
 <a id="interface-useRevealPanelTab"></a>
 
-**`useRevealPanelTab`** · `src/frontend/features/editor/FilePanel.tsx:113-115` · function · ×1 files · ×1 uses
+**`useRevealPanelTab`** · `src/frontend/features/editor/FilePanel.tsx:130-132` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useRevealPanelTab(): (id: string) => void
 ```
 
-Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is.
+Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is. A held tab keeps the front: a click calls `useFreePanelFront` first.

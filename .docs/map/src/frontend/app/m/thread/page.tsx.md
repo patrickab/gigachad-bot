@@ -5,14 +5,12 @@ Entry: Phone agent thread page `/m/thread?id=`
 
 Consumes:
 - The `id` parameter: the agent thread's id
-- The live state of the thread, for its title
 
 Provides:
-- The thread under its own title, with a way back to the sessions list
+- The thread's screen, or a notice with a way back to the sessions list when the address names no thread
 
 Facts:
-- The page selects only the title from the live state, so streamed output does not re-render the frame
-- The screen is not keyed by thread id, unlike the chat page's by its history file
+- The screen is keyed by the thread id, so another thread's address starts with fresh state
 - Reading the address parameters needs the Suspense boundary, because the page is statically exported
 
 ## Directory

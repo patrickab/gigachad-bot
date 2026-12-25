@@ -1,12 +1,44 @@
 import type { ReactNode } from "react"
 import { render, renderHook } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
+import { KeyScope } from "@/contexts/KeyScope"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { useEscapeLayer, useEscapeWithin } from "@/hooks/useEscapeLayer"
 
 const pressEscape = () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
 
 describe("useEscapeLayer", () => {
+  it("never gives an Escape pressed in a key scope to a layer outside it, not even one activated later", () => {
+    const closeDocument = vi.fn()
+    const putPenAway = vi.fn()
+    const Pen = ({ out }: { out: boolean }) => { useEscapeLayer(putPenAway, out); return <button>pill</button> }
+    const scene = (out: boolean) => <KeyScope><Pen out={out} /></KeyScope>
+    const { getByText, rerender } = render(scene(true))
+    renderHook(() => useEscapeLayer(closeDocument))
+    const pressInside = () => getByText("pill").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
+
+    pressInside()
+    expect(putPenAway).toHaveBeenCalledOnce()
+    rerender(scene(false))
+    pressInside()
+    expect(putPenAway).toHaveBeenCalledOnce()
+    expect(closeDocument).not.toHaveBeenCalled()
+
+    pressEscape()
+    expect(closeDocument).toHaveBeenCalledOnce()
+  })
+
+  it("never gives an Escape pressed outside to a layer in a key scope", () => {
+    const stopTurn = vi.fn()
+    const putLassoAway = vi.fn()
+    const Lasso = () => { useEscapeLayer(putLassoAway); return null }
+    const { getByText } = render(<><button onKeyDown={stopTurn}>composer</button><KeyScope><Lasso /></KeyScope></>)
+    getByText("composer").focus()
+    getByText("composer").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
+    expect(putLassoAway).not.toHaveBeenCalled()
+    expect(stopTurn).toHaveBeenCalledOnce()
+  })
+
   it("gives Escape to the innermost active layer only, then to the outer one once it closes", () => {
     const below = vi.fn()
     document.addEventListener("keydown", below)

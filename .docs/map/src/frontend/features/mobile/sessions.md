@@ -19,7 +19,7 @@ Agent sessions and chats come from separate sources, and this directory merges t
 | ------------------------------------------------------ | --- |
 | [`OpenAsks.tsx`](sessions/OpenAsks.tsx.md)             | The decisions agents wait for (contract decision-asks-api), above the phone's sessions: each question opens a sheet… |
 | [`SessionActions.tsx`](sessions/SessionActions.tsx.md) | The actions on one session as the rows of a bottom sheet: pin, archive and delete an agent session (sessions list and… |
-| [`SessionsScreen.tsx`](sessions/SessionsScreen.tsx.md) | The phone's sessions list (`/m/sessions`): agent sessions and chats in one list, what waits and what runs first, then… |
+| [`SessionsScreen.tsx`](sessions/SessionsScreen.tsx.md) | The phone's start screen: agent sessions and chats in one searchable, filterable list. |
 | [`sessionEntries.ts`](sessions/sessionEntries.ts.md)   | Merges agent sessions, chats and search hits into the one list the phone shows. |
 
 ## Imports from

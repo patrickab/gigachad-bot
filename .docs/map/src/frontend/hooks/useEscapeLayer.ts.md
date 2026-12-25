@@ -29,6 +29,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/contexts/KeyScope.tsx`](../contexts/KeyScope.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../contexts/TabContext.tsx.md)
 - [`src/frontend/lib/utils.ts`](../lib/utils.ts.md)
 
@@ -77,12 +78,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×37 | ×39 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
-| [`useEscapeWithin`](#interface-useEscapeWithin) | function | ×3 | ×4 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:66-68` |
+| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×37 | ×39 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:62-64` |
+| [`useEscapeWithin`](#interface-useEscapeWithin) | function | ×3 | ×4 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:72-74` |
 
 <a id="interface-useEscapeLayer"></a>
 
-**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×37 files · ×39 uses
+**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:62-64` · function · ×37 files · ×39 uses
 
 ```ts
 export function useEscapeLayer(onEscape: () => void, active = true)
@@ -90,11 +91,11 @@ export function useEscapeLayer(onEscape: () => void, active = true)
 
 Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key.
 
-A modal registers when it opens, an inline form inside it registers when editing starts, so the form closes first.
+- A modal registers when it opens, an inline form inside it registers when editing starts, so the form closes first
 
 <a id="interface-useEscapeWithin"></a>
 
-**`useEscapeWithin`** · `src/frontend/hooks/useEscapeLayer.ts:66-68` · function · ×3 files · ×4 uses
+**`useEscapeWithin`** · `src/frontend/hooks/useEscapeLayer.ts:72-74` · function · ×3 files · ×4 uses
 
 ```ts
 export function useEscapeWithin(boxRef: RefObject<HTMLElement | null>, active: boolean)

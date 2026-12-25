@@ -295,6 +295,31 @@ async def test_set_text_merges_into_a_modified_buffer_which_stays_modified(neovi
 
 
 @requires_nvim
+@pytest.mark.parametrize("stored", ["one\ntwo\n", "one\ntwo"], ids=["final newline", "no final newline"])
+async def test_a_buffer_left_with_the_stored_text_counts_as_saved(neovim_home, stored):
+    async def save(path: str, text: str, base: str) -> str:
+        return text
+
+    session = NeovimSession.spawn("notes.md", stored, rows=24, cols=80, cwd=neovim_home)
+    drain = asyncio.create_task(_drain(session))
+    try:
+        await asyncio.wait_for(session.connect(save, lambda text: None), 15)
+        session.write_input(b"Gomore\x1b")
+        await _evaluates_to(session, "&modified", 1)
+        await session.take_edit(stored, "one\ntwo\nmore\n", "notes.md")
+        assert await session._rpc.request("nvim_eval", "[getline(1, '$'), &modified]") == [["one", "two"], 0]
+
+        # The file gained the very text that was unsaved
+        session.write_input(b"Gomore\x1b")
+        await _evaluates_to(session, "&modified", 1)
+        await session.set_text("one\ntwo\nmore\n", "notes.md")
+        assert await session._rpc.request("nvim_eval", "[getline(1, '$'), &modified]") == [["one", "two", "more"], 0]
+    finally:
+        await session.close()
+        await drain
+
+
+@requires_nvim
 async def test_write_after_the_file_changed_on_disk_saves_the_merged_text(neovim_home, tmp_path):
     saved: asyncio.Queue[str] = asyncio.Queue()
 
@@ -1104,3 +1129,61 @@ async def test_shift_enter_runs_the_cell_and_moves_on_to_the_next_cell_appending
         assert await asyncio.wait_for(runs.get(), 10) == (str(name), 9)
         lines = [*NOTEBOOK_TEXT.splitlines(), "", "# %%", ""]
         await _evaluates_to(session, "[getline(1, '$'), line('.'), mode(), &modified]", [lines, 12, "i", 1])
+
+
+@requires_nvim
+async def test_unsaved_markdown_text_is_reported_until_it_agrees_with_the_file(neovim_home):
+    reports: asyncio.Queue[tuple[str, str | None]] = asyncio.Queue()
+    saved: list[str] = []
+
+    async def save(path: str, text: str, base: str) -> str:
+        saved.append(text)
+        return text
+
+    async def reported(expected: str | None) -> None:
+        while (await asyncio.wait_for(reports.get(), 10)) != ("notes.md", expected):
+            pass
+
+    session = NeovimSession.spawn("notes.md", "alpha\n", rows=24, cols=80, cwd=neovim_home)
+    drain = asyncio.create_task(_drain(session))
+    try:
+        on_unsaved = lambda path, text: reports.put_nowait((path, text))  # noqa: E731
+        await asyncio.wait_for(session.connect(save, lambda text: None, on_unsaved=on_unsaved), 15)
+        session.write_input(b"obeta")  # still in insert mode
+        await reported("alpha\nbeta\n")
+        # An edit made from the unsaved text joins it and stores nothing
+        await session.take_edit("alpha\nbeta page\n", "alpha\nbeta\n", "notes.md")
+        await reported("alpha\nbeta page\n")
+        assert saved == []
+        # A change on disk joins the unsaved text too
+        await session.set_text("ALPHA\n", "notes.md")
+        await reported("ALPHA\nbeta page\n")
+        session.write_input(b"\x1b:w\r")
+        await reported(None)
+        assert saved == ["ALPHA\nbeta page\n"]
+        session.write_input(b"ggx")
+        await reported("ALPA\nbeta page\n")
+        session.write_input(b":e!\r")
+        await reported(None)
+        # The app asks for a `:w`, which stores nothing twice
+        session.write_input(b"ggOnew\x1b")
+        await reported("new\nalpha\n")
+        assert await session.write("notes.md") is None
+        assert len(saved) == 2
+        assert await session.write("notes.md") is None
+        assert len(saved) == 2
+        # An edit that takes the unsaved text back leaves nothing unsaved
+        stored = saved[-1]
+        session.write_input(b"Gomore\x1b")
+        await reported(stored + "more\n")
+        await session.take_edit(stored, stored + "more\n", "notes.md")
+        await reported(None)
+        # A save stores the edit that came right before it
+        edit = asyncio.create_task(session.take_edit(stored + "last\n", stored, "notes.md"))
+        write = asyncio.create_task(session.write("notes.md"))
+        await edit
+        assert await write is None
+        assert saved[2:] == [stored + "last\n"]
+    finally:
+        await session.close()
+        await drain

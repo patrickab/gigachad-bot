@@ -1,6 +1,16 @@
 # `src/frontend/features/mobile/sessions/SessionsScreen.tsx`
 
-The phone's sessions list (`/m/sessions`): agent sessions and chats in one list, what waits and what runs first, then…
+The phone's start screen: agent sessions and chats in one searchable, filterable list.
+
+Consumes:
+- The live thread list, the listing of all chats and the repositories
+
+Provides:
+- Grouping, search and filtering by kind and project, all done in the browser over the full lists
+
+Facts:
+- The full thread and chat lists are downloaded although rows are shown 60 at a time
+- Chats are read again on each foreground signal (window focus or page visible), aborting the read before
 
 ## Directory
 

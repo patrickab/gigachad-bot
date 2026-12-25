@@ -21,20 +21,27 @@ Invariants:
 
 ## Imported by
 
+- [`src/frontend/app/_components/AppShell.tsx`](../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/TabContent.tsx`](../app/_components/TabContent.tsx.md)
+- [`src/frontend/app/_components/WorkspaceSurface.tsx`](../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/app/_components/useTabChat.ts`](../app/_components/useTabChat.ts.md)
+- [`src/frontend/components/ui/snap-view/SidebarView.tsx`](../components/ui/snap-view/SidebarView.tsx.md)
+- [`src/frontend/components/ui/snap-view/SnapContent.tsx`](../components/ui/snap-view/SnapContent.tsx.md)
+- [`src/frontend/components/ui/snap-view/SnapWindows.tsx`](../components/ui/snap-view/SnapWindows.tsx.md)
 - [`src/frontend/features/chat/ContextUsage.tsx`](../features/chat/ContextUsage.tsx.md)
+- [`src/frontend/features/editor/DockedViews.tsx`](../features/editor/DockedViews.tsx.md)
 - [`src/frontend/features/factory-panel/useBrainstorm.ts`](../features/factory-panel/useBrainstorm.ts.md)
+- [`src/frontend/features/workbench/snapWorkbenchView.tsx`](../features/workbench/snapWorkbenchView.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useStore`](#interface-useStore) | function | ×4 | ×6 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
+| [`useStore`](#interface-useStore) | function | ×11 | ×15 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
 
 <a id="interface-useStore"></a>
 
-**`useStore`** · `src/frontend/hooks/useStore.ts:7-10` · function · ×4 files · ×6 uses
+**`useStore`** · `src/frontend/hooks/useStore.ts:7-10` · function · ×11 files · ×15 uses
 
 ```ts
 export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S

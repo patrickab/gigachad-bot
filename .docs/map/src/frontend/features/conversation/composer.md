@@ -15,7 +15,7 @@
 | [`CompletionMenu.tsx`](composer/CompletionMenu.tsx.md)         | The menu above the message box: suggestions while typing, or a choice the typed text filters. |
 | [`ComposerControls.tsx`](composer/ComposerControls.tsx.md)     | The composer's "+" menu for attaching, and the panel look its action menus share. |
 | [`DrawingAttach.tsx`](composer/DrawingAttach.tsx.md)           | Lets the user draw something for a message, attached as an image or turned into text by OCR first. |
-| [`DrawingCanvas.tsx`](composer/DrawingCanvas.tsx.md)           | The drawing pad opened from the message box: pen strokes and eraser, confirmed as an uploaded image. |
+| [`DrawingCanvas.tsx`](composer/DrawingCanvas.tsx.md)           | Full-screen drawing pad of the composer: pen and eraser strokes, confirmed as an uploaded image attachment. |
 | [`LazyDrawingCanvas.ts`](composer/LazyDrawingCanvas.ts.md)     | The message box's drawing canvas, loaded when a drawing is first opened. |
 | [`TextChip.tsx`](composer/TextChip.tsx.md)                     | One staged text chip of the message box, with its peek and editor. |
 | [`composerChips.ts`](composer/composerChips.ts.md)             | Composer chips: labeled text staged above a composer's draft and sent with it. Used by `ChatInput`, `PiComposer` and… |

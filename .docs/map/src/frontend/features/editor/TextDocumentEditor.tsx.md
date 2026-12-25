@@ -45,6 +45,7 @@ Facts:
 - [`src/frontend/components/content/PlotElement.tsx`](../../components/content/PlotElement.tsx.md)
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/components/ui/top-bar/TopBarFit.tsx`](../../components/ui/top-bar/TopBarFit.tsx.md)
+- [`src/frontend/contexts/KeyScope.tsx`](../../contexts/KeyScope.tsx.md)
 - [`src/frontend/contexts/ProjectContext.tsx`](../../contexts/ProjectContext.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
@@ -52,6 +53,7 @@ Facts:
 - [`src/frontend/features/editor/EditorShell.tsx`](EditorShell.tsx.md)
 - [`src/frontend/features/editor/EditorViewSwitch.tsx`](EditorViewSwitch.tsx.md)
 - [`src/frontend/features/editor/NeovimEditor.tsx`](NeovimEditor.tsx.md)
+- [`src/frontend/features/editor/openDocuments.ts`](openDocuments.ts.md)
 - [`src/frontend/features/editor/useEditorView.ts`](useEditorView.ts.md)
 - [`src/frontend/features/editor/usePreviewEdits.ts`](usePreviewEdits.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
@@ -77,13 +79,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DocumentEditorProps`](#interface-DocumentEditorProps) | interface | ×2 | ×3 |  | `src/frontend/features/editor/TextDocumentEditor.tsx:37-46` |
-| [`TextDocumentEditor`](#interface-TextDocumentEditor) | function | ×2 | ×2 | Text document editor; `persistOverride` replaces the default document write. | `src/frontend/features/editor/TextDocumentEditor.tsx:78-227` |
-| [`ArchitectureSourceEditor`](#interface-ArchitectureSourceEditor) | function | ×1 | ×1 | Edit a workspace's `.c4` source as text; the architecture route refuses text that no longer parses into a model. The… | `src/frontend/features/editor/TextDocumentEditor.tsx:72-75` |
+| [`DocumentEditorProps`](#interface-DocumentEditorProps) | interface | ×2 | ×3 |  | `src/frontend/features/editor/TextDocumentEditor.tsx:39-50` |
+| [`TextDocumentEditor`](#interface-TextDocumentEditor) | function | ×2 | ×2 | Text document editor; `persistOverride` replaces the default document write. | `src/frontend/features/editor/TextDocumentEditor.tsx:82-246` |
+| [`ArchitectureSourceEditor`](#interface-ArchitectureSourceEditor) | function | ×1 | ×1 | Edit a workspace's `.c4` source as text; the architecture route refuses text that no longer parses into a model. The… | `src/frontend/features/editor/TextDocumentEditor.tsx:76-79` |
 
 <a id="interface-DocumentEditorProps"></a>
 
-**`DocumentEditorProps`** · `src/frontend/features/editor/TextDocumentEditor.tsx:37-46` · interface · ×2 files · ×3 uses
+**`DocumentEditorProps`** · `src/frontend/features/editor/TextDocumentEditor.tsx:39-50` · interface · ×2 files · ×3 uses
 
 ```tsx
 export interface DocumentEditorProps
@@ -91,17 +93,17 @@ export interface DocumentEditorProps
 
 <a id="interface-TextDocumentEditor"></a>
 
-**`TextDocumentEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:78-227` · function · ×2 files · ×2 uses
+**`TextDocumentEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:82-246` · function · ×2 files · ×2 uses
 
 ```tsx
-export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverride, onModeLabel, onNavigate, model }: DocumentEditorProps)
+export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverride, onModeLabel, onNavigate, model, isFramed = false }: DocumentEditorProps)
 ```
 
 Text document editor; `persistOverride` replaces the default document write.
 
 <a id="interface-ArchitectureSourceEditor"></a>
 
-**`ArchitectureSourceEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:72-75` · function · ×1 files · ×1 uses
+**`ArchitectureSourceEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:76-79` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ArchitectureSourceEditor(props: DocumentEditorProps)

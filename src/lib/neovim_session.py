@@ -8,13 +8,15 @@
   `save(path, text, base)`, which persists it and returns what was stored. `base` is the stored text `text` was made from
   (the one it was merged with), so the caller can merge or refuse what changes during the save
 - `base` is the text Neovim and the stored file last agreed on, per document (open, save, `set_text`). Edits made
-  elsewhere merge into unsaved ones (`lib.text_merge.merge_theirs`, a conflict takes the other side's text)
+  elsewhere merge into unsaved ones (`lib.text_merge.merge_theirs`, a line both changed takes the other side's text)
 - A `TextYankPost` autocmd notifies the caller's `on_yank` with the yanked or deleted text
 - With an `on_selection` callback, visual-mode `<leader>a` reports the selected lines and their document
 - With an `on_forward_search` callback, normal-mode `<leader>v` in a `.tex` document reports the document and its cursor line
 - `on_switched` hears of a document Neovim itself put on screen (`:bnext`, `:b`), not of one `open_file` showed
 - `set_text` takes edits made to the file elsewhere without moving the cursor: an unmodified buffer shows them,
   a modified one merges them and stays modified. It works on hidden buffers too
+- `on_unsaved` hears the text of a Markdown document (`.md`) while it has unsaved edits, and None once it agrees with the file again
+- `take_edit` puts an edit made from a text with unsaved edits into the buffer, which stays modified: nothing is stored
 - `:w` of a document with a `disk_path` whose text left `base` saves the buffer merged with the disk text, and fails
   without writing when that text is not UTF-8 or the merge fails. `set_text` waits for a running `:w` of its document
 - `rename` moves a document to the file's new path: the buffer is renamed keeping text, cursor and unsaved state,
@@ -51,12 +53,13 @@ import os
 from pathlib import Path
 import shutil
 import tempfile
+from typing import Any
 
 from lib.neovim_rpc import SETUP_LUA, NeovimRpc, NeovimRpcError
 from lib.process_owner import owned_environment
 from lib.pty_process import PtyProcess, terminal_environment
 from lib.tex_source import fill_placeholder, frame_insertion
-from lib.text_merge import TextMergeError, merge_theirs
+from lib.text_merge import TextMergeError, is_same_text, merge_theirs
 
 SaveDocument = Callable[[str, str, str], Awaitable[str]]
 YankText = Callable[[str], None]
@@ -66,6 +69,7 @@ SwitchDocument = Callable[[str], None]
 ReadClipboard = Callable[[str], Awaitable[str]]
 RunCell = Callable[[str, int], None]
 ForwardSearch = Callable[[str, int], None]
+UnsavedText = Callable[[str, str | None], None]
 
 # Keys that send a notification from the documents whose path ends in `suffix` (all without one), installed when the
 # notification has a callback. A visual-mode keymap sends the selected lines, any other the document's path and cursor line.
@@ -278,6 +282,7 @@ class NeovimSession:
         on_run_cell: RunCell | None = None,
         on_leave: Callable[[], None] | None = None,
         on_forward_search: ForwardSearch | None = None,
+        on_unsaved: UnsavedText | None = None,
     ) -> None:
         """Route `:w` of every document buffer to *save* (its return value replaces the buffer if it differs) and yanks to *on_yank*.
 
@@ -298,6 +303,9 @@ class NeovimSession:
 
         Giving *on_forward_search* also installs the normal-mode `<leader>v` mapping in `.tex` documents (a rename adds or
         removes it), it receives the document's path and cursor line (1-based).
+
+        *on_unsaved* receives the path and text of a Markdown document while it has unsaved edits, at most every 100 ms, and
+        None for the text once the buffer agrees with the stored file again or is gone.
         """
 
         notifications: dict[str, Callable[..., None]] = {
@@ -309,6 +317,7 @@ class NeovimSession:
                 ("leave", on_leave),
                 ("run_cell", on_run_cell),
                 ("forward_search", on_forward_search),
+                ("unsaved", on_unsaved),
             )
             if callback is not None
         }
@@ -380,7 +389,7 @@ class NeovimSession:
     async def set_text(self, content: str, path: str) -> None:
         """Show *content* (now on disk) in the buffer of *path*, keeping cursor and view.
 
-        A modified buffer gets it merged into its unsaved edits.
+        A modified buffer gets it merged into its unsaved edits, and is unmodified when that leaves none.
 
         Does nothing when that document is not open. Waits for a running `:w` of it. When one stored the buffer meanwhile,
         *content* and the stored text both grew from the old `base`: the buffer takes their merge, stays modified when
@@ -392,18 +401,45 @@ class NeovimSession:
         base, saves = document.base, document.saves
         async with document.sync:
             for _ in range(_SET_TEXT_ATTEMPTS):
-                state = await self._lua("return _G.gigachad_buffer_state(...)", document.path)
+                state = await self._buffer_state(document.path)
                 if document.saves == saves:
                     merge = state["modified"]
                     text = await asyncio.to_thread(merge_theirs, document.base, state["text"], content) if merge else content
-                    dirty, agreed = False, content
+                    dirty, agreed = not is_same_text(text, content) if merge else None, content
                 else:
                     text = await asyncio.to_thread(merge_theirs, base, state["text"], content)
-                    dirty, agreed = text != document.base, document.base
+                    dirty, agreed = not is_same_text(text, document.base), document.base
                 if await self._lua("return _G.gigachad_set_text(...)", document.path, text, state["tick"], dirty):
                     document.base = agreed
                     return
         raise RuntimeError("Neovim buffer kept changing, the changed file was not applied")
+
+    async def take_edit(self, content: str, base: str, path: str) -> None:
+        """Merge the edit from *base* to *content* into the buffer of *path*, as unsaved. A line both changed takes the edit's.
+
+        An edit that takes the unsaved ones back leaves nothing unsaved.
+        """
+        document = self._documents.get(path)
+        if document is None:
+            return
+        async with document.sync:
+            for _ in range(_SET_TEXT_ATTEMPTS):
+                state = await self._buffer_state(document.path)
+                text = await asyncio.to_thread(merge_theirs, base, state["text"], content)
+                dirty = not is_same_text(text, document.base)
+                if await self._lua("return _G.gigachad_set_text(...)", document.path, text, state["tick"], dirty):
+                    return
+        raise RuntimeError("Neovim buffer kept changing, the edit was not applied")
+
+    async def write(self, path: str) -> str | None:
+        """Save the document *path* like `:w` when it has unsaved edits. Answers why it could not, None once it is stored."""
+        document = self._documents.get(path)
+        if document is None:
+            return None
+        async with document.sync:
+            pass  # edits that came before are in the buffer now; the save itself takes the lock
+        failure = await self._lua("return _G.gigachad_write(...)", path)
+        return None if failure is None else str(failure)
 
     def is_notebook_text(self, path: str) -> bool:
         """Whether the open document *path* is a notebook's text, whose `rename` takes a virtual name instead of a disk file."""
@@ -497,6 +533,12 @@ class NeovimSession:
         """Drop the document whose buffer Neovim deleted, a private copy goes with it."""
         if (document := self._documents.pop(path, None)) is not None:
             document.backing.discard()
+
+    async def _buffer_state(self, path: str) -> dict[str, Any]:
+        """The `text` of the buffer of *path*, whether it is `modified` and its change `tick`."""
+        state = await self._lua("return _G.gigachad_buffer_state(...)", path)
+        assert isinstance(state, dict)
+        return state
 
     async def _lua(self, code: str, *args: object) -> object:
         await asyncio.wait_for(self._ready.wait(), _STARTUP_SECONDS * 2)  # a request that beat the save hook waits for it

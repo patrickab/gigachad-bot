@@ -1,6 +1,26 @@
 # `packages/agent-factory/scripts/compare-ways.ts`
 
-Runs the same small plan with agents as Pi processes and as engine threads, with real models, and compares the two from…
+Trial script that runs one plan with agents on Pi and as engine threads with real models, then compares them.
+
+It shows from the factory's own records whether thread agents behave like Pi agents, before the factory relies on them. Directed probes try single behaviours of thread agents without a whole plan.
+
+Consumes:
+- A real Pi, real models and the logins of the owner's agent dir, linked and never copied
+- For the diff probe: Pi cuts the middle of a tool server's answer above 20 KB and names a file with the full text
+
+Provides:
+- Runs, directed probes and a printed comparison with one line per check
+- Exit code 1 when a check failed, 0 when checks are only passed, `not shown` or `not recorded`
+
+Facts:
+- A run costs money and takes long, so it is meant to be started detached
+- Each way and probe has its own root with its own agent dir, engine state and memory stores; an existing root is refused
+- The factory and harness-bridge must not be edited while a run goes on: its processes run from this checkout
+- The tools probe keeps its second wave queued by leaving the first wave's coder waiting on its question, so no added task ever starts
+- The tools probe's order check reads `not shown` unless the first message with write calls holds all of them in the written order
+- The plan store of the tools probe must be created with a `run` directory, or contract writes fail
+- A contract fact path ending in .md is read by memory-store as a document, so the probe's fact paths have no extension
+- A role with no shell result above the compaction limit passes the compaction check; one with no shell result at all is `not shown`
 
 ## Directory
 

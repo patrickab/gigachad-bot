@@ -248,15 +248,17 @@ describe("parseSavedTabs", () => {
     expect(parseSavedTabs(JSON.stringify({ tabs: [omp], activeId: omp.id }))).toBeNull()
   })
 
-  it("reads an old build's chat over an item as hidden and its canvas without item as the scratch canvas", () => {
+  it("reads an old build's chat over an item as hidden and the unsaved canvas it had as the chat", () => {
     // An old build saved `appMode` and no `itemHidden`
     const saved = (tab: Tab, appMode: string) => ({ ...tab, itemHidden: undefined, appMode })
     const held = tabWith({ kind: "document", path: "notes.md", projectSlug: "proj" })
     const scratch = { ...nextTab(), projectSlug: "proj" }
     const { tabs } = parseSavedTabs(JSON.stringify({ tabs: [saved(held, "chat"), saved(scratch, "canvas")], activeId: held.id }))!
     expect(tabs[0]).toEqual({ ...held, itemHidden: true })
-    expect(tabs[1]).toMatchObject({ workspaceItem: { kind: "scratch", path: "", projectSlug: "proj" }, itemHidden: false })
+    expect(tabs[1]).toMatchObject({ workspaceItem: null, itemHidden: false })
     expect(tabs[1]).not.toHaveProperty("appMode")
+    const later = { ...scratch, workspaceItem: { kind: "scratch", path: "", projectSlug: "proj" } }
+    expect(parseSavedTabs(JSON.stringify({ tabs: [later], activeId: later.id }))!.tabs[0]).toMatchObject({ id: later.id, workspaceItem: null })
   })
 
 })

@@ -1,6 +1,15 @@
 # `src/frontend/app/m/new/page.tsx`
 
-The phone's new-session screen `/m/new?kind=agent|chat|task&repo=<path>&text=<first text>` (contract mobile-ui), all…
+The phone page `/m/new` that starts a new agent session, chat or factory task.
+
+Consumes:
+- The optional address parameters `kind`, `repo` and `text`
+
+Provides:
+- The new-session screen prefilled from the address; an unknown or missing kind means an agent session
+
+Facts:
+- Reading the address parameters needs the Suspense boundary, because the page is statically exported
 
 ## Directory
 

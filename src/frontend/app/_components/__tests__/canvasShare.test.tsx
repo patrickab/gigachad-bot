@@ -3,7 +3,7 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
-import { scratchItem, showingItem, TabContext, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { showingItem, TabContext, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
 
 const { readShareAccess } = vi.hoisted(() => ({ readShareAccess: vi.fn() }))
@@ -15,10 +15,9 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useHostAccess: () => false,
 }))
-vi.mock("@/features/editor/FilePanel", () => ({ FilePanelToggle: () => null }))
+vi.mock("@/features/editor/FilePanel", () => ({ FilePanelToggle: () => null, useFreePanelFront: () => () => {} }))
 vi.mock("@/features/editor/canvas/LazyCanvas", async () => ({
   CanvasCaptureContext: (await import("react")).createContext(null),
-  LazyCanvasWorkspace: () => null,
 }))
 vi.mock("@/features/editor/LazyDocumentEditor", () => ({ LazyDocumentEditor: () => null }))
 vi.mock("@/features/editor/architecture/LazyArchitectureWindow", () => ({ LazyArchitectureWindow: () => null }))
@@ -74,7 +73,6 @@ describe("sharing a canvas from the top bar", () => {
 
   it.each<[string, WorkspaceItem]>([
     ["a canvas file of a mounted folder", storedCanvas("/home/user/notes/board.canvas")],
-    ["the scratch canvas", scratchItem("p")],
     ["an architecture diagram", { kind: "architecture", path: "graph/p/backend/backend.c4", projectSlug: "p" }],
   ])("offers none for %s", (_name, item) => {
     render(tabWith(item))

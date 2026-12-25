@@ -13,6 +13,7 @@ import { createPortal } from "react-dom"
 import { closeMenuOnEscape } from "@/components/ui/MenuPopover"
 import { useEscapeLayer, useEscapeWithin } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
+import { useTopLayer } from "@/hooks/useTopLayer"
 import { cn } from "@/lib/utils"
 
 /** Raised card look shared by the panel and anything shown beside it. */
@@ -85,7 +86,7 @@ export function usePillPopover(onClose: () => void = closeNothing): PillPopoverS
  * onKeyDown : ((event: KeyboardEvent<HTMLDivElement>) => void) | undefined
  *     Keys pressed on the trigger or inside the panel.
  * portal : "trigger" | "docked" | undefined
- *     Set -> the panel renders in `document.body` (`fixed`, z-60), above layers the top bar sits under, e.g. a picker's dimmed page.
+ *     Set -> the panel renders in `document.body` (`fixed`, z-85), above the floating views and layers the top bar sits under.
  *     "trigger" -> placed at the trigger.
  *     "docked" -> placed by `panelClassName` alone.
  * align : "start" | "end" | "center"
@@ -128,6 +129,7 @@ export function PillPopover({
   const isPanelMounted = anchor !== null
   useLayoutEffect(() => { if (atTrigger && open && align === "center" && isPanelMounted) placeAnchor() }, [atTrigger, open, align, isPanelMounted, placeAnchor])
   useEventListener("window", "resize", placeAnchor, { active: atTrigger && open })
+  useTopLayer(rootRef, open && !portal)
   const isClient = useSyncExternalStore(subscribeNothing, () => true, () => false)
   const panel = <AnimatePresence>{open && (!atTrigger || anchor) && <motion.div
     ref={panelRef}
@@ -140,7 +142,7 @@ export function PillPopover({
     style={atTrigger ? anchor ?? undefined : undefined}
     className={cn(
       "flex w-64 flex-col",
-      portal ? "fixed z-[60]" : cn("absolute z-50", align === "end" ? "right-0" : "left-0"),
+      portal ? "fixed z-[85]" : cn("absolute z-50", align === "end" ? "right-0" : "left-0"),
       surfaceClass,
       placement === "below" ? (align === "end" ? "origin-top-right" : "origin-top") : (align === "end" ? "origin-bottom-right" : "origin-bottom"),
       !portal && (placement === "below" ? "top-full mt-2" : "bottom-full mb-2"),

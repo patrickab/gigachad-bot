@@ -3,7 +3,7 @@
 // - A file part is `{title, file}`; its tab reads the file itself and follows it on disk
 // - A version is a UI-only part `{widget, title, html}`; a tab always shows the newest one, so an edit updates an open tab
 // - A new version opens and comes to the front by itself only when it arrives live in the thread the user is looking at;
-//   loaded ones and those of a background tab wait for a click on their row
+//   loaded ones and those of a background tab wait for a click on their row. A canvas over the panel stays there until that click
 // - A script error of an open widget goes to the backend, which hands it to the agent with the next message; its row says so
 // - Untrusted pages: framed by `HtmlFrame`, and as a browser tab of their own served in a sandbox (`threadWidgetPageUrl`)
 // - `PiTab.tsx` wraps its thread in `ThreadWidgets`; a transcript outside it shows the rows without the button.
@@ -15,10 +15,14 @@ import { createContext, useCallback, useContext, useEffect, useEffectEvent, useM
 import { ExternalLink, FileText, PanelsTopLeft, TriangleAlert, type LucideIcon } from "lucide-react"
 import { useTabActive } from "@/contexts/TabContext"
 import { HtmlFrame } from "@/components/content/HtmlFrame"
-import { PinnedPanel, useRevealPanelTab } from "@/features/editor/FilePanel"
+import { PinnedPanel, useRevealPanelTab, useFreePanelFront } from "@/features/editor/FilePanel"
 import { registerUiPartRenderer } from "@/features/threads/renderers"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { liveThread, reportWidgetError, threadWidgetPageUrl, type LiveThreadState } from "@/lib/client"
+import { openSnapView } from "@/components/ui/snap-view/defineSnapView"
+import { useDetachDrag } from "@/components/ui/snap-view/detachDrag"
+import type { SnapRect } from "@/components/ui/snap-view/openViews"
+import { fileView } from "@/features/editor/snapViews"
 import { filePreviewOf, newestWidgets, PREVIEW_UI_PART_TOOL, shownFiles, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, widgetErrorOf, widgetOf, type UiPart } from "@/lib/domain/threads"
 
 // Loaded with the first file shown: Neovim and the notebook sync stay out of the start page's bundle.
@@ -80,6 +84,7 @@ export function ThreadWidgets({ threadId, children }: { threadId: string; childr
   const [openTabs, setOpenTabs] = useState<readonly string[]>([])
   const isActive = useTabActive()
   const revealTab = useRevealPanelTab()
+  const freePanelFront = useFreePanelFront()
 
   const open = useCallback((tab: string) => {
     setOpenTabs((tabs) => (tabs.includes(tab) ? tabs : [...tabs, tab]))
@@ -92,7 +97,7 @@ export function ThreadWidgets({ threadId, children }: { threadId: string; childr
     if (isActive && document.visibilityState === "visible") open(tab)
   })
 
-  const actions = useMemo(() => ({ threadId, open }), [threadId, open])
+  const actions = useMemo(() => ({ threadId, open: (tab: string) => { freePanelFront(); open(tab) } }), [threadId, open, freePanelFront])
   return (
     <WidgetContext.Provider value={actions}>
       {children}
@@ -102,11 +107,23 @@ export function ThreadWidgets({ threadId, children }: { threadId: string; childr
         </PinnedPanel>
       ))}
       {files.filter(({ file }) => openTabs.includes(fileTab(file))).map(({ file, title }) => (
-        <PinnedPanel key={file} id={fileTab(file)} label={title} icon={FileText} order={WIDGET_TAB_ORDER} onClose={() => close(fileTab(file))}>
-          <LazyFilePreview path={file} title={title} />
-        </PinnedPanel>
+        <FileTab key={file} file={file} title={title} onClose={() => close(fileTab(file))} />
       ))}
     </WidgetContext.Provider>
+  )
+}
+
+/** A file the agent showed, as a tab that can be taken out into a window. */
+function FileTab({ file, title, onClose }: { file: string; title: string; onClose: () => void }) {
+  const float = (rect?: SnapRect) => {
+    onClose()
+    openSnapView(fileView, { path: file, projectSlug: null, title }, rect)
+  }
+  const drag = useDetachDrag({ subject: file, from: "panel" }, float)
+  return (
+    <PinnedPanel id={fileTab(file)} label={title} icon={FileText} order={WIDGET_TAB_ORDER} onClose={onClose} detach={{ label: "Float file", onClick: () => float(), onPress: drag }}>
+      <LazyFilePreview path={file} title={title} />
+    </PinnedPanel>
   )
 }
 

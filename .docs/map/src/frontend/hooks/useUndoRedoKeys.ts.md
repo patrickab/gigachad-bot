@@ -18,6 +18,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/contexts/KeyScope.tsx`](../contexts/KeyScope.tsx.md)
 - [`src/frontend/hooks/useEventListener.ts`](useEventListener.ts.md)
 - [`src/frontend/lib/utils.ts`](../lib/utils.ts.md)
 
@@ -30,11 +31,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useUndoRedoKeys`](#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled` and only for presses whose target… | `src/frontend/hooks/useUndoRedoKeys.ts:9-28` |
+| [`useUndoRedoKeys`](#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled` and only for presses whose target… | `src/frontend/hooks/useUndoRedoKeys.ts:10-31` |
 
 <a id="interface-useUndoRedoKeys"></a>
 
-**`useUndoRedoKeys`** · `src/frontend/hooks/useUndoRedoKeys.ts:9-28` · function · ×2 files · ×2 uses
+**`useUndoRedoKeys`** · `src/frontend/hooks/useUndoRedoKeys.ts:10-31` · function · ×2 files · ×2 uses
 
 ```ts
 export function useUndoRedoKeys(

@@ -8,11 +8,11 @@ Consumes:
 - The thread's browser socket, with agent-browser's frame and input messages and genai-host's `gigachad.*` messages
 
 Provides:
-- Frames, open pages, who holds control, and the connection state
-- Input, control and viewport requests
+- Frames, open pages, who holds control, whether a browser runs, and the connection state
+- Input, control, viewport and start requests
 
 Invariants:
-- Each frame is acknowledged after it is drawn: the sender paces its frames on the acknowledgements
+- Each frame is acknowledged once the listener has drawn it: the sender paces its frames on the acknowledgements
 - Input is sent only while the last status says this socket holds control
 
 Facts:
@@ -20,6 +20,8 @@ Facts:
 - Close codes 1008 and 4404 are final; every other close is retried with backoff up to 30 s
 - A frame is acknowledged even when drawing it failed
 - The viewport size is remembered and sent again on every reconnect, control is not
+- It sends no `config` message, so it sets no frame-rate cap: the rate is bounded by the acknowledgements alone
+- Watching starts no browser; `start()` asks for one
 
 ## Directory
 

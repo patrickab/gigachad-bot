@@ -12,11 +12,13 @@
  */
 import { useState } from "react"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { render, act, fireEvent, waitFor } from "@testing-library/react"
+import { render, act, fireEvent, waitFor, within } from "@testing-library/react"
+import { KeyScope } from "@/contexts/KeyScope"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import type { CanvasAttachment, CanvasDocument } from "@/lib/domain/canvasDocument"
+import { CompanionCanvas } from "@/features/editor/canvas/CompanionCanvas"
 import { type ChangeEvent, watchDocumentLists, onFileChange, onFileMove, announceFileMove, announceFileRemoval, type FileMove } from "@/lib/client"
 
 const noop = () => {}
@@ -24,7 +26,7 @@ const noop = () => {}
 /** Provides a tab whose frontmost state is `value`. */
 function TabActiveProvider({ value, children }: { value: boolean; children: React.ReactNode }) {
   const tab: TabContextValue = {
-    tab: { id: "t1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: { kind: "scratch", path: "", projectSlug: null }, itemHidden: false },
+    tab: { id: "t1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false },
     isActive: value,
     setModeLabel: noop,
     updateConfig: noop,
@@ -552,6 +554,124 @@ describe("text fields and the canvas's window keys", () => {
 
     await pasteImage(note)
     expect(latest(seen).frames).toMatchObject([{ kind: "image", path: "project/proj/document/pasted.png" }])
+  })
+})
+
+describe("a canvas in a window beside the tab's canvas", () => {
+  function CompanionHarness({ onChange }: { onChange: (doc: CanvasDocument) => void }) {
+    const [doc, setDoc] = useState(() => emptyCanvasDoc())
+    return <UndoDeleteProvider><KeyScope data-testid="companion"><button>pill</button><CanvasEditor doc={doc} onChange={(next) => { setDoc(next); onChange(next) }} slug="proj" /></KeyScope></UndoDeleteProvider>
+  }
+  function renderBoth() {
+    const own: CanvasDocument[] = []
+    const beside: CanvasDocument[] = []
+    const { container, getByTestId } = render(<><div data-testid="own"><Harness seen={own} slug="proj" /></div><CompanionHarness onChange={(doc) => beside.push(doc)} /></>)
+    const companion = getByTestId("companion")
+    return { own, beside, container, ownRoot: getByTestId("own"), companion, companionSurface: companion.querySelector("[tabindex='0']")! }
+  }
+
+  it("undoes only the canvas the key was pressed in, the tab's one from the page body", () => {
+    const { own, beside, ownRoot, companion, companionSurface } = renderBoth()
+    addPage(ownRoot)
+    addPage(companion)
+
+    act(() => { fireEvent.keyDown(companionSurface, { key: "z", ctrlKey: true }) })
+    expect(latest(beside).frames).toHaveLength(0)
+    expect(latest(own).frames).toHaveLength(1)
+
+    act(() => { fireEvent.keyDown(companionSurface, { key: "y", ctrlKey: true }) })
+    act(() => { fireEvent.keyDown(document.body, { key: "z", ctrlKey: true }) })
+    expect(latest(beside).frames).toHaveLength(1)
+    expect(latest(own).frames).toHaveLength(0)
+  })
+
+  it("keeps the keys once its focus is gone, until something outside is used", () => {
+    const { own, beside, ownRoot, companion, companionSurface } = renderBoth()
+    addPage(ownRoot)
+    addPage(companion)
+    fireEvent.pointerDown(companionSurface)
+    act(() => { fireEvent.keyDown(companionSurface, { key: "a" }) })
+    const note = companion.querySelector("textarea")!
+    act(() => { note.focus() })
+    fireEvent.keyDown(note, { key: "Enter" })
+    expect(document.body).toHaveFocus()
+
+    const pen = toolbarButton(companion, "Pen")
+    act(() => { pen.click() })
+    act(() => { fireEvent.keyDown(document.body, { key: "Escape" }) })
+    expect(pen).toHaveAttribute("aria-pressed", "false")
+
+    act(() => { fireEvent.keyDown(document.body, { key: "z", ctrlKey: true }) })
+    act(() => { fireEvent.keyDown(document.body, { key: "z", ctrlKey: true }) })
+    expect(latest(beside).texts).toHaveLength(0)
+    expect(latest(beside).frames).toHaveLength(0)
+    expect(latest(own).frames).toHaveLength(1)
+
+    fireEvent.pointerDown(ownRoot)
+    act(() => { fireEvent.keyDown(document.body, { key: "z", ctrlKey: true }) })
+    expect(latest(own).frames).toHaveLength(0)
+  })
+
+  it("takes undo, paste and Escape pressed on its tools, which lie outside the drawing", async () => {
+    api.writeBinaryDocument.mockResolvedValue({ path: "project/proj/document/pasted.png", name: "pasted.png", mime: "image/png" })
+    const { own, beside, ownRoot, companion } = renderBoth()
+    const pill = within(companion).getByText("pill")
+    addPage(ownRoot)
+    addPage(companion)
+    act(() => { fireEvent.keyDown(pill, { key: "z", ctrlKey: true }) })
+    expect(latest(beside).frames).toHaveLength(0)
+
+    await pasteImage(pill)
+    expect(latest(beside).frames).toHaveLength(1)
+    expect(latest(own).frames).toHaveLength(1)
+
+    const pen = toolbarButton(companion, "Pen")
+    act(() => { pen.click() })
+    expect(pen).toHaveAttribute("aria-pressed", "true")
+    act(() => { fireEvent.keyDown(pill, { key: "Escape" }) })
+    expect(pen).toHaveAttribute("aria-pressed", "false")
+  })
+
+  it("draws its tools in its own pills, where the keys are its own too", () => {
+    const own: CanvasDocument[] = []
+    const { getByTestId, container } = render(
+      <UndoDeleteProvider><div data-testid="own"><Harness seen={own} slug="proj" /></div><KeyScope><CompanionCanvas path="note/beside.canvas" projectSlug={null} /></KeyScope></UndoDeleteProvider>,
+    )
+    addPage(getByTestId("own"))
+    const pills = container.querySelector<HTMLElement>("[data-canvas-bar]")!
+    const pen = toolbarButton(pills, "Pen")
+    act(() => { pen.click() })
+
+    act(() => { fireEvent.keyDown(pen, { key: "z", ctrlKey: true }) })
+    expect(latest(own).frames).toHaveLength(1)
+    act(() => { fireEvent.keyDown(pen, { key: "Escape" }) })
+    expect(pen).toHaveAttribute("aria-pressed", "false")
+  })
+
+  it("takes an image pasted inside it, and no other", async () => {
+    api.writeBinaryDocument.mockResolvedValue({ path: "project/proj/document/pasted.png", name: "pasted.png", mime: "image/png" })
+    const { own, beside, companionSurface } = renderBoth()
+
+    await pasteImage(companionSurface)
+    expect(latest(beside).frames).toHaveLength(1)
+    expect(own.at(-1)?.frames ?? []).toHaveLength(0)
+
+    await pasteImage(document.body)
+    expect(latest(beside).frames).toHaveLength(1)
+    expect(latest(own).frames).toHaveLength(1)
+  })
+
+  it("leaves an Escape pressed outside it to the page while its pen is out", () => {
+    const { getByTestId } = render(<CompanionHarness onChange={() => {}} />)
+    const heard = vi.fn()
+    document.addEventListener("keydown", heard)
+    act(() => { toolbarButton(getByTestId("companion"), "Pen").click() })
+
+    fireEvent.keyDown(document.body, { key: "Escape" })
+    expect(heard).toHaveBeenCalledTimes(1)
+    act(() => { fireEvent.keyDown(getByTestId("companion").querySelector("[tabindex='0']")!, { key: "Escape" }) })
+    expect(heard).toHaveBeenCalledTimes(1)
+    document.removeEventListener("keydown", heard)
   })
 })
 

@@ -31,7 +31,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`handleListKey`](#interface-handleListKey) | function | ×5 | ×4 | Handles Enter, Tab and Shift+Tab of a markdown textarea inside a list. True: the key was taken. | `src/frontend/packages/chat-ui/src/listEditing.ts:109-119` |
+| [`handleListKey`](#interface-handleListKey) | function | ×4 | ×3 | Handles Enter, Tab and Shift+Tab of a markdown textarea inside a list. True: the key was taken. | `src/frontend/packages/chat-ui/src/listEditing.ts:109-119` |
 | [`TextEdit`](#interface-TextEdit) | interface | ×2 | ×1 | Replaces `from`-`to` with `insert`, the caret goes to `caret`. | `src/frontend/packages/chat-ui/src/listEditing.ts:8` |
 | [`itemEnd`](#interface-itemEnd) | function | ×2 | ×1 | The end of the `index`-th list item's first line in `text`, or the end of `text`. | `src/frontend/packages/chat-ui/src/listEditing.ts:21-31` |
 | [`listEnter`](#interface-listEnter) | function | ×2 | ×1 | What Enter does with the caret at the end of a list item, null outside of one. | `src/frontend/packages/chat-ui/src/listEditing.ts:64-71` |
@@ -39,7 +39,7 @@ Facts:
 
 <a id="interface-handleListKey"></a>
 
-**`handleListKey`** · `src/frontend/packages/chat-ui/src/listEditing.ts:109-119` · function · ×5 files · ×4 uses
+**`handleListKey`** · `src/frontend/packages/chat-ui/src/listEditing.ts:109-119` · function · ×4 files · ×3 uses
 
 ```ts
 export function handleListKey(event: KeyboardEvent<HTMLTextAreaElement>): boolean

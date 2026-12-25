@@ -16,6 +16,9 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/components/ui/snap-view/SnapContent.tsx`](../components/ui/snap-view/SnapContent.tsx.md)
+- [`src/frontend/components/ui/snap-view/detachDrag.ts`](../components/ui/snap-view/detachDrag.ts.md)
+- [`src/frontend/components/ui/snap-view/openViews.ts`](../components/ui/snap-view/openViews.ts.md)
 - [`src/frontend/features/chat/chatStore.ts`](../features/chat/chatStore.ts.md)
 - [`src/frontend/features/factory-panel/useBrainstorm.ts`](../features/factory-panel/useBrainstorm.ts.md)
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../features/threads/useThreadFollowUps.ts.md)
@@ -26,8 +29,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`createStore`](#interface-createStore) | function | ×7 | ×7 |  | `src/frontend/lib/store.ts:8-22` |
 | [`Store`](#interface-Store) | interface | ×4 | ×4 | One value with listeners: `set` replaces it and calls every subscriber before it returns. | `src/frontend/lib/store.ts:2-6` |
-| [`createStore`](#interface-createStore) | function | ×4 | ×4 |  | `src/frontend/lib/store.ts:8-22` |
+
+<a id="interface-createStore"></a>
+
+**`createStore`** · `src/frontend/lib/store.ts:8-22` · function · ×7 files · ×7 uses
+
+```ts
+export function createStore<T>(initial: T): Store<T>
+```
 
 <a id="interface-Store"></a>
 
@@ -38,11 +49,3 @@ export interface Store<T>
 ```
 
 One value with listeners: `set` replaces it and calls every subscriber before it returns.
-
-<a id="interface-createStore"></a>
-
-**`createStore`** · `src/frontend/lib/store.ts:8-22` · function · ×4 files · ×4 uses
-
-```ts
-export function createStore<T>(initial: T): Store<T>
-```

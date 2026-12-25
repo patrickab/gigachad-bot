@@ -150,7 +150,8 @@ function useBarFit(enabled: boolean, onFit: ((fit: TopBarFit) => void) | undefin
  * ... />
  *
  * `center` sits in the middle of the bar between two equal side columns, so it stays centered and the left and right items
- * keep their places. Only when a side outgrows its half does the middle move over, nothing ever overlaps.
+ * keep their places. Only when a side outgrows its half does the middle move over. Such a bar is a size container: below 620 px its
+ * gaps tighten, and its caller hides what can be spared (`@max-[620px]:hidden`), so nothing overlaps beside an open side panel.
  *
  * `adaptive` (a conversation's bar) fits the bar against the cards under it, see `TopBarFit`, and reports it to `onFit`:
  * 1. Nothing covers the column: the bar floats as it is.
@@ -173,15 +174,15 @@ export function TopBar({ left, center, right, raised = false, adaptive = false, 
   const fit = useContext(TopBarFitContext) ?? NO_TOP_BAR_FIT
   const state = fit.card ? "card" : fit.left || fit.right ? "compact" : "full"
   // The bar ignores pointer events so clicks between controls reach the content beneath.
-  const bar = `group/topbar pointer-events-none absolute inset-x-0 top-3.5 z-40 h-10 items-center gap-3 px-3`
-  if (center === undefined) return <header ref={headerRef} data-raised={raised} data-fit={state} className={`${bar} flex justify-between`}>
+  const bar = `group/topbar pointer-events-none absolute inset-x-0 top-3.5 z-40 h-10 items-center px-3`
+  if (center === undefined) return <header ref={headerRef} data-raised={raised} data-fit={state} className={`${bar} flex justify-between gap-3`}>
     <div ref={leftRef} className="relative z-10 flex min-w-0 items-center gap-3">{left}</div>
     <div ref={rightRef} className="relative z-10 flex shrink-0 items-center justify-end gap-3">{right}</div>
   </header>
-  return <header ref={headerRef} data-raised={raised} data-fit={state} className={`${bar} grid grid-cols-[1fr_auto_1fr]`}>
-    <div ref={leftRef} className="relative z-10 flex items-center gap-3">{left}</div>
+  return <header ref={headerRef} data-raised={raised} data-fit={state} className={`${bar} @container grid grid-cols-[1fr_auto_1fr] gap-x-1.5`}>
+    <div ref={leftRef} className="relative z-10 flex items-center gap-3 @max-[620px]:gap-1.5">{left}</div>
     <div className="relative z-10 flex items-center gap-3">{center}</div>
-    <div ref={rightRef} className="relative z-10 flex items-center justify-end gap-3">{right}</div>
+    <div ref={rightRef} className="relative z-10 flex items-center justify-end gap-3 @max-[620px]:gap-1.5">{right}</div>
   </header>
 }
 

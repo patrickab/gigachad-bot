@@ -15,6 +15,8 @@ const MIN_WIDTH = 200
 const MAX_WIDTH = 600
 /** Space between the card and the window edge it is anchored to. */
 const GUTTER_PX = 20
+/** Where an open card lies, as distances to the window's edges (`mt-3.5`, `mb-5` and the gutter below), for shapes that preview one. */
+export const SIDE_CARD_INSET_PX = { top: 14, bottom: 20, side: GUTTER_PX }
 const EASE_S = 0.2
 /** A sheet let go below this share of its height closes, above it the sheet springs back. */
 const SHEET_KEPT_SHARE = 0.75

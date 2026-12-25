@@ -18,7 +18,7 @@ vi.mock("@/features/editor/NeovimEditor", () => ({
   useNeovimTerminal: (document: { content: string } | null, save: (text: string, path: string, base: string) => Promise<string>) => {
     neovim.document = document
     neovim.save = save
-    return { terminal: null, status: "ready", restart: () => {}, send: (command: { type: string; content?: string; path?: string }) => command.type === "set_content" && neovim.setContent(command.content, command.path) }
+    return { unsaved: new Map(), saveUnsaved: async () => {}, terminal: null, status: "ready", restart: () => {}, send: (command: { type: string; content?: string; path?: string }) => command.type === "set_content" && neovim.setContent(command.content, command.path) }
   },
 }))
 // The real tree, counting its renders.

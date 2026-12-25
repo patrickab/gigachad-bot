@@ -20,6 +20,7 @@ import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { callFactory } from "@/lib/client"
 import type { FactoryTask, FactoryTaskAction, FactoryTaskCommand } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
+import { useFreePanelFront } from "@/features/editor/FilePanel"
 import { AgentPanel } from "./AgentPanel"
 import { PreviewPane } from "./PreviewPane"
 import { taskBrief } from "./taskBrief"
@@ -81,6 +82,7 @@ export function TaskView({ repo, taskId, onBack }: {
   const showsDiff = pane === "changes" || pane === "handoff"
   const { diff, review } = useTaskReview(taskId, task, timeline.entries.length, showsDiff, refresh)
   const [panelOpen, setPanelOpen] = useState(true)
+  const freePanelFront = useFreePanelFront()
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const { run, pending, error: commandError } = useAsyncAction(async (command: FactoryTaskCommand) => {
     try {
@@ -128,7 +130,7 @@ export function TaskView({ repo, taskId, onBack }: {
             onChange={setPane}
             tabs={{ label: "Task view", idPrefix: "task-tab", panelId: "task-pane" }}
           />
-          {!panelOpen && <PanelToggleButton open={false} onClick={() => setPanelOpen(true)} openLabel="Open agent" closeLabel="Close agent" />}
+          {!panelOpen && <PanelToggleButton open={false} onClick={() => { freePanelFront(); setPanelOpen(true) }} openLabel="Open agent" closeLabel="Close agent" />}
         </div>
         <ErrorText className="px-3 py-1">{commandError || review.sendError || tasksError || diff.error || sessionError || lastMessageError}</ErrorText>
         <div id="task-pane" role="tabpanel" aria-labelledby={`task-tab-${pane}`} className="min-h-0 flex-1">

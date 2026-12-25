@@ -30,7 +30,7 @@ const ON_DEMAND_PANELS = [
   "features/editor/RootFileView",
   "features/editor/architecture/ArchitectureWindow",
   "features/editor/canvas/CanvasDocumentEditor",
-  "features/editor/canvas/CanvasWorkspace",
+  "features/editor/canvas/CompanionCanvas",
   "features/editor/canvas/FileCanvasEditor",
   "features/editor/canvas/SharedCanvas",
   "features/editor/diff/BranchDiff",

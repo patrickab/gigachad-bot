@@ -18,6 +18,15 @@
   border-radius: 1rem; /* rounded-2xl, same as the sidebar */
   box-shadow: var(--shadow-md);
 }
+/* In a frame that already is the page's card (a snap view): no shadow, a hairline between pages */
+.pdf-flush .pdf-page { box-shadow: none; }
+.pdf-flush .pdf-page + .pdf-page::before {
+  content: "";
+  position: absolute;
+  inset: -6px 1rem auto;
+  height: 1px;
+  background-color: var(--divider);
+}
 .pdf-page-surface {
   position: relative;
   height: 100%;

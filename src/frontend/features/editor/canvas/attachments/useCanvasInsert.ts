@@ -22,10 +22,12 @@ interface CanvasInsertOptions {
   depth: number
   /** Gates the window paste listener to the frontmost tab. */
   active: boolean
+  /** Whether an image pasted at this element is for this canvas and not for another one on the page. */
+  isPasteTarget: (target: EventTarget | null) => boolean
 }
 
 /** Everything that puts new content on a canvas: pages, image frames, attachment windows and pasted images. */
-export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, active }: CanvasInsertOptions) {
+export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, active, isPasteTarget }: CanvasInsertOptions) {
   const addPage = useCallback(() => {
     const doc = liveRef.current.doc
     const pages = doc.frames.filter((f) => f.kind === "page")
@@ -83,7 +85,7 @@ export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, a
   useEventListener("window", "paste", (e) => {
     if (e.defaultPrevented) return // another field, such as the chat composer, already took it
     // every canvas window listens on `window`; only the outermost, active one may act
-    if (!active || !slug || depth > 0) return
+    if (!active || !slug || depth > 0 || !isPasteTarget(e.target)) return
     for (const item of e.clipboardData?.items ?? []) {
       if (!item.type.startsWith("image/")) continue
       e.preventDefault()

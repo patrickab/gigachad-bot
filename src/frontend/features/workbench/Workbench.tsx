@@ -7,14 +7,16 @@ import type { ReactNode } from "react"
 import { flushSync } from "react-dom"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { dirName } from "@/lib/paths"
+import { cn } from "@/lib/utils"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { NeovimEditor } from "@/features/editor/NeovimEditor"
 import { LOAD_MESSAGES } from "@/features/editor/FilePanel"
 import type { NeovimCommand } from "@/features/editor/neovimProtocol"
 import { fileLead, projectLead } from "@/lib/workbenchLead"
-import { EDITOR_PAGE } from "./pages"
+import { EDITOR_PAGE, FRAMED_PAGE } from "./pages"
 import { quoteSelection } from "./quote"
-import { WorkbenchChat, useWorkbenchChat, type WorkbenchChatProps } from "./WorkbenchChat"
+import { useWorkbenchSnap } from "./snapWorkbenchView"
+import { WorkbenchChat, WorkbenchMainChat, useWorkbenchChat, type WorkbenchChatProps } from "./WorkbenchChat"
 import { useWorkbenchEditor } from "@/features/editor/useWorkbenchEditor"
 import type { WorkbenchNoticeChannel } from "./useWorkbenchNotice"
 import { EditorNote, WorkbenchFrame, WorkbenchNotice } from "./WorkbenchFrame"
@@ -37,6 +39,10 @@ export interface WorkbenchPane {
   layout: PaneLayout
   /** The text Neovim and the disk last agreed on for the shown file: the loaded file, then every save and every agent edit. Null while loading or after a failed load. */
   text: string | null
+  /** Neovim's text of the shown file while it has unsaved edits, null otherwise. Markdown files only. */
+  unsaved: string | null
+  /** Put the edit from `base` to `next` into Neovim's buffer, unsaved. False while Neovim takes none. */
+  editUnsaved: (next: string, base: string) => boolean
   /** Why the file could not load, null otherwise. */
   loadError: string | null
   /** Read the file at `path` again, `text` then holds what the disk does. Never rejects. */
@@ -86,13 +92,15 @@ export interface WorkbenchProps extends WorkbenchChatProps {
  * - The chat's session is linked to the project folder, else to the file. The backend picks its folder, its first message names the project (`Project: <folder>, root: <root>`) or the file (`File: <path>`)
  * - A pasted image is stored in `imgs/` next to the shown file and pasted as its reference, Ctrl+Shift+V fills an `example-image` placeholder on the cursor line with it
  * - The top bar's status renders into its `workbenchStatus` slot, `center` into its `center` slot while Neovim is enabled
+ * - Its document can leave the tab for a window or panel (`snapWorkbenchView`), the chat then fills the tab
  * - One notice in the status says why the latest thing beside the editor did not work, the owner's and the editor's alike
  */
 export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, ...chatProps }: WorkbenchProps) {
   const neovim = useNeovimSetting()
   useTabWorkingDirectory(project?.folder ?? dirName(path))
-  const chat = useWorkbenchChat(project?.folder ?? path, (cwd) => (project ? projectLead(project.folder, project.root, cwd) : fileLead(path, cwd)), chatProps)
-  const [view, setView, show] = useWorkbenchView()
+  const snap = useWorkbenchSnap()
+  const chat = useWorkbenchChat(project?.folder ?? path, (cwd) => (project ? projectLead(project.folder, project.root, cwd) : fileLead(path, cwd)), { ...chatProps, drawerOpen: chatProps.drawerOpen || snap.isFramed })
+  const [view, setView, show] = useWorkbenchView(snap.isFramed)
   const { notice, report } = notices
 
   const editor = useWorkbenchEditor({
@@ -128,16 +136,19 @@ export function Workbench({ path, project, onPathChange, onClose, renderPane, st
       editor={loadError ? <EditorNote>{LOAD_MESSAGES[loadError]}</EditorNote>
         : content === null ? <EditorNote>Loading…</EditorNote>
         : !neovim.enabled ? <EditorNote>Neovim is not enabled.</EditorNote>
-        : <NeovimEditor terminal={editor.terminal} status={editor.status} onRestart={editor.restart} className={EDITOR_PAGE} />}
+        : <NeovimEditor terminal={editor.terminal} status={editor.status} onRestart={editor.restart} className={cn(EDITOR_PAGE, snap.isFramed && FRAMED_PAGE)} />}
       renderPane={(layout) => renderPane({
         layout,
         text: editor.shownText,
+        unsaved: editor.unsavedText,
+        editUnsaved: editor.editUnsaved,
         loadError: loadError ? LOAD_MESSAGES[loadError] : null,
         refresh: editor.refresh,
         editor: actions,
       })}
-      chat={<WorkbenchChat state={chat} {...chatProps} />}
-      status={<>
+      snap={snap}
+      chat={snap.isFramed ? <WorkbenchMainChat state={chat} modelProps={chatProps.modelProps} /> : <WorkbenchChat state={chat} {...chatProps} />}
+      status={(status || notice) && <>
         {status}
         {notice && <WorkbenchNotice>{notice}</WorkbenchNotice>}
       </>}

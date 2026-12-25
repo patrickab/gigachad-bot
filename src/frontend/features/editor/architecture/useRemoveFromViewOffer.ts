@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react"
 import type { ArchitectureOperation, ArchitectureView, ArchitectureWorkspace } from "@/lib/domain/architecture"
+import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
@@ -25,9 +26,10 @@ export function useRemoveFromViewOffer({ run, view, workspace }: {
     if (remove) run([{ op: "delete", elements: offered, relations: [] }])
     setOffered([])
   }, [run, offered])
-  // The dialog has the keyboard: Enter deletes, Escape keeps, whatever holds focus.
+  const isOwnKeyTarget = useIsOwnKeyTarget()
+  // The dialog has the keyboard: Enter deletes, Escape keeps, whatever holds focus in its own `KeyScope`.
   useEventListener("window", "keydown", (event) => {
-    if (event.key !== "Enter") return
+    if (event.key !== "Enter" || !isOwnKeyTarget(event.target)) return
     event.preventDefault()
     event.stopPropagation()
     answer(true)

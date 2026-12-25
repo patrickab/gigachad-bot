@@ -61,6 +61,7 @@ function FollowUpInput({ onSend, onClose, disabled }: { onSend: (question: strin
 /**
  * The `/btw` conversation as a tab of the tab's file panel, present while a thread exists.
  *
+ * - Questions read back after a reload show it too, so whoever asks a new one uncovers the panel
  * - A new question shows the tab, its close dismisses the newest thread like the panel's own close
  */
 export function BtwTab({ threads, actions, fileLinks }: { threads: BtwThread[]; actions: BtwActions; fileLinks?: FileLinks }) {

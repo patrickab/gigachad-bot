@@ -1,15 +1,19 @@
 // Who gets the Escape key when modals, forms and panels are open inside each other: the most recently activated layer.
 // - Listens in the window's capture phase, so document and React handlers never see a key a layer took
+// - An Escape pressed inside a `KeyScope` goes only to layers of that box, one pressed outside never to them, whichever layer was activated last
 // - Layers of a hidden tab stay in the list and are skipped: registering them anew when the tab returns would put a
 //   component's layer above the ones of the components inside it, whose effects run first
 "use client"
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
+import { keyScopeOf, useKeyScope } from "@/contexts/KeyScope"
 import { useTabActive } from "@/contexts/TabContext"
 import { isTerminalKeyEvent } from "@/lib/utils"
 
 interface EscapeLayer {
   isTabActive: boolean
+  /** The box the layer lies in, null for the app itself. */
+  scope: RefObject<HTMLElement | null> | null
   /** Whether the layer has a say in a key pressed here; one without a say is skipped. */
   covers: (target: Node) => boolean
   /** Null leaves the key to the elements it was pressed in. */
@@ -22,18 +26,20 @@ const layers: RefObject<EscapeLayer>[] = []
 // A terminal owns Escape while it has focus (`:q` or `exit` is the way out of a window holding it). An IME owns it mid-composition.
 function handleEscape(event: KeyboardEvent) {
   if (event.key !== "Escape" || event.isComposing || isTerminalKeyEvent(event)) return
-  const top = layers.findLast(({ current }) => current.isTabActive && current.covers(event.target as Node))?.current
+  const box = keyScopeOf(event.target)
+  const top = layers.findLast(({ current }) => current.isTabActive && (current.scope?.current ?? null) === box && current.covers(event.target as Node))?.current
   if (!top?.onEscape) return
   event.preventDefault()
   event.stopImmediatePropagation()
   top.onEscape()
 }
 
-function useLayer(layer: Omit<EscapeLayer, "isTabActive">, active: boolean) {
+function useLayer(layer: Omit<EscapeLayer, "isTabActive" | "scope">, active: boolean) {
   const isTabActive = useTabActive()
-  const layerRef = useRef<EscapeLayer>({ ...layer, isTabActive })
+  const scope = useKeyScope()
+  const layerRef = useRef<EscapeLayer>({ ...layer, isTabActive, scope })
   useLayoutEffect(() => {
-    layerRef.current = { ...layer, isTabActive }
+    layerRef.current = { ...layer, isTabActive, scope }
   })
   useEffect(() => {
     if (!active) return
@@ -51,7 +57,7 @@ const coversEverything = () => true
 /**
  * Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key.
  *
- * A modal registers when it opens, an inline form inside it registers when editing starts, so the form closes first.
+ * - A modal registers when it opens, an inline form inside it registers when editing starts, so the form closes first
  */
 export function useEscapeLayer(onEscape: () => void, active = true) {
   useLayer({ covers: coversEverything, onEscape }, active)

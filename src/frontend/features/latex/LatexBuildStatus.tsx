@@ -45,7 +45,7 @@ export function LatexBuildStatus({ build, path, folder }: { build: LatexBuildSta
       )}
     >
       {(open) => open && (
-        <div className="absolute right-0 top-full z-50 mt-2 flex max-h-[60vh] w-[28rem] max-w-[80vw] flex-col gap-2 overflow-y-auto rounded-2xl border border-divider/50 bg-surface p-3 text-xs shadow-[var(--shadow-lg)]">
+        <div className="absolute right-0 top-full z-50 mt-2 flex max-h-[60vh] w-[28rem] max-w-[80vw] in-data-frame-footer:left-0 in-data-frame-footer:right-auto in-data-frame-footer:w-72 in-data-frame-footer:max-h-52 flex-col gap-2 overflow-y-auto rounded-2xl border border-divider/50 bg-surface p-3 text-xs shadow-[var(--shadow-lg)]">
           {build.failure && <p className="text-danger">{build.failure.message}</p>}
           {!build.failure && build.result?.errors.map((error, index) => {
             const location = locationOf(error, path, folder)

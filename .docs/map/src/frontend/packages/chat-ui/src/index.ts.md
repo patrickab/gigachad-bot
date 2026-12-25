@@ -52,8 +52,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`fenceCode`](fenceCode.ts.md#interface-fenceCode) | re-export | ×5 | ×5 | from src/frontend/packages/chat-ui/src/fenceCode.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
-| [`handleListKey`](listEditing.ts.md#interface-handleListKey) | re-export | ×4 | ×4 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:4` |
 | [`CodeBlock`](CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
+| [`handleListKey`](listEditing.ts.md#interface-handleListKey) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:4` |
 | [`CodeBlockProps`](CodeBlock.tsx.md#interface-CodeBlockProps) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`PREVIEW_HEAD_CHARS`](previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:7` |
 | [`TurnPreview`](Turn.tsx.md#interface-TurnPreview) | re-export | ×2 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:9` |
@@ -81,17 +81,17 @@ Facts:
 
 Defined in [`src/frontend/packages/chat-ui/src/fenceCode.ts`](fenceCode.ts.md#interface-fenceCode)
 
-<a id="interface-handleListKey"></a>
-
-**`handleListKey`** · `src/frontend/packages/chat-ui/src/index.ts:4` · re-export · ×4 files · ×4 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/listEditing.ts`](listEditing.ts.md#interface-handleListKey)
-
 <a id="interface-CodeBlock"></a>
 
 **`CodeBlock`** · `src/frontend/packages/chat-ui/src/index.ts:3` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](CodeBlock.tsx.md#interface-CodeBlock)
+
+<a id="interface-handleListKey"></a>
+
+**`handleListKey`** · `src/frontend/packages/chat-ui/src/index.ts:4` · re-export · ×3 files · ×3 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/listEditing.ts`](listEditing.ts.md#interface-handleListKey)
 
 <a id="interface-CodeBlockProps"></a>
 

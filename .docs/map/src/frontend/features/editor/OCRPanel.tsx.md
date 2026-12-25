@@ -29,6 +29,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/contexts/KeyScope.tsx`](../../contexts/KeyScope.tsx.md)
 - [`src/frontend/features/editor/AssistedConsoleEditor.tsx`](AssistedConsoleEditor.tsx.md)
 - [`src/frontend/features/editor/EditorSidebar.tsx`](EditorSidebar.tsx.md)
 - [`src/frontend/features/editor/useOcrStream.ts`](useOcrStream.ts.md)
@@ -45,11 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OCRPanel`](#interface-OCRPanel) | function | ×0 | ×0 |  | `src/frontend/features/editor/OCRPanel.tsx:25-166` |
+| [`OCRPanel`](#interface-OCRPanel) | function | ×0 | ×0 |  | `src/frontend/features/editor/OCRPanel.tsx:26-169` |
 
 <a id="interface-OCRPanel"></a>
 
-**`OCRPanel`** · `src/frontend/features/editor/OCRPanel.tsx:25-166` · function · ×0 files · ×0 uses
+**`OCRPanel`** · `src/frontend/features/editor/OCRPanel.tsx:26-169` · function · ×0 files · ×0 uses
 
 ```tsx
 export function OCRPanel({ image, model, onComplete, onClose }: OCRPanelProps)

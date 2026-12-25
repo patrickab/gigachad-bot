@@ -20,6 +20,7 @@ Provides:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`EDITOR_PAGE`](#interface-EDITOR_PAGE) | constant | ×2 | ×3 | Neovim's page, like the PDF's (`.pdf-page`). | `src/frontend/features/workbench/pages.ts:4` |
+| [`FRAMED_PAGE`](#interface-FRAMED_PAGE) | constant | ×2 | ×2 | A page that fills a window or panel, whose frame is its card. | `src/frontend/features/workbench/pages.ts:13` |
 | [`NOTEBOOK_PAGE`](#interface-NOTEBOOK_PAGE) | constant | ×1 | ×1 | The notebook's page: Neovim's, its cells scroll inside it. | `src/frontend/features/workbench/pages.ts:10` |
 | [`PREVIEW_PAGE`](#interface-PREVIEW_PAGE) | constant | ×1 | ×1 | The rendered Markdown's page. | `src/frontend/features/workbench/pages.ts:7` |
 
@@ -32,6 +33,16 @@ export const EDITOR_PAGE
 ```
 
 Neovim's page, like the PDF's (`.pdf-page`).
+
+<a id="interface-FRAMED_PAGE"></a>
+
+**`FRAMED_PAGE`** · `src/frontend/features/workbench/pages.ts:13` · constant · ×2 files · ×2 uses
+
+```ts
+export const FRAMED_PAGE
+```
+
+A page that fills a window or panel, whose frame is its card.
 
 <a id="interface-NOTEBOOK_PAGE"></a>
 

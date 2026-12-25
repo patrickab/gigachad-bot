@@ -20,6 +20,7 @@ The text editor of the message box, one level up, loads these three independent 
 | ---------------------------------------------------------------------- | --- |
 | [`composerHighlighting.ts`](composerEditor/composerHighlighting.ts.md) | Colours the message draft as markdown while typing and marks skills, commands and file mentions in it. |
 | [`liveMath.ts`](composerEditor/liveMath.ts.md)                         | Shows dollar-delimited formulas in the message draft rendered, and as source while the cursor touches them. |
+| [`markdownDraft.ts`](composerEditor/markdownDraft.ts.md)               | The markdown editing every CodeMirror markdown field shares: a composer's draft (ComposerEditor.tsx) and an open block… |
 | [`markdownEditing.ts`](composerEditor/markdownEditing.ts.md)           | Typing aids for the message draft: list continuation and indenting, bracket pairs, wrapping and code fences. |
 
 ## Imports from
@@ -29,16 +30,23 @@ The text editor of the message box, one level up, loads these three independent 
 
 ## Imported by
 
+- [`src/frontend/components/content/markdown/`](../content/markdown.md)
 - [`src/frontend/components/ui/`](../ui.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`MARKDOWN_DRAFT`](composerEditor/markdownDraft.ts.md#interface-MARKDOWN_DRAFT) | constant | ×2 | ×2 |  | `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-46` |
 | [`composerCommandNames`](composerEditor/composerHighlighting.ts.md#interface-composerCommandNames) | constant | ×1 | ×1 |  | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:19-22` |
-| [`composerHighlighting`](composerEditor/composerHighlighting.ts.md#interface-composerHighlighting) | function | ×1 | ×1 | Markdown syntax colours plus skill, command and mention tokens for the composer. | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:193-195` |
-| [`liveMath`](composerEditor/liveMath.ts.md#interface-liveMath) | function | ×1 | ×1 | Render `$…$` and `$$…$$` math with KaTeX while no cursor or selection touches it. | `src/frontend/components/ui/composerEditor/liveMath.ts:136-138` |
-| [`markdownEditing`](composerEditor/markdownEditing.ts.md#interface-markdownEditing) | function | ×1 | ×1 | Editing keys and typing aids for markdown in the composer. | `src/frontend/components/ui/composerEditor/markdownEditing.ts:27-36` |
+| [`continueListOrBreakLine`](composerEditor/markdownEditing.ts.md#interface-continueListOrBreakLine) | function | ×1 | ×1 | The line break of a markdown field: the next item in a list, else a new line. | `src/frontend/components/ui/composerEditor/markdownEditing.ts:46-48` |
+| [`mathRanges`](composerEditor/liveMath.ts.md#interface-mathRanges) | function | ×1 | ×1 | Every math range of the document, outside code. | `src/frontend/components/ui/composerEditor/liveMath.ts:73-81` |
+
+**`MARKDOWN_DRAFT`** · `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-46` · constant · ×2 files · ×2 uses
+
+```ts
+export const MARKDOWN_DRAFT: Extension[]
+```
 
 **`composerCommandNames`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:19-22` · constant · ×1 files · ×1 uses
 
@@ -46,26 +54,18 @@ The text editor of the message box, one level up, loads these three independent 
 export const composerCommandNames
 ```
 
-**`composerHighlighting`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:193-195` · function · ×1 files · ×1 uses
+**`continueListOrBreakLine`** · `src/frontend/components/ui/composerEditor/markdownEditing.ts:46-48` · function · ×1 files · ×1 uses
 
 ```ts
-export function composerHighlighting(): Extension
+export function continueListOrBreakLine(view: EditorView): boolean
 ```
 
-Markdown syntax colours plus skill, command and mention tokens for the composer.
+The line break of a markdown field: the next item in a list, else a new line.
 
-**`liveMath`** · `src/frontend/components/ui/composerEditor/liveMath.ts:136-138` · function · ×1 files · ×1 uses
+**`mathRanges`** · `src/frontend/components/ui/composerEditor/liveMath.ts:73-81` · function · ×1 files · ×1 uses
 
 ```ts
-export function liveMath(): Extension
+export function mathRanges(state: EditorState): MathRange[]
 ```
 
-Render `$…$` and `$$…$$` math with KaTeX while no cursor or selection touches it.
-
-**`markdownEditing`** · `src/frontend/components/ui/composerEditor/markdownEditing.ts:27-36` · function · ×1 files · ×1 uses
-
-```ts
-export function markdownEditing(): Extension
-```
-
-Editing keys and typing aids for markdown in the composer.
+Every math range of the document, outside code.

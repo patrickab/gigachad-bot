@@ -1,6 +1,20 @@
 # `src/frontend/features/conversation/MessageAttachments.tsx`
 
-The attachments of a sent chat message: image tiles and file chips, each with a hover preview.
+Draws the attachments of a message as small image tiles and file chips, each opening a preview.
+
+Used for chat messages and for the images of an agent thread's prompts and tool results.
+
+Consumes:
+- Attachment records with URL, type and optional `thumbUrl`
+- Locally kept uploads, preferred over the backend URL
+
+Provides:
+- 80 px image tiles and file chips with a hover preview
+- The shared missing state for an image whose bytes are gone
+
+Facts:
+- A tile loads `thumbUrl` when set, else the full image; no code in `features/`, `lib/` or `components/` was found that sets `thumbUrl`
+- Tile images load lazily
 
 ## Directory
 

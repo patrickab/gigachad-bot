@@ -53,6 +53,15 @@ describe("liveMath", () => {
     expect(renderedTex(editorView)).toEqual(["x"])
   })
 
+  it("colours the LaTeX of the formula the cursor is in", () => {
+    const { contentDOM } = editor("$\\frac{a}{2} % half$ and $y$", EditorSelection.single(3))
+    const parts = [...contentDOM.querySelectorAll(".cm-tex")].map((part) => [part.className.replace("cm-tex cm-tex-", ""), part.textContent])
+    expect(parts).toEqual([
+      ["delimiter", "$"], ["command", "\\frac"], ["sign", "{"], ["text", "a"], ["sign", "}"], ["sign", "{"], ["number", "2"], ["sign", "}"],
+      ["text", " "], ["comment", "% half"], ["delimiter", "$"],
+    ])
+  })
+
   it("shows the source while a selection touches the math", () => {
     const editorView = editor("a $x$ b", EditorSelection.single(0, 3))
     expect(renderedTex(editorView)).toEqual([])

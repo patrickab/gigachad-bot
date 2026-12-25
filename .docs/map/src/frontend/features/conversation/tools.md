@@ -28,11 +28,11 @@ For each call the transcript asks the registry in `renderers.ts` whether a featu
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
 | [`CodemodeTool.tsx`](tools/CodemodeTool.tsx.md)     | Shows a codemode call, a script an agent runs, with its script as highlighted JavaScript. |
-| [`DiffView.tsx`](tools/DiffView.tsx.md)             | Shows a tool's result in its expanded row: a side-by-side diff for file changes, plain text otherwise. |
+| [`DiffView.tsx`](tools/DiffView.tsx.md)             | Draws what an opened tool call shows: a file change, a file's text, a shell command or terminal output. |
 | [`ProcessDetails.tsx`](tools/ProcessDetails.tsx.md) | The folded "Process details" line that hides an agent turn's reasoning and non-read tool calls behind their counts. |
-| [`RowFigures.tsx`](tools/RowFigures.tsx.md)         | The figures at the end of a tool row, the same two columns in every kind of row: the result's size, the run time. |
+| [`RowFigures.tsx`](tools/RowFigures.tsx.md)         | Shows the result size and run time at the end of a tool call's row. |
 | [`ToolCallRow.tsx`](tools/ToolCallRow.tsx.md)       | The default row for one tool call in a conversation: status and preview, expandable to its input and output. |
-| [`ToolRowFrame.tsx`](tools/ToolRowFrame.tsx.md)     | The frame of one tool call's row, shared by the default row (`ToolCallRow.tsx`) and features' own rows (factory,… |
+| [`ToolRowFrame.tsx`](tools/ToolRowFrame.tsx.md)     | The shared collapsible frame of a tool call's row, and the one place that reads a run's result text. |
 | [`format.ts`](tools/format.ts.md)                   | Turns a tool call's name, arguments and run time into the category, preview, command and duration texts its row shows. |
 | [`patch.ts`](tools/patch.ts.md)                     | Parses diff text from tool results into paired left and right lines for the side-by-side diff view. |
 | [`renderers.ts`](tools/renderers.ts.md)             | The registry through which a feature gives a tool its own display in chat and agent transcripts. |

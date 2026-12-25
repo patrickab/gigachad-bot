@@ -34,6 +34,7 @@ Facts:
 
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useOutsidePress.ts`](../../hooks/useOutsidePress.ts.md)
+- [`src/frontend/hooks/useTopLayer.ts`](../../hooks/useTopLayer.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -54,13 +55,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MenuPopover`](#interface-MenuPopover) | function | ×8 | ×16 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the… | `src/frontend/components/ui/MenuPopover.tsx:98-143` |
-| [`useMenuPopover`](#interface-useMenuPopover) | function | ×2 | ×2 | Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape. | `src/frontend/components/ui/MenuPopover.tsx:34-45` |
-| [`closeMenuOnEscape`](#interface-closeMenuOnEscape) | function | ×1 | ×1 | Handles a key pressed inside an open menu's box: Escape runs `close` and reaches nothing around the menu. | `src/frontend/components/ui/MenuPopover.tsx:18-23` |
+| [`MenuPopover`](#interface-MenuPopover) | function | ×8 | ×16 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the… | `src/frontend/components/ui/MenuPopover.tsx:99-145` |
+| [`useMenuPopover`](#interface-useMenuPopover) | function | ×2 | ×2 | Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape. | `src/frontend/components/ui/MenuPopover.tsx:35-46` |
+| [`closeMenuOnEscape`](#interface-closeMenuOnEscape) | function | ×1 | ×1 | Handles a key pressed inside an open menu's box: Escape runs `close` and reaches nothing around the menu. | `src/frontend/components/ui/MenuPopover.tsx:19-24` |
 
 <a id="interface-MenuPopover"></a>
 
-**`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:98-143` · function · ×8 files · ×16 uses
+**`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:99-145` · function · ×8 files · ×16 uses
 
 ```tsx
 export function MenuPopover({ trigger, children, className }: {
@@ -79,7 +80,7 @@ A trigger and its popover menu inside one `relative` wrapper, closed by an outsi
 
 <a id="interface-useMenuPopover"></a>
 
-**`useMenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:34-45` · function · ×2 files · ×2 uses
+**`useMenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:35-46` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useMenuPopover({ escape = true }: { escape?: boolean } = {}): MenuPopoverState
@@ -89,7 +90,7 @@ Open state of a trigger plus popover menu, closed by a mousedown outside `ref` a
 
 <a id="interface-closeMenuOnEscape"></a>
 
-**`closeMenuOnEscape`** · `src/frontend/components/ui/MenuPopover.tsx:18-23` · function · ×1 files · ×1 uses
+**`closeMenuOnEscape`** · `src/frontend/components/ui/MenuPopover.tsx:19-24` · function · ×1 files · ×1 uses
 
 ```tsx
 export function closeMenuOnEscape(event: KeyboardEvent, close: () => void)

@@ -12,10 +12,11 @@ import { threadWorkspaceResource, watchThreadWorkspace } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 
 const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), readThreadWorkspaceDiff: vi.fn(), sendToThread: vi.fn() }))
-const fakes = vi.hoisted(() => ({ running: false }))
+const fakes = vi.hoisted(() => ({ freePanelFront: vi.fn(), running: false }))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
 vi.mock("@/features/editor/FilePanel", () => ({
+  useFreePanelFront: () => fakes.freePanelFront,
   PinnedPanel: ({ label, children }: { label: string; children: ReactNode }) => <section aria-label={label}>{children}</section>,
 }))
 vi.mock("@/features/editor/diff/BranchDiff", () => ({ BranchDiff: ({ root }: { root: string }) => <p>diff of {root}</p> }))
@@ -68,7 +69,9 @@ async function openDiffTab(workspace: ThreadWorkspace, notes: ReviewNote[] = [])
   api.readThreadWorkspaceDiff.mockResolvedValue({ base: "abc", diff: "", files: [] })
   render(<Harness threadId={threadId} />)
   expect(screen.queryByRole("region", { name: "Diff" })).toBeNull()
+  fakes.freePanelFront.mockClear()
   fireEvent.click(screen.getByRole("button", { name: "Diff" }))
+  expect(fakes.freePanelFront).toHaveBeenCalledOnce()
   await screen.findByRole("region", { name: "Diff" })
   return threadId
 }

@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { NO_TOP_BAR_FIT, TopBarFitContext } from "@/components/ui/top-bar/TopBarFit"
+import { KeyScope } from "@/contexts/KeyScope"
 import { ConversationColumn, TURN_PAGE_SIZE, type ConversationReveal, type ConversationTurn } from "../ConversationColumn"
 
 interface TestTurn extends ConversationTurn { answer: string }
@@ -87,6 +88,12 @@ describe("ConversationColumn keyboard focus", () => {
     key({ key: "ArrowUp", ctrlKey: true }, sidebar)
     expect(focusedIn("first") + focusedIn("second")).toBe(2)
     sidebar.remove()
+  })
+
+  it("leaves the keys pressed in a window over it alone", () => {
+    const { container } = render(<><Column turns={turnsOf(3)} /><KeyScope><button>drawing</button></KeyScope></>)
+    key({ key: "ArrowUp", ctrlKey: true }, screen.getByRole("button", { name: "drawing" }))
+    expect(container.querySelector(".gc-turn[data-focused]")).toBeNull()
   })
 })
 

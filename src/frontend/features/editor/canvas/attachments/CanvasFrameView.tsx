@@ -4,6 +4,7 @@
 
 import { frameFontSize, MissingFile, useLoadFailure } from "@/components/content/MissingFile"
 import type { DragPress } from "@/features/editor/canvas/selection/useCanvasDrag"
+import { FRAME_RADIUS_PX, FRAME_RESIZE_TICKS } from "@/components/ui/snap-view/frame"
 import { fileViewerRawUrl } from "@/lib/client"
 import type { CanvasFrame } from "@/lib/domain/canvasDocument"
 import { baseName } from "@/lib/paths"
@@ -25,7 +26,7 @@ export function CanvasFrameView({ frame: f, aspect, scale, onDragStart, onRemove
   const u = 1 / scale // one screen pixel in canvas units
   const w = f.width
   const h = f.width * aspect
-  const rx = 6 * u
+  const rx = FRAME_RADIUS_PX * u
   const band = 16 * u           // top drag-band height
   const gripW = 26 * u          // grip handle pill
   const delC = { x: f.x + w - 11 * u, y: f.y + 11 * u } // delete center (inside top-right)
@@ -86,8 +87,8 @@ export function CanvasFrameView({ frame: f, aspect, scale, onDragStart, onRemove
       >
         <rect x={f.x + w - 16 * u} y={f.y + h - 16 * u} width={16 * u} height={16 * u} fill="transparent" />
         <path
-          d={`M ${f.x + w - 4.5 * u},${f.y + h - 1.5 * u} L ${f.x + w - 1.5 * u},${f.y + h - 4.5 * u} M ${f.x + w - 9 * u},${f.y + h - 1.5 * u} L ${f.x + w - 1.5 * u},${f.y + h - 9 * u}`}
-          stroke="var(--ink-faint)" strokeWidth={1.25 * u} strokeLinecap="round" fill="none"
+          d={FRAME_RESIZE_TICKS} transform={`translate(${f.x + w - 16 * u} ${f.y + h - 16 * u}) scale(${u})`}
+          stroke="var(--ink-faint)" strokeWidth={1.25} strokeLinecap="round" fill="none"
           className="opacity-50 group-hover/frame:opacity-90 transition-opacity"
           style={{ pointerEvents: "none" }}
         />
