@@ -260,9 +260,7 @@ export class Conversation {
    * only by a message that opens a terminal turn.
    */
   addMessage(message: PiMessage, at: string, entryId: string | null): TranscriptItem[] {
-<<<<<<< 45476de4ff637d158c3f8d72f3d600102953c922
     if (this.#isStepStopAbort(message)) return [];
-=======
     const isBeforeAnyTurn = this.#startedTurns.length === 0;
     if (isBeforeAnyTurn && entryId !== null && message.role === "assistant") {
       const opening = this.#opening;
@@ -270,7 +268,6 @@ export class Conversation {
       const openingItems = opening === undefined ? [] : this.addMessage(opening.message, opening.at, opening.entryId);
       return [...openingItems, ...this.addMessage(message, at, entryId)];
     }
->>>>>>> e2a2b20ec79f34b605b9d29f41151028d5d82932
     const placement = this.#placementOf(message, entryId);
     if (placement === undefined) {
       if (message.role === "custom" && message.display && entryId !== null) this.#opening = { message, at, entryId };

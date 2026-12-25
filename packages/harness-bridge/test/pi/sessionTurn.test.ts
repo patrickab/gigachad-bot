@@ -438,6 +438,8 @@ test("a session stream opened when awaitTurn resolved yields nothing of that tur
 });
 
 test("after stopService no process of the test is left", async () => {
+  // An open engine whose hooks follow a session starts the stopped service again.
+  await engine.close();
   await stopService(stateDir);
   expect(await processesUnder(root)).toEqual([]);
 });

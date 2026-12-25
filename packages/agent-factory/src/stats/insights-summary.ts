@@ -12,7 +12,7 @@ import { fiveNumbers, known, sumKnown } from "../agents/metrics.ts";
 import { isProbe } from "../agents/session-figures.ts";
 import { plural } from "../base/util.ts";
 import type { InsightWave } from "./insights.ts";
-import type { ToolFailure } from "./tool-failures.ts";
+import type { ToolFailure } from "../agents/tool-failures.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;

@@ -13,7 +13,7 @@ import { recordSessionThread } from "../agents/agent-runs.ts";
 import { agentWay } from "../agents/role-child.ts";
 import { caseDir, fakePiEngine, useCoreFixture } from "../task/core-test-kit.ts";
 import { createWave, declaredWay } from "../wave/wave-store.ts";
-import { agentEngine, closeEngine, configuredWay, connectEngine, type AgentWay } from "./engine.ts";
+import { agentEngine, closeEngine, configuredWay, connectEngine, viewEngine, type AgentWay } from "./engine.ts";
 import { agentConfigPath } from "./settings.ts";
 
 useCoreFixture();
@@ -61,7 +61,7 @@ test("a thread agent fails without an engine instead of running on Pi", async ()
 });
 
 test(
-  "a failed connect is not kept: a later call connects once the engine is there",
+  "a failed connect is not kept: a later call connects once the engine is there, and views get it at once",
   async () => {
     const stateFile = join(caseDir, "not-a-state-dir");
     writeFileSync(stateFile, "");
@@ -71,7 +71,9 @@ test(
     const pi = fakePiEngine(caseDir);
     try {
       writeFileSync(agentConfigPath(), pi.agentsYaml({ agents: true }));
+      expect(await viewEngine()).toBeNull();
       expect(await connectEngine(() => {})).not.toBeNull();
+      expect(await viewEngine()).not.toBeNull();
     } finally {
       await closeEngine();
       await pi.stop();

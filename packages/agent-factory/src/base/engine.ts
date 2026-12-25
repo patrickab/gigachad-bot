@@ -9,7 +9,7 @@
  *   some views read session after session
  * - The tool server uses `toolServerEngine`: without the `engine` key it still connects, to the service that runs at
  *   `connectPi`'s default place, which it never starts nor replaces; a lost service is reached again by a later call
- * - Workspace lands and transcripts use `connectEngine`; agents use `agentEngine` with their way (contract
+ * - Workspace lands use `connectEngine`; agents use `agentEngine` with their way (contract
  *   factory-thread-agents, decided by `agentWay` in `agents/role-child.ts`): `pi` in pi-slot hosts, `thread` on the
  *   engine, which fails when the engine cannot be reached
  * - A connection keeps its process running: an entry that runs once (`cli.ts`, `agent-call.ts`, a sync runner) ends it
@@ -64,6 +64,8 @@ export function connectEngine(log: (line: string) => void): Promise<Engine | nul
     if (engine === null) {
       connection = undefined;
       connectFailedAt = Date.now();
+    } else {
+      connectFailedAt = -Infinity;
     }
     return engine;
   });

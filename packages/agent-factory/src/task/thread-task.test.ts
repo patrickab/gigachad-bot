@@ -6,7 +6,7 @@
  * target. Its factory entries move the task's marker, its transcript does not. Between two steps of a run its worktree
  * gets the moved target, it is told to report and then to stop at its output limit, and its question ends the turn. A
  * message pending at such a stop gets a run of the task's own, and a runner lost during a turn is followed by one that
- * goes on in the same thread.
+ * goes on in the same thread. A task cancelled during its run end stays cancelled.
  */
 import { expect, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, watch, writeFileSync } from "node:fs";
@@ -353,6 +353,34 @@ test(
     }
   },
   ENGINE_TEST_TIMEOUT_MS,);
+
+test(
+  "a task cancelled during its run end stays cancelled: a waiting message gets no run",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    try {
+      const gateStarted = join(caseDir, "gate-started");
+      // The gate proof of the wave's base runs it too: only the coder's change is held, until the cancel kills it.
+      const heldGate = `if [ -f b.txt ]; then touch '${gateStarted}'; sleep 600; fi`;
+      const repo = await makeThreadRepo(pi, Bun.YAML.stringify({ gates: [["bash", "-c", heldGate]] }));
+
+      const request = fakePiPrompt(writeFileToolCall("b.txt", "b\n"), reply("added b"));
+      const wave = await startWave(repo, [{ key: "a", title: "feat: add b", request, review: false }]);
+      await until(() => existsSync(gateStarted), STATE_WAIT_MS);
+      const record = (await listTasks()).find((task) => task.wave === wave.id)!;
+      await callAction("tasks.message", { id: record.id, text: fakePiPrompt(writeFileToolCall("c.txt", "c\n"), reply("added c")) });
+      // Not `tasks.cancel`: that stops the runner first. This is a cancel the live runner takes itself.
+      appendFileSync(taskInboxPath(record.id), `${JSON.stringify({ text: "/factory cancel" })}\n`);
+      await settles(record, "cancelled");
+
+      expect(existsSync(join(sessionFolder({ dir: record.sessionDir, id: record.sessionId }), "c.txt"))).toBe(false);
+    } finally {
+      await stopToolServer();
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
 
 test(
   "a message sent during the round's gates starts a message round before the task ends, and is the task's one follow-up",
