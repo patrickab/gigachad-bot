@@ -40,7 +40,7 @@ export interface CentralCleanUp {
 }
 
 export interface CleanUpOptions {
-  /** The branch landed: its open work was taken, its commits may have been squashed. */
+  /** The branch landed: its commits may have been squashed. Open work left by then was edited during the landing. */
   isLanded?: boolean;
   /** The message open work is committed with, for a kind that commits it. */
   openWorkMessage?: string;
@@ -123,9 +123,7 @@ async function undoFork(fork: CentralFork): Promise<void> {
 export async function cleanUpCentral(central: CentralBranch, options: CleanUpOptions = {}): Promise<CentralCleanUp> {
   const { repo, branch, rules } = central;
   const isLanded = options.isLanded ?? false;
-  if (rules.openWorkAtCleanUp === "commit" && !isLanded) {
-    await commitOpenWork(central, options.openWorkMessage ?? `chore: open work of ${branch}`);
-  }
+  if (rules.openWorkAtCleanUp === "commit") await commitOpenWork(central, options.openWorkMessage ?? `chore: open work of ${branch}`);
   if (rules.openWorkAtCleanUp === "refuse") await requireNoOpenWork(central);
   if (!(await localBranchExists(repo, branch))) {
     await freeCheckout(central);

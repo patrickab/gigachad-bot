@@ -1,16 +1,9 @@
 /**
-<<<<<<< 8a094338705a2355d0194d73e9825c62fb05e530
  * What follows a landing once a target branch fast-forwarded: a plan's landing, a wave's or workspace's on the default
  * branch (`central/land.ts`) and a lone task's merge (`ops.ts`), never a merge into a wave's or plan's central branch.
- * - `pushLanded`: the push of the target to its upstream (unless `push: false`), at once, so its outcome is recorded
- * - `pushPlanCentral`: the same push of a plan's central branch at a merged commit to the remote of its target's upstream, so
-=======
- * What follows a landing once a target branch fast-forwarded: a plan's landing (`plans.finish`) and a lone task's merge
- * (`ops.ts`), never a merge into a wave's or plan's branch.
  * - `pushLanded`: the push of the landed commit to its target's upstream (unless `push: false`), at once, so its outcome is
  *   recorded. Never the branch by name: a commit made on it after the landing is unchecked
- * - `pushPlanBranch`: the same push of a plan branch at a merged commit to the remote of its target's upstream, so
->>>>>>> d5e765b3edb7f91442e48ce3980bcfbe05f3445d
+ * - `pushPlanCentral`: the same push of a plan's central branch at a merged commit to the remote of its target's upstream, so
  *   another repository's plan can pin it by git (`plan-approval.ts`)
  * - `startLandHook`: `hooks.after_land` (contract after-land-hook), detached in the main checkout, so it may outlive its
  *   caller; it also carries a refused push, so the declaring session hears of both once (`plans` notices). Its files in

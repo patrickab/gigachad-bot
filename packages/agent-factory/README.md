@@ -209,13 +209,8 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 | `<home>/repos/`, `releases/` | registered repositories; releases (`current`, previous; `users/<commit>/<pid>` marks a process that loaded the plugin from one) |
 | `<root>/<repo>/` (map store) | its map; per plan `owner-notes.md` (appended once per wave at landing) and `run/` (`plan.jsonl`, `plan.fold`, `contract/`, `report.md`) |
 | `<root>/<repo>/<plan>/run/waves/<tag>/<id 8>/` | a wave's home: `wave.jsonl`, `.fold`, `orchestrator/`, `reviews/`, `sessions/` |
-<<<<<<< 8a094338705a2355d0194d73e9825c62fb05e530
-| repository git dir | `factory-merge.lock` (a branch's move), `factory-after-merge.lock` (an `after_merge` hook), `factory-merge-pool/targets/<url-encoded branch>/` (a merge queue per target branch); refs `refs/factory/...` |
-| `<repo>/../worktrees/<repo>/` | worktrees of pi-slots (`slot-<n>`) and reading folders (`read-<n>`), gate proofs, plans' central worktrees |
-=======
 | repository git dir | `factory-merge.lock` (a branch's move), `factory-after-merge.lock` (an `after_merge` hook), `factory-merge-pool/targets/<url-encoded branch>/` (a merge queue per target branch; `batch.json` in it: what its last batch passed or failed); refs `refs/factory/...` |
-| `<repo>/../worktrees/<repo>/` | worktrees of pi-slots (`slot-<n>`) and reading folders (`read-<n>`), gate proofs, central branches |
->>>>>>> d5e765b3edb7f91442e48ce3980bcfbe05f3445d
+| `<repo>/../worktrees/<repo>/` | worktrees of pi-slots (`slot-<n>`) and reading folders (`read-<n>`), gate proofs, plans' central worktrees |
 
 **Machine facts** (`<home>/run-facts/machine/`, written and read only by `src/base/run-facts.ts`):
 - `waves/<wave>.jsonl`, `unscoped.jsonl`: per measured command its use, core booking, CPU, memory and processes; per agent launch readings of the same figures

@@ -28,11 +28,7 @@ import { lockHeld, withLock } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome, registeredRepos, repoDirName } from "../base/settings.ts";
 import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
-<<<<<<< 8a094338705a2355d0194d73e9825c62fb05e530
 import { cleanUpCentral, forkCentral, isHeldByTarget, RULES, type CentralBranch } from "../central/central.ts";
-=======
-import { pinnedSlot, pinSlot, unpinSlot, type SlotOwner } from "../pool/pi-slots.ts";
->>>>>>> d5e765b3edb7f91442e48ce3980bcfbe05f3445d
 import { ENTRY_MAX_CHARS, entryText } from "memory-store/changelog";
 import { agreedCommitMessage, commitText } from "../task/commitmsg.ts";
 import { localBranchExists, requireTarget } from "../task/launch.ts";
@@ -298,55 +294,40 @@ export async function releaseWorkspace(id: string): Promise<WorkspaceRecord> {
   const { id: exactId } = await findWorkspace(id);
   return withWorkspace(exactId, async (record, save) => {
     if (record.state === "landing") throw new FactoryError("refused", `workspace ${short(record.id)} is landing: release it once the land ended (tasks.wait)`);
-<<<<<<< 8a094338705a2355d0194d73e9825c62fb05e530
-    if (record.path === null) return record;
-    await requireNoTurn(record.id);
-    const isLanded = record.state === "landed";
-    const { tip } = await cleanUpCentral(workspaceCentral(record), { isLanded, openWorkMessage: OPEN_WORK_MESSAGE });
-    return save({ ...record, ...(tip === null ? {} : { releasedTip: tip }), path: null, state: isLanded ? "landed" : "released" });
-=======
     return freeFolder(record, save);
->>>>>>> d5e765b3edb7f91442e48ce3980bcfbe05f3445d
   });
 }
 
-/** Records the landing of `commit` and releases the workspace: whoever reads `landed` also reads what its branch still holds. */
+/** Records the landing of `commit` and releases the workspace in one write: whoever reads `landed` also reads what its branch still holds. */
 export async function releaseLanded(id: string, commit: string): Promise<WorkspaceRecord> {
   return withWorkspace(id, async (record, save) => {
     const landed: WorkspaceRecord = { ...record, state: "landed", conflict: null, lastLand: { ok: true, commit } };
     try {
-      await save(await keepOpenWork(landed));
+      return await freeFolder(landed, save);
     } catch (error) {
       // The target holds the commit: the workspace landed, its folder stays its own.
       await save(landed);
       throw error;
     }
-    return freeFolder(landed, save);
   });
 }
 
 async function freeFolder(record: WorkspaceRecord, save: (changed: WorkspaceRecord) => Promise<WorkspaceRecord>): Promise<WorkspaceRecord> {
   if (record.path === null) return record;
   await requireNoTurn(record.id);
-  const kept = await keepOpenWork(record);
-  await unpinSlot(slotOwner(record.id));
-  const releasedTip = await branchTip(record);
-  if (await isHeldByTarget({ ...record, tip: releasedTip })) await git(runCommand, record.repo, ["branch", "-D", record.branch]);
-  return save({ ...kept, releasedTip, path: null, state: record.state === "landed" ? "landed" : "released" });
+  const isLanded = record.state === "landed";
+  const { tip, isBranchKept } = await cleanUpCentral(workspaceCentral(record), { isLanded, openWorkMessage: OPEN_WORK_MESSAGE });
+  const freed: WorkspaceRecord = { ...record, ...(tip === null ? {} : { releasedTip: tip }), path: null, state: isLanded ? "landed" : "released" };
+  return save(isLanded && isBranchKept ? withKeptBranch(freed) : freed);
 }
 
-/** Commits the folder's open work onto the branch; a landed record answers with `lastLand.detail` when its target lacks some of the branch. */
-async function keepOpenWork(record: WorkspaceRecord): Promise<WorkspaceRecord> {
-  const { id, repo, path, branch, target, lastLand } = record;
-  const isFolderHeld = path !== null && (await pinnedSlot(slotOwner(id))) !== null;
-  if (isFolderHeld) await commitOpenWork(repo, path, branch);
-  if (record.state !== "landed" || !lastLand?.ok) return record;
-  if (await isHeldByTarget({ repo, target, tip: await branchTip(record) })) return record;
+/** The landed record with `lastLand.detail` naming its branch, which holds commits the target lacks. */
+function withKeptBranch(record: WorkspaceRecord): WorkspaceRecord {
+  const { branch, target, lastLand } = record;
+  if (!lastLand?.ok) return record;
   const detail = `the branch ${branch} stays: it holds work that did not land on ${target}, such as edits made during the landing`;
   return { ...record, lastLand: { ...lastLand, detail } };
 }
-
-const branchTip = ({ repo, branch }: WorkspaceRecord): Promise<string> => git(runCommand, repo, ["rev-parse", `refs/heads/${branch}`]);
 
 /**
  * Renames the workspace's central branch (`git branch -m`: its worktree follows). Refused while it lands or is reviewed (both

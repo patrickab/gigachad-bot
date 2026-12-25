@@ -61,8 +61,8 @@ export interface CentralRules {
    * - `refuse` (plan): the clean-up fails naming the worktree and leaves everything as it is: nothing should write
    *   there, so unknown work is neither dropped with the folder nor committed. Files git ignores do not count
    * - `none` (wave): it has no central worktree
-   * - `commit` (chat): onto the branch first, as it is its agent's work and must not be lost; not after a landing, which
-   *   took the work
+   * - `commit` (chat): onto the branch first, as it is its agent's work and must not be lost; after a landing that is
+   *   what was edited while it ran
    */
   openWorkAtCleanUp: "refuse" | "none" | "commit";
   /**

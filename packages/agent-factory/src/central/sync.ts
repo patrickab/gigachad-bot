@@ -16,14 +16,14 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { noteStates } from "memory-store/repo-map";
-import { assertCheckoutReady, commitSubjects, conflictMarkerFiles, git, isAncestor, mergeTrees, nulList, primaryCheckout, snapshotCommit, snapshotTree, worktreeChangedPaths } from "../base/git.ts";
+import { assertCheckoutReady, commitSubjects, conflictMarkerFiles, git, isAncestor, mergeCommit, mergeTrees, nulList, primaryCheckout, snapshotCommit, snapshotTree, worktreeChangedPaths } from "../base/git.ts";
 import { withLock } from "../base/lock.ts";
 import { isSandboxCall, runCommand, runnerEnv, type Exec } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
 import { onPath, spawnDetached, type RunnerEnv } from "../base/spawn.ts";
 import { errorText, FactoryError, outputTail } from "../base/util.ts";
 import { localBranchExists } from "../task/launch.ts";
-import { CHECKOUT_RESET_EXIT, MERGE_ATTEMPTS, mergeCommit, moveBranch, TARGET_MOVED_EXIT } from "../task/merge.ts";
+import { CHECKOUT_RESET_EXIT, MERGE_ATTEMPTS, moveBranch, TARGET_MOVED_EXIT } from "../task/merge.ts";
 import { passed, type Task } from "../task/state.ts";
 import type { CentralBranch, CentralSync } from "./central.ts";
 import { recordedTargetGate, targetGate, type LandedCommits } from "./proof.ts";

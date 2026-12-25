@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WaveDeclaration } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
-import { runCommand } from "../base/run.ts";
+import { runCommand, type Exec } from "../base/run.ts";
 import { registerRepo } from "../base/settings.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
@@ -120,6 +120,20 @@ describe("plans and waves", () => {
     expect(syncs[0].message).toContain("beta");
     expect(syncs[0].message).not.toContain("alpha");
     expect(syncs[0].message).not.toContain("gamma");
+  }, 30_000);
+
+  test("a wave under review is not synced, the plan's central branch it will merge into is", async () => {
+    const repo = await plannedWave("gates: []\n", [{ key: "alpha-task", files: ["lib.ts"] }]);
+    await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
+    const reviewedTip = git(repo, "rev-parse", PLAN_WAVE_BRANCH);
+    const libChange = await greenCommit(repo, "lib.ts", "export const lib = 2;\n");
+
+    await sync(repo);
+
+    expect(contains(repo, CENTRAL, libChange)).toBe(true);
+    expect(git(repo, "rev-parse", PLAN_WAVE_BRANCH)).toBe(reviewedTip);
+    expect(await readWaveSyncs(WAVE())).toEqual([]);
+    expect(existsSync(wavePokePath(WAVE()))).toBe(false);
   }, 30_000);
 
   test("a wave whose review begins while the run syncs another branch does not get the target merged in", async () => {
@@ -569,5 +583,37 @@ describe("a checkout someone works in", () => {
     expect(sync).toBeNull();
     expect(gitIn(worktree, "rev-parse", "HEAD")).toBe(head);
     expect(readFileSync(join(worktree, "README.md"), "utf8")).toBe("task readme\n");
+  });
+
+  /** Runs commands for real but fails the first `git <subcommand>`. */
+  function failingOnce(subcommand: string): Exec {
+    let hasFailed = false;
+    return async (argv, options) => {
+      if (hasFailed || argv[1] !== subcommand) return runCommand(argv, options);
+      hasFailed = true;
+      return runCommand(["git", "rev-parse", "--verify", "refs/heads/absent"], options);
+    };
+  }
+
+  test.each([
+    ["before HEAD moved", "update-ref"],
+    ["after HEAD moved", "reset"],
+  ])("a sync that fails once the files are placed, %s, leaves files and HEAD as they were", async (_name, failingSubcommand) => {
+    writeFileSync(join(worktree, "README.md"), "task readme\n");
+    writeFileSync(join(worktree, "new.txt"), "new\n");
+    const head = gitIn(worktree, "rev-parse", "HEAD");
+    writeFileSync(join(repo, "added.txt"), "added on main\n");
+    gitIn(repo, "add", "added.txt");
+    const tip = commitOnMain("other.txt", "main other\n");
+
+    await expect(syncWorktree(failingOnce(failingSubcommand), worktree, TASK, tip)).rejects.toThrow(`git ${failingSubcommand}`);
+
+    expect(gitIn(worktree, "rev-parse", "HEAD")).toBe(head);
+    expect(gitIn(worktree, "symbolic-ref", "--short", "HEAD")).toBe("task");
+    expect(readFileSync(join(worktree, "README.md"), "utf8")).toBe("task readme\n");
+    expect(readFileSync(join(worktree, "new.txt"), "utf8")).toBe("new\n");
+    expect(readFileSync(join(worktree, "other.txt"), "utf8")).toBe("other\n");
+    // Neither the synced commit's files nor a changed index are left behind.
+    expect(gitIn(worktree, "status", "--porcelain").split("\n")).toEqual(["M README.md", "?? new.txt"]);
   });
 });
