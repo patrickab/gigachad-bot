@@ -35,7 +35,8 @@ Facts:
 | [`fetchModels`](#interface-fetchModels) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/models.ts:6-8` |
 | [`fetchPiCatalog`](#interface-fetchPiCatalog) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/models.ts:25-27` |
 | [`fetchPrompts`](#interface-fetchPrompts) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/models.ts:33-36` |
-| [`deletePrompt`](#interface-deletePrompt) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:54-57` |
+| [`createPrompt`](#interface-createPrompt) | function | ×1 | ×1 | Store the new prompt `slug`, rejected with 409 when the slug is taken. | `src/frontend/lib/client/api/models.ts:51-53` |
+| [`deletePrompt`](#interface-deletePrompt) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:60-63` |
 | [`fetchPromptBlocks`](#interface-fetchPromptBlocks) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:42-44` |
 | [`fetchPromptList`](#interface-fetchPromptList) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:38-40` |
 | [`fetchPromptRaw`](#interface-fetchPromptRaw) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:46-48` |
@@ -43,8 +44,8 @@ Facts:
 | [`saveModelDefaults`](#interface-saveModelDefaults) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:29-31` |
 | [`saveModelProviders`](#interface-saveModelProviders) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:14-19` |
 | [`saveModelTabOrder`](#interface-saveModelTabOrder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:21-23` |
-| [`savePrompt`](#interface-savePrompt) | function | ×1 | ×2 |  | `src/frontend/lib/client/api/models.ts:50-52` |
-| [`savePromptOrder`](#interface-savePromptOrder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:59-61` |
+| [`savePrompt`](#interface-savePrompt) | function | ×1 | ×1 | Save the prompt `slug`, over the stored one when it exists. | `src/frontend/lib/client/api/models.ts:56-58` |
+| [`savePromptOrder`](#interface-savePromptOrder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:65-67` |
 
 <a id="interface-fetchModels"></a>
 
@@ -70,9 +71,19 @@ export async function fetchPiCatalog(refresh = false): Promise<PiCatalog>
 export async function fetchPrompts(signal?: AbortSignal): Promise<Record<string, string>>
 ```
 
+<a id="interface-createPrompt"></a>
+
+**`createPrompt`** · `src/frontend/lib/client/api/models.ts:51-53` · function · ×1 files · ×1 uses
+
+```ts
+export async function createPrompt(slug: string, content: string): Promise<{ slug: string; name: string }>
+```
+
+Store the new prompt `slug`, rejected with 409 when the slug is taken.
+
 <a id="interface-deletePrompt"></a>
 
-**`deletePrompt`** · `src/frontend/lib/client/api/models.ts:54-57` · function · ×1 files · ×1 uses
+**`deletePrompt`** · `src/frontend/lib/client/api/models.ts:60-63` · function · ×1 files · ×1 uses
 
 ```ts
 export async function deletePrompt(slug: string): Promise<void>
@@ -136,15 +147,17 @@ export async function saveModelTabOrder(order: string[]): Promise<ModelsResponse
 
 <a id="interface-savePrompt"></a>
 
-**`savePrompt`** · `src/frontend/lib/client/api/models.ts:50-52` · function · ×1 files · ×2 uses
+**`savePrompt`** · `src/frontend/lib/client/api/models.ts:56-58` · function · ×1 files · ×1 uses
 
 ```ts
 export async function savePrompt(slug: string, content: string): Promise<{ slug: string; name: string }>
 ```
 
+Save the prompt `slug`, over the stored one when it exists.
+
 <a id="interface-savePromptOrder"></a>
 
-**`savePromptOrder`** · `src/frontend/lib/client/api/models.ts:59-61` · function · ×1 files · ×1 uses
+**`savePromptOrder`** · `src/frontend/lib/client/api/models.ts:65-67` · function · ×1 files · ×1 uses
 
 ```ts
 export async function savePromptOrder(order: string[]): Promise<void>

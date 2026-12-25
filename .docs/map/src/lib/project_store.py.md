@@ -63,14 +63,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectStore`](#interface-ProjectStore) | class | ×10 | ×47 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:66-367` |
-| [`project_states`](#interface-project_states) | function | ×2 | ×2 | `(slug, state)` of the projects in *slugs*, of every user: for callers that know a folder, not whose project it is. | `src/lib/project_store.py:58-63` |
-| [`ProjectExists`](#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:28-29` |
+| [`ProjectStore`](#interface-ProjectStore) | class | ×10 | ×48 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:63-418` |
+| [`project_states`](#interface-project_states) | function | ×2 | ×2 | `(slug, state)` of the projects in *slugs*, of every user: for callers that know a folder, not whose project it is. | `src/lib/project_store.py:55-60` |
+| [`ProjectExists`](#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:25-26` |
 | [`Rename`](#interface-Rename) | constant | ×0 | ×0 |  | `src/lib/project_store.py:22` |
 
 <a id="interface-ProjectStore"></a>
 
-**`ProjectStore`** · `src/lib/project_store.py:66-367` · class · ×10 files · ×47 uses
+**`ProjectStore`** · `src/lib/project_store.py:63-418` · class · ×10 files · ×48 uses
 
 ```python
 class ProjectStore
@@ -80,7 +80,7 @@ Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab man
 
 <a id="interface-project_states"></a>
 
-**`project_states`** · `src/lib/project_store.py:58-63` · function · ×2 files · ×2 uses
+**`project_states`** · `src/lib/project_store.py:55-60` · function · ×2 files · ×2 uses
 
 ```python
 def project_states(pool: ConnectionPool, slugs: list[str]) -> list[tuple[str, dict[str, Any]]]
@@ -90,7 +90,7 @@ def project_states(pool: ConnectionPool, slugs: list[str]) -> list[tuple[str, di
 
 <a id="interface-ProjectExists"></a>
 
-**`ProjectExists`** · `src/lib/project_store.py:28-29` · class · ×1 files · ×1 uses
+**`ProjectExists`** · `src/lib/project_store.py:25-26` · class · ×1 files · ×1 uses
 
 ```python
 class ProjectExists(ValueError)

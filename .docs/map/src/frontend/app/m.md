@@ -2,9 +2,9 @@
 
 The web addresses of the phone UI under `/m`: one page per phone screen, installable to the home screen.
 
-The pages only give the phone's screens their addresses; the screens themselves are built in the frontend's mobile feature, `src/frontend/features/mobile`.
+The pages give the phone's screens their addresses, and the page of a single item also reads from its address what to show and answers an address that names nothing with a notice; the screens themselves are built in the frontend's mobile feature, `src/frontend/features/mobile`.
 
-Opening `/m` forwards to the sessions list, the start screen, from which a saved chat or an agent session opens on its own page. Drawing canvases and workbench documents each have a list page that leads to a page for the single item. What a page shows is named in its address, and its back button leads to a list. The shared frame (`layout.tsx`) lets the screens reach under the phone's notch and carries what a phone needs to install the UI as an app.
+Opening `/m` forwards to the sessions list, the start screen, from which a saved chat or an agent session opens on its own page. Drawing canvases and workbench documents each have a list page that leads to a page for the single item. What the page of a single item shows is named in its address, and its back button leads to a list. The shared frame (`layout.tsx`) lets the screens reach under the phone's notch and carries what a phone needs to install the UI as an app.
 
 ## Boundaries
 

@@ -2,7 +2,7 @@
 
 The desktop app's navigation: the sidebar tree, the open tabs with their switcher, the top bar and the usage display.
 
-It decides what the user can open and in which tab it appears; the chats, editors and agent views shown there live in other features. `Sidebar.tsx` is the sidebar's always mounted frame. Its content, `SidebarBody.tsx`, starts with the first opening and rests while the sidebar is collapsed, so a collapsed sidebar loads nothing for it. The content gathers projects, chats, files and code folders (folders on the backend's disk, with their git worktrees and agent sessions) through its hooks, and `workspaceTree.ts` turns that data into rows without keeping state of its own. Picking a row asks the app shell to show the item, and `TabManager.tsx` places it by the rules in `tabs.ts` and `itemKinds.ts`: in the tab that already holds it, a new tab or the front one. Open tabs are kept in the browser's session storage and survive a reload. A tab's content starts when the tab is first in front or previewed in the switcher and then stays mounted, so its work continues in the background, while sidebar and top bar exist once for the tab in front. The view in front puts its own controls into the top bar through named slots. Deletions wait in a shared undo scheduler, and the tree hides the affected rows by their pending key until the backend call runs.
+It decides what the user can open and in which tab it appears; the chats, editors and agent views shown there live in other features. `Sidebar.tsx` is the sidebar's always mounted frame. Its content, `SidebarBody.tsx`, starts with the first opening and rests while the sidebar is collapsed, so a collapsed sidebar loads nothing for it. The content gathers projects, chats, files and code folders (folders on the backend's disk, with their git worktrees and agent sessions) through its hooks, and `workspaceTree.ts` turns that data into rows without keeping state of its own. Picking a row asks the app shell to show the item, and `TabManager.tsx` places it by the rules in `tabs.ts` and `itemKinds.ts`: in the tab that already holds it, a tab that has its LaTeX project open, a new tab or the front one. Open tabs are kept in the browser's session storage and survive a reload. A tab's content starts when the tab is first in front or previewed in the switcher and then stays mounted until the tab closes or shows another chat, so its work continues in the background, while sidebar and tab switcher exist once for the tab in front. Each tab's content has a top bar of its own, and the view in the tab puts its controls into it through named slots. Deleting a chat, project, file or folder mount waits in a shared undo scheduler, and the tree hides the affected rows by their pending key until the backend call has ended; agent sessions and worktrees are deleted without that wait.
 
 ## Boundaries
 
@@ -95,8 +95,8 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | [`ProviderUsagePoll`](navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:83-87` |
 | [`Sidebar`](navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:35-59` |
 | [`SidebarProvider`](navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device. | `src/frontend/features/navigation/SidebarContext.tsx:18-30` |
-| [`TabManager`](navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:138-364` |
-| [`TabManagerHandle`](navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:30-41` |
+| [`TabManager`](navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:139-365` |
+| [`TabManagerHandle`](navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:30-42` |
 | [`TabPicker`](navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: most recently active first, the highlight starting on the tab in front,… | `src/frontend/features/navigation/TabPicker.tsx:103-191` |
 | [`TopBar`](navigation/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/features/navigation/TopBar.tsx:161-186` |
 | [`TopBarTransparent`](navigation/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×11 | Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot.… | `src/frontend/features/navigation/TopBar.tsx:198-200` |
@@ -193,13 +193,13 @@ export function SidebarProvider({ children }: { children: ReactNode })
 
 Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device.
 
-**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:138-364` · function · ×1 files · ×2 uses
+**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:139-365` · function · ×1 files · ×2 uses
 
 ```tsx
 export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, defaultConfig = DEFAULT_TAB_CONFIG, ref }: TabManagerProps)
 ```
 
-**`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:30-41` · interface · ×1 files · ×1 uses
+**`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:30-42` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface TabManagerHandle

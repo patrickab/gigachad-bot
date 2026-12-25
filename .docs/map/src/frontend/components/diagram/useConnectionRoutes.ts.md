@@ -11,7 +11,7 @@ Consumes:
 Provides:
 - For editable diagrams: routes, the points where connections meet their cards, and the cards in absolute coordinates
 - For read-only diagrams: left-to-right routes per connection in absolute coordinates
-- A connection whose cards moved keeps its last route, stretched so its ends stay on them, until the next arrives
+- A connection whose cards or bend changed keeps its last route, stretched so its ends stay on its cards, until the next arrives
 
 Invariants:
 - Children must come after their parents in the node list, else a dragged frame's contents are not recognised as moving
@@ -24,7 +24,7 @@ State:
 Facts:
 - A late route of a running drag is shown although the card moved on, else the line would never update while the pointer moves; it is dropped once the drag has ended
 - A drag routes only the connections it moves, in the second router; the full routing runs once when a card drag ends, and in the background for each step of a bend drag
-- A connection whose bend just changed is missing from the routes until one through the new bend arrives; the editor then draws an elbow, for about one frame
+- A connection the quick routing finds no way for loses its last route, and the editor draws an elbow
 - Each queue runs one job at a time and newer jobs replace those still waiting
 - A bend change of several connections at once is taken for a change of the connection style and gets no quick routing
 - Inputs are compared by their JSON content, because React Flow hands over new node objects even for a selection click

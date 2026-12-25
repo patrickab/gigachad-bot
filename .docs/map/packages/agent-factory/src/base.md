@@ -86,8 +86,8 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×85 | ×301 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](base/util.ts.md#interface-errorText) | function | ×62 | ×141 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×50 | ×235 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:187` |
-| [`git`](base/git.ts.md#interface-git) | function | ×41 | ×194 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:29-36` |
+| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×50 | ×237 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:187` |
+| [`git`](base/git.ts.md#interface-git) | function | ×41 | ×195 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:29-36` |
 | [`short`](base/util.ts.md#interface-short) | function | ×39 | ×180 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:116-118` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | type | ×32 | ×75 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:20` |
 | [`factoryHome`](base/settings.ts.md#interface-factoryHome) | function | ×31 | ×37 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/settings.ts:255-258` |
@@ -131,8 +131,8 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`dollars`](base/util.ts.md#interface-dollars) | function | ×6 | ×30 | `$2.10`; `?` for an unknown cost. | `packages/agent-factory/src/base/util.ts:126-128` |
 | [`onPath`](base/spawn.ts.md#interface-onPath) | function | ×6 | ×8 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:23-25` |
 | [`snapshotTree`](base/git.ts.md#interface-snapshotTree) | function | ×6 | ×9 | Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out. Staged in a… | `packages/agent-factory/src/base/git.ts:130-147` |
-| [`treeDiff`](base/git.ts.md#interface-treeDiff) | function | ×6 | ×6 | The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCKFILES` go last in the patch. | `packages/agent-factory/src/base/git.ts:287-299` |
-| [`FactoryConfig`](base/config.ts.md#interface-FactoryConfig) | interface | ×5 | ×11 |  | `packages/agent-factory/src/base/config.ts:18-59` |
+| [`treeDiff`](base/git.ts.md#interface-treeDiff) | function | ×6 | ×7 | The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCKFILES` go last in the patch. | `packages/agent-factory/src/base/git.ts:287-299` |
+| [`FactoryConfig`](base/config.ts.md#interface-FactoryConfig) | interface | ×5 | ×12 |  | `packages/agent-factory/src/base/config.ts:18-59` |
 | [`TaskDiff`](base/git.ts.md#interface-TaskDiff) | interface | ×5 | ×10 |  | `packages/agent-factory/src/base/git.ts:277-284` |
 | [`cacheHitRate`](base/util.ts.md#interface-cacheHitRate) | function | ×5 | ×5 | Cache reads over all input tokens (input + cacheRead + cacheWrite), 0..1; null without input tokens. | `packages/agent-factory/src/base/util.ts:147-151` |
 | [`checkedOutBranch`](base/git.ts.md#interface-checkedOutBranch) | function | ×5 | ×5 | The short name of the branch checked out in `cwd`: a linked worktree answers its own. | `packages/agent-factory/src/base/git.ts:48-53` |
@@ -202,6 +202,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`parseFactoryYaml`](base/config.ts.md#interface-parseFactoryYaml) | function | ×2 | ×2 | `factory.yaml` text as `parseFactoryConfig` reads it. Throws an `Error` starting `factory.yaml:`. | `packages/agent-factory/src/base/config.ts:200-208` |
 | [`procAlive`](base/lock.ts.md#interface-procAlive) | function | ×2 | ×2 | Liveness from `/proc`: the pid runs and its start time is `start`, which a reused pid never repeats. | `packages/agent-factory/src/base/lock.ts:27-29` |
 | [`procStart`](base/lock.ts.md#interface-procStart) | re-export | ×2 | ×2 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`protectedPaths`](base/config.ts.md#interface-protectedPaths) | function | ×2 | ×2 | The paths of `paths` that a protected glob matches, and every rendered map file whatever the globs. | `packages/agent-factory/src/base/config.ts:211-214` |
 | [`readRunFacts`](base/run-facts.ts.md#interface-readRunFacts) | function | ×2 | ×3 | The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context… | `packages/agent-factory/src/base/run-facts.ts:354-370` |
 | [`rebaseInProgress`](base/git.ts.md#interface-rebaseInProgress) | function | ×2 | ×4 | The conflicting (unmerged) files of a rebase in progress in `root`, or null when no rebase is in progress. | `packages/agent-factory/src/base/git.ts:252-256` |
 | [`registerRepo`](base/settings.ts.md#interface-registerRepo) | function | ×2 | ×2 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/settings.ts:328-330` |
@@ -270,7 +271,6 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`markReleaseUse`](base/release-users.ts.md#interface-markReleaseUse) | function | ×1 | ×1 | Marks the release holding `codeDir` as used by this process; code outside the releases marks nothing. | `packages/agent-factory/src/base/release-users.ts:23-30` |
 | [`modelsCommand`](base/models.ts.md#interface-modelsCommand) | function | ×1 | ×1 | `/factory models [add &lt;id> \| remove &lt;id> \| set &lt;id> ...]`; no args lists them. Reports through `ctx.ui.notify`. | `packages/agent-factory/src/base/models.ts:84-117` |
 | [`ownControlGroup`](base/control-group.ts.md#interface-ownControlGroup) | function | ×1 | ×1 | The group of the calling process, null without cgroup v2. | `packages/agent-factory/src/base/control-group.ts:56-63` |
-| [`protectedPaths`](base/config.ts.md#interface-protectedPaths) | function | ×1 | ×1 | The paths of `paths` that a protected glob matches, and every rendered map file whatever the globs. | `packages/agent-factory/src/base/config.ts:211-214` |
 | [`readGroupUsage`](base/control-group.ts.md#interface-readGroupUsage) | function | ×1 | ×2 | What the group used since it began, everything that ever ran in it included. | `packages/agent-factory/src/base/control-group.ts:78-87` |
 | [`readRecentCommands`](base/run-facts.ts.md#interface-readRecentCommands) | function | ×1 | ×1 | The commands of all scopes that ended since `sinceMs`, read only from the ends of the files written since then. | `packages/agent-factory/src/base/run-facts.ts:334-339` |
 | [`removePlanCheckouts`](base/dependency-checkouts.ts.md#interface-removePlanCheckouts) | function | ×1 | ×1 | Removes every shared checkout of `plan` (git worktree remove in its repository, then the folder). | `packages/agent-factory/src/base/dependency-checkouts.ts:51-62` |
@@ -309,7 +309,7 @@ One sentence with a code (`core.ts` names them).
 export function errorText(error: unknown): string
 ```
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:187` · constant · ×50 files · ×235 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:187` · constant · ×50 files · ×237 uses
 
 ```ts
 export const runCommand: Exec
@@ -317,7 +317,7 @@ export const runCommand: Exec
 
 Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`.
 
-**`git`** · `packages/agent-factory/src/base/git.ts:29-36` · function · ×41 files · ×194 uses
+**`git`** · `packages/agent-factory/src/base/git.ts:29-36` · function · ×41 files · ×195 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string>
@@ -626,7 +626,7 @@ export async function snapshotTree(exec: Exec, root: string): Promise<string>
 Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out. Staged in a
 scratch copy of its index: the checkout's own index stays as it is.
 
-**`treeDiff`** · `packages/agent-factory/src/base/git.ts:287-299` · function · ×6 files · ×6 uses
+**`treeDiff`** · `packages/agent-factory/src/base/git.ts:287-299` · function · ×6 files · ×7 uses
 
 ```ts
 export async function treeDiff(exec: Exec, root: string, base: string, tree: string): Promise<TaskDiff>
@@ -634,7 +634,7 @@ export async function treeDiff(exec: Exec, root: string, base: string, tree: str
 
 The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCKFILES` go last in the patch.
 
-**`FactoryConfig`** · `packages/agent-factory/src/base/config.ts:18-59` · interface · ×5 files · ×11 uses
+**`FactoryConfig`** · `packages/agent-factory/src/base/config.ts:18-59` · interface · ×5 files · ×12 uses
 
 ```ts
 export interface FactoryConfig
@@ -1176,6 +1176,14 @@ Liveness from `/proc`: the pid runs and its start time is `start`, which a reuse
 
 **`procStart`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×2 files · ×2 uses
 
+**`protectedPaths`** · `packages/agent-factory/src/base/config.ts:211-214` · function · ×2 files · ×2 uses
+
+```ts
+export function protectedPaths(paths: string[], globs: string[]): string[]
+```
+
+The paths of `paths` that a protected glob matches, and every rendered map file whatever the globs.
+
 **`readRunFacts`** · `packages/agent-factory/src/base/run-facts.ts:354-370` · function · ×2 files · ×3 uses
 
 ```ts
@@ -1705,14 +1713,6 @@ export function ownControlGroup(processGroupFile = "/proc/self/cgroup"): string 
 ```
 
 The group of the calling process, null without cgroup v2.
-
-**`protectedPaths`** · `packages/agent-factory/src/base/config.ts:211-214` · function · ×1 files · ×1 uses
-
-```ts
-export function protectedPaths(paths: string[], globs: string[]): string[]
-```
-
-The paths of `paths` that a protected glob matches, and every rendered map file whatever the globs.
 
 **`readGroupUsage`** · `packages/agent-factory/src/base/control-group.ts:78-87` · function · ×1 files · ×2 uses
 

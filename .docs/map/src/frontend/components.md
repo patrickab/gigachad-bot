@@ -29,7 +29,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | Name                                | Description |
 | ----------------------------------- | --- |
 | [`content/`](components/content.md) | Shared viewers for content anywhere in the app: markdown, PDFs, untrusted HTML, charts and a small assistant chat. |
-| [`diagram/`](components/diagram.md) | Shared parts of diagrams drawn with React Flow: canvas with camera, cards, details panel, routed connections. |
+| [`diagram/`](components/diagram.md) | Shared parts of diagrams drawn with React Flow: nesting of cards, routes of connections, and the camera. |
 | [`ui/`](components/ui.md)           | The web frontend's shared interface parts: buttons, dialogs, popovers, pickers, sidebars, cards and the message editor. |
 
 ## Imports from
@@ -85,7 +85,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×49 | ×154 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×52 | ×160 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×37 | ×60 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:276` |
 | [`LoadingPlaceholder`](components/ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×21 | ×23 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×16 | ×32 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
@@ -151,7 +151,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`ResizeEdges`](components/ui/columnResize.tsx.md#interface-ResizeEdges) | function | ×2 | ×2 | Drag strips on a card's side edges, lit on hover like the sidebars' (`SidePanel`); the card's wrapper must be… | `src/frontend/components/ui/columnResize.tsx:70-80` |
 | [`ResizeStart`](components/ui/columnResize.tsx.md#interface-ResizeStart) | type | ×2 | ×2 |  | `src/frontend/components/ui/columnResize.tsx:10` |
 | [`SESSION_TEXT_WIDTH`](components/ui/SessionCard.tsx.md#interface-SESSION_TEXT_WIDTH) | constant | ×2 | ×2 | Widest a spacious card's lines get, one value so their edges line up. | `src/frontend/components/ui/SessionCard.tsx:7` |
-| [`SaveAsModal`](components/ui/SaveAsModal.tsx.md#interface-SaveAsModal) | function | ×2 | ×2 | Modal with one text input; Enter submits the trimmed value. | `src/frontend/components/ui/SaveAsModal.tsx:19-52` |
+| [`SaveAsModal`](components/ui/SaveAsModal.tsx.md#interface-SaveAsModal) | function | ×2 | ×2 | Modal with one text input; Enter submits the trimmed value. | `src/frontend/components/ui/SaveAsModal.tsx:23-57` |
 | [`SendStopButton`](components/content/AssistantChat.tsx.md#interface-SendStopButton) | function | ×2 | ×2 | Stop button while streaming, otherwise the send button. | `src/frontend/components/content/AssistantChat.tsx:156-174` |
 | [`Skeleton`](components/ui/Skeleton.tsx.md#interface-Skeleton) | function | ×2 | ×3 |  | `src/frontend/components/ui/Skeleton.tsx:7-16` |
 | [`TREE_LABEL_TEXT`](components/ui/TreeGuides.tsx.md#interface-TREE_LABEL_TEXT) | constant | ×2 | ×4 | A row's label text; the caller adds its ink. | `src/frontend/components/ui/TreeGuides.tsx:25` |
@@ -219,7 +219,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`useMenuPopover`](components/ui/MenuPopover.tsx.md#interface-useMenuPopover) | function | ×1 | ×1 | Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape on the… | `src/frontend/components/ui/MenuPopover.tsx:21-31` |
 | [`useSurfaceCamera`](components/diagram/useSurfaceCamera.ts.md#interface-useSurfaceCamera) | function | ×1 | ×1 | The surface's camera: fitting, wheel and pinch zoom, and keeping the view steady while the frame resizes or the host… | `src/frontend/components/diagram/useSurfaceCamera.ts:18-78` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×49 files · ×154 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×52 files · ×160 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -875,10 +875,10 @@ export const SESSION_TEXT_WIDTH
 
 Widest a spacious card's lines get, one value so their edges line up.
 
-**`SaveAsModal`** · `src/frontend/components/ui/SaveAsModal.tsx:19-52` · function · ×2 files · ×2 uses
+**`SaveAsModal`** · `src/frontend/components/ui/SaveAsModal.tsx:23-57` · function · ×2 files · ×2 uses
 
 ```tsx
-export function SaveAsModal({ open, onClose, onSave, title = "Save Chat", icon = Save }: SaveAsModalProps)
+export function SaveAsModal({ open, onClose, onSave, title = "Save Chat", icon = Save, error }: SaveAsModalProps)
 ```
 
 Modal with one text input; Enter submits the trimmed value.

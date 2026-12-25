@@ -40,7 +40,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ChatListing`](#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:87` |
-| [`loadChatHistory`](#interface-loadChatHistory) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/chat.ts:50-54` |
+| [`loadChatHistory`](#interface-loadChatHistory) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/chat.ts:50-54` |
 | [`createChatStream`](#interface-createChatStream) | function | ×2 | ×2 | Tools and tool options are sent only when at least one tool is offered. | `src/frontend/lib/client/api/chat.ts:14-33` |
 | [`listAllChats`](#interface-listAllChats) | function | ×2 | ×2 | Every chat of the login, newest first. | `src/frontend/lib/client/api/chat.ts:96-99` |
 | [`searchChats`](#interface-searchChats) | function | ×2 | ×2 | Chats whose question or answer text holds `query` (case-insensitive), newest first, at most `limit` (1..100) chats. | `src/frontend/lib/client/api/chat.ts:102-105` |
@@ -66,7 +66,7 @@ A chat of the login, project chats included. `historyFile` is what `loadChatHist
 
 <a id="interface-loadChatHistory"></a>
 
-**`loadChatHistory`** · `src/frontend/lib/client/api/chat.ts:50-54` · function · ×3 files · ×3 uses
+**`loadChatHistory`** · `src/frontend/lib/client/api/chat.ts:50-54` · function · ×4 files · ×5 uses
 
 ```ts
 export async function loadChatHistory(filename: string): Promise<ChatHistory>

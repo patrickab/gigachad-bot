@@ -55,15 +55,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useRootFileDocument`](#interface-useRootFileDocument) | function | ×4 | ×4 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:53-160` |
-| [`FileLoadFailure`](#interface-FileLoadFailure) | type | ×3 | ×4 |  | `src/frontend/hooks/useRootFileDocument.ts:10` |
-| [`DocumentCodec`](#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:13-16` |
-| [`TEXT_CODEC`](#interface-TEXT_CODEC) | constant | ×2 | ×2 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:19` |
-| [`loadFailureOf`](#interface-loadFailureOf) | function | ×1 | ×1 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:36-42` |
+| [`useRootFileDocument`](#interface-useRootFileDocument) | function | ×4 | ×4 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:54-177` |
+| [`FileLoadFailure`](#interface-FileLoadFailure) | type | ×3 | ×4 |  | `src/frontend/hooks/useRootFileDocument.ts:11` |
+| [`DocumentCodec`](#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:14-17` |
+| [`TEXT_CODEC`](#interface-TEXT_CODEC) | constant | ×2 | ×2 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:20` |
+| [`loadFailureOf`](#interface-loadFailureOf) | function | ×1 | ×1 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:37-43` |
 
 <a id="interface-useRootFileDocument"></a>
 
-**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:53-160` · function · ×4 files · ×4 uses
+**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:54-177` · function · ×4 files · ×4 uses
 
 ```ts
 export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, readBackAfterSave = false, onSaved, onFollowed }: RootFileDocumentOptions<T>)
@@ -72,14 +72,14 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, r
 Load, edit and save one file the backend serves, as `codec` reads its text.
 
 - Saves are chained so an earlier slow write can never resolve after, and clobber, a newer one, and a followed disk change is read behind them, so the echo of an own write is recognised
-- `dirty` while the value is not the one last loaded or saved
-- Follows the file: a change of an absolute `path` on disk (by anyone) and a remote change event of a stored key reload the value only when clean
-- The caller starts the first load, `reload()` in an effect
-- Any load failure except a tolerated 404 leaves `value` null, so nothing can save a blank document over the stored file
+- Follows the file: a change of an absolute `path` on disk (by anyone) and a remote change event of a stored key reload the value unless it holds an unsaved edit
+- The caller starts the first load, `reload()` in an effect. One that calls `setValue` is mounted once per path: an edit belongs to the file it was made in
+- Any failure of the first load except a tolerated 404 leaves `value` null, so nothing can save a blank document over the stored file
+- While `loadError` is set the caller must not save: `value` may be older than what the file holds now
 
 <a id="interface-FileLoadFailure"></a>
 
-**`FileLoadFailure`** · `src/frontend/hooks/useRootFileDocument.ts:10` · type · ×3 files · ×4 uses
+**`FileLoadFailure`** · `src/frontend/hooks/useRootFileDocument.ts:11` · type · ×3 files · ×4 uses
 
 ```ts
 export type FileLoadFailure
@@ -87,7 +87,7 @@ export type FileLoadFailure
 
 <a id="interface-DocumentCodec"></a>
 
-**`DocumentCodec`** · `src/frontend/hooks/useRootFileDocument.ts:13-16` · interface · ×2 files · ×2 uses
+**`DocumentCodec`** · `src/frontend/hooks/useRootFileDocument.ts:14-17` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface DocumentCodec<T>
@@ -97,7 +97,7 @@ Stored text to and from the edited value. Pass a module constant, the hook's cal
 
 <a id="interface-TEXT_CODEC"></a>
 
-**`TEXT_CODEC`** · `src/frontend/hooks/useRootFileDocument.ts:19` · constant · ×2 files · ×2 uses
+**`TEXT_CODEC`** · `src/frontend/hooks/useRootFileDocument.ts:20` · constant · ×2 files · ×2 uses
 
 ```ts
 export const TEXT_CODEC: DocumentCodec<string>
@@ -107,7 +107,7 @@ Plain text documents edit the stored text itself.
 
 <a id="interface-loadFailureOf"></a>
 
-**`loadFailureOf`** · `src/frontend/hooks/useRootFileDocument.ts:36-42` · function · ×1 files · ×1 uses
+**`loadFailureOf`** · `src/frontend/hooks/useRootFileDocument.ts:37-43` · function · ×1 files · ×1 uses
 
 ```ts
 export function loadFailureOf(error: unknown): FileLoadFailure

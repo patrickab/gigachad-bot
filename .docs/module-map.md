@@ -313,7 +313,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── pool.ts                       The shared queue with numbered slots by which separate factory processes take turns on limited resources.
 │   │   │   │   └── reading-folders.ts            Hands out bare work folders to agents that only read code, apart from the folders coders work in.
 │   │   │   ├── release.ts                        Promotes, rolls back and reports releases: which built version of the factory this machine actually runs.
-│   │   │   ├── scenarios/                        Test support for running the whole agent factory end to end with real git and Pi, and only the language model faked.
+│   │   │   ├── scenarios/                        Test support for running the whole agent factory end to end with real git and Pi, and the language model faked.
 │   │   │   │   └── scenario-kit.ts               Test kit that runs the whole factory end to end in a temporary folder, with the language model faked.
 │   │   │   ├── stats/                            Measures the factory's work: cost, time, machine use and failures per role, task and plan, as statistics and reports.
 │   │   │   │   ├── cold-resumes.ts               Finds and logs agent requests sent after the model's prompt cache expired, with what the lost cache cost.
@@ -588,7 +588,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │       └── tauri.conf.json               Tauri configuration of the explorer desktop app: identity, page bundle, content security and packaging.
 │       ├── package.json                          Package manifest of memory-store: its two commands, five library entries, scripts and dependencies.
 │       ├── ts/                                   Stores agents' memory as plain files; repository map, user memory, changelog and exploration findings build on it.
-│       │   ├── changelog/                        Changelog library: records what each merge into a repository changed, as a log and as a markdown file.
+│       │   ├── changelog/                        Changelog library: records what landed on a repository's default branch, as a log and as a markdown file.
 │       │   │   └── index.ts                      Changelog library: records what each merge into a repository changed, as a log and as a markdown file.
 │       │   ├── cli/                              The `memory-store` command line tool, with which agents create, list, read and change their file-based memory.
 │       │   │   └── main.ts                       The `memory-store` command, with which agents create, list, read and change their file-based memory.
@@ -938,7 +938,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── usePdfPageWindow.ts       Decides which pages of the PDF viewer are drawn in full, which keep a small picture, and which hold nothing.
 │   │   │   │   │   └── usePdfZoom.ts             Zoom of the PDF viewer by buttons, keeping the view's center in place, or Ctrl/Cmd + wheel, keeping the cursor's point.
 │   │   │   │   └── plotTheme.ts                  Decides the colors, height and layout defaults of the app's Plotly charts so they match the app's theme.
-│   │   │   ├── diagram/                          Shared parts of diagrams drawn with React Flow: canvas with camera, cards, details panel, routed connections.
+│   │   │   ├── diagram/                          Shared parts of diagrams drawn with React Flow: nesting of cards, routes of connections, and the camera.
 │   │   │   │   ├── nestedNodes.ts                Converts a diagram's nested cards between absolute positions and the parent-relative ones React Flow needs.
 │   │   │   │   ├── useConnectionRoutes.ts        Decides when a diagram's connections are routed around its cards, and what is drawn until the routes arrive
 │   │   │   │   └── useSurfaceCamera.ts           The camera of every diagram surface: first view, zoom, pan, and holding or revealing a card.
@@ -1002,7 +1002,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   └── tabWorkingDirectory.ts            Records which folder each tab is working in, as claimed by the surface the tab shows.
 │   │   ├── eslint.config.mjs                     Lint rules of the web frontend, including which folders may import from which.
 │   │   ├── features/                             The web app's screens and tools, one directory per feature: chat, coding agents, editors, phone UI and more.
-│   │   │   ├── ambient/                          The app's animated background: a night ocean drawn behind every view, or a plain grain when animation is off.
+│   │   │   ├── ambient/                          The desktop UI's animated background: a night ocean behind every view, or if off in the dark theme a plain grain.
 │   │   │   │   └── AmbientBackdrop.tsx           Draws the animated night ocean behind the desktop UI, or in the dark theme a plain grain when animation is turned off.
 │   │   │   ├── chat/                             The chat with a language model: conversation view, message box, attachments, tools, saving and finding saved chats.
 │   │   │   │   ├── ChatContainer.tsx             The chat view: the conversation's question and answer pairs, the floating composer and attachment previews.
@@ -1048,7 +1048,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── useChatTurns.ts               Runs a chat's turns: sending a message, editing an earlier question, and changing its attachments.
 │   │   │   │   ├── useFilePicker.ts              Runs the chat's picker for files on the host: opens the file from an empty chat, attaches it to a started one.
 │   │   │   │   └── useProjectDocuments.ts        Runs the chat's document picker (Alt+X): attaches documents, canvases or the project's architecture to a message.
-│   │   │   ├── conversation/                     Shared display of a conversation, for chats and agent threads: scrolling turns, their actions and tool calls.
+│   │   │   ├── conversation/                     Desktop display of a conversation, shared by chats and agent threads: scrolling turns, their actions and tool calls.
 │   │   │   │   ├── ConversationColumn.tsx        The scrolling column that shows a conversation's turns as open or collapsed cards, for the chat and agent threads.
 │   │   │   │   ├── ConversationTurnCard.tsx      The card of one conversation turn, open or collapsed to a header with a preview.
 │   │   │   │   ├── TurnQuestion.tsx              The question and answer parts of a conversation turn, with their edit, copy and branch actions.
@@ -1067,7 +1067,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── tools.css                 Styles for tool call rows, their expanded details and diffs, and the folded "Process details" line.
 │   │   │   │   │   └── types.ts                  Defines the shape of a tool call and its result that tool rows in the chat and agent transcripts read.
 │   │   │   │   └── useTextHighlights.ts          Highlights search hits in a conversation's rendered text and scrolls to the one being shown.
-│   │   │   ├── editor/                           Everything that opens a file or document in the desktop app: text, canvas, architecture, PDF and diff views, terminals.
+│   │   │   ├── editor/                           Shared views and editors for files and documents in the desktop app: text, canvas, architecture, PDF, diffs, terminals.
 │   │   │   │   ├── AssistedConsoleEditor.tsx     Plain code editor with inline AI edits: Ctrl+I on a selection opens an edit panel between the lines.
 │   │   │   │   ├── ConsoleEditor.tsx             Bare browser code editor: a text field over a syntax-highlighted backdrop, with line numbers.
 │   │   │   │   ├── DocumentEditor.tsx            Picks the right viewer or editor for a document by its path: image, architecture source, canvas or text.

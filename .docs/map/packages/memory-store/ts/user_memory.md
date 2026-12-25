@@ -4,13 +4,13 @@ Long-term memory about the user: a tree of topics with lasting facts that agents
 
 Other packages import it through its own library entry, `memory-store/user-memory`; the package's main entry does not include it.
 
-Each topic is a log of facts, and replaying the log gives the topic's current state (`topics.ts`); edits append to it, and only a purge rewrites it. A thread's prompt receives the rules for remembering, every pinned topic in full and an index of all topics (`prompt.ts`), so the agent knows what it can look up. Its tool calls go through `tools.ts` to the editor (`edit.ts`), which checks all edits of a call in memory and then writes them under a lock: a topic with a failing edit is left untouched, while the call's edits to other topics still apply. For people, `pages.ts` renders the topics as a folder of markdown pages, only when called: an edit does not refresh them.
+Each topic is a log of facts, and replaying the log gives the topic's current state (`topics.ts`); edits append to it, and only a purge rewrites it. A thread's prompt receives the rules for remembering, every pinned topic in full and an index of all topics (`prompt.ts`), so the agent knows what it can look up. Its tool calls go through `tools.ts`: reads are answered from `topics.ts`, and changes go to the editor (`edit.ts`), which under one lock checks all edits of a call in memory and then writes them. When an edit fails, none of the call's edits that name the same topic are applied, while its edits that name other topics still are unless they fail themselves. For people, `pages.ts` renders the topics as a folder of markdown pages, only when called: an edit does not refresh them.
 
 ## Boundaries
 
 - Other packages use only `index.ts`; the files behind it are internal
 - No file here may import a non-TypeScript file or read one at import: gigachad-bot loads this code as TypeScript source
-- Memory logic stays out of `tools.ts`, which only checks arguments and turns answers into text
+- Memory logic stays out of `tools.ts`, which defines the tools, checks arguments, passes calls on (a fact without a topic to the inbox) and turns answers into text
 
 ## Where to change
 

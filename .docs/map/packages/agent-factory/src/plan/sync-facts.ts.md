@@ -2,20 +2,19 @@
 
 Tells the shared branch sync what only plan and wave records know: open branches, landed commits, specifications served.
 
-The code that keeps central branches (the branches of plans, waves and workspaces) up to date with their targets may not read plans or waves itself. This file hands it that knowledge, for the runs a wave's runner starts, the detached run after a target moved, and the syncs of tasks and workspaces.
+The code that keeps central branches (the branches of plans, waves and workspaces) up to date with their targets may not read plans or waves itself. This file hands it that knowledge, for the detached run after a target moved and for the syncs of tasks and workspaces.
 
 Consumes:
 - The wave records, plan states and brainstorm specifications of the repository
-- The hooks of the waves (`wave/wave-sync.ts`)
+- For the open plan branches, a listing of the repository's waves that the sync run hands in
 
 Provides:
 - Which commits a wave's merge or a plan's landing produced, in the form the target gate takes
 - The specifications that waves merged in a commit range served, one line each
-- The reach of a sync run that covers plans and waves; the detached run adds the workspaces
+- The open central branches of plans, as the hooks of a sync run
 
 Invariants:
-- Plans come before waves in the run's kinds, so a plan's central branch moves before a wave of the same target
-- The reach is made anew for each sync run and used for one repository: it keeps the first listing of the waves, so a reused one would sync from old records
+- The hooks of the plans are made anew for each sync run: they read the listing of waves they are given, so reused ones would sync from old records
 
 Facts:
 - A plan is found only through a wave that names its store, and not once it landed without a wave declared since

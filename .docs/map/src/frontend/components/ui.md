@@ -2,24 +2,24 @@
 
 The web frontend's shared interface parts: buttons, dialogs, popovers, pickers, sidebars, cards and the message editor.
 
-Nearly every feature of the app, on desktop and phone, assembles its views from these parts, so that they look, move and answer the keyboard alike. The parts know nothing of the feature using them: the caller supplies the data and reacts to callbacks. Usually the caller also holds the value or open state, while a part keeps only passing state such as a highlight or a running drag.
+Nearly every feature of the app, on desktop and phone, assembles its views from these parts, so that they look, move and answer the keyboard alike. The parts import nothing from the features using them: the caller supplies the data and reacts to callbacks, with exceptions such as the connection status line and the dictation button, which read the connection state and record speech themselves through shared hooks. Usually the caller also holds the value or open state, while a part keeps only passing state such as a highlight or a running drag; menus, selects and disclosure rows keep their own open state, and the open branches of trees given a storage key and the chat column's width stay in browser storage.
 
-Larger parts are layered on smaller ones. Dialogs and floating windows sit on `ModalBackdrop.tsx`, which centers them over the main content using the regions that workspaces register in `ContentArea.tsx`; without a registered region they center on the window. Pickers and selectors with a trigger button open through `PillPopover.tsx`, and `CommandPicker.tsx` adds a floating window for its preview. Board columns and container cards take their fill from their nesting depth in `ElevatedContainer.tsx`, so their callers do not pick a surface colour.
+Larger parts are layered on smaller ones. Dialogs and floating windows sit on `ModalBackdrop.tsx`, which centers them over the main content using the regions that workspaces register in `ContentArea.tsx`; without a registered region they center on the window. Pickers and selectors with a trigger button open through `PillPopover.tsx`, except the plain dropdown in `StyledSelect.tsx`, which draws its own list, and `CommandPicker.tsx` adds a floating window for its preview, centered on the browser window instead of the main content. Board columns and container cards take their fill from their nesting depth in `ElevatedContainer.tsx`, so their callers do not pick a surface colour.
 
 ## Boundaries
 
-- Imports nothing from `features/` or `app/`: only shared contexts, hooks, `lib/`, the chat-ui package and, for the message box's formulas, the math rule in `src/frontend/components/content/markdown/math.ts`
-- What a feature and a part both need is defined here and supplied from outside: the top bar's fit is measured by the navigation feature and provided by the app shell
+- Imports nothing from `features/` or `app/`: only shared contexts, hooks, `lib/` and the chat-ui package; the message box's formulas use their own, looser copy of the math rule in `src/frontend/components/content/markdown/math.ts`
+- Some state that several features read is defined here and supplied from outside: the top bar's fit is measured by the navigation feature and provided by the app shell
 - Any feature, app page or content viewer of the frontend may use these parts
 - The data table's props are a contract with plugins already written: add to them, never rename
 
 ## Where to change
 
-- Change how every finder searches, highlights rows, handles keys or shows its preview: `src/frontend/components/ui/CommandPicker.tsx`
+- Change how the finders built on the shared picker highlight rows, handle keys or show their preview, and how those search that do not filter their rows themselves: `src/frontend/components/ui/CommandPicker.tsx`
 - Change where dialogs and floating windows are centered when sidebars are open: `src/frontend/components/ui/ContentArea.tsx`, `src/frontend/components/ui/ModalBackdrop.tsx`
-- Change the sending, stopping or dictation of the message box, or how its draft is edited and coloured: `src/frontend/components/ui/Composer.tsx`, `src/frontend/components/ui/ComposerEditor.tsx`, `src/frontend/components/ui/composerEditor`
+- Change the send, stop or dictation button of the message box, or how its draft is edited and coloured: `src/frontend/components/ui/Composer.tsx`, `src/frontend/components/ui/ComposerEditor.tsx`, `src/frontend/components/ui/composerEditor`
 - Change nested lists: the sidebar, session and diff trees, or the factory's plan and docs trees, which are drawn separately: `src/frontend/components/ui/TreeGuides.tsx`, `src/frontend/components/ui/file-tree`
-- Adjust what lies under a conversation's top bar after the bar's height changes: `src/frontend/components/ui/TopBarFit.tsx`
+- Adjust where documents, diffs and other surfaces that stay below the top bar start after the bar's height changes; the app shell sets a conversation's own offset: `src/frontend/components/ui/TopBarFit.tsx`
 - Change the surface colours and depth of cards, panels and columns: `src/frontend/components/ui/ElevatedContainer.tsx`, `src/frontend/components/ui/PillPopover.tsx`, `src/frontend/components/ui/SidePanel.tsx`
 
 ## Parent
@@ -76,6 +76,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 
 ## Imports from
 
+- [`src/frontend/components/content/markdown/`](content/markdown.md)
 - [`src/frontend/contexts/`](../contexts.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
@@ -128,7 +129,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×49 | ×154 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×52 | ×160 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×21 | ×23 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×16 | ×32 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
 | [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×13 | ×16 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:26-28` |
@@ -178,7 +179,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`ResizeEdges`](ui/columnResize.tsx.md#interface-ResizeEdges) | function | ×2 | ×2 | Drag strips on a card's side edges, lit on hover like the sidebars' (`SidePanel`); the card's wrapper must be… | `src/frontend/components/ui/columnResize.tsx:70-80` |
 | [`ResizeStart`](ui/columnResize.tsx.md#interface-ResizeStart) | type | ×2 | ×2 |  | `src/frontend/components/ui/columnResize.tsx:10` |
 | [`SESSION_TEXT_WIDTH`](ui/SessionCard.tsx.md#interface-SESSION_TEXT_WIDTH) | constant | ×2 | ×2 | Widest a spacious card's lines get, one value so their edges line up. | `src/frontend/components/ui/SessionCard.tsx:7` |
-| [`SaveAsModal`](ui/SaveAsModal.tsx.md#interface-SaveAsModal) | function | ×2 | ×2 | Modal with one text input; Enter submits the trimmed value. | `src/frontend/components/ui/SaveAsModal.tsx:19-52` |
+| [`SaveAsModal`](ui/SaveAsModal.tsx.md#interface-SaveAsModal) | function | ×2 | ×2 | Modal with one text input; Enter submits the trimmed value. | `src/frontend/components/ui/SaveAsModal.tsx:23-57` |
 | [`Skeleton`](ui/Skeleton.tsx.md#interface-Skeleton) | function | ×2 | ×3 |  | `src/frontend/components/ui/Skeleton.tsx:7-16` |
 | [`TREE_LABEL_TEXT`](ui/TreeGuides.tsx.md#interface-TREE_LABEL_TEXT) | constant | ×2 | ×4 | A row's label text; the caller adds its ink. | `src/frontend/components/ui/TreeGuides.tsx:25` |
 | [`TREE_LINE_HEIGHT_PX`](ui/TreeGuides.tsx.md#interface-TREE_LINE_HEIGHT_PX) | constant | ×2 | ×5 | One line of a row. | `src/frontend/components/ui/TreeGuides.tsx:16` |
@@ -226,7 +227,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Hierarchy glyph: one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
 | [`useContentAreaRef`](ui/ContentArea.tsx.md#interface-useContentAreaRef) | function | ×1 | ×1 | Ref callback that registers its element as a content area. | `src/frontend/components/ui/ContentArea.tsx:35-38` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×49 files · ×154 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×52 files · ×160 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -768,10 +769,10 @@ export const SESSION_TEXT_WIDTH
 
 Widest a spacious card's lines get, one value so their edges line up.
 
-**`SaveAsModal`** · `src/frontend/components/ui/SaveAsModal.tsx:19-52` · function · ×2 files · ×2 uses
+**`SaveAsModal`** · `src/frontend/components/ui/SaveAsModal.tsx:23-57` · function · ×2 files · ×2 uses
 
 ```tsx
-export function SaveAsModal({ open, onClose, onSave, title = "Save Chat", icon = Save }: SaveAsModalProps)
+export function SaveAsModal({ open, onClose, onSave, title = "Save Chat", icon = Save, error }: SaveAsModalProps)
 ```
 
 Modal with one text input; Enter submits the trimmed value.

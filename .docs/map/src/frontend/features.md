@@ -28,10 +28,10 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 
 | Name                                        | Description |
 | ------------------------------------------- | --- |
-| [`ambient/`](features/ambient.md)           | The app's animated background: a night ocean drawn behind every view, or a plain grain when animation is off. |
+| [`ambient/`](features/ambient.md)           | The desktop UI's animated background: a night ocean behind every view, or if off in the dark theme a plain grain. |
 | [`chat/`](features/chat.md)                 | The chat with a language model: conversation view, message box, attachments, tools, saving and finding saved chats. |
-| [`conversation/`](features/conversation.md) | Shared display of a conversation, for chats and agent threads: scrolling turns, their actions and tool calls. |
-| [`editor/`](features/editor.md)             | Everything that opens a file or document in the desktop app: text, canvas, architecture, PDF and diff views, terminals. |
+| [`conversation/`](features/conversation.md) | Desktop display of a conversation, shared by chats and agent threads: scrolling turns, their actions and tool calls. |
+| [`editor/`](features/editor.md)             | Shared views and editors for files and documents in the desktop app: text, canvas, architecture, PDF, diffs, terminals. |
 | [`factory/`](features/factory.md)           | Desktop screens of the agent factory: start, follow, review and steer a repository's background coding tasks. |
 | [`latex/`](features/latex.md)               | The desktop LaTeX workbench: edit a LaTeX project beside its live-built PDF, add slides and present the deck. |
 | [`memory/`](features/memory.md)             | The Memory window: where the user reads and corrects what the assistant remembers about them, sorted by topic. |
@@ -86,10 +86,10 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | --- | --- | --- | --- | --- | --- |
 | [`MobileScreen`](features/mobile/MobileScreen.tsx.md#interface-MobileScreen) | function | ×8 | ×22 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:36-55` |
 | [`ChatReveal`](features/chat/ChatContainer.tsx.md#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:34-39` |
-| [`ChatRevealHit`](features/chat/ChatContainer.tsx.md#interface-ChatRevealHit) | interface | ×3 | ×3 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:24-28` |
 | [`SESSIONS_HREF`](features/mobile/routes.ts.md#interface-SESSIONS_HREF) | constant | ×3 | ×5 |  | `src/frontend/features/mobile/routes.ts:8` |
 | [`CANVASES_HREF`](features/mobile/routes.ts.md#interface-CANVASES_HREF) | constant | ×2 | ×3 |  | `src/frontend/features/mobile/routes.ts:9` |
-| [`ChatStore`](features/chat/chatStore.ts.md#interface-ChatStore) | interface | ×2 | ×2 |  | `src/frontend/features/chat/chatStore.ts:13-24` |
+| [`ChatRevealHit`](features/chat/ChatContainer.tsx.md#interface-ChatRevealHit) | interface | ×2 | ×2 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:24-28` |
+| [`ChatStore`](features/chat/chatStore.ts.md#interface-ChatStore) | interface | ×2 | ×2 |  | `src/frontend/features/chat/chatStore.ts:13-26` |
 | [`LazyDocumentEditor`](features/editor/LazyDocumentEditor.ts.md#interface-LazyDocumentEditor) | constant | ×2 | ×2 | Own module, like LazyAnnotatedPdfViewer: a static import would put every document viewer and editor in the start page's… | `src/frontend/features/editor/LazyDocumentEditor.ts:6-9` |
 | [`PiLaunch`](features/pi/PiTab.tsx.md#interface-PiLaunch) | interface | ×2 | ×2 | First message of a Pi tab started from a chat, sent once the tab's thread exists. | `src/frontend/features/pi/PiTab.tsx:57-66` |
 | [`newChatDraftKey`](features/chat/composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×2 | ×2 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/chat/composer/useComposerDraft.ts:35-37` |
@@ -158,8 +158,8 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`ShellTerminals`](features/editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:222-264` |
 | [`Sidebar`](features/navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:35-59` |
 | [`SidebarProvider`](features/navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device. | `src/frontend/features/navigation/SidebarContext.tsx:18-30` |
-| [`TabManager`](features/navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:138-364` |
-| [`TabManagerHandle`](features/navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:30-41` |
+| [`TabManager`](features/navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:139-365` |
+| [`TabManagerHandle`](features/navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:30-42` |
 | [`TabPicker`](features/navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: most recently active first, the highlight starting on the tab in front,… | `src/frontend/features/navigation/TabPicker.tsx:103-191` |
 | [`ThemeToggle`](features/settings/ThemeToggle.tsx.md#interface-ThemeToggle) | function | ×1 | ×4 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
 | [`ThreadConversation`](features/mobile/thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:77-142` |
@@ -171,21 +171,22 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`WORKBENCH_HREF`](features/mobile/routes.ts.md#interface-WORKBENCH_HREF) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/routes.ts:10` |
 | [`WorkbenchList`](features/mobile/workbench/WorkbenchList.tsx.md#interface-WorkbenchList) | function | ×1 | ×1 | Every active project's workbench documents, grouped by project. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:45-56` |
 | [`canvasName`](features/mobile/canvas/CanvasList.tsx.md#interface-canvasName) | function | ×1 | ×1 | A canvas's name as listed: its display name without the `.canvas` extension. | `src/frontend/features/mobile/canvas/CanvasList.tsx:24-27` |
-| [`createChatStore`](features/chat/chatStore.ts.md#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:35-98` |
+| [`chatUnsaved`](features/chat/useChatTurns.ts.md#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:63` |
+| [`createChatStore`](features/chat/chatStore.ts.md#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:37-104` |
 | [`effectiveReasoningEffort`](features/settings/ReasoningSelector.tsx.md#interface-effectiveReasoningEffort) | function | ×1 | ×1 | Effort actually used for the model, derived so the stored choice survives model switches. | `src/frontend/features/settings/ReasoningSelector.tsx:38-42` |
 | [`forgetComposerDraft`](features/chat/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×1 | ×1 | Drop the stored draft and chips of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/chat/composer/useComposerDraft.ts:45-48` |
-| [`liveReferencePaths`](features/chat/attachments.ts.md#interface-liveReferencePaths) | function | ×1 | ×1 | Paths a send re-reads: active references found last time. Inactive ones never reach the model, a missing one keeps its… | `src/frontend/features/chat/attachments.ts:130-132` |
+| [`liveReferencePaths`](features/chat/attachments.ts.md#interface-liveReferencePaths) | function | ×1 | ×1 | Paths a send re-reads: active references found last time. Inactive ones never reach the model, a missing one keeps its… | `src/frontend/features/chat/attachments.ts:137-139` |
 | [`nextTab`](features/navigation/tabs.ts.md#interface-nextTab) | function | ×1 | ×1 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:13-15` |
-| [`normalizeMessageAttachments`](features/chat/attachments.ts.md#interface-normalizeMessageAttachments) | function | ×1 | ×1 |  | `src/frontend/features/chat/attachments.ts:63-66` |
+| [`normalizeMessageAttachments`](features/chat/attachments.ts.md#interface-normalizeMessageAttachments) | function | ×1 | ×1 |  | `src/frontend/features/chat/attachments.ts:70-73` |
 | [`parsePresentQuery`](features/latex/present/presentParams.ts.md#interface-parsePresentQuery) | function | ×1 | ×1 | The presentation window a `/present` query string describes, null when it is incomplete. | `src/frontend/features/latex/present/presentParams.ts:23-30` |
 | [`startPiNotifications`](features/pi/notifications.ts.md#interface-startPiNotifications) | function | ×1 | ×1 | Notify about the runs of the user's threads; returns the stop. | `src/frontend/features/pi/notifications.ts:69-112` |
 | [`tabLabel`](features/navigation/tabs.ts.md#interface-tabLabel) | function | ×1 | ×1 | Activity description of `tab` for screen readers; a chat shows its latest mode label. | `src/frontend/features/navigation/tabs.ts:164-167` |
 | [`useBranchActions`](features/navigation/BranchContext.tsx.md#interface-useBranchActions) | function | ×1 | ×1 |  | `src/frontend/features/navigation/BranchContext.tsx:112-114` |
 | [`useCanvasDocument`](features/mobile/canvas/useCanvasDocument.ts.md#interface-useCanvasDocument) | function | ×1 | ×1 | Canvas `canvasKey` as stored now, null until loaded; mount it once per key. | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:24-62` |
 | [`useChatConfig`](features/chat/useChatConfig.ts.md#interface-useChatConfig) | function | ×1 | ×1 | The model and prompt config every tab shares. | `src/frontend/features/chat/useChatConfig.ts:22-26` |
-| [`useChatPersistence`](features/chat/useChatPersistence.ts.md#interface-useChatPersistence) | function | ×1 | ×1 | Save a tab's chat: explicit save-as, quick save, and chained autosaves once it has a history file. | `src/frontend/features/chat/useChatPersistence.ts:16-81` |
+| [`useChatPersistence`](features/chat/useChatPersistence.ts.md#interface-useChatPersistence) | function | ×1 | ×1 | Save a tab's chat: explicit save-as, quick save, and autosaves once it has a history file. | `src/frontend/features/chat/useChatPersistence.ts:36-134` |
 | [`useChatSession`](features/mobile/chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:53-110` |
-| [`useChatTurns`](features/chat/useChatTurns.ts.md#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:66-251` |
+| [`useChatTurns`](features/chat/useChatTurns.ts.md#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:73-273` |
 | [`useEnabledTools`](features/chat/EnabledToolsContext.tsx.md#interface-useEnabledTools) | function | ×1 | ×1 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's: a toggle stays in its chat. | `src/frontend/features/chat/EnabledToolsContext.tsx:35-43` |
 | [`useFilePicker`](features/chat/useFilePicker.ts.md#interface-useFilePicker) | function | ×1 | ×1 | Own the mounted-file picker: the root file listing, standalone opening in an empty chat, and staging on the composer… | `src/frontend/features/chat/useFilePicker.ts:21-71` |
 | [`useHarnessModelPicking`](features/pi/PiTopBar.tsx.md#interface-useHarnessModelPicking) | function | ×1 | ×1 | What a model dropdown picks from and selects for a harness session (`controls`): its pick list, selection and, for a… | `src/frontend/features/pi/PiTopBar.tsx:163-186` |
@@ -217,14 +218,6 @@ export interface ChatReveal
 Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires it for the same index.
 With a `hit` it scrolls to the match and paints the query's matches until a reveal without one, or another chat.
 
-**`ChatRevealHit`** · `src/frontend/features/chat/ChatContainer.tsx:24-28` · interface · ×3 files · ×3 uses
-
-```tsx
-export interface ChatRevealHit
-```
-
-A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it.
-
 **`SESSIONS_HREF`** · `src/frontend/features/mobile/routes.ts:8` · constant · ×3 files · ×5 uses
 
 ```ts
@@ -237,7 +230,15 @@ export const SESSIONS_HREF
 export const CANVASES_HREF
 ```
 
-**`ChatStore`** · `src/frontend/features/chat/chatStore.ts:13-24` · interface · ×2 files · ×2 uses
+**`ChatRevealHit`** · `src/frontend/features/chat/ChatContainer.tsx:24-28` · interface · ×2 files · ×2 uses
+
+```tsx
+export interface ChatRevealHit
+```
+
+A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it.
+
+**`ChatStore`** · `src/frontend/features/chat/chatStore.ts:13-26` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ChatStore extends Pick<Store<ChatState>, "get" | "subscribe">
@@ -845,13 +846,13 @@ export function SidebarProvider({ children }: { children: ReactNode })
 
 Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device.
 
-**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:138-364` · function · ×1 files · ×2 uses
+**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:139-365` · function · ×1 files · ×2 uses
 
 ```tsx
 export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, defaultConfig = DEFAULT_TAB_CONFIG, ref }: TabManagerProps)
 ```
 
-**`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:30-41` · interface · ×1 files · ×1 uses
+**`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:30-42` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface TabManagerHandle
@@ -969,7 +970,15 @@ export function canvasName(nameOrPath: string): string
 
 A canvas's name as listed: its display name without the `.canvas` extension.
 
-**`createChatStore`** · `src/frontend/features/chat/chatStore.ts:35-98` · function · ×1 files · ×1 uses
+**`chatUnsaved`** · `src/frontend/features/chat/useChatTurns.ts:63` · constant · ×1 files · ×1 uses
+
+```ts
+export const chatUnsaved
+```
+
+What the reader is told when saving the chat to its file failed.
+
+**`createChatStore`** · `src/frontend/features/chat/chatStore.ts:37-104` · function · ×1 files · ×1 uses
 
 ```ts
 export function createChatStore(): ChatStore
@@ -997,7 +1006,7 @@ export function forgetComposerDraft(draftKey: string): void
 
 Drop the stored draft and chips of `draftKey`, e.g. a new chat's once its tab is closed.
 
-**`liveReferencePaths`** · `src/frontend/features/chat/attachments.ts:130-132` · function · ×1 files · ×1 uses
+**`liveReferencePaths`** · `src/frontend/features/chat/attachments.ts:137-139` · function · ×1 files · ×1 uses
 
 ```ts
 export function liveReferencePaths(attachments: Attachment[]): string[]
@@ -1013,7 +1022,7 @@ export function nextTab(config?: Partial<TabConfig>): Tab
 
 A fresh chat tab with `config` over the default tab config.
 
-**`normalizeMessageAttachments`** · `src/frontend/features/chat/attachments.ts:63-66` · function · ×1 files · ×1 uses
+**`normalizeMessageAttachments`** · `src/frontend/features/chat/attachments.ts:70-73` · function · ×1 files · ×1 uses
 
 ```ts
 export function normalizeMessageAttachments(msg: Message, chatId: string | null, slug: string | null): Message
@@ -1065,7 +1074,7 @@ export function useChatConfig()
 
 The model and prompt config every tab shares.
 
-**`useChatPersistence`** · `src/frontend/features/chat/useChatPersistence.ts:16-81` · function · ×1 files · ×1 uses
+**`useChatPersistence`** · `src/frontend/features/chat/useChatPersistence.ts:36-134` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatPersistence({
@@ -1087,7 +1096,7 @@ export function useChatPersistence({
 })
 ```
 
-Save a tab's chat: explicit save-as, quick save, and chained autosaves once it has a history file.
+Save a tab's chat: explicit save-as, quick save, and autosaves once it has a history file.
 
 **`useChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:53-110` · function · ×1 files · ×1 uses
 
@@ -1095,7 +1104,7 @@ Save a tab's chat: explicit save-as, quick save, and chained autosaves once it h
 export function useChatSession(historyFile: string): ChatSession
 ```
 
-**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:66-251` · function · ×1 files · ×1 uses
+**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:73-273` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatTurns({
@@ -1106,7 +1115,7 @@ export function useChatTurns({
   reasoningEffort,
   prompts,
   save,
-  autosave,
+  saveUnfinished,
 }: {
   chat: ChatStore
   chatId: string
@@ -1115,14 +1124,16 @@ export function useChatTurns({
   reasoningEffort: string
   prompts: Record<string, string>
   save: (messages: Message[], usage: Usage) => Promise<void>
-  autosave: (messages: Message[], usage: Usage) => Promise<void>
+  saveUnfinished: (messages: Message[], usage: Usage) => Promise<void>
 })
 ```
 
 Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal.
 
-- `save` writes the history file (a no-op without one) and rejects when it fails; `autosave` swallows that
-- `turnError`: why the last edit left its pair in place, null once a later one (or a send) goes through
+- `save` writes the file the chat has by then (a no-op without one) and rejects when it fails; `saveUnfinished` also rejects when
+  another device continued the chat
+- `turnError`: why the last edit left its pair in place or the last autosave failed, null once a later edit or a send
+  goes through. The tab reports a failed branch or save there too (`setTurnError`)
 
 **`useEnabledTools`** · `src/frontend/features/chat/EnabledToolsContext.tsx:35-43` · function · ×1 files · ×1 uses
 

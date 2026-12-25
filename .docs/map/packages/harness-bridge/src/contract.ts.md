@@ -80,7 +80,6 @@ Facts:
 | [`Engine`](#interface-Engine) | interface | ×3 | ×7 | - Every connection to one engine sees the same sessions, and a cursor of one connection resumes on another | `packages/harness-bridge/src/contract.ts:576-741` |
 | [`Notice`](#interface-Notice) | type | ×3 | ×5 |  | `packages/harness-bridge/src/contract.ts:288` |
 | [`Awaitable`](#interface-Awaitable) | type | ×2 | ×2 |  | `packages/harness-bridge/src/contract.ts:552` |
-| [`SessionSummary`](#interface-SessionSummary) | type | ×2 | ×3 |  | `packages/harness-bridge/src/contract.ts:220-246` |
 | [`TurnUsage`](#interface-TurnUsage) | type | ×2 | ×2 |  | `packages/harness-bridge/src/contract.ts:251-257` |
 | [`Capability`](#interface-Capability) | type | ×1 | ×1 |  | `packages/harness-bridge/src/contract.ts:35-68` |
 | [`Cursor`](#interface-Cursor) | type | ×1 | ×3 |  | `packages/harness-bridge/src/contract.ts:18` |
@@ -89,6 +88,7 @@ Facts:
 | [`InjectionSource`](#interface-InjectionSource) | type | ×1 | ×1 | Who injected a context: a background process the consumer runs, a tool of a tool server, or the consumer itself. | `packages/harness-bridge/src/contract.ts:312-315` |
 | [`Page`](#interface-Page) | type | ×1 | ×1 |  | `packages/harness-bridge/src/contract.ts:22` |
 | [`RunHooks`](#interface-RunHooks) | type | ×1 | ×1 | Callbacks a client registers for a session on its Engine connection (`createSession`'s `hooks`, `attachHooks`). | `packages/harness-bridge/src/contract.ts:561-569` |
+| [`SessionSummary`](#interface-SessionSummary) | type | ×1 | ×1 |  | `packages/harness-bridge/src/contract.ts:220-246` |
 | [`StatusLine`](#interface-StatusLine) | type | ×1 | ×1 | `text: null`: the line with this `key` (per origin) is cleared. | `packages/harness-bridge/src/contract.ts:281` |
 | [`TranscriptItem`](#interface-TranscriptItem) | type | ×1 | ×2 |  | `packages/harness-bridge/src/contract.ts:403-447` |
 | [`TurnId`](#interface-TurnId) | type | ×1 | ×4 |  | `packages/harness-bridge/src/contract.ts:15` |
@@ -247,14 +247,6 @@ export type Notice
 export type Awaitable<T>
 ```
 
-<a id="interface-SessionSummary"></a>
-
-**`SessionSummary`** · `packages/harness-bridge/src/contract.ts:220-246` · type · ×2 files · ×3 uses
-
-```ts
-export type SessionSummary
-```
-
 <a id="interface-TurnUsage"></a>
 
 **`TurnUsage`** · `packages/harness-bridge/src/contract.ts:251-257` · type · ×2 files · ×2 uses
@@ -329,6 +321,14 @@ Callbacks a client registers for a session on its Engine connection (`createSess
   steer and queued messages (a dropped queued turn awaits as `interrupted`); a throwing callback counts as `done`
 - `onUsage`: after each usage update of an active run, never overlapping per session, coalesced to the latest;
   `stop` interrupts the run; a throwing callback counts as `continue`
+
+<a id="interface-SessionSummary"></a>
+
+**`SessionSummary`** · `packages/harness-bridge/src/contract.ts:220-246` · type · ×1 files · ×1 uses
+
+```ts
+export type SessionSummary
+```
 
 <a id="interface-StatusLine"></a>
 

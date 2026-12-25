@@ -28,6 +28,7 @@ Facts:
 
 ## Imports
 
+- [`src/backend/websocket_origin.py`](websocket_origin.py.md)
 - [`src/config.py`](../config.py.md)
 - [`src/lib/identity_store.py`](../lib/identity_store.py.md)
 - [`src/lib/postgres_pool.py`](../lib/postgres_pool.py.md)
@@ -40,11 +41,13 @@ Facts:
 - [`src/backend/routes/decisions.py`](routes/decisions.py.md)
 - [`src/backend/routes/deploy.py`](routes/deploy.py.md)
 - [`src/backend/routes/deps.py`](routes/deps.py.md)
+- [`src/backend/routes/dictation.py`](routes/dictation.py.md)
 - [`src/backend/routes/factory.py`](routes/factory.py.md)
 - [`src/backend/routes/factory_preview.py`](routes/factory_preview.py.md)
 - [`src/backend/routes/file_roots.py`](routes/file_roots.py.md)
 - [`src/backend/routes/jupyter.py`](routes/jupyter.py.md)
 - [`src/backend/routes/latex.py`](routes/latex.py.md)
+- [`src/backend/routes/models.py`](routes/models.py.md)
 - [`src/backend/routes/neovim.py`](routes/neovim.py.md)
 - [`src/backend/routes/pi.py`](routes/pi.py.md)
 - [`src/backend/routes/plugins.py`](routes/plugins.py.md)
@@ -61,37 +64,30 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`host_access_only`](#interface-host_access_only) | function | ×14 | ×14 | Router dependency refusing logins without the host capability, for features that act on the machine owner's host. | `src/backend/identity.py:82-89` |
-| [`RequestIdentity`](#interface-RequestIdentity) | class | ×12 | ×19 |  | `src/backend/identity.py:27-31` |
-| [`get_request_identity`](#interface-get_request_identity) | function | ×11 | ×18 | Resolve a proxy-injected Tailscale login to one database user. | `src/backend/identity.py:55-74` |
-| [`CAPABILITIES_HEADER`](#interface-CAPABILITIES_HEADER) | constant | ×1 | ×2 |  | `src/backend/identity.py:23` |
-| [`development_login`](#interface-development_login) | function | ×1 | ×1 | The login every local request acts as, None outside a development checkout. | `src/backend/identity.py:34-36` |
-| [`has_host_access`](#interface-has_host_access) | function | ×1 | ×1 | The local dev login always acts as the host user, tailnet logins only with the granted capability. | `src/backend/identity.py:50-52` |
-| [`host_denied`](#interface-host_denied) | function | ×1 | ×1 | The refusal message for *feature* when the login lacks `HOST_CAPABILITY`. | `src/backend/identity.py:77-79` |
-| [`HOST_CAPABILITY`](#interface-HOST_CAPABILITY) | constant | ×0 | ×0 |  | `src/backend/identity.py:22` |
-| [`is_host_capability_granted`](#interface-is_host_capability_granted) | function | ×0 | ×0 | Whether Serve's `Tailscale-App-Capabilities` JSON grants `HOST_CAPABILITY`, malformed counts as not granted. | `src/backend/identity.py:39-47` |
+| [`host_access_only`](#interface-host_access_only) | function | ×14 | ×14 | Router dependency for features that act on the machine owner's host: refuses logins without the host capability and… | `src/backend/identity.py:86-96` |
+| [`get_request_identity`](#interface-get_request_identity) | function | ×13 | ×20 | Resolve a proxy-injected Tailscale login to one database user. | `src/backend/identity.py:59-78` |
+| [`RequestIdentity`](#interface-RequestIdentity) | class | ×12 | ×19 |  | `src/backend/identity.py:31-35` |
+| [`CAPABILITIES_HEADER`](#interface-CAPABILITIES_HEADER) | constant | ×1 | ×2 |  | `src/backend/identity.py:27` |
+| [`development_login`](#interface-development_login) | function | ×1 | ×1 | The login every local request acts as, None outside a development checkout. | `src/backend/identity.py:38-40` |
+| [`has_host_access`](#interface-has_host_access) | function | ×1 | ×1 | The local dev login always acts as the host user, tailnet logins only with the granted capability. | `src/backend/identity.py:54-56` |
+| [`host_denied`](#interface-host_denied) | function | ×1 | ×1 | The refusal message for *feature* when the login lacks `HOST_CAPABILITY`. | `src/backend/identity.py:81-83` |
+| [`HOST_CAPABILITY`](#interface-HOST_CAPABILITY) | constant | ×0 | ×0 |  | `src/backend/identity.py:26` |
+| [`is_host_capability_granted`](#interface-is_host_capability_granted) | function | ×0 | ×0 | Whether Serve's `Tailscale-App-Capabilities` JSON grants `HOST_CAPABILITY`, malformed counts as not granted. | `src/backend/identity.py:43-51` |
 
 <a id="interface-host_access_only"></a>
 
-**`host_access_only`** · `src/backend/identity.py:82-89` · function · ×14 files · ×14 uses
+**`host_access_only`** · `src/backend/identity.py:86-96` · function · ×14 files · ×14 uses
 
 ```python
 def host_access_only(feature: str) -> DependsMarker
 ```
 
-Router dependency refusing logins without the host capability, for features that act on the machine owner's host.
-
-<a id="interface-RequestIdentity"></a>
-
-**`RequestIdentity`** · `src/backend/identity.py:27-31` · class · ×12 files · ×19 uses
-
-```python
-class RequestIdentity
-```
+Router dependency for features that act on the machine owner's host: refuses logins without the host capability and
+requests a page of another site sent.
 
 <a id="interface-get_request_identity"></a>
 
-**`get_request_identity`** · `src/backend/identity.py:55-74` · function · ×11 files · ×18 uses
+**`get_request_identity`** · `src/backend/identity.py:59-78` · function · ×13 files · ×20 uses
 
 ```python
 def get_request_identity(
@@ -103,9 +99,17 @@ def get_request_identity(
 
 Resolve a proxy-injected Tailscale login to one database user.
 
+<a id="interface-RequestIdentity"></a>
+
+**`RequestIdentity`** · `src/backend/identity.py:31-35` · class · ×12 files · ×19 uses
+
+```python
+class RequestIdentity
+```
+
 <a id="interface-CAPABILITIES_HEADER"></a>
 
-**`CAPABILITIES_HEADER`** · `src/backend/identity.py:23` · constant · ×1 files · ×2 uses
+**`CAPABILITIES_HEADER`** · `src/backend/identity.py:27` · constant · ×1 files · ×2 uses
 
 ```python
 CAPABILITIES_HEADER
@@ -113,7 +117,7 @@ CAPABILITIES_HEADER
 
 <a id="interface-development_login"></a>
 
-**`development_login`** · `src/backend/identity.py:34-36` · function · ×1 files · ×1 uses
+**`development_login`** · `src/backend/identity.py:38-40` · function · ×1 files · ×1 uses
 
 ```python
 def development_login() -> str | None
@@ -123,7 +127,7 @@ The login every local request acts as, None outside a development checkout.
 
 <a id="interface-has_host_access"></a>
 
-**`has_host_access`** · `src/backend/identity.py:50-52` · function · ×1 files · ×1 uses
+**`has_host_access`** · `src/backend/identity.py:54-56` · function · ×1 files · ×1 uses
 
 ```python
 def has_host_access(login: str, capabilities_header: str | None) -> bool
@@ -133,7 +137,7 @@ The local dev login always acts as the host user, tailnet logins only with the g
 
 <a id="interface-host_denied"></a>
 
-**`host_denied`** · `src/backend/identity.py:77-79` · function · ×1 files · ×1 uses
+**`host_denied`** · `src/backend/identity.py:81-83` · function · ×1 files · ×1 uses
 
 ```python
 def host_denied(feature: str) -> str
@@ -143,7 +147,7 @@ The refusal message for *feature* when the login lacks `HOST_CAPABILITY`.
 
 <a id="interface-HOST_CAPABILITY"></a>
 
-**`HOST_CAPABILITY`** · `src/backend/identity.py:22` · constant · ×0 files · ×0 uses
+**`HOST_CAPABILITY`** · `src/backend/identity.py:26` · constant · ×0 files · ×0 uses
 
 ```python
 HOST_CAPABILITY
@@ -151,7 +155,7 @@ HOST_CAPABILITY
 
 <a id="interface-is_host_capability_granted"></a>
 
-**`is_host_capability_granted`** · `src/backend/identity.py:39-47` · function · ×0 files · ×0 uses
+**`is_host_capability_granted`** · `src/backend/identity.py:43-51` · function · ×0 files · ×0 uses
 
 ```python
 def is_host_capability_granted(capabilities_header: str | None) -> bool

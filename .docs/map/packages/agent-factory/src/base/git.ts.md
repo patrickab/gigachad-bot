@@ -102,14 +102,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`git`](#interface-git) | function | ×43 | ×199 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:29-36` |
+| [`git`](#interface-git) | function | ×43 | ×200 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:29-36` |
 | [`primaryCheckout`](#interface-primaryCheckout) | function | ×12 | ×19 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:112-115` |
 | [`isAncestor`](#interface-isAncestor) | function | ×9 | ×14 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:175-179` |
 | [`nulList`](#interface-nulList) | function | ×9 | ×15 |  | `packages/agent-factory/src/base/git.ts:55-57` |
 | [`mergeTrees`](#interface-mergeTrees) | function | ×7 | ×10 | `git merge-tree --write-tree` of `theirs` onto `ours` from `base` (commits or trees): the tree and the conflicting… | `packages/agent-factory/src/base/git.ts:90-96` |
 | [`snapshotCommit`](#interface-snapshotCommit) | function | ×7 | ×7 | The working tree of `root` (`snapshotTree`) as a commit on HEAD; no branch, index or file is touched. | `packages/agent-factory/src/base/git.ts:150-154` |
 | [`snapshotTree`](#interface-snapshotTree) | function | ×6 | ×9 | Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out. Staged in a… | `packages/agent-factory/src/base/git.ts:130-147` |
-| [`treeDiff`](#interface-treeDiff) | function | ×6 | ×6 | The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCKFILES` go last in the patch. | `packages/agent-factory/src/base/git.ts:287-299` |
+| [`treeDiff`](#interface-treeDiff) | function | ×6 | ×7 | The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCKFILES` go last in the patch. | `packages/agent-factory/src/base/git.ts:287-299` |
 | [`TaskDiff`](#interface-TaskDiff) | interface | ×5 | ×10 |  | `packages/agent-factory/src/base/git.ts:277-284` |
 | [`checkedOutBranch`](#interface-checkedOutBranch) | function | ×5 | ×5 | The short name of the branch checked out in `cwd`: a linked worktree answers its own. | `packages/agent-factory/src/base/git.ts:48-53` |
 | [`removeWorktree`](#interface-removeWorktree) | function | ×5 | ×7 | Removes the worktree `path` of `repo` whatever it holds: its package snapshots, its folder (also one git left behind)… | `packages/agent-factory/src/base/git.ts:403-411` |
@@ -144,7 +144,7 @@ Facts:
 
 <a id="interface-git"></a>
 
-**`git`** · `packages/agent-factory/src/base/git.ts:29-36` · function · ×43 files · ×199 uses
+**`git`** · `packages/agent-factory/src/base/git.ts:29-36` · function · ×43 files · ×200 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string>
@@ -214,7 +214,7 @@ scratch copy of its index: the checkout's own index stays as it is.
 
 <a id="interface-treeDiff"></a>
 
-**`treeDiff`** · `packages/agent-factory/src/base/git.ts:287-299` · function · ×6 files · ×6 uses
+**`treeDiff`** · `packages/agent-factory/src/base/git.ts:287-299` · function · ×6 files · ×7 uses
 
 ```ts
 export async function treeDiff(exec: Exec, root: string, base: string, tree: string): Promise<TaskDiff>

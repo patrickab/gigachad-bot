@@ -63,15 +63,15 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`loadTaskFiles`](#interface-loadTaskFiles) | function | ×11 | ×15 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:231-241` |
-| [`FactoryConfig`](#interface-FactoryConfig) | interface | ×5 | ×11 |  | `packages/agent-factory/src/base/config.ts:18-59` |
+| [`FactoryConfig`](#interface-FactoryConfig) | interface | ×5 | ×12 |  | `packages/agent-factory/src/base/config.ts:18-59` |
 | [`hookTimeoutMs`](#interface-hookTimeoutMs) | function | ×2 | ×3 | The limit of one hook run (`after_create`, `after_merge`): 10 min, `FACTORY_HOOK_TIMEOUT_MS` in tests. | `packages/agent-factory/src/base/config.ts:80-82` |
 | [`parseFactoryYaml`](#interface-parseFactoryYaml) | function | ×2 | ×2 | `factory.yaml` text as `parseFactoryConfig` reads it. Throws an `Error` starting `factory.yaml:`. | `packages/agent-factory/src/base/config.ts:200-208` |
+| [`protectedPaths`](#interface-protectedPaths) | function | ×2 | ×2 | The paths of `paths` that a protected glob matches, and every rendered map file whatever the globs. | `packages/agent-factory/src/base/config.ts:211-214` |
 | [`runAfterCreate`](#interface-runAfterCreate) | function | ×2 | ×2 | Runs `hooks` (default: `hooks.after_create` of the worktree's `factory.yaml`) in `worktree`; throws on the first that… | `packages/agent-factory/src/base/config.ts:85-93` |
 | [`AppSlots`](#interface-AppSlots) | interface | ×1 | ×2 | `command`: the pool's argv, its action and options appended; `apps`: each app's name and description. | `packages/agent-factory/src/base/config.ts:62-65` |
 | [`ReviewPreview`](#interface-ReviewPreview) | interface | ×1 | ×4 |  | `packages/agent-factory/src/base/config.ts:67-72` |
 | [`TaskFiles`](#interface-TaskFiles) | interface | ×1 | ×3 |  | `packages/agent-factory/src/base/config.ts:221-225` |
 | [`parseFactoryConfig`](#interface-parseFactoryConfig) | function | ×1 | ×1 | `raw` is the parsed YAML document. A missing or empty file (`undefined`, `null`) means no hooks and no gates. | `packages/agent-factory/src/base/config.ts:151-197` |
-| [`protectedPaths`](#interface-protectedPaths) | function | ×1 | ×1 | The paths of `paths` that a protected glob matches, and every rendered map file whatever the globs. | `packages/agent-factory/src/base/config.ts:211-214` |
 | [`DEFAULT_PROTECTED`](#interface-DEFAULT_PROTECTED) | constant | ×0 | ×0 |  | `packages/agent-factory/src/base/config.ts:77` |
 | [`rolePromptText`](#interface-rolePromptText) | function | ×0 | ×0 | A role file's prompt: its text without a leading YAML frontmatter block. | `packages/agent-factory/src/base/config.ts:217-219` |
 
@@ -87,7 +87,7 @@ export async function loadTaskFiles(exec: Exec, root: string, base: string): Pro
 
 <a id="interface-FactoryConfig"></a>
 
-**`FactoryConfig`** · `packages/agent-factory/src/base/config.ts:18-59` · interface · ×5 files · ×11 uses
+**`FactoryConfig`** · `packages/agent-factory/src/base/config.ts:18-59` · interface · ×5 files · ×12 uses
 
 ```ts
 export interface FactoryConfig
@@ -112,6 +112,16 @@ export function parseFactoryYaml(text: string): FactoryConfig
 ```
 
 `factory.yaml` text as `parseFactoryConfig` reads it. Throws an `Error` starting `factory.yaml:`.
+
+<a id="interface-protectedPaths"></a>
+
+**`protectedPaths`** · `packages/agent-factory/src/base/config.ts:211-214` · function · ×2 files · ×2 uses
+
+```ts
+export function protectedPaths(paths: string[], globs: string[]): string[]
+```
+
+The paths of `paths` that a protected glob matches, and every rendered map file whatever the globs.
 
 <a id="interface-runAfterCreate"></a>
 
@@ -158,16 +168,6 @@ export function parseFactoryConfig(raw: unknown): FactoryConfig
 ```
 
 `raw` is the parsed YAML document. A missing or empty file (`undefined`, `null`) means no hooks and no gates.
-
-<a id="interface-protectedPaths"></a>
-
-**`protectedPaths`** · `packages/agent-factory/src/base/config.ts:211-214` · function · ×1 files · ×1 uses
-
-```ts
-export function protectedPaths(paths: string[], globs: string[]): string[]
-```
-
-The paths of `paths` that a protected glob matches, and every rendered map file whatever the globs.
 
 <a id="interface-DEFAULT_PROTECTED"></a>
 

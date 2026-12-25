@@ -43,7 +43,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectDocument`](#interface-ProjectDocument) | type | ×9 | ×28 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12` |
+| [`ProjectDocument`](#interface-ProjectDocument) | type | ×9 | ×29 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12` |
 | [`ProjectListItem`](#interface-ProjectListItem) | type | ×8 | ×15 | A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has… | `src/frontend/lib/domain/projects.ts:21` |
 | [`ProjectData`](#interface-ProjectData) | type | ×2 | ×11 |  | `src/frontend/lib/domain/projects.ts:18` |
 | [`KanbanCard`](#interface-KanbanCard) | type | ×1 | ×4 |  | `src/frontend/lib/domain/projects.ts:16` |
@@ -52,7 +52,7 @@ Facts:
 
 <a id="interface-ProjectDocument"></a>
 
-**`ProjectDocument`** · `src/frontend/lib/domain/projects.ts:12` · type · ×9 files · ×28 uses
+**`ProjectDocument`** · `src/frontend/lib/domain/projects.ts:12` · type · ×9 files · ×29 uses
 
 ```ts
 export type ProjectDocument

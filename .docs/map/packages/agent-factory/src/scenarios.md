@@ -1,8 +1,8 @@
 # `packages/agent-factory/src/scenarios`
 
-Test support for running the whole agent factory end to end with real git and Pi, and only the language model faked.
+Test support for running the whole agent factory end to end with real git and Pi, and the language model faked.
 
-Scenario tests run the real background processes and the real Pi (the coding agent program) with the factory plugin, so they cover how the parts work together. A local server stands in for the model and answers requests from the test's script, as coder or reviewer. Each case gets a temporary home, settings and repository; afterwards its processes are stopped, wave runners before task runners because they would start new tasks, and the process environment is restored. A real `pi` must be on the user's PATH, and scenarios of one file cannot run concurrently, because a case changes the environment of the whole process.
+Scenario tests run the real background processes and the real Pi (the coding agent program) with the factory plugin, so they cover how the parts work together. A local server stands in for the model and answers requests from the test's script, as coder or reviewer; a request that ends on a tool result does not reach the script and gets a fixed answer unless the test's setup gives another. Each case gets a temporary home, settings and repository; afterwards its processes are stopped, wave runners before task runners because they would start new tasks, and the process environment is restored. A real `pi` must be on the user's PATH, and scenarios of one file cannot run concurrently, because a case changes the environment of the whole process.
 
 ## Parent
 

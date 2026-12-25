@@ -50,7 +50,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fileViewerRawUrl`](#interface-fileViewerRawUrl) | function | ×13 | ×17 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:52-55` |
+| [`fileViewerRawUrl`](#interface-fileViewerRawUrl) | function | ×13 | ×18 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:52-55` |
 | [`apiRoot`](#interface-apiRoot) | function | ×3 | ×3 | What the backend's root-relative paths (`/api/assets/...`) resolve against: its origin, plus the prefix a proxy serves… | `src/frontend/lib/client/urls.ts:27-29` |
 | [`apiWsUrl`](#interface-apiWsUrl) | function | ×3 | ×3 | WebSocket URL of the backend route at `path` (with its leading slash): the backend base URL with its scheme switched to… | `src/frontend/lib/client/urls.ts:81-83` |
 | [`rewriteImages`](#interface-rewriteImages) | function | ×3 | ×3 | Point MinerU's relative `images/&lt;name>` markdown refs at the per-user library cache, keyed by the PDF's stem. | `src/frontend/lib/client/urls.ts:42-45` |
@@ -70,7 +70,7 @@ Facts:
 
 <a id="interface-fileViewerRawUrl"></a>
 
-**`fileViewerRawUrl`** · `src/frontend/lib/client/urls.ts:52-55` · function · ×13 files · ×17 uses
+**`fileViewerRawUrl`** · `src/frontend/lib/client/urls.ts:52-55` · function · ×13 files · ×18 uses
 
 ```ts
 export function fileViewerRawUrl(path: string, version = 0): string

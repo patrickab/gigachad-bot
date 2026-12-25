@@ -32,19 +32,21 @@ Facts:
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/content/markdown/sourceBlocks.ts`](sourceBlocks.ts.md)
+- [`src/frontend/components/ui/composerEditor/liveMath.ts`](../../ui/composerEditor/liveMath.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`normalizeMathDelimiters`](#interface-normalizeMathDelimiters) | function | ×2 | ×2 | Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code spans and fences. | `src/frontend/components/content/markdown/math.ts:72-85` |
-| [`escapeCurrencyDollars`](#interface-escapeCurrencyDollars) | function | ×1 | ×1 | Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is preceded by a… | `src/frontend/components/content/markdown/math.ts:57-69` |
-| [`remarkHtmlMath`](#interface-remarkHtmlMath) | function | ×1 | ×1 | Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `&lt;table>` cells). | `src/frontend/components/content/markdown/math.ts:129-131` |
-| [`htmlMathToCode`](#interface-htmlMathToCode) | function | ×0 | ×0 | `html` with its `$`/`$$` math as `language-math` code, which KaTeX renders, outside verbatim tags. | `src/frontend/components/content/markdown/math.ts:93-111` |
+| [`normalizeMathDelimiters`](#interface-normalizeMathDelimiters) | function | ×2 | ×2 | Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code spans and fences. | `src/frontend/components/content/markdown/math.ts:73-86` |
+| [`escapeCurrencyDollars`](#interface-escapeCurrencyDollars) | function | ×1 | ×1 | Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is preceded by a… | `src/frontend/components/content/markdown/math.ts:58-70` |
+| [`remarkHtmlMath`](#interface-remarkHtmlMath) | function | ×1 | ×1 | Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `&lt;table>` cells). | `src/frontend/components/content/markdown/math.ts:130-132` |
+| [`singleDollarEnd`](#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:41-50` |
+| [`htmlMathToCode`](#interface-htmlMathToCode) | function | ×0 | ×0 | `html` with its `$`/`$$` math as `language-math` code, which KaTeX renders, outside verbatim tags. | `src/frontend/components/content/markdown/math.ts:94-112` |
 
 <a id="interface-normalizeMathDelimiters"></a>
 
-**`normalizeMathDelimiters`** · `src/frontend/components/content/markdown/math.ts:72-85` · function · ×2 files · ×2 uses
+**`normalizeMathDelimiters`** · `src/frontend/components/content/markdown/math.ts:73-86` · function · ×2 files · ×2 uses
 
 ```ts
 export function normalizeMathDelimiters(input: string): string
@@ -54,7 +56,7 @@ Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code spans and fences.
 
 <a id="interface-escapeCurrencyDollars"></a>
 
-**`escapeCurrencyDollars`** · `src/frontend/components/content/markdown/math.ts:57-69` · function · ×1 files · ×1 uses
+**`escapeCurrencyDollars`** · `src/frontend/components/content/markdown/math.ts:58-70` · function · ×1 files · ×1 uses
 
 ```ts
 export function escapeCurrencyDollars(input: string): string
@@ -67,7 +69,7 @@ Code spans, fences and already escaped `\$` are untouched. Run before `normalize
 
 <a id="interface-remarkHtmlMath"></a>
 
-**`remarkHtmlMath`** · `src/frontend/components/content/markdown/math.ts:129-131` · function · ×1 files · ×1 uses
+**`remarkHtmlMath`** · `src/frontend/components/content/markdown/math.ts:130-132` · function · ×1 files · ×1 uses
 
 ```ts
 export function remarkHtmlMath()
@@ -77,9 +79,19 @@ Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees
 
 - KaTeX picks the `language-math` code up after the sanitizer, which keeps `language-*` classes
 
+<a id="interface-singleDollarEnd"></a>
+
+**`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:41-50` · function · ×1 files · ×1 uses
+
+```ts
+export function singleDollarEnd(text: string, open: number): number
+```
+
+Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar.
+
 <a id="interface-htmlMathToCode"></a>
 
-**`htmlMathToCode`** · `src/frontend/components/content/markdown/math.ts:93-111` · function · ×0 files · ×0 uses
+**`htmlMathToCode`** · `src/frontend/components/content/markdown/math.ts:94-112` · function · ×0 files · ×0 uses
 
 ```ts
 export function htmlMathToCode(html: string): string

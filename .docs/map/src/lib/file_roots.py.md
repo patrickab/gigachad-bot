@@ -45,6 +45,7 @@ Facts:
 
 ## Imports
 
+- [`src/lib/atomic_write.py`](atomic_write.py.md)
 - [`src/lib/file_roots_repository.py`](file_roots_repository.py.md)
 - [`src/lib/file_walk.py`](file_walk.py.md)
 - [`src/lib/git.py`](git.py.md)
@@ -77,11 +78,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](#interface-FileRoots) | class | ×18 | ×78 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:34-262` |
+| [`FileRoots`](#interface-FileRoots) | class | ×18 | ×78 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:49-283` |
 
 <a id="interface-FileRoots"></a>
 
-**`FileRoots`** · `src/lib/file_roots.py:34-262` · class · ×18 files · ×78 uses
+**`FileRoots`** · `src/lib/file_roots.py:49-283` · class · ×18 files · ×78 uses
 
 ```python
 class FileRoots

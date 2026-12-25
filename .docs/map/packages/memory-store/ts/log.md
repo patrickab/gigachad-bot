@@ -2,9 +2,9 @@
 
 Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state.
 
-It serves shared data such as a plan's brainstorm, where the history of changes matters as much as the current content. A consumer describes the fields of a record and what each audience may see and do; from that description the one tool agents use to list and change the records is generated too.
+It serves shared data such as a plan's brainstorm, where the history of changes matters as much as the current content. A consumer describes the fields of a record and, where agents are to work on the log directly, what each audience may see and do; from that description one tool for listing and changing the records can be generated too.
 
-A change is decided under a file lock and appended to the log file as a line, a batch either whole or not at all. An edit names the last change its author saw and is refused when the item changed since. Readers replay the file into current items; a computed state cached beside it can always be deleted and rebuilt. An unfinished last line is ignored and cut off by the next append, while a damaged complete line fails the read with its file and line number.
+A change is decided under a file lock and appended to the log file as a line; a purge, which erases an item, rewrites the file instead. A batch is checked whole before any of it is written, so one invalid change refuses all of it. An edit names the last change its author saw and is refused when the item changed since; an edit inside a batch names none, so the code that decides the batch has to detect conflicts itself. Readers replay the file into current items; a computed state cached beside it can always be deleted and rebuilt. An unfinished last line is ignored and cut off by the next append, while a damaged complete line fails a read that replays the log, with its file and line number; reading a cached state that is current checks the last line alone.
 
 ## Boundaries
 

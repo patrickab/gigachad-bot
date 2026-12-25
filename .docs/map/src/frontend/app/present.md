@@ -2,7 +2,7 @@
 
 The presentation window `/present`: shows a PDF slide deck to the audience or in the presenter's view.
 
-The Present button of the LaTeX workbench (the editor for LaTeX documents) opens it in a separate window for each role. The address names the PDF, the role and a channel that both windows share. The page only reads the address and sets up access to the backend, which it must do itself because it does not pass through the main page; the slide views come from `src/frontend/features/latex/present`.
+The Present button of the LaTeX workbench (the editor for LaTeX documents) opens it as the presenter's window, and the presenter opens the audience's window from there. The address names the PDF, the role and a channel that both windows share. The page reads the address, titles the window by its role and sets up access to the backend, which it must do itself because it does not pass through the main page; the slide views come from `src/frontend/features/latex/present`.
 
 ## Boundaries
 

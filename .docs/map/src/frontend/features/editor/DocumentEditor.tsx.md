@@ -39,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DocumentEditor`](#interface-DocumentEditor) | function | ×1 | ×1 | Route a document path to its viewer or editor: image, architecture source, canvas (file-root or collaborative), or… | `src/frontend/features/editor/DocumentEditor.tsx:17-23` |
+| [`DocumentEditor`](#interface-DocumentEditor) | function | ×1 | ×1 | Route a document path to its viewer or editor: image, architecture source, canvas (file-root or collaborative), or… | `src/frontend/features/editor/DocumentEditor.tsx:19-25` |
 
 <a id="interface-DocumentEditor"></a>
 
-**`DocumentEditor`** · `src/frontend/features/editor/DocumentEditor.tsx:17-23` · function · ×1 files · ×1 uses
+**`DocumentEditor`** · `src/frontend/features/editor/DocumentEditor.tsx:19-25` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DocumentEditor(props: DocumentEditorProps)

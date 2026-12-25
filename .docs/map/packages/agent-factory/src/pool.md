@@ -2,14 +2,14 @@
 
 Shares the machine's limited resources among factory agents: work folders, cores for test and gate runs, running apps.
 
-Many agents work at the same time in independent processes, and without limits they would exhaust the machine's cores and memory. Work folders are kept and reused in two separate pools: pi-slots, with dependencies installed, for coders, and bare reading folders for the roles that only read work, so that those never wait for or take a coder's folder.
+Many agents work at the same time in independent processes, and without limits they would exhaust the machine's cores and memory. Work folders are kept and reused in two separate pools: pi-slots, with dependencies installed, for coders, for the checks of a wave (a batch of tasks merged together) and for workspaces (long-lived folders of agents outside the factory), and bare reading folders for the roles that only read work, so that those never wait for a coder's folder and take one only to borrow it.
 
-A launch first queues for a folder, in `pi-slots.ts` or `reading-folders.ts`, which share one lease mechanism built on the queue of `pool.ts`; `pi-slots-folder.ts` brings the folder to the wanted commit. For an agent run on a warm Pi (the coding agent program), `pi-slot-host.ts` hands the assignment over a local socket to the folder's background host process, which streams Pi's events back and records through `agent-usage.ts` what CPU, memory and processes the launch used. A reading role that needs installed packages borrows a pi-slot for one call (`borrowed-folder.ts`). A command an agent starts through `factory slot` or `factory borrow`, and every step of the factory's own gates (a repository's checks), books cores by its kind in `core-budget.ts`, waits in one order and then runs measured and limited to them; `core-sizes.ts` sizes a check or probe by what recent runs on the machine used, or by a default while there are too few of them. The agents' browsers never wait: those alive are counted and leave commands fewer cores, but always enough for one full test suite. All shared state is files and process locks under the factory home, so a process that dies loses its place by itself; what a dead holder left in a pi-slot is saved before the folder is reset, in a reading folder it is discarded.
+A launch first queues for a folder, or takes one at once when its parent waits for it, in `pi-slots.ts` or `reading-folders.ts`, which share one lease mechanism built on the queue of `pool.ts`; `pi-slots-folder.ts` brings the folder to the wanted commit. For an agent run on a warm Pi (the coding agent program), `pi-slot-host.ts` hands the assignment over a local socket to the folder's background host process, which streams Pi's events back and records through `agent-usage.ts` what CPU, memory and processes the launch used. A reading role that needs installed packages borrows a pi-slot for one call (`borrowed-folder.ts`). A command an agent starts through `factory slot` or `factory borrow`, and every step of the factory's own gates (a repository's checks), books cores by its kind in `core-budget.ts`, waits in one order and then runs measured and limited to them, where systemd can give it a group of its own; a command inside a booked one books nothing and runs at once. `core-sizes.ts` sizes a check or probe by what recent runs on the machine used, or by a default while there are too few of them. The agents' browsers never wait: those alive are counted and leave commands fewer cores, but always enough for one full test suite. Shared state is files and process locks, under the factory home but for the merge queues, which lie in the repository's git directory, so a process that dies loses its place by itself; a pi-slot pinned to a workspace stays held without a process. What a dead task left in a pi-slot is committed to its branch before the folder is reset, if its checkout allows a commit; what a dead holder left in a reading folder is discarded.
 
 ## Boundaries
 
 - Imports nothing from the agents, task or wave areas above it, except in the host process's entry point `pi-slot-host-runner.ts`: what saves a dead holder's work is passed in by whoever leases or borrows a pi-slot
-- A child whose parent waits for it while holding a slot or cores must never queue: that could deadlock the factory
+- A child whose parent waits for it while holding a slot or cores must never queue for more of the same: that could deadlock the factory
 
 ## Where to change
 
@@ -91,6 +91,7 @@ A launch first queues for a folder, in `pi-slots.ts` or `reading-folders.ts`, wh
 | [`appSlotsOf`](pool/app-claims.ts.md#interface-appSlotsOf) | function | ×1 | ×3 | The apps `folder`'s `factory.yaml` declares; undefined without any. Throws on a file that does not parse. | `packages/agent-factory/src/pool/app-claims.ts:50-53` |
 | [`closeBrowser`](pool/app-claims.ts.md#interface-closeBrowser) | function | ×1 | ×1 | Closes the browser of `session`; agent-browser exits 0 also when none runs. | `packages/agent-factory/src/pool/app-claims.ts:125-128` |
 | [`pinSlot`](pool/pi-slots.ts.md#interface-pinSlot) | function | ×1 | ×1 | Leases a slot of `repo` at `checkout` at once and pins it to `owner`; null when no slot is free or evictable within the… | `packages/agent-factory/src/pool/pi-slots.ts:165-181` |
+| [`pinnedSlot`](pool/pi-slots.ts.md#interface-pinnedSlot) | function | ×1 | ×1 | The slot pinned to `owner`; null when none. | `packages/agent-factory/src/pool/pi-slots.ts:184-187` |
 | [`pool`](pool/pool.ts.md#interface-pool) | function | ×1 | ×1 |  | `packages/agent-factory/src/pool/pool.ts:83-152` |
 | [`releaseApps`](pool/app-claims.ts.md#interface-releaseApps) | function | ×1 | ×1 | Frees what `folder` has, a claim still running included, and closes its browser; false when it has nothing. After a… | `packages/agent-factory/src/pool/app-claims.ts:111-122` |
 | [`runBooked`](pool/core-budget.ts.md#interface-runBooked) | function | ×1 | ×1 | Runs `argv` measured on the cores of `request`, once they are free; at once and unbooked inside a booked command. | `packages/agent-factory/src/pool/core-budget.ts:228-249` |
@@ -317,6 +318,14 @@ export async function pinSlot(input: {
 ```
 
 Leases a slot of `repo` at `checkout` at once and pins it to `owner`; null when no slot is free or evictable within the cap (never queues, never above the cap).
+
+**`pinnedSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:184-187` · function · ×1 files · ×1 uses
+
+```ts
+export async function pinnedSlot(owner: SlotOwner): Promise<PiSlot | null>
+```
+
+The slot pinned to `owner`; null when none.
 
 **`pool`** · `packages/agent-factory/src/pool/pool.ts:83-152` · function · ×1 files · ×1 uses
 

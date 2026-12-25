@@ -37,12 +37,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatCleanup`](#interface-ChatCleanup) | class | ×3 | ×6 | Runs a chat-deleting store call, then releases what it deleted and clears each deleted chat's sandbox state. | `src/lib/chat_cleanup.py:13-33` |
+| [`ChatCleanup`](#interface-ChatCleanup) | class | ×3 | ×6 | Runs a chat-deleting store call, then releases what it deleted and clears each deleted chat's sandbox state. | `src/lib/chat_cleanup.py:13-39` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/chat_cleanup.py:10` |
 
 <a id="interface-ChatCleanup"></a>
 
-**`ChatCleanup`** · `src/lib/chat_cleanup.py:13-33` · class · ×3 files · ×6 uses
+**`ChatCleanup`** · `src/lib/chat_cleanup.py:13-39` · class · ×3 files · ×6 uses
 
 ```python
 class ChatCleanup

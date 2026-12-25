@@ -65,21 +65,22 @@ Facts:
 | [`CHAT`](#interface-CHAT) | constant | ×3 | ×15 |  | `src/lib/storage_namespace.py:15` |
 | [`MINERU`](#interface-MINERU) | constant | ×3 | ×5 |  | `src/lib/storage_namespace.py:25` |
 | [`SANDBOX`](#interface-SANDBOX) | constant | ×3 | ×6 |  | `src/lib/storage_namespace.py:26` |
-| [`ATTACHMENT`](#interface-ATTACHMENT) | constant | ×2 | ×4 |  | `src/lib/storage_namespace.py:18` |
+| [`ATTACHMENT`](#interface-ATTACHMENT) | constant | ×2 | ×5 |  | `src/lib/storage_namespace.py:18` |
 | [`DEFAULT_SANDBOX_SCOPE`](#interface-DEFAULT_SANDBOX_SCOPE) | constant | ×2 | ×3 |  | `src/lib/storage_namespace.py:35` |
 | [`PROJECT`](#interface-PROJECT) | constant | ×2 | ×6 |  | `src/lib/storage_namespace.py:16` |
-| [`PROJECTS_META`](#interface-PROJECTS_META) | constant | ×2 | ×4 |  | `src/lib/storage_namespace.py:34` |
+| [`PROJECTS_META`](#interface-PROJECTS_META) | constant | ×2 | ×7 |  | `src/lib/storage_namespace.py:34` |
 | [`PROJECT_JSON`](#interface-PROJECT_JSON) | constant | ×2 | ×4 |  | `src/lib/storage_namespace.py:31` |
 | [`PROMPT`](#interface-PROMPT) | constant | ×2 | ×8 |  | `src/lib/storage_namespace.py:20` |
 | [`WORKBENCH_CHATS`](#interface-WORKBENCH_CHATS) | constant | ×2 | ×4 |  | `src/lib/storage_namespace.py:30` |
 | [`architecture_prefix`](#interface-architecture_prefix) | function | ×2 | ×2 | One LikeC4 workspace per project: its `.c4` sources plus `.likec4/` saved layouts. | `src/lib/storage_namespace.py:90-92` |
 | [`chat_upload_prefix`](#interface-chat_upload_prefix) | function | ×2 | ×2 | Attachment prefix for a chat, project-scoped when *slug* is given. | `src/lib/storage_namespace.py:95-100` |
 | [`library_markdown`](#interface-library_markdown) | function | ×2 | ×4 | MinerU markdown extracted from the library PDF with *stem*. | `src/lib/storage_namespace.py:79-81` |
-| [`parse_sandbox_key`](#interface-parse_sandbox_key) | function | ×2 | ×3 | The parts of a sandbox manifest or run key, None for any other key. | `src/lib/storage_namespace.py:149-154` |
-| [`project_document`](#interface-project_document) | function | ×2 | ×3 |  | `src/lib/storage_namespace.py:49-50` |
+| [`parse_sandbox_key`](#interface-parse_sandbox_key) | function | ×2 | ×3 | The parts of a sandbox manifest or run key, None for any other key. | `src/lib/storage_namespace.py:162-167` |
+| [`project_document`](#interface-project_document) | function | ×2 | ×4 |  | `src/lib/storage_namespace.py:49-50` |
 | [`project_document_prefix`](#interface-project_document_prefix) | function | ×2 | ×2 |  | `src/lib/storage_namespace.py:53-54` |
-| [`sandbox_asset`](#interface-sandbox_asset) | function | ×2 | ×6 | Content-addressed asset key shared across all chats. | `src/lib/storage_namespace.py:159-161` |
-| [`sandbox_scope`](#interface-sandbox_scope) | function | ×2 | ×2 |  | `src/lib/storage_namespace.py:111-112` |
+| [`sandbox_asset`](#interface-sandbox_asset) | function | ×2 | ×6 | Content-addressed asset key shared across all chats. | `src/lib/storage_namespace.py:172-174` |
+| [`sandbox_scope`](#interface-sandbox_scope) | function | ×2 | ×2 |  | `src/lib/storage_namespace.py:124-125` |
+| [`upload_id`](#interface-upload_id) | function | ×2 | ×4 | `&lt;chat id>/&lt;name>` of the chat upload at *key*, None for any other key. | `src/lib/storage_namespace.py:111-121` |
 | [`MEMORY`](#interface-MEMORY) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:22` |
 | [`META_JSON`](#interface-META_JSON) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:33` |
 | [`MODEL`](#interface-MODEL) | constant | ×1 | ×2 |  | `src/lib/storage_namespace.py:23` |
@@ -87,16 +88,16 @@ Facts:
 | [`WORKBENCH`](#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:28` |
 | [`chat_upload`](#interface-chat_upload) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:107-108` |
 | [`library_images_prefix`](#interface-library_images_prefix) | function | ×1 | ×2 | MinerU images extracted from the library PDF with *stem*. | `src/lib/storage_namespace.py:84-86` |
-| [`pdf_annotations`](#interface-pdf_annotations) | function | ×1 | ×2 | Annotation canvas of a PDF, keyed by the SHA-256 of its bytes. | `src/lib/storage_namespace.py:164-166` |
+| [`pdf_annotations`](#interface-pdf_annotations) | function | ×1 | ×2 | Annotation canvas of a PDF, keyed by the SHA-256 of its bytes. | `src/lib/storage_namespace.py:177-179` |
 | [`project_attachment_prefix`](#interface-project_attachment_prefix) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:103-104` |
 | [`project_dir`](#interface-project_dir) | function | ×1 | ×5 | A project's directory of chats in the chat namespace. Rejects empty slugs and anything with a path separator. | `src/lib/storage_namespace.py:62-66` |
-| [`sandbox_active`](#interface-sandbox_active) | function | ×1 | ×2 |  | `src/lib/storage_namespace.py:119-120` |
-| [`sandbox_manifest`](#interface-sandbox_manifest) | function | ×1 | ×3 |  | `src/lib/storage_namespace.py:131-132` |
-| [`sandbox_manifest_prefix`](#interface-sandbox_manifest_prefix) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:135-136` |
-| [`sandbox_prefix`](#interface-sandbox_prefix) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:115-116` |
-| [`sandbox_run`](#interface-sandbox_run) | function | ×1 | ×2 |  | `src/lib/storage_namespace.py:123-124` |
-| [`sandbox_run_prefix`](#interface-sandbox_run_prefix) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:127-128` |
-| [`SandboxKey`](#interface-SandboxKey) | class | ×0 | ×0 | A parsed `sandbox/&lt;chat_id>/&lt;scope>/&lt;manifests\|runs>/&lt;file>` record key. | `src/lib/storage_namespace.py:140-146` |
+| [`sandbox_active`](#interface-sandbox_active) | function | ×1 | ×2 |  | `src/lib/storage_namespace.py:132-133` |
+| [`sandbox_manifest`](#interface-sandbox_manifest) | function | ×1 | ×3 |  | `src/lib/storage_namespace.py:144-145` |
+| [`sandbox_manifest_prefix`](#interface-sandbox_manifest_prefix) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:148-149` |
+| [`sandbox_prefix`](#interface-sandbox_prefix) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:128-129` |
+| [`sandbox_run`](#interface-sandbox_run) | function | ×1 | ×2 |  | `src/lib/storage_namespace.py:136-137` |
+| [`sandbox_run_prefix`](#interface-sandbox_run_prefix) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:140-141` |
+| [`SandboxKey`](#interface-SandboxKey) | class | ×0 | ×0 | A parsed `sandbox/&lt;chat_id>/&lt;scope>/&lt;manifests\|runs>/&lt;file>` record key. | `src/lib/storage_namespace.py:153-159` |
 
 <a id="interface-library_pdf"></a>
 
@@ -178,7 +179,7 @@ SANDBOX
 
 <a id="interface-ATTACHMENT"></a>
 
-**`ATTACHMENT`** · `src/lib/storage_namespace.py:18` · constant · ×2 files · ×4 uses
+**`ATTACHMENT`** · `src/lib/storage_namespace.py:18` · constant · ×2 files · ×5 uses
 
 ```python
 ATTACHMENT
@@ -202,7 +203,7 @@ PROJECT
 
 <a id="interface-PROJECTS_META"></a>
 
-**`PROJECTS_META`** · `src/lib/storage_namespace.py:34` · constant · ×2 files · ×4 uses
+**`PROJECTS_META`** · `src/lib/storage_namespace.py:34` · constant · ×2 files · ×7 uses
 
 ```python
 PROJECTS_META
@@ -264,7 +265,7 @@ MinerU markdown extracted from the library PDF with *stem*.
 
 <a id="interface-parse_sandbox_key"></a>
 
-**`parse_sandbox_key`** · `src/lib/storage_namespace.py:149-154` · function · ×2 files · ×3 uses
+**`parse_sandbox_key`** · `src/lib/storage_namespace.py:162-167` · function · ×2 files · ×3 uses
 
 ```python
 def parse_sandbox_key(key: str) -> SandboxKey | None
@@ -274,7 +275,7 @@ The parts of a sandbox manifest or run key, None for any other key.
 
 <a id="interface-project_document"></a>
 
-**`project_document`** · `src/lib/storage_namespace.py:49-50` · function · ×2 files · ×3 uses
+**`project_document`** · `src/lib/storage_namespace.py:49-50` · function · ×2 files · ×4 uses
 
 ```python
 def project_document(slug: str, name: str) -> str
@@ -290,7 +291,7 @@ def project_document_prefix(slug: str) -> str
 
 <a id="interface-sandbox_asset"></a>
 
-**`sandbox_asset`** · `src/lib/storage_namespace.py:159-161` · function · ×2 files · ×6 uses
+**`sandbox_asset`** · `src/lib/storage_namespace.py:172-174` · function · ×2 files · ×6 uses
 
 ```python
 def sandbox_asset(sha256: str) -> str
@@ -300,11 +301,23 @@ Content-addressed asset key shared across all chats.
 
 <a id="interface-sandbox_scope"></a>
 
-**`sandbox_scope`** · `src/lib/storage_namespace.py:111-112` · function · ×2 files · ×2 uses
+**`sandbox_scope`** · `src/lib/storage_namespace.py:124-125` · function · ×2 files · ×2 uses
 
 ```python
 def sandbox_scope(scope: str) -> str
 ```
+
+<a id="interface-upload_id"></a>
+
+**`upload_id`** · `src/lib/storage_namespace.py:111-121` · function · ×2 files · ×4 uses
+
+```python
+def upload_id(key: str) -> str | None
+```
+
+`<chat id>/<name>` of the chat upload at *key*, None for any other key.
+
+It leaves out the project slug: a chat's message names the slug of upload time, also after the project was renamed.
 
 <a id="interface-MEMORY"></a>
 
@@ -366,7 +379,7 @@ MinerU images extracted from the library PDF with *stem*.
 
 <a id="interface-pdf_annotations"></a>
 
-**`pdf_annotations`** · `src/lib/storage_namespace.py:164-166` · function · ×1 files · ×2 uses
+**`pdf_annotations`** · `src/lib/storage_namespace.py:177-179` · function · ×1 files · ×2 uses
 
 ```python
 def pdf_annotations(sha256: str) -> str
@@ -394,7 +407,7 @@ A project's directory of chats in the chat namespace. Rejects empty slugs and an
 
 <a id="interface-sandbox_active"></a>
 
-**`sandbox_active`** · `src/lib/storage_namespace.py:119-120` · function · ×1 files · ×2 uses
+**`sandbox_active`** · `src/lib/storage_namespace.py:132-133` · function · ×1 files · ×2 uses
 
 ```python
 def sandbox_active(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str
@@ -402,7 +415,7 @@ def sandbox_active(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str
 
 <a id="interface-sandbox_manifest"></a>
 
-**`sandbox_manifest`** · `src/lib/storage_namespace.py:131-132` · function · ×1 files · ×3 uses
+**`sandbox_manifest`** · `src/lib/storage_namespace.py:144-145` · function · ×1 files · ×3 uses
 
 ```python
 def sandbox_manifest(chat_id: str, manifest_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str
@@ -410,7 +423,7 @@ def sandbox_manifest(chat_id: str, manifest_id: str, scope: str = DEFAULT_SANDBO
 
 <a id="interface-sandbox_manifest_prefix"></a>
 
-**`sandbox_manifest_prefix`** · `src/lib/storage_namespace.py:135-136` · function · ×1 files · ×1 uses
+**`sandbox_manifest_prefix`** · `src/lib/storage_namespace.py:148-149` · function · ×1 files · ×1 uses
 
 ```python
 def sandbox_manifest_prefix(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str
@@ -418,7 +431,7 @@ def sandbox_manifest_prefix(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) ->
 
 <a id="interface-sandbox_prefix"></a>
 
-**`sandbox_prefix`** · `src/lib/storage_namespace.py:115-116` · function · ×1 files · ×1 uses
+**`sandbox_prefix`** · `src/lib/storage_namespace.py:128-129` · function · ×1 files · ×1 uses
 
 ```python
 def sandbox_prefix(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str
@@ -426,7 +439,7 @@ def sandbox_prefix(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str
 
 <a id="interface-sandbox_run"></a>
 
-**`sandbox_run`** · `src/lib/storage_namespace.py:123-124` · function · ×1 files · ×2 uses
+**`sandbox_run`** · `src/lib/storage_namespace.py:136-137` · function · ×1 files · ×2 uses
 
 ```python
 def sandbox_run(chat_id: str, tool_call_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str
@@ -434,7 +447,7 @@ def sandbox_run(chat_id: str, tool_call_id: str, scope: str = DEFAULT_SANDBOX_SC
 
 <a id="interface-sandbox_run_prefix"></a>
 
-**`sandbox_run_prefix`** · `src/lib/storage_namespace.py:127-128` · function · ×1 files · ×1 uses
+**`sandbox_run_prefix`** · `src/lib/storage_namespace.py:140-141` · function · ×1 files · ×1 uses
 
 ```python
 def sandbox_run_prefix(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str
@@ -442,7 +455,7 @@ def sandbox_run_prefix(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str
 
 <a id="interface-SandboxKey"></a>
 
-**`SandboxKey`** · `src/lib/storage_namespace.py:140-146` · class · ×0 files · ×0 uses
+**`SandboxKey`** · `src/lib/storage_namespace.py:153-159` · class · ×0 files · ×0 uses
 
 ```python
 class SandboxKey

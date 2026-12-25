@@ -2,9 +2,9 @@
 
 The desktop LaTeX workbench: edit a LaTeX project beside its live-built PDF, add slides and present the deck.
 
-It fills the app's shared workbench frame (editor, side pane, chat) with what LaTeX needs. A LaTeX project is a folder with a root document, the file that gets compiled; the user can edit any file of the project, but the root is what builds. Documents recognised as presentations also get ready-made slides to insert and a presentation mode.
+It fills the app's shared workbench frame (editor, side pane, chat) with what LaTeX needs. A LaTeX project is a folder with a root document, the file that gets compiled; the user can edit the `.tex`, `.bib`, `.sty` and `.cls` files of the project, but the root is what builds. Documents recognised as presentations also get ready-made slides to insert; the presentation mode is there for any project with a root, once a PDF is built.
 
-When a file opens, `useTexProject.ts` asks the backend for its project, and `LatexRootPicker.tsx` lets the user choose when the root is unknown. `LatexWorkbench.tsx` builds the root on open and after every change in the folder, and `LatexPdfPane.tsx` swaps in the new PDF at the same reading position. `useSynctex.ts` links the two sides through SyncTeX, TeX's record of which source line produced which spot in the PDF. A failed build keeps the last good PDF and shows its errors in the top bar.
+When a file opens, `useTexProject.ts` asks the backend for its project, and `LatexRootPicker.tsx` lets the user choose when the root is unknown and the backend found files that could be it. `LatexWorkbench.tsx` builds the root on open and after changes in the folder, except to build output, `.git`, `node_modules` and editor scratch files, and `LatexPdfPane.tsx` swaps in the new PDF at the same reading position. `useSynctex.ts` links the two sides through SyncTeX, TeX's record of which source line produced which spot in the PDF. A failed build keeps the last good PDF and shows its errors in the top bar.
 
 ## Boundaries
 
@@ -15,7 +15,6 @@ When a file opens, `useTexProject.ts` asks the backend for its project, and `Lat
 
 - Change when the document builds or what the workbench's top bar offers: `src/frontend/features/latex/LatexWorkbench.tsx`
 - Change jumping between source and PDF, or where a new slide is inserted: `src/frontend/features/latex/LatexPdfPane.tsx`, `src/frontend/features/latex/useSynctex.ts`
-- Change which documents get the slide features: `src/frontend/features/latex/useLatexTemplates.ts`
 
 ## Parent
 

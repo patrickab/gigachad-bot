@@ -56,12 +56,12 @@ Resolution starts from a working folder plus the thread's own deviations. The gl
 | [`ResolveOptions`](places/types.ts.md#interface-ResolveOptions) | type | ×1 | ×1 |  | `packages/harness-bridge/src/places/types.ts:83-88` |
 | [`ResolvedPlace`](places/types.ts.md#interface-ResolvedPlace) | type | ×1 | ×1 |  | `packages/harness-bridge/src/places/types.ts:66-81` |
 | [`ThreadDeviations`](places/types.ts.md#interface-ThreadDeviations) | type | ×1 | ×1 | A thread's own deviations; paths absolute, same merge rules as a file layer. | `packages/harness-bridge/src/places/types.ts:24-40` |
-| [`defaultBranch`](places/projectFile.ts.md#interface-defaultBranch) | function | ×1 | ×0 | The repo's default branch and its commit: origin/HEAD's branch, else main, else master; the local branch first, else… | `packages/harness-bridge/src/places/projectFile.ts:82-91` |
+| [`defaultBranch`](places/projectFile.ts.md#interface-defaultBranch) | function | ×1 | ×0 | The repo's default branch and its commit: origin/HEAD's branch, else main, else master; the local branch first, else… | `packages/harness-bridge/src/places/projectFile.ts:85-94` |
 | [`emptyLayer`](places/merge.ts.md#interface-emptyLayer) | function | ×1 | ×1 | A layer that sets nothing, hides nothing and lists nothing. | `packages/harness-bridge/src/places/merge.ts:162-174` |
 | [`expandHome`](places/expandHome.ts.md#interface-expandHome) | function | ×1 | ×1 | `path` with a leading `~` or `~/` replaced by the home directory; any other path, `~name` included, as written. | `packages/harness-bridge/src/places/expandHome.ts:9-12` |
 | [`flattenLayers`](places/merge.ts.md#interface-flattenLayers) | function | ×1 | ×1 | Merge a role's chain (base first) into one layer with the last layer's `source`: `hide` is what the chain hides of… | `packages/harness-bridge/src/places/merge.ts:102-136` |
 | [`piAgentDir`](places/piAgentDir.ts.md#interface-piAgentDir) | function | ×1 | ×1 | `PI_CODING_AGENT_DIR` with a leading `~` expanded as Pi does when set and non-empty, else `~/.pi/agent`. | `packages/harness-bridge/src/places/piAgentDir.ts:9-12` |
-| [`readCommittedFile`](places/projectFile.ts.md#interface-readCommittedFile) | function | ×1 | ×0 | The text of `absolutePath` (a file under `repoRoot`) as committed at `commit`; `null` when it is absent there. | `packages/harness-bridge/src/places/projectFile.ts:56-65` |
+| [`readCommittedFile`](places/projectFile.ts.md#interface-readCommittedFile) | function | ×1 | ×0 | The text of `absolutePath` (a file under `repoRoot`) as committed at `commit`; `null` when it is absent there. | `packages/harness-bridge/src/places/projectFile.ts:59-68` |
 | [`readRoleChain`](places/layerFile.ts.md#interface-readRoleChain) | function | ×1 | ×1 | Read a role file and its `include` chain. `readText` replaces reading from disk (e.g. from a commit); it answers `null`… | `packages/harness-bridge/src/places/layerFile.ts:130-162` |
 | [`resolveLayers`](places/merge.ts.md#interface-resolveLayers) | function | ×1 | ×1 | Merge layers given in precedence order (lowest first) and build the definition for the resolved harness. Layers of… | `packages/harness-bridge/src/places/merge.ts:53-99` |
 | [`resolvePlace`](places/resolvePlace.ts.md#interface-resolvePlace) | function | ×1 | ×0 |  | `packages/harness-bridge/src/places/resolvePlace.ts:35-49` |
@@ -103,7 +103,7 @@ export type ThreadDeviations
 
 A thread's own deviations; paths absolute, same merge rules as a file layer.
 
-**`defaultBranch`** · `packages/harness-bridge/src/places/projectFile.ts:82-91` · function · ×1 files · ×0 uses
+**`defaultBranch`** · `packages/harness-bridge/src/places/projectFile.ts:85-94` · function · ×1 files · ×0 uses
 
 ```ts
 export async function defaultBranch(repoRoot: string): Promise<{ branch: string; commit: string } | null>
@@ -143,7 +143,7 @@ export function piAgentDir(env: Record<string, string | undefined> = process.env
 
 `PI_CODING_AGENT_DIR` with a leading `~` expanded as Pi does when set and non-empty, else `~/.pi/agent`.
 
-**`readCommittedFile`** · `packages/harness-bridge/src/places/projectFile.ts:56-65` · function · ×1 files · ×0 uses
+**`readCommittedFile`** · `packages/harness-bridge/src/places/projectFile.ts:59-68` · function · ×1 files · ×0 uses
 
 ```ts
 export async function readCommittedFile(repoRoot: string, commit: string, absolutePath: string): Promise<string | null>

@@ -4,12 +4,12 @@ The tool server kit: lets a program offer its own tools to agent threads of any 
 
 A harness is a coding agent program such as Pi or Claude Code. A consumer defines its tools once, and every harness calls them over MCP, the protocol agents use for outside tools. Messages also go the other way: a tool can wake the session that called it or show a status line or notice in the UI.
 
-The consumer starts the server with its tools and gets a grant per thread, whose access token works only once it is bound to a session. A request on the loopback server is authenticated first, then the MCP part lists or runs only the tools its token names; text and images go to the model, UI-only output to the consumer. Sessions run by the engine are woken through it, while clients started elsewhere use fixed tokens and read a resumable event stream. Bound tokens are kept in an optional state file so running threads survive a restart of the consumer; the event history is in memory and lost.
+The consumer starts the server with its tools and gets a grant per thread, whose access token works only once it is bound to a session. A request on the loopback server is authenticated first, then the MCP part lists or runs only the tools its token names; text and images go to the model, UI-only output to the consumer. Sessions run by the engine are woken through it, while clients started elsewhere use fixed tokens and read a resumable event stream. Bound tokens are kept in an optional state file so running threads survive a restart of the consumer when it listens on the same port again; the event history is in memory and lost.
 
 ## Boundaries
 
 - Depends on the engine contract only and never loads an engine adapter
-- Only modules in this directory may import the MCP SDK, so the package's other entries never load it
+- The package's root entry never loads the MCP SDK; outside this directory the Pi adapter imports the SDK's JSON Schema validator, so `harness-bridge/pi` loads that part
 - Tool input is not checked against a tool's schema here; the tool must do it
 
 ## Where to change

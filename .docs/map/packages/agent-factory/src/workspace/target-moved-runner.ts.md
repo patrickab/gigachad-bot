@@ -3,16 +3,18 @@
 Background process started when a target branch moved; syncs the plans, waves and workspaces that land on it.
 Entry: Detached process that syncs the dependents of a moved target branch
 
-Syncing the dependents can take long, so the factory starts this process and goes on: after a landing, a passed proof or a reported move, or when a workspace comes to rest behind its target. Without an open or conflicting workspace in the repository it starts none. It takes a repository and a branch name and hands them to the pass that syncs plans, waves and workspaces.
+Syncing the dependents can take long, so the factory starts this process and goes on: after a landing, a passed proof or a reported move, when a wave's runner sees a move, or when a workspace comes to rest behind its target. It holds the one list of all kinds of branches and hands it to the shared sync run.
 
 Consumes:
-- Two command-line arguments: the repository path and the target branch
+- Command-line arguments: the repository path, the target branch and, optionally, the session told of the end of a proof the run starts
 
 Provides:
 - A serialized sync per repository and target; an error outside the single syncs is written to stderr with exit code 1, a failing sync of a plan, wave or workspace is only logged
+- Its run as a function, with which tests bring a moved target to all kinds in their own process
 
 Invariants:
 - Runs of one repository and target wait for each other without a timeout, so the last run always sees the last tip
+- The list of kinds is made anew for each run: plans and waves share one reading of the repository's waves, which a later run must not reuse
 
 State:
 - One lock file per repository and target under `target-syncs/` in the factory home

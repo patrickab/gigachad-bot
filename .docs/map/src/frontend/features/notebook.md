@@ -2,9 +2,9 @@
 
 The Jupyter notebook editor: edits and runs `.ipynb` files in the app and keeps them in step with disk and Neovim.
 
-It wraps JupyterLab's notebook component so that notebooks use the app's look, Markdown and plot display, file saving and top bar. An agent, Neovim or git can change a notebook while it is open, so outside changes are merged into the open notebook instead of replacing it.
+It wraps JupyterLab's notebook component so that notebooks use the app's look, Markdown and plot display, file saving and, in a tab of their own, top bar. An agent, Neovim or git can change a notebook while it is open, so outside changes are merged into the open notebook instead of replacing it.
 
-`NotebookDocument.tsx` loads the heavy editor on demand and keeps it through a rename. The editor gets the content from `useNotebookFile.ts`, which saves edits after a short pause and merges disk changes, and a kernel (the process that runs the cells) from `useNotebookKernel.ts`, reached through the backend's Jupyter proxy. The live notebook model is the single source of truth: Neovim edits a plain text version of it through `notebookTextStore.ts`, and a save from there is refused if the notebook's text changed since it was handed out. A kernel outlives its editor: the backend stops it when `useKernelShutdown.ts` reports that the last tab with the notebook as its own content closed, or once it is idle.
+`NotebookDocument.tsx` loads the heavy editor on demand and keeps it through a rename. The editor gets the content from `useNotebookFile.ts`, which saves edits after a short pause and merges disk changes, and a kernel (the process that runs the cells) from `useNotebookKernel.ts`, reached through the backend's Jupyter proxy. The live notebook model is the single source of truth: Neovim edits a plain text version of it through `notebookTextStore.ts`, and a save from there is refused if the notebook's text changed since it was handed out. A kernel outlives its editor: the backend stops it when `useKernelShutdown.ts` reports that no tab of this app window has the notebook as its own content any more, or after two hours without activity while nothing is connected to it.
 
 ## Boundaries
 

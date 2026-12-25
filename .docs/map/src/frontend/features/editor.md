@@ -1,14 +1,14 @@
 # `src/frontend/features/editor`
 
-Everything that opens a file or document in the desktop app: text, canvas, architecture, PDF and diff views, terminals.
+Shared views and editors for files and documents in the desktop app: text, canvas, architecture, PDF, diffs, terminals.
 
-Tabs, chats, workbenches and the factory screens all open files, and this directory gives them shared views and editors for it. A path is either absolute, meaning a file on the host's disk, or the key of a document stored by the app; that difference decides how it loads and saves. Text is edited in Neovim, which runs on the backend and is shown through a browser terminal. When the user turned Neovim off, documents open in a plain browser code editor, and the side panel shows text read-only.
+Tabs, chats and workbenches open files, the factory screens show a task's changes, and this directory gives them shared views and editors for it. A path is either absolute, meaning a file on the host's disk, or the key of a document stored by the app; that difference decides how its text is saved and followed for changes, and which editor a canvas opens in. Text documents are edited in Neovim, which runs on the backend and is shown through a browser terminal, when the user turned it on (it is off by default) and the backend offers it to the login. Otherwise documents open in a plain browser code editor, and the side panel shows text read-only.
 
-`DocumentEditor.tsx` picks the view for a document by its path, while a file link in a conversation goes to `FilePanel.tsx`, the panel beside a tab's chat, which renders it through `RootFileView.tsx`. With Neovim, `NeovimEditor.tsx` runs the session that holds the unsaved text; `useWorkbenchEditor.ts` keeps several files as buffers of one session and merges changes made on disk into them. Terminals live outside React, so hiding or moving a view does not end the session, but closing the document discards unsaved edits. A text document that fails to load shows an error, and its stored content stays untouched.
+`DocumentEditor.tsx` picks the view for a document by its path, while a file link in an agent thread goes to `FilePanel.tsx`, the panel beside a tab's chat, which renders it through `RootFileView.tsx`; in read-only session transcripts file links open nothing. With Neovim, `NeovimEditor.tsx` runs the session that holds the unsaved text; `useWorkbenchEditor.ts` keeps several files as buffers of one session and hands changes made on disk to the backend, which merges them into unsaved edits. Terminals live outside React, so hiding or moving a view does not end the session, but closing the document discards unsaved edits. A text document that fails to load shows an error, and its stored content stays untouched; one that does not exist opens blank in the document editor.
 
 ## Boundaries
 
-- Start page code loads the heavy editors only through the `Lazy*` modules: a static import puts them in the start page's bundle
+- Start page code loads the heavy editors only through dynamic imports, most of them in the `Lazy*` modules, some in the file that shows them, such as `FilePanel.tsx`: a static import puts them in the start page's bundle
 - Neovim messages must match the backend route `src/backend/routes/neovim.py` on both sides
 - PDFs, notebooks on disk, and Markdown and LaTeX files a tab opens in the workbench do not pass through `DocumentEditor.tsx`: the tab gives them surfaces of their own
 
@@ -16,7 +16,7 @@ Tabs, chats, workbenches and the factory screens all open files, and this direct
 
 - Support a new file type when opening a document or a file link: `src/frontend/features/editor/DocumentEditor.tsx`, `src/frontend/features/editor/RootFileView.tsx`
 - Add a message or command between the app and a running Neovim session: `src/frontend/features/editor/NeovimEditor.tsx`, `src/frontend/features/editor/neovimProtocol.ts`
-- Change how files are switched, renamed or merged with disk changes in one Neovim session: `src/frontend/features/editor/useWorkbenchEditor.ts`
+- Change how files are switched, renamed or kept in step with disk changes in one Neovim session: `src/frontend/features/editor/useWorkbenchEditor.ts`
 - Change the AI edits of a selection or of the whole text: `src/frontend/features/editor/AssistedConsoleEditor.tsx`, `src/frontend/features/editor/EditorSidebar.tsx`
 - Change terminal looks or resizing for both Neovim and the shell: `src/frontend/features/editor/terminalSlot.ts`, `src/frontend/features/editor/terminalTheme.ts`
 - Make a tool's documents open rendered instead of as text: `src/frontend/features/editor/useEditorView.ts`

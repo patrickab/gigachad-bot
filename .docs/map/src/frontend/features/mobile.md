@@ -2,9 +2,9 @@
 
 The phone UI's screens: agent sessions, chats, canvases and workbench documents, built for touch and small displays.
 
-The pages under `/m` show these screens. They use the same backend data, thread state and chat history as the desktop, so work started on one device continues on the other. The phone shows files and canvases read-only and leaves editing them to the desktop or to an agent asked in the chat.
+The pages under `/m` show these screens. They use the same backend data, thread state and chat history as the desktop, so work started on one device continues on the other, except in a saved chat open on both: each reads it once and saves it whole, so the later save drops the other's new turns. The phone shows files and canvases read-only and leaves editing them to the desktop or to an agent asked in the chat.
 
-The shared frame in `MobileScreen.tsx` sets up the data layer for the phone as its module loads and offers the navigation between the start lists. A list links to a page through the addresses in `routes.ts`, which carry the id in the query string because the app is a static export; the page reads the id back, and a hook or view from here loads the content. Agent threads and saved chats share the message field in `MobileComposer.tsx`: it collects the text and, during a run, the choice between steering the agent and a follow-up, while the conversation decides what sending and stopping mean. A failed send keeps the draft.
+The shared frame in `MobileScreen.tsx` sets up the data layer for the phone as its module loads and offers the navigation between the start lists. A list links to a page through the addresses in `routes.ts`, which carry the id in the query string because the app is a static export; the page reads the id back, and a hook or view from here loads the content. Agent threads and saved chats share the message field in `MobileComposer.tsx`: it collects the text and, while an agent thread runs, the choice between steering the agent and a follow-up, while the conversation decides what sending and stopping mean. A send the conversation rejects keeps the draft; it is emptied when a message an outdated engine refused is held for later, and as soon as a saved chat's request goes out, even if that request then fails.
 
 ## Boundaries
 

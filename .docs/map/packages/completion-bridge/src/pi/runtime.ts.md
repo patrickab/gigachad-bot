@@ -41,11 +41,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`reloadingPiRuntime`](#interface-reloadingPiRuntime) | function | ×1 | ×1 | Pi's runtime, created on first use (a failed start retries), reloading when either model file changed since the last… | `packages/completion-bridge/src/pi/runtime.ts:54-81` |
+| [`reloadingPiRuntime`](#interface-reloadingPiRuntime) | function | ×1 | ×1 | Pi's runtime, created on first use (a failed start retries), reloading when either model file changed since the last… | `packages/completion-bridge/src/pi/runtime.ts:68-95` |
 
 <a id="interface-reloadingPiRuntime"></a>
 
-**`reloadingPiRuntime`** · `packages/completion-bridge/src/pi/runtime.ts:54-81` · function · ×1 files · ×1 uses
+**`reloadingPiRuntime`** · `packages/completion-bridge/src/pi/runtime.ts:68-95` · function · ×1 files · ×1 uses
 
 ```ts
 export function reloadingPiRuntime(): () => Promise<Models>

@@ -58,28 +58,28 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AddDocumentRequest`](#interface-AddDocumentRequest) | class | ×0 | ×0 |  | `src/backend/routes/documents.py:69-70` |
-| [`MoveDocumentRequest`](#interface-MoveDocumentRequest) | class | ×0 | ×0 |  | `src/backend/routes/documents.py:91-94` |
-| [`MoveToFolderRequest`](#interface-MoveToFolderRequest) | class | ×0 | ×0 |  | `src/backend/routes/documents.py:97-99` |
-| [`RemovedDocuments`](#interface-RemovedDocuments) | class | ×0 | ×0 | The keys and absolute paths a removal deleted. | `src/backend/routes/documents.py:85-88` |
-| [`RenameDocumentRequest`](#interface-RenameDocumentRequest) | class | ×0 | ×0 |  | `src/backend/routes/documents.py:73-76` |
-| [`RenamedDocument`](#interface-RenamedDocument) | class | ×0 | ×0 | The renamed document and the absolute paths of the other files whose content the rename rewrote. | `src/backend/routes/documents.py:79-82` |
-| [`WriteDocumentRequest`](#interface-WriteDocumentRequest) | class | ×0 | ×0 |  | `src/backend/routes/documents.py:63-66` |
-| [`add_document`](#interface-add_document) | function | ×0 | ×0 | Assign an existing document (from the global pool/library) to a project. | `src/backend/routes/documents.py:228-241` |
-| [`list_all_documents`](#interface-list_all_documents) | function | ×0 | ×0 | Every document referenced by any project. | `src/backend/routes/documents.py:175-177` |
-| [`list_documents`](#interface-list_documents) | function | ×0 | ×0 | The project's referenced documents plus every architecture source, found from the workspace root downward and named by… | `src/backend/routes/documents.py:152-171` |
-| [`list_notes`](#interface-list_notes) | function | ×0 | ×0 | List non-project canvases/notes. | `src/backend/routes/documents.py:181-184` |
-| [`move_document`](#interface-move_document) | function | ×0 | ×0 | Move a canvas or file between projects, or to/from the unassigned root notes collection (empty slug = notes). | `src/backend/routes/documents.py:271-286` |
-| [`move_document_to_folder`](#interface-move_document_to_folder) | function | ×0 | ×0 | Move a stored project file into a file-root folder, where it then behaves as if it had always been mounted. | `src/backend/routes/documents.py:290-307` |
-| [`remove_document`](#interface-remove_document) | function | ×0 | ×0 | Unassign a document from a project, then delete it with what was derived from it (library PDF copy, extraction,… | `src/backend/routes/documents.py:245-267` |
-| [`rename_document`](#interface-rename_document) | function | ×0 | ×0 | Rename a stored document or a file-root file in place, repointing every reference to it. | `src/backend/routes/documents.py:311-347` |
+| [`AddDocumentRequest`](#interface-AddDocumentRequest) | class | ×0 | ×0 |  | `src/backend/routes/documents.py:72-73` |
+| [`MoveDocumentRequest`](#interface-MoveDocumentRequest) | class | ×0 | ×0 |  | `src/backend/routes/documents.py:94-97` |
+| [`MoveToFolderRequest`](#interface-MoveToFolderRequest) | class | ×0 | ×0 |  | `src/backend/routes/documents.py:100-102` |
+| [`RemovedDocuments`](#interface-RemovedDocuments) | class | ×0 | ×0 | The keys and absolute paths a removal deleted. | `src/backend/routes/documents.py:88-91` |
+| [`RenameDocumentRequest`](#interface-RenameDocumentRequest) | class | ×0 | ×0 |  | `src/backend/routes/documents.py:76-79` |
+| [`RenamedDocument`](#interface-RenamedDocument) | class | ×0 | ×0 | The renamed document and the absolute paths of the other files whose content the rename rewrote. | `src/backend/routes/documents.py:82-85` |
+| [`WriteDocumentRequest`](#interface-WriteDocumentRequest) | class | ×0 | ×0 | A text document to store. With `create` it is new, so a taken name is refused instead of overwritten. | `src/backend/routes/documents.py:63-69` |
+| [`add_document`](#interface-add_document) | function | ×0 | ×0 | Assign an existing document (from the global pool/library) to a project. | `src/backend/routes/documents.py:237-250` |
+| [`list_all_documents`](#interface-list_all_documents) | function | ×0 | ×0 | Every document referenced by any project. | `src/backend/routes/documents.py:178-180` |
+| [`list_documents`](#interface-list_documents) | function | ×0 | ×0 | The project's referenced documents plus every architecture source, found from the workspace root downward and named by… | `src/backend/routes/documents.py:155-174` |
+| [`list_notes`](#interface-list_notes) | function | ×0 | ×0 | List non-project canvases/notes. | `src/backend/routes/documents.py:184-187` |
+| [`move_document`](#interface-move_document) | function | ×0 | ×0 | Move a canvas or file between projects, or to/from the unassigned root notes collection (empty slug = notes). | `src/backend/routes/documents.py:280-295` |
+| [`move_document_to_folder`](#interface-move_document_to_folder) | function | ×0 | ×0 | Move a stored project file into a file-root folder, where it then behaves as if it had always been mounted. | `src/backend/routes/documents.py:299-316` |
+| [`remove_document`](#interface-remove_document) | function | ×0 | ×0 | Unassign a document from a project, then delete it with what was derived from it (library PDF copy, extraction,… | `src/backend/routes/documents.py:254-276` |
+| [`rename_document`](#interface-rename_document) | function | ×0 | ×0 | Rename a stored document or a file-root file in place, repointing every reference to it. | `src/backend/routes/documents.py:320-356` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/documents.py:52` |
-| [`write_binary_document`](#interface-write_binary_document) | function | ×0 | ×0 | Write a binary file (e.g. PDF) to the project's documents/ directory. | `src/backend/routes/documents.py:202-224` |
-| [`write_document`](#interface-write_document) | function | ×0 | ×0 | Create or overwrite a document. Empty slug = non-project note, otherwise the project's documents/ directory. | `src/backend/routes/documents.py:188-198` |
+| [`write_binary_document`](#interface-write_binary_document) | function | ×0 | ×0 | Write a binary file (e.g. PDF) to the project's documents/ directory. | `src/backend/routes/documents.py:211-233` |
+| [`write_document`](#interface-write_document) | function | ×0 | ×0 | Create or overwrite a document. Empty slug = non-project note, otherwise the project's documents/ directory. | `src/backend/routes/documents.py:191-207` |
 
 <a id="interface-AddDocumentRequest"></a>
 
-**`AddDocumentRequest`** · `src/backend/routes/documents.py:69-70` · class · ×0 files · ×0 uses
+**`AddDocumentRequest`** · `src/backend/routes/documents.py:72-73` · class · ×0 files · ×0 uses
 
 ```python
 class AddDocumentRequest(BaseModel)
@@ -87,7 +87,7 @@ class AddDocumentRequest(BaseModel)
 
 <a id="interface-MoveDocumentRequest"></a>
 
-**`MoveDocumentRequest`** · `src/backend/routes/documents.py:91-94` · class · ×0 files · ×0 uses
+**`MoveDocumentRequest`** · `src/backend/routes/documents.py:94-97` · class · ×0 files · ×0 uses
 
 ```python
 class MoveDocumentRequest(BaseModel)
@@ -95,7 +95,7 @@ class MoveDocumentRequest(BaseModel)
 
 <a id="interface-MoveToFolderRequest"></a>
 
-**`MoveToFolderRequest`** · `src/backend/routes/documents.py:97-99` · class · ×0 files · ×0 uses
+**`MoveToFolderRequest`** · `src/backend/routes/documents.py:100-102` · class · ×0 files · ×0 uses
 
 ```python
 class MoveToFolderRequest(BaseModel)
@@ -103,7 +103,7 @@ class MoveToFolderRequest(BaseModel)
 
 <a id="interface-RemovedDocuments"></a>
 
-**`RemovedDocuments`** · `src/backend/routes/documents.py:85-88` · class · ×0 files · ×0 uses
+**`RemovedDocuments`** · `src/backend/routes/documents.py:88-91` · class · ×0 files · ×0 uses
 
 ```python
 class RemovedDocuments(StatusResponse)
@@ -113,7 +113,7 @@ The keys and absolute paths a removal deleted.
 
 <a id="interface-RenameDocumentRequest"></a>
 
-**`RenameDocumentRequest`** · `src/backend/routes/documents.py:73-76` · class · ×0 files · ×0 uses
+**`RenameDocumentRequest`** · `src/backend/routes/documents.py:76-79` · class · ×0 files · ×0 uses
 
 ```python
 class RenameDocumentRequest(BaseModel)
@@ -121,7 +121,7 @@ class RenameDocumentRequest(BaseModel)
 
 <a id="interface-RenamedDocument"></a>
 
-**`RenamedDocument`** · `src/backend/routes/documents.py:79-82` · class · ×0 files · ×0 uses
+**`RenamedDocument`** · `src/backend/routes/documents.py:82-85` · class · ×0 files · ×0 uses
 
 ```python
 class RenamedDocument(FileMeta)
@@ -131,15 +131,17 @@ The renamed document and the absolute paths of the other files whose content the
 
 <a id="interface-WriteDocumentRequest"></a>
 
-**`WriteDocumentRequest`** · `src/backend/routes/documents.py:63-66` · class · ×0 files · ×0 uses
+**`WriteDocumentRequest`** · `src/backend/routes/documents.py:63-69` · class · ×0 files · ×0 uses
 
 ```python
 class WriteDocumentRequest(BaseModel)
 ```
 
+A text document to store. With `create` it is new, so a taken name is refused instead of overwritten.
+
 <a id="interface-add_document"></a>
 
-**`add_document`** · `src/backend/routes/documents.py:228-241` · function · ×0 files · ×0 uses
+**`add_document`** · `src/backend/routes/documents.py:237-250` · function · ×0 files · ×0 uses
 
 ```python
 def add_document(
@@ -155,7 +157,7 @@ Assign an existing document (from the global pool/library) to a project.
 
 <a id="interface-list_all_documents"></a>
 
-**`list_all_documents`** · `src/backend/routes/documents.py:175-177` · function · ×0 files · ×0 uses
+**`list_all_documents`** · `src/backend/routes/documents.py:178-180` · function · ×0 files · ×0 uses
 
 ```python
 def list_all_documents(store: ProjectStore = Depends(get_project_store)) -> FileListResponse
@@ -165,7 +167,7 @@ Every document referenced by any project.
 
 <a id="interface-list_documents"></a>
 
-**`list_documents`** · `src/backend/routes/documents.py:152-171` · function · ×0 files · ×0 uses
+**`list_documents`** · `src/backend/routes/documents.py:155-174` · function · ×0 files · ×0 uses
 
 ```python
 def list_documents(
@@ -183,7 +185,7 @@ from the workspace root downward and named by their path inside it.
 
 <a id="interface-list_notes"></a>
 
-**`list_notes`** · `src/backend/routes/documents.py:181-184` · function · ×0 files · ×0 uses
+**`list_notes`** · `src/backend/routes/documents.py:184-187` · function · ×0 files · ×0 uses
 
 ```python
 def list_notes(docs: DataStore = Depends(get_document_store)) -> FileListResponse
@@ -193,7 +195,7 @@ List non-project canvases/notes.
 
 <a id="interface-move_document"></a>
 
-**`move_document`** · `src/backend/routes/documents.py:271-286` · function · ×0 files · ×0 uses
+**`move_document`** · `src/backend/routes/documents.py:280-295` · function · ×0 files · ×0 uses
 
 ```python
 def move_document(
@@ -210,7 +212,7 @@ Move a canvas or file between projects, or to/from the unassigned root notes col
 
 <a id="interface-move_document_to_folder"></a>
 
-**`move_document_to_folder`** · `src/backend/routes/documents.py:290-307` · function · ×0 files · ×0 uses
+**`move_document_to_folder`** · `src/backend/routes/documents.py:299-316` · function · ×0 files · ×0 uses
 
 ```python
 def move_document_to_folder(
@@ -229,7 +231,7 @@ Move a stored project file into a file-root folder, where it then behaves as if 
 
 <a id="interface-remove_document"></a>
 
-**`remove_document`** · `src/backend/routes/documents.py:245-267` · function · ×0 files · ×0 uses
+**`remove_document`** · `src/backend/routes/documents.py:254-276` · function · ×0 files · ×0 uses
 
 ```python
 def remove_document(
@@ -250,7 +252,7 @@ note, deleted directly since there's no project to unlink from.
 
 <a id="interface-rename_document"></a>
 
-**`rename_document`** · `src/backend/routes/documents.py:311-347` · function · ×0 files · ×0 uses
+**`rename_document`** · `src/backend/routes/documents.py:320-356` · function · ×0 files · ×0 uses
 
 ```python
 def rename_document(
@@ -282,7 +284,7 @@ router
 
 <a id="interface-write_binary_document"></a>
 
-**`write_binary_document`** · `src/backend/routes/documents.py:202-224` · function · ×0 files · ×0 uses
+**`write_binary_document`** · `src/backend/routes/documents.py:211-233` · function · ×0 files · ×0 uses
 
 ```python
 def write_binary_document(
@@ -302,7 +304,7 @@ Write a binary file (e.g. PDF) to the project's documents/ directory.
 
 <a id="interface-write_document"></a>
 
-**`write_document`** · `src/backend/routes/documents.py:188-198` · function · ×0 files · ×0 uses
+**`write_document`** · `src/backend/routes/documents.py:191-207` · function · ×0 files · ×0 uses
 
 ```python
 def write_document(
@@ -315,3 +317,5 @@ def write_document(
 
 Create or overwrite a document. Empty slug = non-project note,
 otherwise the project's documents/ directory.
+
+- With `create` a taken name answers 409 and the existing document stays as it is

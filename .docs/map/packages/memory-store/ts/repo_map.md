@@ -2,15 +2,15 @@
 
 The repository map: describes what each file and directory of a repository is for, as a library, command and viewer.
 
-The map gives people and agents a way to find the code a task concerns without reading everything. It combines what can be computed from the source, such as imports and definitions, with written texts: a note per file and an overview per directory. These texts are stored outside the repository, in one store shared by all worktrees of a repository, and are marked stale when what they describe changes.
+The map gives people and agents a way to find the code a task concerns without reading everything. It combines what can be computed from the source, such as imports and definitions, with written texts: a note per file and an overview per directory. These texts are stored outside the repository, in one store shared by all worktrees of a repository. A note is marked stale when its file's content changes, an overview when its directory gains or loses a file or subdirectory, a file's header comment changes or a subdirectory's overview is replaced; code that changes below an unchanged header marks no overview.
 
-A read takes the files from git, analyses their source and attaches the stored notes and overviews with their state. From this the views are computed, on which the text output, the markdown pages in `.docs` and the browser viewer build. Texts are written through the library, where a write based on an outdated read is refused, or for a whole repository by the populate command: it has agents write them, has other agents check them against the source and, on request, has agents search the code for problems. The same import analysis also selects the tests a change can affect; it answers "all" for a changed path the import graph cannot judge, but misses tests that reach code without a resolved import.
+A read of the whole map takes the files from git, analyses their source and attaches the stored notes and overviews with their state. From this the views are computed, on which the text output, the markdown pages in `.docs` and the browser viewer build. Texts are written through the library, which refuses a note when its file changed since the writer read it and an overview when another version was stored since, or for a whole repository by the populate command: it has agents write them, has other agents check them against the source and, on request, has agents search the code for problems. The same import analysis also selects the tests a change can affect; it answers "all" for a changed path the import graph cannot judge, except documentation and text files, which it takes to affect nothing, but misses tests that reach code without a resolved import.
 
 ## Boundaries
 
 - Other packages use the map only through `index.ts`; anything it does not export is internal
 - The library entry neither exports nor loads the browser viewer, and it does not offer the populate command
-- All git access goes through `git.ts`, which never changes a repository's index, working tree or refs
+- All git commands run in `git.ts`, which never changes a repository's index, working tree or refs; the viewer also looks at the git index file itself to notice changes
 
 ## Where to change
 

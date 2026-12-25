@@ -62,30 +62,31 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Relocate`](#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/document_service.py:25` |
-| [`DocumentNameConflict`](#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:33-34` |
-| [`DocumentNotFound`](#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:29-30` |
-| [`under`](#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/document_service.py:45-47` |
-| [`DocumentScope`](#interface-DocumentScope) | class | ×1 | ×5 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/document_service.py:51-111` |
-| [`InvalidDocumentName`](#interface-InvalidDocumentName) | class | ×1 | ×1 | A rename target without a usable file name. | `src/lib/document_service.py:41-42` |
-| [`ProjectNotFound`](#interface-ProjectNotFound) | class | ×1 | ×1 | A project scope names a project the catalog does not have. | `src/lib/document_service.py:37-38` |
-| [`add_extraction`](#interface-add_extraction) | function | ×0 | ×0 | List the MinerU *markdown* of a PDF in project *slug*'s files as `&lt;stem>.md`, keeping a document already stored under… | `src/lib/document_service.py:147-152` |
-| [`file_name`](#interface-file_name) | function | ×0 | ×0 | The file name the stored project file *key* takes on disk: the name it is shown under. | `src/lib/document_service.py:297-305` |
-| [`follow_library_pdf`](#interface-follow_library_pdf) | function | ×0 | ×0 | Give the renamed PDF its library copy under *new_name* and let go of the one under *old_name* once nothing uses it. | `src/lib/document_service.py:286-294` |
-| [`is_known`](#interface-is_known) | function | ×0 | ×0 | Whether *key* is a library PDF, an architecture source or referenced by any project. | `src/lib/document_service.py:114-119` |
-| [`is_name_taken`](#interface-is_name_taken) | function | ×0 | ×0 | Whether another file of *scope*'s project is shown as *name*, ignoring case. | `src/lib/document_service.py:191-195` |
-| [`is_stored`](#interface-is_stored) | function | ×0 | ×0 | Whether *key* is a stored document file or holds an asset. | `src/lib/document_service.py:122-124` |
-| [`logger`](#interface-logger) | constant | ×0 | ×0 |  | `src/lib/document_service.py:23` |
-| [`move`](#interface-move) | function | ×0 | ×0 | Move the stored document *key* from *source* to *target*, keeping the name it is shown under, returning its new key. | `src/lib/document_service.py:155-172` |
-| [`move_to_folder`](#interface-move_to_folder) | function | ×0 | ×0 | Write the stored project file *key* into *folder* and relocate every reference to it there, returning the new file. | `src/lib/document_service.py:308-326` |
-| [`rename`](#interface-rename) | function | ×0 | ×0 | Rename the stored document *key* of *scope* to *name* (see `renamed`), returning its new key and file name. | `src/lib/document_service.py:198-221` |
-| [`rename_on_disk`](#interface-rename_on_disk) | function | ×0 | ×0 | Rename the file at the absolute *path* inside its folder (see `renamed`), then repoint every reference to it. | `src/lib/document_service.py:224-261` |
-| [`renamed`](#interface-renamed) | function | ×0 | ×0 | *name* as the new name of the file *file_name*, which keeps its suffixes unless *name* ends in its last one. | `src/lib/document_service.py:175-188` |
-| [`write`](#interface-write) | function | ×0 | ×0 | Create or overwrite the text document *name* in *scope*, returning its key. | `src/lib/document_service.py:127-144` |
+| [`Relocate`](#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/document_service.py:31` |
+| [`DocumentNameConflict`](#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:42-43` |
+| [`DocumentNotFound`](#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:38-39` |
+| [`under`](#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/document_service.py:54-56` |
+| [`DocumentScope`](#interface-DocumentScope) | class | ×1 | ×5 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/document_service.py:60-120` |
+| [`InvalidDocumentName`](#interface-InvalidDocumentName) | class | ×1 | ×1 | A rename target without a usable file name. | `src/lib/document_service.py:50-51` |
+| [`ProjectNotFound`](#interface-ProjectNotFound) | class | ×1 | ×1 | A project scope names a project the catalog does not have. | `src/lib/document_service.py:46-47` |
+| [`add_extraction`](#interface-add_extraction) | function | ×0 | ×0 | List the MinerU *markdown* of a PDF in project *slug*'s files as `&lt;stem>.md`. | `src/lib/document_service.py:178-186` |
+| [`create`](#interface-create) | function | ×0 | ×0 | Store the new text document *name* in *scope*, returning its key. | `src/lib/document_service.py:136-155` |
+| [`file_name`](#interface-file_name) | function | ×0 | ×0 | The file name the stored project file *key* takes on disk: the name it is shown under. | `src/lib/document_service.py:334-342` |
+| [`follow_library_pdf`](#interface-follow_library_pdf) | function | ×0 | ×0 | Give the renamed PDF its library copy under *new_name* and let go of the one under *old_name* once nothing uses it. | `src/lib/document_service.py:323-331` |
+| [`is_known`](#interface-is_known) | function | ×0 | ×0 | Whether *key* is a library PDF, an architecture source or referenced by any project. | `src/lib/document_service.py:123-128` |
+| [`is_name_taken`](#interface-is_name_taken) | function | ×0 | ×0 | Whether another file of *scope*'s project is shown as *name*, ignoring case. | `src/lib/document_service.py:225-229` |
+| [`is_stored`](#interface-is_stored) | function | ×0 | ×0 | Whether *key* is a stored document file or holds an asset. | `src/lib/document_service.py:131-133` |
+| [`logger`](#interface-logger) | constant | ×0 | ×0 |  | `src/lib/document_service.py:29` |
+| [`move`](#interface-move) | function | ×0 | ×0 | Move the stored document *key* from *source* to *target*, keeping the name it is shown under, returning its new key. | `src/lib/document_service.py:189-206` |
+| [`move_to_folder`](#interface-move_to_folder) | function | ×0 | ×0 | Write the stored project file *key* into *folder* and relocate every reference to it there, returning the new file. | `src/lib/document_service.py:345-363` |
+| [`rename`](#interface-rename) | function | ×0 | ×0 | Rename the stored document *key* of *scope* to *name* (see `renamed`), returning its new key and file name. | `src/lib/document_service.py:232-255` |
+| [`rename_on_disk`](#interface-rename_on_disk) | function | ×0 | ×0 | Rename the file at the absolute *path* inside its folder (see `renamed`), then repoint every reference to it. | `src/lib/document_service.py:258-295` |
+| [`renamed`](#interface-renamed) | function | ×0 | ×0 | *name* as the new name of the file *file_name*, which keeps its suffixes unless *name* ends in its last one. | `src/lib/document_service.py:209-222` |
+| [`write`](#interface-write) | function | ×0 | ×0 | Create or overwrite the text document *name* in *scope*, returning its key. | `src/lib/document_service.py:158-175` |
 
 <a id="interface-Relocate"></a>
 
-**`Relocate`** · `src/lib/document_service.py:25` · constant · ×3 files · ×5 uses
+**`Relocate`** · `src/lib/document_service.py:31` · constant · ×3 files · ×5 uses
 
 ```python
 Relocate
@@ -93,7 +94,7 @@ Relocate
 
 <a id="interface-DocumentNameConflict"></a>
 
-**`DocumentNameConflict`** · `src/lib/document_service.py:33-34` · class · ×2 files · ×2 uses
+**`DocumentNameConflict`** · `src/lib/document_service.py:42-43` · class · ×2 files · ×2 uses
 
 ```python
 class DocumentNameConflict(Exception)
@@ -103,7 +104,7 @@ Another document already has the destination name.
 
 <a id="interface-DocumentNotFound"></a>
 
-**`DocumentNotFound`** · `src/lib/document_service.py:29-30` · class · ×2 files · ×3 uses
+**`DocumentNotFound`** · `src/lib/document_service.py:38-39` · class · ×2 files · ×3 uses
 
 ```python
 class DocumentNotFound(Exception)
@@ -113,7 +114,7 @@ The document is unknown, outside the scope it was named in, or not stored.
 
 <a id="interface-under"></a>
 
-**`under`** · `src/lib/document_service.py:45-47` · function · ×2 files · ×3 uses
+**`under`** · `src/lib/document_service.py:54-56` · function · ×2 files · ×3 uses
 
 ```python
 def under(key: str, prefix: str) -> bool
@@ -123,7 +124,7 @@ Whether *key* is *prefix* itself or lies below it.
 
 <a id="interface-DocumentScope"></a>
 
-**`DocumentScope`** · `src/lib/document_service.py:51-111` · class · ×1 files · ×5 uses
+**`DocumentScope`** · `src/lib/document_service.py:60-120` · class · ×1 files · ×5 uses
 
 ```python
 class DocumentScope
@@ -135,7 +136,7 @@ Notes are referenced by their location alone, a project additionally lists its f
 
 <a id="interface-InvalidDocumentName"></a>
 
-**`InvalidDocumentName`** · `src/lib/document_service.py:41-42` · class · ×1 files · ×1 uses
+**`InvalidDocumentName`** · `src/lib/document_service.py:50-51` · class · ×1 files · ×1 uses
 
 ```python
 class InvalidDocumentName(ValueError)
@@ -145,7 +146,7 @@ A rename target without a usable file name.
 
 <a id="interface-ProjectNotFound"></a>
 
-**`ProjectNotFound`** · `src/lib/document_service.py:37-38` · class · ×1 files · ×1 uses
+**`ProjectNotFound`** · `src/lib/document_service.py:46-47` · class · ×1 files · ×1 uses
 
 ```python
 class ProjectNotFound(Exception)
@@ -155,17 +156,32 @@ A project scope names a project the catalog does not have.
 
 <a id="interface-add_extraction"></a>
 
-**`add_extraction`** · `src/lib/document_service.py:147-152` · function · ×0 files · ×0 uses
+**`add_extraction`** · `src/lib/document_service.py:178-186` · function · ×0 files · ×0 uses
 
 ```python
 def add_extraction(store: ProjectStore, docs: DataStore, slug: str, stem: str, markdown: str) -> None
 ```
 
-List the MinerU *markdown* of a PDF in project *slug*'s files as `<stem>.md`, keeping a document already stored under that name.
+List the MinerU *markdown* of a PDF in project *slug*'s files as `<stem>.md`.
+
+A document already stored under that name is kept.
+
+<a id="interface-create"></a>
+
+**`create`** · `src/lib/document_service.py:136-155` · function · ×0 files · ×0 uses
+
+```python
+def create(store: ProjectStore, docs: DataStore, scope: DocumentScope, name: str, content: str) -> str
+```
+
+Store the new text document *name* in *scope*, returning its key.
+
+- A stored document of that name, listed or not, or another project file shown under it raises DocumentNameConflict
+- A document its project cannot list is removed again, so a retry does not meet a name taken by an invisible file
 
 <a id="interface-file_name"></a>
 
-**`file_name`** · `src/lib/document_service.py:297-305` · function · ×0 files · ×0 uses
+**`file_name`** · `src/lib/document_service.py:334-342` · function · ×0 files · ×0 uses
 
 ```python
 def file_name(store: ProjectStore, docs: DataStore, key: str) -> str
@@ -177,7 +193,7 @@ The file name the stored project file *key* takes on disk: the name it is shown 
 
 <a id="interface-follow_library_pdf"></a>
 
-**`follow_library_pdf`** · `src/lib/document_service.py:286-294` · function · ×0 files · ×0 uses
+**`follow_library_pdf`** · `src/lib/document_service.py:323-331` · function · ×0 files · ×0 uses
 
 ```python
 def follow_library_pdf(assets: AssetStore, references: References, old_name: str, new_name: str, content: Callable[[], bytes]) -> None
@@ -189,7 +205,7 @@ A PDF that was never synced into the library gets no copy.
 
 <a id="interface-is_known"></a>
 
-**`is_known`** · `src/lib/document_service.py:114-119` · function · ×0 files · ×0 uses
+**`is_known`** · `src/lib/document_service.py:123-128` · function · ×0 files · ×0 uses
 
 ```python
 def is_known(store: ProjectStore, key: str) -> bool
@@ -201,7 +217,7 @@ Anything else must look absent, so another user's documents stay undiscoverable.
 
 <a id="interface-is_name_taken"></a>
 
-**`is_name_taken`** · `src/lib/document_service.py:191-195` · function · ×0 files · ×0 uses
+**`is_name_taken`** · `src/lib/document_service.py:225-229` · function · ×0 files · ×0 uses
 
 ```python
 def is_name_taken(store: ProjectStore, scope: DocumentScope, path: str, name: str) -> bool
@@ -211,7 +227,7 @@ Whether another file of *scope*'s project is shown as *name*, ignoring case.
 
 <a id="interface-is_stored"></a>
 
-**`is_stored`** · `src/lib/document_service.py:122-124` · function · ×0 files · ×0 uses
+**`is_stored`** · `src/lib/document_service.py:131-133` · function · ×0 files · ×0 uses
 
 ```python
 def is_stored(docs: DataStore, assets: AssetStore, key: str) -> bool
@@ -221,7 +237,7 @@ Whether *key* is a stored document file or holds an asset.
 
 <a id="interface-logger"></a>
 
-**`logger`** · `src/lib/document_service.py:23` · constant · ×0 files · ×0 uses
+**`logger`** · `src/lib/document_service.py:29` · constant · ×0 files · ×0 uses
 
 ```python
 logger
@@ -229,7 +245,7 @@ logger
 
 <a id="interface-move"></a>
 
-**`move`** · `src/lib/document_service.py:155-172` · function · ×0 files · ×0 uses
+**`move`** · `src/lib/document_service.py:189-206` · function · ×0 files · ×0 uses
 
 ```python
 def move(store: ProjectStore, docs: DataStore, relocate: Relocate, key: str, source: DocumentScope, target: DocumentScope) -> str
@@ -242,7 +258,7 @@ Move the stored document *key* from *source* to *target*, keeping the name it is
 
 <a id="interface-move_to_folder"></a>
 
-**`move_to_folder`** · `src/lib/document_service.py:308-326` · function · ×0 files · ×0 uses
+**`move_to_folder`** · `src/lib/document_service.py:345-363` · function · ×0 files · ×0 uses
 
 ```python
 def move_to_folder(store: ProjectStore, docs: DataStore, relocate: Relocate, key: str, folder: Path) -> Path
@@ -255,7 +271,7 @@ Write the stored project file *key* into *folder* and relocate every reference t
 
 <a id="interface-rename"></a>
 
-**`rename`** · `src/lib/document_service.py:198-221` · function · ×0 files · ×0 uses
+**`rename`** · `src/lib/document_service.py:232-255` · function · ×0 files · ×0 uses
 
 ```python
 def rename(store: ProjectStore, docs: DataStore, relocate: Relocate, scope: DocumentScope, key: str, name: str) -> tuple[str, str]
@@ -269,7 +285,7 @@ Rename the stored document *key* of *scope* to *name* (see `renamed`), returning
 
 <a id="interface-rename_on_disk"></a>
 
-**`rename_on_disk`** · `src/lib/document_service.py:224-261` · function · ×0 files · ×0 uses
+**`rename_on_disk`** · `src/lib/document_service.py:258-295` · function · ×0 files · ×0 uses
 
 ```python
 def rename_on_disk(
@@ -291,7 +307,7 @@ Returns the new path and the other files whose content the references followed i
 
 <a id="interface-renamed"></a>
 
-**`renamed`** · `src/lib/document_service.py:175-188` · function · ×0 files · ×0 uses
+**`renamed`** · `src/lib/document_service.py:209-222` · function · ×0 files · ×0 uses
 
 ```python
 def renamed(file_name: str, name: str) -> str
@@ -303,7 +319,7 @@ Raises InvalidDocumentName for an empty name, a path separator or a control char
 
 <a id="interface-write"></a>
 
-**`write`** · `src/lib/document_service.py:127-144` · function · ×0 files · ×0 uses
+**`write`** · `src/lib/document_service.py:158-175` · function · ×0 files · ×0 uses
 
 ```python
 def write(store: ProjectStore, docs: DataStore, assets: AssetStore, scope: DocumentScope, name: str, content: str) -> str

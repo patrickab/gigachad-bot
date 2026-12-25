@@ -2,7 +2,7 @@
 
 One element card of the architecture diagram: title, kind and description, edited in place, resized and connected.
 
-An element is a card with its title first, its kind below it and its description as bullets; an element with children is a frame with a header strip. The frame's look comes from the shared diagram card. Zoomed out, a card shows only its title and then no text.
+An element is a card with its title first, its kind below it and its description as bullets; an element with children is a frame with a header strip. The frame's look comes from the shared diagram card. Zoomed out, a card shows only its title, larger the further out.
 
 Consumes:
 - Its node's data, which carries the change and remove callbacks of the surface
@@ -21,7 +21,7 @@ Invariants:
 
 Facts:
 - Every text field lies over an invisible copy of its text: the copy gives the card its layout, so copy and field must share font and wrapping
-- The title's line limit is computed from the card's height with the heights of the text classes, one set for full and one for compact; changing those classes means changing the constants
+- The title's line limit is computed from the card's height with the heights of the text classes, one set per detail level; changing those classes means changing the constants
 - A draft without a kind keeps an empty kind line, since its measured size is saved with it and the kind appears on saving
 - While its text is edited, a card shows it all whatever the zoom
 - Controls keep their screen size when zoomed out; handles, grips and the X disappear below card sizes that are larger for a coarse pointer, matching the hit sizes of the stylesheet

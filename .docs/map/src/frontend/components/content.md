@@ -4,13 +4,13 @@ Shared viewers for content anywhere in the app: markdown, PDFs, untrusted HTML, 
 
 Chats, documents, canvases, the phone UI and plugins show the same kinds of content, much of it written by models. These components give each kind one look and behaviour, and keep the hard parts in one place: isolating foreign HTML from the user's session, loading heavy PDF and chart libraries only when needed, and replacing a missing file with a clear notice.
 
-Most components work on their own; markdown and PDF are assembled from parts. The markdown component (`LaTeXMarkdown.tsx`) cleans and draws text with the helpers in `markdown/`, and when its host accepts changes it hands back the whole source with each edit applied. The PDF viewer (`PdfViewer.tsx`), which most surfaces load on demand through `LazyPdfViewer.tsx`, uses `pdf/` to draw just the pages near the visible area. It loads a rebuilt document hidden until the pages near the visible area have drawn or failed to; a rebuilt document that cannot be loaded replaces the shown one with its error.
+Most components work on their own; markdown and PDF are assembled from parts. The markdown component (`LaTeXMarkdown.tsx`) cleans and draws text with the helpers in `markdown/`, and when its host accepts changes it hands back the whole source with each edit applied. The PDF viewer (`PdfViewer.tsx`), which most surfaces load on demand through `LazyPdfViewer.tsx`, uses `pdf/` to draw just the pages near the visible area. When its host names the document with a stable key, it loads a rebuilt version, which comes under a new address, hidden until the pages near the visible area have drawn or failed to; a rebuilt document that cannot be loaded replaces the shown one with its error. Without that key a new address starts over.
 
 ## Boundaries
 
 - Depends on shared UI, contexts, hooks, libraries and the chat-ui package, not on `src/frontend/features`, which build on it
 - Code that is not itself loaded on demand imports the PDF viewer and page preview through `LazyPdfViewer.tsx`; a static import pulls the PDF libraries into its server bundle
-- HTML from agents or plugins shown inside the app goes through `HtmlFrame.tsx`, whose sandbox must not allow same-origin access
+- An HTML document from an agent or a plugin that the app shows from its text goes through `HtmlFrame.tsx`, whose sandbox must not allow same-origin access; raw HTML inside markdown is sanitized instead
 
 ## Where to change
 
@@ -51,6 +51,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 
 ## Imported by
 
+- [`src/frontend/components/ui/composerEditor/`](ui/composerEditor.md)
 - [`src/frontend/features/chat/`](../features/chat.md)
 - [`src/frontend/features/chat/messages/`](../features/chat/messages.md)
 - [`src/frontend/features/chat/preview/`](../features/chat/preview.md)
@@ -101,6 +102,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`createFlush`](content/AssistantChat.tsx.md#interface-createFlush) | function | ×1 | ×1 | Throttle flushes to one per FLUSH_MS. `final` runs a pending flush at once, without one it does nothing. | `src/frontend/components/content/AssistantChat.tsx:43-59` |
 | [`followAnchorLink`](content/markdown/anchors.ts.md#interface-followAnchorLink) | function | ×1 | ×1 | Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the… | `src/frontend/components/content/markdown/anchors.ts:55-63` |
 | [`readPageAspects`](content/pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×1 | ×1 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:13-22` |
+| [`singleDollarEnd`](content/markdown/math.ts.md#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:41-50` |
 
 **`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:276` · constant · ×37 files · ×60 uses
 
@@ -376,3 +378,11 @@ export async function readPageAspects(pdf: PdfDocument, fallback: number): Promi
 ```
 
 Every page's height / width, `fallback` for pages that fail to load.
+
+**`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:41-50` · function · ×1 files · ×1 uses
+
+```ts
+export function singleDollarEnd(text: string, open: number): number
+```
+
+Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar.

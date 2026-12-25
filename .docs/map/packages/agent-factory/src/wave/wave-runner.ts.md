@@ -3,7 +3,7 @@
 The background process that drives one wave, stage by stage, until nothing is left to do or someone must decide.
 Entry: The wave runner process: `bun wave-runner.ts <wave id>`, spawned detached by a poke of the wave
 
-A wave is a group of tasks built, reviewed and merged together. A poke starts this process when no other one drives the wave; it then looks at the wave's log again and again and runs the step its stage asks for: start, orchestrate and build, review, merge and what follows the landing. It also pokes the waves that come after this one, whose own runners start them, merges its repository target, once green, into the central branches of plans and waves still being built on it, and lands the finished plan.
+A wave is a group of tasks built, reviewed and merged together. A poke starts this process when no other one drives the wave; it then looks at the wave's log again and again and runs the step its stage asks for: start, orchestrate and build, review, merge and what follows the landing. It also pokes the waves that come after this one, whose own runners start them, reports moves of its repository target so that a background run syncs the branches below, and lands the finished plan.
 
 Consumes:
 - The wave's log, which decides the next step; the poke marker only wakes the loop
@@ -15,6 +15,7 @@ Provides:
 - A wave blocked by gates is retried once the first passing gate proof of its repository target's or its own target's tip ended after the block
 - A wave stacked on a cancelled wave is cancelled, its work first, so a runner dying in between repeats the step
 - Limits its steps ran into are recorded as timeout events in the wave's log
+- A report of its repository target as moved when that target or, while the wave takes merges, its own branch has another tip than at this runner's last report
 
 Invariants:
 - A stopping runner records no stage change of an orchestrate, build, review or merge step except a landed merge, so the next runner repeats that step from its start: every step must be repeatable
@@ -24,10 +25,12 @@ Invariants:
 
 State:
 - Nothing of its own on disk: progress lives in the wave's log; the stopping flag, command runner and jobs live in wave-process.ts
+- The tips last reported as moved live in memory for one run of the process, so a new runner reports once more
 
 Facts:
+- A report starts a process, so it is made only on a changed tip, not on every step; a sync that moved the wave's own branch causes one more, which finds nothing to merge
 - A step that throws is logged and tried again after the next poke or poll; only a not-found error, taken for a removed wave, ends the process
-- A failed target sync, green-target retry or plan report is only logged and never stops the wave's own step
+- A failed report of a move, green-target retry or plan report is only logged and never stops the wave's own step
 - While the final review runs, the log is polled every 250 ms and the running commands are killed once the wave leaves the reviewing stage
 - The orchestrator's changelog entry is written at the start of the merging stage, before the merge itself
 - A final wave waits instead of resting while its plan's landing is held up by uncommitted files in the target's checkout, because nothing would poke it
