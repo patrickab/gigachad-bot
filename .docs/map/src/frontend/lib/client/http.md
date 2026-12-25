@@ -47,8 +47,8 @@ Chat replies and text recognition come back as event streams from a POST request
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×21 | ×29 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
-| [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×20 | ×162 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
-| [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×20 | ×160 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
+| [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×21 | ×164 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
+| [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×21 | ×162 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
 | [`fetchBytes`](http/bytes.ts.md#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`; rejects with `ApiError` on a non-2xx. | `src/frontend/lib/client/http/bytes.ts:13-15` |
 | [`fileForm`](http/request.ts.md#interface-fileForm) | function | ×6 | ×6 |  | `src/frontend/lib/client/http/request.ts:207-212` |
 | [`currentConnectionPool`](http/request.ts.md#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
@@ -74,7 +74,7 @@ export class ApiError extends Error
 Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and
 `detail` of a `{detail: {code, message, detail?}}` body (the factory core's refusals).
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×20 files · ×162 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×21 files · ×164 uses
 
 ```ts
 export const apiClient
@@ -82,7 +82,7 @@ export const apiClient
 
 The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`.
 
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×20 files · ×160 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×21 files · ×162 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>

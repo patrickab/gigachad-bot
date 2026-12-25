@@ -20,7 +20,7 @@
  */
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { isJudgementDue, RANKS, readFindings, settleFindings, type Finding, type FindingVerdict } from "memory-store/exploration";
+import { COMPLEXITY_SCALE, GAIN_SCALE, isJudgementDue, LEVELS, RANKS, readFindings, settleFindings, type Finding, type FindingVerdict } from "memory-store/exploration";
 import { MemoryStoreError } from "../../plugin-kit.ts";
 import { isInScope } from "../scouting/measure.ts";
 import { writeParts } from "../scouting/pack.ts";
@@ -257,6 +257,8 @@ function judgementAt(value: unknown, place: string): FindingVerdict {
     status: choiceAt(judgement.status, `${place}.status`, VERDICT_STATUSES),
     status_reason: textAt(judgement.reason, `${place}.reason`),
     rank: choiceAt(judgement.rank, `${place}.rank`, RANKS),
+    ...(judgement.gain == null ? {} : { gain: choiceAt(judgement.gain, `${place}.gain`, LEVELS) }),
+    ...(judgement.complexity == null ? {} : { complexity: choiceAt(judgement.complexity, `${place}.complexity`, LEVELS) }),
   };
   const namesOriginal = judgement.duplicate_of !== undefined && judgement.duplicate_of !== null;
   return namesOriginal ? { ...verdict, duplicate_of: textAt(judgement.duplicate_of, `${place}.duplicate_of`) } : verdict;
@@ -382,7 +384,7 @@ const VERDICT_RULES = [
   "- `confirmed`: you saw the evidence in the current source yourself, and the gain outweighs the added complexity",
   "- `rejected`: anything else that is no duplicate, among it:",
   "  - The problem does not exist, no longer exists, or no path in this repository leads to it",
-  "  - Much added complexity for a modest gain, or a gain below the lowest rank",
+  "  - Much added complexity for a small gain, or a gain below the lowest rank. A small gain from a small change can stay",
   "  - A split that only makes files smaller, adds a layer that merely passes calls on, or separates things that always change together",
   "- `duplicate`: another finding names the same problem, also in other words or at another place, so that one change settles both",
   "  - Compare each of yours with your others and with the whole index; open the place of a candidate from the index before you decide",
@@ -402,7 +404,7 @@ const REPORT_RULES = [
   "```json",
   "{",
   '  "judgements": [',
-  '    { "id": "finding-3", "status": "confirmed", "reason": "src/threads/list.ts:42 reads each transcript whole; its only caller, src/routes/threads.ts:18, has no cache and runs on every focus.", "rank": "high" },',
+  '    { "id": "finding-3", "status": "confirmed", "reason": "src/threads/list.ts:42 reads each transcript whole; its only caller, src/routes/threads.ts:18, has no cache and runs on every focus.", "rank": "high", "gain": "high", "complexity": "small" },',
   '    { "id": "finding-7", "status": "duplicate", "reason": "The same read as in finding-3, seen from the route.", "rank": "high", "duplicate_of": "finding-3" }',
   "  ]",
   "}",
@@ -410,6 +412,9 @@ const REPORT_RULES = [
   "",
   "- `judgements` holds each of your findings exactly once and no other finding",
   `- \`status\`: one of ${VERDICT_STATUSES.join(", ")}; \`rank\`: always, one of ${RANKS.join(", ")}`,
+  `- \`gain\` and \`complexity\`: your own weighing of the change, each one of ${LEVELS.join(", ")}; required with \`confirmed\`, which is refused for a small gain at high complexity`,
+  `  - \`gain\`: ${GAIN_SCALE}`,
+  `  - \`complexity\`: ${COMPLEXITY_SCALE}`,
   "- `reason` is never blank",
   "- `duplicate_of`: the id of the original, only with the status `duplicate`; leave the field out otherwise",
   "",

@@ -3,8 +3,8 @@
  * findings of one search through a repository, and a report is rendered from them.
  * - An exploration is a memory_store with two logs: `exploration.jsonl` holds its one `exploration` item,
  *   `findings.jsonl` its findings
- * - A finding is resolved by `resolveFinding` and opened again by `reopenFinding`, never through a role's tool; a tool's
- *   list leaves resolved findings out unless asked for all
+ * - Findings are resolved by `resolveFindings` and opened again by `reopenFindings`, several in one append, all or
+ *   nothing, never through a role's tool; a tool's list leaves resolved findings out unless asked for all
  * - The roles differ only in their schemas here; the rules every write must keep are in `records.ts`
  * - Agents write one record at a time through their role's tool; a program that holds whole reports loads them with
  *   `addFindings` and `settleFindings`, which bear the same report twice
@@ -15,18 +15,19 @@
  * - Stores and renders only: starts no agent and calls no model
  * - Works with `records.ts` and `report.ts`, with the core through `ts/plugin-kit.ts`; `cli.ts` is its command line
  */
+import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
   createMemoryStore, insideRoot, isMemoryStore, Log, MemoryStoreError, resolveRoot, Role, schema, splitPath,
   type RecordTool, type StoreOptions,
 } from "../plugin-kit.ts";
 import {
-  EXPLORATION_RECORD, FINDING_RECORD, isResolved, isResolvedAsGone, OPEN_RESOLUTION, resolvingFinding, type Exploration,
-  type Finding,
+  EXPLORATION_RECORD, FINDING_RECORD, isJudgementDue, isResolved, isResolvedAsGone, OPEN_RESOLUTION, resolvingFinding, UNASSESSED,
+  type Exploration, type Finding,
 } from "./records.ts";
-import { kindCounts, reportMarkdown } from "./report.ts";
+import { kindCounts, overviewMarkdown, reportMarkdown } from "./report.ts";
 
-export { FINDING_KINDS, isResolved, RANKS, RESOLUTIONS, STATUSES, type Exploration, type Finding } from "./records.ts";
+export { COMPLEXITY_SCALE, FINDING_KINDS, GAIN_SCALE, isJudgementDue, isResolved, LEVELS, RANKS, RESOLUTIONS, STATUSES, type Exploration, type Finding } from "./records.ts";
 
 /** A finder adds and lists findings; a judge also settles them. */
 export type ExplorationRole = "finder" | "judge";
@@ -41,13 +42,16 @@ export interface FindingVerdict {
   status: "confirmed" | "rejected" | "duplicate";
   status_reason: string;
   rank?: Finding["rank"];
+  /** `gain` and `complexity` are required to confirm. */
+  gain?: NonNullable<Finding["gain"]>;
+  complexity?: NonNullable<Finding["complexity"]>;
   duplicate_of?: string;
 }
-/** What a caller says to resolve a finding; the date of the marking is set here. */
+/** What a caller says to resolve findings; the date of the marking is set here. */
 export interface Resolution {
   resolution: NonNullable<Finding["resolution"]>;
-  /** The commit the finding was checked at. */
-  commit: string;
+  /** The commit the findings were checked at; only `dropped` needs none. */
+  commit?: string;
   reason: string;
 }
 export interface RefusedVerdict {
@@ -56,11 +60,11 @@ export interface RefusedVerdict {
 }
 
 const FINDING_FIELDS = Object.values(FINDING_RECORD.fields);
-const { status, status_reason, rank, duplicate_of } = FINDING_RECORD.fields;
+const { status, status_reason, rank, gain, complexity, duplicate_of } = FINDING_RECORD.fields;
 const RESOLUTION_FIELD_NAMES = Object.keys(OPEN_RESOLUTION);
 /** What a finder never writes; every other field belongs to the proposal, the optional `boundary` too. */
 const NON_PROPOSAL_FIELDS: readonly (typeof FINDING_FIELDS)[number][] = [
-  status, status_reason, duplicate_of,
+  status, status_reason, gain, complexity, duplicate_of,
   ...FINDING_FIELDS.filter((field) => RESOLUTION_FIELD_NAMES.includes(field.name)),
 ];
 const PROPOSAL_FIELDS = FINDING_FIELDS.filter((field) => !NON_PROPOSAL_FIELDS.includes(field));
@@ -74,7 +78,7 @@ const FINDING_SCHEMAS = {
   judge: schema({
     fields: FINDING_FIELDS,
     ops: ["add", "edit", "list"],
-    writable: { add: PROPOSAL_FIELDS, edit: [status, status_reason, rank, duplicate_of] },
+    writable: { add: PROPOSAL_FIELDS, edit: [status, status_reason, rank, gain, complexity, duplicate_of] },
   }),
 };
 
@@ -82,8 +86,8 @@ type ExplorationLog = Log<typeof EXPLORATION_RECORD.fields>;
 type StartedExploration = { exploration: Exploration; explorationLog: ExplorationLog; findingLog: FindingLog };
 
 /**
- * The findings of one exploration; one stored before `boundary` or a resolution existed reads as without them, also in a
- * role's tool.
+ * The findings of one exploration; one stored before `boundary`, an assessment or a resolution existed reads as without
+ * them, also in a role's tool.
  */
 class FindingLog extends Log<typeof FINDING_RECORD.fields> {
   constructor(folder: string) {
@@ -92,7 +96,7 @@ class FindingLog extends Log<typeof FINDING_RECORD.fields> {
 
   override async state(): Promise<Finding[]> {
     const findings = await super.state();
-    return findings.map((finding) => ({ ...OPEN_RESOLUTION, ...finding, boundary: finding.boundary ?? [] }));
+    return findings.map((finding) => ({ ...OPEN_RESOLUTION, ...UNASSESSED, ...finding, boundary: finding.boundary ?? [] }));
   }
 
   protected override listIndex(schemaName: string, findings: Finding[], { all = false, ...filters }: Record<string, unknown>): string {
@@ -121,6 +125,38 @@ async function openExploration(path: string, options: StoreOptions): Promise<Sta
   const [exploration] = (await isMemoryStore(folder)) ? await explorationLog.state() : [];
   if (!exploration) throw new MemoryStoreError("not_found", `no exploration at ${path}`);
   return { exploration, explorationLog, findingLog: new FindingLog(folder) };
+}
+
+/** When `file` was last written, null when there is none. */
+async function changedAt(file: string): Promise<number | null> {
+  try {
+    return (await stat(file)).mtimeMs;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+/** The paths of the explorations kept for `repository`, a memory_store's name, the last changed first. */
+export async function listExplorations(repository: string, options: StoreOptions = {}): Promise<string[]> {
+  const parent = `${repository}/explorations`;
+  const folder = await explorationFolder(parent, options).catch((error: unknown) => {
+    // A folder name such as `.os` cannot be a memory_store, so nothing is kept for it.
+    if (error instanceof MemoryStoreError && error.code === "invalid_path") return null;
+    throw error;
+  });
+  if (folder === null) return [];
+  const entries = await readdir(folder, { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  });
+  const names = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+  const dated = await Promise.all(names.map(async (name) => {
+    const started = await changedAt(join(folder, name, "exploration.jsonl"));
+    // One without findings yet counts from its start; a folder never started is no exploration.
+    return started === null ? [] : [{ path: `${parent}/${name}`, changed: (await changedAt(join(folder, name, "findings.jsonl"))) ?? started }];
+  }));
+  return dated.flat().toSorted((left, right) => right.changed - left.changed).map(({ path }) => path);
 }
 
 /** Starts the exploration at the memory_store path `exploration`; throws `refused` when it exists already. */
@@ -194,14 +230,6 @@ function repetitionKey({ title, kind, file, line }: FindingProposal): string {
   return JSON.stringify([title, kind, file, line]);
 }
 
-/** Whether `finding` needs a verdict: it is open, and proposed or a duplicate whose original among `findings` is rejected. */
-export function isJudgementDue(finding: Finding, findings: readonly Finding[]): boolean {
-  if (isResolved(finding, findings)) return false;
-  if (finding.status !== "duplicate") return finding.status === "proposed";
-  const original = findings.find(({ id }) => id === finding.duplicate_of);
-  return original?.status === "rejected";
-}
-
 /**
  * Applies each verdict on its own, in order, and answers the refused ones.
  * One on a finding whose judgement is not due, or that repeats its link to a rejected original, changes nothing and is
@@ -242,10 +270,10 @@ async function settleFinding(findingLog: FindingLog, { id, ...verdict }: Finding
   }, by);
 }
 
-/** Marks the finding `id` resolved, its verdict unchanged; a resolution it has already is replaced. */
-export async function resolveFinding(
+/** Marks the findings `ids` resolved, all or none, their verdicts unchanged; a resolution one has already is replaced. */
+export async function resolveFindings(
   exploration: string,
-  id: string,
+  ids: readonly string[],
   resolution: Resolution,
   by: string,
   options: StoreOptions = {},
@@ -255,30 +283,39 @@ export async function resolveFinding(
   const { findingLog } = await openExploration(exploration, options);
   const data = {
     resolution: resolution.resolution,
-    resolved_commit: resolution.commit,
+    resolved_commit: resolution.commit ?? "",
     resolved_on: new Date().toISOString().slice(0, 10),
     resolution_reason: resolution.reason,
   };
-  await findingLog.appendWith(() => [{ op: "edit", id, data }], by);
+  await findingLog.appendWith(() => [...new Set(ids)].map((id) => ({ op: "edit", id, data })), by);
 }
 
-/** Takes the resolution of the finding `id` away; throws `refused` when it has none of its own. */
-export async function reopenFinding(exploration: string, id: string, by: string, options: StoreOptions = {}): Promise<void> {
+/** Takes the resolutions of the findings `ids` away, all or none; throws `refused` when one has none of its own. */
+export async function reopenFindings(exploration: string, ids: readonly string[], by: string, options: StoreOptions = {}): Promise<void> {
   const { findingLog } = await openExploration(exploration, options);
-  await findingLog.appendWith(({ items }) => {
-    const finding = items.find((item) => item.id === id);
-    if (finding === undefined) throw new MemoryStoreError("not_found", `the exploration has no finding ${id}`);
-    if (!finding.resolution) {
-      const resolving = resolvingFinding(finding, items);
-      const why = resolving ? `has no resolution of its own: it is resolved through ${resolving.id}` : "is not resolved";
-      throw new MemoryStoreError("refused", `${id} ${why}`);
-    }
-    return [{ op: "edit", id, data: OPEN_RESOLUTION }];
-  }, by);
+  await findingLog.appendWith(({ items }) => [...new Set(ids)].map((id) => {
+    refuseWithoutOwnResolution(id, items);
+    return { op: "edit", id, data: OPEN_RESOLUTION };
+  }), by);
+}
+
+function refuseWithoutOwnResolution(id: string, findings: readonly Finding[]): void {
+  const finding = findings.find((item) => item.id === id);
+  if (finding === undefined) throw new MemoryStoreError("not_found", `the exploration has no finding ${id}`);
+  if (finding.resolution) return;
+  const resolving = resolvingFinding(finding, findings);
+  const why = resolving ? `has no resolution of its own: it is resolved through ${resolving.id}` : "is not resolved";
+  throw new MemoryStoreError("refused", `${id} ${why}`);
 }
 
 /** The report of a started exploration as Markdown: its open findings, with `all` the resolved ones too. */
 export async function renderReport(exploration: string, options: StoreOptions & { all?: boolean } = {}): Promise<string> {
   const started = await openExploration(exploration, options);
   return reportMarkdown(started.exploration, await started.findingLog.state(), { all: options.all });
+}
+
+/** The short form of a started exploration as Markdown: open findings by priority, then what waits, was closed or settled. */
+export async function renderOverview(exploration: string, options: StoreOptions = {}): Promise<string> {
+  const started = await openExploration(exploration, options);
+  return overviewMarkdown(started.exploration, await started.findingLog.state());
 }

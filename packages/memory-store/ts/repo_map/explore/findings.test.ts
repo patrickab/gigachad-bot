@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { addFindings, readFindings, resolveFinding, settleFindings } from "memory-store/exploration";
+import { addFindings, readFindings, resolveFindings, settleFindings } from "memory-store/exploration";
 import { lastJsonBlock, objectAt } from "../scouting/report-block.ts";
 import type { ResolvedStore } from "../store.ts";
 import { explorationPath, FINDINGS_FORM, findingsAt, knownFindingsRules, openRunExploration } from "./findings.ts";
@@ -89,7 +89,7 @@ describe("the run's exploration", () => {
     const duplicate = { id: "finding-2", status: "duplicate", status_reason: "Same.", duplicate_of: "finding-1" } as const;
     await settleFindings(first, [duplicate], "judge", options);
     const resolution = { resolution: "fixed", commit: "abc1234", reason: "Fixed." } as const;
-    await resolveFinding(first, "finding-3", resolution, "supervisor", options);
+    await resolveFindings(first, ["finding-3"], resolution, "supervisor", options);
     const second = await openRunExploration(store, "second");
     await addFindings(second, findingsAt([ENTRY], "findings"), "scout-2", options);
 

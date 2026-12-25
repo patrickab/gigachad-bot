@@ -65,7 +65,7 @@ A pass measures its files with Repomix and splits them into groups near a token 
 | [`textAt`](scouting/report-block.ts.md#interface-textAt) | function | ×3 | ×11 | Refuses a blank text. | `packages/memory-store/ts/repo_map/scouting/report-block.ts:50-54` |
 | [`ScoutJob`](scouting/scout-rounds.ts.md#interface-ScoutJob) | interface | ×2 | ×2 | The paths one scout is asked for (files or directories); deliveryDirectory: absolute, of the first run. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:51-54` |
 | [`awaitScout`](scouting/scout-rounds.ts.md#interface-awaitScout) | function | ×2 | ×2 | The run of a scout started earlier, once it ended or SCOUT_TIME_LIMIT_MS from now is over. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:133-135` |
-| [`choiceAt`](scouting/report-block.ts.md#interface-choiceAt) | function | ×2 | ×4 |  | `packages/memory-store/ts/repo_map/scouting/report-block.ts:56-60` |
+| [`choiceAt`](scouting/report-block.ts.md#interface-choiceAt) | function | ×2 | ×6 |  | `packages/memory-store/ts/repo_map/scouting/report-block.ts:56-60` |
 | [`depthOf`](scouting/directory-views.ts.md#interface-depthOf) | function | ×2 | ×5 | The number of segments of a directory path; the root "" is 0. | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:25-27` |
 | [`estimatedTokens`](scouting/directory-views.ts.md#interface-estimatedTokens) | function | ×2 | ×2 | Pure: characters / 4, rounded up. An estimate: this code has no tokenizer and calls none. | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:111-113` |
 | [`groupDirectories`](scouting/directory-views.ts.md#interface-groupDirectories) | function | ×2 | ×2 | Pure: consecutive runs of `directories` (sorted by path, code unit): a directory joins the open run unless the run is… | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:116-132` |
@@ -208,7 +208,7 @@ export function awaitScout(factoryCommand: string, scoutId: string): Promise<Sco
 
 The run of a scout started earlier, once it ended or SCOUT_TIME_LIMIT_MS from now is over.
 
-**`choiceAt`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:56-60` · function · ×2 files · ×4 uses
+**`choiceAt`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:56-60` · function · ×2 files · ×6 uses
 
 ```ts
 export function choiceAt<Choice extends string>(value: unknown, place: string, choices: readonly Choice[]): Choice

@@ -24,7 +24,7 @@ The JSON block a scout ends its report with: the rules that ask for it, and the 
 | [`listAt`](#interface-listAt) | function | ×4 | ×9 |  | `packages/memory-store/ts/repo_map/scouting/report-block.ts:44-47` |
 | [`objectAt`](#interface-objectAt) | function | ×4 | ×11 |  | `packages/memory-store/ts/repo_map/scouting/report-block.ts:38-42` |
 | [`textAt`](#interface-textAt) | function | ×3 | ×11 | Refuses a blank text. | `packages/memory-store/ts/repo_map/scouting/report-block.ts:50-54` |
-| [`choiceAt`](#interface-choiceAt) | function | ×2 | ×4 |  | `packages/memory-store/ts/repo_map/scouting/report-block.ts:56-60` |
+| [`choiceAt`](#interface-choiceAt) | function | ×2 | ×6 |  | `packages/memory-store/ts/repo_map/scouting/report-block.ts:56-60` |
 | [`wrongValue`](#interface-wrongValue) | constant | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/report-block.ts:62-63` |
 
 <a id="interface-REPORT_SHAPE_RULES"></a>
@@ -75,7 +75,7 @@ Refuses a blank text.
 
 <a id="interface-choiceAt"></a>
 
-**`choiceAt`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:56-60` · function · ×2 files · ×4 uses
+**`choiceAt`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:56-60` · function · ×2 files · ×6 uses
 
 ```ts
 export function choiceAt<Choice extends string>(value: unknown, place: string, choices: readonly Choice[]): Choice

@@ -523,6 +523,10 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`latexPreviewUrl`](client/urls.ts.md#interface-latexPreviewUrl) | function | ×1 | ×1 | URL of the preview image of slide primitive `id` (`&lt;group>/&lt;name>`) of template set `theme`, `version` changes whenever… | `src/frontend/lib/client/urls.ts:63-65` |
 | [`listDecided`](client/api/decisions.ts.md#interface-listDecided) | function | ×1 | ×1 | Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first. | `src/frontend/lib/client/api/decisions.ts:21-25` |
 | [`listDecided`](client/api/decisions.ts.md#interface-listDecided) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:11` |
+| [`listExplorations`](client/api/findings.ts.md#interface-listExplorations) | function | ×1 | ×1 | The paths of the explorations kept for the repository at folder `repo`, the last changed first. | `src/frontend/lib/client/api/findings.ts:5-8` |
+| [`listExplorations`](client/api/findings.ts.md#interface-listExplorations) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
+| [`loadFindingsOverview`](client/api/findings.ts.md#interface-loadFindingsOverview) | function | ×1 | ×1 | The findings of the exploration at `path` as Markdown. | `src/frontend/lib/client/api/findings.ts:11-14` |
+| [`loadFindingsOverview`](client/api/findings.ts.md#interface-loadFindingsOverview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadLatexTemplates`](client/api/latex.ts.md#interface-loadLatexTemplates) | function | ×1 | ×1 | The template set of the LaTeX root at absolute *root*, `theme` null when it is not a presentation. | `src/frontend/lib/client/api/latex.ts:52-54` |
 | [`loadLatexTemplates`](client/api/latex.ts.md#interface-loadLatexTemplates) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadPluginPage`](client/api/plugins.ts.md#interface-loadPluginPage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/plugins.ts:14-16` |
@@ -3171,6 +3175,30 @@ Recorded entries, plus the factory's decisions of the Pi session `origin` when g
 **`listDecided`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/decisions.ts`](client/api/decisions.ts.md#interface-listDecided)
+
+**`listExplorations`** · `src/frontend/lib/client/api/findings.ts:5-8` · function · ×1 files · ×1 uses
+
+```ts
+export async function listExplorations(repo: string): Promise<string[]>
+```
+
+The paths of the explorations kept for the repository at folder `repo`, the last changed first.
+
+**`listExplorations`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-listExplorations)
+
+**`loadFindingsOverview`** · `src/frontend/lib/client/api/findings.ts:11-14` · function · ×1 files · ×1 uses
+
+```ts
+export async function loadFindingsOverview(path: string): Promise<string>
+```
+
+The findings of the exploration at `path` as Markdown.
+
+**`loadFindingsOverview`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-loadFindingsOverview)
 
 **`loadLatexTemplates`** · `src/frontend/lib/client/api/latex.ts:52-54` · function · ×1 files · ×1 uses
 

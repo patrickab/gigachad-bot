@@ -32,6 +32,7 @@ At start, `server.ts` loads two access tokens, opens the tool server on a port o
 | [`memory/`](src/memory.md)                        | HTTP access for the app's Memory window, where the user browses and edits what the assistant remembers about them. |
 | [`tools/`](src/tools.md)                          | The tools gigachad gives its agents (browser, terminal, web search, secrets, memory and more) and the server for them. |
 | [`auth.ts`](src/auth.ts.md)                       | Access control of genai-host: creates its two bearer tokens and checks every request to its main port against them. |
+| [`explorations.ts`](src/explorations.ts.md)       | What the app's Findings view reads: the explorations of a repository and the overview of one, both from memory-store's… |
 | [`json.ts`](src/json.ts.md)                       | Shared helpers of genai-host for checking JSON values and keeping small state files safely on disk. |
 | [`machineScarcity.ts`](src/machineScarcity.ts.md) | Whether this machine is scarce of CPU or memory, which ends what nobody uses early (thread browsers). The rule is the… |
 | [`server.ts`](src/server.ts.md)                   | Starts genai-host, the local service that gives the backend models, agent threads, agent tools and memory. |

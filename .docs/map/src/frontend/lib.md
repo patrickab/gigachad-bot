@@ -129,8 +129,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | --- | --- | --- | --- | --- | --- |
 | [`cn`](lib/utils.ts.md#interface-cn) | function | ×123 | ×355 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×59 | ×83 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
-| [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×41 | ×64 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
-| [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×41 | ×55 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
+| [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×42 | ×65 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
+| [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×42 | ×56 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
 | [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×21 | ×93 |  | `src/frontend/lib/domain/types.ts:19-36` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | function | ×20 | ×34 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:15-22` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | re-export | ×20 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
@@ -935,6 +935,10 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`leaveConnectionPool`](lib/client/http/request.ts.md#interface-leaveConnectionPool) | re-export | ×1 | ×1 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
 | [`listDecided`](lib/client/api/decisions.ts.md#interface-listDecided) | function | ×1 | ×1 | Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first. | `src/frontend/lib/client/api/decisions.ts:21-25` |
 | [`listDecided`](lib/client/api/decisions.ts.md#interface-listDecided) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:11` |
+| [`listExplorations`](lib/client/api/findings.ts.md#interface-listExplorations) | function | ×1 | ×1 | The paths of the explorations kept for the repository at folder `repo`, the last changed first. | `src/frontend/lib/client/api/findings.ts:5-8` |
+| [`listExplorations`](lib/client/api/findings.ts.md#interface-listExplorations) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
+| [`loadFindingsOverview`](lib/client/api/findings.ts.md#interface-loadFindingsOverview) | function | ×1 | ×1 | The findings of the exploration at `path` as Markdown. | `src/frontend/lib/client/api/findings.ts:11-14` |
+| [`loadFindingsOverview`](lib/client/api/findings.ts.md#interface-loadFindingsOverview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadLatexTemplates`](lib/client/api/latex.ts.md#interface-loadLatexTemplates) | function | ×1 | ×1 | The template set of the LaTeX root at absolute *root*, `theme` null when it is not a presentation. | `src/frontend/lib/client/api/latex.ts:52-54` |
 | [`loadLatexTemplates`](lib/client/api/latex.ts.md#interface-loadLatexTemplates) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadPluginPage`](lib/client/api/plugins.ts.md#interface-loadPluginPage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/plugins.ts:14-16` |
@@ -1176,7 +1180,7 @@ export function errorMessage(cause: unknown, fallback: string): string
 
 Message of `cause` when it is an `Error` with a non-empty message, else `fallback`.
 
-**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×41 files · ×64 uses
+**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×42 files · ×65 uses
 
 ```ts
 export function baseName(path: string): string
@@ -1184,7 +1188,7 @@ export function baseName(path: string): string
 
 Return the last segment of a slash-separated path.
 
-**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×41 files · ×55 uses
+**`describeError`** · `src/frontend/lib/utils.ts:18-20` · function · ×42 files · ×56 uses
 
 ```ts
 export function describeError(error: unknown): string
@@ -6550,6 +6554,30 @@ Recorded entries, plus the factory's decisions of the Pi session `origin` when g
 **`listDecided`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/decisions.ts`](lib/client/api/decisions.ts.md#interface-listDecided)
+
+**`listExplorations`** · `src/frontend/lib/client/api/findings.ts:5-8` · function · ×1 files · ×1 uses
+
+```ts
+export async function listExplorations(repo: string): Promise<string[]>
+```
+
+The paths of the explorations kept for the repository at folder `repo`, the last changed first.
+
+**`listExplorations`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](lib/client/api/findings.ts.md#interface-listExplorations)
+
+**`loadFindingsOverview`** · `src/frontend/lib/client/api/findings.ts:11-14` · function · ×1 files · ×1 uses
+
+```ts
+export async function loadFindingsOverview(path: string): Promise<string>
+```
+
+The findings of the exploration at `path` as Markdown.
+
+**`loadFindingsOverview`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/findings.ts`](lib/client/api/findings.ts.md#interface-loadFindingsOverview)
 
 **`loadLatexTemplates`** · `src/frontend/lib/client/api/latex.ts:52-54` · function · ×1 files · ×1 uses
 

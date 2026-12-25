@@ -10,6 +10,7 @@
 - `POST /pastes` stores a video pasted into a Pi composer in the session folder's `.pi/pastes/` (`lib.pi_pastes`), the
   composer mentions it and the user's Pi extension `~/.pi/agent/extensions/video-paste.ts` (from `~/.os`) previews it
 - `GET /packages`: the `packages` of Pi's user `settings.json` (read only), for the package gallery's installed marks
+- `/findings`, `/findings/overview`: the Findings view's relay to genai-host's exploration routes
 - `/memory/tree`, `/memory/topic`, `/memory/edit`: the Memory window's relay to genai-host's user memory routes
   (contract user-memory-wiring); genai-host's answers, and its refusal status with its `{code, message}` body, pass
   through unchanged. Memory exists only for the host, hence these routes too sit behind host access
@@ -35,7 +36,7 @@ from backend.identity import host_access_only
 from backend.routes.deps import get_file_roots, get_thread_imports, get_thread_owners
 from backend.routes.threads import list_user_threads
 import config
-from lib import engine, genai_host, pi_pastes, repository_index
+from lib import engine, genai_host, git, pi_pastes, repository_index
 from lib.file_roots import FileRoots
 from lib.file_walk import walk_files
 from lib.thread_imports import ThreadImports
@@ -203,7 +204,7 @@ class MemoryEditRequest(BaseModel):
     edits: list[dict[str, JsonValue]]
 
 
-async def _relayed_memory[Answer](answer: Awaitable[Answer]) -> Answer | JSONResponse:
+async def _relayed_store[Answer](answer: Awaitable[Answer]) -> Answer | JSONResponse:
     """*answer*, or genai-host's refusal with its own status and `{code, message}` body."""
     try:
         return await answer
@@ -214,19 +215,33 @@ async def _relayed_memory[Answer](answer: Awaitable[Answer]) -> Answer | JSONRes
 @http_router.get("/memory/tree", response_model=list[genai_host.TopicNode])
 async def get_memory_tree(path: str | None = None) -> list[genai_host.TopicNode] | JSONResponse:
     """The user memory's topics below *path*, the whole tree without it."""
-    return await _relayed_memory(genai_host.memory_tree(path))
+    return await _relayed_store(genai_host.memory_tree(path))
 
 
 @http_router.get("/memory/topic", response_model=genai_host.Topic)
 async def get_memory_topic(path: str | None = None) -> genai_host.Topic | JSONResponse:
     """The user memory's topic *path* with its facts."""
-    return await _relayed_memory(genai_host.memory_topic(path))
+    return await _relayed_store(genai_host.memory_topic(path))
 
 
 @http_router.post("/memory/edit", response_model=genai_host.EditResults, response_model_exclude_none=True)
 async def post_memory_edit(request: MemoryEditRequest) -> genai_host.EditResults | JSONResponse:
     """Apply *edits* to the user memory as the user, one result per edit."""
-    return await _relayed_memory(genai_host.memory_edit(list(request.edits)))
+    return await _relayed_store(genai_host.memory_edit(list(request.edits)))
+
+
+@http_router.get("/findings", response_model=genai_host.Explorations)
+async def get_explorations(repo: str) -> genai_host.Explorations | JSONResponse:
+    """The explorations of the repository at folder *repo*, a worktree's under the repository it belongs to."""
+    folder = Path(repo)
+    checkout = await asyncio.to_thread(git.main_checkout, folder) or folder
+    return await _relayed_store(genai_host.explorations(checkout.name))
+
+
+@http_router.get("/findings/overview", response_model=genai_host.FindingsOverview)
+async def get_findings_overview(path: str) -> genai_host.FindingsOverview | JSONResponse:
+    """The findings of the exploration at *path* as Markdown."""
+    return await _relayed_store(genai_host.findings_overview(path))
 
 
 router.include_router(http_router)

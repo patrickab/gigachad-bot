@@ -2,24 +2,28 @@
 
 Shows the web browser an agent is using as a live panel tab that the user can watch and take control of.
 
-Agents can drive a browser through a tool. Once a thread has called that tool, this adds a Browser tab to its file panel, which streams the page's picture from the backend and sends the user's input back.
+Agents can drive a browser through a tool. The thread's file panel gets an Agent tab when a browser call runs, or when the user opens it after the thread called the tool; the tab streams the page's picture from the backend and sends the user's input back.
 
 Consumes:
 - The thread's browser stream: frames, open pages, control status and connection state
 - The thread's transcript, to see whether the browser tool was ever called and whether a call is running
+- Whether the file panel shows the tab and is not collapsed
 
 Provides:
-- The panel for the thread view's side area; it renders nothing until the first browser call
+- The panel for the thread view's side area and the button that opens the tab; the panel renders nothing while the tab is closed
 - The connection, page list and input functions the browser panel draws from
 
 Invariants:
-- The stream is open only while the tab is shown
+- The stream is open only while the browser panel reports a size and the file panel shows its tab, not collapsed
 - Frames are drawn straight into the canvas and never become React state; only a changed page size re-renders
 
 State:
+- Who opened the tab, the agent or the user, or that it is closed
 - The wanted page size is kept outside the connection and sent again when the stream reopens
 
 Facts:
+- Both visibility checks are needed: the measured size covers a hidden app tab, which the file panel knows nothing of, and `usePanelTabShown` covers a collapsed panel, which keeps its content's width
+- A tab closed by the user during a turn is not reopened by further browser calls of that turn
 - The tool is recognised by its name's ending, since harnesses prefix it differently (`mcp__gigachad__browser`, `gigachad.browser`)
 - Whether the agent is acting is read from the transcript, because the stream is closed while the tab is hidden
 - The transcript is read in a component of its own, so streamed text does not re-render the thread tab

@@ -9,7 +9,7 @@
  *   the tool server's `PUT /tools/secret-values/*` (`tools/host.ts`, contract gigachad-tool-server); `GET /tools/running-terminal?session=`
  *   `{terminal}`, where the backend attaches the user to a thread's processes (`tools/process.ts`); `GET /health`
  *   `{ok, piVersion}` for redeploy.sh; the Memory window's `/memory/*` (`memory/routes.ts`, contract
- *   user-memory-wiring); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
+ *   user-memory-wiring); the Findings panel's `/explorations*` (`explorations.ts`); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
  *   `startServer` got browser sessions
  *
  * One Bun websocket handler serves both socket kinds; a socket's data names its kind (`engineEvents` or
@@ -37,6 +37,7 @@ import { CALL_PATH, createEngineBridge, EVENTS_PATH, warnWhenSlow, type EngineBr
 import { configVersionStore } from "./engine/threadSetup.ts";
 import { completionBridge } from "./gateway/completionBridge.ts";
 import { handleGateway } from "./gateway/index.ts";
+import { handleExplorations } from "./explorations.ts";
 import { handleMemory } from "./memory/routes.ts";
 import {
   BROWSER_STREAM_PATH,
@@ -136,6 +137,7 @@ export function startServer({
         (await handleGateway(request, url)) ??
         (await engine.handle(request, url)) ??
         (await handleMemory(request, url)) ??
+        (await handleExplorations(request, url)) ??
         (await tools?.handle(request, url)) ??
         new Response("not found", { status: 404 });
       // The engine bridge logs its slow calls itself, by method.

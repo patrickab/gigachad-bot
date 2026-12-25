@@ -67,7 +67,7 @@ Facts:
 | [`RecordTool`](#interface-RecordTool) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:284-290` |
 | [`RecordWrite`](#interface-RecordWrite) | type | ×1 | ×1 | An add or edit as a record's `validate` sees it; it is an edit when `items` holds `id`. | `packages/memory-store/ts/log/records.ts:121-130` |
 | [`Role`](#interface-Role) | class | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:752-818` |
-| [`choice`](#interface-choice) | function | ×1 | ×4 |  | `packages/memory-store/ts/log/records.ts:81-84` |
+| [`choice`](#interface-choice) | function | ×1 | ×6 |  | `packages/memory-store/ts/log/records.ts:81-84` |
 | [`number`](#interface-number) | constant | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:75` |
 | [`schema`](#interface-schema) | function | ×1 | ×3 | What one audience sees and may edit. The owning record is known once a Log binds the schema. | `packages/memory-store/ts/log/records.ts:207-273` |
 | [`Fold`](#interface-Fold) | type | ×0 | ×0 | A consumer's reduction of a log's actions into one state, kept in `&lt;base>.fold` beside the log. | `packages/memory-store/ts/log/records.ts:163-169` |
@@ -195,7 +195,7 @@ export class Role
 
 <a id="interface-choice"></a>
 
-**`choice`** · `packages/memory-store/ts/log/records.ts:81-84` · function · ×1 files · ×4 uses
+**`choice`** · `packages/memory-store/ts/log/records.ts:81-84` · function · ×1 files · ×6 uses
 
 ```ts
 export function choice<const Options extends readonly string[], O extends FieldOptions = {}>(options: Options, fieldOptions = {} as O): Field<Typed<Options[number], O>>

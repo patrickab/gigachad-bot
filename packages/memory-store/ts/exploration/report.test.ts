@@ -1,7 +1,7 @@
 /** The report's grouping and counts, and that no model-written text reaches past its own finding. */
 import { expect, test } from "bun:test";
 import type { Exploration, Finding } from "./records.ts";
-import { reportMarkdown } from "./report.ts";
+import { overviewMarkdown, reportMarkdown } from "./report.ts";
 
 const written = { seq: 1, at: "2026-01-01T00:00:00.000Z", by: "finder" };
 const exploration: Exploration = { ...written, id: "exploration-1", goal: "Find bugs", yardstick: "A user notices it", repository: "shop" };
@@ -23,6 +23,8 @@ function finding(id: string, fields: Partial<Finding> = {}): Finding {
     boundary: [],
     status: "confirmed",
     status_reason: "reproduced",
+    gain: null,
+    complexity: null,
     duplicate_of: "",
     resolution: null,
     resolved_commit: "",
@@ -141,9 +143,9 @@ const resolvedAndOpen = [
 test("by default resolved findings and their duplicates are in no section but counted per kind", () => {
   const report = reportMarkdown(exploration, resolvedAndOpen);
   expect(headings(report)).toEqual(["# Exploration report", "## High", "### cart", "#### finding-6: title of finding-6"]);
-  expect(report).toContain("- bug: 2 open (1 confirmed), 3 resolved");
-  expect(report).toContain("- map error: 0 open (0 confirmed), 1 resolved");
-  expect(report).toContain("- structure: 0 open (0 confirmed), 1 resolved");
+  expect(report).toContain("- bug: 2 unresolved (1 confirmed), 3 resolved");
+  expect(report).toContain("- map error: 0 unresolved (0 confirmed), 1 resolved");
+  expect(report).toContain("- structure: 0 unresolved (0 confirmed), 1 resolved");
 });
 
 test("with all a rejected finding that was fixed shows its verdict and its resolution", () => {
@@ -198,4 +200,40 @@ test("a plain link keeps its target and the code beside it", () => {
 test("code in a text keeps its characters", () => {
   const evidence = "`Map<string>` is\n```ts\nconst a = b<c>(`d`);\n```";
   expect(reportMarkdown(exploration, [finding("finding-1", { evidence })])).toContain(evidence.replace(/^/gm, "> "));
+});
+
+test("the overview orders open findings by rank, gain and complexity and leaves out what is settled or rejected", () => {
+  const overview = overviewMarkdown(exploration, [
+    finding("finding-1", { rank: "medium", gain: "high", complexity: "small" }),
+    finding("finding-2", { gain: "medium", complexity: "small" }),
+    finding("finding-3", { gain: "high", complexity: "high" }),
+    finding("finding-4", { gain: "high", complexity: "small" }),
+    finding("finding-5"),
+    finding("finding-6", { status: "rejected" }),
+    finding("finding-7", { resolution: "dropped", resolved_on: "2025-01-02", resolution_reason: "not wanted" }),
+  ]);
+  expect(overview.match(/^- \*\*\d+\*\*/gm)).toEqual(["- **4**", "- **3**", "- **2**", "- **5**", "- **1**"]);
+  expect(overview).toContain("- finding-7: title of finding-7 (dropped on 2025-01-02: not wanted)");
+});
+
+test("the overview lists what waits for a judge, also a duplicate whose original was rejected", () => {
+  const overview = overviewMarkdown(exploration, [
+    finding("finding-1", { status: "rejected" }),
+    finding("finding-2", { status: "duplicate", duplicate_of: "finding-1" }),
+    finding("finding-3", { status: "proposed" }),
+    finding("finding-4"),
+    finding("finding-5", { status: "duplicate", duplicate_of: "finding-4" }),
+  ]);
+  expect(overview).toContain("5 found, 2 wait for a judge");
+  expect(overview.match(/^- finding-\d+/gm)).toEqual(["- finding-2", "- finding-3"]);
+});
+
+test("dollar signs outside code open no formula", () => {
+  const settled = { resolution: "fixed", resolved_commit: "abc1234", resolved_on: "2025-01-02" } as const;
+  const overview = overviewMarkdown(exploration, [
+    finding("finding-1", { ...settled, resolution_reason: 'runs `wait "$pid" || status=$?` now' }),
+    finding("finding-2", { title: "`$HOME` is read, $a and $b not" }),
+  ]);
+  expect(overview.replaceAll("`$HOME`", "")).not.toContain("$");
+  expect(overview).toContain("`$HOME` is read, &#36;a and &#36;b not");
 });

@@ -3,7 +3,7 @@
 // - The tab's controls render into the tab bar's slots (`PiTopBar`): harness, thinking, model, context use; cost and cached share sit
 //   in the composer's row (`ThreadComposerUsage`), with the subagents' and factory agents' cost in brackets
 // - `ThreadTab` plugs the thread parts (contract thread-tab-parts) into `ThreadView`: shell, held follow-ups, turn actions, /btw,
-//   subagent roster, factory panel and header, browser panel, workspace controls (they place themselves in the bar) and preview (its panel goes into the aside), context
+//   subagent roster, factory panel and header, findings panel and button, browser panel, workspace controls (they place themselves in the bar) and preview (its panel goes into the aside), context
 //   breakdown, search focus. Re-render trap: a streamed delta must re-render
 //   neither the top bar nor the composer, so hooks that read the transcript's items sit in `ThreadTabView` over a memoized
 //   `ThreadView`, or in their own component (roster, cost readout); `ThreadTab` itself reads no items
@@ -46,6 +46,7 @@ import { threadModelControls, ThreadView, type ThreadHeaderProps, type ThreadVie
 import { useThreadBrowser } from "./useThreadBrowser"
 import { useThreadContextBreakdown } from "./useThreadContextBreakdown"
 import { useThreadFactory, type ThreadFactory } from "./useThreadFactory"
+import { useThreadFindings } from "./useThreadFindings"
 import { useThreadPreview } from "./useThreadPreview"
 import { ThreadWidgets } from "./ThreadWidgets"
 import { useThreadRoster } from "./useThreadRoster"
@@ -221,7 +222,7 @@ function ThreadTabView({ threadId, ...props }: Omit<ThreadViewProps, "contextBre
 
 /**
  * A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo, its state and its workspace's controls
- * left in the composer's row, cost and cache share right; factory, /btw, browser, preview and workspace diff panels beside it. `openThread` puts a thread a turn action opened in its place.
+ * left in the composer's row, cost and cache share right; factory, findings, /btw, browser, preview and workspace diff panels beside it. `openThread` puts a thread a turn action opened in its place.
  */
 function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubmitted, openThread }: {
   threadId: string
@@ -242,6 +243,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
   const browser = useThreadBrowser(threadId)
   const workspace = useThreadWorkspace(threadId)
   const preview = useThreadPreview(threadId)
+  const findings = useThreadFindings(repo)
   const repositories = usePiRepositories()
   const composerRoster = useMemo(() => <ThreadRoster threadId={threadId} />, [threadId])
   return (
@@ -251,7 +253,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
         cwd={cwd ?? repo}
         files={{ repo }}
         layout="tab"
-        renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory.header)} modelProps={modelProps} panelButtons={<>{browser.openButton}{preview.openButton}</>} />}
+        renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory.header)} modelProps={modelProps} panelButtons={<>{findings.openButton}{browser.openButton}{preview.openButton}</>} />}
         composerLeading={(header) => <span className="flex min-w-0 items-center"><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}</span>}
         composerTrailing={() => <ThreadUsageReadout threadId={threadId} factoryCost={factory.header.cost} />}
         firstSubmit={firstSubmit}
@@ -261,7 +263,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
         followUps={followUps}
         turnActions={turnActions}
         composerRoster={composerRoster}
-        aside={<>{factory.aside}{sideQuestion.panel}{browser.panel}{preview.panel}{workspace.panel}</>}
+        aside={<>{factory.aside}{sideQuestion.panel}{browser.panel}{preview.panel}{workspace.panel}{findings.panel}</>}
       />
     </ThreadWidgets>
   )
