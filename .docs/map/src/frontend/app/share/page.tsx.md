@@ -10,12 +10,14 @@ Consumes:
 - The shared resource's name, view and content from the backend
 
 Provides:
-- The canvas viewer for a canvas, and the browser's own rendering in a frame for any other file
+- The canvas editor for a canvas, and the browser's own rendering in a frame for any other file
 - A notice when the link is invalid or was revoked
+- The undoable deletions the canvas editor requires around it, with their Undo notice
 
 Invariants:
 - The secret stands in the fragment, so loading the page does not send it; the page then sends it to the backend in the path of its requests
 - The data layer is configured at module load, before any request: this page does not pass through the main page's setup
+- A context the canvas editor requires must be provided here too: the main app's providers do not wrap this page, and without the undoable deletions the editor throws
 
 Facts:
 - The frame around a shared file sets no sandbox attribute: the sandboxing comes from the backend response's own headers, which leave a PDF unsandboxed

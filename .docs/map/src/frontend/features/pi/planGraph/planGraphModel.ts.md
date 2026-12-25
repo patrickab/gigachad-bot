@@ -6,6 +6,7 @@ Keeps the decisions about the factory's work graph (its plans, waves and tasks w
 
 Consumes:
 - The factory's work graph; parents, dependencies and states are taken from it as given
+- The brainstorm graph's agents, times and costs, and the owner's open decisions by node
 
 Provides:
 - The visible cards and connections, each parent before its children
@@ -13,10 +14,14 @@ Provides:
 - A node's direct links both ways, also to plans not shown
 - The plans a plan may still link to without closing a loop, and the link lines the factory accepts
 - Words and a tone for each state
+- The facts of each node: its agents, the roles at work and the issues on it or below it, its running parts, time, cost and progress
+- The number of shown plans per group: need the owner, blocked, running, waiting; each plan once
 
 Invariants:
 - A brainstorm can hold thousands of nodes: each function indexes once and stays linear in nodes and links
 - The parent-before-child order of the cards is relied on by the layout and by the chain's single pass
+- An issue is one per cause: a node stuck behind a stuck sibling is left out unless it also waits for a cancelled one, else one failure counts once per node behind it
+- An ended node has no issues and hides those below it from its holders
 
 Facts:
 - Finished and cancelled plans are hidden by default, except those a shown plan still to start links to directly
@@ -25,6 +30,9 @@ Facts:
 - Links to nodes missing from the work graph are left out of a node's relations
 - A state unknown to this version is shown as its own text in a quiet tone
 - A link's reason is collapsed to one line, since each link is one line `<id>: <reason>`
+- The graph lists a plan's architect at the plan's waves; it is counted and listed at the plan
+- An agent without its role in the graph is in the agent count but not among the agents or roles
+- With facts a plan stuck only behind another plan counts as waiting; without them the state alone decides
 
 ## Directory
 

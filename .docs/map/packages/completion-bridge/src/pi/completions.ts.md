@@ -6,16 +6,18 @@ It is the core step of the Pi adapter: it looks up the model, translates the req
 
 Consumes:
 - A pi-ai model collection with Pi's logins, the request and the abort signal that cancels the upstream call
+- The wording of pi-ai's error texts, the only place where it reports an upstream HTTP status
 
 Provides:
-- A completion or a stream; early upstream failures reject with an HTTP status
+- A completion or a stream; early upstream failures reject with the provider's HTTP status where the error text starts with it, else 502
 
 Invariants:
 - The first event of a stream is read before the stream is returned, so that a refused request rejects instead of becoming a broken stream
+- The status match is anchored at the start of the error text and limited to 4xx and 5xx, so that a number inside a text is not taken for a status
 
 Facts:
-- The upstream status is parsed from pi-ai's error text and only the form `<status> <body>` (Anthropic's) matches; anything else becomes 502
-- pi-ai words the errors of OpenAI-compatible providers that answer an `error` object as `<status>: <body>`, Mistral's as `Mistral API error (<status>): ...` and Google's as plain JSON, so these refusals reject with 502
+- Three wordings carry a status: `<status> <text>` (SDK messages, Anthropic's among them), `<status>: <body>` (OpenAI-compatible providers) and `<provider> API error (<status>): <text>` (Mistral, OpenAI Responses, Azure)
+- Google's refusals arrive as plain JSON and Bedrock's service exceptions behind an error name, so both reject with 502
 
 ## Directory
 

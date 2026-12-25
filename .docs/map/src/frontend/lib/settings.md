@@ -2,14 +2,14 @@
 
 Defines the app's settings and stores them: per user on the server, or per browser on the device.
 
-Two registries list every setting with its default, so it is clear what is stored where and all views show the same value. Settings that should follow the user to every device, such as theme and default model, go to the server; those that fit only one browser, such as panel widths, stay in its localStorage.
+Two registries list the settings, so it is clear what is stored where and the views of a page that read a setting through them show the same value. The user registry gives each setting its default; the device registry holds only the storage key of a setting whose reader parses the value itself, and that reader has the default. Settings that should follow the user to every device, such as theme and default model, go to the server; those that fit only one browser, such as panel widths, stay in its localStorage.
 
-A changed user setting shows at once and is then saved; if saving fails, the server's value is loaded again and the change reverts without a message. User settings are also cached in the browser, where the page's startup script reads theme and glass look before the first paint. Device settings are kept in sync between components and between open tabs.
+A changed user setting shows at once and is then saved; if saving fails, the server's value is loaded again and the change reverts without a message, unless that load fails too or both the change and its failure fell into a load already running. User settings are also cached in the browser, where the page's startup script reads theme and glass look before the first paint. Device settings are kept in sync between components and between open tabs, except the desktop app's page zoom and the open groups of the factory's Plans tab, which are read once when the page or panel opens.
 
 ## Boundaries
 
-- The defaults of user settings live only here: the server stores and returns only what the user changed
-- Every localStorage key that holds a device setting is listed here, also one whose reader parses the value itself
+- The defaults of user settings live here and not on the server, which stores and returns only what the user changed; the startup script in `src/frontend/app/layout.tsx` repeats those of theme and glass look
+- A localStorage key that holds a device setting belongs here, also one whose reader parses the value itself; archived code directories, active worktrees and archived factory tasks are not listed and keep their keys in their features
 
 ## Where to change
 

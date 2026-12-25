@@ -4,6 +4,7 @@ Creates and edits the canvas's text notes: typing on the bare canvas starts one 
 
 Consumes:
 - The canvas history's gesture functions, to fold a whole typing session into one undo step
+- The editor's answer whether a key press belongs to this canvas or to one nested in it
 
 Provides:
 - Which note is being edited and which one takes focus
@@ -11,6 +12,7 @@ Provides:
 
 Invariants:
 - Typing inside any editable element nested in the canvas must not start a note
+- A key pressed on a nested canvas bubbles to the host's handler too and must not start a note there
 - A note's gesture stays open until blur or the next pointer release in the window, so its creation and the text typed until then undo together; text typed after such a release in the same edit gets no undo step
 
 State:

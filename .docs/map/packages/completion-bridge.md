@@ -2,14 +2,14 @@
 
 Package that runs the app's chat completions through Pi or OMP, and its model list and provider quota through Pi.
 
-genai-host, the local service that offers models to the app over HTTP, calls this package for the actual model work and keeps only the web side. Two adapters stand behind one interface: Pi's model library, and the OMP command-line tool, which sends Anthropic subscription requests as its own client. A shared test suite holds both to the same behaviour.
+genai-host, the local service that offers models to the app over HTTP, calls this package for the actual model work and keeps only the web side. Two adapters stand behind one interface: Pi's model library, and the OMP command-line tool, which sends Anthropic subscription requests as its own client. A shared test suite checks what both must do alike; beyond it they differ, for example in how they treat a required tool choice.
 
-genai-host holds one bridge, which picks the adapter per request: Anthropic models go to OMP when it is installed with stored logins and not switched off, everything else goes to Pi. A failed OMP call is not retried on Pi; its error reaches the caller.
+genai-host holds one bridge, which picks the adapter per request: Anthropic models go to OMP when genai-host found it at its start, installed with its credential store and not switched off; everything else goes to Pi. A failed OMP call is not retried on Pi; its error reaches the caller.
 
 ## Boundaries
 
 - completion-bridge and harness-bridge never import each other
-- HTTP, event streams, access tokens and the preview's model pin stay in genai-host
+- The HTTP routes, the event streams sent to clients, the access check and the preview's model pin stay in genai-host; the OMP adapter itself calls OMP's gateway over HTTP, with that gateway's token
 - The Pi packages stay unpinned: a second nested copy could read the shared login file with another Pi version
 
 ## Where to change

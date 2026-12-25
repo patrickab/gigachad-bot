@@ -13,9 +13,10 @@ Provides:
 - Hiding the window keeps the shell running; closing the tab or `exit` ends it
 - Reports of the output processed so far, by which the backend holds a flooding program back
 - A function that opens the active tab's terminal on its running or finished agent processes, from anywhere in the app through a window event
+- A message with a restart button when the terminal's code still cannot be loaded after retries, or when the connection is lost
 
 Invariants:
-- A new run key, view or tab id starts a new shell and hangs up the old one
+- A new run key, view or tab id starts a new shell, hangs up the old one and clears its failure message
 - The report step stays below the backend's limit of unprocessed bytes, or output stops for good
 
 State:

@@ -7,7 +7,7 @@ Consumes:
 
 Provides:
 - Creating, renaming, archiving and deleting projects, and editing their cards
-- One save for any chat, choosing between its project and the plain histories
+- One save for any chat, choosing between its project and the plain histories, that answers the new revision and, given an expected one, rejects with status 412 when the stored chat has another
 
 Invariants:
 - A chat goes through its project's route only when its file lies in the project the caller names; any other chat is saved as a plain history

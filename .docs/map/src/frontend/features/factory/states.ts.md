@@ -13,6 +13,7 @@ Provides:
 
 Invariants:
 - Every shown state belongs to exactly one board column, or its tasks vanish from the board or show twice
+- Interrupted wins over every state, also over none: a task whose runner died before its first state must not show as starting
 
 Facts:
 - Which commands a task accepts is not decided here: that comes from the factory with the task

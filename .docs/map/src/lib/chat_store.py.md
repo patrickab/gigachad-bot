@@ -23,7 +23,9 @@ State:
 - An index from chat id to storage key, built on first use, kept per store instance and updated after each commit
 
 Facts:
-- Chat files are written without a revision check, the last writer wins; only the `project.json` a delete rewrites is guarded, and the delete is staged again on fresh state when it changed
+- A save that names the revision it was read at is refused when the stored chat has another one or is gone; every other write of a chat file is unchecked, the last writer wins
+- The `project.json` a delete rewrites is guarded too, and the delete is staged again on fresh state when it changed
+- A save under another chat's id is refused as a mismatch before the revision is compared
 - Saving merges over the stored chat, so empty messages, titles or usage never clear what is there
 - A merge finds what both histories share by comparing role and text from the start, and appends only the child's messages after that
 - A merge is refused once the parent has pairs beyond the branch point

@@ -2,28 +2,35 @@
 
 Serves the Pi service's clients over a local socket and gives session code its shared basics.
 
-It accepts connections, dispatches method calls and event subscriptions, and gives way when another service already listens for its state directory. It holds no session logic: the session code registers its methods here and gets the event log, the writer lock and the stop hooks in return.
+It claims the state directory as its only service, accepts connections and dispatches method calls and event subscriptions. It holds no session logic: the session code registers its methods here and gets the event log, the writer lock and the stop hooks in return.
 
 Consumes:
 - Service modules that register their methods before clients are answered
 - The event log and the writer locks, one of each per service
+- Linux abstract unix sockets as the ownership lock of a state directory
 
 Provides:
-- One service per state directory: a second one gives way to a socket that answers, but two starting at the same moment over a crashed service's socket file can both take it over
+- One service per state directory, however many start at once: the others answer `already_running`
 - The interface session code uses to add methods, append events, write session files, report being busy and clean up
 - Replacement by a newer client, only while no part of the service reports being busy
+- The fingerprint of the sources the service was started from, passed in by its starter, in the answer to a greeting
 
 Invariants:
+- The ownership lock is taken before the socket file is touched and given up after the stop callbacks ran and the connections closed, so an ending service never removes its successor's socket
 - Session code writes session files inside the session writer lock offered here, except a model change sent to a session's live Pi process; a run Pi starts by itself is already writing when it takes the lock
 - Frames that arrive early wait until every module is registered, so a client never sees a partial method set
 - A method name can be registered only once
 
 State:
 - Registered methods, open connections and their subscriptions, in memory
+- The ownership lock: an abstract socket named after the hash of the state directory's real path, freed by the kernel when the process dies
 
 Facts:
+- The lock is seen only within one network namespace; a service still listening on the socket file although the lock was free keeps the state directory
+- A stop callback that never returns keeps the lock, so no other service can start until the process is ended
+- Closing a server removes the socket file by path, whoever listens there now: checking the owner at the stop would not protect a successor
+- While it stops, a greeting (`hello`) is refused `unavailable`, so the client looks for the next service
 - The socket and a newly created state directory are private to the user, but the process umask is left alone because Pi writes the user's workspaces with it
-- On stop the socket file goes first, so a service started meanwhile does not lose its own to this cleanup
 - A socket file nobody listens on is taken over as a crashed service's
 - An unexpected error in a method is logged here and reaches the client as unavailable
 - Closing a connection ends its subscriptions, not the service

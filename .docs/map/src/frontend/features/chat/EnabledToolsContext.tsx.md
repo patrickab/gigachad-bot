@@ -10,6 +10,7 @@ Consumes:
 
 Provides:
 - The enabled tools of the enclosing tab's chat and a toggle for them
+- Whether Deep Research and web search are enabled, which decides if the settings menu shows their sections
 
 Invariants:
 - A choice belongs to a tab and the chat it shows: another chat in the same tab starts anew

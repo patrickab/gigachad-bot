@@ -4,7 +4,7 @@ Adapter that serves chat completions, the model list and subscription quotas thr
 
 It is the package's always-available engine: it runs every completion that does not go through the OMP tool, and it alone answers which models exist and how much quota is left. It uses the same logins and model files as the Pi sessions on the machine, so a model added there appears without a restart.
 
-The first call loads Pi's runtime, and later calls reload it when `models.json` or `models-store.json` changed on disk. A completion looks up the model among the allowed providers, translates the OpenAI-style request for Pi's library and translates the answer back. A provider's refusal before the stream begins rejects with an HTTP status, the provider's own where the error text shows it in Anthropic's form and 502 otherwise; a later failure arrives as the stream's last value. Quota readings are cached for 60 seconds, failures included, unless the caller asks for a refresh.
+The first call loads Pi's runtime, and later calls reload it when `models.json` or `models-store.json` changed on disk; while `models.json` is malformed, the models loaded before stay. A completion looks up the model among the allowed providers, translates the OpenAI-style request for Pi's library and translates the answer back. A provider's refusal before the stream begins rejects with an HTTP status, the provider's own where the error text starts with it (Anthropic, OpenAI-compatible providers, Mistral) and 502 otherwise; a later failure arrives as the stream's last value. Quota readings are cached for 60 seconds, failures included, unless the caller asks for a refresh.
 
 ## Boundaries
 

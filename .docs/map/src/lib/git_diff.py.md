@@ -5,11 +5,12 @@ Computes a folder's uncommitted git changes for the diff viewer: changed files, 
 The comparison is always between the last commit and the working files, staged or not. It covers new files, renames and repositories without a commit, which plain `git diff` leaves out.
 
 Consumes:
-- `git status` porcelain, `git diff` and `git cat-file` output of the folder's repository
+- `git status` porcelain, `git diff`, `git rev-parse` and `git cat-file` output of the folder's repository
 
 Provides:
 - Changed files at or below a folder with a simple status, paths relative to that folder
 - A unified patch or added/removed counts per file
+- A stamp per file that changes with the file's time or size and when HEAD moves to another commit, by which the diff viewer decides to fetch a patch again
 - The committed and the working text of one file for an editable diff, with a stated reason when that is impossible
 
 Invariants:
@@ -17,9 +18,12 @@ Invariants:
 - Editable diffs refuse paths that leave the folder or pass through a symlink
 
 Facts:
+- The stamp needs the HEAD commit: a partial commit or a soft or mixed reset changes a file's patch without writing the file
+- A deleted file's stamp is the HEAD commit alone, empty before the first commit
 - Limiting the status to one file hides staged renames, so a file that looks added triggers a full scan
 - Not being in a git repository gives None from the file list, which differs from an empty list of changes
 - A patch of None can mean unchanged, binary, too large or a failed `git diff`; a failed `git status` raises `GitError`
+- A failed read of HEAD counts as a repository without a commit
 - An empty file that is untracked, or added before the first commit, gets a patch with one empty added line, while its line count says zero
 - Files without a HEAD to compare to are turned into a hand-built patch that adds the whole content
 

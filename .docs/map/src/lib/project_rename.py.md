@@ -32,7 +32,7 @@ Facts:
 - A search text holding quotes, backslashes or control characters reads every rewritable document and canvas log value, since JSON text escapes them; one with non-ASCII characters reads every rewritable document only, since jsonb text keeps them
 - The byte search sits in a CASE because PostgreSQL would otherwise run it before the key check, also through large binary documents
 - For an absolute old path the caller renames the file on disk; only references and change events are handled here
-- A new home is announced to devices only for a rename within the same directory
+- Relocating one document records its new key or disk path on the old key's change event, so other devices follow; a project rename records no new home
 
 ## Directory
 

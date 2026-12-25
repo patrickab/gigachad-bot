@@ -10,12 +10,13 @@ Provides:
 
 Invariants:
 - Recognition of inline code is deliberately narrow: commands such as /compact, fractions and text with spaces must stay code
+- Resolving a link must not throw on malformed percent escapes: it runs while an answer renders, and half-streamed URLs end inside an escape
 
 Facts:
+- A link whose percent escapes do not decode is taken as written, as a whole: its valid escapes stay encoded too
 - Colons in generated links are percent-encoded, because the URL sanitizer reads a colon before any slash as a scheme
 - A trailing line and column number is dropped, so links open the file and not the line
 - Home paths keep their tilde for the file API to expand
-- A link with a malformed percent sequence makes path resolution throw
 - Adapted from the MIT-licensed ompweb project; its copyright line must stay
 
 ## Directory

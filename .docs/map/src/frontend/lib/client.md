@@ -1,15 +1,15 @@
 # `src/frontend/lib/client`
 
-The web frontend's data layer: the one place through which screens read, change and follow backend data.
+The web frontend's data layer: the shared code through which screens read, change and follow backend data.
 
-Desktop, phone and share pages get their projects, documents, chats and agent threads (conversations with a coding agent) from here, so routes, reconnecting and shared copies are handled once instead of in each feature. The layer holds no interface code. The app hands it an adapter for the server address, storage and network signals, which lets the same code run in the browser, the desktop app and tests.
+Desktop and phone pages get their projects, documents, chats and agent threads (conversations with a coding agent) from here, and share pages what their link opens, so routes, reconnecting and shared copies are handled once instead of in each feature. The layer holds no interface code. The app hands it an adapter for the server address, storage and network signals, which lets the same code run in the browser, the desktop app and tests.
 
-The app installs that adapter through `setup.ts` before the first request; using it earlier throws. A feature then imports from `index.ts` and either calls a function in `api`, which sends its request through `http`, or subscribes to a value in `state`, which reads it through `api` and keeps one copy in memory for all views. Connections in `streams` report changes as they happen: `state` then reads an outdated value again if a view still watches it, or, for an open agent thread, applies the event directly; a thread's code workspace has no such event and is polled. A refused request ends in one uniform error, a failed re-read keeps the old value, and a dropped connection is reopened.
+The app installs that adapter through `setup.ts` before the first request; using it earlier throws. A feature then imports from `index.ts` and calls a function in `api`, which sends its request through `http`, subscribes to a value in `state`, which reads it through `api` and keeps one copy in memory for all views, or follows a connection in `streams` itself, as a drawing canvas does for its edits. Connections in `streams` report changes as they happen: for a shared value, `state` then reads an outdated value again if a view still watches it (a list of the agent factory only while a view of it is visible), or, for an open agent thread, applies the event directly; a thread's code workspace has no such event and is polled. A refused request ends in one uniform error, a failed re-read keeps the old value, and a dropped connection in `streams` is reopened while it is in use, except one to an agent's browser that the backend refused.
 
 ## Boundaries
 
 - Must not use React, DOM-only globals, Tauri or `lib/platform`; platform features come through the installed adapter
-- Depends only on the frontend's `lib` and `lib/domain`, never on features, components or app pages
+- Of the app's code outside it, imports only `lib/domain`, `lib/store` and `lib/paths`, never features, components or app pages
 - Features, components and pages import `@/lib/client`, not the files behind it
 - Files inside import each other by relative path, never through `index.ts`, or import cycles arise
 

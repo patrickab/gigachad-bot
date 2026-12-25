@@ -8,6 +8,7 @@ Consumes:
 - The default cap of reading folders, which src/pool owns: a changed default there makes the concepts table wrong
 - The path and entry names of the machine file, which packages/machine-settings owns; its README holds the entries' meaning and defaults
 - The uses, browser figures and waiting order of the core budget in src/pool: a change there makes the section on it wrong
+- The fields and values of `CentralRules` in src/central/central.ts: a changed one makes the table of differences wrong
 
 Provides:
 - The key reference of `factory.yaml`, a repository's contract with the factory
@@ -21,12 +22,13 @@ Provides:
 - The main locations of persistent state: factory home, map store, git directory and worktrees
 - The install steps and the external programs that must be on PATH
 - The protocol by which a chat thread of another app becomes a supervisor: issue, bind and revoke a grant
+- The list of rules in which plans, waves and workspaces differ, each with its reason or the statement that none is recorded
 
 Facts:
 - Landing or releasing a workspace answers `busy` and changes nothing while a session with the factory's Pi extension has a turn running in its worktree, the caller's own included; a turn of any other agent goes unnoticed
 - Uncommitted changes to `protected` paths refuse a workspace's landing; edits made while it lands stay on its branch, which `lastLand.detail` tells
-- A sync run reaches a workspace only when it starts at the workspace's own target
-- A plan or wave whose sync fails is logged and holds back no other branch
+- A sync run reaches plans, waves and workspaces alike, also those below a plan's central branch; only the tip of the branch it starts at needs a green gate
+- A plan, wave or workspace whose sync fails is logged and holds back no other branch
 - Approving a plan starts it at once without open links, else when the last linked plan lands, unless the start is refused, for example for an open question; once started, its links and approval cannot be edited
 - An invalid machine file fails every booking of cores and every use of a pi-slot, so a gate run ends in an error and gives no verdict
 - A gate exit code of 75 means a broken environment; any other non-zero code is a failure, and a failed step is rerun once, unless it was killed, timed out or reports that it reran its tests itself
@@ -36,7 +38,7 @@ Facts:
 - A start whose release cannot run it fails and names that release; there is no fallback to another one
 - A task outside a wave merges without a review, once its agent ended and its gates passed
 - The factory brings a wave task's worktree up to date from the wave's central branch, not from the target branch; a task outside a wave gets the target branch itself
-- A workspace that lands on a branch other than the default one stays local: no push, no `after_land` hook, no fix task
+- A workspace or wave that lands on a branch other than the default one stays local: no push and no `after_land` hook, for a workspace also no fix task
 - A restart of the tool server loses supervisor grants that were not bound yet: they have to be issued anew
 - Uncommitted files in the target's checkout that collide with a landing make a plan's landing wait; a workspace's landing is refused for them
 

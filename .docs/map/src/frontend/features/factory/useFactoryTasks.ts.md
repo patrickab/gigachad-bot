@@ -12,6 +12,7 @@ Consumes:
 Provides:
 - A refresh of both lists that settles once reads begun after the request ended; a failed one leaves the older data
 - The repository of a task whose opener does not know it
+- What a task's coder said last, read again whenever the owner's revision of the task changes
 - No running task without its listed wave, unless the last wave read failed
 
 Invariants:
@@ -22,6 +23,7 @@ State:
 - Launches live in the module, keyed by repository path, and outlive the screens; a page reload loses them
 
 Facts:
+- A listed task lacks the coder's last message: only `tasks.get` answers it
 - Both lists stay empty until both were read; afterwards each updates on its own, and one can fail and keep its last value while the other moves on
 - A task that is not running may name an unlisted wave for good: hiding every such task would drop finished work from the board
 - Looking up a task by id also finds a running task held back from the list

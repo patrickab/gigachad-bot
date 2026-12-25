@@ -2,20 +2,7 @@
 
 An agent's conversation on the phone: live transcript, its questions to the user, message field and model choice.
 
-The phone's thread page and the chat sheet of a workbench document both show this conversation, and the phone's saved chats reuse its message and tool call pieces. Thread state and actions, the list of waiting messages and the line telling what the agent does now are the ones shared with the desktop; the transcript, the request cards and the message field are the phone's own, built for touch and for transcripts of thousands of items. A sent message starts a turn, steers the running one or is queued as a follow-up; the engine holds what the agent has not read yet, and the user can change it until the engine hands it to the agent. Messages an outdated engine refused are held in the browser, in a store shared per thread; once sending a held message has failed, newer messages are held behind it until it goes out. Stop puts the texts of waiting messages back into the draft. The transcript alone redraws as text streams in; the parts around it follow single fields of the thread, such as status, model, connection, waiting messages and the open question.
-
-## Boundaries
-
-- Must not use the desktop's transcript renderers: a new kind of transcript entry needs its own rendering here
-- Must not copy thread state: it is read on every render, so a resumed thread redraws without loss or repetition
-- The message and tool call pieces must keep taking plain values, because the phone's chat view uses them without an agent thread
-
-## Where to change
-
-- Show a new kind of transcript entry or change how one looks: `src/frontend/features/mobile/thread/transcriptParts.tsx`
-- Change when a message goes to the engine and when the browser holds it: `src/frontend/features/mobile/thread/ThreadConversation.tsx`
-- Fix scroll jumps or slowness in long transcripts: `src/frontend/features/mobile/thread/TranscriptList.tsx`
-- Support a new kind of question from an agent: `src/frontend/features/mobile/thread/ThreadRequests.tsx`
+The phone's thread page and the chat sheet of a workbench document both show this conversation, and the phone's saved chats reuse its message and tool call pieces. Thread state and actions and the list of waiting messages are the ones shared with the desktop; the transcript, the request cards and the message field are the phone's own, built for touch and for transcripts of thousands of items. A sent message starts a turn, steers the running one or is queued as a follow-up; the engine holds what the agent has not read yet, and the user can change it until the engine hands it to the agent. Messages an outdated engine refused are held in the browser, in a store shared per thread; once sending a held message has failed, newer messages are held behind it until it goes out. Stop puts the texts of waiting messages back into the draft; the draft holds no images, so the user is told when some were dropped. The transcript alone redraws as text streams in; the parts around it follow single fields of the thread, such as status, model, connection, waiting messages and the open question.
 
 ## Parent
 

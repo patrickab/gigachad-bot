@@ -22,7 +22,7 @@ Facts:
 - Once sending a held message has failed, every new message is held behind it without trying the engine, which keeps the order
 - A send refused because the engine is outdated is held as a follow-up instead of failing
 - Stop puts the texts of queued and held messages back into the draft
-- The draft holds no images: those of a message taken back are dropped, and the user is told
+- The draft holds no images: those of a queued or held message taken back are dropped, and the user is told
 
 ## Directory
 

@@ -6,16 +6,18 @@ Consumes:
 - The live transcript of the thread: finished items, the one being streamed and the run status
 
 Provides:
-- Follows new content while the reader is at the bottom and does not scroll when scrolled up; past the shown count each new item still drops the oldest shown one
-- Showing earlier items keeps the reader's place
+- At the bottom: follows new content and shows only the newest 200 items
+- Scrolled up: the first shown item is held, so arriving items neither remove nor move what is being read
+- Showing earlier items keeps the reader's place; the earlier pages are dropped once the reader is back at the bottom
 
 Invariants:
 - Streamed text re-renders only the streaming row; this relies on rows being memoised per item
 
 State:
-- How many items are shown, in component state, starting at the newest 200
+- Index of the first shown item while the reader is scrolled up, in component state; null while following the bottom
 
 Facts:
+- The held position is an index, not an item id: it is capped at the newest page's start, as removed turns can shorten the transcript
 - Off-screen rows skip layout and paint through CSS instead of a virtualization library
 - The scroll height before earlier items are added must be recorded first, else the view jumps
 

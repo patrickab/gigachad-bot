@@ -6,6 +6,7 @@ The user watches the page an agent has open, sees who holds control and can take
 
 Consumes:
 - The thread's browser view: canvas ref it draws frames into, connection and control status, open pages, and the input, control and viewport senders
+- The app-wide meaning of `data-terminal`: capture-phase shortcuts that check it leave the element's keys alone
 
 Provides:
 - Reports whether the panel has a size, by which the caller streams: a hidden tab stops the stream, a collapsed file panel does not
@@ -13,15 +14,17 @@ Provides:
 
 Invariants:
 - Input is sent only while this view holds control
+- The canvas carries `data-terminal` only while control is held; without control the app's shortcuts act on its keys
 - Mouse positions are converted from the canvas's CSS size to page coordinates before sending
-- The same canvas element must stay mounted: before the first frame it is hidden, not left out, since it holds the drawn page
+- The same canvas element must stay mounted: before the first frame it is hidden, not left out, since it holds the drawn page and the key listeners
 
 State:
 - The measured stage size, kept by a ResizeObserver
 
 Facts:
 - Visibility is read from the panel's own size: a hidden pinned tab is display none and measures 0x0
-- While in control the browser's default action of every key pressed on the canvas is prevented, but the event still reaches the app's document and window shortcuts: Tab also switches the app's tab
+- Keys are taken by native listeners on the canvas that stop the event: React's root can be the document, where a synthetic stopPropagation comes too late for the tab shortcuts
+- The desktop app's zoom keys listen in the window's capture phase without checking `data-terminal`, so they still zoom the app while control is held
 - The list of open pages is for display only; pages cannot be switched from here
 
 ## Directory

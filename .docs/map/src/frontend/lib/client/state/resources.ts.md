@@ -18,11 +18,11 @@ Invariants:
 - Reads call the client at load time, never at import, so tests that mock part of the client can still import this module
 
 Facts:
-- Projects, plugins, project document lists, mount trees and worktrees keep their identity when a re-read answers the same JSON, so a tab switch that finds nothing new renders nothing; loose notes and the list of all documents re-render their readers on every read
+- Projects, plugins, project document lists, architectures, mount trees and worktrees keep their identity when a re-read answers the same JSON, so a tab switch that finds nothing new renders nothing; loose notes and the list of all documents re-render their readers on every read
 - The mount tree resource holds every listed file of all mounts, whatever is shown: git-ignored files, `node_modules` and LaTeX build output are left out, and a mount shown as one of its worktrees holds that worktree's files
-- Worktrees, mount trees, plugins and folder entries on disk change without an event: they are read again on activation or on demand
+- Worktrees, mount trees, plugins, folder entries and architecture sources on disk change without an event: they are read again on activation or on demand
 - The mount tree is keyed by the shown worktree paths joined with newlines
-- This device's own architecture changes do not read the workspace again: the architecture editors set the write's answer directly, while a source edited as a chat attachment leaves the held workspace outdated
+- This device's own architecture changes do not read the workspace again: the architecture editors set the write's answer directly, while a source edited as a chat attachment leaves the held workspace outdated until a tab next comes to the front
 - A failed usage read keeps the last reports and sets a flag instead of rejecting
 - A project that answers 404 has an empty document list
 - New chat histories also read the projects again, whose entries show chat labels, except on the first histories read

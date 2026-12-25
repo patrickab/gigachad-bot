@@ -1,21 +1,21 @@
 # `src/frontend/components`
 
-Building blocks shared by all screens of the web app: general interface parts, content viewers and diagram groundwork.
+Building blocks shared by all screens of the web app: general interface parts, content viewers and diagram parts.
 
-Desktop screens, the phone UI and shared-link pages are all put together from these components, so the same control or document looks and behaves the same everywhere. A part belongs here when it serves several features and knows nothing about any one of them: usually the feature supplies the data and reacts to callbacks, while a few parts, such as the connection status, read app-wide state themselves.
+Desktop screens, the phone UI and shared-link pages all use these components, so a control or document drawn with them looks and behaves the same on each. Some content goes around them: a shared file other than a canvas is drawn by the browser itself, and the phone has a message field of its own. Most parts serve several features, a few just one, and none imports a feature: usually the feature supplies the data and reacts to callbacks, while a few parts, such as the connection status, read app-wide state themselves.
 
-The parts divide by what they show. `ui/` holds the controls and frames around content, such as buttons, dialogs, pickers, sidebars and the message editor; `content/` shows the content itself, such as markdown, PDFs, charts and untrusted HTML; `diagram/` holds what diagrams of nested, connected cards share beneath their own look. Inside `ui/`, larger parts are layered on smaller ones, so a change to a shared base such as the modal backdrop or the pill popover reaches the dialogs or pickers built on it.
+The parts divide by what they show. `ui/` holds the controls and frames around content, such as buttons, dialogs, pickers, sidebars and the message editor; `content/` shows the content itself, such as markdown, PDFs, charts and untrusted HTML; `diagram/` holds shared parts of diagrams of nested, connected cards, such as the nesting of cards, the routes of connections and the camera. Inside `ui/`, larger parts are layered on smaller ones, so a change to a shared base such as the modal backdrop or the pill popover reaches the dialogs or pickers built on it.
 
 ## Boundaries
 
-- Imports only the frontend's contexts, hooks, `lib` and the chat-ui package, never a feature or an app page
+- Of the frontend's own code, imports only its contexts, hooks, `lib` and the chat-ui package, never a feature or an app page
 - Any feature, app page or phone screen of the frontend may use it
 
 ## Where to change
 
 - Change how markdown or formulas are rendered or edited in place: `src/frontend/components/content/LaTeXMarkdown.tsx`, `src/frontend/components/content/markdown`
 - Change PDF page rendering, zoom or jumping to a spot: `src/frontend/components/content/PdfViewer.tsx`, `src/frontend/components/content/pdf`
-- Change where dialogs and floating windows are centered or how they close: `src/frontend/components/ui/ContentArea.tsx`, `src/frontend/components/ui/ModalBackdrop.tsx`
+- Change where dialogs and floating windows are centered or how they close: `src/frontend/components/ui/ContentArea.tsx`, `src/frontend/components/ui/Dialog.tsx`, `src/frontend/components/ui/FloatingWindow.tsx`, `src/frontend/components/ui/ModalBackdrop.tsx`
 - Change how the searchable pickers open, filter or preview entries: `src/frontend/components/ui/CommandPicker.tsx`, `src/frontend/components/ui/PillPopover.tsx`
 - Change the background shades of nested cards and columns: `src/frontend/components/ui/ElevatedContainer.tsx`
 - Change the indentation, guide lines or row look of trees: `src/frontend/components/ui/TreeGuides.tsx`, `src/frontend/components/ui/file-tree`
@@ -29,7 +29,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | Name                                | Description |
 | ----------------------------------- | --- |
 | [`content/`](components/content.md) | Shared viewers for content anywhere in the app: markdown, PDFs, untrusted HTML, charts and a small assistant chat. |
-| [`diagram/`](components/diagram.md) | Shared parts of diagrams drawn with React Flow: nesting of cards, routes of connections, and the camera. |
+| [`diagram/`](components/diagram.md) | Shared parts of diagrams drawn with React Flow: canvas with camera, cards, details panel, routed connections. |
 | [`ui/`](components/ui.md)           | The web frontend's shared interface parts: buttons, dialogs, popovers, pickers, sidebars, cards and the message editor. |
 
 ## Imports from

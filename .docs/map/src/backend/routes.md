@@ -2,15 +2,15 @@
 
 The backend's web API: HTTP, live-stream and WebSocket addresses the app calls, one file per topic.
 
-Through these routes the browser works with stored data, files on the host, agent threads (conversations with coding agents) and the agent factory, which runs coding agents in the background. One file, `tool_server.py`, serves genai-host, the service that runs the agents, instead of the browser. The routes check access and translate requests and errors; most rules and storage belong to the backend's libraries and the services behind them.
+Through these routes the browser works with stored data, files on the host, agent threads (conversations with coding agents) and the agent factory, which runs coding agents in the background. One file, `tool_server.py`, serves genai-host, the service through which agent threads are started and get their tools, instead of the browser. The routes check access and translate requests and errors; most rules and storage belong to the backend's libraries and the services behind them.
 
-Most routes get stores limited to the requesting user, and the access checks on threads and files, from `deps.py`. Areas that run code on the host, such as terminals, notebooks, plugins and the factory, also need a login with host access; guests with a share link need no login and reach one resource. The route then calls a library or service and answers, while `sync.py` streams which stored resources changed, so that a device fetches the content again through the resource's own route. When a service behind the backend fails, `upstream.py` turns the error into an HTTP answer unless the route handles it itself, as the repository map proxy does.
+Most routes get stores limited to the requesting user, and the access checks on threads and files, from `deps.py`. Areas that run code on the host, such as terminals, notebooks, plugins and the factory, also need a login with host access; guests with a share link need no login and reach one resource. The route then calls a library or service and answers, while `sync.py` streams which stored resources changed, so that a device fetches the content again through the resource's own route. When a service behind the backend fails, `upstream.py` turns the error into an HTTP answer unless the route handles it itself, as the repository map proxy does, or the service's client library raises an error of its own, as for the diagram service, whose errors the app maps in `server.py`.
 
 ## Boundaries
 
 - A new route file has no effect until the app mounts its router; this package registers none itself
 - Shapes used by several route files live in `schemas.py` and shared dependencies in `deps.py`; a few files also reuse helpers of a sibling, such as the canvas helpers for share links and the factory's refusal mapping
-- A route that changes a thread or its workspace needs the guard in `deps.py`, or its own check, that keeps a preview copy of the app off the real app's threads; secret answers and widget errors in `threads.py` do not pass it
+- A route that changes a thread or its workspace needs the guard in `deps.py`, or its own check, that keeps a preview copy of the app off the real app's threads; secret answers and widget errors in `threads.py` and the routes of `tool_server.py` do not pass it
 - Handlers that block on the database or disk are plain functions or move the call to a thread, else they stall other requests
 
 ## Where to change
@@ -42,7 +42,7 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`documents.py`](routes/documents.py.md)               | HTTP API for the documents of projects and for loose notes: list, write, upload, move, rename and remove. |
 | [`factory.py`](routes/factory.py.md)                   | HTTP access to the agent factory, which runs coding agents in the background: actions, task diffs, images, changes. |
 | [`factory_preview.py`](routes/factory_preview.py.md)   | Starts, reads and stops a running preview of a factory task's code, so its changes can be tried before merging. |
-| [`file_attach.py`](routes/file_attach.py.md)           | Attaches files from mounted host folders to chats and projects as live references, without copying them. |
+| [`file_attach.py`](routes/file_attach.py.md)           | Attaches files from mounted host folders to chats and projects, and stored project PDFs to chats, as live references. |
 | [`file_git.py`](routes/file_git.py.md)                 | Git API for mounted folders: changed files and their diffs, and creating or removing worktrees of a clone. |
 | [`file_roots.py`](routes/file_roots.py.md)             | HTTP API for the host folders a user mounts into the app: mount, clone, browse, list, read and write files. |
 | [`file_watch.py`](routes/file_watch.py.md)             | WebSocket that tells the browser when files or folders it has open change on disk. |

@@ -15,11 +15,13 @@ Provides:
 - Glass mode: the plain `bg-paper`, `bg-surface`, `bg-surface-elevated`, `bg-overlay` and `bg-card` classes turn translucent and blur
 - The stacking order of floating windows, the tab picker and dialogs as `--z-*` variables
 - Theme colouring of PDF pages, with raster images kept in their own colours
+- The console editor's line layout and line numbers, a CSS counter on each highlighted line
 
 Invariants:
 - Dark is the default and `.light` overrides it: a new role token needs a value in both blocks
 - `--chart-grid` stays an opaque rgb value: Plotly cannot parse `color-mix()`, and its 3D scenes render translucent or oklch colours near-white
 - The highlighted code layer and the textarea of the console editor wrap at the same width, so the textarea's scrollbar stays hidden
+- The console editor's `<code>` stays a flex container: it drops the newlines between the line blocks, which would each take a row
 
 Facts:
 - Tailwind's default palette is wiped: a class such as `text-zinc-400` compiles to nothing

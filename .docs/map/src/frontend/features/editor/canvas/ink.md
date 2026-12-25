@@ -12,7 +12,7 @@ The PDF viewer uses the same ink rules, so writing on a PDF feels like writing o
 ## Where to change
 
 - Change which device or button draws, erases or does nothing, on canvas and PDFs: `src/frontend/features/editor/canvas/ink/canvasInk.ts`
-- Change gestures made while drawing, such as hold to straighten or the long-press menu: `src/frontend/features/editor/canvas/ink/useInkSurface.ts`
+- Change gestures made while drawing, such as hold to straighten: `src/frontend/features/editor/canvas/ink/useInkSurface.ts`
 
 ## Parent
 

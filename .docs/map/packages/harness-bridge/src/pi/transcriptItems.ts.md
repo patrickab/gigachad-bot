@@ -13,6 +13,7 @@ Provides:
 - Turns with their results, items, context token count and image bytes of a conversation
 - A preview of a message still streaming that changes nothing
 - The fixed results of a turn handled without a run and of one whose process is gone
+- An extension's displayed custom message as a `native` item of harness `pi`, kind `custom/<customType>`, with its `content`, `details` (null when it has none) and `display`
 
 Invariants:
 - Pure: no process, socket or clock
@@ -23,9 +24,10 @@ State:
 - The conversation fed so far, in memory
 
 Facts:
-- An extension's custom message other than an injected context, a fold or a prune gives no item, so no consumer sees it, whatever its `display` says; it still counts for the ids of later items
-- Of a tool result's `details` only a text `patch` reaches consumers, as the item's `diff`; an extension's other display data is dropped
-- No `native` and no `subagent` item is ever made here
+- A custom message gives no item when it is hidden (`display` false), comes before the session's first turn, or is a fold, prune or injected-context record that does not resolve; inside a turn it still counts for the ids of later items
+- A `native` item names harness `pi`, not the session's harness id `pi-bare`: the web frontend's renderers match on `pi`
+- Of a tool result's `details` only a text `patch` (as the item's `diff`) and a `card` that is not null reach consumers; an extension's other display data is dropped
+- No `subagent` item is ever made here
 - The live path must feed a turn marker or steer mark before the user message it places; the stored path reads all steer marks first
 - A user message without a steer mark starts a terminal turn unless the turn in progress holds no message yet; it needs its entry id, which only the stored path has, and throws without it
 - A turn without an end has no result here; the service reads it as running or as failed when no process runs it

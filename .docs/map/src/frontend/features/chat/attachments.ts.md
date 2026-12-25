@@ -6,12 +6,12 @@ An attachment is either an upload copied into the chat or a live reference to an
 
 Consumes:
 - Attachment and message records of saved chats
-- An injected parser that extracts text from uploaded files
+- An injected parser that extracts text from uploaded files and marks those whose extraction failed
 - Reading and writing of referenced files through the API client
 
 Provides:
 - The hidden text put ahead of the prompt for active text attachments
-- A complete chat request with parsed files and active images
+- A complete chat request with parsed files and active images, or a rejection when the parser fails or marks an extraction as failed
 - References updated from their source, or marked missing
 - Documents made from a tool call's diagram, mind map or plot
 

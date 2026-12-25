@@ -2,12 +2,12 @@
 
 Read-only, full-screen views of a file on the phone: architecture diagram, Markdown document, saved plot or PDF.
 
-The phone page for a canvas attachment and the phone's workbench document page both show files through these views. The desktop's diagram editor may not be imported by the phone UI, and the shared PDF viewer offers its zoom controls only on mouse hover, so diagrams are drawn and PDFs are zoomed here with touch in mind. Each view gets only a path and loads its content itself. The Markdown and architecture views read once and do not follow later changes: a caller that wants updates has to remount them.
+The phone page for a canvas attachment and the phone's workbench document page both show files through these views. The desktop's diagram editor may not be imported by the phone UI, and the shared PDF viewer offers its zoom controls only on mouse hover, so diagrams are drawn and PDFs are zoomed here with touch in mind. Each view gets a path and loads its content itself. The Markdown view follows changes of its file and replaces the shown content in place; the architecture view reads once. The PDF view does not follow its file: a caller whose PDF gets a new path with every build passes a key naming the document, and the new PDF then replaces the old one without losing the reader's place.
 
 ## Boundaries
 
 - Must not import the desktop's architecture editor; from the shared connection routing module it takes geometry helpers and does not start the router
-- Views take a path and nothing else, so any phone page can show a file
+- Views need nothing but a path, so any phone page can show a file
 
 ## Where to change
 

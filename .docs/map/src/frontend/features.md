@@ -2,23 +2,23 @@
 
 The web app's screens and tools, one directory per feature: chat, coding agents, editors, phone UI and more.
 
-The pages in `app/` decide which address shows what and mount the parts from here; the features hold the actual behaviour. They reach the backend through the frontend's shared data layer and build on its shared interface parts.
+The pages in `app/` decide which address shows what and mount the parts from here; the features hold the actual behaviour, except what the desktop's app shell in `app/_components/` does itself, such as loading a saved chat into its tab. They reach the backend through the frontend's shared data layer, except for the terminal, Neovim and Jupyter connections, which `editor/` and `notebook/` open themselves at addresses from that layer, and build on its shared interface parts.
 
-On the desktop, `navigation/` turns what the user picks into a tab, and the tab shows a chat, an agent thread (a conversation with a coding agent), an editor, a plugin or a factory screen. Many heavy views load on demand through small modules named `Lazy…`, because a static import would put them in the start page's bundle. Desktop chats and agent threads share one message box from `chat/` and one display of turns from `conversation/`, so a change there shows in both. The phone screens in `mobile/` have a message field of their own but use the same backend data and thread state as the desktop, so work started on one device continues on the other.
+On the desktop, `navigation/` turns what the user picks into a tab, and the tab shows a chat, an agent thread (a conversation with a coding agent), an editor, a plugin or a factory screen. Many heavy views load on demand through small modules named `Lazy…`, because a static import would put them in the start page's bundle. Desktop chats and agent threads share one message box from `chat/` and one display of turns from `conversation/`, so a change there shows in both. The phone screens in `mobile/` have a message field of their own but use the same backend data and thread state as the desktop, so an agent thread or a saved chat started on one device continues on the other. A desktop chat that was never saved stays in its tab. In a saved chat open on both devices, the phone adds its turns after those stored meanwhile, while the desktop saves a completed reply with the whole chat as its tab holds it, which drops turns the phone added since.
 
 ## Boundaries
 
-- Used only by the pages and the app shell under `src/frontend/app/`; shared components, contexts and `lib/` do not build on it
-- Heavy views are loaded through their `Lazy…` module or `next/dynamic`; lint refuses a static import of the panels listed in `src/frontend/eslint.config.mjs`, except in tests and in code that is itself loaded on demand
+- Imported only by the pages and the app shell under `src/frontend/app/`, apart from the notebook's build loaders, which `src/frontend/next.config.mjs` uses; shared components, contexts and `lib/` do not build on it
+- Heavy views are loaded through their `Lazy…` module or `next/dynamic`; lint refuses a static import of the panels listed in `src/frontend/eslint.config.mjs`, except for type-only imports and in tests, the listed panels' own files and `src/frontend/features/factory/TaskView.tsx`
 
 ## Where to change
 
 - Change the message box of chats and agent threads, on the desktop or on the phone: `src/frontend/features/chat/composer`, `src/frontend/features/mobile/MobileComposer.tsx`
-- Change how questions, answers and tool calls look in chats and agent threads alike: `src/frontend/features/conversation`
-- Change where a picked file, chat or agent session opens, or add a kind of tab item: `src/frontend/features/navigation/itemKinds.ts`, `src/frontend/features/navigation/tabs.ts`
+- Change how questions, answers and tool calls look in the desktop's chats and agent threads alike: `src/frontend/features/conversation`
+- Change where a picked file, chat or agent session opens, or add a kind of tab item: `src/frontend/features/navigation/TabManager.tsx`, `src/frontend/features/navigation/itemKinds.ts`, `src/frontend/features/navigation/tabs.ts`
 - Change the factory panel beside an agent's conversation, not the factory's own board: `src/frontend/features/pi`
 - Change how messages to a working agent are queued and sent, on desktop and phone: `src/frontend/features/threads`
-- Change the model picker used by chats and agent threads: `src/frontend/features/settings/ModelDropdown.tsx`
+- Change the model picker used by the desktop's chats and agent threads: `src/frontend/features/settings/ModelDropdown.tsx`
 
 ## Parent
 

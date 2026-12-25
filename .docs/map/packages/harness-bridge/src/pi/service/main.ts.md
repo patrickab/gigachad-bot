@@ -12,8 +12,11 @@ Consumes:
 Provides:
 - An orderly stop on SIGTERM and SIGINT once it serves; the signals are not handled while it still starts
 
+Invariants:
+- The sources are fingerprinted before they are loaded, so a change in between makes the service look outdated, never current; static imports of the session code would break that order
+
 Facts:
-- Exit code 0 also means that another service already serves the state directory, which is no failure
+- Exit code 0 also means that another service still owns the state directory; the client relies on it to start one again when that service was only shutting down
 
 ## Directory
 

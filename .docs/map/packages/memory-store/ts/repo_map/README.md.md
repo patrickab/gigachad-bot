@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - The rules for the states unexplored, current, stale and check, and for notes that follow a moved file
+- The rule for which version of a note a checkout reads and confirms, since all worktrees share one store
 - Which read opens which note logs, overview logs and source, and so which read a damaged log fails
 - When the viewer's server rereads a repository and how often an open page fetches
 - Command line usage with exit codes, and the error codes each operation throws

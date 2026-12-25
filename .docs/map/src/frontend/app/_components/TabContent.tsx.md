@@ -12,6 +12,7 @@ Consumes:
 Provides:
 - The first message, its attachments, model and thinking level handed to the Pi tab when a folder is picked
 - Tab activity marks when the composer sends a message and when its chat turn ends; an edited question sent again sets none
+- One notice at the composer: a refused first message, else a failed turn, else a canvas or architecture that could not be attached
 
 Invariants:
 - Only the inner chat component subscribes to the messages, so a streamed token renders nothing above it
@@ -20,7 +21,7 @@ Invariants:
 - The surface's parent is the main area and the main area's parent is the tab's root: `WorkspaceSurface.tsx` measures both to run a canvas under the sidebars
 
 State:
-- The picked folder and the launch waiting for the Pi tab, in component state
+- The picked folder, the launch waiting for the Pi tab and the notice of a refused first message, in component state
 
 Facts:
 - The messages on screen can lag behind the chat store in a hidden tab: code that needs the current ones reads the store

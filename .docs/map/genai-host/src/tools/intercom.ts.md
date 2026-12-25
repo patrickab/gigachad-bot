@@ -9,10 +9,13 @@ Consumes:
 
 Provides:
 - Messages between sessions, and questions whose call blocks until the reply, a timeout or an abort
+- The wake line of an ask, and reading it while it is open, name the message id to reply with
 
 Invariants:
 - An ask is registered before its recipient is woken, so an immediate reply finds it
 - A message can be read only by the session it was sent to
+- A reply with a message id answers that ask or is refused; it does not fall back to another open ask
+- Shortening a wake line cuts the sender part, not the read and reply hints at its end
 
 State:
 - The last 256 messages, the open asks and the sessions that called the tool, in memory only: a restart drops them
@@ -22,7 +25,8 @@ Facts:
 - Listing, sending and asking each read the engine's whole session list
 - A terminal session the engine does not know can be reached only after it called this tool once
 - A recipient is matched by exact id, then title, then id prefix; the asker in a reply only by id prefix, not by title
-- A reply after the ask timed out is refused when no other ask waits for that session, which then has to send a message instead; while exactly one other waits, a reply that names no asker goes to that one
+- In a reply the message id decides over a named asker, which is then ignored
+- A reply without a message id or asker goes to the one ask that waits, even when it was meant for an ask that has ended
 - Asks wait 10 minutes by default and at most one hour
 
 ## Directory

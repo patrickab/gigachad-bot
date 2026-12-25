@@ -26,7 +26,7 @@ Every page has a box and a known offset before it is drawn (`pdfLayout.ts`): the
 
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
-| [`PdfLoadFailure.tsx`](pdf/PdfLoadFailure.tsx.md)   | What the PDF views show when a document does not load: a plain error, or "File missing" for one error name it knows. |
+| [`PdfLoadFailure.tsx`](pdf/PdfLoadFailure.tsx.md)   | What the PDF views show when a document does not load: "File missing" with its name, or a plain error. |
 | [`PdfPageSlot.tsx`](pdf/PdfPageSlot.tsx.md)         | One page of the PDF viewer: draws it, bridges redraws with an older picture, and tints it to the app's theme. |
 | [`PdfPages.tsx`](pdf/PdfPages.tsx.md)               | Shows all pages of a PDF stacked at a fixed width, for small read-only previews. |
 | [`PdfZoomControls.tsx`](pdf/PdfZoomControls.tsx.md) | The PDF viewer's floating buttons: zoom out, zoom presets, zoom in, and light or dark paper. |

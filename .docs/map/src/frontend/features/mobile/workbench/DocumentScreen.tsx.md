@@ -3,12 +3,11 @@
 The phone's page for one workbench document: Markdown or the built LaTeX PDF, read-only, with its chat.
 Entry: Phone page of a workbench document
 
-It prepares the document as the desktop workbench does but offers no editor. Changes made elsewhere, for instance by the agent in the chat, show up by themselves: Markdown is read again and LaTeX is rebuilt.
+It prepares the document as the desktop workbench does but offers no editor. Changes made elsewhere, for instance by the agent in the chat, show up by themselves and leave the reader in place: the Markdown view follows its file and LaTeX is rebuilt.
 
 Consumes:
 - The backend's preparation of a listed document, which yields its path on disk
-- The LaTeX project of the file and the shared build hook
-- Change notices for files on disk
+- The LaTeX project of the file and the shared build hook, which rebuilds on changes in the project folder
 
 Provides:
 - The same chat as on the desktop: per project folder for LaTeX, per file for Markdown
@@ -17,9 +16,8 @@ State:
 - Whether the chat is open and whether it was ever opened, in component state
 
 Facts:
+- A build with new content has a new PDF path, so the PDF view is identified by the project's root file; keyed by the PDF path it would restart at page one on every build
 - A failed build keeps showing the newest PDF on disk, with the build's errors above it
-- Markdown follows changes by remounting the view
-- The PDF view is keyed and addressed by the PDF's path, so it reloads only when that path changes
 - Unlike the desktop, a LaTeX file without a root cannot get one chosen here
 
 ## Directory

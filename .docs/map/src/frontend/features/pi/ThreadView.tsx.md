@@ -7,7 +7,7 @@ Connects a live thread to the Pi tab's components, so every harness (the agent p
 Consumes:
 - The thread's live state and actions from the threads feature; the command list is the one thing it fetches directly
 - The harness list, for the model, thinking and harness controls
-- The composer draft store, to give text back after a failed edit or when held follow-ups are taken back
+- The composer draft store, to give text back after a failed edit
 
 Provides:
 - A docked layout for side panels and a tab layout that lifts the composer under the greeting while the thread is empty
@@ -30,8 +30,8 @@ Facts:
 - A command call carries no images: with images a prompt or skill command goes out as an ordinary message, an extension command is refused
 - /compact sent with Alt+Enter during a turn waits for the turn's end, because compacting at once would abort it
 - The engine queues steers and follow-ups itself; the view holds a message when the engine refuses it as outdated or while an earlier held one waits after a failed send, and only when the owner supports follow-ups
-- Interrupting puts messages the agent had not read back into the composer, with their images unless taking one off the queue failed, which leaves its text; follow-ups held in the browser come back as text only
-- A message returned to the composer is inserted before an insertion from the owner
+- Interrupting puts messages the agent had not read back into the composer, with their images unless taking one off the queue failed, which leaves its text; follow-ups held in the browser come back whole, on Stop and on Take back
+- Everything one Stop or Take back returns goes in as a single insertion, because the composer holds one at a time and a second would replace the first; it precedes an insertion from the owner
 - A failed edit gives its text back only when the draft is empty
 - A started thread shows its harness but offers no other: the engine refuses to move a thread between harnesses
 - Without a shell handler, ! commands are refused with a notice and the draft stays

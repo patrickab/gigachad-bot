@@ -2,7 +2,7 @@
 
 The frontend's shared library `@gigachad/chat-ui` for showing conversations: answer cards, code, diagrams, copying.
 
-Chats, agent threads, the editor and the factory views all show model output and take its look and behaviour from here, so that it is the same everywhere. The library only displays: the view using it assembles the cards, passes in the color scheme and keeps which cards are open.
+Chats, agent threads, the editor and the factory views all show model output and take the look of its text, code blocks and diagrams from here, so that these are alike in them; the answer cards serve the desktop conversations, not the phone UI. The library displays and also handles input, such as copying, list typing in text fields and keyboard labels that activate controls; the view using it assembles the cards, passes in the color scheme and keeps which cards are open.
 
 ## Boundaries
 

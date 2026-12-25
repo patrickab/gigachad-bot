@@ -23,7 +23,8 @@ Invariants:
 - A model change reaches the stored record only after the engine accepted the switch
 - No default model is resolved or hard-coded here: genai-host's resolve route decides
 - Fixed paths such as `/defaults`, `/usage`, `/skills` are declared before `/{thread_id}`, which would otherwise take them for an id
-- Archiving or deleting the thread a workspace was opened for releases the workspace first; a refused release fails the request
+- Archiving or deleting the thread a workspace was opened for releases the workspace first; a refused release fails the request with nothing deleted
+- Deleting a thread deletes its side questions after the release and before the thread itself, so a failure on the way leaves the thread to delete again
 
 State:
 - Open sockets per user, in this process only: `threads_changed` reaches no socket of another worker directly
@@ -39,6 +40,7 @@ Facts:
 - A read-only import has no engine thread: engine actions answer 409, except checkpoints, usage, fork and rewind, which skip that check and fail at the engine; its items are empty, a subscribe yields nothing, and its transcript comes from `/history`
 - Listing threads has a side effect: it mounts each thread's repository as a file root with a project, under a process lock so concurrent tabs do not create two
 - Side questions are hidden forks, absent from lists and search and not announced at creation
+- A side question the engine no longer has counts as deleted when its parent is deleted; the parent itself missing in the engine answers 404 and stays owned
 - The items of a side question leave out what it inherited from its parent: only items whose time is later than the fork's registration are answered; an ordinary fork is answered whole
 - If starting a thread in a new workspace fails at any point, the workspace is released again
 - A side question made without a checkpoint is moved read-only when its parent reads, before it is registered; a fork inherits that from the engine
@@ -48,7 +50,7 @@ Facts:
 - A send to an outdated engine answers 503 with code `engine_outdated`, which the browser holds and repeats
 - A widget page carries a sandbox policy that must match the limits of the panel's frame in the frontend's `HtmlFrame.tsx`
 - Images are served only as `image/*`, so an agent's bytes never run as a page of this origin
-- Queued messages, in the pending route and in `pending.updated` events, are shown without the backend's notes on a reading session and on a merge that follows; `!` output and an expanded skill put before the text stay
+- Queued messages, in the pending route and in `pending.updated` events, are shown without the backend's notes on a reading session and on a merge that follows and without the `!` output sent with them; an expanded skill put before the text stays
 - A running thread with an open secret request is listed as `waiting`, but the single-thread route answers the engine's status, since no event ends that `waiting` in an open view
 - Interrupting a thread declines its open secret requests
 

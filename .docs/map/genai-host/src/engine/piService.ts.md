@@ -18,10 +18,13 @@ Invariants:
 - The interval stays well below the time genai-host's calls wait for an engine (8 seconds in `index.ts`), so a call made after a crash is delayed and does not fail; a call under way when the engine crashes fails
 - A failed connection is logged and tried again, never a reason to exit
 - The systemd notify socket is removed from its environment before the engine starts, so the engine does not inherit it
+- It is the only client of the engine that compares sources: others connect from checkouts of their own and would replace each other's engine in turns
 
 Facts:
 - Ending this process leaves the engine running, which relies on `KillMode=process` in its unit
-- After a harness-bridge update a restarted keeper replaces the running engine only when that has a lower protocol version or lacks a method, and only once it is idle: a busy one refuses until a later round
+- A restarted keeper replaces an engine started from other sources than its own, only once it is idle: a busy one refuses until a later round
+- A keeper whose own sources changed on disk replaces nothing, because a deploy updates the checkout in place before it installs packages; the deploy restarts the keeper after that
+- An outdated keeper still starts an engine when none runs, so an engine that ends while a deploy is under way is started from a possibly incomplete checkout
 
 ## Directory
 

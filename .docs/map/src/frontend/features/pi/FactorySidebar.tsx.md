@@ -14,12 +14,12 @@ Consumes:
 Provides:
 - The first pinned tab of the file panel
 - Per-card action handlers, so a refused edit shows on the card it belongs to
-- What the plan graph needs: the plans in scope, the edit behind a change, and what opens a node's details
+- What the plan graph needs: the plans in scope, the owner's open decisions by node with the inbox's rows to answer them, the edit behind a change, and what opens a node's details
 
 Invariants:
 - Tabs stay mounted while hidden so their state survives a switch; Docs mounts only on its first visit because its answer is large
 - The plan graph mounts when it first shows and then stays mounted, hidden, else it loses its camera, selection and opened plans
-- The set of plan ids given to the graph keeps its identity while its content is unchanged, else every live update lays the graph out again
+- The set of plan ids given to the graph keeps its identity while its content is unchanged, else every live update lays the graph out again; the decisions by node keep theirs too, else all facts are computed again
 - The brainstorm and the fast-lane tasks are read only while Plans is the open view and the panel is the shown tab of an open file panel, as each read is expensive for the host
 - The release status is read in every view of the panel, but only while the panel is the shown tab of an open file panel
 - The open document is keyed by its id only, so a re-read keeps its tab, scroll and drafts

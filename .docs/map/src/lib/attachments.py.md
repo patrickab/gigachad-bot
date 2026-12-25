@@ -1,8 +1,8 @@
 # `src/lib/attachments.py`
 
-Handles files attached to chats: uploads, their parsed text, and files referenced from mounted folders.
+Handles files attached to chats: uploads, their parsed text, and mounted files and project PDFs referenced in place.
 
-Uploads belong to one chat; a file from a mounted folder is attached as a live reference that is read again later. PDFs also go into the user's shared library, where their extracted markdown is cached.
+Uploads belong to one chat; a file from a mounted folder or a PDF stored in a project is attached as a live reference that is read again later. PDFs also go into the user's shared library, where their extracted markdown is cached.
 
 Consumes:
 - The user's asset store for uploads
@@ -14,17 +14,19 @@ Provides:
 - One result shape for every attached file: name, type, inline text or parsed markdown
 - For a PDF attached as a reference, whether its extraction failed recently or is still to come
 - Upload names not yet taken in the chat: `img-NN` for images, `stem (N)` for the rest, unless overwriting is asked for; two uploads at the same moment can get the same name
-- The storage keys that deleting an upload has to remove, its markdown included
+- The storage keys that deleting an upload has to remove, its markdown included; none when it is not stored
 
 Invariants:
 - A filename that would escape the chat's folder is refused
+- A mounted or project PDF is synced into the library before its markdown is looked up there, since the library is keyed by name alone
 - Store and file work of a parse runs off the event loop, except creating and removing its temporary folder
 
 Facts:
-- `extractionFailed` is set only by the two reference attaches; uploads and their parse always answer false, also after a failed parse
+- `extractionFailed` is set only by the three reference attaches; uploads and their parse always answer false, also after a failed parse
 - Another chat can replace the library PDF of the same name: an upload then gets its own parse, which is not stored in the library
 - The parsed markdown is stored as `<stem>.md` beside the upload, the same key an uploaded `<stem>.md` has
-- A failed or missing parse returns the attachment without text instead of raising; a cancel ends the batch with the results so far
+- A failed or missing parse returns the attachment without text instead of raising
+- A cancel ends the batch with the results so far
 - A library key `PDFs/<name>` is still accepted because older chats stored it
 
 ## Directory

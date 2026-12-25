@@ -8,6 +8,7 @@ Consumes:
 - Agent handle `<role>:<id>`: the id is a task for coder and documenter, a wave for orchestrator and reviewer, a plan store for architect, a scout for scout
 - Agent rows of the factory's wave answers, matched by handle, for session ids and whether the agent works now; a wave task's row is matched by task id, and whether it works comes from the task
 - The shared factory read of `waves.list`, refreshed once per load; `plans.get` is called and parsed here. A failed or rejected answer becomes the shown error, but a failed read of a wave task's sessions only leaves its session buttons out
+- The coder's last message from `tasks.get` for a task's brief, read again when the task moves
 
 Provides:
 - One window for coder, documenter, orchestrator, reviewer, architect and scout, with an error text for a handle it does not know

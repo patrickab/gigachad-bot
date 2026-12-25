@@ -8,19 +8,20 @@ Consumes:
 - Send and stop handlers of the session view, whose rejections it shows as text
 
 Provides:
-- The draft survives a failed send
+- The text of a send the session view rejects is put back in front of the draft
 - Texts handed back on stop, i.e. unread steers and queued or held follow-ups, are put in front of the draft
 - Places for the session view's own controls and for content above the field, which can add text to the draft
 
 Invariants:
 - A session that does not allow sending into a run cannot send until the run ends
+- The field is emptied when a send starts, never when it is answered: it stays editable meanwhile, and text added then must survive
 
 State:
 - The draft, the steer or follow-up pick and the last error, in component state; lost when the view unmounts
 
 Facts:
 - Enter writes a new line on purpose, as on a phone keyboard; only the button sends
-- The field stays editable while a message is being sent, and a successful send empties it: text typed in between is lost
+- A sent text is trimmed, and comes back trimmed when the send fails
 - "Take back" on a stuck follow-up runs the same handler as Stop, and is off while a queued message is being sent
 
 ## Directory

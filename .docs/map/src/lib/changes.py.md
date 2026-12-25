@@ -5,7 +5,8 @@ Records what changed in each user's data, so that the user's other devices can c
 The stores of documents, canvases, assets and file roots write a row here in the transaction that changes a resource; a write to a file on disk is recorded after it. A device asks for everything after the last sequence number it saw and reloads the resources named. The module also defines the user scope (connection pool, user, acting device) that stores are built with.
 
 Consumes:
-- The `changes` table, whose sequence numbers order a user's changes
+- The `changes` table, whose sequence numbers order a user's changes by when they became visible
+- The database trigger that gives each row its final sequence number at commit (db/schema/0039_change_commit_order.sql)
 
 Provides:
 - The latest change per resource after a cursor, oldest first
@@ -15,8 +16,11 @@ Provides:
 Invariants:
 - The change row of a database change is written on that change's connection, so both commit together; a change to a file on disk gets its row in a transaction of its own afterwards
 - Only the newest row per resource matters: the log is no history and older rows are deleted
+- A transaction records changes of one user only: its commit locks that user's numbering, and two transactions with two users each can deadlock
 
 Facts:
+- The sequence number is provisional until commit: one read inside the writing transaction is replaced
+- The numbering lock must not move into the recording call: a rename records first and locks assets later, an asset write does the reverse, so they would deadlock
 - Pruning skips rows another transaction holds, so several rows per resource can exist and readers must still collapse them
 - The version is empty for deletes, vacated rename sources, vault roots and files on disk
 - The new key of a moved resource is recorded only when the caller passes it: renames within one folder do, project renames and moves to another folder do not, so other devices cannot follow those

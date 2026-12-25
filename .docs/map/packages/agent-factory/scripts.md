@@ -6,8 +6,8 @@ Two of them produce sample answers of the factory, so that apps reading its JSON
 
 ## Boundaries
 
-- Scripts that fill a temporary home set the home variables before importing any factory module, so they never touch the real factory
-- A script here named `migrate-`, `remove-`, `drop-` or `backfill-` is run once, automatically, when a release that adds it is promoted
+- Scripts that work in a temporary home set the home variables before importing any factory module; `waves-list-sample.ts` also redirects the memory store, where plans lie, while `tool-sizes.ts` leaves it as it is
+- A `.ts` script here named `migrate-`, `remove-`, `drop-` or `backfill-` is run once, automatically, when a release that adds it is promoted over an earlier one
 
 ## Where to change
 

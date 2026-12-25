@@ -4,11 +4,11 @@ Reusable React hooks of the web frontend: loading, saving, following files, inpu
 
 Screens on desktop and phone need the same behaviour in many places: dropping answers that arrive too late, saving after a pause, reacting when an agent edits an open file, closing only the innermost overlay on Escape. Each hook solves one such problem once, so the feature views and shared components do not each repeat its pitfalls. Hooks that need backend data reach it through the frontend's data layer in `lib/client`, which also holds the data that several views share.
 
-Most hooks stand alone, and a few build on others. File following (`useFollowFiles.ts`) joins the disk watch with the backend's change feed and tells the file editing hook (`useRootFileDocument.ts`) and the LaTeX build hook (`useLatexBuild.ts`) what changed. The editing hook then shows the new text unless there are unsaved edits, and runs its saves and the re-reads of followed changes one at a time, so an older save never lands after a newer one; a reload the editor itself asks for runs outside that order. The build hook starts a new build, or queues one follow-up while a build runs. Beyond the calling component, state lives in the page-wide stack of Escape layers and in browser storage.
+Most hooks stand alone, and a few build on others. File following (`useFollowFiles.ts`) joins the disk watch with the backend's change feed and the changes this device announces itself, and tells the file editing hook (`useRootFileDocument.ts`) and the LaTeX build hook (`useLatexBuild.ts`) what changed. The editing hook then shows the new text unless there are unsaved edits, and runs its saves and the reads of followed changes one at a time, so an older save never lands after a newer one; a reload the editor itself asks for runs outside that order. The build hook starts a new build, or queues one follow-up while a build runs. Beyond the calling component, state lives in the page-wide stack of Escape layers and in browser storage.
 
 ## Boundaries
 
-- Imports only from the frontend's `contexts/` and `lib/`, never from `components/`, `features/` or `app/`, which all use these hooks
+- Inside the frontend, imports only from `contexts/` and `lib/`, never from `components/`, `features/` or `app/`, which all use these hooks
 - `contexts/` and `lib/settings/` import hooks from here while hooks import from `contexts/` and `lib/`, so a new import in either direction can close a cycle
 
 ## Where to change
@@ -36,7 +36,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useDebouncedValue.ts`](hooks/useDebouncedValue.ts.md)     | React hook that returns a value only after it has stayed unchanged for a given delay |
 | [`useDocumentChat.ts`](hooks/useDocumentChat.ts.md)         | React hook that opens and tracks the agent chat thread belonging to one file, LaTeX project or canvas |
 | [`useElementSize.ts`](hooks/useElementSize.ts.md)           | React hook that measures an element's rendered size and follows its resizes without a stale frame |
-| [`useEscapeLayer.ts`](hooks/useEscapeLayer.ts.md)           | React hook that gives the Escape key to the innermost open modal, form or overlay only |
+| [`useEscapeLayer.ts`](hooks/useEscapeLayer.ts.md)           | React hooks that give the Escape key to the innermost open modal, form, panel or overlay only |
 | [`useEventListener.ts`](hooks/useEventListener.ts.md)       | React hook that listens to a DOM event on the window, the document or an element while active |
 | [`useFactoryRead.ts`](hooks/useFactoryRead.ts.md)           | React hook through which a view reads a list of the agent factory and keeps it current while visible |
 | [`useFollowFiles.ts`](hooks/useFollowFiles.ts.md)           | React hook that reports changes to a set of files and folders, whoever made them, except moves of stored documents |

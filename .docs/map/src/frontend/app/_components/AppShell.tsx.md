@@ -14,6 +14,7 @@ Provides:
 - Opening a project returns to its last used tab, else its last tab, else starts a new chat
 - Tabs follow projects renamed and chats moved in this window, and files moved on this or another device
 - Pi run notifications, the click hints and the project dashboard for the whole app
+- A clicked run notification goes to the tab holding the thread, also one hiding it behind its chat, else opens the thread in a new tab
 - A chat branch opens in the tab that asked for it, also when another tab is in front by then
 - A Pi thread is marked read when its tab becomes the frontmost one while the page is visible
 
@@ -25,6 +26,7 @@ State:
 - The last used tab of each project, in a ref that a reload clears
 
 Facts:
+- The run notifications start once per mount: restarting them closes the open notifications and forgets the seen statuses
 - The open link is handled once, after the first commit, because the tab manager's handle does not exist earlier; a valid parameter is then removed from the address, a malformed one stays
 - Closing a tab also deletes the draft of its unsent new chat
 - The list of tab ids keeps its identity while the ids are unchanged, so a mere tab update does not re-render the terminals

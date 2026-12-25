@@ -2,13 +2,13 @@
 
 The web frontend's shared vocabulary: types of what the backend answers, and the display-free rules all views agree on.
 
-Desktop views, phone views and the API clients all handle the same things: chats, agent threads, canvases, projects, diagrams and the agent factory's background coding tasks. Naming those things and their rules once keeps a saved canvas, a model choice or an unknown cost reading the same everywhere. API clients type the backend's answers with these definitions, and views draw from them.
+Desktop views, phone views and the API clients all handle the same things: chats, agent threads, canvases, projects, diagrams and the agent factory's background coding tasks. Naming those things and their rules once keeps a saved canvas or a model choice reading the same everywhere. API clients type the backend's answers with these definitions, and views draw from them.
 
-Many shapes come from the generated API schema, sometimes narrowed by assertion without a runtime check. Others are hand-written copies, and no type check notices when they drift: agent thread events, architecture models, memory edits, the usage report and the factory's tasks. The factory is released separately, so its answers to the supported actions pass through a parser that returns either the typed answer or one readable problem; answers of other actions, such as a single task or wave, are read unchecked. The text of a saved canvas is refused with an error when it is no canvas, because one shown as empty would be saved over the file; blank text is a new, empty canvas. The routing of diagram connections around cards runs in a web worker that lives here too, because it takes seconds on a dense diagram.
+Many shapes come from the generated API schema, sometimes narrowed by assertion without a runtime check. Others are hand-written copies, and no type check notices when they drift: agent thread events, architecture models, memory edits, the usage report and the factory's tasks. The factory is released separately, so its answers to the supported actions pass through a parser that returns either the typed answer or one readable problem; answers of other actions, such as a single task or wave, are read unchecked. Blank text of a saved canvas is read as a new, empty canvas; text that is no canvas, or one of another version, is refused with an error, because shown as empty it would be overwritten by the next save. The routing of diagram connections around cards lives here too; it runs synchronously on the page's own thread and takes seconds on a dense diagram.
 
 ## Boundaries
 
-- Depends only on the frontend's `lib` and the committed factory answer types in `lib/factory-answers`, never on features, components, hooks or contexts
+- Depends only on the frontend's `lib`, the committed factory answer types in `lib/factory-answers` and the npm package `libavoid-js`, never on features, components, hooks or contexts
 - Any part of the frontend may import from here: the app shell, features, components, contexts, hooks and the API clients
 - Only the factory answer parser takes runtime values from the factory's published package; the other files import types only, so they add nothing of the release to the bundle
 
@@ -32,7 +32,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`architecture.ts`](domain/architecture.ts.md)           | Types of the architecture diagram API: the LikeC4 workspace the frontend reads and the edit operations it may send |
 | [`architecturePaths.ts`](domain/architecturePaths.ts.md) | Recognises and splits architecture file paths, and picks the diagram a window opens by default |
 | [`brainstorm.ts`](domain/brainstorm.ts.md)               | Types of a factory brainstorm (ideas, questions, decisions, plans) and the rules for which card fields can be edited |
-| [`canvasAttachments.ts`](domain/canvasAttachments.ts.md) | Defines how each kind of window on a canvas behaves: its title, default size, resizing, renaming and export |
+| [`canvasAttachments.ts`](domain/canvasAttachments.ts.md) | Defines how each kind of window on a canvas behaves: its title, default size, resizing and renaming |
 | [`canvasDocument.ts`](domain/canvasDocument.ts.md)       | The canvas document model: what a canvas contains, how it loads, how changes are applied, compared and undone |
 | [`decisions.ts`](domain/decisions.ts.md)                 | Types of the decisions API: questions agents ask the owner, and decisions taken without the owner that can be overruled |
 | [`edgeRouting.ts`](domain/edgeRouting.ts.md)             | Geometry of connection lines in diagrams, and the requests that have them routed around cards in the background |

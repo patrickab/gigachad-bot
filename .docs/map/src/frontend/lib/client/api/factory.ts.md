@@ -2,7 +2,7 @@
 
 Backend calls to the agent factory: run any factory action, control task previews and read task diffs.
 
-The agent factory runs coding agents in the background. Its actions go through one generic call; previews, diffs, image uploads and the list of actions have routes of their own in the backend.
+The agent factory runs coding agents in the background. Its actions go through one generic call; previews, diffs and image uploads have routes of their own in the backend.
 
 Consumes:
 - The factory core's action route, whose answers the schema leaves untyped

@@ -2,17 +2,18 @@
 
 Turns a saved canvas document into a JPEG to attach to a chat, and places its images for PDF export and screenshots
 
-It reads the stored canvas text, collects the images placed on it and hands everything to the canvas image exporter.
+It reads the stored canvas text, collects the image frames placed on it and hands them with ink and texts to the canvas image exporter.
 
 Consumes:
-- The stored canvas document format and each attachment kind's rule on whether it belongs in exports
+- The stored canvas document format
 - Raw file URLs of the backend for the images
 
 Provides:
-- A JPEG of the canvas, or null when it holds no ink, text, image frame or exportable attachment with a path
+- A JPEG of the canvas, or null when it holds no ink, text or image frame with a path
 
 Facts:
-- Image frames with a path are drawn; canvas, architecture and document windows with a path are handed on as images too, but the exporter skips a file that does not decode as one; PDF windows and page frames are left out
+- Windows on the canvas (documents, canvases, architecture, PDFs) and page frames are neither fetched nor drawn
+- An image that cannot be loaded is skipped; the render rejects when nothing else is left to draw
 
 ## Directory
 

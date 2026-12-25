@@ -2,18 +2,18 @@
 
 The backend's logic behind its routes: storage, model calls, agent threads, factory access, previews and documents.
 
-The web routes call into these modules, which hold the rules, the stored state and the clients of other services. Most of the app's own data lies in PostgreSQL, while workbench documents and the folders a user mounted are real files on disk. genai-host, a companion service, runs model calls and agent threads (one thread is one agent conversation). The agent factory, which has coding agents build changes in the background, is driven through its command line tool, and its state files are watched for changes.
+The web routes call into these modules, which hold the rules, the stored state and the clients of other services. Most of the app's own data lies in PostgreSQL, while the workbench's LaTeX and Markdown documents and the folders a user mounted are real files on disk. genai-host, a companion service, runs model calls and agent threads (one thread is one agent conversation). The agent factory, which has coding agents build changes in the background, is driven through its command line tool, and its state files are watched for changes.
 
-Stores of documents, uploads and mounted folders are bound to one user and enter each change in that user's change log, from which other devices catch up; a write to a file on disk is logged only after it happened. Deleting a chat or project commits first, then `references.py` removes what nothing else uses.
+Stores of documents, uploads and mounted folders are bound to one user and enter each change in that user's change log, from which other devices catch up; a write to a file on disk that is reported through `disk_files.py` is logged only after it happened, while pasted videos and the architecture files of a linked repository are written without a log entry. Deleting a chat or project commits first, then `references.py` removes the uploads, library PDFs, PDF annotations and project documents nothing else uses; an upload stays while another stored chat shows it. A chat save that names the revision it was read at is refused when the stored chat changed since; one without it overwrites.
 
-A user's message to an agent passes `thread_sends.py`, which adds what the agent must know, and `engine.py` hands it to genai-host. `thread_workspaces.py` decides where that turn runs: in the thread's worktree (its own git checkout), or reading the repository's main checkout without changing it, as while a merge runs and after it landed. It also stores the steps still due after a review or merge was started, and the background job `workspace_follow_ups.py` carries them out: it passes review results to the agent, starts the merge once no session works in the worktree, and wakes the agent after a merge that followed a review unless a user's message came first. Each step with an effect is claimed in the database before it runs, so it is not repeated after a restart; when a worker died in such a step, the effect is not tried again.
+A user's message to an agent passes `thread_sends.py`, which adds what the agent must know, and `engine.py` hands it to genai-host. For a thread with a workspace, `thread_workspaces.py` decides where that turn runs: in the thread's worktree (its own git checkout), or reading the repository's main checkout without changing it, as while a merge runs and, unless the agent asked for a new worktree, after it landed. It also stores the steps still due after a review or merge was started, and the background job `workspace_follow_ups.py` carries them out: it passes review results to the agent, starts a merge that was approved or asked for once the turn it waits for completed and no session works in the worktree, and wakes the agent after a merge that an approved review led to by itself, unless a user's message came first. A step that starts a review or merge or gives the agent a text is claimed in the database before it runs, so it is not repeated after a restart; when a worker died in such a step, the effect is not tried again. Merging the target branch into the worktree and opening a fresh worktree can come before the claim and then run again.
 
 ## Boundaries
 
 - The backend app, its routes and the LaTeX template scripts import from here; modules here do not import the routes
-- `engine.py` and the stores of thread settings, secrets, status lines and tool output do not check who owns a thread: callers check it through `thread_owners.py`
+- `engine.py` and the stores of thread settings, secrets, status lines and tool output do not check who owns a thread: the routes a browser calls check it through `thread_owners.py`, the routes genai-host calls check its token instead
 - Factory actions go through `factory_cli.py`, which keeps backend-only environment variables from the runners it starts
-- `plugin_runner.py` runs in a project's own Python: standard library only, valid on Python 3.9
+- `plugin_runner.py` runs in a project's own Python when the project has a `.venv`, else in the backend's: standard library only, valid on Python 3.9
 
 ## Where to change
 
@@ -22,7 +22,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 - Change what an agent is told along with a user's message: `src/lib/thread_sends.py`, `src/lib/thread_workspaces.py`
 - Change what happens by itself after an agent's review or merge: `src/lib/thread_workspaces.py`, `src/lib/workspace_follow_ups.py`
 - Change how running previews of the app get their ports, processes and database: `src/lib/app_slots.py`, `src/lib/factory_preview.py`, `src/lib/workspace_preview.py`
-- Keep another credential file from being opened through the file views: `src/lib/host_access.py`
+- Keep another credential file outside the mounted folders from being opened through the file views: `src/lib/host_access.py`
 
 ## Parent
 
@@ -43,7 +43,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`async_utils.py`](lib/async_utils.py.md)                       | Helpers for async code: iterate a blocking source without blocking, and take a lock per key. |
 | [`atomic_write.py`](lib/atomic_write.py.md)                     | Replaces a file on disk in one step, so readers never see half-written content. |
 | [`attachment_materialize.py`](lib/attachment_materialize.py.md) | Keeps each user's shared PDF library: the PDFs, their extracted markdown and images, and the Nextcloud copy. |
-| [`attachments.py`](lib/attachments.py.md)                       | Handles files attached to chats: uploads, their parsed text, and files referenced from mounted folders. |
+| [`attachments.py`](lib/attachments.py.md)                       | Handles files attached to chats: uploads, their parsed text, and mounted files and project PDFs referenced in place. |
 | [`c4_service.py`](lib/c4_service.py.md)                         | Client for the local diagram service that parses, lays out and edits LikeC4 architecture files. |
 | [`canvas_store.py`](lib/canvas_store.py.md)                     | Saves edits to drawing canvases so that several devices can work on the same canvas at once. |
 | [`changes.py`](lib/changes.py.md)                               | Records what changed in each user's data, so that the user's other devices can catch up. |
