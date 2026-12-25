@@ -13,7 +13,7 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type
 import type { Markmap } from "markmap-view"
 import { CodeBlock, type ColorScheme } from "./CodeBlock.tsx"
 import { useDrawDelayMs } from "./MermaidDiagram.tsx"
-import { fenceCode } from "./selectionToMarkdown.ts"
+import { fenceCode } from "./fenceCode.ts"
 import { roleColor } from "./themeColors.ts"
 
 const MIN_MARKMAP_SCALE = 0.5

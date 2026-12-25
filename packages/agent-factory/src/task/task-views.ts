@@ -1,5 +1,5 @@
 /**
- * The task as clients see it (`TaskView`), read from the task's session file, and its timeline.
+ * The task as clients see it (`TaskView` of `answers.ts`), read from the task's session file, and its timeline.
  * - One check per task action (`refusal`): the steps (`task-steps.ts`, `wave/wave-task-steps.ts`) throw it, `TaskView.actions` lists the actions
  *   without one
  * - A task of a wave takes more work only while its wave starts tasks, orchestrating or building (invariant 2); what it
@@ -12,7 +12,7 @@
  * - The timeline of a thread's session merges its task log with its threads' messages. A later read can bring an entry
  *   older than one already read, so the cursor counts both sources apart (`THREAD_CURSOR_UNIT`)
  */
-import type { AgentLaunch, Finding, GraphSpan, MinorFinding, NoteData, Settings, SlotWait, State, TaskRole, TimelineEntry, TimelineKind, Timeout, Usage, WaveStage } from "../answers.ts";
+import { TASK_ACTIONS, type GraphSpan, type RoundData, type State, type StateData, type TaskActionName, type TaskAgents, type TaskView, type TimelineEntry, type TimelineKind, type Usage, type WaveStage } from "../answers.ts";
 import { readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { DONE_REFUSAL, liveRunners, MERGING_REFUSAL, refusesDone } from "./launch.ts";
@@ -20,105 +20,13 @@ import { agentSessionIds, agentSessions, readAgentRecords, sessionFile, sessionT
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { agentSessionEntries } from "../agents/thread-transcript.ts";
 import { factoryHome } from "../base/settings.ts";
-import { COMMIT_ASK_TYPE, isFactoryTurn, isFinal, isFactoryPrompt, messageText, rebuild, isResting, SNAPSHOT_VERSION, spentUntil, type RoundData, type StateData, type TaskAgents, type Trigger, type Snapshot, type Spent } from "./state.ts";
-import type { TestSelection } from "./gates.ts";
+import { COMMIT_ASK_TYPE, isFactoryTurn, isFinal, isFactoryPrompt, messageText, rebuild, isResting, SNAPSHOT_VERSION, spentUntil, type Snapshot, type Spent } from "./state.ts";
 import { listTasks, tagInGroup, type TaskRecord } from "./tasks.ts";
 import { addUsage, FactoryError, isRecord, jsonLines, NO_USAGE, readJsonl, short, writeAtomic } from "../base/util.ts";
 import { callUsage, taskUsage } from "../agents/metrics.ts";
 import { scoutDirs, scoutFacts, type ScoutView } from "../agents/scouts.ts";
 import { isWaitingForCores } from "../pool/core-budget.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-
-/** A task as every client sees it. `running`: a live runner holds the task. */
-export interface TaskView {
-  id: string;
-  /** What its agent does: code or documentation. */
-  role: TaskRole;
-  /** Ids of the brainstorm ideas or decisions the task comes from; absent when none were named. */
-  from?: string[];
-  repo: string;
-  branch: string;
-  title: string;
-  createdAt: string;
-  tag: string;
-  plan: string | null;
-  /** The wave the task belongs to (`waves.start`, `waves.add`), null outside one. */
-  wave: string | null;
-  /** `contexts.get` handles of its coder and of its wave's reviewer; reviewer null outside a wave. */
-  contextHandles: { coder: string; reviewer: string | null };
-  /** The Pi session that started the task (a wave's task: the wave's); null when none did (CLI). */
-  origin: string | null;
-  sessionId: string;
-  sessionPath: string | null;
-  state: State | null;
-  round: number | null;
-  reason: string | null;
-  /** The timestamp of the last `factory-state` entry. */
-  at: string | null;
-  /** The coder's open question (`factory_ask_supervisor`) while the state is `waiting_answer`, else null. */
-  question: string | null;
-  running: boolean;
-  /** No runner lives and the state does not rest: `running` or `merging` (it crashed, the host rebooted), or none yet (its runner died before its first state). */
-  interrupted: boolean;
-  /** What its runner waits for: cores for a gate, a pi-slot for its coder; absent otherwise. */
-  waitingForSlot?: SlotWait;
-  /**
-   * While a live runner holds it `running`: the last activity (`lastActivity`) of the agent at work, null while none is. The coder works
-   * while its turn is open (its session's last entry is no finished assistant message); after the turn the factory's
-   * steps run (gates, hooks, merge), which are no silence. A wait for cores or a slot is no silence either.
-   */
-  silentSince: string | null;
-  /** The limits its steps ran into, oldest first; absent before the first. */
-  timeouts?: Timeout[];
-  /** The settings of the session's `factory-task` entry, null before it. */
-  settings: Settings | null;
-  /** The task's recorded launches (`factory-task` entry), null before it. */
-  agents: TaskAgents | null;
-  /** One per `factory-round` entry, oldest first; [] before the first. */
-  rounds: TaskRound[];
-  /** Its whole usage (`taskUsage`): its coder's calls, its scouts' and its review records; cost in dollars, unrounded. Null: unknown. */
-  usage: Usage | null;
-  /** The coder's last message (its text), null before one. The answer to the commit message ask does not count. */
-  lastMessage: string | null;
-  /** The tokens its coder's session holds now (`SessionSummary.context`), null before a model request. */
-  context: number | null;
-  /**
-   * Why the task is blocked, from the round it stopped in: the failed gate (`<argv> (exit N)` and its output tail) or
-   * the failed merge's error; null unless the state is `blocked` and one of them says why.
-   */
-  failure: string | null;
-  /** The task's last review (`factory-review`), null before one. */
-  review: { round: number; status: string; approved: boolean; findings: Finding[] } | null;
-  /** The minor findings of every review (`factory-review`), oldest first: stored, they never start a round. */
-  minors: MinorFinding[];
-  /** The coder's contract change requests and risks (`factory_note`), oldest first: open points. */
-  notes: NoteData[];
-  /** The commit the last successful merge landed, null before one. */
-  merged: string | null;
-  /** The last merge's `MergeData.files` and `MergeData.config`. */
-  mergedFiles?: number;
-  mergedConfig?: boolean;
-  /** What the last landing's push did. */
-  push?: string;
-  /** The `flaky` names of the task's gate records (steps that failed and then passed on their rerun), in order. */
-  flaky: string[];
-  /** What the task's latest gate step that printed a selection line said it ran. */
-  testSelection?: TestSelection;
-  /** The task actions the core would accept now (`remove` maybe only with `force`). */
-  actions: TaskActionName[];
-}
-
-/** A round of a task and the agents it ran with. */
-export interface TaskRound {
-  round: number;
-  trigger: Trigger;
-  coder: AgentLaunch;
-}
-
-const TASK_ACTIONS = ["tasks.retry", "tasks.cancel", "tasks.remove", "tasks.message"] as const;
-export type TaskActionName = (typeof TASK_ACTIONS)[number];
-
-export type { TimelineEntry, TimelineKind };
 
 /**
  * What a task's view reads of its wave, read by its caller (the wave tier's `taskWave`): null outside one, `removed`
@@ -484,7 +392,8 @@ function timelineEntries(entries: Iterable<Record<string, unknown>>): TimelineEn
   const shown: TimelineEntry[] = [];
   for (const entry of entries) {
     const kind = timelineKind(entry);
-    if (kind) shown.push({ at: typeof entry.timestamp === "string" ? entry.timestamp : "", ...kind });
+    // The data of a `factory-*` entry is what `EntryData` of `state.ts` had the factory write for its kind.
+    if (kind) shown.push({ at: typeof entry.timestamp === "string" ? entry.timestamp : "", ...kind } as TimelineEntry);
   }
   return shown;
 }

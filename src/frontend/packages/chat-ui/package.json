@@ -1,7 +1,7 @@
 {
   "name": "@gigachad/chat-ui",
   "version": "2.0.0",
-  "description": "gigachad-bot's shared chat rendering: code and diagram blocks, turn cards, copying as markdown, the role palette and markdown styles",
+  "description": "gigachad-bot's shared chat rendering: code and diagram blocks, turn cards and the role palette",
   "license": "AGPL-3.0-only",
   "type": "module",
   "sideEffects": true

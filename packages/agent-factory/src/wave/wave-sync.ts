@@ -12,7 +12,7 @@ import type { RunnerEnv } from "../base/spawn.ts";
 import { short } from "../base/util.ts";
 import { affectedFiles, changedFiles, syncCentral, syncMessage, tipOf, type SyncHooks, type SyncRecords } from "../central/central.ts";
 import { isFinal } from "../task/state.ts";
-import type { TaskView } from "../task/task-views.ts";
+import type { TaskView } from "../answers.ts";
 import { waveCentral, type FoldedTask, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { appendWaveSync, pokeWave, readWave, readWaveSyncs } from "./wave-store.ts";
 import { waveTaskViews } from "./wave-views.ts";

@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { callAction } from "../core.ts";
 import { caseDir, failure, fakeRecord, git, runnerHolding, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { taskLockPath, writeTask } from "../task/tasks.ts";
-import type { Promotion, ReleaseStatus } from "./release-promotion.ts";
+import type { Promotion, ReleaseStatus } from "../answers.ts";
 
 useCoreFixture();
 

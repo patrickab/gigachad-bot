@@ -22,7 +22,7 @@ import { readdir, readFile, readlink, realpath } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { arr, bool, compile, int, obj, oneOf, opt, type Schema, str, type Validator } from "@earendil-works/pi-schema";
-import { MODEL_ROLES, type ModelRole, type Roles, type SettingsSource, type StoredSettings, type TaskRole, type Tier, type TierModels, TIERS } from "../answers.ts";
+import { MODEL_ROLES, type ModelRole, type ModelSettings, type ResolvedSettings, type SettingsSource, type StoredSettings, type TaskRole, type Tier, TIERS } from "../answers.ts";
 import { defaultBranch, piAgentDir, readCommittedFile } from "harness-bridge";
 import { parseFactoryConfig } from "./config.ts";
 import { lockRunner } from "./lock.ts";
@@ -70,9 +70,6 @@ export const SETTINGS: Record<string, { schema: Schema; default?: unknown; scope
     scopes: ["repo"],
   },
 };
-
-export type ModelSettings = { models: TierModels; roles: Roles };
-export type ResolvedSettings = Required<Omit<StoredSettings, keyof ModelSettings>> & ModelSettings;
 
 function scopeKeys(scope: Scope): string[] {
   return Object.keys(SETTINGS).filter((key) => SETTINGS[key].scopes.includes(scope));

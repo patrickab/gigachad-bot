@@ -30,13 +30,11 @@
      open in the active tab never covers it, and below dialogs.
      --z-floating   FloatingWindow (MemoryViewer 95 shifts it within the band)
      --z-picker     the tab picker's dimmed page and preview window (components/ui/CommandPicker.tsx)
-     --z-picker-frame  a shared frame over a previewed tab's slot (hooks/useFrameOverSlot.ts)
      --z-picker-tab the previewed tab, scaled into the window at full layout size (TabManager)
      --z-picker-list   the picker's list, portaled out of the top bar
      --z-dialog     Dialog */
   --z-floating: 90;
   --z-picker: 96;
-  --z-picker-frame: 97;
   --z-picker-tab: 98;
   --z-picker-list: 99;
   --z-dialog: 100;
@@ -291,10 +289,6 @@
   pointer-events: none;
   overflow: hidden;
   transform-origin: 0 0;
-}
-
-iframe[data-peek] {
-  pointer-events: none !important;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -592,109 +586,10 @@ code {
   }
 }
 
-/* PDF pages render on an opaque white canvas. Every theme clamps the page between
-   two theme colors, so it reads like the app: paper → --page (a faint step
-   above --paper), text → --ink-subtle (sidebar tree text color).
-     dark  : invert the page (text → white, paper → black), a `lighten` tint lifts
-             paper, a `darken` ink layer caps text.
-     light : no invert, a `darken` tint pulls paper down, a `lighten` ink layer lifts text.
-   Raster images keep their colors: the tint and ink layers carry holes over them
-   (imageHoleMask), and in dark .pdf-image-mask re-inverts the canvas underneath.
-   `isolate` keeps the blend contained to the page.
-   The surface is clipped once by `clip-path`, after blending. Clipping every layer with
-   `overflow: hidden` antialiased each one separately, and the ink layer bled a light rim
-   into the rounded corners. */
-.pdf-page {
-  border-radius: 1rem; /* rounded-2xl, same as the sidebar */
-  box-shadow: var(--shadow-md);
-}
-.pdf-page-surface {
-  position: relative;
-  height: 100%;
-  isolation: isolate;
-  /* raw paper color, so a page still rendering already looks like paper */
-  background-color: #fff;
-  clip-path: inset(0 round 1rem);
-}
-.pdf-page-tint { background-color: var(--page); mix-blend-mode: darken; }
-.pdf-page-ink  { background-color: var(--ink-subtle);       mix-blend-mode: lighten; }
-/* Link text gets one blue in every mode: the thin URL text's apparent color. Bold citations reach full
-   strength, thin URL glyphs blend with the paper, so the cap sits at the URL's core and catches both:
-     dark text on light paper (light theme, light-paper mode): `lighten` raises the navy to the link blue
-     light text on dark paper (dark theme, inverted canvas):   `darken` lowers it to the link blue */
-.pdf-page-link { background-color: oklch(58.6% 0.094 273); mix-blend-mode: lighten; }
-:root:not(.light) .pdf-page-link { mix-blend-mode: darken; }
-:root:not(.light) .pdf-light-paper .pdf-page-link { mix-blend-mode: lighten; }
-
-:root:not(.light) .pdf-page-surface { background-color: #000; }
-/* react-pdf paints the page white inline. The canvas falls short of it by a subpixel, so in dark the
-   uninverted white showed as a bright line along the right and bottom edges */
-:root:not(.light) .pdf-page-surface .react-pdf__Page { background-color: #000 !important; }
-/* .pdf-page-backup: the last bitmap, shown while the canvas re-rasterizes (PdfPageSlot) */
-:root:not(.light) :is(.react-pdf__Page__canvas, .pdf-page-backup) { filter: invert(1) hue-rotate(180deg); }
-:root:not(.light) .pdf-page-tint { mix-blend-mode: lighten; }
-:root:not(.light) .pdf-page-ink  { mix-blend-mode: darken; }
-:root:not(.light) .pdf-image-mask {
-  -webkit-backdrop-filter: invert(1) hue-rotate(180deg);
-  backdrop-filter: invert(1) hue-rotate(180deg);
-}
-
-/* Light-paper toggle (dark theme only, light theme ignores the toggle state): the page in
-   the light palette's darkest color (--gc-light-paper) on a --surface-elevated desk, the
-   lightest dark palette color.
-   - A `darken` tint sets the paper color, image holes keep figures untouched
-   - Text stays the PDF's own black */
-.light .pdf-paper-toggle { display: none; }
-:root:not(.light) .pdf-light-paper .pdf-scroll { background-color: var(--surface-elevated); }
-:root:not(.light) .pdf-light-paper :is(.react-pdf__Page__canvas, .pdf-page-backup) { filter: none; }
-:root:not(.light) .pdf-light-paper .pdf-page-surface { background-color: var(--gc-light-paper); }
-:root:not(.light) .pdf-light-paper .pdf-page-tint { background-color: var(--gc-light-paper); mix-blend-mode: darken; }
-:root:not(.light) .pdf-light-paper .pdf-page-ink,
-:root:not(.light) .pdf-light-paper .pdf-image-mask { display: none; }
-
-/* Presentation slides (SlideView) always show the PDF's true colours, whatever the theme */
-:root:not(.light) .pdf-true-colors :is(.react-pdf__Page__canvas, .pdf-page-backup) { filter: none; }
-
-/* Annotation ink over the pages (AnnotatedPdfViewer). z-index 1 keeps a stroke spilling into the
-   margin or the next page above that page's surface.
-   - Default black ink shows as the theme text color (--ink), like canvas ink */
-.pdf-ink { z-index: 1; }
-/* Default pen (stored black) follows the theme's text colour (--ink, as the selected sidebar file), black on light paper. */
-.pdf-ink-default { fill: var(--ink); }
-:root:not(.light) .pdf-light-paper .pdf-ink-default { fill: #000; }
-/* Highlighter ink (PDF pages and canvas) blends into what's under it: multiply darkens light paper,
+/* Highlighter ink (PDF pages, canvas and phone canvas) blends into what's under it: multiply darkens light paper,
    screen lights up dark paper, so text under it stays readable */
-/* Infinite canvas (features/editor/canvas).
-   Its surface: fine static grain in the ink color and a soft light from above, so it reads as paper rather than a void. */
-.canvas-surface {
-  background: radial-gradient(110% 85% at 50% 22%, color-mix(in oklab, var(--ink) 2.5%, transparent), transparent 72%);
-}
-.canvas-surface::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--ink);
-  opacity: 0.07;
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.6 -0.55'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
-  mask-size: 240px 240px;
-}
-/* A window's title bar and resize grip wait for the pointer or focus. Touch screens cannot hover, there they stay. */
-.canvas-card-chrome { transition: opacity 150ms ease-out; }
-@media (hover: hover) {
-  .canvas-card:not(:hover):not(:focus-within) > .canvas-card-chrome { opacity: 0; }
-}
-
 .ink-highlight { opacity: 0.4; mix-blend-mode: multiply; }
 :root:not(.light) .ink-highlight { mix-blend-mode: screen; }
-:root:not(.light) .pdf-light-paper .ink-highlight { mix-blend-mode: multiply; }
-
-/* Links: shown only by their blue text (the ink layer skips link areas, .pdf-page-link evens out their blue),
-   no pdf.js yellow hover glow. :is() in react-pdf's rule counts two classes, `.pdf-page` outranks it. */
-.pdf-page .annotationLayer :is(.linkAnnotation, .buttonWidgetAnnotation.pushButton) > a:hover {
-  opacity: 0;
-  background: none;
-  box-shadow: none;
-}
 
 /* Reveal palettes through a narrow softened edge without blurring captured content. */
 @property --theme-bloom-radius {

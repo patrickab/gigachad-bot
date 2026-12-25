@@ -5,13 +5,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { installClickHints } from "@gigachad/chat-ui/hints"
 import { composerEditor, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import { openAgentTerminal } from "@/features/editor/ShellTerminal"
-import { clearChips, stageChip } from "@/features/chat/composer/composerChips"
+import { clearChips, stageChip } from "@/features/conversation/composer/composerChips"
 import { fetchPiFiles, keepLocalFile, pastePiVideo, uploadFile, type PiFileScope } from "@/lib/client"
 import { PiComposer, type Notice, type PiInsertion, type PiSubmit } from "../PiComposer"
 import type { ExtensionDialog, PiCommand } from "../types"
 
 vi.mock("@/features/editor/ShellTerminal", () => ({ openAgentTerminal: vi.fn() }))
-vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => ({ ocrModel: "" }),

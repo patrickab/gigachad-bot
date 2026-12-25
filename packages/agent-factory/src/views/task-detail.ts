@@ -11,7 +11,7 @@
  *   its cost the review records' (`cost` of metrics.ts), which sum to its session's
  * - A plan's architect (`architectDetail`, its log): its turns, the last done turn's decisions and per specification its contracts
  */
-import type { TaskView, TimelineEntry } from "../task/task-views.ts";
+import type { TaskView, TimelineEntry } from "../answers.ts";
 import type { AgentLaunch, OrchestratorView, WaveView } from "../answers.ts";
 import type { ArchitectEvent } from "../plan/architect.ts";
 import type { WaveTaskReview } from "../wave/wave-record.ts";

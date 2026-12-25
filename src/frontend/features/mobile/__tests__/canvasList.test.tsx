@@ -5,7 +5,7 @@ import { canvasHref } from "@/features/mobile/routes"
 import type { ProjectDocument, ProjectListItem } from "@/lib/domain/projects"
 
 const document = (path: string, name = path.split("/").pop()!): ProjectDocument => ({ path, name, mime: "application/octet-stream" })
-const project = (slug: string, name: string): ProjectListItem => ({ slug, name, archived: false, linked_root: null, tabs: [], file_names: {} })
+const project = (slug: string, name: string): ProjectListItem => ({ slug, name, archived: false, linked_root: null, folder: null, tabs: [], file_names: {} })
 
 const NOTES = [document("notes/ideas.canvas"), document("notes/todo.md")]
 const PROJECTS = [project("thesis", "Thesis"), project("empty", "Empty")]

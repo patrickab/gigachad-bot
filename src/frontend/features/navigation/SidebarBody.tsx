@@ -19,7 +19,7 @@ import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { SessionInbox } from "@/features/pi/SessionInbox"
 import { useMemoryViewer } from "@/features/memory/MemoryViewerContext"
 import {
-  createTexProjectFile, pluginsResource, refreshDocumentLists, refreshProjectDocuments, refreshRootTree,
+  createTexProjectFile, pluginsResource, refreshDocumentLists, refreshRootTree,
 } from "@/lib/client"
 import { usePolling } from "@/hooks/usePolling"
 import { useResource } from "@/hooks/useResource"
@@ -93,16 +93,12 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
   const plugins = useResource(null, pluginsResource, code.hostAccess) ?? NO_PLUGINS
   // Agents write plugins as folders on disk, which no change event reports
   usePolling(() => pluginsResource.invalidate(), { intervalMs: PLUGIN_POLL_MS, active: code.hostAccess })
-  const fileRename = useFileRename({
-    // Opening a stored file in the workbench moves it to disk, so the row may hold the key it had before
-    currentPath: ({ path, name, scope }) => {
-      const shown = documents.documents[scope] ?? []
-      return shown.some((doc) => doc.path === path) ? path : shown.find((doc) => doc.name === name)?.path ?? path
-    },
-    // Other projects listing the file follow through their change events.
-    onRenamed: refreshProjectDocuments,
+  // Opening a stored file in the workbench moves it to disk, so the row may hold the key it had before
+  const fileRename = useFileRename(({ path, name, scope }) => {
+    const shown = documents.documents[scope] ?? []
+    return shown.some((doc) => doc.path === path) ? path : shown.find((doc) => doc.name === name)?.path ?? path
   })
-  const selectFile = (path: string) => props.onItemOpen?.(fileItem(path, owningProject(path, documents.documents, projects, code.mounts), Boolean(props.workbench)))
+  const selectFile = (path: string) => props.onItemOpen?.(fileItem(path, owningProject(path, documents.documents, projects), Boolean(props.workbench)))
   const folderRows = {
     onFileSelect: selectFile,
     isExpanded: controller.isExpanded,

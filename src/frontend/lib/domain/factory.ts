@@ -1,78 +1,38 @@
-// The factory core's JSON answers as `POST /api/factory/call` gives them, the backend's task preview, and the one cost and one
-// duration formatter of every factory view (contract gigachad-factory-formatters), shared here because `features/pi` must not
-// import `features/factory`.
+// The factory core's JSON answers as `POST /api/factory/call` gives them, the backend's task preview, and the one cost,
+// duration and token format and the words for a task's state of every factory view (contract gigachad-factory-formatters),
+// shared here because `features/pi` must not import `features/factory`.
 // - Unknown numbers: the factory answers an unknown cost, time or token count as null or absent, never 0; every formatter
 //   takes it and renders `UNKNOWN_MARK` through `formatKnown`, never 0 and never a crash
-// - `waves.list`, `plans.get` and their parts (waves, reviews, scouts, points, usage, tree, agents) and their enumerations are the
-//   factory release's (`agent-factory/answers`, the committed copy in `lib/factory-answers`, contract factory-answer-types): the `Factory*` names here are aliases, never copies
+// - Tasks, their timeline, settings, `waves.list`, `plans.get`, `release.status`, their parts and enumerations, and the action
+//   names are the factory release's (`agent-factory/answers` and `action-names`, the committed copies in `lib/factory-answers`,
+//   contract factory-answer-types): the `Factory*` names here are aliases, never copies
+// - A value only an older factory stored (tasks outlive releases) is added to the published type and named as such
 // - Type imports only, so the bundle carries none of the release; a runtime list of an enumeration is a record keyed by its type
-// - Hand-written: what the release does not publish (the action names, error codes, tasks, settings, config, timeline,
-//   `waves.get`, `waves.message` and `release.status`), stage labels and the formatters
+// - Hand-written: what the release does not publish (error codes, the settings and config answers, `waves.get` and
+//   `waves.message`), stage labels and the formatters
 // - The backend's own routes (task diff, task preview) alias the generated schema (`generated/openapi.ts`)
 
 import type {
-  AgentLaunch, AgentRow, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, OrchestratorView, PlanAnswer, Roles, SettingsSource, State, Tier,
-  Finding, RoundTrigger, TaskRole, Usage, WaveListRow, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer, WavesListParts,
+  AgentRow, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, OrchestratorView, PlanAnswer, Roles, SettingsSource, State, Tier,
+  GatePhase, ListedTask, Promotion, ReleaseStatus, ResolvedSettings, ReviewStatus, RoundTrigger, Settings, StoredSettings, TaskActionName,
+  TaskView, TimelineData, TimelineKind, Usage, WaveListRow, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer, WavesListParts,
 } from "agent-factory/answers"
 import type { components } from "@/lib/client/generated/openapi"
 
 type Schemas = components["schemas"]
 
-/** Every action of the core, called as `callFactory(action, params)`. */
-export type FactoryActionName =
-  | "repos.list" | "repos.add" | "repos.changelog"
-  | "branches.list"
-  | "settings.get" | "settings.set"
-  | "models.get" | "models.set"
-  | "config.get" | "config.write"
-  | "tasks.list" | "tasks.get" | "tasks.wait" | "tasks.timeline" | "tasks.diff" | "tasks.start"
-  | "tasks.retry" | "tasks.cancel" | "tasks.remove" | "tasks.message"
-  | "waves.start" | "waves.add" | "waves.get" | "waves.list" | "waves.table"
-  | "waves.retry" | "waves.cancel" | "waves.remove"
-  | "decisions.list" | "sessions.cost"
-  | "plans.get" | "waves.message"
-  | "brainstorm.open" | "brainstorm.get" | "brainstorm.call" | "brainstorm.flush"
-  | "contexts.get" | "scouts.get" | "insights"
-  | "release.status" | "release.promote"
-  | "map.agentView"
+export type { FactoryActionName } from "@/lib/factory-answers/action-names"
 
 /** The task actions the core would accept for a task now, as `FactoryTask.actions` lists them. */
-export type FactoryTaskAction = "tasks.retry" | "tasks.cancel" | "tasks.remove" | "tasks.message"
+export type FactoryTaskAction = TaskActionName
 
 /** The factory's own repository: `release.status` and `release.promote` compare and promote its master. */
 export const FACTORY_REPO = "/home/noob/git/gigachad-bot"
 
 /** A promotion of the factory's release to its master's head (`release.promote`, `ReleaseStatus.lastPromotion`). */
-export interface FactoryPromotion {
-  repo: string
-  /** The release current when it started, null without one. */
-  from: string | null
-  /** The master head it promotes. */
-  to: string
-  state: "running" | "ok" | "failed"
-  startedAt: string
-  endedAt: string | null
-  /** Path of the promotion's output. */
-  log: string
-  error: string | null
-}
-
+export type FactoryPromotion = Promotion
 /** `release.status`: the release the factory runs against its master, what runs, the last promotion. */
-export interface FactoryReleaseStatus {
-  /** The release's commit, null before the first promotion. */
-  current: string | null
-  promotedAt: string | null
-  master: string
-  behind: boolean
-  /** Commits of master not in `current`; `commits` holds the subjects of the newest ten. */
-  ahead: number
-  commits: string[]
-  running: { tasks: number; waves: number }
-  promoting: boolean
-  /** Behind, nothing running and no promotion running. */
-  canPromote: boolean
-  lastPromotion: FactoryPromotion | null
-}
+export type FactoryReleaseStatus = ReleaseStatus
 
 /** `repos.add`: the repo it registered (the primary checkout of the path given) and every registered one. */
 export interface FactoryRepoAdd {
@@ -85,10 +45,8 @@ export interface FactoryModelList {
   models: string[]
 }
 
-/** The settings a task runs with (the core's `Settings`); each launch's model is recorded on its agent, not here. */
-export interface FactorySettings {
-  maxRounds: number
-}
+/** The settings a task runs with; each launch's model is recorded on its agent, not here. */
+export type FactorySettings = Settings
 
 export type FactoryTier = Tier
 
@@ -102,20 +60,10 @@ export type FactoryTierModels = Record<FactoryTier, string>
 /** The tier each role runs on; `coder`: the tiers a task's model may name, the last one its default. */
 export type FactoryRoles = Roles
 
-/** A repo's settings over the defaults, with `preview`, which only gigachad reads (the core's `ResolvedSettings`). */
-export interface FactoryResolvedSettings extends Pick<FactorySettings, "maxRounds"> {
-  preview: boolean
-  models: FactoryTierModels
-  roles: FactoryRoles
-}
-
-/** What a repo's settings file holds: only the keys set (the core's `StoredSettings`). */
-export type FactoryStoredSettings = Partial<Pick<FactorySettings, "maxRounds">> & {
-  models?: Partial<FactoryTierModels>
-  roles?: Partial<FactoryRoles>
-  preview?: boolean
-  fixMinors?: boolean
-}
+/** A repo's settings over the defaults, with `preview`, which only gigachad reads. */
+export type FactoryResolvedSettings = ResolvedSettings
+/** What a repo's settings file holds: only the keys set. */
+export type FactoryStoredSettings = StoredSettings
 
 /** `settings.get`; `source` is the commit the settings are read from, null when the default branch has no `factory.yaml`. */
 export interface FactoryRepoSettings {
@@ -135,69 +83,43 @@ export interface FactoryConfig {
 
 export type FactoryTaskState = State
 
+/** A task's state as shown: one of the factory's, or `starting` (none yet), `interrupted` or `unknown`. */
+export type FactoryShownState = FactoryTaskState | "starting" | "interrupted" | "unknown"
+
+export const TASK_STATE_LABELS: Record<FactoryShownState, string> = {
+  starting: "Launching session",
+  running: "Working",
+  waiting_answer: "Waiting for supervisor",
+  reviewing: "In wave review",
+  blocked: "Blocked",
+  interrupted: "Interrupted",
+  merging: "Merging",
+  done: "Done",
+  cancelled: "Cancelled",
+  unknown: "Unknown state",
+}
+
+const isShownState = (state: string): state is FactoryShownState => Object.hasOwn(TASK_STATE_LABELS, state)
+
+/** A task state's words in lower case for compact views; text that names no task state stays as it is. */
+export function compactStateLabel(state: string): string {
+  return isShownState(state) ? TASK_STATE_LABELS[state].toLowerCase() : state
+}
+
 /** Tokens and dollars (rounded to cents) of model calls; `input` is uncached input tokens. */
 export type FactoryUsage = Usage
 
-/** An agent's recorded launch: the tier picked, the model it resolved to, the thinking level. */
-export type FactoryAgentLaunch = AgentLaunch
-
-/** A task as `tasks.list` answers it (the core's `ListedTask`); `tasks.get` answers a `FactoryTaskDetail`. */
-export interface FactoryTask {
-  id: string
-  /** `contexts.get` handles of the task's agents: coder `<role>:<id>` (e.g. `documenter:<id>`), reviewer `reviewer:<wave or id>`. */
-  contextHandles: { coder: string; reviewer: string }
-  /** Path of the repo's primary checkout. */
-  repo: string
-  worktree: string
-  /** The task's branch. */
-  branch: string
-  title: string
-  /** Segments joined by `/`: a login or system user alone, or, in a wave, the wave's tag (`plugin/m1/w1`). */
-  tag: string
-  /** The memory_store of the plan the task belongs to, null without one. */
-  plan: string | null
-  /** The id of the wave the task belongs to, null outside a wave. */
-  wave: string | null
-  /** The coder's open question while the state is `waiting_answer`, else null. */
-  question: string | null
-  createdAt: string
-  sessionId: string
-  sessionPath: string | null
-  /** Null before the task's first `factory-state` entry. */
-  state: FactoryTaskState | null
-  round: number | null
-  reason: string | null
-  /** Timestamp of the last `factory-state` entry. */
-  at: string | null
-  /** A live runner holds the task. */
-  running: boolean
-  /** The state is `running`, `merging` or still null, but no runner lives. */
-  interrupted: boolean
-  /** The task actions the core would accept now: a client offers exactly these. */
-  actions: FactoryTaskAction[]
-  settings: FactorySettings | null
-  usage: FactoryUsage | null
-  /** The commit the task's last merge landed, null before one: deleting the task reverts it. */
-  merged: string | null
-}
-
+/** A task as `tasks.list` answers it; `tasks.get` answers a `FactoryTaskDetail`. */
+export type FactoryTask = ListedTask
 /** `tasks.get`: the task with what a listed one lacks. */
-export interface FactoryTaskDetail extends FactoryTask {
-  /** What the coder said last, its answer to a commit message ask left out; null while it has said nothing. */
-  lastMessage: string | null
-}
+export type FactoryTaskDetail = TaskView
 
-/** The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`). */
+/** The part of a `tasks.list` task the Plans tab reads, all `parseFactoryAnswer("tasks.list")` checks, so an older factory passes. */
 export type FactoryListedTask = Pick<
-  FactoryTask, "id" | "title" | "plan" | "wave" | "question" | "createdAt" | "state" | "reason" | "at" | "running" | "interrupted" | "usage" | "merged"
-> & {
-  /** The session that started it; null for none. */
-  origin: string | null
-  role: TaskRole
-  contextHandles: Pick<FactoryTask["contextHandles"], "coder">
-  /** The coder's recorded launch; null before the task's first `factory-task` entry. */
-  agents: { coder: FactoryAgentLaunch } | null
-}
+  FactoryTask,
+  | "id" | "title" | "plan" | "wave" | "question" | "createdAt" | "state" | "reason" | "at" | "running" | "interrupted" | "usage" | "merged"
+  | "origin" | "role" | "agents"
+> & { contextHandles: Pick<FactoryTask["contextHandles"], "coder"> }
 
 /** `tasks.list`. */
 export interface FactoryTaskList {
@@ -220,9 +142,6 @@ export interface FactoryTaskStart {
 /** Transitions the core takes with the task id alone (`tasks.<command>`). */
 export type FactoryTaskCommand = "retry" | "cancel"
 
-/** The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it branched off its target. */
-export type FactoryTaskDiff = Schemas["TaskDiff"]
-
 /** `tasks.remove`: the removed id and, under `force`, what work it dropped. */
 export interface FactoryTaskRemoval {
   removed: string
@@ -233,52 +152,21 @@ export type FactoryPreview = Schemas["Preview"]
 
 /** What opened a round; `hooks` only in rounds an older factory stored. */
 export type FactoryRoundTrigger = RoundTrigger | "hooks"
+/** What a gate step ran for; `hooks` only from an older factory. */
+export type FactoryGatePhase = GatePhase | "hooks"
+/** How a review ended; `timeout` only from an older factory. */
+export type FactoryReviewStatus = ReviewStatus | "timeout"
 
-export type FactoryGatePhase = "hooks" | "gates" | "merge_gates" | "after_merge"
-
-export type FactoryReviewStatus = "ok" | "malformed" | "timeout" | "aborted" | "failed" | "no_diff"
-
-/** `data` of each timeline entry kind: the `factory-*` entry's data unchanged, the coder's and the user's text. */
-export interface FactoryTimelineData {
-  task: {
-    title: string
-    request: string
-    settings: FactorySettings
-    branch: string
-    mainBranch: string
-    baseSha: string
-  }
-  round: { round: number; trigger: FactoryRoundTrigger }
-  gate: {
-    round: number
-    phase: FactoryGatePhase
-    argv: string[]
-    exitCode: number | null
-    killed: boolean
-    durationMs: number
-    outputTail: string
-  }
-  review: {
-    round: number
-    status: FactoryReviewStatus
-    approved: boolean
-    findings: Finding[]
-    model: string | null
-    sessionFile: string | null
-    usage: FactoryUsage
-    wallMs: number
-  }
-  merge: { ok: boolean; commit: string | null; error: string | null; depsSynced: boolean }
-  state: { state: FactoryTaskState; round: number; reason: string }
-  coder: { text: string }
-  user: { text: string }
-  /** The coder asked the user (`factory_ask_supervisor`); the next message answers it. */
-  question: { text: string }
+/** `data` of each timeline entry kind, with the values only an older factory stored. */
+export type FactoryTimelineData = Omit<TimelineData, "round" | "gate" | "review"> & {
+  round: Omit<TimelineData["round"], "trigger"> & { trigger: FactoryRoundTrigger }
+  gate: Omit<TimelineData["gate"], "phase"> & { phase: FactoryGatePhase }
+  review: Omit<TimelineData["review"], "status"> & { status: FactoryReviewStatus }
 }
 
-export type FactoryTimelineKind = keyof FactoryTimelineData
+export type FactoryTimelineKind = TimelineKind
 
-/** One entry of a task's timeline (the core's `TimelineEntry`), discriminated on `kind`. */
+/** One entry of a task's timeline, discriminated on `kind`. */
 export type FactoryTimelineEntry = {
   [Kind in FactoryTimelineKind]: { at: string; kind: Kind; data: FactoryTimelineData[Kind] }
 }[FactoryTimelineKind]
@@ -372,23 +260,27 @@ export function formatKnown(value: MaybeKnown, format: (known: number) => string
   return value === null || value === undefined ? UNKNOWN_MARK : format(value)
 }
 
-const TEN_CENTS = 0.1
+const ONE_CENT = 0.01
 
-/** Dollars, to the tenth of a cent below ten cents: a review on a small model costs less than one cent. */
+/** `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. */
 export function formatCost(dollars: MaybeKnown): string {
-  return formatKnown(dollars, (known) => `$${known.toFixed(known < TEN_CENTS ? 3 : 2)}`)
+  return formatKnown(dollars, (known) => `$${known.toFixed(known < ONE_CENT ? 4 : 2)}`)
 }
 
-/** `42s`, `2m57s`, `1h05m`; whole seconds floored, negative as `0s`. */
+/** `950`, `48.2k`, `3.1M`. */
+export function formatTokens(count: MaybeKnown): string {
+  return formatKnown(count, (known) => {
+    if (known >= 1_000_000) return `${(known / 1_000_000).toFixed(1)}M`
+    return known >= 1_000 ? `${(known / 1_000).toFixed(1)}k` : String(Math.round(known))
+  })
+}
+
+/** `42s`, `12m 34s`, `1h 5m`. */
 export function formatDuration(ms: MaybeKnown): string {
   return formatKnown(ms, (known) => {
-    const totalSeconds = Math.max(0, Math.floor(known / 1000))
-    const seconds = totalSeconds % 60
-    const totalMinutes = Math.floor(totalSeconds / 60)
-    const minutes = totalMinutes % 60
-    const hours = Math.floor(totalMinutes / 60)
-    if (totalMinutes === 0) return `${seconds}s`
-    if (hours === 0) return `${minutes}m${String(seconds).padStart(2, "0")}s`
-    return `${hours}h${String(minutes).padStart(2, "0")}m`
+    const seconds = Math.round(known / 1000)
+    if (seconds < 60) return `${seconds}s`
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${seconds % 60}s`
+    return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`
   })
 }

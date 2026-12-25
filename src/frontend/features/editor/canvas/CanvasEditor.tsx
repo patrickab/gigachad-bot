@@ -7,6 +7,7 @@ import { useCallback, useMemo, useRef, type ComponentProps } from "react"
 import { emptyCanvasDoc, type CanvasDocument, type NestedCanvasAttachment } from "@/lib/domain/canvasDocument"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { inkColor } from "@/lib/drawing"
+import { useInkSettings } from "@/features/editor/canvas/ink/InkTools"
 import { useInkSurface } from "@/features/editor/canvas/ink/useInkSurface"
 import { useCanvasCamera } from "@/features/editor/canvas/camera/useCanvasCamera"
 import { useCanvasDrag } from "@/features/editor/canvas/selection/useCanvasDrag"
@@ -30,10 +31,11 @@ import { CanvasFrameView } from "@/features/editor/canvas/attachments/CanvasFram
 import { CanvasLassoTrace, CanvasScreenshotBox, CanvasSelectionActions, CanvasSelectionOutline } from "@/features/editor/canvas/selection/CanvasSelectionOverlay"
 import { CanvasStrokeLayer } from "@/features/editor/canvas/ink/CanvasStrokeLayer"
 import { CanvasTextNote } from "./CanvasTextNote"
-import { CanvasToolbar, useInkSettings } from "./CanvasToolbar"
+import { CanvasToolbar } from "./CanvasToolbar"
 import { useCanvasPointer } from "./useCanvasPointer"
 import { useCanvasTextNotes } from "./useCanvasTextNotes"
-import { TopBarSlotProvider } from "@/features/navigation/TopBarSlots"
+import { TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSlots"
+import "./canvas.css"
 
 export interface CanvasEditorProps {
   doc: CanvasDocument

@@ -11,7 +11,8 @@
  *   checkout of the change; agent record, rate-limit rerun and thread revoke are there
  */
 import type { TaskDiff } from "../base/git.ts";
-import { roleTier, type ModelSettings } from "../base/settings.ts";
+import { roleTier } from "../base/settings.ts";
+import type { ModelSettings } from "../answers.ts";
 import type { AgentCaller } from "../agents/agent-runs.ts";
 import type { AgentWay } from "../base/engine.ts";
 import { compose } from "../agents/context-launcher.ts";

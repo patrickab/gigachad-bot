@@ -36,6 +36,9 @@ const MODELS = ["anthropic/claude-sonnet-5-5", "anthropic/claude-opus-5-5"]
 const RESOLVED: FactoryResolvedSettings = {
   maxRounds: 3,
   preview: false,
+  fixMinors: false,
+  outputReportTokens: 0,
+  outputStopTokens: 0,
   models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-sonnet-5-5", huge: "anthropic/claude-fable-5-2" },
   roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" },
 }
@@ -56,7 +59,7 @@ vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: (
 
 import { FactorySettingsDialog } from "@/features/factory/FactorySettingsDialog"
 import { NewTaskDialog } from "@/features/factory/NewTaskDialog"
-import { useBrainstorm } from "@/features/pi/useBrainstorm"
+import { useBrainstorm } from "@/features/factory-panel/useBrainstorm"
 
 /** The factory's answer to each action the surfaces under test call. */
 async function answer(action: string, params: Record<string, unknown>): Promise<unknown> {

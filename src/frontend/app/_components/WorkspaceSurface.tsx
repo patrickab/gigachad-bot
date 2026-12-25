@@ -3,6 +3,7 @@
  * - Provides the conversation bar's measured fit (`TopBarFitContext`) to the bar's controls and the chat column
  * - Provides the factory agent window's opener (`AgentWindowContext`) and mounts that one window (`AgentWindow`)
  * - Trap: a card bar (its controls cover the column) moves a conversation's surface below the bar; otherwise it runs under the bar
+ * - The item's kind alone picks the surface: a `canvas` item its document editor, a `scratch` item the unsaved canvas
  * - A canvas runs on under the floating sidebar cards: `useSidebarInsets` alone sets its `left` and `right`, never a style prop
  * - A canvas stored in the app has a share button in the bar; share links cannot point to a mounted file, the scratch canvas or an architecture
  * - A notebook or LaTeX file opens its workbench only where the platform hosts it (`platform.hasFeature`), else the document editor
@@ -23,11 +24,10 @@ import { FilePanelToggle } from "@/features/editor/FilePanel"
 import { LazyPdfAssistant } from "@/features/editor/pdf/LazyPdfAssistant"
 import { LazyAnnotatedPdfViewer } from "@/features/editor/pdf/LazyAnnotatedPdfViewer"
 import { CanvasCaptureContext, LazyCanvasWorkspace } from "@/features/editor/canvas/LazyCanvas"
-import type { useCanvasView } from "@/features/editor/canvas/useCanvasView"
 import { LazyArchitectureWindow } from "@/features/editor/architecture/LazyArchitectureWindow"
 import { LazyAgentWindow, LazyChangelogView, LazyFactorySurface } from "@/features/factory/LazyFactory"
 import { LazyPluginTab } from "@/features/plugins/LazyPlugin"
-import { AgentWindowContext } from "@/features/pi/agentWindow"
+import { AgentWindowContext } from "@/features/factory-panel/agentWindow"
 import { LazyLatexWorkbench } from "@/features/latex/LazyLatexWorkbench"
 import { LazyFileChat, LazyMarkdownWorkbench, LazyNotebookWorkbench } from "@/features/workbench/LazyWorkbench"
 import { usePreparedWorkbench } from "@/features/workbench/usePreparedWorkbench"
@@ -36,29 +36,26 @@ import { PiTab, type LaunchHarness } from "@/features/pi/PiTab"
 import { PiThinkingSelector, useHarnessModelPicking } from "@/features/pi/PiTopBar"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import { ChatContextUsage } from "@/features/chat/ContextUsage"
-import { BARRIER_PAD, BARRIER_TOP, NO_TOP_BAR_FIT, TopBarFitContext, type TopBarFit } from "@/components/ui/TopBarFit"
-import { TopBar, TopBarPill, TopBarTransparent } from "@/features/navigation/TopBar"
+import { BARRIER_PAD, BARRIER_TOP, NO_TOP_BAR_FIT, TopBarFitContext, type TopBarFit } from "@/components/ui/top-bar/TopBarFit"
+import { TopBar, TopBarPill, TopBarTransparent } from "@/components/ui/top-bar/TopBar"
 import { ITEM_KINDS } from "@/features/navigation/itemKinds"
 import { useSidebar } from "@/features/navigation/SidebarContext"
-import { TopBarSlot, useTopBarSlot } from "@/features/navigation/TopBarSlots"
-import { fileItem, shownItem, tabSurface, useMarkTabActivity, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { TopBarSlot, useTopBarSlot } from "@/components/ui/top-bar/TopBarSlots"
+import { fileItem, scratchItem, shownItem, tabSurface, useMarkTabActivity, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useEventListener } from "@/hooks/useEventListener"
 import { isEditableTarget } from "@/lib/utils"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import type { ChatStore } from "@/features/chat/chatStore"
 import { workbenchKindOf } from "@/lib/domain/workbench"
+import { architectureSlug } from "@/lib/domain/architecturePaths"
+import type { EdgeStyle } from "@/lib/domain/edgeRouting"
 import { isDiskPath, isNotebookPath } from "@/lib/paths"
 import { platform } from "@/lib/platform"
 
 /** Model picker props shared by the chat, document and Pi top bars. */
 export type ModelProps = Omit<ComponentProps<typeof ModelDropdown>, "selectedModel" | "onSelect">
 
-/** The parts of the tab's canvas view state that the canvas surface reads. */
-type CanvasViewControls = Pick<ReturnType<typeof useCanvasView>,
-  "view" | "navigateArchitecture" | "closeCanvas" | "openCreatedCanvas" | "architectureEdgeStyle" | "setArchitectureEdgeStyle">
-
 interface WorkspaceSurfaceProps {
-  canvas: CanvasViewControls
   modelProps: ModelProps
   reasoningLevels: string[] | undefined
   reasoningEffort: string
@@ -178,7 +175,7 @@ export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runs
 }
 
 /** The top bar and the surface of the tab's current mode. */
-export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatBody, launcher, launchHarness }: WorkspaceSurfaceProps) {
+export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort, chat, chatBody, launcher, launchHarness }: WorkspaceSurfaceProps) {
   const { tab, setModeLabel, updateConfig, hideItem, setWorkspaceItem } = useTab()
   const [pdfChatOpen, setPdfChatOpen] = useState(false)
   /** How the conversation bar fits against the chat column (collapsed names, or a card), see `TopBarFit`. */
@@ -230,16 +227,31 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   // A stored or mounted canvas has a Pi chat, a screenshot opens it and lands in its draft. The scratch canvas has none
   const [canvasChatOpen, setCanvasChatOpen] = useState(false)
   const [canvasInsertion, setCanvasInsertion] = useState<PiInsertion | null>(null)
+  const [architectureEdgeStyle, setArchitectureEdgeStyle] = useState<EdgeStyle>("elbow")
   const captureCount = useRef(0)
   const attachCapture = useCallback((png: File) => {
     setCanvasChatOpen(true)
     setCanvasInsertion({ id: ++captureCount.current, text: "", files: [png] })
   }, [])
-  const canvasPath = canvas.view.kind === "canvas" ? canvas.view.selection?.path ?? null : null
+  const shown = itemForPlatform(shownItem(tab))
+  const canvasPath = shown?.kind === "canvas" ? shown.path : null
   const canvasChatPath = hostAccess ? canvasPath : null
   const shareableCanvasKey = canvasPath && !isDiskPath(canvasPath) ? canvasPath : null
 
-  const shown = itemForPlatform(shownItem(tab))
+  // The bar of the drawing surfaces (canvas, scratch, architecture): their tools in the center, their view controls at the right
+  const drawingBar = (share: ReactNode, end: ReactNode) => ({
+    left: null,
+    center: <TopBarSlot name="drawing">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
+    right: <>
+      <TopBarSlot name="view">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>
+      <TopBarPill>
+        {share}
+        <ThemeToggle />
+      </TopBarPill>
+      {end}
+    </>,
+    raised: true,
+  })
   const surfaceFor = (): Surface => {
     switch (shown?.kind) {
       // An empty chat picks the harness its first message starts a session on, in the model dropdown: Pi keeps the chat's own thinking
@@ -259,46 +271,58 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
         }),
         body: chatBody,
       }
-      case "canvas": case "architecture": case "scratch": return {
-        left: null,
-        center: <TopBarSlot name="drawing">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
-        right: <>
-          <TopBarSlot name="view">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>
-          <TopBarPill>
-            {/* Keyed: a link created for one canvas must not stay shown for the next */}
-            {shareableCanvasKey && <ShareButton key={shareableCanvasKey} target={{ kind: "document", key: shareableCanvasKey }} className="size-8.5 rounded-full text-ink-muted [&>svg]:size-4" />}
-            <ThemeToggle />
-          </TopBarPill>
-          {canvasChatPath
+      case "canvas": return {
+        ...drawingBar(
+          // Keyed: a link created for one canvas must not stay shown for the next
+          shareableCanvasKey && <ShareButton key={shareableCanvasKey} target={{ kind: "document", key: shareableCanvasKey }} className="size-8.5 rounded-full text-ink-muted [&>svg]:size-4" />,
+          canvasChatPath
             ? !canvasChatOpen && openChat(() => setCanvasChatOpen(true))
-            : filePanelToggle}
-        </>,
-        runsUnderTopBar: canvas.view.kind !== "architecture",
-        runsUnderSidebars: canvas.view.kind !== "architecture",
-        raised: true,
-        body: canvas.view.kind === "architecture"
-          ? <LazyArchitectureWindow path={canvas.view.path} maximized hostScale={1} edgeStyle={canvas.architectureEdgeStyle} onEdgeStyleChange={canvas.setArchitectureEdgeStyle} onNavigate={canvas.navigateArchitecture} />
-          : <CanvasCaptureContext.Provider value={canvasChatPath ? attachCapture : null}>
-            <LazyCanvasWorkspace
-              selected={canvas.view.selection}
-              slug={projectSlug}
-              onCloseEditor={canvas.closeCanvas}
-              onCreated={canvas.openCreatedCanvas}
-              onModeLabel={setModeLabel}
-              editorModel={config.selectedModel}
+            : filePanelToggle,
+        ),
+        runsUnderTopBar: true,
+        runsUnderSidebars: true,
+        body: <CanvasCaptureContext.Provider value={canvasChatPath ? attachCapture : null}>
+          <LazyDocumentEditor
+            key={shown.path}
+            path={shown.path}
+            slug={shown.projectSlug ?? ""}
+            onClose={() => setWorkspaceItem(scratchItem(projectSlug))}
+            onModeLabel={setModeLabel}
+          />
+          {canvasChatPath && canvasChatOpen && (
+            <LazyFileChat
+              path={canvasChatPath}
+              width={CANVAS_CHAT_WIDTH_PX}
+              onClose={() => setCanvasChatOpen(false)}
+              modelProps={modelProps}
+              lead={() => canvasLead(canvasChatPath)}
+              insertion={canvasInsertion}
+              onInserted={() => setCanvasInsertion(null)}
             />
-            {canvasChatPath && canvasChatOpen && (
-              <LazyFileChat
-                path={canvasChatPath}
-                width={CANVAS_CHAT_WIDTH_PX}
-                onClose={() => setCanvasChatOpen(false)}
-                modelProps={modelProps}
-                lead={() => canvasLead(canvasChatPath)}
-                insertion={canvasInsertion}
-                onInserted={() => setCanvasInsertion(null)}
-              />
-            )}
-          </CanvasCaptureContext.Provider>,
+          )}
+        </CanvasCaptureContext.Provider>,
+      }
+      case "scratch": return {
+        ...drawingBar(null, filePanelToggle),
+        runsUnderTopBar: true,
+        runsUnderSidebars: true,
+        body: <LazyCanvasWorkspace
+          slug={projectSlug}
+          onCreated={(path) => setWorkspaceItem({ kind: "canvas", path, projectSlug })}
+          onModeLabel={setModeLabel}
+        />,
+      }
+      case "architecture": return {
+        ...drawingBar(null, filePanelToggle),
+        runsUnderTopBar: false,
+        body: <LazyArchitectureWindow
+          path={shown.path}
+          maximized
+          hostScale={1}
+          edgeStyle={architectureEdgeStyle}
+          onEdgeStyleChange={setArchitectureEdgeStyle}
+          onNavigate={(path) => setWorkspaceItem({ kind: "architecture", path, projectSlug: architectureSlug(path) })}
+        />,
       }
       case "document": case "diff": case "changelog": {
         const isPdfDocument = shown.kind === "document" && shown.path.toLowerCase().endsWith(".pdf")

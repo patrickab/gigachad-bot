@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from lib.file_watch import FileWatcher
 from lib.plugin_runner import DATA_FOLDER, PAGE_FILE, SERVER_FILE, PageError, compile_page
 from lib.process_owner import owned_environment, user_program_environment
+from lib.project_folder import belongs_to
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
@@ -454,8 +455,8 @@ class PluginHost:
 
 
 def projects_of_folder(states: Iterable[tuple[str, dict[str, Any]]], folder: Path) -> list[str]:
-    """Slugs of the projects among `(slug, project state)` that *folder* belongs to: linked to it, or unlinked and named like it."""
-    found = [slug for slug, state in states if (Path(root) == folder if (root := state.get("linked_root")) else slug == folder.name)]
+    """Slugs of the projects among `(slug, project state)` that belong to *folder* (`lib.project_folder.belongs_to`)."""
+    found = [slug for slug, state in states if belongs_to(slug, state.get("linked_root"), str(folder))]
     return list(dict.fromkeys(found))
 
 

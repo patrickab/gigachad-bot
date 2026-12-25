@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
-import type { TimelineEntry } from "../task/task-views.ts";
+import type { TimelineEntry } from "../answers.ts";
 import { reviewerDetail, taskDetail } from "./task-detail.ts";
 import { FINDINGS, review, task, TASK_ID } from "./view-fixtures.ts";
 import type { WaveTaskReview } from "../wave/wave-record.ts";
 
 const at = (minute: number) => `2025-01-02T10:${String(minute).padStart(2, "0")}:00.000Z`;
-const entry = (minute: number, kind: TimelineEntry["kind"], data: object): TimelineEntry => ({ at: at(minute), kind, data });
+const entry = (minute: number, kind: TimelineEntry["kind"], data: object): TimelineEntry => ({ at: at(minute), kind, data }) as TimelineEntry;
 
 test("the brief, the final message of a finished task only, and what was said in order with one message per turn of the coder", () => {
   const entries = [

@@ -23,29 +23,12 @@ import { git, removeUntracked, worktreeChangedPaths } from "../base/git.ts";
 import type { FactoryConfig } from "../base/config.ts";
 import { recordRunFact, type GateFact } from "../base/run-facts.ts";
 import type { CommandResult, Exec } from "../base/run.ts";
-import type { CoreBooking } from "../answers.ts";
+import type { CoreBooking, GateStep, TestSelection } from "../answers.ts";
 import { INFRA_EXIT, KILLED_EXIT, OUTPUT_TAIL_CHARS, passed } from "./state.ts";
 import { refreshSlotPackages } from "../pool/pi-slots-folder.ts";
 import { runBooked, type CoreRequest } from "../pool/core-budget.ts";
 
 export type GateVerdict = "passed" | "flaky" | "failed" | "infra";
-
-export interface GateStep {
-  argv: string[];
-  /** Null when a signal ended the command, so a killed gate never reads as exit 0. */
-  exitCode: number | null;
-  killed: boolean;
-  /** The time of both runs of a rerun step. */
-  durationMs: number;
-  outputTail: string;
-  /** A step that passed on its rerun (or whose trailer names flaky tests): its failing test names, else its command. Absent otherwise. */
-  flaky?: string[];
-  /** The test files a task gate step said it ran (`testSelection`); absent when it printed no selection line. */
-  selection?: TestSelection;
-}
-
-/** What a step said it ran: `selected` of `total` test files, or every test for `all`, the reason. */
-export type TestSelection = { selected: number; total: number } | { all: string };
 
 /** The selection line: `factory-tests: <selected>/<total>` or `factory-tests: all <reason>`, from the line's start. */
 const SELECTION_LINE = /^factory-tests: (?:(\d+)\/(\d+)|all (.*\S.*))$/;

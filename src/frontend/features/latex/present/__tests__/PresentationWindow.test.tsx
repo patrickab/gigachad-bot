@@ -255,8 +255,8 @@ describe("PresentationWindow", () => {
   })
 
   it("draws every slide in true colours in the dark theme, while a workbench page canvas stays inverted", async () => {
-    // The dark-theme rules of globals.css that filter a PDF canvas, in file order
-    const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../../app/globals.css"), "utf8")
+    // The dark-theme rules of pdf.css that filter a PDF canvas, in file order
+    const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../../components/content/pdf/pdf.css"), "utf8")
     const canvasRules = css.split("\n").filter((line) => line.includes("react-pdf__Page__canvas") && line.includes("filter:"))
     expect(canvasRules.length).toBeGreaterThan(0)
     const style = document.head.appendChild(document.createElement("style"))

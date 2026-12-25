@@ -4,7 +4,8 @@ import { reviewedDrafts, runMerge, runRound, type PipelineSteps } from "./pipeli
 import type { FailedGateRun, MergeOutcome } from "./merge.ts";
 import type { CommandResult } from "../base/run.ts";
 import type { MergeData, Settings } from "../answers.ts";
-import { CONFLICT_TASKS, type Draft, MAX_MAP_ROUNDS, type ReviewData, type ReviewStatus, type Snapshot } from "./state.ts";
+import { CONFLICT_TASKS, type Draft, MAX_MAP_ROUNDS, type Snapshot } from "./state.ts";
+import type { ReviewData, ReviewStatus } from "../answers.ts";
 
 const config: FactoryConfig = {
   hooks: { after_create: [], after_merge: [], after_land: [] },

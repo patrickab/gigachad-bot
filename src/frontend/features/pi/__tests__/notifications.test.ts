@@ -132,6 +132,14 @@ describe("startPiNotifications", () => {
     expect(stop).not.toThrow()
   })
 
+  it("dismisses a thread's notifications once the thread is read", async () => {
+    await run("t1", "waiting")
+    await run("t2", "failed")
+    active = "t1"
+    document.dispatchEvent(new Event("visibilitychange"))
+    expect(shown().map(({ tag, closed }) => [tag, closed])).toEqual([["t1:waiting", true], ["t2:failed", false]])
+  })
+
   it("skips the thread in view and marks it read, but notifies once the page is hidden", async () => {
     active = "t1"
     await run("t1")

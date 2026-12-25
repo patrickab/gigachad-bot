@@ -7,7 +7,8 @@
  */
 import { open, readFile } from "node:fs/promises";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
-import { rebuild, type StateData } from "./state.ts";
+import { rebuild } from "./state.ts";
+import type { StateData } from "../answers.ts";
 import { ifMissing, isRecord, writeAtomic } from "../base/util.ts";
 
 /** Set to `1` in the environment of the Pi a runner starts: that Pi holds a task's session (`tool.ts` reads it). */

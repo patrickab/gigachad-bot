@@ -18,7 +18,8 @@ import * as cliCalls from "./tool.ts";
 import { CODER_REQUEST_LINE } from "../agents/prompts.ts";
 import { until } from "../task/core-test-kit.ts";
 import type { Settings } from "../answers.ts";
-import type { Draft, TaskAgents } from "../task/state.ts";
+import type { Draft } from "../task/state.ts";
+import type { TaskAgents } from "../answers.ts";
 import { restoreEnv, stateEntry, TASK_AGENTS, TASK_ENTRY } from "../task/core-test-kit.ts";
 
 const savedEnv = { ...process.env };

@@ -3,7 +3,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
-import type { ChatInputHandle } from "@/features/chat/composer/ChatInput"
+import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 import { ApiError, type SSEEvent, type SSEStreamResult } from "@/lib/client"
 import type { ChatHistory } from "@/lib/domain/histories"
 import type { Attachment, ChatRequest, Message } from "@/lib/domain/types"
@@ -11,7 +11,7 @@ import { useTabChat } from "../useTabChat"
 
 /** A tab's chat edits pairs as `useTabChat` wires them: the list, the saved history file and the composer. */
 
-const { saveChat, streams, history, branches, undoDelete, enabledTools } = vi.hoisted(() => ({
+const { saveChat, streams, history, branches, undoDelete, } = vi.hoisted(() => ({
   saveChat: vi.fn<(...args: unknown[]) => Promise<void>>(async () => {}),
   streams: { requests: [] as unknown[], fail: false, stop: false, gate: null as Promise<void> | null, beforeDone: null as Promise<void> | null },
   history: { current: null as unknown },
@@ -20,7 +20,6 @@ const { saveChat, streams, history, branches, undoDelete, enabledTools } = vi.ho
     createBranch: vi.fn(async () => ({ childFile: "child.json", chatId: "child" })),
   },
   undoDelete: { schedule: () => {}, pending: () => false },
-  enabledTools: { enabledTools: [], toggleTool: () => {} },
 }))
 
 /** Answers "edited answer" and completes, fails before any event when `streams.fail`, or waits for its abort after the answer when `streams.stop`. The end, completed or failed, waits for `streams.beforeDone`. */
@@ -62,7 +61,6 @@ vi.mock("@/hooks/useResource", async (importOriginal) => ({
 }))
 vi.mock("@/features/navigation/BranchContext", () => ({ useBranchActions: () => branches }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => undoDelete }))
-vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => enabledTools }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => ({ ocrModel: "" }),
@@ -102,17 +100,17 @@ async function renderChat(historyFile: string | null) {
   const wrapper = ({ children }: { children: ReactNode }) => <TabContext.Provider value={tab}>{children}</TabContext.Provider>
   const onOpenChat = vi.fn()
   const rendered = renderHook(() => useTabChat({ onOpenChat, onOpenItem: noop }), { wrapper })
-  if (historyFile) await waitFor(() => expect(rendered.result.current.chat.get().messages).toHaveLength(messages.length))
-  else act(() => { rendered.result.current.chat.update(() => messages) })
+  if (historyFile) await waitFor(() => expect(rendered.result.current.chatProps.chat.get().messages).toHaveLength(messages.length))
+  else act(() => { rendered.result.current.chatProps.chat.update(() => messages) })
   let draft = ""
   const composer = { updateText: (update: (current: string) => string) => { draft = update(draft) } } as ChatInputHandle
-  rendered.result.current.chatInputRef.current = composer
+  rendered.result.current.chatProps.chatInputRef.current = composer
   /** Open the saved chat `file` holding `other` in this tab, as the chat picker does, and wait until it shows. */
   const openChat = async (file: string, other: Message[]) => {
     history.current = { ...history.current as ChatHistory, messages: other, filename: file, chat_id: "c2" }
     tab = { ...tab, tab: { ...tab.tab, chatId: "c2", historyFile: file } }
     rendered.rerender()
-    await waitFor(() => expect(contents(rendered.result.current.chat.get().messages)).toEqual(contents(other)))
+    await waitFor(() => expect(contents(rendered.result.current.chatProps.chat.get().messages)).toEqual(contents(other)))
   }
   return { ...rendered, draft: () => draft, openChat, onOpenChat, adopted }
 }
@@ -153,7 +151,7 @@ describe("sending a question", () => {
     let sent: Promise<boolean> = Promise.resolve(false)
     act(() => { sent = result.current.turns.handleSend("Attached question", [notes]) })
 
-    await waitFor(() => expect(result.current.chat.get().messages.at(-1)?.content).toBe("edited answer"))
+    await waitFor(() => expect(result.current.chatProps.chat.get().messages.at(-1)?.content).toBe("edited answer"))
     await act(async () => { release(); await sent })
     expect(contents(lastSaved()).slice(-2)).toEqual(["Attached question", "edited answer"])
   })
@@ -170,7 +168,7 @@ describe("sending a question", () => {
     await openChat("c2.json", other)
     await act(async () => { release(); await sent })
 
-    expect(contents(result.current.chat.get().messages)).toEqual(contents(other))
+    expect(contents(result.current.chatProps.chat.get().messages)).toEqual(contents(other))
     expect(saveChat).not.toHaveBeenCalled()
   })
 
@@ -180,13 +178,13 @@ describe("sending a question", () => {
     streams.beforeDone = new Promise((resolve) => { release = resolve })
     let sent: Promise<boolean> = Promise.resolve(false)
     act(() => { sent = result.current.turns.handleSend("Late question", []) })
-    await waitFor(() => expect(result.current.chat.get().messages.at(-1)?.content).toBe("edited answer"))
+    await waitFor(() => expect(result.current.chatProps.chat.get().messages.at(-1)?.content).toBe("edited answer"))
 
     const other: Message[] = [{ role: "user", content: "Other question" }, { role: "assistant", content: "Other answer" }]
     await openChat("c2.json", other)
     await act(async () => { release(); await sent })
 
-    expect(contents(result.current.chat.get().messages)).toEqual(contents(other))
+    expect(contents(result.current.chatProps.chat.get().messages)).toEqual(contents(other))
     expect(saveChat).not.toHaveBeenCalled()
   })
 })
@@ -195,11 +193,11 @@ describe("editing a pair", () => {
   it("removes the later pairs and sends the edit once, with the pair's attachments", async () => {
     const { result } = await renderChat("c1.json")
 
-    act(() => result.current.onEditPair(2, "Question 1, edited"))
+    act(() => result.current.chatProps.onEditPair(2, "Question 1, edited"))
 
     await waitFor(() => expect(contents(lastSaved() ?? [])).toContain("edited answer"))
-    await waitFor(() => expect(contents(result.current.chat.get().messages)).toEqual(["Question 0", "Answer 0", "Question 1, edited", "edited answer"]))
-    expect(result.current.chat.get().messages[2].attachments?.map((a) => a.name)).toEqual(["notes.md"])
+    await waitFor(() => expect(contents(result.current.chatProps.chat.get().messages)).toEqual(["Question 0", "Answer 0", "Question 1, edited", "edited answer"]))
+    expect(result.current.chatProps.chat.get().messages[2].attachments?.map((a) => a.name)).toEqual(["notes.md"])
     expect(contents(saveChat.mock.calls[0][2] as Message[])).toEqual(["Question 0", "Answer 0"])
     expect(streams.requests).toHaveLength(1)
     const request = streams.requests[0] as ChatRequest & { messages: { content: string }[] }
@@ -212,7 +210,7 @@ describe("editing a pair", () => {
     streams.fail = true
     const { result, draft } = await renderChat("c1.json")
 
-    act(() => result.current.onEditPair(4, "Question 2, edited"))
+    act(() => result.current.chatProps.onEditPair(4, "Question 2, edited"))
 
     await waitFor(() => expect(draft()).toBe("Question 2, edited"))
     expect(contents(saveChat.mock.calls[0][2] as Message[])).toEqual(["Question 0", "Answer 0", "Question 1", "Answer 1"])
@@ -222,10 +220,10 @@ describe("editing a pair", () => {
     const { result, draft } = await renderChat("c1.json")
     saveChat.mockRejectedValueOnce(new Error("disk full"))
 
-    act(() => result.current.onEditPair(2, "Question 1, edited"))
+    act(() => result.current.chatProps.onEditPair(2, "Question 1, edited"))
 
     await waitFor(() => expect(result.current.turns.turnError).toBe("The chat could not be saved, so the turn was not edited."))
-    expect(contents(result.current.chat.get().messages)).toEqual(contents(messages))
+    expect(contents(result.current.chatProps.chat.get().messages)).toEqual(contents(messages))
     expect(streams.requests).toHaveLength(0)
     expect(draft()).toBe("")
   })
@@ -240,7 +238,7 @@ describe("branching at a pair", () => {
     expect(saveChat).toHaveBeenCalledOnce()
     saveChat.mockClear()
 
-    await act(async () => { await result.current.onBranch?.(1) })
+    await act(async () => { await result.current.chatProps.onBranch?.(1) })
 
     expect(onOpenChat).toHaveBeenCalledWith("child.json")
     expect(saveChat.mock.calls[0][0]).toBe("c1.json")
@@ -253,7 +251,7 @@ describe("branching at a pair", () => {
     const { result, onOpenChat } = await renderChat("c1.json")
     history.current = { ...history.current as ChatHistory, messages: [...messages, { role: "user", content: "From the phone" }, { role: "assistant", content: "Answer" }] }
 
-    await act(async () => { await result.current.onBranch?.(1) })
+    await act(async () => { await result.current.chatProps.onBranch?.(1) })
 
     expect(onOpenChat).toHaveBeenCalledWith("child.json")
     expect(saveChat).not.toHaveBeenCalled()
@@ -262,15 +260,15 @@ describe("branching at a pair", () => {
   it("stays in the chat without a branch and says why when the chat cannot be saved", async () => {
     const { result, onOpenChat } = await renderChat("c1.json")
     const unsaved: Message[] = [...messages, { role: "user", content: "Unanswered question" }, { role: "assistant", content: "" }]
-    act(() => { result.current.chat.update(() => unsaved) })
+    act(() => { result.current.chatProps.chat.update(() => unsaved) })
     saveChat.mockRejectedValueOnce(new Error("disk full"))
 
-    await act(async () => { await result.current.onBranch?.(1) })
+    await act(async () => { await result.current.chatProps.onBranch?.(1) })
 
     expect(result.current.turns.turnError).toContain("disk full")
     expect(branches.createBranch).not.toHaveBeenCalled()
     expect(onOpenChat).not.toHaveBeenCalled()
-    expect(contents(result.current.chat.get().messages)).toEqual(contents(unsaved))
+    expect(contents(result.current.chatProps.chat.get().messages)).toEqual(contents(unsaved))
   })
 })
 
@@ -279,7 +277,7 @@ describe("saving", () => {
     const { result } = await renderChat("c1.json")
 
     act(() => {
-      result.current.chat.update((current) => current.slice(0, 2))
+      result.current.chatProps.chat.update((current) => current.slice(0, 2))
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "s", altKey: true }))
     })
 
@@ -292,7 +290,7 @@ describe("saving", () => {
 
     act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "s", altKey: true })) })
     expect(result.current.saveAs.open).toBe(true)
-    act(() => { result.current.chat.update((current) => [...current, { role: "user", content: "Question 3" }]) })
+    act(() => { result.current.chatProps.chat.update((current) => [...current, { role: "user", content: "Question 3" }]) })
     act(() => result.current.saveAs.onSave("Notes"))
 
     await waitFor(() => expect(result.current.saveAs.open).toBe(false))
@@ -314,7 +312,7 @@ describe("saving", () => {
     await waitFor(() => expect(result.current.turns.turnError).toContain("Taken"))
     expect(adopted).not.toHaveBeenCalled()
     expect(result.current.saveAs.open).toBe(false)
-    expect(contents(result.current.chat.get().messages)).toEqual(contents(messages))
+    expect(contents(result.current.chatProps.chat.get().messages)).toEqual(contents(messages))
   })
 
   it("says why an autosave failed", async () => {
@@ -331,9 +329,9 @@ describe("saving", () => {
     const { result } = await renderChat("c1.json")
     let sent: Promise<boolean> = Promise.resolve(false)
     act(() => { sent = result.current.turns.handleSend("Stopped question", []) })
-    await waitFor(() => expect(result.current.chat.get().messages.at(-1)?.content).toBe("edited answer"))
+    await waitFor(() => expect(result.current.chatProps.chat.get().messages.at(-1)?.content).toBe("edited answer"))
 
-    await act(async () => { result.current.chat.cancel(); await sent })
+    await act(async () => { result.current.chatProps.chat.cancel(); await sent })
 
     expect(saveChat).toHaveBeenCalledOnce()
     expect(contents(lastSaved())).toEqual([...contents(messages), "Stopped question", "edited answer"])
@@ -377,7 +375,7 @@ describe("saving", () => {
     await act(async () => { await result.current.turns.handleSend("Next question", []) })
 
     const turns = ["Late question", "edited answer", "Next question", "edited answer"]
-    expect(contents(result.current.chat.get().messages).slice(-4)).toEqual(turns)
+    expect(contents(result.current.chatProps.chat.get().messages).slice(-4)).toEqual(turns)
     expect(saveChat.mock.calls.at(-1)?.[0]).toBe("Notes.json")
     expect(contents(lastSaved()).slice(-4)).toEqual(turns)
   })
@@ -404,7 +402,7 @@ describe("saving", () => {
       act(() => result.current.saveAs.onSave("Notes"))
       await waitFor(() => expect(saveChat).toHaveBeenCalledOnce())
       const endReply = () => act(async () => {
-        if (streams.stop) result.current.chat.cancel()
+        if (streams.stop) result.current.chatProps.chat.cancel()
         complete()
         await sent
       })
@@ -423,7 +421,7 @@ describe("saving", () => {
     ])("holds the whole %s reply when it ends %s the Save As is written", async (_ending, order, reply, stream) => {
       Object.assign(streams, stream)
       const { result, files, endReply, write, adopted } = await nameWhileStreaming()
-      if (streams.stop) await waitFor(() => expect(result.current.chat.get().messages.at(-1)?.content).toBe(reply))
+      if (streams.stop) await waitFor(() => expect(result.current.chatProps.chat.get().messages.at(-1)?.content).toBe(reply))
 
       for (const step of order === "after" ? [write, endReply] : [endReply, write]) await step()
 

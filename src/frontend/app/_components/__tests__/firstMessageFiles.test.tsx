@@ -7,8 +7,8 @@ import type { ReactNode, RefObject } from "react"
 import { composerEditor, draftText, sendText } from "@/components/ui/__tests__/composerDriver"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { newPiItem, TabContext, type TabContextValue } from "@/contexts/TabContext"
-import type { ChatInputHandle } from "@/features/chat/composer/ChatInput"
-import { appendComposerDraft, forgetComposerDraft, newChatDraftKey } from "@/features/chat/composer/useComposerDraft"
+import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
+import { appendComposerDraft, forgetComposerDraft, newChatDraftKey } from "@/features/conversation/composer/useComposerDraft"
 import type { CarriedDraft } from "@/features/pi/PiTab"
 import { resetResources } from "@/lib/client"
 import type { Attachment } from "@/lib/domain/types"
@@ -24,7 +24,7 @@ vi.mock("../useTabChat", async (importOriginal) => {
   return {
     useTabChat: (options: Parameters<typeof useTabChat>[0]) => {
       const tabChat = useTabChat(options)
-      composer.ref = tabChat.chatInputRef
+      composer.ref = tabChat.chatProps.chatInputRef
       return tabChat
     },
   }
@@ -58,7 +58,6 @@ vi.mock("@/hooks/useResource", async (importOriginal) => ({
 }))
 vi.mock("@/features/navigation/BranchContext", () => ({ useBranchActions: () => ({ refreshAll: async () => {} }) }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => ({ schedule: () => {}, pending: () => false }) }))
-vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => ({ ocrModel: "" }),

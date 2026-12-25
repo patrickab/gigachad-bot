@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import { isInside } from "@/lib/paths"
+import { piSessionRepository } from "@/features/threads/sessionCheckouts"
 import { resetResources, sessionRows, type SessionRow } from "@/lib/client"
-import { piSessionFolder, piSessionRepository, piSessionsInside, piSessionWorktree, unmountedPiWorkspaces, usePiSidebar } from "../usePiSidebar"
+import { unmountedPiWorkspaces, usePiSidebar } from "../usePiSidebar"
 
 vi.mock("@/contexts/TabContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/TabContext")>(),
@@ -44,37 +45,11 @@ function row(threadId: string, cwd: string, extra: Partial<ThreadSummary> = {}):
 }
 
 describe("Pi sidebar grouping", () => {
-  it("puts a worktree session under its main checkout and names its branch", () => {
-    const worktree = row("w", "/git/worktrees/proj/feat/src")
-    expect(piSessionRepository(worktree, repositories)?.name).toBe("proj")
-    expect(piSessionWorktree(worktree, repositories[0])).toBe("feat")
-    expect(piSessionWorktree(row("m", "/git/proj"), repositories[0])).toBeNull()
-    expect(piSessionRepository(row("x", "/git/proj-two"), repositories)?.name).toBe("proj-two")
-  })
-
-  it("shows a worktree session under its main checkout's path and never names a factory slot or reading folder", () => {
-    const slot = row("s", "/git/worktrees/proj/slot-4")
-    expect(piSessionFolder(slot, repositories)).toBe("/git/proj")
-    expect(piSessionWorktree(slot, repositories[0])).toBeNull()
-    expect(piSessionWorktree(row("r", "/git/worktrees/proj/read-3"), repositories[0])).toBeNull()
-    expect(piSessionFolder(row("sub", "/git/proj/src"), repositories)).toBe("/git/proj/src")
-  })
-
-  it("picks the deepest checkout, so a home folder never shadows the repo inside it", () => {
-    const nested = [{ name: "home", path: "/home/u" }, { name: "proj", path: "/home/u/git/proj" }]
-    expect(piSessionRepository(row("n", "/home/u/git/proj/src"), nested)?.name).toBe("proj")
-    expect(piSessionRepository(row("h", "/home/u/notes"), nested)?.name).toBe("home")
-  })
-
-  it("lists a directory's sessions, worktrees included, and checkouts outside every mount with theirs", () => {
-    const rows = [
-      row("main", "/git/proj/src"), row("tree", "/git/worktrees/proj/feat"), row("two", "/git/proj-two"),
-      row("tool", "/git/tool"), row("home", "/home/me"),
-    ]
-    expect(piSessionsInside(rows, "/git/proj", repositories).map((session) => session.key)).toEqual(["main", "tree"])
+  it("lists checkouts outside every mount with their sessions", () => {
+    const rows = [row("main", "/git/proj/src"), row("two", "/git/proj-two"), row("tool", "/git/tool"), row("home", "/home/me")]
     expect(unmountedPiWorkspaces(rows, (session) => piSessionRepository(session, repositories), ["/git/proj"])).toEqual([
-      { path: "/git/proj-two", label: "proj-two", sessions: [rows[2]] },
-      { path: "/git/tool", label: "tool", sessions: [rows[3]] },
+      { path: "/git/proj-two", label: "proj-two", sessions: [rows[1]] },
+      { path: "/git/tool", label: "tool", sessions: [rows[2]] },
     ])
   })
 

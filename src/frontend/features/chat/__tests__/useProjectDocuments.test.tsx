@@ -1,7 +1,7 @@
 // Choosing a canvas in the document picker: it is attached as a picture, with a message on what it leaves out, or a message says why not.
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { act, cleanup, renderHook } from "@testing-library/react"
-import type { ChatInputHandle } from "@/features/chat/composer/ChatInput"
+import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 import { useProjectDocuments } from "@/features/chat/useProjectDocuments"
 
 const { loadFileViewerText, uploadFile } = vi.hoisted(() => ({ loadFileViewerText: vi.fn(), uploadFile: vi.fn() }))

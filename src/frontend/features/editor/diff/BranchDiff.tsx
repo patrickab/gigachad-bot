@@ -5,7 +5,7 @@
 import type { BranchDiffFile } from "./branchPatch"
 import { DiffSurface, type DiffReview } from "./DiffSurface"
 
-/** The pending review comments, the open draft and what edits them, from a review session (e.g. `useTaskReview`). */
+/** The pending review comments, the open draft and what edits them, as `useBranchReview` answers them. */
 export type BranchDiffReview = DiffReview
 
 /** A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the branch. */

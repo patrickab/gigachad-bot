@@ -4,7 +4,8 @@
 // - The core's answers are untyped by the schema (contract exception): `callFactory`'s caller names them from `lib/factory-answers`
 import type { components } from "../generated/openapi"
 import { apiClient, dataOf, fileForm, post } from "../http/request"
-import type { FactoryActionName, FactoryPreview, FactoryTaskDiff } from "@/lib/domain/factory"
+import type { FactoryActionName, FactoryPreview } from "@/lib/domain/factory"
+import type { BranchChanges } from "@/lib/domain/files"
 
 /**
  * Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the
@@ -23,8 +24,8 @@ export function callFactory<T>(
 
 const taskPath = (id: string) => ({ path: { task_id: id } })
 
-/** The backend's diff of the task's code against where it branched off its target. */
-export function getFactoryTaskDiff(id: string): Promise<FactoryTaskDiff> {
+/** The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it branched off its target. */
+export function getFactoryTaskDiff(id: string): Promise<BranchChanges> {
   return dataOf(apiClient.GET("/api/factory/tasks/{task_id}/diff", { params: taskPath(id) }))
 }
 

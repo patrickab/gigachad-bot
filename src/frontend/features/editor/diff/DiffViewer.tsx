@@ -15,7 +15,7 @@ import { useDiffNeovim } from "./useDiffNeovim"
 import { useReviewSession, type ReviewTarget } from "./useReviewSession"
 import { useRootDiff } from "./useRootDiff"
 
-/** Stable for a directory without a file list, so the memoized tree skips renders. */
+/** Stable while there is no file list. */
 const NO_FILES: RootDiffFiles["files"] = []
 
 function unavailableReason(changes: RootDiffFiles | null | undefined): string | undefined {
@@ -29,7 +29,7 @@ export function DiffViewer({ root, review }: { root: string; review?: ReviewTarg
   const neovim = useNeovimSetting()
   const [revision, setRevision] = useState(0)
   const { changes, patches } = useRootDiff(root, revision)
-  const files = changes === undefined ? undefined : changes?.files ?? NO_FILES
+  const files = changes?.files
   const { editing, openingPath, editError, clearEditError, editFile, session } = useDiffNeovim(root, () => setRevision((value) => value + 1))
   const { notes, notesByPath, draft, setDraft, actions, send, sending, sendError, copied } = useReviewSession(root, review, files ?? NO_FILES, patches)
 

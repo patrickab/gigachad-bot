@@ -9,7 +9,7 @@ import { useMemo } from "react"
 import { useThreadSelector } from "@/features/threads/useThread"
 import type { LiveThreadState } from "@/lib/client"
 import type { FactoryAgentRow } from "@/lib/domain/factory"
-import { useSessionWaves, type SessionFactory } from "./useSessionWaves"
+import { useSessionWaves, type SessionFactory } from "@/features/factory-panel/useSessionWaves"
 
 export interface ThreadWork {
   origin: string

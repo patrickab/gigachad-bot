@@ -16,7 +16,6 @@
  * - `caseTests`: a `test` whose body runs in a scope of its own, so an id built from `caseSerial()` stays the test's
  *   even when the body outlives its timeout and the next test has started
  */
-import type { TaskAgents } from "./state.ts";
 import { factoryHome, loadDefaults, ownFactoryRoot, releasesDir } from "../base/settings.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomBytes } from "node:crypto";
@@ -31,7 +30,7 @@ import { callAction, FactoryError, type TaskView } from "../core.ts";
 import { liveRunners, stopRunners } from "./launch.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
-import type { AgentTable, FactoryTree, PlanState, State, StoredSettings, WaveView } from "../answers.ts";
+import type { AgentTable, FactoryTree, PlanState, State, StoredSettings, TaskAgents, WaveView } from "../answers.ts";
 import { lastFactoryState } from "./session-inbox.ts";
 import { handLockFile, lockFile, lockRunner } from "../base/lock.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";

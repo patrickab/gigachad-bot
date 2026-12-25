@@ -1,13 +1,10 @@
 // What the factory screens show of a task's state. Consumes the core's task (`state`, `interrupted`, `running`),
-// provides the shown state, its label and tone and the board columns. Which actions a task takes comes from the
+// provides the shown state, its tone and the board columns; its words are `TASK_STATE_LABELS` of `@/lib/domain/factory`. Which actions a task takes comes from the
 // core (`FactoryTask.actions`).
 // - A state this frontend does not know (one the factory dropped, still stored on an old task) shows as `unknown`:
 //   a neutral label and tone, in the Working column
 import type { StatusTone } from "@/components/ui/StatusDot"
-import type { FactoryTask, FactoryTaskState } from "@/lib/domain/factory"
-
-/** A task's state as shown: one of the factory's, or `starting` (none yet), `interrupted` or `unknown`. */
-export type FactoryShownState = FactoryTaskState | "starting" | "interrupted" | "unknown"
+import { TASK_STATE_LABELS, type FactoryShownState, type FactoryTask, type FactoryTaskState } from "@/lib/domain/factory"
 
 /**
  * The state the screens show for `task`.
@@ -22,20 +19,7 @@ export function shownState(task: Pick<FactoryTask, "state" | "interrupted">): Fa
 
 /** `state` itself when this frontend knows it, else `unknown`. */
 export function knownState(state: FactoryTaskState): FactoryShownState {
-  return Object.hasOwn(STATE_LABELS, state) ? state : "unknown"
-}
-
-export const STATE_LABELS: Record<FactoryShownState, string> = {
-  starting: "Launching session",
-  running: "Working",
-  waiting_answer: "Waiting for supervisor",
-  reviewing: "In wave review",
-  blocked: "Blocked",
-  interrupted: "Interrupted",
-  merging: "Merging",
-  done: "Done",
-  cancelled: "Cancelled",
-  unknown: "Unknown state",
+  return Object.hasOwn(TASK_STATE_LABELS, state) ? state : "unknown"
 }
 
 interface BoardColumn {
@@ -61,7 +45,7 @@ export const FINISHED_STATES: readonly FactoryShownState[] = ["done", "cancelled
 
 /** One-line status of a task: the shown state, and the round once the first one started. */
 export function taskStatusLine(task: Pick<FactoryTask, "state" | "interrupted" | "round">): string {
-  const label = STATE_LABELS[shownState(task)]
+  const label = TASK_STATE_LABELS[shownState(task)]
   const round = task.round ?? 0
   return round > 0 ? `${label} · round ${round}` : label
 }

@@ -6,8 +6,8 @@
  *   every other field from the caller's state
  * - Imports nothing above wave/: the answers joining plans, the brainstorm and the tree live in `src/views/`
  */
-import type { AgentRow, AgentRun, MinorFinding, ScoutRow, State, Unknown, Usage, WaveDeclaration, WaveView } from "../answers.ts";
-import { lastActivity, readScouts, refusal, scoutLastFacts, sessionSummary, taskLastFacts, taskLook, type ScoutRead, type SessionSummary, type TaskLook, type TaskView, type TaskWave } from "../task/task-views.ts";
+import type { AgentRow, AgentRun, ListedTask, MinorFinding, ScoutRow, State, TaskView, Unknown, Usage, WaveDeclaration, WaveView } from "../answers.ts";
+import { lastActivity, readScouts, refusal, scoutLastFacts, sessionSummary, taskLastFacts, taskLook, type ScoutRead, type SessionSummary, type TaskLook, type TaskWave } from "../task/task-views.ts";
 import { minorFindings, type Spent } from "../task/state.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { addUsage, cacheHitRate, FactoryError, NO_USAGE } from "../base/util.ts";
@@ -42,9 +42,6 @@ export async function taskWave(record: TaskRecord, known?: WaveFold): Promise<Ta
 export async function taskView(record: TaskRecord): Promise<TaskView> {
   return (await taskLook(record, await taskWave(record))).view;
 }
-
-/** A task in a listing: its view without the texts and histories that grow with its rounds; `tasks.get` answers those. */
-export type ListedTask = Omit<TaskView, "lastMessage" | "review" | "minors" | "notes" | "rounds">;
 
 /** The listed views of `records`, each wave read once however many of its tasks are listed; one of `readWaves`, which the caller read already, not again. */
 export async function listedTasks(records: readonly TaskRecord[], readWaves: readonly WaveFile[] = []): Promise<ListedTask[]> {

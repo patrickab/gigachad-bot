@@ -59,12 +59,16 @@ def test_fresh_copies_pass_the_check(checkout) -> None:
         (f"{PACKAGE}/cli.ts", "actions.json"),
         (f"{COPIES}/answers.ts", "answers.ts"),
         (f"{COPIES}/actions.json", "actions.json"),
+        (f"{PACKAGE}/cli.ts", "action-names.ts"),
+        (f"{COPIES}/action-names.ts", "action-names.ts"),
     ],
 )
 def test_the_check_names_a_stale_copy_and_writes_nothing_until_a_sync_repairs_it(checkout, changed, stale_copy) -> None:
-    addition = 'console.log("{}");\n' if changed.endswith("cli.ts") else "\n"
-    with (checkout / changed).open("a") as changed_file:
-        changed_file.write(addition)
+    if changed.endswith("cli.ts"):
+        (checkout / changed).write_text('console.log(JSON.stringify({ "tasks.get": {} }));\n')
+    else:
+        with (checkout / changed).open("a") as changed_file:
+            changed_file.write("\n")
     files_before = files_of(checkout)
 
     check = sync(checkout, "--check")

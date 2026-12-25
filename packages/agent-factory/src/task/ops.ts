@@ -48,7 +48,8 @@ import { mergeTask, prepareTaskBranch, rebaseWorktree, type MergeRecord } from "
 import { commitAnswerDrafts, messageRoundDrafts, reviewedDrafts, runMerge, runRound, type PipelineSteps, type RoundResult } from "./pipeline.ts";
 import { CommandRunner, runCommand, type Exec } from "../base/run.ts";
 import type { DecisionAsk, MergeData, State } from "../answers.ts";
-import { applyEntry, conflictFeedback, customDraft, FEEDBACK_TYPE, isFinal, isResting, mergeFailedPrompt, parseStartPayload, RETRY_PROMPT, stateDraft, type CustomEntry, type Draft, type EntryData, type EntryType, type FeedbackDraft, type MergeIntentData, type Snapshot, type ReviewData, type Task, type Trigger } from "./state.ts";
+import { applyEntry, conflictFeedback, customDraft, FEEDBACK_TYPE, isFinal, isResting, mergeFailedPrompt, parseStartPayload, RETRY_PROMPT, stateDraft, type CustomEntry, type Draft, type EntryData, type EntryType, type FeedbackDraft, type MergeIntentData, type Snapshot, type Task, type Trigger } from "./state.ts";
+import type { ReviewData } from "../answers.ts";
 import type { TaskRecord } from "./tasks.ts";
 import { errorText, outputTail } from "../base/util.ts";
 

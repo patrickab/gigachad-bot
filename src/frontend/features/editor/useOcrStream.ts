@@ -1,10 +1,10 @@
 // Streams the LaTeX OCR of an image with a model; a new image or model restarts it, unmount aborts it.
-// - The text shows at the pace of the assistants (`createFlush`); a stream that was replaced or unmounted changes nothing any more
+// - The text shows at the pace of the assistants (`createFlush`, `lib/chatTurn.ts`); a stream that was replaced or unmounted changes nothing any more
 // - A failure is the text's last line, an abort is silent
 "use client"
 
 import { useEffect, useState } from "react"
-import { createFlush } from "@/components/content/AssistantChat"
+import { createFlush } from "@/lib/chatTurn"
 import { createOCRStream } from "@/lib/client"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { answerText, appendAnswerLine } from "@/lib/answerSegments"

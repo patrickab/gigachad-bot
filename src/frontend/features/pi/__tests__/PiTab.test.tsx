@@ -25,7 +25,6 @@ vi.mock("../PiWorkspacePicker", async (importOriginal) => {
   return { ...actual, PiWorkspacePicker: vi.fn(actual.PiWorkspacePicker) }
 })
 
-vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => ({ ocrModel: "" }),
@@ -399,7 +398,6 @@ describe("PiTab", () => {
     const props = threadViewProps()
     expect(props.onShell).toBeTypeOf("function")
     expect(props.onSideQuestion).toBeTypeOf("function")
-    expect(props.followUps?.texts).toEqual([])
     expect(props.turnActions?.onFork).toBeTypeOf("function")
     expect(props.turnActions?.onEdit).toBeTypeOf("function")
     expect(props.search?.scrollRef).toBeDefined()

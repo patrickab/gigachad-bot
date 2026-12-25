@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { waveCard } from "../views/cards.ts";
 import { callAction } from "../core.ts";
-import type { TaskView } from "../task/task-views.ts";
+import type { TaskView } from "../answers.ts";
 import { approvedPlanStore, startPlanStore, caseDir, caseTests, expectError, getWave, git, makeRepo, recordById, registeredRepo, reviewGate, spec, startWave, TAG, taskOf, until, useCoreFixture, waveId, writeRestingTask } from "../task/core-test-kit.ts";
 import { listTasks, taskStart } from "../task/tasks.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";

@@ -12,11 +12,12 @@ from pydantic import BaseModel, ConfigDict
 
 from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity
-from backend.routes.deps import get_chat_cleanup, get_project_store
+from backend.routes.deps import get_chat_cleanup, get_file_roots, get_project_store
 from backend.routes.schemas import ChatSnapshot, StatusResponse
 from lib import plugins
 from lib.chat_cleanup import ChatCleanup
 from lib.data_store import StorageConflictError
+from lib.file_roots import FileRoots
 from lib.postgres_pool import get_postgres_pool
 from lib.project_store import ProjectExists, ProjectStore, may_move_project_folders
 
@@ -77,6 +78,8 @@ class ProjectListItem(BaseModel):
     slug: str
     archived: bool
     linked_root: str | None
+    # The folder on disk that applies (`lib.project_folder`).
+    folder: str | None
     tabs: list[ProjectTab]
     # Display names the project gives its files, by path.
     file_names: dict[str, str]
@@ -105,8 +108,10 @@ class UpdatedProject(BaseModel):
 # a blocking call on the event loop would stall every concurrent request, SSE streams included.
 # Unset fields stay out of these answers: a stored tab without `name` or `title`, a new project without `linked_root`.
 @router.get("", response_model=ProjectList, response_model_exclude_unset=True)
-def list_projects(store: ProjectStore = Depends(get_project_store)) -> dict[str, Any]:
-    return {"projects": store.list_projects()}
+def list_projects(
+    store: ProjectStore = Depends(get_project_store), roots: FileRoots = Depends(get_file_roots)
+) -> dict[str, Any]:
+    return {"projects": store.list_projects(roots.roots())}
 
 
 @router.get("/{slug}", response_model=ProjectData, response_model_exclude_unset=True)

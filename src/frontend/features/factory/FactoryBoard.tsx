@@ -13,19 +13,19 @@ import { IconButton } from "@/components/ui/IconButton"
 import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { capturePointerDrag } from "@/lib/pointer"
 import { StatusDot } from "@/components/ui/StatusDot"
-import { InTopBar } from "@/features/navigation/TopBarSlots"
+import { InTopBar } from "@/components/ui/top-bar/TopBarSlots"
 import { useStoredJson } from "@/hooks/useStoredJson"
 import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { useNowMs } from "@/hooks/useNowMs"
 import { ApiError, callFactory } from "@/lib/client"
-import type { FactoryConfig, FactoryTask, FactoryTaskRemoval, FactoryWave } from "@/lib/domain/factory"
+import { TASK_STATE_LABELS, type FactoryConfig, type FactoryTask, type FactoryTaskRemoval, type FactoryWave } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
 import { cn, errorMessage } from "@/lib/utils"
 import { ConfigDraft } from "./ConfigDraft"
 import { FactorySettingsDialog } from "./FactorySettingsDialog"
 import { NewTaskDialog } from "./NewTaskDialog"
-import { BOARD_COLUMNS, STATE_LABELS, WAITING_STATES, shownState, taskStatusLine, taskTone } from "./states"
+import { BOARD_COLUMNS, WAITING_STATES, shownState, taskStatusLine, taskTone } from "./states"
 import { treeOfWaves, waveColumn, waveName, type WaveColumn, type WaveGroup } from "./waveTree"
 import { WaveContainers } from "./WaveTree"
 import { dismissLaunch, retryLaunch, useFactoryLaunches, useOlderTasks, type FactoryLaunch } from "./useFactoryTasks"
@@ -243,7 +243,7 @@ function LaunchCard({ launch }: { launch: FactoryLaunch }) {
         <span className="break-words pr-14 text-sm font-semibold text-ink">{title}</span>
         <span role="status" className="flex min-w-0 items-center gap-2 text-[11px]">
           <StatusDot tone={failed ? "error" : "active"} />
-          <span className={cn("truncate", failed ? "text-danger" : "text-ink-subtle")}>{failed ? "Could not start" : STATE_LABELS.starting}</span>
+          <span className={cn("truncate", failed ? "text-danger" : "text-ink-subtle")}>{failed ? "Could not start" : TASK_STATE_LABELS.starting}</span>
         </span>
         {failed && <span className="line-clamp-3 text-[11px] text-ink-subtle">{launch.error}</span>}
       </div>

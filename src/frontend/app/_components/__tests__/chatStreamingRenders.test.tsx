@@ -16,7 +16,7 @@ import { composerEditor, draftText, sendText, typeInto } from "@/components/ui/_
 /**
  * A streamed frame re-renders the live turn only, wired as the app wires it: `useTabChat`'s real outputs, passed to
  * `TabChat` the way `TabContent` passes them; `ChatContainer` renders the pairs on the shared `ConversationColumn`.
- * Only the network (`@/lib/client/api`, the shared resources) and the app-wide providers (tab, branches, undo, tools,
+ * Only the network (`@/lib/client/api`, the shared resources) and the app-wide providers (tab, branches, undo,
  * settings) are stubbed, with values as stable as the real ones.
  *
  * Props covered, every one `TabContent` hands `TabChat` (add a new one here and to `ChatOfTab` below):
@@ -29,7 +29,7 @@ import { composerEditor, draftText, sendText, typeInto } from "@/components/ui/_
  * Text is counted where it renders (`LaTeXMarkdown`, by content), a question's attachments where they render (`MessageAttachments`, by names).
  */
 
-const { renders, stream, history, branches, undoDelete, enabledTools, project } = vi.hoisted(() => ({
+const { renders, stream, history, branches, undoDelete, project } = vi.hoisted(() => ({
   renders: new Map<string, number>(),
   stream: { current: null as null | { push: (event: SSEEvent) => void } },
   history: { current: null as unknown },
@@ -38,7 +38,6 @@ const { renders, stream, history, branches, undoDelete, enabledTools, project } 
     createBranch: async () => ({ childFile: "child.json", chatId: "child" }),
   },
   undoDelete: { schedule: () => {}, pending: () => false },
-  enabledTools: { enabledTools: [], toggleTool: () => {} },
   project: { projects: [] },
 }))
 
@@ -99,7 +98,6 @@ vi.mock("@/hooks/useResource", async (importOriginal) => ({
 }))
 vi.mock("@/features/navigation/BranchContext", () => ({ useBranchActions: () => branches }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => undoDelete }))
-vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => enabledTools }))
 vi.mock("@/contexts/ProjectContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/ProjectContext")>(),
   useProject: () => project,
@@ -148,7 +146,7 @@ vi.mock("../useTabChat", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../useTabChat")>()
   return { ...actual, useTabChat: (...args: Parameters<typeof actual.useTabChat>) => { count("TabWorkspace"); return actual.useTabChat(...args) } }
 })
-vi.mock("@/features/chat/messages/MessageAttachments", () => ({
+vi.mock("@/features/conversation/MessageAttachments", () => ({
   MessageAttachments: ({ attachments }: { attachments: Attachment[] }) => {
     count(`attachments:${attachments.map((attachment) => attachment.name).join(",")}`)
     return null
@@ -181,30 +179,15 @@ const reveal: ChatReveal = { historyFile: null, qaIndex: null, seq: 0 }
 const onOpenChat = () => {}
 const onOpenItem = () => {}
 
-/** `TabContent`'s chat body for a non-empty chat: `useTabChat`'s outputs handed down prop for prop. */
+/** `TabContent`'s chat body for a non-empty chat: `useTabChat`'s chat props and the tab's own. */
 function ChatOfTab({ onTabChat }: { onTabChat: (tabChat: ReturnType<typeof useTabChat>) => void }) {
   const tabChat = useTabChat({ onOpenChat, onOpenItem })
   onTabChat(tabChat)
-  const { chat, chatId, branchMessageIdx, historyLoading, extracting, chatInputRef, docs, turns, attachmentActions, attachMenuItems, onEditPair, onBranch } = tabChat
   return (
     <TabChat
-      chat={chat}
-      chatId={chatId}
-      historyFile={tab.tab.historyFile ?? null}
-      draftKey={`chat::${tab.tab.historyFile}`}
-      historyLoading={historyLoading}
-      onEditPair={onEditPair}
-      extracting={extracting}
-      onSend={(text, attachments) => void turns.handleSend(text, attachments)}
-      onBranch={onBranch}
+      {...tabChat.chatProps}
+      onSend={(text, attachments) => void tabChat.turns.handleSend(text, attachments)}
       reveal={reveal}
-      branchMessageIdx={branchMessageIdx}
-      chatInputRef={chatInputRef}
-      slug={null}
-      attachmentActions={attachmentActions}
-      attachMenuItems={attachMenuItems}
-      composerLeading={undefined}
-      composerNotice={turns.turnError || docs.attachError || undefined}
     />
   )
 }
@@ -239,11 +222,11 @@ describe("a tab's chat while a reply streams", () => {
       act(() => stream.current!.push({ event: "token", data: token }))
       await waitFor(() => expect(renders.get(answer)).toBeGreaterThan(0))
     }
-    expect(tabChat.chat.get().isStreaming).toBe(true)
+    expect(tabChat.chatProps.chat.get().isStreaming).toBe(true)
     expect(watchedRenders()).toEqual(before)
 
     act(() => stream.current!.push({ event: "done", data: "" }))
-    await waitFor(() => expect(tabChat.chat.get().isStreaming).toBe(false))
+    await waitFor(() => expect(tabChat.chatProps.chat.get().isStreaming).toBe(false))
     expect(watchedRenders()).toEqual(before)
   })
 
@@ -261,7 +244,7 @@ describe("a tab's chat while a reply streams", () => {
       for (let index = 0; index < frames; index++) {
         answer += "z"
         act(() => stream.current!.push({ event: "token", data: "z" }))
-        await waitFor(() => expect(tabChat.chat.get().messages.at(-1)?.content).toBe(answer))
+        await waitFor(() => expect(tabChat.chatProps.chat.get().messages.at(-1)?.content).toBe(answer))
       }
     }
     const answerRenders = () => [...renders].reduce((sum, [text, count]) => /^z+$/.test(text) ? sum + count : sum, 0)
@@ -384,6 +367,6 @@ async function questionRendersPerTokenFrames(tabChat: () => ReturnType<typeof us
   for (let index = 0; index < frames; index++) await frame()
   const count = (renders.get(key) ?? 0) - before
   act(() => stream.current!.push({ event: "done", data: "" }))
-  await waitFor(() => expect(tabChat().chat.get().isStreaming).toBe(false))
+  await waitFor(() => expect(tabChat().chatProps.chat.get().isStreaming).toBe(false))
   return count
 }

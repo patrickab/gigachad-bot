@@ -1,5 +1,5 @@
-// Project mutations (create, rename, archive, delete, document rename) bound to the shared project list.
-// - Which project a chat belongs to is the tab's `projectSlug`, never provider state; a rename announces moved files
+// Project mutations (create, rename, archive, delete) bound to the shared project list.
+// - Which project a chat belongs to is the tab's `projectSlug`, never provider state
 "use client"
 
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react"
@@ -7,10 +7,9 @@ import { displayName, type ProjectListItem } from "@/lib/domain/projects"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { useResource } from "@/hooks/useResource"
 import {
-  announceFileChange, announceFileMove, forgetProjectDocuments, projectsResource, refresh,
+  forgetProjectDocuments, projectsResource, refresh,
   createProject as apiCreateProject, deleteProject as apiDeleteProject,
   setProjectArchived as apiSetProjectArchived, renameProject as apiRenameProject,
-  renameDocument as apiRenameDocument, type RenamedDocument,
 } from "@/lib/client"
 
 interface ProjectContextState {
@@ -34,20 +33,6 @@ const NO_PROJECTS: ProjectListItem[] = []
 export function useDisplayName(): (slug: string | null | undefined, path: string) => string | undefined {
   const projects = useContext(ProjectContext)?.projects ?? NO_PROJECTS
   return useCallback((slug, path) => displayName(projects, slug, path), [projects])
-}
-
-/** Rename `path` of project `slug` (a note when empty), read the projects again so every view shows the new name, and announce a moved file and the files rewritten to follow it. */
-export function useRenameDocument(): (slug: string, path: string, name: string) => Promise<RenamedDocument> {
-  const refreshProjects = useContext(ProjectContext)?.refreshProjects
-  return useCallback(async (slug, path, name) => {
-    const renamed = await apiRenameDocument(slug, path, name)
-    await refreshProjects?.().catch(() => {})
-    if (renamed.path !== path) {
-      announceFileMove({ from: path, to: renamed.path })
-      for (const changed of renamed.changed) announceFileChange(changed)
-    }
-    return renamed
-  }, [refreshProjects])
 }
 
 /** Binds the project mutations to the shared project list. Which project a chat belongs to is the tab's `projectSlug`, never provider state. */

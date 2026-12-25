@@ -167,4 +167,16 @@ describe("chrome", () => {
     expect(configs).toEqual(["probe", second.config.selectedModel])
     expect(front.tab.historyFile).toBe("p/a.json")
   })
+
+  it("resets the tab's tools when it opens another chat, not when the same chat shows again", () => {
+    const manager = createRef<TabManagerHandle>()
+    sessionStorage.clear()
+    render(<TabManager ref={manager}>{null}</TabManager>)
+    act(() => manager.current!.openTab({ ...nextTab({ tools: ["web_search"] }), historyFile: "p/a.json" }))
+    const chosen = manager.current!.getTabs()[1].id
+    act(() => manager.current!.showChat("p/a.json", chosen))
+    expect(manager.current!.getTabs()[1].config.tools).toEqual(["web_search"])
+    act(() => manager.current!.showChat("p/b.json", chosen))
+    expect(manager.current!.getTabs()[1].config.tools).toBeNull()
+  })
 })

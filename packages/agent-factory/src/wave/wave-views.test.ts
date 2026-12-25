@@ -11,7 +11,7 @@ import { sessionAgents } from "../views/tree-input.ts";
 import { recordScoutState, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
 import type { AgentCaller } from "../agents/agent-runs.ts";
 import { taskLockPath, tasksDir, writeTask } from "../task/tasks.ts";
-import type { TaskView } from "../task/task-views.ts";
+import type { TaskView } from "../answers.ts";
 import { isWaitingForCores, runBooked } from "../pool/core-budget.ts";
 import { taskCard, waveCard } from "../views/cards.ts";
 import { waveLockPath, waveReviewsDir, appendWaveEvent, createWave, listWaves, readWave } from "./wave-store.ts";

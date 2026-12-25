@@ -117,7 +117,7 @@ sequenceDiagram
   ("Notices" below).
 - **Stages**: `queued`, `orchestrating`, `building`, `reviewing`, `merging`, `merged`, `blocked` (reasons `conflict`,
   `gates`, `dirty`, `infra`, `review_failed`, `rejected`), `cancelled`. The frontend takes them from the
-  factory's answer types (`agent-factory/answers`, a committed copy in `src/frontend/lib/factory-answers/`, beside `actions.json`, the `factory actions --json` that `factoryParams.test.tsx` checks the UI's call params against; `scripts/sync-factory-answers.sh` writes both from `packages/agent-factory` of the same checkout, and the `openapi` check fails while one is stale).
+  factory's answer types (`agent-factory/answers`, a committed copy in `src/frontend/lib/factory-answers/`, beside `actions.json`, the `factory actions --json` that `factoryParams.test.tsx` checks the UI's call params against, and `action-names.ts`, the `FactoryActionName` union of those actions; `scripts/sync-factory-answers.sh` writes them from `packages/agent-factory` of the same checkout, and the `openapi` check fails while one is stale).
 - **A task outside a wave** always runs in the fast lane: no reviewer, it merges straight into its target once its gates
   pass. A task state the frontend does not know (one stored by an older factory) shows as a neutral "Unknown state".
 
@@ -347,7 +347,7 @@ Deeper behavior from here on.
     each part asked for.
   - `tasks.list` answers the current tasks (its help names the window); only the board's "Show all" and the phone's factory
     channel read the whole history with `all`. Its window for tasks outside waves and the Plans tab's are two constants that must
-    agree: `RECENT_TASKS_MS` (`task/task-views.ts` of the package) and `RECENT_DAYS` (`features/pi/fastLaneCards.ts`)
+    agree: `RECENT_TASKS_MS` (`task/task-views.ts` of the package) and `RECENT_DAYS` (`features/factory-panel/fastLaneCards.ts`)
   - A list has one read at a time, and equal reads share one CLI run (`lib/factory_cli.py` `factory_read`): each run costs
     the host a CPU core for a second or more, and overlapping ones overloaded it
   - catching up plan starts: at its start and every 5 minutes the backend asks the factory, per repository, to start the
@@ -357,8 +357,8 @@ Deeper behavior from here on.
     `~/.cache/gigachad/factory-images/`), their absolute paths appended to the text for the coder to open
 - **Frontend** (`src/frontend/features/factory/`): board, task view (timeline plus a message box), settings, all
   through `callFactory(action, params)`, except the task diff (the backend route above). The task view's shell opens in
-  the repo's checkout. `features/pi` shows a session's waves and notices and never imports
-  `features/factory`; what both need lives in `lib/domain/factory.ts`.
+  the repo's checkout. `features/pi` shows a session's factory notices and opens its panel
+  (`features/factory-panel`); neither imports `features/factory`; what both need lives in `lib/domain/factory.ts`.
   - Factory answers (`waves.list`, `brainstorm.get`, `plans.get`) pass one parser at the API boundary
     (`lib/domain/factoryAnswers.ts`); an unknown version or shape shows one line in the view that asked, never a render
 - **Repo** (`factory.yaml`, `.factory/agents/{coder,reviewer}.md`): hooks, gates, protected paths, preview, role
@@ -580,18 +580,18 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   outcome (`WaveOutcome.tsx`: reviews newest first with findings and a link to the reviewer's session, failed gate
   runs, the merged commit range). Waves of one column sharing a tag
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
-- **Factory panel in a Pi tab** (`features/pi/FactorySidebar.tsx`): the Factory button in the file panel's
+- **Factory panel in a Pi tab** (`features/factory-panel/FactorySidebar.tsx`): the Factory button in the file panel's
   own bar reveals its Factory tab (opening a brainstorm first when the session has none), with three tabs: Plans (the brainstorm, below), Analytics
   (`WaveAnalytics.tsx`: `insights` over all waves, opening with its `summary` of what stands out, or one wave) and Docs (`FactoryDocs.tsx`: what an agent loads of the
   repository's map). It shows only under the agent window host (`agentWindow.ts`, provided by `WorkspaceSurface.tsx`); every agent
   click in it opens that agent's floating window (`features/factory/AgentWindow.tsx`) by handle, never the task view.
-- **Waves in a Pi tab** (`features/pi/useSessionWaves.ts`): the session's waves, active agents, cost and brainstorm from
-  `waves.list` (`origin`: the session), one shared read; an agent thread's under every id its work may be recorded by (`useThreadWork.ts`)
+- **Waves in a Pi tab** (`features/factory-panel/useSessionWaves.ts`): the session's waves, active agents, cost and brainstorm from
+  `waves.list` (`origin`: the session), one shared read; an agent thread's under every id its work may be recorded by (`features/pi/useThreadWork.ts`)
   - The top bar counts the active agents and adds the factory's cost to the session's; the count opens a list of them, each leading to its window
   - Analytics covers all waves of the machine, also for a session without waves of its own. No view of the frontend draws the `tree` or the agents table of `waves.list`: plans,
     their waves, tasks and agents come from `brainstorm.get` (the Plans tab), and a wave outside a plan shows on the board
   - Decisions taken for the owner stand at the end of the Plans tab (`DecidedForYou.tsx`)
-- **Brainstorm** (`features/pi/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the factory panel's
+- **Brainstorm** (`features/factory-panel/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the factory panel's
   Plans tab, for a session with a brainstorm (`waves.list`'s `brainstormRef`; the panel reads no other part of the brainstorm there, the content comes from `brainstorm.get`)
   - A flat overview (`brainstormOverview.ts`, contract brainstorm-overview): one card per idea and per plan, shown once,
     in the groups Planning (Needs you, Ideas, Parked), Building and Landed; above them the Decide section with all that waits on the owner

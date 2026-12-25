@@ -2,8 +2,9 @@
 // newest first, the subset a search found, and the projects they belong to.
 // - A search finds agent sessions by content (the engine's thread search) and by title and folder, chats by the server's
 //   chat search
+// - An agent session's place and project follow `features/threads/sessionCheckouts`, so desktop and phone name it alike
 // - A chat a search found shows even when the chat listing has not caught up with it
-import { piSessionRepository } from "@/features/pi/usePiSidebar"
+import { piSessionPlace, piSessionRepository } from "@/features/threads/sessionCheckouts"
 import { isSessionNamed } from "@/features/threads/threadSessions"
 import { searchChats, searchSessionThreads, type ChatListing, type PiRepository, type SessionRow } from "@/lib/client"
 import { abbreviatePath, baseName, dirName, shortPath, trimSlash } from "@/lib/paths"
@@ -28,8 +29,10 @@ export type SessionEntry =
 /** What a search found: a thread by its id, a chat with its listing. */
 export type SessionMatch = { kind: "thread"; threadId: string } | { kind: "chat"; chat: ChatListing }
 
-function agentEntry(row: SessionRow): SessionEntry {
-  return { kind: "agent", key: row.key, title: row.title, place: abbreviatePath(shortPath(row.cwd)), updatedAt: row.updatedAt, row }
+function agentEntry(row: SessionRow, repositories: readonly PiRepository[]): SessionEntry {
+  // Abbreviates the folder of a session outside every checkout, a checkout's name stays whole
+  const place = abbreviatePath(piSessionPlace(row, repositories))
+  return { kind: "agent", key: row.key, title: row.title, place, updatedAt: row.updatedAt, row }
 }
 
 function chatEntry(chat: ChatListing): SessionEntry {
@@ -40,16 +43,16 @@ function chatEntry(chat: ChatListing): SessionEntry {
 const byNewest = (left: SessionEntry, right: SessionEntry) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt)
 
 /** Agent sessions and chats as one list, newest first. */
-export function sessionEntries(rows: readonly SessionRow[], chats: readonly ChatListing[]): SessionEntry[] {
-  return [...rows.map(agentEntry), ...chats.map(chatEntry)].sort(byNewest)
+export function sessionEntries(rows: readonly SessionRow[], chats: readonly ChatListing[], repositories: readonly PiRepository[]): SessionEntry[] {
+  return [...rows.map((row) => agentEntry(row, repositories)), ...chats.map(chatEntry)].sort(byNewest)
 }
 
 /** The agent sessions `query` names or whose content a search found, with the chats it found, newest first. */
-export function matchedEntries(rows: readonly SessionRow[], query: string, matches: readonly SessionMatch[]): SessionEntry[] {
+export function matchedEntries(rows: readonly SessionRow[], query: string, matches: readonly SessionMatch[], repositories: readonly PiRepository[]): SessionEntry[] {
   const matchedThreadIds = new Set(matches.flatMap((match) => (match.kind === "thread" ? [match.threadId] : [])))
   const matchedRows = rows.filter((row) => isSessionNamed(row, query) || matchedThreadIds.has(row.thread.threadId))
   const matchedChats = matches.flatMap((match) => (match.kind === "chat" ? [match.chat] : []))
-  return sessionEntries(matchedRows, matchedChats)
+  return sessionEntries(matchedRows, matchedChats, repositories)
 }
 
 /** A folder name and its project's slug alike, whatever separates their words. */

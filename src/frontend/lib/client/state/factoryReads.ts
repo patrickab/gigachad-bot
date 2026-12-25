@@ -15,12 +15,12 @@ import { createResource, onResourcesReset, type Resource } from "./resource"
 import { KEEP_EQUAL } from "./resources"
 import type { Brainstorm } from "@/lib/domain/brainstorm"
 import type { WavesListPart } from "agent-factory/answers"
-import type { FactoryListedTask, FactoryReleaseStatus, FactoryTask, FactoryWaveListParts } from "@/lib/domain/factory"
+import type { FactoryReleaseStatus, FactoryTask, FactoryWaveListParts } from "@/lib/domain/factory"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 
 /** The factory reads views share, by action, with the answer each gives. */
 export interface FactoryReadAnswers {
-  "tasks.list": { tasks: (FactoryTask & FactoryListedTask)[] }
+  "tasks.list": { tasks: FactoryTask[] }
   /** Whole without `parts`, else the parts asked for. */
   "waves.list": FactoryWaveListParts
   "brainstorm.get": Brainstorm

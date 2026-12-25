@@ -35,7 +35,7 @@ import { architectNoticePlans, sessionPlanViews } from "../plan/plan-views.ts";
 import { scoutDirs, scoutsDir, scoutView, type ScoutView } from "../agents/scouts.ts";
 import { isFinal } from "../task/state.ts";
 import { memoryStoreRoot } from "../base/store.ts";
-import type { TaskView } from "../task/task-views.ts";
+import type { TaskView } from "../answers.ts";
 import { tasksDir } from "../task/tasks.ts";
 import { short } from "../base/util.ts";
 import type { TreeInput } from "../views/view-rows.ts";

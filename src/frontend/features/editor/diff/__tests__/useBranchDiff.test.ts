@@ -1,0 +1,161 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { renderHook, waitFor } from "@testing-library/react"
+import type { BranchChanges } from "@/lib/domain/files"
+import { parseBranchDiff } from "../branchPatch"
+import { useBranchDiff } from "../useBranchDiff"
+
+const MODIFIED = `diff --git a/src/a.ts b/src/a.ts
+index 1111111..2222222 100644
+--- a/src/a.ts
++++ b/src/a.ts
+@@ -1,3 +1,3 @@
+ const one = 1
+-const two = 3
++const two = 2
+ const three = 3
+`
+const ADDED = `diff --git a/docs/new file.md b/docs/new file.md
+new file mode 100644
+index 0000000..3333333
+--- /dev/null
++++ b/docs/new file.md
+@@ -0,0 +1,2 @@
++# New
++text
+`
+const DELETED = `diff --git a/old.py b/old.py
+deleted file mode 100644
+index 4444444..0000000
+--- a/old.py
++++ /dev/null
+@@ -1 +0,0 @@
+-print("old")
+`
+const BINARY = `diff --git a/img/logo.png b/img/logo.png
+new file mode 100644
+index 0000000..5555555
+Binary files /dev/null and b/img/logo.png differ
+`
+const read = vi.fn<() => Promise<BranchChanges>>()
+
+beforeEach(() => {
+  read.mockReset()
+})
+
+type ChangedFile = BranchChanges["files"][number]
+const counts = (path: string, added: number, removed: number): ChangedFile => ({ path, added, removed })
+const A = counts("src/a.ts", 1, 1)
+const NEW = counts("docs/new file.md", 2, 0)
+const OLD = counts("old.py", 0, 1)
+const LOGO = counts("img/logo.png", 0, 0)
+
+describe("parseBranchDiff", () => {
+  it("shows the core's files in its order with its counts, each with its section's status and lines", () => {
+    const files = parseBranchDiff({ diff: BINARY + DELETED + ADDED + MODIFIED, files: [A, NEW, OLD, LOGO] })
+
+    expect(files.map((file) => [file.path, file.status, file.added, file.removed])).toEqual([
+      ["src/a.ts", "modified", 1, 1],
+      ["docs/new file.md", "added", 2, 0],
+      ["old.py", "deleted", 0, 1],
+      ["img/logo.png", "added", 0, 0],
+    ])
+    expect(files[0].patch.lines!.map((line) => line.kind)).toEqual(["hunk", "context", "removed", "added", "context"])
+    expect(files[3].patch.lines).toBeNull()
+  })
+
+  it("keeps a file the diff was cut before, without lines", () => {
+    const files = parseBranchDiff({ diff: MODIFIED, files: [A, counts("package-lock.json", 900, 20)] })
+
+    expect(files.map((file) => [file.path, file.added, file.removed, file.patch.lines])).toEqual([
+      ["src/a.ts", 1, 1, expect.any(Array)],
+      ["package-lock.json", 900, 20, null],
+    ])
+  })
+
+  it("has no files for an empty answer", () => {
+    expect(parseBranchDiff({ diff: "", files: [] })).toEqual([])
+  })
+
+  it("keeps the parsed file of an unchanged one", () => {
+    const before = parseBranchDiff({ diff: MODIFIED + ADDED, files: [A, NEW] })
+    const after = parseBranchDiff({ diff: MODIFIED + ADDED.replace("+text", "+more"), files: [A, NEW] }, before)
+
+    expect(after[0]).toBe(before[0])
+    expect(after[1]).not.toBe(before[1])
+    expect(after[1].patch.lines!.at(-1)!.text).toBe("more")
+  })
+})
+
+/** An answer with one file per section of `text`. */
+const diff = (text: string): BranchChanges => ({ base: "abc", diff: text, files: [...text.matchAll(/^diff --git a\/(\S+) /gm)].map(([, path]) => counts(path, 1, 1)) })
+
+function renderDiff(isEnabled = true) {
+  return renderHook((props) => useBranchDiff(read, props.revision, props.isEnabled), { initialProps: { revision: 0, isEnabled } })
+}
+
+/** A read that answers when told to. */
+function pendingRead() {
+  let answer: (answered: BranchChanges) => void = () => {}
+  read.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+  return (answered: BranchChanges) => answer(answered)
+}
+
+describe("useBranchDiff", () => {
+  it("reads the diff on mount and again when the revision changes, keeping the shown files meanwhile", async () => {
+    read.mockResolvedValueOnce(diff(MODIFIED))
+    const hook = renderDiff()
+    expect(hook.result.current.files).toBeUndefined()
+    await waitFor(() => expect(hook.result.current.files).toHaveLength(1))
+    expect(read).toHaveBeenCalledTimes(1)
+
+    const answer = pendingRead()
+    hook.rerender({ revision: 4, isEnabled: true })
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
+    expect(hook.result.current.files).toHaveLength(1)
+
+    answer(diff(MODIFIED + ADDED))
+    await waitFor(() => expect(hook.result.current.files).toHaveLength(2))
+
+    hook.rerender({ revision: 4, isEnabled: true })
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it("reads nothing while disabled, holding the files read last", async () => {
+    read.mockResolvedValue(diff(MODIFIED))
+    const hook = renderDiff(false)
+    expect(hook.result.current).toEqual({ files: undefined, error: "" })
+    expect(read).not.toHaveBeenCalled()
+
+    hook.rerender({ revision: 0, isEnabled: true })
+    await waitFor(() => expect(hook.result.current.files).toHaveLength(1))
+
+    hook.rerender({ revision: 1, isEnabled: false })
+    expect(hook.result.current.files).toHaveLength(1)
+    hook.rerender({ revision: 0, isEnabled: true })
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it("drops an older answer that arrives late", async () => {
+    const answerFirst = pendingRead()
+    const answerSecond = pendingRead()
+    const hook = renderDiff()
+
+    hook.rerender({ revision: 1, isEnabled: true })
+    answerSecond(diff(MODIFIED + ADDED))
+    await waitFor(() => expect(hook.result.current.files).toHaveLength(2))
+
+    answerFirst(diff(MODIFIED))
+    await Promise.resolve()
+    expect(hook.result.current.files).toHaveLength(2)
+  })
+
+  it("reports a failed read and keeps the files it has", async () => {
+    read.mockResolvedValueOnce(diff(MODIFIED)).mockRejectedValueOnce(new Error("the worktree of task t1 is gone (/w/t1)"))
+    const hook = renderDiff()
+    await waitFor(() => expect(hook.result.current.files).toHaveLength(1))
+
+    hook.rerender({ revision: 1, isEnabled: true })
+    await waitFor(() => expect(hook.result.current.error).toBe("the worktree of task t1 is gone (/w/t1)"))
+    expect(hook.result.current.files).toHaveLength(1)
+  })
+})

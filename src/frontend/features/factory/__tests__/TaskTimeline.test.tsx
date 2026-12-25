@@ -76,7 +76,7 @@ describe("TaskTimeline", () => {
 
     expect(first.getByText("ruff format")).toBeTruthy()
     expect(first.getByText("passed")).toBeTruthy()
-    expect(first.getByText("0.4s")).toBeTruthy()
+    expect(first.getByText("0s")).toBeTruthy()
     expect(first.getByText("exit 2")).toBeTruthy()
     expect(first.getByText("12s")).toBeTruthy()
     const output = first.getByText("1 failed").closest("details")!
@@ -101,7 +101,7 @@ describe("TaskTimeline", () => {
     const second = within(view.getByLabelText("Round 2"))
 
     expect(second.getByText("rejected")).toBeTruthy()
-    expect(second.getByText("10 in / 5 out · $0.25 · 4.0s")).toBeTruthy()
+    expect(second.getByText("10 in / 5 out · $0.25 · 4s")).toBeTruthy()
     expect(second.getByText("src/a.ts:12")).toBeTruthy()
     expect(second.getByText("blocker")).toBeTruthy()
     expect(second.getByText("Leaks the handle").closest("details")!.open).toBe(true)

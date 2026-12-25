@@ -16,7 +16,7 @@
  */
 import { join } from "node:path";
 import { readScouts, taskTimeline } from "../task/task-views.ts";
-import { type AgentLaunch, type AgentRun, type CommandInsight, type Insights, type MachineInsight, type MachineUsage, MODEL_ROLES, type ModelRole, type PlanState, type PressurePoint, type Spread, type State, type SubjectUsage, type TaskRound, type TaskTime, type Usage, type UsageSum, type WaveStage, type WaveTime } from "../answers.ts";
+import { type AgentLaunch, type AgentRun, type CommandInsight, type Insights, type MachineInsight, type MachineUsage, MODEL_ROLES, type ModelRole, type PlanState, type PressurePoint, type Spread, type State, type SubjectUsage, type TaskAgents, type TaskRound, type TaskTime, type TestSelection, type Usage, type UsageSum, type WaveStage, type WaveTime } from "../answers.ts";
 import { lookWave, type WaveLook } from "../wave/wave-views.ts";
 import { isWavesAddCall } from "../wave/orchestrator-session.ts";
 import { planView } from "../plan/plan-views.ts";
@@ -38,8 +38,8 @@ import { readPlanState } from "../plan/plan-state.ts";
 import { factoryHome } from "../base/settings.ts";
 import { readRunFacts, type RunFacts } from "../base/run-facts.ts";
 import { readArchitectLog, type ArchitectEvent } from "../plan/architect.ts";
-import type { Spent, TaskAgents } from "../task/state.ts";
-import { selectionText, type TestSelection } from "../task/gates.ts";
+import type { Spent } from "../task/state.ts";
+import { selectionText } from "../task/gates.ts";
 import { facts, memoryStoreRoot } from "../base/store.ts";
 import { AGENT_ROLES, type AgentRole } from "../agents/agent-roles.ts";
 import { readToolFailures, type ToolFailure } from "../agents/tool-failures.ts";

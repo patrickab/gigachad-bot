@@ -70,7 +70,7 @@ const CORE_ACTIONS: Record<FactoryTaskState | "none", FactoryTaskAction[]> = {
 
 function task(state: FactoryTaskState | null, overrides: Partial<FactoryTask> = {}): FactoryTask {
   return factoryTask("t1", {
-    repo: "/home/u/git/demo", worktree: "/home/u/git/worktrees/demo/t1", branch: "factory/fix-header", title: "Fix the header",
+    repo: "/home/u/git/demo", branch: "factory/fix-header", title: "Fix the header",
     state, round: state === null ? null : 2, at: state === null ? null : "2025-01-01T00:01:00Z", running: state === "running" || state === "merging",
     actions: CORE_ACTIONS[state ?? "none"],
     ...overrides,

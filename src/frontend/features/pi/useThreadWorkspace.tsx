@@ -7,18 +7,15 @@
 "use client"
 
 import { GitCompare, RefreshCw } from "lucide-react"
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
 import { PinnedPanel } from "@/features/editor/FilePanel"
-import { parseBranchDiff, type BranchDiffFile } from "@/features/editor/diff/branchPatch"
 import { LazyBranchDiff } from "@/features/editor/diff/LazyDiffViewer"
-import type { FilePatch } from "@/features/editor/diff/useRootDiff"
-import { useReviewSession, type ReviewTarget } from "@/features/editor/diff/useReviewSession"
+import { useBranchDiff, useBranchReview } from "@/features/editor/diff/useBranchDiff"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { readThreadWorkspaceDiff, sendToThread, type LiveThreadState } from "@/lib/client"
-import { errorMessage } from "@/lib/utils"
 import { ThreadWorkspaceControls } from "./ThreadWorkspaceControls"
 
 /** The file panel's pinned tab after the preview (3). */
@@ -33,31 +30,6 @@ export interface ThreadWorkspace {
 
 const selectIsRunning = (state: LiveThreadState) => state.summary?.status === "running"
 
-/** The workspace diff's files, read on mount and again on each `revision`; shown files stay until the new ones arrive. */
-function useWorkspaceDiff(threadId: string, revision: number): { files: BranchDiffFile[] | undefined; error: string } {
-  const [files, setFiles] = useState<BranchDiffFile[]>()
-  const [error, setError] = useState("")
-  useEffect(() => {
-    let cancelled = false
-    readThreadWorkspaceDiff(threadId).then(
-      (answer) => {
-        if (cancelled) return
-        setFiles((shown) => parseBranchDiff(answer, shown))
-        setError("")
-      },
-      (cause: unknown) => {
-        if (cancelled) return
-        setFiles((shown) => shown ?? [])
-        setError(errorMessage(cause, "Could not load the changes"))
-      },
-    )
-    return () => { cancelled = true }
-  }, [threadId, revision])
-  return { files, error }
-}
-
-const NO_FILES: BranchDiffFile[] = []
-
 /** Send `text` to the thread's agent: steering its running turn, else as a new prompt. */
 function useSendToThread(threadId: string): (text: string) => Promise<void> {
   const isRunning = useThreadSelector(threadId, selectIsRunning)
@@ -67,14 +39,9 @@ function useSendToThread(threadId: string): (text: string) => Promise<void> {
 function WorkspaceDiffTab({ threadId, revision, onRefresh, onClose }: { threadId: string; revision: number; onRefresh: () => void; onClose: () => void }) {
   const { state } = useThreadWorkspaceState(threadId)
   const send = useSendToThread(threadId)
-  const { files, error } = useWorkspaceDiff(threadId, revision)
-  const shownFiles = files ?? NO_FILES
-  const patches = useMemo<Record<string, FilePatch>>(() => Object.fromEntries(shownFiles.map((file) => [file.path, file.patch])), [shownFiles])
-  const target: ReviewTarget = {
-    canSend: true,
-    send,
-  }
-  const review = useReviewSession(`workspace-diff:${threadId}`, target, shownFiles, patches)
+  const readDiff = useCallback(() => readThreadWorkspaceDiff(threadId), [threadId])
+  const { files, error } = useBranchDiff(readDiff, revision, true)
+  const review = useBranchReview(`workspace-diff:${threadId}`, files, { canSend: true, send })
   const workspace = state?.workspace
   if (!workspace || workspace.state === "landed" || workspace.state === "released") return null
   return (
@@ -93,7 +60,7 @@ function WorkspaceDiffTab({ threadId, revision, onRefresh, onClose }: { threadId
         </div>
         <ErrorText className="px-3 py-1">{error || review.sendError}</ErrorText>
         <div className="min-h-0 flex-1">
-          <LazyBranchDiff files={files} root={workspace.branch} review={{ ...review, patches }} />
+          <LazyBranchDiff files={files} root={workspace.branch} review={review} />
         </div>
       </div>
     </PinnedPanel>

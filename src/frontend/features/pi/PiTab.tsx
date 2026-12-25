@@ -2,7 +2,7 @@
 // harness catalog, or a placeholder for a tab still naming a pre-thread Pi session (`LegacySessionTab`).
 // - The tab's controls render into the tab bar's slots (`PiTopBar`): harness, thinking, model, context use; cost and cached share sit
 //   in the composer's row (`ThreadComposerUsage`), with the factory agents' cost in brackets
-// - `ThreadTab` plugs the thread parts (contract thread-tab-parts) into `ThreadView`: shell, held follow-ups, turn actions, /btw,
+// - `ThreadTab` plugs the thread parts (contract thread-tab-parts) into `ThreadView`: shell, turn actions, /btw,
 //   factory panel and header, findings, browser and preview panels (each with its tab in the file panel), workspace controls, context
 //   breakdown, search focus. Re-render trap: a streamed delta must re-render
 //   neither the top bar nor the composer, so hooks that read the transcript's items sit in `ThreadTabView` over a memoized
@@ -24,15 +24,15 @@ import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { CommandPicker } from "@/components/ui/CommandPicker"
 import { useLoaded } from "@/hooks/useLoaded"
 import { createThread, fetchThreadBranches, fetchThreadDefaults, type LiveThreadState, type Harness, type ModelRef, type ThreadSummary } from "@/lib/client"
+import { piSessionFolder, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useHarnessCatalog } from "@/features/threads/threadLists"
 import { choiceOnServedHarness, firstNamedModel, modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
 import { useThreadSelector } from "@/features/threads/useThread"
-import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import { useThreadShell } from "@/features/threads/useThreadShell"
 import type { Attachment, PiView } from "@/lib/domain/types"
-import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
-import type { ChatInputHandle } from "@/features/chat/composer/ChatInput"
-import { piDraftKey } from "@/features/chat/composer/useComposerDraft"
+import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
+import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
+import { piDraftKey } from "./composerInput"
 import { HostPicker } from "./HostPicker"
 import { PiWorkspacePicker } from "./PiWorkspacePicker"
 import { LegacySessionTab } from "./LegacySessionTab"
@@ -50,7 +50,6 @@ import { useThreadPreview } from "./useThreadPreview"
 import { ThreadWidgets } from "./ThreadWidgets"
 import { useThreadSideQuestion } from "./useThreadSideQuestion"
 import { useThreadTurnActions } from "./useThreadTurnActions"
-import { piSessionFolder, usePiRepositories } from "./usePiSidebar"
 import { useThreadWorkspace } from "./useThreadWorkspace"
 import type { PiCommand } from "./types"
 import { describeError } from "@/lib/utils"
@@ -203,7 +202,6 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
   const cwd = useThreadSelector(threadId, selectCwd)
   useTabWorkingDirectory(cwd ?? undefined)
   const onShell = useThreadShell(threadId)
-  const followUps = useThreadFollowUps(threadId)
   const turnActions = useThreadTurnActions(threadId, openThread)
   const sideQuestion = useThreadSideQuestion(threadId)
   const factory = useThreadFactory(threadId, repo)
@@ -226,7 +224,6 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
         onFirstSubmitted={onFirstSubmitted}
         onShell={onShell}
         onSideQuestion={sideQuestion.onSideQuestion}
-        followUps={followUps}
         turnActions={turnActions}
         aside={<>{factory.aside}{sideQuestion.panel}{browser}{preview}{workspace.panel}{findings}</>}
       />

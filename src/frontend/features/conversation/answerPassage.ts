@@ -1,5 +1,6 @@
 // The selected passage of an answer in a conversation, for `PassageComments`: Markdown, with formulas and code as their source.
-import { fenceCode, selectionToMarkdown } from "@gigachad/chat-ui"
+import { fenceCode } from "@gigachad/chat-ui"
+import { selectionToMarkdown } from "@/components/content/markdown/selectionToMarkdown"
 import type { Passage } from "@/components/content/PassageComments"
 import { lastLineBounds } from "@/hooks/useSelectionAction"
 

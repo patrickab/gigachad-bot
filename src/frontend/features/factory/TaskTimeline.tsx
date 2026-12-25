@@ -2,7 +2,7 @@
 // - Consumes `useTaskTimeline`'s entries in append order, grouped by `groupTimeline`, and the core's task usage
 // - Details (failed output, merge errors, earlier findings) stay behind disclosures
 // - A round's state the frontend does not know (stored by an older factory) shows as "Unknown state" (`knownState`)
-// - Cost through `formatCost` of `@/lib/domain/factory`; durations through `features/conversation/tools/format`
+// - Cost and durations through `@/lib/domain/factory`
 "use client"
 
 import { useMemo } from "react"
@@ -10,12 +10,11 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { StatusDot } from "@/components/ui/StatusDot"
-import { formatDuration } from "@/features/conversation/tools/format"
 import {
-  type FactoryRoundTrigger, type FactoryTimelineData, type FactoryTimelineEntry, type FactoryUsage, formatCost,
+  type FactoryRoundTrigger, type FactoryTimelineData, type FactoryTimelineEntry, type FactoryUsage, formatCost, formatDuration, TASK_STATE_LABELS,
 } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
-import { STATE_LABELS, knownState, statusTone } from "./states"
+import { knownState, statusTone } from "./states"
 import { KIND_CLASS, METER_CLASS, OUTPUT_CLASS, ReviewStep, reviewFailure, ROW_CLASS, SUMMARY_CLASS, Verdict } from "./ReviewStep"
 import { formatUsage } from "./usage"
 import { groupTimeline, type TimelineMessage, type TimelineRound, type TimelineStep } from "./useTaskTimeline"
@@ -175,7 +174,7 @@ function Round({ round, current }: { round: TimelineRound; current: boolean }) {
         {state && (
           <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-ink-subtle">
             <StatusDot tone={statusTone(knownState(state.state))} />
-            {STATE_LABELS[knownState(state.state)]}{state.state === "blocked" && state.reason ? ` · ${state.reason}` : ""}
+            {TASK_STATE_LABELS[knownState(state.state)]}{state.state === "blocked" && state.reason ? ` · ${state.reason}` : ""}
           </span>
         )}
       </div>

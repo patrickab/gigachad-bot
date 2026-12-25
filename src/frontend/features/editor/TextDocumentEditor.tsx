@@ -20,12 +20,12 @@ import { useTabActive } from "@/contexts/TabContext"
 import { useDisplayName } from "@/contexts/ProjectContext"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { TEXT_CODEC, isRefusedOverStored, useRootFileDocument } from "@/hooks/useRootFileDocument"
-import { plotFigureOf } from "@/lib/domain/types"
-import { ARTIFACT_FILL, followFileLink, isMarkdownArtifact, useEditorView } from "./useEditorView"
+import { fileContentOf } from "@/lib/domain/fileContent"
+import { ARTIFACT_FILL, followFileLink, useEditorView } from "./useEditorView"
 import { usePreviewEdits } from "./usePreviewEdits"
 import { ShowAsToggle, ViewPills } from "./EditorViewSwitch"
 import { EditorShell } from "./EditorShell"
-import { PAGE_CLASS, PAGE_GUTTER } from "@/components/ui/TopBarFit"
+import { PAGE_CLASS, PAGE_GUTTER } from "@/components/ui/top-bar/TopBarFit"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
@@ -105,9 +105,9 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
   const [view, setView] = useEditorView(path, content, loadedPath)
 
   const language = editorLanguage(path)
-  const plotFigure = useMemo(() => content === null ? null : plotFigureOf(path, content), [content, path])
-  const isPlot = path.endsWith(".plot.json") || plotFigure !== null
-  const isArtifact = isPlot || isMarkdownArtifact(content ?? "")
+  const fileContent = useMemo(() => fileContentOf(path, content ?? ""), [content, path])
+  const isPlot = fileContent.kind === "plot" || fileContent.kind === "brokenPlot"
+  const isArtifact = isPlot || fileContent.kind === "diagram"
   const isLoaded = content !== null && loadedPath === path
   const needsRenderedCopy = isLoaded && !isPlot && kindOf(path) === "markdown" && !isShownAsWritten(content)
   const renderedCopy = useRenderedCopy(path, fileVersion, view === "preview" && needsRenderedCopy)
@@ -184,7 +184,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
       onClick={handlePreviewClick}
     >
       {isPlot
-        ? plotFigure ? <PlotElement figure={plotFigure} fill /> : <p className="text-xs text-danger">This plot file is not valid Plotly JSON.</p>
+        ? fileContent.kind === "plot" ? <PlotElement figure={fileContent.figure} fill /> : <p className="text-xs text-danger">This plot file is not valid Plotly JSON.</p>
         : language === "markdown" && isShownAsWritten(content)
           ? <LaTeXMarkdown outline content={previewEdits.shownText ?? content} onContentChange={handlePreviewEdit} />
           : <LaTeXMarkdown outline content={needsRenderedCopy ? renderedCopy ?? content : content} />}

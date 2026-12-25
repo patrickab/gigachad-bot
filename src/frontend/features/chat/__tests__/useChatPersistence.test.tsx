@@ -2,8 +2,8 @@
 import { act, renderHook } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import type { Tab } from "@/contexts/TabContext"
-import { stageChip } from "../composer/composerChips"
-import { tabDraftKey } from "../composer/useComposerDraft"
+import { stageChip } from "@/features/conversation/composer/composerChips"
+import { tabDraftKey } from "@/features/conversation/composer/useComposerDraft"
 import type { ChatStore } from "../chatStore"
 import { useChatPersistence } from "../useChatPersistence"
 

@@ -16,6 +16,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { SESSION_TEXT_WIDTH, SessionCard } from "@/components/ui/SessionCard"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { piSessionPlace, piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { isSessionNamed, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import {
   archiveSessionRow, deleteSessionRow, readSessionTranscript, searchSessionThreads,
@@ -28,7 +29,7 @@ import { shortPath } from "@/lib/paths"
 import { cn, errorMessage } from "@/lib/utils"
 import { focusThreadSearchHit, type ThreadSearchHit } from "./searchFocus"
 import { ThreadTranscript } from "./ThreadTranscript"
-import { PiStatusDot, piSessionRepository, piSessionWorktree, usePiRepositories } from "./usePiSidebar"
+import { PiStatusDot } from "./usePiSidebar"
 
 /** How long the highlight rests before previews are requested, so a row passed by requests nothing. */
 const PREVIEW_REST_MS = 150
@@ -150,12 +151,9 @@ function SessionRowView({ entry: { row, hit, first = true }, status, repositorie
   if (hit && !first) {
     return <span className={cn("ml-3.5 truncate py-0.5 text-[10px] text-ink-subtle", SESSION_TEXT_WIDTH)}>{snippetText(hit)}</span>
   }
-  const repository = piSessionRepository(row, repositories)
-  const project = repository?.name ?? shortPath(row.cwd)
-  const worktree = piSessionWorktree(row, repository)
   return <SessionCard density="spacious" title={row.title} mark={status ? <PiStatusDot status={status} isSupervisor={row.thread.isSupervisor} /> : null} at={Date.parse(row.updatedAt)} now={now}
     snippet={hit && snippetText(hit)}
-    place={<span className="min-w-0 truncate">{worktree ? `${project} · ${worktree}` : project}</span>} />
+    place={<span className="min-w-0 truncate">{piSessionPlace(row, repositories)}</span>} />
 }
 
 /**

@@ -10,7 +10,7 @@
 import type { CoderFigures, OrchestratorFigures, ReviewerFigures, ScoutFigures, Severity, Usage } from "../answers.ts";
 import { diffFileCountsIfPresent } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
-import type { TaskView } from "../task/task-views.ts";
+import type { TaskView } from "../answers.ts";
 import type { ScoutView } from "../agents/scouts.ts";
 import type { FlowTask } from "../agents/wave-flow.ts";
 import { isWavesAddCall, type WaveOrchestrator } from "./orchestrator-session.ts";

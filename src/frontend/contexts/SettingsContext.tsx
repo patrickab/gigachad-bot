@@ -9,6 +9,7 @@ import { loadUserSettings, useUserSetting, useUserSettingsReady } from "@/lib/se
 import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { useResource } from "@/hooks/useResource"
 import { platform } from "@/lib/platform"
+import type { ToolName } from "@/lib/domain/types"
 
 export interface TabConfig {
   selectedModel: string
@@ -24,6 +25,8 @@ export interface TabConfig {
   researchReportType: string
   searchSystemInstructions: string
   searchDomain: string
+  /** The tools the tab's chat may call, null until the user settings are loaded. */
+  tools: ToolName[] | null
 }
 
 // Selected model starts blank and is seeded from the user's most recently used model (`last_model`)
@@ -42,6 +45,7 @@ export const DEFAULT_TAB_CONFIG: TabConfig = {
   researchReportType: "deep",
   searchSystemInstructions: "",
   searchDomain: "",
+  tools: null,
 }
 
 export interface NeovimSetting {

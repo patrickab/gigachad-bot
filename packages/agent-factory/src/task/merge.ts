@@ -81,7 +81,8 @@ import { withLock } from "../base/lock.ts";
 import { runCommand, timedOut, type CommandResult, type Exec } from "../base/run.ts";
 import type { MergeData } from "../answers.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
-import { passed, rebuild, type GateData, type MergeIntentData, type Task } from "./state.ts";
+import { passed, rebuild, type MergeIntentData, type Task } from "./state.ts";
+import type { GateData } from "../answers.ts";
 import { readTask } from "./tasks.ts";
 import { ERROR_TAIL_CHARS, errorText, FactoryError, outputTail } from "../base/util.ts";
 

@@ -8,7 +8,7 @@ import { ChatContainer } from "../ChatContainer"
 beforeAll(() => { Element.prototype.scrollIntoView = () => {} })
 vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 
-vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
+vi.mock("@/features/chat/useEnabledTools", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => ({ ocrModel: "" }),

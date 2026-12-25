@@ -1,15 +1,15 @@
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
-import type { FactoryListedTask, FactoryTask, FactoryWave, FactoryWaveTask } from "@/lib/domain/factory"
+import type { FactoryTask, FactoryWave, FactoryWaveTask } from "@/lib/domain/factory"
 
 const [SAMPLE_WAVE] = ANSWER_SAMPLES["waves.list"].waves
 const [SAMPLE_WAVE_TASK] = SAMPLE_WAVE.tasks
 
 /** A core `TaskView` of a running task in `/git/repo`, `fields` over it. */
-export function factoryTask(id: string, fields: Partial<FactoryTask> = {}): FactoryTask & FactoryListedTask {
+export function factoryTask(id: string, fields: Partial<FactoryTask> = {}): FactoryTask {
   return {
-    id, contextHandles: { coder: `coder:${id}`, reviewer: `reviewer:${id}` }, repo: "/git/repo", worktree: `/worktrees/${id}`, branch: `factory/${id}`, title: id, tag: "me", plan: null, wave: null, question: null, createdAt: "2026-01-01T00:00:00Z",
+    id, contextHandles: { coder: `coder:${id}`, reviewer: `reviewer:${id}` }, repo: "/git/repo", branch: `factory/${id}`, title: id, tag: "me", plan: null, wave: null, question: null, createdAt: "2026-01-01T00:00:00Z",
     sessionId: `s-${id}`, sessionPath: `/sessions/s-${id}.jsonl`, state: "running", round: 1, reason: "", at: "2026-01-01T00:00:00Z",
-    running: true, interrupted: false, actions: ["tasks.cancel", "tasks.message"], settings: null, usage: null, merged: null,
+    running: true, interrupted: false, actions: ["tasks.cancel", "tasks.message"], settings: null, usage: null, merged: null, silentSince: null, context: null, failure: null, flaky: [],
     origin: null, role: "coder", agents: null, ...fields,
   }
 }

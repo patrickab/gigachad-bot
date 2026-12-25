@@ -1,26 +1,23 @@
 // One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory) beside it.
 // - An empty chat's composer offers the Pi workspace picker: a picked folder opens the new-thread launcher there with the chat's
 //   draft, a picked session opens its thread (`threadItem`)
-// - A file picked in an empty chat opens over the surface and stays mounted while open, its keys gated by the editor on the tab in front
 // - A coding session takes images only: a folder picked with any other file attached is refused with a notice, the draft stays
 // - Works with useTabChat (the chat's state), WorkspaceSurface (the item's surface) and TabContext
 "use client"
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefCallback } from "react"
 import { anchorSceneFallback } from "deepfocus-ambient"
-import { BARRIER_TOP } from "@/components/ui/TopBarFit"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
 import { SaveAsModal } from "@/components/ui/SaveAsModal"
 import { ChatContainer, type ChatContainerProps, type ChatReveal } from "@/features/chat/ChatContainer"
 import type { ChatStore } from "@/features/chat/chatStore"
-import { moveComposerDraft, piDraftKey, tabDraftKey } from "@/features/chat/composer/useComposerDraft"
+import { moveComposerDraft } from "@/features/conversation/composer/useComposerDraft"
+import { piDraftKey } from "@/features/pi/composerInput"
 import { useContentAreaRef } from "@/components/ui/ContentArea"
 import { FileViewer } from "@/features/editor/FileViewer"
 import { DocumentPicker } from "@/features/editor/DocumentPicker"
-import { LazyDocumentEditor } from "@/features/editor/LazyDocumentEditor"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
-import { TopBarSlotProvider } from "@/features/navigation/TopBarSlots"
-import { RawFileView } from "@/features/editor/RawFileView"
+import { TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSlots"
 import { newPiItem, shownItem, threadItem, useMarkTabActivity, useTab, useTabShown, type WorkspaceItem } from "@/contexts/TabContext"
 import type { Attachment } from "@/lib/domain/types"
 import { newThreadSessionKey, UPLOAD_RUNNING, useLaunchHarness, type CarriedDraft } from "@/features/pi/PiTab"
@@ -28,7 +25,6 @@ import { HostPicker } from "@/features/pi/HostPicker"
 import { imagesAmong } from "@/features/pi/PiComposer"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { PiWorkspacePicker } from "@/features/pi/PiWorkspacePicker"
-import { useCanvasView } from "@/features/editor/canvas/useCanvasView"
 import { useStore } from "@/hooks/useStore"
 import type { ThreadSummary } from "@/lib/client"
 import { useUserSetting } from "@/lib/settings/userSettings"
@@ -68,7 +64,7 @@ export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatConta
 
 /** The tab's chat surfaces and the top bar whose slots they render their controls into. */
 function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
-  const { tab, isActive, setModeLabel, setWorkspaceItem, dropItem } = useTab()
+  const { tab, isActive, setWorkspaceItem, dropItem } = useTab()
   const markActivity = useMarkTabActivity()
   const { projectSlug, config } = tab
   const registerContentArea = useContentAreaRef()
@@ -91,19 +87,13 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
       return { horizonY: box.top + box.height * 0.6, lightX: box.left + box.width / 2, lightY: box.top + box.height * 0.52 }
     })
   }, [isActive, mainArea])
-  const canvas = useCanvasView()
   const openBranch = useCallback((historyFile: string) => onOpenChat(historyFile, tab.id), [onOpenChat, tab.id])
-  const {
-    chat, hasMessages, isStreaming, chatConfig, chatId, branchMessageIdx, historyLoading, loadFailure, extracting, chatInputRef, reasoningLevels, reasoningEffort,
-    filePicker, docs, turns, attachmentActions, attachMenuItems, onEditPair, onBranch, saveAs,
-  } = useTabChat({ onOpenChat: openBranch, onOpenItem })
+  const { chatProps, isEmptyChat, chatConfig, reasoningLevels, reasoningEffort, filePicker, docs, turns, saveAs } = useTabChat({ onOpenChat: openBranch, onOpenItem })
+  const { chat, chatInputRef, draftKey: chatDraftKey } = chatProps
   const { models } = chatConfig
-  const { standaloneFile } = filePicker
   const modelProps: ModelProps = { models, loadError: chatConfig.modelLoadError, onProvidersChange: chatConfig.saveModelProviders, onTabOrderChange: chatConfig.saveModelTabOrder, onDefaultsChange: chatConfig.saveModelDefaults, placement: "below" }
 
-  const chatDraftKey = tabDraftKey(tab.id, projectSlug, tab.historyFile)
   const [lastModel] = useUserSetting("last_model")
-  const isEmptyChat = !hasMessages && !historyLoading && !isStreaming
   // The harness a session starts on, Pi by default; a harness other than Pi needs a folder, the plain chat runs on the gateway
   const launchHarness = useLaunchHarness()
   const hostAccess = useHostAccess()
@@ -157,27 +147,14 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
 
   const chatBody = (
     <TabChat
-      chat={chat}
-      chatId={chatId}
-      historyFile={tab.historyFile ?? null}
-      draftKey={chatDraftKey}
-      historyLoading={historyLoading}
-      loadFailure={loadFailure}
-      onEditPair={onEditPair}
-      extracting={extracting}
+      {...chatProps}
       onSend={handleSend}
-      onBranch={onBranch}
       reveal={reveal}
-      branchMessageIdx={branchMessageIdx}
-      chatInputRef={chatInputRef}
-      slug={projectSlug}
-      attachmentActions={attachmentActions}
-      attachMenuItems={attachMenuItems}
       composerLeading={isEmptyChat ? <span className="flex min-w-0 items-center">
         <HostPicker repo={null} draftKey={chatDraftKey} />
         <PiWorkspacePicker folder={null} onChange={pickFolder} onOpenThread={onOpenThread} />
       </span> : undefined}
-      composerNotice={(isEmptyChat ? folderNotice : null) || turns.turnError || docs.attachError || undefined}
+      composerNotice={(isEmptyChat && folderNotice) || chatProps.composerNotice}
     />
   )
 
@@ -187,7 +164,6 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
       {/* No paper of its own: the ocean backdrop, or a shared frame laid under this tab, shows through */}
       <main ref={contentAreaRef} className="flex-1 min-w-0 flex flex-col relative">
         <WorkspaceSurface
-          canvas={canvas}
           modelProps={modelProps}
           reasoningLevels={reasoningLevels}
           reasoningEffort={reasoningEffort}
@@ -196,33 +172,6 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
           launcher={{ carried, onCarriedTaken: dropCarried, onFolder: openFolder, onOpenThread }}
           launchHarness={isEmptyChat && hostAccess ? launchHarness : null}
         />
-        {standaloneFile && (
-          // File-picker overlays sit below the bar, over whatever surface is open.
-          // Mounted in a hidden tab too: unmounting the editor would drop its unsaved text.
-          <div className={`absolute inset-x-0 ${BARRIER_TOP} bottom-0`}>
-            {/* Its own scope: a canvas opened here keeps its toolbar inline, the top bar belongs to the surface underneath. */}
-            {standaloneFile.kind === "edit" && (
-              <TopBarSlotProvider>
-                <LazyDocumentEditor
-                  path={standaloneFile.path}
-                  slug=""
-                  onClose={() => filePicker.setStandaloneFile(null)}
-                  onModeLabel={setModeLabel}
-                  onNavigate={filePicker.openFile}
-                  model={config.selectedModel}
-                />
-              </TopBarSlotProvider>
-            )}
-            {standaloneFile.kind === "pdf" && (
-              <div className="absolute inset-0 z-50 flex flex-col bg-paper">
-                <div className="flex h-9 shrink-0 items-center border-b border-divider/50 px-4">
-                  <span className="truncate text-xs font-medium text-ink">{standaloneFile.path.split("/").pop()}</span>
-                </div>
-                <RawFileView path={standaloneFile.path} kind="pdf" />
-              </div>
-            )}
-          </div>
-        )}
       </main>
       <FilePanelSlot />
       <SaveAsModal {...saveAs} />

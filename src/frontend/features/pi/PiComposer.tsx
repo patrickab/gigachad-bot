@@ -8,10 +8,11 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react"
 import { Loader2, X } from "lucide-react"
 import { openAgentTerminal } from "@/features/editor/ShellTerminal"
-import { ChatInput, type ChatInputHandle } from "@/features/chat/composer/ChatInput"
-import type { DraftPicker } from "@/features/chat/composer/CompletionMenu"
-import { stageChip, useComposerChips, type ComposerChip } from "@/features/chat/composer/composerChips"
-import { piDraftKey, useComposerDraft } from "@/features/chat/composer/useComposerDraft"
+import { ChatInput, type ChatInputHandle } from "@/features/conversation/composer/ChatInput"
+import type { DraftPicker } from "@/features/conversation/composer/CompletionMenu"
+import { stageChip, useComposerChips, type ComposerChip } from "@/features/conversation/composer/composerChips"
+import { useComposerDraft } from "@/features/conversation/composer/useComposerDraft"
+import { piDraftKey } from "./composerInput"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useLoaded } from "@/hooks/useLoaded"
 import { fetchBytes, fetchPiFiles, keepLocalFile, localFile, pastePiVideo, type PiFileScope, type TakenBackMessage } from "@/lib/client"
@@ -332,7 +333,6 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
         isStreaming={running}
         sendWhileStreaming
         onCancel={() => void handleAbort()}
-        toolsMenu={false}
         placeholder={textDialog && textDialog.method === "input" ? textDialog.placeholder ?? "Message" : "Message"}
         complete={textDialog ? undefined : complete}
         completionNote={completionNote}

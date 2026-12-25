@@ -3,9 +3,10 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { ShellTerminals } from "../ShellTerminal"
 
-const library = vi.hoisted(() => ({ isReachable: false }))
+const library = vi.hoisted(() => ({ isReachable: false, loadCount: 0 }))
 vi.mock("@xterm/xterm/css/xterm.css", () => ({}))
 vi.mock("@xterm/xterm", () => {
+  library.loadCount += 1
   if (!library.isReachable) throw new Error("Failed to load chunk")
   return {
     Terminal: class {
@@ -57,6 +58,7 @@ it("reports a terminal library that cannot be loaded, and restarting opens the s
     await passRetryDelay()
     expect(screen.getByText("Could not load the terminal.")).toBeInTheDocument()
   }, { timeout: 10_000 })
+  expect(library.loadCount).toBeGreaterThan(1)
   expect(openedSockets).toHaveLength(0)
 
   library.isReachable = true

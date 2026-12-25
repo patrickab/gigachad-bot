@@ -20,7 +20,7 @@ const fetchHosts = vi.hoisted(() => vi.fn())
 vi.mock("@/lib/client/api/system", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/client/api/system")>()), fetchHosts }))
 vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/m/new" }))
 vi.mock("@/lib/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/client")>()), ...backend, harnessesResource: { load: catalog.load } }))
-vi.mock("@/features/pi/usePiSidebar", () => ({
+vi.mock("@/features/threads/sessionCheckouts", () => ({
   usePiRepositories: () => REPOSITORIES,
   usePiRepositoriesRead: () => ({ repositories: REPOSITORIES, isSettled: true }),
   piSessionRepository: () => undefined,

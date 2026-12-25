@@ -17,7 +17,8 @@ async function askForEdit(events: SSEEvent[], connectionError?: Error) {
     yield* events
     if (connectionError) throw connectionError
   }
-  createChatStream.mockReturnValueOnce(Object.assign(reply(), { abort: () => {} }))
+  // Every attempt answers alike: a connection that died before the first event is dialled again
+  createChatStream.mockImplementation(() => Object.assign(reply(), { abort: () => {} }))
   const onApply = vi.fn()
   const { container } = render(<InlineEditPanel selectedText="old" model="model" onApply={onApply} onClose={() => {}} />)
   const input = screen.getByPlaceholderText("Describe the edit…")

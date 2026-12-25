@@ -62,26 +62,6 @@ export function isPlotFigure(value: unknown): value is PlotFigure {
   return isRecord(value)
 }
 
-/**
- * The figure a `.json` document holds, null when it holds none.
- *
- * - `.plot.json` (the plot tool's documents): any JSON object, Plotly validates the interior
- * - Any other `.json`: only what `fig.to_json()` writes, a `data` array of traces beside a `layout` object
- */
-export function plotFigureOf(path: string, content: string): PlotFigure | null {
-  const isPlotTool = path.endsWith(".plot.json")
-  // Cheap guards first: a large unrelated JSON file is edited per keystroke and must not be parsed each time.
-  if (!isPlotTool && (!path.endsWith(".json") || !content.includes('"data"') || !content.includes('"layout"'))) return null
-  try {
-    const parsed: unknown = JSON.parse(content)
-    if (!isPlotFigure(parsed)) return null
-    if (isPlotTool) return parsed
-    return Array.isArray(parsed.data) && parsed.data.every(isRecord) && isRecord(parsed.layout) ? parsed : null
-  } catch {
-    return null
-  }
-}
-
 /** Per-tool detail, flattened: one record holds whichever tool ran, and saved chats may carry
  *  keys this build no longer writes. */
 interface ToolCallDetail {

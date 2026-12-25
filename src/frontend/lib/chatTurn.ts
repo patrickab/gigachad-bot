@@ -1,6 +1,7 @@
-// The UI-free half of a chat turn, shared by the desktop chat (`features/chat/chatStore.ts`) and the phone's chat session
-// (`features/mobile/chat`): the prior messages the model reads, one assistant reply streamed and folded into its message, and
-// the save that keeps turns another device stored meanwhile.
+// The UI-free half of a chat turn, shared by the desktop chat (`features/chat/chatStore.ts`), the phone's chat session
+// (`features/mobile/chat`) and the assistant side panels (`components/content/AssistantChat.tsx`): the prior messages the model
+// reads, one assistant reply streamed and folded into its message, and the save that keeps turns another device stored meanwhile.
+// - `createFlush` paces the streamed text of the side panels and of the editor's OCR (`features/editor/useOcrStream.ts`)
 // - The reply is mutated in place; callers publish copies on `onAnswer`
 // - A stream that dies before its first event is sent again over a fresh connection pool, at most twice
 // - Every exit settles the tool calls still running, so a saved chat never reloads a spinner
@@ -16,6 +17,7 @@ import { errorMessage } from "@/lib/utils"
 
 const MAX_STREAM_ATTEMPTS = 3
 const MAX_SAVE_ATTEMPTS = 5
+const FLUSH_MS = 60
 
 export type ChatHistoryEntry = { role: string; content: string }
 
@@ -75,6 +77,29 @@ export interface ChatReplyHandlers {
   onAbortable: (abort: () => void) => void
   /** Wraps the step that appends text to the answer; absent: text is appended as it arrives. */
   createTextSink?: (append: (text: string) => void) => ReplyTextSink
+  /** Takes over an error event or transport failure; absent: `Error: <message>` becomes the answer's last text. */
+  onFailure?: (cause: unknown) => void
+  /** The stream ended without `done` or an error. */
+  onCutOff?: () => void
+}
+
+/** Throttle `onFlush` to one call per FLUSH_MS. `final` runs a pending call at once, without one it does nothing. */
+export function createFlush(onFlush: () => void) {
+  let last = 0
+  let timer: ReturnType<typeof setTimeout> | null = null
+  const schedule = () => {
+    if (timer) return
+    const delay = Math.max(0, FLUSH_MS - (performance.now() - last))
+    if (delay <= 0) { last = performance.now(); onFlush(); return }
+    timer = setTimeout(() => { timer = null; last = performance.now(); onFlush() }, delay)
+  }
+  const final = () => {
+    if (!timer) return
+    clearTimeout(timer)
+    timer = null
+    onFlush()
+  }
+  return { schedule, final }
 }
 
 function immediateTextSink(append: (text: string) => void): ReplyTextSink {
@@ -88,22 +113,24 @@ function isAbort(error: unknown): boolean {
 /**
  * Stream the reply to `request` into `answer`. Resolves to whether the backend completed it (`done`).
  *
- * - An abort keeps what streamed; an error event or a transport failure is appended to the answer as its last text,
- *   also when the model was still reasoning
+ * - An abort keeps what streamed; without `onFailure`, an error event or a transport failure is appended to the answer as
+ *   its last text, also when the model was still reasoning
  */
 export async function streamChatReply(request: ChatRequest, answer: Message, handlers: ChatReplyHandlers): Promise<boolean> {
   const appendText = (text: string) => {
     answer.content += text
     handlers.onAnswer()
   }
-  const appendError = (message: string) => {
+  const failReply = (cause: unknown) => {
     textSink.flush()
-    answer.content = appendAnswerLine(answer.content, `Error: ${message}`)
+    if (handlers.onFailure) handlers.onFailure(cause)
+    else answer.content = appendAnswerLine(answer.content, `Error: ${errorMessage(cause, "Stream failed")}`)
     handlers.onAnswer()
   }
   const textSink = (handlers.createTextSink ?? immediateTextSink)(appendText)
   let unresolvedReason = "Stream ended before the tool returned"
   let completed = false
+  let isEndReported = false
 
   try {
     for (let attempt = 1; ; attempt++) {
@@ -122,6 +149,7 @@ export async function streamChatReply(request: ChatRequest, answer: Message, han
           }
           if (decoded.kind === "done") {
             completed = true
+            isEndReported = true
             await textSink.finish()
             break
           }
@@ -131,13 +159,15 @@ export async function streamChatReply(request: ChatRequest, answer: Message, han
           }
           // An error event is the turn's last content: append it, then stop reading.
           if (decoded.kind === "error") {
+            isEndReported = true
             unresolvedReason = decoded.message
-            appendError(decoded.message)
+            failReply(new Error(decoded.message))
             break
           }
           applyChatStreamEvent(answer, decoded)
           handlers.onAnswer()
         }
+        if (!isEndReported) handlers.onCutOff?.()
         break
       } catch (error) {
         const isRetryable = !received && attempt < MAX_STREAM_ATTEMPTS && error instanceof TypeError
@@ -148,7 +178,7 @@ export async function streamChatReply(request: ChatRequest, answer: Message, han
   } catch (error) {
     // A transport failure also says so in the reply, or it would show an empty bubble.
     unresolvedReason = isAbort(error) ? "Cancelled" : errorMessage(error, "Stream failed")
-    if (!isAbort(error)) appendError(unresolvedReason)
+    if (!isAbort(error)) failReply(error)
   } finally {
     textSink.flush()
     settleRunningToolCalls(answer, unresolvedReason)

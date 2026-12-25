@@ -21,7 +21,8 @@ import { TASK_SESSION_ENV } from "./session-inbox.ts";
 import { taskChangedPath, writeTask } from "./tasks.ts";
 import { assignAgentValues, until } from "./core-test-kit.ts";
 import type { Settings, State } from "../answers.ts";
-import { type Task, type TaskAgents } from "./state.ts";
+import { type Task } from "./state.ts";
+import type { TaskAgents } from "../answers.ts";
 import { restoreEnv, TASK_AGENTS } from "./core-test-kit.ts";
 
 const savedEnv = { ...process.env };

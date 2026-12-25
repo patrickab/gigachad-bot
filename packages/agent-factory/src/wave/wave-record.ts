@@ -8,7 +8,8 @@
 import { entryText, type Landing } from "memory-store/changelog";
 import { type AgentLaunch, type DecisionAsk, type PointsSummary, type State, type TaskRole, type ThinkingLevel, type Tier, type Timeout, type WaveDeclaration, type WaveGate, type WaveMerge, type WaveReason, type WaveReview, type WaveStage, type WaveUpdate } from "../answers.ts";
 import { RULES, type CentralBranch } from "../central/central.ts";
-import { gateStepPassed, type GateStep } from "../task/gates.ts";
+import { gateStepPassed } from "../task/gates.ts";
+import type { GateStep } from "../answers.ts";
 import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
 import type { ContractChange } from "./contracts.ts";
 import type { FactoryCard } from "../base/card.ts";

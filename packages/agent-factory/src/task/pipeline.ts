@@ -18,7 +18,8 @@ import type { TaskDiff } from "../base/git.ts";
 import { NO_MAP_GAPS, type MapGaps } from "./map-gaps.ts";
 import type { MergeOutcome } from "./merge.ts";
 import type { State } from "../answers.ts";
-import { commandFeedback, conflictFeedback, conflictMarkersFeedback, CONFLICT_TASKS, customDraft, feedbackDraft, type GateData, mapGapsFeedback, MAX_MAP_ROUNDS, missingTestsFeedback, protectedFeedback, reviewFeedback, roundsUsed, stateDraft, COMMIT_ASK_TYPE, type CommitAskDraft, type Draft, type ReviewData, type Snapshot, type Trigger } from "./state.ts";
+import { commandFeedback, conflictFeedback, conflictMarkersFeedback, CONFLICT_TASKS, customDraft, feedbackDraft, mapGapsFeedback, MAX_MAP_ROUNDS, missingTestsFeedback, protectedFeedback, reviewFeedback, roundsUsed, stateDraft, COMMIT_ASK_TYPE, type CommitAskDraft, type Draft, type Snapshot, type Trigger } from "./state.ts";
+import type { GateData, ReviewData } from "../answers.ts";
 import { errorText, oneLine } from "../base/util.ts";
 
 export interface PipelineSteps {

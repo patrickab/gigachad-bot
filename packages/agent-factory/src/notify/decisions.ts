@@ -13,7 +13,7 @@
 import { join } from "node:path";
 import type { FactoryCard } from "../base/card.ts";
 import { findTaskOrPending, isPending } from "../wave/wave-task-steps.ts";
-import type { TaskView } from "../task/task-views.ts";
+import type { TaskView } from "../answers.ts";
 import { lookWave, taskView } from "../wave/wave-views.ts";
 import { Log, record } from "memory-store";
 import { asksOrchestrator, orchestratorQuestionKey, passedOnQuestionKey, taskNotice, waveNotice } from "./notify.ts";

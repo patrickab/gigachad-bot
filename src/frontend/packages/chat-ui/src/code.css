@@ -7,7 +7,7 @@
    - Host contract, the role tokens read here: --ink  --ink-subtle  --surface-elevated  --radius-md
      --font-mono  --font-symbols, defined in `app/globals.css`
    - Block margins sit in the `utilities` layer with a single class, where the shell's former `my-3` utilities were,
-     so the renderer's first and last child rules (`markdown.css`) still zero them */
+     so the renderer's first and last child rules (the app's `markdown.css`) still zero them */
 
 @layer theme, base, components, utilities;
 

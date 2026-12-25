@@ -11,9 +11,8 @@
 import type { StaleReason } from "memory-store/repo-map";
 import type { CommitMessage } from "./commitmsg.ts";
 import type { MapGaps } from "./map-gaps.ts";
-import type { AgentLaunch, DecisionAsk, Finding, MergeData, MinorFinding, NoteData, RoundTrigger, Settings, State, TaskRole, Timeout, UiCheck, Usage } from "../answers.ts";
+import type { DecisionAsk, Finding, GateData, MergeData, MinorFinding, NoteData, QuestionData, ReviewData, ReviewStatus, RoundData, RoundTrigger, State, StateData, TaskData, TestSelection, Timeout } from "../answers.ts";
 import type { CommandResult } from "../base/run.ts";
-import type { GateStep, TestSelection } from "./gates.ts";
 
 /** `factoryTurn`: resting, but the next step is the factory's (a watcher does not count it as rest). */
 const STATES: Record<State, { rests: boolean; factoryTurn?: true; final?: true }> = {
@@ -28,20 +27,9 @@ const STATES: Record<State, { rests: boolean; factoryTurn?: true; final?: true }
 export const isResting = (state: State): boolean => STATES[state].rests;
 export const isFactoryTurn = (state: State): boolean => STATES[state].factoryTurn === true;
 export const isFinal = (state: State): boolean => STATES[state].final === true;
-export type GatePhase = "gates" | "merge_gates" | "after_merge";
 export type Trigger = RoundTrigger;
-export type ReviewStatus = "ok" | "malformed" | "aborted" | "failed" | "no_diff";
 
-/** A task's launches, written once by `launchTask`: they do not change between rounds. */
-export interface TaskAgents {
-  coder: AgentLaunch;
-}
-
-export interface StartPayload {
-  request: string;
-  title: string;
-  settings: Settings;
-  agents: TaskAgents;
+export interface StartPayload extends Pick<TaskData, "request" | "title" | "settings" | "agents" | "role"> {
   /** Only in the payload, never recorded: a wave task's contracts part, before the map in the coder's first message. */
   prefix?: string;
   /** Only in the payload: the wave task's files, whose directories the coder's first message maps. */
@@ -50,46 +38,15 @@ export interface StartPayload {
   baseSha?: string;
   /** Only in the payload: the memory-store plan the coder's map uses are recorded in; none for a standalone task. */
   plan?: string;
-  /** Only in the payload: the task's role, default coder. */
-  role?: TaskRole;
 }
 
-export interface Task extends StartPayload {
-  /** The task's own branch, checked out in its worktree. */
-  branch: string;
-  /** `settings.branch`: what the task branch is rebased onto and merges into. */
-  mainBranch: string;
+export interface Task extends StartPayload, TaskData {
   /** The payload's `baseSha`, else HEAD at start. */
   baseSha: string;
-  /** `git status --porcelain` entries of the repository's main checkout at start; absent in a task started before it was recorded. */
-  mainCheckoutStatus?: string[];
 }
-
-export interface RoundData {
-  round: number;
-  trigger: Trigger;
-}
-
-/** A gate step of a round (`gates`), a merge (`merge_gates`) or an `after_merge` hook, as the session stores it. */
-export type GateData = GateStep & { round: number; phase: GatePhase };
 
 export function minorFindings(round: number, findings: readonly Finding[]): MinorFinding[] {
   return findings.filter((finding) => finding.severity === "minor").map(({ file, line, text }) => ({ round, file, line, text }));
-}
-
-export interface ReviewData {
-  round: number;
-  status: ReviewStatus;
-  /** Why a failed run failed, when it told. */
-  error?: string;
-  approved: boolean;
-  findings: Finding[];
-  /** The review's UI checks; absent when it ran no UI review. */
-  uiChecks?: UiCheck[];
-  model: string | null;
-  sessionFile: string | null;
-  usage: Usage;
-  wallMs: number;
 }
 
 /**
@@ -99,20 +56,6 @@ export interface ReviewData {
 export interface MergeIntentData {
   commit: string;
   before: string;
-}
-
-/** What the coder asked the supervisor with `factory_ask_supervisor`. */
-export interface QuestionData {
-  /** The free text, or the structured ask rendered (`renderDecisionAsk`). */
-  text: string;
-  /** The structured ask; absent for a free-text one. */
-  ask?: DecisionAsk;
-}
-
-export interface StateData {
-  state: State;
-  round: number;
-  reason: string;
 }
 
 /**

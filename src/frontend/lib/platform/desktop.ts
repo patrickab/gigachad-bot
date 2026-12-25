@@ -15,7 +15,7 @@
 // - Creating it with a stored server origin runs the one update check of this page load (`desktop_update_check`, no arguments), and
 //   on `available` shows an app-wide "Updating…" pill and calls `desktop_update_install`, which relaunches the app on
 //   success; failures only `console.warn` and remove the pill. Never later in a session: a running turn stays untouched
-import { notifyThroughWebApi, pickFilesThroughInput } from "./browser"
+import { closeWebNotification, notifyThroughWebApi, pickFilesThroughInput } from "./browser"
 import type { Platform } from "./index"
 
 /** The part of `window.__TAURI_INTERNALS__` this platform calls. */
@@ -265,6 +265,7 @@ export function createDesktopPlatform(page: Window, internals: TauriInternals): 
     setMode: (mode) => setDesktopSettings(internals, { mode }),
     openExternal,
     notify: notifyThroughWebApi,
+    closeNotification: closeWebNotification,
     pickFiles: pickFilesThroughInput,
   }
 }

@@ -8,7 +8,7 @@
 import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import "@gigachad/chat-ui/turn.css"
 import { useColumnWidth } from "@/components/ui/columnResize"
-import { roundedPageClip, useTopBarFit } from "@/components/ui/TopBarFit"
+import { roundedPageClip, useTopBarFit } from "@/components/ui/top-bar/TopBarFit"
 import { useTabActive } from "@/contexts/TabContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"

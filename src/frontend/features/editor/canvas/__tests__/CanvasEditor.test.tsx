@@ -70,7 +70,7 @@ const api = vi.hoisted(() => ({
   listNotes: vi.fn(async () => [] as { path: string; name: string; mime: string }[]),
   writeDocument: vi.fn<typeof import("@/lib/client/api").writeDocument>(async () => ({ path: "project/proj/document/notes.canvas", name: "notes.canvas", mime: "application/json" })),
   renameDocument: vi.fn(async (_slug: string, path: string, name: string) => ({ path, name: `${name}.md`, mime: "text/markdown", changed: [] as string[] })),
-  removeDocument: vi.fn<typeof import("@/lib/client/api").removeDocument>(async () => []),
+  removeDocument: vi.fn<typeof import("@/lib/client/api/documents").removeDocument>(async () => []),
   ApiError: class ApiError extends Error {
     status: number
     constructor(message: string, status: number) {
@@ -79,7 +79,11 @@ const api = vi.hoisted(() => ({
     }
   },
 }))
-vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/api", () => {
+  const { renameDocument: _rename, removeDocument: _remove, ...publicApi } = api
+  return publicApi
+})
+vi.mock("@/lib/client/api/documents", () => ({ renameDocument: api.renameDocument, removeDocument: api.removeDocument }))
 
 const collaboration = vi.hoisted(() => {
   const replace = vi.fn()
@@ -790,7 +794,9 @@ describe("document attachments", () => {
   it("renames and deletes documents from the add menu, its list following the project's changes and attachments keeping the renamed file's key", async () => {
     const plot = { path: "project/proj/document/sandbox_plot-toolu_1.plot.json", name: "sandbox_plot-toolu_1.plot.json", mime: "application/json" }
     const diagram = { path: "project/proj/document/diagram-toolu_2.md", name: "diagram-toolu_2.md", mime: "text/markdown" }
-    api.listProjectDocuments.mockResolvedValueOnce([plot, diagram]).mockResolvedValueOnce([{ ...plot, name: "Loss.plot.json" }, diagram])
+    const renamedList = [{ ...plot, name: "Loss.plot.json" }, diagram]
+    // Read once when the menu opens, then by the rename and by its catalog change.
+    api.listProjectDocuments.mockResolvedValueOnce([plot, diagram]).mockResolvedValueOnce(renamedList).mockResolvedValueOnce(renamedList)
     api.renameDocument.mockResolvedValueOnce({ ...plot, name: "Loss.plot.json", changed: [] })
     api.removeDocument.mockResolvedValueOnce([diagram.path])
     const stopWatching = watchDocumentLists()

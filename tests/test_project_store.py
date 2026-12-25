@@ -178,6 +178,17 @@ def test_two_threads_started_in_the_same_new_folder_share_one_project(projects, 
     assert (slugs, linked) == (["new", "new"], ["new"])
 
 
+def test_the_project_list_answers_the_folder_of_each_project(projects) -> None:
+    projects.ensure_folder_project("/work/linked")
+    projects.create_project("named")
+
+    listed = projects.list_projects(["/git/linked", "/git/named"])
+
+    assert {project["slug"]: project["folder"] for project in listed} == {
+        SLUG: None, "linked": "/work/linked", "named": "/git/named",
+    }
+
+
 def test_changing_a_project_deleted_meanwhile_does_not_bring_it_back(projects, data_store, monkeypatch) -> None:
     compete_with_the_catalog_write(data_store, monkeypatch, lambda: projects.delete_project(SLUG))
 

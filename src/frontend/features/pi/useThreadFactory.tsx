@@ -14,14 +14,14 @@ import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
 import { PanelLauncher } from "@/features/editor/FilePanel"
 import { callFactory } from "@/lib/client"
 import type { FactoryAgentRow } from "@/lib/domain/factory"
-import { useAgentWindow } from "./agentWindow"
-import { FACTORY_TAB_ID } from "./factoryTab"
+import { useAgentWindow } from "@/features/factory-panel/agentWindow"
+import { FACTORY_TAB_ID } from "@/features/factory-panel/factoryTab"
 import type { PiPanelHeader } from "./PiTopBar"
 import { useThreadWork } from "./useThreadWork"
 import { describeError } from "@/lib/utils"
 
 const LazyFactorySidebar = dynamic(
-  () => import("./FactorySidebar").then((m) => ({ default: m.FactorySidebar })),
+  () => import("@/features/factory-panel/FactorySidebar").then((m) => ({ default: m.FactorySidebar })),
   { ssr: false },
 )
 

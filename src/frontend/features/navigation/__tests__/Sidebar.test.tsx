@@ -8,7 +8,7 @@ import { TabPicker } from "@/features/navigation/TabPicker"
 import { nextTab } from "@/features/navigation/tabs"
 import { TabContext, useMarkTabActivity, useTab } from "@/contexts/TabContext"
 import {
-  addFileRoot, onFileChange, onFileMove, type FileMove, removeDocument, type PiRepository, resetResources,
+  addFileRoot, onFileChange, onFileMove, type FileMove, type PiRepository, resetResources,
 } from "@/lib/client"
 import { BranchProvider, useBranchActions, useBranches } from "@/features/navigation/BranchContext"
 import type { BranchMeta } from "@/lib/domain/histories"
@@ -28,9 +28,13 @@ const rowMenuItem = (scope: Pick<RenderResult, "getByRole">, row: string, name: 
 }
 
 const fixtures = vi.hoisted(() => ({
-  projects: [{ slug: "proj", name: "Proj", tabs: [], file_names: { "project/proj/document/plan.md": "Roadmap.md" } }, { slug: "empty", name: "Empty project", tabs: [] }],
+  projects: [
+    { slug: "proj", name: "Proj", tabs: [], folder: null as string | null, file_names: { "project/proj/document/plan.md": "Roadmap.md" } },
+    { slug: "empty", name: "Empty project", tabs: [], folder: null as string | null },
+  ],
   renameProject: vi.fn<(slug: string, name: string) => Promise<string>>(),
   renameDocument: vi.fn<(slug: string, path: string, name: string) => Promise<{ path: string; name: string; mime: string; changed: string[] }>>(),
+  removeDocument: vi.fn<(slug: string, path: string) => Promise<string[]>>(),
   documents: [
     { path: "project/proj/document/board.canvas", name: "board.canvas", mime: "text/plain" },
     { path: "graph/proj/backend/backend.c4", name: "backend/backend.c4", mime: "text/plain" },
@@ -82,9 +86,13 @@ vi.mock("@/lib/client/api", async (importOriginal) => {
     ApiError, currentConnectionPool, leaveConnectionPool,
     browseDirectories: vi.fn(async () => ({ path: "/home/me", parent: null, directories: [] })),
     addFileRoot: vi.fn(), createArchitectureSource: vi.fn(), createWorktree: vi.fn(), fetchProviderUsage: vi.fn(async () => ({ reports: [] })),
-    removeFileRoot: vi.fn(), moveDocument: vi.fn(), removeDocument: vi.fn(), renameDocument: fixtures.renameDocument,
+    removeFileRoot: vi.fn(),
   }
 })
+vi.mock("@/lib/client/api/documents", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api/documents")>(),
+  moveDocument: vi.fn(), removeDocument: fixtures.removeDocument, renameDocument: fixtures.renameDocument,
+}))
 const sidebarFrame = vi.hoisted(() => ({ collapsed: false, toggleCollapsed: vi.fn() }))
 vi.mock("@/features/navigation/SidebarContext", () => ({ useSidebar: () => sidebarFrame }))
 vi.mock("@/features/navigation/BranchContext", async (importOriginal) => ({
@@ -94,10 +102,9 @@ vi.mock("@/features/navigation/BranchContext", async (importOriginal) => ({
   })),
   useBranchActions: vi.fn(() => ({ refreshAll: vi.fn(async () => {}) })),
 }))
-vi.mock("@/contexts/ProjectContext", async (importOriginal) => {
+vi.mock("@/contexts/ProjectContext", async () => {
   const { displayName } = await import("@/lib/domain/projects")
   return {
-    useRenameDocument: (await importOriginal<typeof import("@/contexts/ProjectContext")>()).useRenameDocument,
     useProject: () => ({
       projects: fixtures.projects,
       createProject: vi.fn(), deleteProject: vi.fn(),
@@ -124,6 +131,13 @@ function piThread(threadId: string, cwd: string, extra: Partial<ThreadSummary> =
 /** Pi checkouts `/git/<name>` for every name. */
 const piRepositories = (...names: string[]) => names.map((name) => ({ name, path: `/git/${name}` }))
 
+const unlinkedProjects = fixtures.projects
+
+/** Give project "proj" the folder /git/proj, as the backend answers once it is mounted. */
+function linkProjToFolder() {
+  fixtures.projects = unlinkedProjects.map((project) => project.slug === "proj" ? { ...project, folder: "/git/proj" } : project)
+}
+
 function resetPi() {
   pi.threads = []
   pi.repositories = []
@@ -141,6 +155,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  fixtures.projects = unlinkedProjects
   resetResources()
   vi.unstubAllGlobals()
 })
@@ -365,7 +380,7 @@ describe("Project navigation", () => {
   it("reads only the renamed file's project list again, however many projects are loaded", async () => {
     fixtures.renameDocument.mockResolvedValue({ path: "project/proj/document/ideas.md", name: "ideas.md", mime: "text/markdown", changed: [] })
     const projects = fixtures.projects
-    fixtures.projects = [...projects, ...Array.from({ length: 3 }, (_, index) => ({ slug: `other-${index}`, name: `Other ${index}`, tabs: [] }))]
+    fixtures.projects = [...projects, ...Array.from({ length: 3 }, (_, index) => ({ slug: `other-${index}`, name: `Other ${index}`, tabs: [], folder: null }))]
     try {
       const view = render(<Sidebar />)
       const file = await openedProject(view).findByRole("button", { name: "notes.md" })
@@ -642,7 +657,7 @@ describe("Project navigation", () => {
         { path: "project/proj/document/Paper.md", name: "Paper.md", mime: "text/markdown", extraction_of: "PDFs/Paper.pdf" },
       ]
       : [])
-    vi.mocked(removeDocument).mockResolvedValue([])
+    fixtures.removeDocument.mockResolvedValue([])
     const view = render(<Sidebar />)
     fireEvent.click(view.getByRole("button", { name: "Expand Proj" }))
     const project = within(view.getByLabelText("Proj contents"))
@@ -654,8 +669,8 @@ describe("Project navigation", () => {
 
     fireEvent.click(project.getByRole("button", { name: "Delete Paper.pdf" }))
     await undo.schedule.mock.lastCall![2]()
-    expect(removeDocument).toHaveBeenCalledWith("proj", "PDFs/Paper.pdf")
-    expect(removeDocument).toHaveBeenCalledWith("proj", "project/proj/document/Paper.md")
+    expect(fixtures.removeDocument).toHaveBeenCalledWith("proj", "PDFs/Paper.pdf")
+    expect(fixtures.removeDocument).toHaveBeenCalledWith("proj", "project/proj/document/Paper.md")
   })
 
   it("creates a blank LaTeX file and a LaTeX file from a template on disk and a Markdown file in the project, all opening in the workbench", async () => {
@@ -720,6 +735,7 @@ describe("Project navigation", () => {
   it("merges a project with its linked mount: the mount's Pi sessions (worktrees included) sit under the project's Sessions", async () => {
     const listTree = api.fileRootTree.getMockImplementation()
     api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [{ path: "/git/proj", name: "proj", type: "root", children: [] }] }))
+    linkProjToFolder()
     pi.repositories = piRepositories("proj", "project-old")
     pi.threads = [
       piThread("main", "/git/proj/src"),
@@ -752,6 +768,7 @@ describe("Project navigation", () => {
   it("deletes a session, hiding it at once, and pins another", async () => {
     const listTree = api.fileRootTree.getMockImplementation()
     api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [{ path: "/git/proj", name: "proj", type: "root", children: [] }] }))
+    linkProjToFolder()
     pi.repositories = piRepositories("proj")
     pi.threads = [piThread("keep", "/git/proj"), piThread("old", "/git/proj")]
     try {
@@ -777,6 +794,7 @@ describe("Project navigation", () => {
   it("lists checkouts with Pi sessions beside the mounts, each with its sessions under Sessions, and leaves out sessions outside every checkout", async () => {
     const listTree = api.fileRootTree.getMockImplementation()
     api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [{ path: "/git/proj", name: "proj", type: "root", children: [] }] }))
+    linkProjToFolder()
     pi.repositories = piRepositories("proj", "tool")
     pi.threads = [piThread("linked", "/git/proj"), piThread("tooling", "/git/tool/src"), piThread("home", "/home/me")]
     try {

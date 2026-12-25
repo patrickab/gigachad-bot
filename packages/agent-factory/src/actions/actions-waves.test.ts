@@ -10,7 +10,7 @@ import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
 import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
 import { callAction } from "../core.ts";
-import type { TaskView } from "../task/task-views.ts";
+import type { TaskView } from "../answers.ts";
 import { approvedPlanStore, startPlanStore, caseDir, caseTests, commitSettings, getWave, expectError, fakeRecord, failure, git, makeRepo, noted, prompts, recordById, registeredRepo, reviewGate, runnerEnded, runnerHolding, spec, startWave, stateOf, TAG, taskId, taskOf, until, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { loadSettings, resolveSettings, WAVE_TIERS } from "../base/settings.ts";
 import { orchestratorHome } from "../wave/orchestrator.ts";

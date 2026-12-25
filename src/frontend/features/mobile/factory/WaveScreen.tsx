@@ -9,11 +9,11 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
-import { knownState, STATE_LABELS, statusTone } from "@/features/factory/states"
+import { knownState, statusTone } from "@/features/factory/states"
 import { useFactoryTasks } from "@/features/factory/useFactoryTasks"
 import { waveName } from "@/features/factory/waveTree"
 import { callFactory } from "@/lib/client"
-import { formatCost, waveStageLabel, type FactoryWaveTask } from "@/lib/domain/factory"
+import { formatCost, TASK_STATE_LABELS, waveStageLabel, type FactoryWaveTask } from "@/lib/domain/factory"
 import { describeError } from "@/lib/utils"
 import { MobileComposer } from "../MobileComposer"
 import { MobileScreen } from "../MobileScreen"
@@ -27,7 +27,7 @@ function WaveTaskRow({ repo, task }: { repo: string; task: FactoryWaveTask }) {
     <StatusDot tone={state ? statusTone(state) : "idle"} />
     <span className="min-w-0 flex-1">
       <span className="block truncate text-sm text-ink">{task.title}</span>
-      <span className="block truncate text-xs text-ink-faint">{state ? STATE_LABELS[state] : "Not started"}</span>
+      <span className="block truncate text-xs text-ink-faint">{state ? TASK_STATE_LABELS[state] : "Not started"}</span>
     </span>
   </>
   const className = "flex min-h-14 items-center gap-3 px-4 py-2"

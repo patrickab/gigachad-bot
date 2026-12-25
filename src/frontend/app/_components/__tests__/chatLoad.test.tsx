@@ -11,14 +11,13 @@ import type { ChatHistory } from "@/lib/domain/histories"
 import type { Attachment, Message } from "@/lib/domain/types"
 import { useTabChat } from "../useTabChat"
 
-const { loadChatHistory, saveChat, parseFiles, streamRequests, branches, undoDelete, enabledTools } = vi.hoisted(() => ({
+const { loadChatHistory, saveChat, parseFiles, streamRequests, branches, undoDelete, } = vi.hoisted(() => ({
   loadChatHistory: vi.fn<(historyFile: string) => Promise<unknown>>(),
   saveChat: vi.fn(async () => {}),
   parseFiles: vi.fn<() => Promise<unknown>>(),
   streamRequests: [] as { user_msg: string }[],
   branches: { refreshAll: async () => {}, createBranch: async () => ({ childFile: "child.json", chatId: "child" }) },
   undoDelete: { schedule: () => {}, pending: () => false },
-  enabledTools: { enabledTools: [], toggleTool: () => {} },
 }))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({
@@ -46,7 +45,6 @@ vi.mock("@/hooks/useResource", async (importOriginal) => ({
 }))
 vi.mock("@/features/navigation/BranchContext", () => ({ useBranchActions: () => branches }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => undoDelete }))
-vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => enabledTools }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => ({ ocrModel: "" }),
@@ -85,18 +83,17 @@ let tabChat: ReturnType<typeof useTabChat>
 function ChatOfTab({ onTabChat }: { onTabChat: (current: ReturnType<typeof useTabChat>) => void }) {
   const current = useTabChat({ onOpenChat: noop, onOpenItem: noop })
   onTabChat(current)
-  const messages = useStore(current.chat, (state) => state.messages)
+  const { chat } = current.chatProps
+  const messages = useStore(chat, (state) => state.messages)
+  const isStreaming = useStore(chat, (state) => state.isStreaming)
   return (
     <ChatContainer
-      chatId={current.chatId}
+      {...current.chatProps}
       messages={messages}
-      historyLoading={current.historyLoading}
-      loadFailure={current.loadFailure}
-      isStreaming={current.isStreaming}
-      extracting={current.extracting}
+      isStreaming={isStreaming}
       onSend={(text, attachments) => void current.turns.handleSend(text, attachments)}
       onCancel={noop}
-      chatInputRef={current.chatInputRef}
+      reveal={{ historyFile: null, qaIndex: null, seq: 0 }}
     />
   )
 }
@@ -112,7 +109,7 @@ function renderTab(chatId: string) {
 /** Send past the composer, submit in the composer and quick save: every way to write the chat. */
 async function tryToSendAndSave() {
   await act(async () => { expect(await tabChat.turns.handleSend("Too early", [])).toBe(false) })
-  act(() => tabChat.chatInputRef.current?.updateText(() => "Typed too early"))
+  act(() => tabChat.chatProps.chatInputRef.current?.updateText(() => "Typed too early"))
   fireEvent.click(screen.getByRole("button", { name: "Send message" }))
   await act(async () => { fireEvent.keyDown(window, { key: "s", altKey: true }) })
 }
@@ -138,7 +135,7 @@ describe("a saved chat whose history is missing", () => {
 
     expectNothingWritten()
     await act(async () => load.resolve(storedChat("c1")))
-    expect(tabChat.chat.get().messages).toEqual(storedMessages)
+    expect(tabChat.chatProps.chat.get().messages).toEqual(storedMessages)
   })
 
   it("tells a failed load, sends and saves nothing, and shows the chat after a retry", async () => {
@@ -181,14 +178,14 @@ describe("a send with an attachment", () => {
     let sent: Promise<boolean> = Promise.resolve(false)
     act(() => { sent = tabChat.turns.handleSend("About the paper", [paper]) })
     await waitFor(() => expect(parseFiles).toHaveBeenCalledOnce())
-    expect(tabChat.extracting).toBe(true)
+    expect(tabChat.chatProps.extracting).toBe(true)
     expect(screen.getByRole("button", { name: "Extracting attachment" })).toBeTruthy()
 
     await act(async () => {
       extraction.resolve([])
       expect(await sent).toBe(true)
     })
-    expect(tabChat.extracting).toBe(false)
+    expect(tabChat.chatProps.extracting).toBe(false)
     expect(streamRequests.map((request) => request.user_msg)).toEqual([expect.stringContaining("About the paper")])
   })
 })

@@ -3,10 +3,12 @@
  * or retype a path with a raised version (contract `answer-version`), and the entries stay a closed, self-typed set.
  */
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import ts from "typescript";
 import { ANSWER_SAMPLES } from "./answer-samples.ts";
+import { callAction } from "./core.ts";
+import { caseDir, git, makeRepo, restingTask, useCoreFixture } from "./task/core-test-kit.ts";
 import { answerSamples, regeneratedShapes, sampleShapes, type AnswerShapes } from "./views/view-fixtures.ts";
 
 const PACKAGE_ROOT = join(import.meta.dir, "..");
@@ -18,6 +20,23 @@ const entryFiles = (): string[] => {
   const { exports } = JSON.parse(readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8")) as { exports: Record<string, string> };
   return ANSWER_ENTRIES.map((entry) => join(PACKAGE_ROOT, exports[entry]!));
 };
+
+/** The type errors of the modules alone, without Bun, node or Pi types. */
+function typeErrors(files: string[]): string[] {
+  const program = ts.createProgram(files, {
+    strict: true,
+    noEmit: true,
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    allowImportingTsExtensions: true,
+    types: [],
+    // The language's library alone, not checked itself: loading and checking the browser's cost 2 s of CPU.
+    lib: ["lib.es2022.d.ts"],
+    skipDefaultLibCheck: true,
+  });
+  return ts.getPreEmitDiagnostics(program).map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
+}
 
 /** Every module the entries reach, type imports included: package-relative paths, bare specifiers as written. */
 function importClosure(entries: string[]): string[] {
@@ -62,19 +81,35 @@ describe("agent-factory/answers", () => {
   });
 
   test("its entries type-check alone, without Bun, node or Pi types", () => {
-    const program = ts.createProgram(entryFiles(), {
-      strict: true,
-      noEmit: true,
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.ESNext,
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-      allowImportingTsExtensions: true,
-      types: [],
-      // The language's library alone, not checked itself: loading and checking the browser's cost 2 s of CPU.
-      lib: ["lib.es2022.d.ts"],
-      skipDefaultLibCheck: true,
+    expect(typeErrors(entryFiles())).toEqual([]);
+  });
+
+  describe("the factory's own values", () => {
+    useCoreFixture();
+
+    test("satisfy the published types, without an unpublished field", async () => {
+      const repo = makeRepo();
+      // `release.status` answers only for the factory's own repository: a master holding the release script.
+      mkdirSync(join(repo, "src"));
+      writeFileSync(join(repo, "src", "release.ts"), "");
+      git(repo, "add", "src");
+      git(repo, "commit", "--quiet", "-m", "release script");
+      git(repo, "branch", "master");
+      const { id } = await restingTask(repo);
+      const { entries } = (await callAction("tasks.timeline", { id })) as { entries: unknown[] };
+      const { resolved } = (await callAction("settings.get", {}, { cwd: repo })) as { resolved: unknown };
+      const values = {
+        TaskView: await callAction("tasks.get", { id }),
+        "TimelineEntry[]": entries,
+        ResolvedSettings: resolved,
+        ReleaseStatus: await callAction("release.status", { repo }),
+      };
+      const declarations = Object.entries(values).map(([type, value], index) => `export const value${index} = ${JSON.stringify(value)} satisfies answers.${type};`);
+      const checked = join(caseDir, "values.ts");
+      writeFileSync(checked, [`import type * as answers from ${JSON.stringify(join(import.meta.dir, "answers.ts"))};`, ...declarations].join("\n"));
+
+      expect(entries).not.toEqual([]);
+      expect(typeErrors([checked])).toEqual([]);
     });
-    const errors = ts.getPreEmitDiagnostics(program).map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
-    expect(errors).toEqual([]);
   });
 });

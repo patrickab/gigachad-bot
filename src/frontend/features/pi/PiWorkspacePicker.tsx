@@ -9,12 +9,12 @@ import { CommandPicker, type PickerGroup } from "@/components/ui/CommandPicker"
 import { usePillPopover } from "@/components/ui/PillPopover"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
+import { piSessionRepository, piSessionsInside, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useSessionRows } from "@/features/threads/threadSessions"
 import { fileRootPaths, type PiRepository, type SessionRow, type ThreadSummary } from "@/lib/client"
 import { fuzzyPathScore, rankByScore } from "@/lib/fuzzy"
 import { PATH_COLLATOR, baseName, isInside, trimSlash } from "@/lib/paths"
 import { cn, compactElapsed } from "@/lib/utils"
-import { piSessionRepository, piSessionsInside, usePiRepositories } from "./usePiSidebar"
 
 /** A directory a Pi session can be asked to start in, with the newest session that ran in it or below it. */
 export interface PiStartDirectory {

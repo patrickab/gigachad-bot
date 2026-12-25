@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { NodeChange } from "@xyflow/react"
 import type { GraphFlowNode } from "@/features/editor/architecture/architectureFlow"
 import { ArchitectureDiagramSurface, type ArchitectureDiagramSurfaceProps } from "@/features/editor/architecture/ArchitectureDiagramSurface"
-import { TopBarSlot, TopBarSlotProvider } from "@/features/navigation/TopBarSlots"
+import { TopBarSlot, TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSlots"
 import { isDraft, type DiagramGraph, type DiagramNode } from "@/features/editor/architecture/diagramGraph"
 
 const node = (id: string, title: string, position = { x: 0, y: 0 }, extra: Partial<DiagramNode> = {}): DiagramNode =>

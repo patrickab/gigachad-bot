@@ -9,6 +9,7 @@
 "use client"
 
 import { useDeferredValue, useEffect, useMemo, useState, type MouseEvent, type ReactNode, type RefObject } from "react"
+import { BARRIER_TOP } from "@/components/ui/top-bar/TopBarFit"
 import { cn } from "@/lib/utils"
 import { ConversationTurnCard } from "./ConversationTurnCard"
 import { TurnEditsPaused } from "./TurnQuestion"
@@ -87,7 +88,7 @@ export function TurnRail<T extends { key: string; label: string }>({ turns, scro
   return (
     <div
       data-turn-rail
-      className="pointer-events-none absolute right-0 top-17 z-10 flex w-4 flex-col justify-center"
+      className={cn("pointer-events-none absolute right-0 z-10 flex w-4 flex-col justify-center", BARRIER_TOP)}
       style={{ bottom: bottom + 16 }}
       onMouseLeave={() => setHovered(null)}
     >

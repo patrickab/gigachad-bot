@@ -19,7 +19,7 @@ function fixture() {
       children: Array.from({ length: 100 }, (_, file) => ({ name: `f${file}.md`, path: `${MOUNT}/d${folder}/f${file}.md`, type: "file" as const })),
     })),
   }
-  const projects = Array.from({ length: 30 }, (_, project) => ({ slug: `p${project}`, name: `P${project}`, tabs: [] }))
+  const projects = Array.from({ length: 30 }, (_, project) => ({ slug: `p${project}`, name: `P${project}`, folder: null, tabs: [] }))
   const meta: Record<string, BranchMeta> = {}
   for (const { slug } of projects) {
     for (let chat = 0; chat < 2000; chat++) meta[`${slug}/c${chat}.json`] = { chat_id: null, parent_id: null, branch_message_idx: null, children: [], qa_count: 1 }
@@ -41,7 +41,7 @@ function build(expanded: ReadonlySet<string>) {
     activeProjectSlug: null, appMode: "chat", activeFile: null, activeQaIndex: null,
   } as unknown as Parameters<typeof projectItems>[0])
   const items = workspaceItems(roots, {
-    ...rows, projects, pending: () => false, rootTreeData: [tree], mounts: [MOUNT], unmounted: [], unused: [], archived: new Set(),
+    ...rows, projects, pending: () => false, rootTreeData: [tree], unmounted: [], unused: [], archived: new Set(),
     folder: () => null, sessions: { directoryCode: () => null, directoryActions: () => [] }, onItemOpen: noop,
   } as unknown as Parameters<typeof workspaceItems>[1])
   return { items, visited: visited() }
@@ -79,6 +79,21 @@ describe("workspace tree rows", () => {
     rows[0].onDelete!()
 
     expect(remove).toHaveBeenCalledWith(pdf, "p", [extraction])
+  })
+
+  it("draws a project with a folder over that folder, one without as before", () => {
+    const projects = [{ slug: "linked", folder: MOUNT }, { slug: "plain", folder: null }]
+    const roots = projects.map(({ slug }): FileTreeItem<string> => ({ id: slug, label: slug, type: "root", children: [] }))
+    const tree: FileTreeNode = { name: "repo", path: MOUNT, type: "root", children: [{ name: "a.md", path: `${MOUNT}/a.md`, type: "file" }] }
+
+    const [linked, plain, ...rest] = workspaceItems(roots, {
+      projects, pending: () => false, rootTreeData: [tree], unmounted: [], unused: [], archived: new Set(), renameOf: () => undefined,
+      isExpanded: () => true, folder: () => null, sessions: { directoryCode: () => null, directoryActions: () => [] },
+    } as unknown as Parameters<typeof workspaceItems>[1])
+
+    expect(linked.children!.map((row) => row.label)).toEqual(["a.md"])
+    expect(plain).toBe(roots[1])
+    expect(rest).toEqual([])
   })
 
   it("builds rows for expanded folders only and scans the chats once", () => {

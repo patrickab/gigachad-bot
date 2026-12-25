@@ -1,4 +1,4 @@
-// Small shared UI helpers: class merge, key and target checks, error-to-text conversion.
+// Small shared UI helpers: class merge, key and target checks, error-to-text conversion, context size readouts.
 // `describeError` shows any caught value; `errorMessage` substitutes a fallback for empty messages.
 // lib/client/** must not import this file (lint boundary).
 
@@ -7,6 +7,17 @@ import { twMerge } from "tailwind-merge"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
+}
+
+/** `950`, `12k`, `48.2k`: the token figure of a context readout. */
+export function compactTokens(tokens: number): string {
+  return tokens >= 1000 ? `${(tokens / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(tokens)
+}
+
+/** Context readout tone, by tokens not share: long contexts get slow, costly and forgetful whatever the window. Bold past 200k, yellow past 400k. */
+export function contextTone(tokens: number | null): string {
+  if (tokens === null || tokens <= 200_000) return ""
+  return tokens <= 400_000 ? "font-semibold" : "font-semibold text-warning"
 }
 
 /** True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. */
@@ -48,6 +59,14 @@ export function compactElapsed(thenMs: number, nowMs: number): string {
   if (minutes < 60) return `${minutes}m`
   const hours = Math.floor(minutes / 60)
   return hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`
+}
+
+/** `950`, `11.5k`, `388k`, `1.05M`: three significant digits at most. */
+export function formatCount(value: number): string {
+  const scale = (n: number, unit: string) => `${Number(n.toPrecision(3))}${unit}`
+  if (value < 1_000) return String(value)
+  if (value < 999_500) return scale(value / 1_000, "k")
+  return scale(value / 1_000_000, "M")
 }
 
 /** Copy of `set` with `value` removed when present, added otherwise. */

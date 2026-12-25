@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import type { CanvasDocument } from "@/lib/domain/canvasDocument"
 import { inkOutlinePath } from "@/lib/drawing"
-import type { InkSettings } from "@/features/editor/canvas/CanvasToolbar"
+import type { InkSettings } from "@/features/editor/canvas/ink/InkTools"
 import { ERASER_RADIUS_PX, appendPointerSamples, finishStroke, newStroke, pointerInkRole, pointerSample, strokesAfterErase } from "@/features/editor/canvas/ink/canvasInk"
 import type { Band, RubberBand } from "@/features/editor/canvas/selection/useRubberBand"
 

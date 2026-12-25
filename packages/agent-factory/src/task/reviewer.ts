@@ -18,7 +18,7 @@ import type { PiEvent } from "../pool/pi-slot-host.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { launchWay, runRoleChild, type RoleLaunch, type RoleRun } from "../agents/role-child.ts";
 import { UI_CHECK_RESULTS, type AgentLaunch, type Finding, type Severity, type UiCheck, type UiCheckResult, type Usage } from "../answers.ts";
-import type { GateData, ReviewStatus } from "./state.ts";
+import type { GateData, ReviewStatus } from "../answers.ts";
 import { addUsage, isRecord, NO_USAGE, piUsage } from "../base/util.ts";
 
 export const VERDICT_TOOL = "submit_verdict";

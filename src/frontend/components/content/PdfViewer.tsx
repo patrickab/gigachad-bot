@@ -7,6 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { Document } from "react-pdf"
 import "react-pdf/dist/Page/AnnotationLayer.css"
 import "react-pdf/dist/Page/TextLayer.css"
+import "./pdf/pdf.css"
 import { useEventListener } from "@/hooks/useEventListener"
 import { PdfLoadFailure } from "./pdf/PdfLoadFailure"
 import { PdfPageSlot } from "./pdf/PdfPageSlot"

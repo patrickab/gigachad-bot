@@ -3,7 +3,7 @@
 "use client"
 
 import { useCallback, useMemo } from "react"
-import type { CompleteDraft } from "@/features/chat/composer/CompletionMenu"
+import type { CompleteDraft } from "@/features/conversation/composer/CompletionMenu"
 import { useLoaded } from "@/hooks/useLoaded"
 import { fetchSkills } from "@/lib/client"
 import { commandNames, isCommandQuery, piCompletions, withSkills } from "./composerInput"

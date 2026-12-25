@@ -3,7 +3,7 @@ import type { AgentRow, OrchestratorView } from "agent-factory/answers"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { FactoryTask, FactoryWaveDetail, FactoryWaveList, FactoryWaveReview } from "@/lib/domain/factory"
-import type { FactoryScout } from "@/features/pi/factoryDetail"
+import type { FactoryScout } from "@/features/factory/factoryDetail"
 import { factoryTask, factoryWave, waveTask } from "./factoryTask"
 
 const WAVES_SAMPLE = ANSWER_SAMPLES["waves.list"]

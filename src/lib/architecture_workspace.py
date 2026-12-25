@@ -33,6 +33,7 @@ from lib.data_store import (
     validate_key,
 )
 from lib.git import run_git
+from lib.project_folder import project_folder
 from lib.storage_namespace import GRAPH, architecture_prefix, project_json
 
 if TYPE_CHECKING:
@@ -171,16 +172,16 @@ class ArchitectureStore:
     def for_project(cls, docs: DataStore, slug: str, workspace_roots: Iterable[str] = ()) -> ArchitectureStore:
         """``docs/architecture`` of the project's linked file root once that directory exists, else the database's ``graph/<slug>/``.
 
-        - Linked root: `linked_root` of the project, else the file root named *slug*
+        - Linked root: the project's folder (`project_folder`), only while it is a file root
         """
         try:
             linked_root = json.loads(read_text(docs, project_json(slug))[0]).get("linked_root")
         except (StorageNotFoundError, ValueError):
             linked_root = None
-        for root in map(Path, workspace_roots):
-            is_linked = str(root) == linked_root if linked_root else root.name == slug
-            if is_linked and (root / WORKSPACE_ARCHITECTURE_DIR).is_dir():
-                return cls(DirectoryFiles(root), WORKSPACE_ARCHITECTURE_DIR)
+        with_architecture = [root for root in workspace_roots if (Path(root) / WORKSPACE_ARCHITECTURE_DIR).is_dir()]
+        folder = project_folder(slug, linked_root, with_architecture)
+        if folder in with_architecture:
+            return cls(DirectoryFiles(Path(folder)), WORKSPACE_ARCHITECTURE_DIR)
         return cls(docs, architecture_prefix(slug))
 
     @property

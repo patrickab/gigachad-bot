@@ -1,5 +1,6 @@
 // The diff view itself: the changed files in a sidebar card beside per-file diff sections with review comments.
 // - ./DiffViewer (a folder) and ./BranchDiff (a branch) feed it files and a review; only the folder diff adds editing and a footer
+// - Undefined `files` means no file list was read: pending notes are then not reported as "no longer in diff"
 // - `files` keeps its identity while unchanged, the memoized tree relies on it
 // - The left and right arrow keys jump between notes, except in an open comment field
 // - Built from ./FileSection, ./ReviewAnnotations, ./diffTree and the scroll and layout hooks beside it
@@ -61,7 +62,7 @@ function Placeholder({ children }: { children: string }) {
 /**
  * Changed files as a tree and one section per file, unified or split.
  *
- * - `files` is undefined while the first read runs; `unavailable` says why there is no diff to read
+ * - `files` is undefined until a listing was read; `unavailable` says why there is no diff to read
  * - `root` names the folder or branch in the tree's label
  * - Selected code offers a comment on its line; comments show under their line, those whose line or file left the diff
  *   above their file or under the tree
@@ -94,7 +95,7 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer 
     jumpToFile(path)
   }, [isBlocked, clearEditError, jumpToFile])
 
-  const placeholder = !files ? "Loading changes" : unavailable ?? (files.length === 0 ? "No changes" : null)
+  const placeholder = unavailable ?? (!files ? "Loading changes" : files.length === 0 ? "No changes" : null)
 
   return <div className="flex h-full">
     <nav aria-label="Changed files" className={cn("mb-3 ml-3 flex w-72 shrink-0 flex-col border border-divider/50", SIDEBAR_CARD_CLASS)}>

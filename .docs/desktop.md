@@ -11,7 +11,7 @@ talks to the server the user chooses at runtime. The frontend's only Tauri-aware
 | `withGlobalTauri` | `tauri.conf.json` | The platform module uses the injected globals; the frontend has no `@tauri-apps/*` package |
 | Opener plugin, `opener:default` | `src/main.rs`, `capabilities/default.json` | `platform.openExternal` and the external-link handler (`plugin:opener\|open_url`, http/https) |
 | Opener built with `open_js_links_on_click(false)` | `src/main.rs` | Its own link script plus the platform's handler would open every external link twice |
-| Notification plugin, `notification:default` | `src/main.rs`, `capabilities/default.json` | Backs `window.Notification` (used unchanged by `features/pi/notifications.ts`) |
+| Notification plugin, `notification:default` | `src/main.rs`, `capabilities/default.json` | Backs `window.Notification` (used unchanged by `lib/platform`) |
 | `csp: null` | `tauri.conf.json` | The webview may fetch, open SSE/WebSockets and load frames from any origin chosen at runtime |
 | Updater plugin, `plugins.updater` (`pubkey`, one fixed `endpoints` URL) | `src/main.rs`, `tauri.conf.json` | Self-update from the release `desktop-latest`; the plugin itself grants nothing to the webview (no `updater:*`) |
 | App commands `desktop_update_check`, `desktop_update_install` (no arguments), permissions `allow-desktop-update-*` | `src/updates.rs`, `capabilities/default.json` | The frontend's only way to updates; see [Updates](#updates) |

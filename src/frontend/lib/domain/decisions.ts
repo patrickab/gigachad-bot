@@ -1,7 +1,7 @@
 // Wire shapes of the decision asks and "Decided for you" API (`/api/decisions`, contract decision-asks-api): the frontend's
 // names for the generated schema types, so features keep importing them from here.
 // - The backend's models own the shapes (`generated/openapi.ts`); nothing here narrows or extends them
-// - Consumed by lib/client/api/decisions.ts and the factory sidebar's Decide inbox (features/pi/decideInbox.ts)
+// - Consumed by lib/client/api/decisions.ts and the factory sidebar's Decide inbox (features/factory-panel/decideInbox.ts)
 import type { components } from "@/lib/client/generated/openapi"
 
 type Schemas = components["schemas"]

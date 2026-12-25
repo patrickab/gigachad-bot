@@ -13,7 +13,8 @@ import { recordSessionThread, sessionFile, sessionThread } from "../agents/agent
 import { connectEngine } from "../base/engine.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { caseDir, fakePiEngine, fakeRecord, hangingThread, ID_1, ID_2, runnerHolding, stateEntry, TASK_ENTRY, useCoreFixture, writeSession } from "./core-test-kit.ts";
-import { currentTasks, summarize, taskLook, tasksIn, taskTimeline, type TimelineEntry } from "./task-views.ts";
+import { currentTasks, summarize, taskLook, tasksIn, taskTimeline } from "./task-views.ts";
+import type { TimelineEntry } from "../answers.ts";
 import { COMMIT_ASK_TYPE } from "./state.ts";
 import { taskLockPath, writeTask, type TaskRecord } from "./tasks.ts";
 import type { State } from "../answers.ts";

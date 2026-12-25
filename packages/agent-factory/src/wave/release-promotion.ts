@@ -13,6 +13,7 @@
 import { existsSync } from "node:fs";
 import { lstat, mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
+import type { Promotion, ReleaseStatus } from "../answers.ts";
 import { factoryPackageDir, git, packagePathspec } from "../base/git.ts";
 import { readJob, runJob, startJob, type JobKind } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
@@ -27,39 +28,6 @@ const RELEASE_BRANCH = "master";
 const RELEASE_SCRIPT = join(import.meta.dirname, "..", "release.ts");
 const LISTED_COMMITS_MAX = 10;
 const PROMOTION_ID = "last";
-
-export interface Promotion {
-  repo: string;
-  /** The release current when it started, null without one: the previous release once it is `ok`. */
-  from: string | null;
-  /** The master head it promotes: the current release once it is `ok`. */
-  to: string;
-  /** `failed`: it ended and `current` is not `to`, or its runner stopped before it ended. */
-  state: "running" | "ok" | "failed";
-  startedAt: string;
-  endedAt: string | null;
-  /** The output of release.ts's promotion. */
-  log: string;
-  error: string | null;
-}
-
-export interface ReleaseStatus {
-  /** The commit of the release the factory runs, null before the first promotion. */
-  current: string | null;
-  /** When `current` was switched last (a promotion or a rollback), null without a release. */
-  promotedAt: string | null;
-  master: string;
-  /** `current` is not master's head. */
-  behind: boolean;
-  /** The commits of master not in `current`, and the subjects of the newest `LISTED_COMMITS_MAX` of them. */
-  ahead: number;
-  commits: string[];
-  /** Tasks and waves whose runner lives. */
-  running: { tasks: number; waves: number };
-  promoting: boolean;
-  canPromote: boolean;
-  lastPromotion: Promotion | null;
-}
 
 type PromotionRecord = Pick<Promotion, "repo" | "from" | "to" | "startedAt"> & { end?: { state: "ok" | "failed"; at: string; error: string | null } };
 

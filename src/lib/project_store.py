@@ -12,9 +12,11 @@ from lib.chat_store import GUARDED_ATTEMPTS, ChatStore
 from lib.clock import utc_now_iso
 from lib.data_store import StorageConflictError
 from lib.naming import slugify
+from lib.project_folder import belongs_to, project_folder
 from lib.storage_namespace import PROJECTS_META, project_dir, project_document_prefix, project_json
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from uuid import UUID
 
     from psycopg_pool import ConnectionPool
@@ -166,7 +168,8 @@ class ProjectStore:
         slugs = [p["slug"] for p in meta.get("projects", [])]
         return list(zip(slugs, self._read_projects(slugs), strict=True))
 
-    def list_projects(self) -> list[dict[str, Any]]:
+    def list_projects(self, mounts: Sequence[str] = ()) -> list[dict[str, Any]]:
+        """The catalog's projects, `folder` resolved over the mounted folders *mounts* (`project_folder`)."""
         entries = self._read_meta().get("projects", [])
         return [
             {
@@ -175,6 +178,7 @@ class ProjectStore:
                 "archived": p.get("archived", False),
                 "tabs": data.get("tabs", []),
                 "linked_root": data.get("linked_root"),
+                "folder": project_folder(p["slug"], data.get("linked_root"), mounts),
                 "file_names": _file_names(data),
             }
             for p, data in zip(entries, self._read_projects([p["slug"] for p in entries]), strict=True)
@@ -189,7 +193,7 @@ class ProjectStore:
     def ensure_folder_project(self, folder: str) -> str:
         """Slug of the project linked to the mounted *folder*, creating one named after it when none is.
 
-        - Linked: its `linked_root` is *folder*, or it has none and its slug is the folder's name (as `ArchitectureStore`)
+        - Linked: the project `belongs_to` *folder*
         - Parallel calls for one folder share one project: the search runs again when the catalog changed since
         """
         slug = ""
@@ -208,12 +212,8 @@ class ProjectStore:
 
     def _folder_project(self, meta: dict[str, Any], folder: str) -> str | None:
         """Slug of the project in the catalog *meta* linked to *folder*, None when none is."""
-        folder_name = PurePosixPath(folder).name
-        for slug, data in self._projects(meta):
-            linked_root = data.get("linked_root")
-            if linked_root == folder or (not linked_root and slug == folder_name):
-                return slug
-        return None
+        projects = self._projects(meta)
+        return next((slug for slug, data in projects if belongs_to(slug, data.get("linked_root"), folder)), None)
 
     def create_project(self, name: str) -> dict[str, Any]:
         """Catalog a new project under a free slug."""

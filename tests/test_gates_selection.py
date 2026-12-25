@@ -206,6 +206,13 @@ def test_the_gate_after_a_coders_turn_checks_the_types_of_a_changed_package(sele
     assert "checked: genai-host pi-extensions packages/agent-factory" in steps["types"].splitlines()
 
 
+def test_a_change_of_harness_bridge_checks_the_frontend_that_compiles_against_it(selected_steps) -> None:
+    steps = selected_steps("packages/harness-bridge/src/contract.ts", "--changed", "types")
+
+    checked = next(line for line in steps["types"].splitlines() if line.startswith("checked: "))
+    assert "frontend" in checked.split()
+
+
 @pytest.mark.parametrize(
     "arguments", [[], ["packages"], ["types", "packages/memory-store:types"]], ids=["full", "packages alone", "named twice"]
 )

@@ -1,0 +1,132 @@
+// Pen and highlighter settings and their toolbar controls, for the canvas and the PDF viewer.
+"use client"
+
+import { useCallback, useMemo, useRef, useState } from "react"
+import { Eraser, Highlighter, PenLine } from "lucide-react"
+import { SEPARATOR, ToolButton, toolButton } from "@/components/ui/ToolbarButtons"
+import { HIGHLIGHT_COLORS, PRESET_COLORS, strokeWidth, type InkTool, type StrokeSize } from "@/features/editor/canvas/ink/canvasInk"
+import { DEFAULT_PEN_COLOR, inkColor } from "@/lib/drawing"
+import { useOutsidePress } from "@/hooks/useOutsidePress"
+import { cn } from "@/lib/utils"
+
+const RECENT_COLORS = 3
+
+/** Preset, recent and custom ink colours behind a popover. */
+function ColorPicker({ color, onChange, presets = PRESET_COLORS }: {
+  color: string
+  onChange: (color: string) => void
+  presets?: ReadonlyArray<{ value: string }>
+}) {
+  const [open, setOpen] = useState(false)
+  const [recent, setRecent] = useState<string[]>([])
+  const ref = useRef<HTMLDivElement>(null)
+  // close on outside click, skip if the native picker is active
+  const nativePickerOpen = useRef(false)
+
+  useOutsidePress(ref, () => { if (!nativePickerOpen.current) setOpen(false) }, { active: open })
+
+  const pick = (c: string, close = true) => {
+    onChange(c)
+    setRecent((prev) => [c, ...prev.filter((x) => x !== c)].slice(0, RECENT_COLORS))
+    if (close) setOpen(false)
+  }
+
+  const swatch = (c: string) => (
+    <button
+      key={c}
+      onClick={() => pick(c)}
+      className={cn(
+        "w-5 h-5 rounded-full border-2 transition-all",
+        color === c ? "border-ink scale-110" : "border-transparent hover:border-ink-faint"
+      )}
+      style={{ backgroundColor: inkColor(c) }}
+    />
+  )
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        aria-label="Color"
+        onClick={() => setOpen((o) => !o)}
+        className={toolButton(open)}
+      >
+        <span className="block h-2.5 w-2.5 rounded-full border border-divider" style={{ backgroundColor: inkColor(color) }} />
+      </button>
+      {open && (
+        <div className="absolute top-full left-0 mt-1 z-10 rounded-lg border border-divider bg-paper shadow-[var(--shadow-lg)] p-2 min-w-[100px]">
+          <div className="grid grid-cols-4 gap-1 mb-1.5">{presets.map((c) => swatch(c.value))}</div>
+          {recent.length > 0 && (
+            <>
+              <div className="text-[9px] text-ink-faint uppercase tracking-wider mb-1">Recent</div>
+              <div className="flex gap-1 mb-1.5">{recent.map(swatch)}</div>
+            </>
+          )}
+          <label className="flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="color"
+              value={color}
+              onFocus={() => { nativePickerOpen.current = true }}
+              onBlur={() => { nativePickerOpen.current = false }}
+              onChange={(e) => pick(e.target.value, false)}
+              className="w-5 h-5 rounded border-0 p-0 cursor-pointer bg-transparent [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded [&::-webkit-color-swatch]:border-divider"
+            />
+            <span className="text-[10px] text-ink-subtle">Custom</span>
+          </label>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// the size button steps through the widths
+const NEXT_SIZE: Record<StrokeSize, StrokeSize> = { thin: "medium", medium: "thick", thick: "thin" }
+
+/** Pen and highlighter settings behind `InkTools`. `color` and `width` are what a new stroke gets. */
+export interface InkSettings {
+  tool: InkTool | null
+  toggleTool: (tool: InkTool) => void
+  clearTool: () => void
+  size: StrokeSize
+  cycleSize: () => void
+  penColor: string
+  highlighting: boolean
+  color: string
+  width: number
+  setColor: (color: string) => void
+}
+
+/** Ink tool state: pen and highlighter keep their own colour, the size applies to both. */
+export function useInkSettings(): InkSettings {
+  const [tool, setTool] = useState<InkTool | null>(null)
+  const [size, setSize] = useState<StrokeSize>("thin")
+  const [penColor, setPenColor] = useState(DEFAULT_PEN_COLOR)
+  const [highlightColor, setHighlightColor] = useState<string>(HIGHLIGHT_COLORS[0].value)
+  const highlighting = tool === "highlighter"
+  const toggleTool = useCallback((next: InkTool) => setTool((current) => current === next ? null : next), [])
+  const clearTool = useCallback(() => setTool(null), [])
+  const cycleSize = useCallback(() => setSize((current) => NEXT_SIZE[current]), [])
+  return useMemo(() => ({
+    tool, toggleTool, clearTool, size, cycleSize, penColor, highlighting,
+    color: highlighting ? highlightColor : penColor,
+    width: strokeWidth(size, highlighting),
+    setColor: highlighting ? setHighlightColor : setPenColor,
+  }), [tool, toggleTool, clearTool, size, cycleSize, penColor, highlightColor, highlighting])
+}
+
+/** Pen, highlighter and eraser, stroke width and the selected tool's colour. */
+export function InkTools({ ink }: { ink: InkSettings }) {
+  return (
+    <>
+      <ToolButton icon={PenLine} label="Pen" toggle active={ink.tool === "pen"} onClick={() => ink.toggleTool("pen")} />
+      <ToolButton icon={Highlighter} label="Highlighter" toggle active={ink.highlighting} onClick={() => ink.toggleTool("highlighter")} />
+      <ToolButton icon={Eraser} label="Eraser" toggle active={ink.tool === "eraser"} onClick={() => ink.toggleTool("eraser")} />
+      {SEPARATOR}
+      <button aria-label="Change stroke width" onClick={ink.cycleSize} className={toolButton(false)}>
+        <svg width="10" height="10" viewBox="0 0 10 10" className="shrink-0">
+          <circle cx="5" cy="5" r={ink.size === "thin" ? 1.5 : ink.size === "medium" ? 2.5 : 4} fill="currentColor" />
+        </svg>
+      </button>
+      <ColorPicker color={ink.color} onChange={ink.setColor} presets={ink.highlighting ? HIGHLIGHT_COLORS : undefined} />
+    </>
+  )
+}

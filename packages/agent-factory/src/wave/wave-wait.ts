@@ -9,7 +9,8 @@
  */
 import { setTimeout as sleep } from "node:timers/promises";
 import type { WaveView, WorkspaceView } from "../answers.ts";
-import { needsAttention, rests, tasksIn, type TaskView } from "../task/task-views.ts";
+import { needsAttention, rests, tasksIn } from "../task/task-views.ts";
+import type { TaskView } from "../answers.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { FactoryError } from "../base/util.ts";
 import { findProof, proofNeedsAttention, proofRests, proofView, type ProofView } from "../central/central.ts";

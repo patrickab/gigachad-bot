@@ -1,4 +1,5 @@
-// Model selector helpers: Pi gateway ids, catalog offerings, display names, provider order and reasoning levels.
+// Model selector helpers: Pi gateway ids, catalog offerings, display names, the pick lists' model groups and reasoning levels.
+// - `modelGroups` is what every model picker lists: each draws or flattens these groups, none filters the catalog itself
 import type { ModelProvider, ModelsResponse } from "@/lib/domain/types"
 
 export const REASONING_LEVELS = ["none", "low", "medium", "high"] as const
@@ -50,10 +51,42 @@ export function displayName(m: string): string {
   return slash === -1 ? m : m.slice(slash + 1)
 }
 
+/** One tab of a model picker, its models as selector ids. */
+export interface ModelGroup {
+  label: string
+  models: string[]
+}
+
+const byDisplayName = (a: string, b: string) => displayName(a).localeCompare(displayName(b))
+
+/** Pi picks (`litellm_proxy/<pi-provider>/<id>`) grouped by Pi provider: `Anthropic`, `Mistral`. */
+function piProviderGroups(ids: string[]): ModelGroup[] {
+  const groups = new Map<string, string[]>()
+  for (const id of ids) {
+    const name = displayName(id)
+    const slash = name.indexOf("/")
+    const label = slash === -1 ? PI_PROVIDER_LABEL : name.slice(0, slash)
+    groups.set(label, [...(groups.get(label) ?? []), id])
+  }
+  return [...groups].map(([label, models]) => ({ label: label.charAt(0).toUpperCase() + label.slice(1), models }))
+}
+
+/** The served models, one group per provider (Pi's split by Pi provider) in the saved tab order, sorted by display name, without empty groups. */
+export function modelGroups(catalog: ModelsResponse): ModelGroup[] {
+  const unavailable = new Set(catalog.unavailable)
+  const providerGroups = catalog.providers.flatMap((provider) => provider.source === PI_MODEL_SOURCE
+    ? piProviderGroups(qualifiedModelIds(provider))
+    : [{ label: provider.label, models: qualifiedModelIds(provider) }])
+  const servedGroups = [{ label: "Ollama", models: catalog.ollama }, ...providerGroups]
+    .map(({ label, models }) => ({ label, models: models.filter((model) => !unavailable.has(model)).sort(byDisplayName) }))
+    .filter((group) => group.models.length > 0)
+  return orderProviders(servedGroups, catalog.tab_order)
+}
+
 /** `providers` in the saved tab order. Unlisted providers (never dragged, or new
  *  since the order was saved) fall to the end, alphabetical, the same rank rule
  *  PromptStore uses for prompt display order. */
-export function orderProviders<T extends { label: string }>(providers: T[], tabOrder: string[]): T[] {
+function orderProviders<T extends { label: string }>(providers: T[], tabOrder: string[]): T[] {
   return [...providers].sort((a, b) => {
     const ai = tabOrder.indexOf(a.label)
     const bi = tabOrder.indexOf(b.label)

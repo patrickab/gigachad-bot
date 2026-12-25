@@ -6,7 +6,7 @@ import type { Message } from "@/lib/domain/types"
 import { ChatContainer, type ChatRevealHit } from "../ChatContainer"
 
 vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-vi.mock("@/features/chat/composer/ChatInput", () => ({ ChatInput: () => null }))
+vi.mock("@/features/conversation/composer/ChatInput", () => ({ ChatInput: () => null }))
 
 let scrolledTo: Element[] = []
 beforeEach(() => {

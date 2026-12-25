@@ -17,7 +17,7 @@ import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { useResetOnOpen } from "@/hooks/useResetOnChange"
 import { callFactory, fetchModels } from "@/lib/client"
 import type { ModelsResponse } from "@/lib/domain/types"
-import { gatewayModelId, qualifiedModelIds } from "@/lib/models"
+import { gatewayModelId, modelGroups } from "@/lib/models"
 import type { FactoryModelList, FactoryRepoSettings, FactoryRoles, FactoryTier } from "@/lib/domain/factory"
 import { FACTORY_TIERS } from "@/lib/domain/factory"
 import { Field } from "@/components/ui/Field"
@@ -35,9 +35,8 @@ const SHORT_COMMIT_LENGTH = 7
 /** Every model of the chat model selector the gateway serves, sorted, as the `<provider>/<id>` Pi's registry resolves: what the factory models list can add. */
 export function factoryModelIds(catalog: ModelsResponse | null): string[] {
   if (!catalog) return []
-  const unavailable = new Set(catalog.unavailable)
-  const selectors = [...catalog.ollama, ...catalog.providers.flatMap(qualifiedModelIds)]
-  return [...new Set(selectors.filter((selector) => !unavailable.has(selector)).map(gatewayModelId))].sort((a, b) => a.localeCompare(b))
+  const selectors = modelGroups(catalog).flatMap((group) => group.models)
+  return [...new Set(selectors.map(gatewayModelId))].sort((a, b) => a.localeCompare(b))
 }
 
 /** The user's factory models through the core: the only models a task may use. */

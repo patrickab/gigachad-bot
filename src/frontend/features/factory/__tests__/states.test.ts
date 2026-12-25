@@ -1,8 +1,8 @@
 // @vitest-environment node
 // Tests of how a factory task's state is shown.
 import { describe, it, expect } from "vitest"
-import { BOARD_COLUMNS, STATE_LABELS, shownState, statusTone, taskStatusLine, taskTone } from "@/features/factory/states"
-import type { FactoryTaskState } from "@/lib/domain/factory"
+import { BOARD_COLUMNS, shownState, statusTone, taskStatusLine, taskTone } from "@/features/factory/states"
+import { TASK_STATE_LABELS, type FactoryTaskState } from "@/lib/domain/factory"
 
 function task(state: FactoryTaskState | null, { running = false, interrupted = false, round = 1 }: { running?: boolean; interrupted?: boolean; round?: number } = {}) {
   return { state, round: state === null ? null : round, running, interrupted }
@@ -39,7 +39,7 @@ describe("board columns", () => {
   it("gives every shown state a label and exactly one column", () => {
     const inColumns = BOARD_COLUMNS.flatMap((column) => column.states)
     expect(new Set(inColumns).size).toBe(inColumns.length)
-    expect([...inColumns].sort()).toEqual(Object.keys(STATE_LABELS).sort())
+    expect([...inColumns].sort()).toEqual(Object.keys(TASK_STATE_LABELS).sort())
   })
 })
 

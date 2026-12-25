@@ -10,7 +10,7 @@ import { mountOf, type FileTreeNode } from "@/lib/domain/files"
 import type { BranchMeta } from "@/lib/domain/histories"
 import type { PluginEntry } from "@/lib/client"
 import type { ProjectDocument, ProjectListItem } from "@/lib/domain/projects"
-import { baseName, isInside, trimSlash } from "@/lib/paths"
+import { isInside } from "@/lib/paths"
 import type { ArchiveEntry } from "./ArchiveSelector"
 import type { useBranches } from "./BranchContext"
 import type { useCodeMounts } from "./useCodeMounts"
@@ -64,7 +64,7 @@ type ProjectTreeContext =
 
 /** Everything the Code tree shows and does: the Pi parts are session folders and extra actions of directory rows. */
 type CodeTreeContext =
-  & Pick<CodeMounts, "rootTreeData" | "mounts" | "unmounted" | "unused" | "mountRepository" | "folder" | "archived" | "setArchived" | "removeMount">
+  & Pick<CodeMounts, "rootTreeData" | "unmounted" | "unused" | "mountRepository" | "folder" | "archived" | "setArchived" | "removeMount">
   & FolderRowContext
   & {
     sessions: Pick<CodeMounts["sessions"], "directoryCode" | "directoryActions">
@@ -85,22 +85,11 @@ function isPromotableLatex(path: string, slug: string): boolean {
   return workbench === "workbench" && kind === "latex" && owner === slug && Boolean(folder) && file?.toLowerCase().endsWith(".tex") === true
 }
 
-/** File mount linked to a project: the mount whose folder name is the project slug (same rule as the backend's architecture store). */
-function projectMount(slug: string, mounts: readonly string[]): string | null {
-  return mounts.find((mount) => baseName(trimSlash(mount)) === slug) ?? null
-}
-
-/** The folder on disk of `project`: its linked root, else its mount. */
-const projectFolder = (project: ProjectListItem, mounts: readonly string[]) => project.linked_root ?? projectMount(project.slug, mounts)
-
-/** Slug of the project the file `path` belongs to: the one listing it (as an entry or inside a folder entry), else the one whose linked folder holds it, null when none does. */
-export function owningProject(path: string, documents: Record<string, ProjectDocument[]>, projects: ProjectListItem[], mounts: readonly string[]): string | null {
+/** Slug of the project the file `path` belongs to: the one listing it (as an entry or inside a folder entry), else the one whose folder holds it, null when none does. */
+export function owningProject(path: string, documents: Record<string, ProjectDocument[]>, projects: ProjectListItem[]): string | null {
   const lister = projects.find((project) => documents[project.slug]?.some((doc) => isInside(path, doc.path)))
   if (lister) return lister.slug
-  return projects.find((project) => {
-    const folder = projectFolder(project, mounts)
-    return folder !== null && isInside(path, folder)
-  })?.slug ?? null
+  return projects.find((project) => project.folder !== null && isInside(path, project.folder))?.slug ?? null
 }
 
 /** Project roots followed by the shared "general" root. */
@@ -245,7 +234,7 @@ function projectChats(project: ProjectListItem, projectMeta: [string, BranchMeta
 
 /**
  * One tree of projects and code: `projectRoots` (projects, then "general") with the mount, unmounted and unused rows.
- * - A project with a linked mount is one root: its Chats, Canvases, Files, then the mount's Worktrees, Sessions and files
+ * - A project whose folder is mounted is one root: its Chats, Canvases, Files, then the mount's Worktrees, Sessions and files
  * - Mounts without a visible project sit between the projects and "general"
  */
 export function workspaceItems(projectRoots: FileTreeItem<string>[], context: CodeTreeContext): FileTreeItem<string>[] {
@@ -253,7 +242,7 @@ export function workspaceItems(projectRoots: FileTreeItem<string>[], context: Co
   const linked = new Set<string>()
   const roots = projectRoots.map((root) => {
     const project = context.projects.find((candidate) => candidate.slug === root.id)
-    const folder = project && projectFolder(project, context.mounts)
+    const folder = project?.folder
     const mount = folder ? mountRoots.get(folder) : undefined
     if (!mount) return root
     linked.add(mount.id)
@@ -272,12 +261,12 @@ export function workspaceItems(projectRoots: FileTreeItem<string>[], context: Co
 
 /** Mounts keep their registered path as id, so switching worktrees keeps them expanded. */
 function mountItems(context: CodeTreeContext): FileTreeItem<string>[] {
-  const { sessions, projects, mounts, archived } = context
+  const { sessions, projects, archived } = context
   return context.rootTreeData
     .filter((node) => !context.pending(`root:${mountOf(node)}`) && !archived.has(mountOf(node)))
     .map((node) => {
       const mount = mountOf(node)
-      const code = sessions.directoryCode(mount, node.name, projects.find((project) => projectFolder(project, mounts) === mount)?.slug ?? null)
+      const code = sessions.directoryCode(mount, node.name, projects.find((project) => project.folder === mount)?.slug ?? null)
       return {
         id: mount,
         label: node.name,

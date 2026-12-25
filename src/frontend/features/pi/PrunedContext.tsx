@@ -14,7 +14,7 @@ import { ArrowUp, ChevronRight, Scissors } from "lucide-react"
 import { Collapse } from "@/components/ui/Collapse"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import type { ThreadItem } from "@/lib/client"
-import { formatCount } from "./contextUsage"
+import { formatCount } from "@/lib/utils"
 
 export type PrunedItem = Extract<ThreadItem, { kind: "contextPruned" }>
 

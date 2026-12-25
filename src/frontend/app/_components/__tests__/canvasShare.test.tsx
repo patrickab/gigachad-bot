@@ -20,15 +20,13 @@ vi.mock("@/features/editor/canvas/LazyCanvas", async () => ({
   CanvasCaptureContext: (await import("react")).createContext(null),
   LazyCanvasWorkspace: () => null,
 }))
+vi.mock("@/features/editor/LazyDocumentEditor", () => ({ LazyDocumentEditor: () => null }))
 vi.mock("@/features/editor/architecture/LazyArchitectureWindow", () => ({ LazyArchitectureWindow: () => null }))
 
 const { WorkspaceSurface } = await import("../WorkspaceSurface")
-const { useCanvasView } = await import("@/features/editor/canvas/useCanvasView")
 
 function CanvasTab() {
-  const canvas = useCanvasView()
   return <WorkspaceSurface
-    canvas={canvas}
     modelProps={{ models: [] } as never}
     reasoningLevels={undefined}
     reasoningEffort=""

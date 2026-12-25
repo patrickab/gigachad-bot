@@ -11,7 +11,7 @@
 
 import { useEffect, useState } from "react"
 import { CodeBlock, type ColorScheme } from "./CodeBlock.tsx"
-import { fenceCode } from "./selectionToMarkdown.ts"
+import { fenceCode } from "./fenceCode.ts"
 import { roleColor } from "./themeColors.ts"
 
 const SOURCE_REST_MS = 150

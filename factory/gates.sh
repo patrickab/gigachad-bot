@@ -403,7 +403,8 @@ if [[ $changed_mode -eq 1 ]]; then
         # A path of no known part (a step's "every step" rule) keeps every project and every file.
         if ! has_path_of_no_part "$paths"; then
             type_projects=()
-            grep -q '^src/frontend/' <<<"$paths" && type_projects+=(frontend)
+            # The frontend compiles against harness-bridge's contract.
+            grep -qE '^(src/frontend|packages/harness-bridge)/' <<<"$paths" && type_projects+=(frontend)
             grep -qE '^(genai-host|packages)/' <<<"$paths" && type_projects+=(genai-host)
             # The extensions compile against genai-host's packages and types.
             grep -qE '^(genai-host|pi-extensions|packages)/' <<<"$paths" && type_projects+=(pi-extensions)

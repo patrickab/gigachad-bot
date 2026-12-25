@@ -10,8 +10,8 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode
 import { PassageComments, passageMessage } from "@/components/content/PassageComments"
 import type { Message, Attachment } from "@/lib/domain/types"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
-import { ChatInput, type AttachMenuItem, type ChatContext, type ChatInputHandle } from "@/features/chat/composer/ChatInput"
-import { AttachmentPreview } from "@/features/chat/preview/AttachmentPreview"
+import { ChatInput, type AttachMenuItem, type ChatContext, type ChatInputHandle } from "@/features/conversation/composer/ChatInput"
+import { AttachmentPreview } from "@/features/conversation/preview/AttachmentPreview"
 import { GitFork } from "lucide-react"
 import { commentLabel, readAnswerPassage } from "@/features/conversation/answerPassage"
 import { ConversationColumn, scrollToTurn, type ConversationReveal, type ConversationTurn } from "@/features/conversation/ConversationColumn"
@@ -21,8 +21,9 @@ import { answerText } from "@/lib/answerSegments"
 import { ChatPairBody, chatPairPreview, pairLabel } from "./ChatPair"
 import { findAttachment } from "@/features/chat/attachments"
 import { keyPairs, pairMessages, type Pair } from "@/lib/domain/pairs"
-import { stageChip } from "./composer/composerChips"
-import { ComposerDock, useComposerDock } from "./ComposerDock"
+import { stageChip } from "@/features/conversation/composer/composerChips"
+import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
+import { ToolsMenu } from "./ToolsMenu"
 
 /** A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. */
 export interface ChatRevealHit {
@@ -227,6 +228,11 @@ export function ChatContainer({
     return true
   }, [historyLoading, onSend, messages.length, chatId])
 
+  // Not while `extracting`, which blocks the send by itself: a disabled editor would lose the focus on every send
+  const composerDisabled = isStreaming || historyLoading
+  // Kept across renders: the composer is memoized
+  const toolsMenu = useMemo(() => <ToolsMenu disabled={composerDisabled} />, [composerDisabled])
+
   // An open preview of a removed message closes with it
   const handleEdit = useMemo(() => onEditPair && ((index: number, text: string) => {
     setPreviewTarget((target) => (target && target.messageIndex >= index ? null : target))
@@ -314,8 +320,7 @@ export function ChatContainer({
             chatId={chatId}
             draftKey={draftKey}
             onSend={handleSend}
-            // Not while `extracting`, which blocks the send by itself: a disabled editor would lose the focus on every send
-            disabled={isStreaming || historyLoading}
+            disabled={composerDisabled}
             extracting={extracting}
             isStreaming={isStreaming}
             onCancel={onCancel}
@@ -323,6 +328,7 @@ export function ChatContainer({
             context={context}
             attachMenuItems={attachMenuItems}
             leading={composerLeading}
+            trailing={toolsMenu}
             hint={composerNotice}
           />
         </ComposerDock>

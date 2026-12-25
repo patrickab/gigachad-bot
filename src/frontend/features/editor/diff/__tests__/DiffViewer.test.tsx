@@ -77,6 +77,15 @@ afterEach(() => {
 })
 
 describe("DiffViewer", () => {
+  it("does not report pending notes as gone from the diff of an unreadable folder", async () => {
+    localStorage.setItem("diff-review:/repo", JSON.stringify([{ id: "1", path: "a.txt", side: "additions", line: 2, comment: "Rename this" }]))
+    api.fetchRootDiffFiles.mockRejectedValue(new Error("gone"))
+    const view = render(<DiffViewer root="/repo" />)
+
+    await view.findByText("Could not read this directory")
+    expect(view.queryByText(/no longer in diff/)).toBeNull()
+  })
+
   it("polls git only while its tab is frontmost", async () => {
     vi.useFakeTimers()
     try {

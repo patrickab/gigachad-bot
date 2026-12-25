@@ -31,7 +31,14 @@ const api = vi.hoisted(() => ({
   callFactory: vi.fn(async () => ({ repos: [] })),
   fetchProviderUsage: vi.fn(async () => ({ reports: [] })),
 }))
-vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client/api")>(), ...api }))
+vi.mock("@/lib/client/api", async (importOriginal) => {
+  const { removeDocument: _remove, moveDocument: _move, ...publicApi } = api
+  return { ...await importOriginal<typeof import("@/lib/client/api")>(), ...publicApi }
+})
+vi.mock("@/lib/client/api/documents", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/api/documents")>(),
+  removeDocument: api.removeDocument, moveDocument: api.moveDocument,
+}))
 vi.mock("@/lib/client/streams/changes", () => ({
   subscribeToChanges: (listener: (event: ChangeEvent) => void) => {
     fixtures.listeners.add(listener)
@@ -52,7 +59,6 @@ vi.mock("@/contexts/ProjectContext", async () => {
   const projects = [{ slug: "proj", name: "Proj", tabs: [] }, { slug: "next", name: "Next", tabs: [] }]
   return {
     useProject: () => ({ projects, createProject: vi.fn(), deleteProject: vi.fn(), renameProject: vi.fn() }),
-    useRenameDocument: () => vi.fn(),
     useDisplayName: () => (slug: string | null, path: string) => displayName(projects, slug, path),
   }
 })

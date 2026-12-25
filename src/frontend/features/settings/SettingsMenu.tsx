@@ -16,7 +16,7 @@ import { Field } from "@/components/ui/Field"
 import { MenuPopover } from "@/components/ui/MenuPopover"
 import { cn } from "@/lib/utils"
 import { REASONING_LEVELS } from "@/lib/models"
-import { displayName, qualifiedModelIds } from "@/lib/models"
+import { displayName, modelGroups } from "@/lib/models"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useUserSetting } from "@/lib/settings/userSettings"
 import type { ModelsResponse } from "@/lib/domain/types"
@@ -97,10 +97,9 @@ export function SettingsMenu({
     setRedeployStarted(true)
   }, "Redeploy failed")
 
-  // Ollama plus every configured provider, so the tiers can pick any model the chat picker
-  // can, without pulling in its provider-editing UI.
+  // The tiers can pick any model the chat picker can, without pulling in its provider-editing UI
   const modelChoices = models
-    ? [...models.ollama, ...models.providers.flatMap(qualifiedModelIds)].map((id) => ({ value: id, label: displayName(id) }))
+    ? modelGroups(models).flatMap((group) => group.models).map((id) => ({ value: id, label: displayName(id) }))
     : []
 
   return (

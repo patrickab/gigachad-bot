@@ -1,29 +1,24 @@
-// Tests of a thread's workspace Diff tab (useThreadWorkspace) with the API, the file panel and the review session faked:
-// Diff and Reload read the diff again, review comments go as `steer` while the thread runs and as `prompt` otherwise,
-// and the tab hides once the workspace ended. Also the poll (`watchThreadWorkspace`): fast while a follow-up is pending, and
+// Tests of a thread's workspace Diff tab (useThreadWorkspace) with the API, the file panel and the diff view faked:
+// Diff and Reload read the diff again, review comments go to the thread (`steer` while it runs, else `prompt`) and are then
+// cleared, and the tab hides once the workspace ended. Also the poll (`watchThreadWorkspace`): fast while a follow-up is pending, and
 // none for a thread in an app tab behind another one, which is read at once when its tab comes to the front.
-import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
+import { useReviewNotes, type ReviewNote } from "@/features/editor/diff/review"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { threadWorkspaceResource, watchThreadWorkspace } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 
 const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), readThreadWorkspaceDiff: vi.fn(), sendToThread: vi.fn() }))
-const fakes = vi.hoisted(() => ({ running: false, target: undefined as undefined | { send: (text: string) => Promise<unknown> } }))
+const fakes = vi.hoisted(() => ({ running: false }))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
 vi.mock("@/features/editor/FilePanel", () => ({
   PinnedPanel: ({ label, children }: { label: string; children: ReactNode }) => <section aria-label={label}>{children}</section>,
 }))
 vi.mock("@/features/editor/diff/BranchDiff", () => ({ BranchDiff: ({ root }: { root: string }) => <p>diff of {root}</p> }))
-vi.mock("@/features/editor/diff/useReviewSession", () => ({
-  useReviewSession: (_root: string, target: typeof fakes.target) => {
-    fakes.target = target
-    return { notes: [], sending: false, sendError: "" }
-  },
-}))
 vi.mock("@/features/threads/useThread", () => ({ useThreadSelector: () => fakes.running }))
 vi.mock("../ThreadWorkspaceControls", () => ({
   ThreadWorkspaceControls: ({ onDiff }: { onDiff: () => void }) => <button type="button" onClick={onDiff}>Diff</button>,
@@ -55,10 +50,20 @@ function TabbedWorkspaceTitle({ isActive }: { isActive: boolean }) {
 
 let threadCount = 0
 
+const NOTE: ReviewNote = { id: "n1", path: "src/a.ts", side: "new", line: 1, lineText: "const one = 1", quote: ["+const one = 1"], comment: "rename one" }
+
+/** Keep `notes` as the pending review of thread `threadId`, as an earlier visit left them. */
+function storeNotes(threadId: string, notes: ReviewNote[]) {
+  const hook = renderHook(() => useReviewNotes(`workspace-diff:${threadId}`))
+  act(() => hook.result.current.update(() => notes))
+  hook.unmount()
+}
+
 /** Render a fresh thread whose workspace reads as `workspace`, and open its Diff tab. */
-async function openDiffTab(workspace: ThreadWorkspace) {
+async function openDiffTab(workspace: ThreadWorkspace, notes: ReviewNote[] = []) {
   threadCount += 1
   const threadId = `t${threadCount}`
+  storeNotes(threadId, notes)
   api.readThreadWorkspace.mockResolvedValue({ workspace, preview: null })
   api.readThreadWorkspaceDiff.mockResolvedValue({ base: "abc", diff: "", files: [] })
   render(<Harness threadId={threadId} />)
@@ -68,12 +73,21 @@ async function openDiffTab(workspace: ThreadWorkspace) {
   return threadId
 }
 
+beforeEach(() => {
+  const stored = new Map<string, string>()
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => { stored.set(key, value) },
+    removeItem: (key: string) => { stored.delete(key) },
+  })
+})
+
 afterEach(() => {
+  vi.unstubAllGlobals()
   cleanup()
   vi.useRealTimers()
   vi.clearAllMocks()
   fakes.running = false
-  fakes.target = undefined
 })
 
 describe("useThreadWorkspace", () => {
@@ -94,11 +108,12 @@ describe("useThreadWorkspace", () => {
   it.each([
     { running: true, mode: "steer" },
     { running: false, mode: "prompt" },
-  ])("sends review comments as $mode when running is $running", async ({ running, mode }) => {
+  ])("sends review comments as $mode when running is $running and clears them", async ({ running, mode }) => {
     fakes.running = running
-    const threadId = await openDiffTab(OPEN)
-    await act(async () => { await fakes.target?.send("the review") })
-    expect(api.sendToThread).toHaveBeenCalledWith(threadId, "the review", [], mode)
+    const threadId = await openDiffTab(OPEN, [NOTE])
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Send review/ })) })
+    expect(api.sendToThread).toHaveBeenCalledWith(threadId, expect.stringContaining("rename one"), [], mode)
+    expect(screen.queryByRole("button", { name: /Send review/ })).toBeNull()
   })
 
   it("polls a workspace with a pending follow-up at the fast pace", async () => {

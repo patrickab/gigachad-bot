@@ -1,6 +1,7 @@
 // Messages the engine could not take (it must be replaced first, or was unreachable), held by the browser: each is sent as
-// a `prompt` once a turn ends, one per turn, oldest first. `features/pi`'s `ThreadView` takes them as `followUps`. Steers and follow-ups
-// the engine took wait in its own queue (`PendingMessages`).
+// a `prompt` once a turn ends, one per turn, oldest first. `features/pi`'s `ThreadView` and the phone's `ThreadConversation`
+// send through `send`. Steers and follow-ups the engine took wait in its own queue (`PendingMessages`).
+// - `send` holds a message while a held one waits, so none overtakes it, and when the engine is outdated
 // - Held per thread at module level, not per view: they survive a tab switch while the page stays open and still go out
 //   while no view of the thread is mounted; a thread with held follow-ups is kept live (`liveThread`) until they are gone
 // - A turn has ended when the loaded thread is idle or failed and its `revision` moved since the last send (bumped by
@@ -13,7 +14,7 @@
 // - Any other failure is final: the text waits for the next turn end or for `takeBack`
 // - `takeBack` returns the unsent messages, text and images, and forgets them (an interrupt puts them into the composer)
 import { useMemo, useSyncExternalStore } from "react"
-import { ApiError, fetchThreadItems, sendToThread, liveThread, type LiveThreadState, type OutgoingImage, type TakenBackMessage } from "@/lib/client"
+import { ApiError, fetchThreadItems, sendToThread, liveThread, type LiveThreadState, type OutgoingImage, type SendMode, type TakenBackMessage } from "@/lib/client"
 import { createStore, type Store } from "@/lib/store"
 import { describeError } from "@/lib/utils"
 
@@ -22,7 +23,7 @@ const RETRY_MS = 10_000
 const UNREACHABLE_STATUSES = [502, 503, 504]
 
 /** Whether a send failed only because the engine must be replaced first: hold the message, it goes out afterwards. */
-export function isEngineOutdated(reason: unknown): reason is ApiError {
+function isEngineOutdated(reason: unknown): reason is ApiError {
   return reason instanceof ApiError && reason.code === "engine_outdated"
 }
 
@@ -33,14 +34,15 @@ function isUnreachable(reason: unknown): boolean {
 }
 
 /** Messages the engine could not take yet, listed above the composer and sent once it can. */
-export interface HeldFollowUps {
+interface HeldFollowUps {
   /** The held texts, oldest first. */
   texts: string[]
   /** Why the oldest text did not go out and whether it is repeated, as shown to the user; null when no send failed. */
   waiting: string | null
   /** A send is in flight: `takeBack` cannot return its message. */
   isSending: boolean
-  hold: (text: string, images: OutgoingImage[]) => void
+  /** Send the message, or hold it when it must wait; any other failure rejects. */
+  send: (text: string, images: OutgoingImage[], mode: SendMode) => Promise<void>
   /** Hand every unsent message back, oldest first, and forget it. */
   takeBack: () => TakenBackMessage[]
 }
@@ -61,7 +63,7 @@ interface QueueState {
   waiting: string | null
 }
 
-interface FollowUpQueue extends Pick<HeldFollowUps, "hold" | "takeBack"> {
+interface FollowUpQueue extends Pick<HeldFollowUps, "send" | "takeBack"> {
   store: Store<QueueState>
 }
 
@@ -164,13 +166,26 @@ function createFollowUpQueue(threadId: string): FollowUpQueue {
     unsubscribe = live.store.subscribe(sendNextIfTurnEnded)
   }
 
+  const hold = (text: string, images: OutgoingImage[]) => {
+    update({ held: [...store.get().held, { text, images }] })
+    startWatching()
+    sendNextIfTurnEnded()
+  }
+
+  const send: HeldFollowUps["send"] = async (text, images, mode) => {
+    if (store.get().waiting === null) {
+      try {
+        return await sendToThread(threadId, text, images, mode)
+      } catch (reason) {
+        if (!isEngineOutdated(reason)) throw reason
+      }
+    }
+    hold(text, images)
+  }
+
   return {
     store,
-    hold: (text, images) => {
-      update({ held: [...store.get().held, { text, images }] })
-      startWatching()
-      sendNextIfTurnEnded()
-    },
+    send,
     takeBack: () => {
       const { held, sending, waiting } = store.get()
       // The notice stays with a text in flight: a refusal lists it again
@@ -181,12 +196,12 @@ function createFollowUpQueue(threadId: string): FollowUpQueue {
   }
 }
 
-/** The thread's held follow-ups for `ThreadView`, shared by every view of the thread. */
+/** The thread's held follow-ups, shared by every view of the thread. */
 export function useThreadFollowUps(threadId: string): HeldFollowUps {
   const queue = followUpQueue(threadId)
   const { held, sending, waiting } = useSyncExternalStore(queue.store.subscribe, queue.store.get, queue.store.get)
   return useMemo(() => {
     const listed = waiting !== null && sending ? [sending, ...held] : held
-    return { texts: listed.map((followUp) => followUp.text), waiting, isSending: sending !== null, hold: queue.hold, takeBack: queue.takeBack }
+    return { texts: listed.map((followUp) => followUp.text), waiting, isSending: sending !== null, send: queue.send, takeBack: queue.takeBack }
   }, [held, sending, waiting, queue])
 }

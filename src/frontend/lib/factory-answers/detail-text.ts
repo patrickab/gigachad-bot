@@ -6,7 +6,7 @@
  * - Published like `answers.ts` and copied into the frontend: it imports only that (`answers.test.ts`)
  * - Page titles, facts lines and cost formats are the caller's
  */
-import type { Finding, OrchestratorView, TaskRole, TimelineEntry, UiCheck, WaveReview } from "./answers.ts";
+import type { Finding, OrchestratorView, TaskRole, TimelineKind, UiCheck, WaveReview } from "./answers.ts";
 
 /** Lines of a failed gate's output shown. */
 const GATE_TAIL_LINES = 15;
@@ -56,14 +56,17 @@ export function orchestratorText({ contracts, tasks, questions }: Pick<Orchestra
   ].join("\n\n");
 }
 
+/** A timeline entry as these texts read it: its data may be an older factory's, so each field is looked up. */
+type ShownEntry = { at: string; kind: TimelineKind; data: object };
+
 function field<T>(data: object, key: string): T | undefined {
   return (data as Record<string, T | undefined>)[key];
 }
 
 /** The messages section's blocks: heading line, then text. */
-function messageBlocks(entries: readonly TimelineEntry[], role: TaskRole): string[] {
+function messageBlocks(entries: readonly ShownEntry[], role: TaskRole): string[] {
   const blocks: string[] = [];
-  const block = (entry: TimelineEntry, who: string, text: string) => blocks.push(`**${who}**${clock(entry.at)}\n\n${text.trim()}`);
+  const block = (entry: ShownEntry, who: string, text: string) => blocks.push(`**${who}**${clock(entry.at)}\n\n${text.trim()}`);
   let users = 0;
   entries.forEach((entry, index) => {
     const text = field<string>(entry.data, "text") ?? "";
@@ -92,7 +95,7 @@ function messageBlocks(entries: readonly TimelineEntry[], role: TaskRole): strin
  * each rejecting review (`→`).
  */
 export function taskText(task: {
-  entries: readonly TimelineEntry[];
+  entries: readonly ShownEntry[];
   role: TaskRole;
   /** Null while the task is unfinished. */
   finalMessage: string | null;

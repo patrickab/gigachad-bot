@@ -9,6 +9,7 @@ import type { PdfDocument } from "@/components/content/pdf/pdfLayout"
 import { useElementSize } from "@/hooks/useElementSize"
 import { cn } from "@/lib/utils"
 import { deckFrames, frameStep, isVideoUrl, useDeckEmbeds, type SlideBox, type VideoSource } from "./slideEmbeds"
+import "@/components/content/pdf/pdf.css"
 
 /** 4:3, the aspect of a slide whose size is unknown or failed to load. */
 export const FALLBACK_ASPECT = 3 / 4

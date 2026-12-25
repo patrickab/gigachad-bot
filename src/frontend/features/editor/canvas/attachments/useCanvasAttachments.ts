@@ -5,8 +5,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { useRenameDocument } from "@/contexts/ProjectContext"
-import { onFileMove, onFileRemoval } from "@/lib/client"
+import { onFileMove, onFileRemoval, renameDocument } from "@/lib/client"
 import { isInside } from "@/lib/paths"
 import { attachmentTraits } from "@/lib/domain/canvasAttachments"
 import { A4_ASPECT, FALLBACK_ASPECT, omitKey, type AttachmentPatch, type CanvasAttachment, type CanvasDocument, type CanvasFrame } from "@/lib/domain/canvasDocument"
@@ -34,7 +33,6 @@ function followPaths<Entity extends { path?: string }>(entities: Entity[], follo
 
 /** Frames and attachment windows once placed: measured aspects, removal, fullscreen, patches, retitles and following their files and the add menu's deletes. */
 export function useCanvasAttachments({ liveRef, commit, applyChange, applyOutsideChange, slug, isGuest }: CanvasAttachmentsOptions) {
-  const renameDocument = useRenameDocument()
   // Aspect cache (image frames + pdf attachments), keyed by element id
   const [aspects, setAspects] = useState<Record<string, number>>({})
   const setAspect = useCallback((id: string, r: number) => {
@@ -86,7 +84,7 @@ export function useCanvasAttachments({ liveRef, commit, applyChange, applyOutsid
       const renamed = await renameDocument(slug ?? "", attachment.path, title)
       patchAttachment(id, { path: renamed.path, title })
     } catch { /* the stored name stays authoritative when rename fails */ }
-  }, [liveRef, patchAttachment, renameDocument, slug])
+  }, [liveRef, patchAttachment, slug])
 
   const dropDeletedDocument = useCallback((path: string) => {
     const gone = liveRef.current.doc.attachments.filter((a) => a.path === path).map((a) => a.id)

@@ -96,7 +96,8 @@ class BlockingRoots(BlockingStore):
 async def test_a_blocked_store_read_does_not_stall_other_requests(
     router: APIRouter, path: str, dependency: Any, results: dict[str, Any]
 ) -> None:
-    await _assert_off_the_loop(router, BlockingStore(results), dependency, "GET", path)
+    no_mounts = {get_file_roots: SimpleNamespace(roots=list)}
+    await _assert_off_the_loop(router, BlockingStore(results), dependency, "GET", path, overrides=no_mounts)
 
 
 @pytest.mark.parametrize(

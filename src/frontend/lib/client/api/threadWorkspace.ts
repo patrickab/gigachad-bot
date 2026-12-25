@@ -1,7 +1,7 @@
 // A thread's factory workspace and its live preview (`backend/routes/thread_workspace.py`, contract thread-workspaces).
 // - Every route but the diff answers the thread's whole `ThreadWorkspaceState`, typed by the backend's schema through `apiClient`
 // - A refusal throws `ApiError`: 409 for a thread without a workspace, the factory's `code` and `message` for its refusals
-import type { FactoryTaskDiff } from "@/lib/domain/factory"
+import type { BranchChanges } from "@/lib/domain/files"
 import type { ThreadId, ThreadWorkspaceState } from "@/lib/domain/threads"
 import { apiClient, dataOf } from "../http/request"
 
@@ -41,6 +41,6 @@ export function stopThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceSt
 }
 
 /** The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory task's diff. */
-export function readThreadWorkspaceDiff(threadId: ThreadId): Promise<FactoryTaskDiff> {
+export function readThreadWorkspaceDiff(threadId: ThreadId): Promise<BranchChanges> {
   return dataOf(apiClient.GET("/api/threads/{thread_id}/workspace/diff", { params: { path: { thread_id: threadId } } }))
 }

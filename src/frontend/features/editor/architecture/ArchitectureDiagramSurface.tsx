@@ -19,7 +19,7 @@ import { isBeingCreated, isDraft, nextDraftId, type DiagramEdge, type DiagramGra
 import { centre, type EdgeStyle, type Rect } from "@/lib/domain/edgeRouting"
 import { IconButton } from "@/components/ui/IconButton"
 import { cn } from "@/lib/utils"
-import { InTopBar } from "@/features/navigation/TopBarSlots"
+import { InTopBar } from "@/components/ui/top-bar/TopBarSlots"
 import { ConnectionDetails, ElementDetails, titleOf } from "./ArchitectureDetails"
 import { ArchitectureEdge, EdgeGeometryContext } from "./ArchitectureEdge"
 import { ArchitectureButton, ArchitectureMenu, ArchitectureMenuItem } from "./ArchitectureMenu"
