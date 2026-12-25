@@ -31,6 +31,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/scripts/waves-list-sample.ts`](../scripts/waves-list-sample.ts.md)
 - [`packages/agent-factory/src/actions/action.ts`](actions/action.ts.md)
 - [`packages/agent-factory/src/actions/actions-brainstorm.ts`](actions/actions-brainstorm.ts.md)
 - [`packages/agent-factory/src/actions/actions-contexts.ts`](actions/actions-contexts.ts.md)

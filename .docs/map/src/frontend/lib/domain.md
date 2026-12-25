@@ -4,18 +4,18 @@ The web frontend's shared vocabulary: types of what the backend answers, and the
 
 Desktop views, phone views and the API clients all handle the same things: chats, agent threads, canvases, projects, diagrams and the agent factory's background coding tasks. Naming those things and their rules once keeps a saved canvas, a model choice or an unknown cost reading the same everywhere. API clients type the backend's answers with these definitions, and views draw from them.
 
-Most shapes come from the generated API schema, sometimes narrowed by assertion without a runtime check. Where the backend passes loose JSON through (agent thread events, architecture models, memory edits, the usage report), the shapes are hand-written copies, and no type check notices when they drift. Factory answers are the exception that is checked at runtime: the factory is released separately, so its answers pass through a parser that returns either the typed answer or one readable problem. Apart from the lazily loaded line routing library for diagrams, the rules are plain functions over the data they are given.
+Many shapes come from the generated API schema, sometimes narrowed by assertion without a runtime check. Others are hand-written copies, and no type check notices when they drift: agent thread events, architecture models, memory edits, the usage report and the factory's tasks. The factory is released separately, so its answers to the supported actions pass through a parser that returns either the typed answer or one readable problem; answers of other actions, such as a single task or wave, are read unchecked. The text of a saved canvas is refused with an error when it is no canvas, because one shown as empty would be saved over the file; blank text is a new, empty canvas. The routing of diagram connections around cards runs in a web worker that lives here too, because it takes seconds on a dense diagram.
 
 ## Boundaries
 
 - Depends only on the frontend's `lib` and the committed factory answer types in `lib/factory-answers`, never on features, components, hooks or contexts
 - Any part of the frontend may import from here: the app shell, features, components, contexts, hooks and the API clients
-- Only the factory answer parser takes runtime values from the factory's published package; the other files import types only, so the bundle carries nothing of the release
+- Only the factory answer parser takes runtime values from the factory's published package; the other files import types only, so they add nothing of the release to the bundle
 
 ## Where to change
 
 - Follow a changed event or transcript item of harness-bridge, the library that runs the agent threads: `src/frontend/lib/domain/threads.ts`
-- Accept a new or changed answer of the agent factory: `src/frontend/lib/domain/brainstorm.ts`, `src/frontend/lib/domain/factory.ts`, `src/frontend/lib/domain/factoryAnswers.ts`
+- Accept a new or changed answer of the agent factory, or a new state or action in its graph of plans, waves and tasks: `src/frontend/lib/domain/brainstorm.ts`, `src/frontend/lib/domain/factory.ts`, `src/frontend/lib/domain/factoryAnswers.ts`
 - Add a kind of live window that can be placed on a canvas: `src/frontend/lib/domain/canvasAttachments.ts`, `src/frontend/lib/domain/canvasDocument.ts`
 - Offer the chat model another tool, or change the shape of a chat message: `src/frontend/lib/domain/types.ts`
 - Change which model and thinking level a thread starts on or may switch to: `src/frontend/lib/domain/threads.ts`
@@ -35,7 +35,7 @@ Most shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`canvasAttachments.ts`](domain/canvasAttachments.ts.md) | Defines how each kind of window on a canvas behaves: its title, default size, resizing, renaming and export |
 | [`canvasDocument.ts`](domain/canvasDocument.ts.md)       | The canvas document model: what a canvas contains, how it loads, how changes are applied, compared and undone |
 | [`decisions.ts`](domain/decisions.ts.md)                 | Types of the decisions API: questions agents ask the owner, and decisions taken without the owner that can be overruled |
-| [`edgeRouting.ts`](domain/edgeRouting.ts.md)             | Computes the paths of connection lines in diagrams so they avoid cards and do not run on top of each other |
+| [`edgeRouting.ts`](domain/edgeRouting.ts.md)             | Geometry of connection lines in diagrams, and the requests that have them routed around cards in the background |
 | [`factory.ts`](domain/factory.ts.md)                     | Types of everything the agent factory answers, plus the shared cost, duration and wave stage texts of its views |
 | [`factoryAnswers.ts`](domain/factoryAnswers.ts.md)       | Checks the agent factory's answers before views use them, turning an unknown shape into one problem line |
 | [`files.ts`](domain/files.ts.md)                         | Types of browsed folders, worktrees and git changes, and the check whether a file is new since a folder was listed |

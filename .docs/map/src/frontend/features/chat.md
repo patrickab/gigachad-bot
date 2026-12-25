@@ -4,13 +4,13 @@ The chat with a language model: conversation view, message box, attachments, too
 
 Each tab of the app can hold one chat, with its own messages, enabled tools and history file. The message box and its placement are also used by agent sessions, so a change to them shows in both.
 
-A message starts in the message box (`composer/`), which hands text and attachments to `useChatTurns.ts`. That step re-reads attached files that refer to a source on disk, extracts text from uploads and passes the request to `chatStore.ts`, which keeps the tab's messages in memory and streams the reply into them at an even pace. `ChatContainer.tsx` draws the messages as question and answer pairs. When an answer ends, completed, stopped or failed, `useChatPersistence.ts` saves the chat, provided it already has a history file; the diagrams and plots of a completed answer are stored as documents before that. A save that fails is told beside the message box.
+A message starts in the message box (`composer/`), which hands text and attachments to `useChatTurns.ts`. That step re-reads active attachments that refer to an app document or a file on disk, extracts text from uploads and passes the request to `chatStore.ts`, which keeps the tab's messages in memory and streams the reply into them at an even pace, while `ChatContainer.tsx` draws them as question and answer pairs. When an answer ends, `useChatPersistence.ts` saves the chat, provided it already has a history file; the diagrams and plots of a completed answer are stored as documents before that. A stopped or failed answer is not saved over a stored chat that another device has continued. A failed save after an answer is told to the user.
 
 ## Boundaries
 
 - Scrolling, turn cards and tool call rows come from `src/frontend/features/conversation/`, which agent sessions share; only chat-specific content is drawn here
-- Which kind of result a tool call carries is decided in `lib/toolCalls.ts`; the drawing code here never checks tool names
-- The app shell and the agent session view (`src/frontend/features/pi/`) build on this directory
+- Which kind of result a tool call carries is decided in `lib/toolCalls.ts`; `toolRenderers.tsx` picks the display by that kind, not by tool name
+- The app shell (`src/frontend/app/_components/`) and the agent session view (`src/frontend/features/pi/`) build on this directory
 
 ## Where to change
 
@@ -18,6 +18,7 @@ A message starts in the message box (`composer/`), which hands text and attachme
 - Change what the model reads of an attached file: `src/frontend/features/chat/attachments.ts`, `src/frontend/features/chat/useChatTurns.ts`
 - Change what happens when an earlier question is edited: `src/frontend/features/chat/useChatTurns.ts`
 - Change how a chat opens at a search hit: `src/frontend/features/chat/ChatContainer.tsx`, `src/frontend/features/chat/ChatPicker.tsx`
+- Change what happens when two devices continue the same chat: `src/frontend/features/chat/useChatPersistence.ts`
 - Change the greeting and position of the message box in an empty conversation: `src/frontend/features/chat/ComposerDock.tsx`
 
 ## Parent
@@ -28,7 +29,7 @@ A message starts in the message box (`composer/`), which hands text and attachme
 
 | Name                                                         | Description |
 | ------------------------------------------------------------ | --- |
-| [`composer/`](chat/composer.md)                              | The message box of every conversation: draft text, attachments, drawings, staged text, suggestions and sending. |
+| [`composer/`](chat/composer.md)                              | The message box of desktop chats and agents: draft text, attachments, drawings, staged text, suggestions and sending. |
 | [`messages/`](chat/messages.md)                              | Draws the messages of a conversation: questions, answers with their reasoning, attachments and code results. |
 | [`preview/`](chat/preview.md)                                | Shows a chat attachment without leaving the conversation: a peek on hover, a full view, or editing in Neovim. |
 | [`ChatContainer.tsx`](chat/ChatContainer.tsx.md)             | The chat view: the conversation's question and answer pairs, the floating composer and attachment previews. |

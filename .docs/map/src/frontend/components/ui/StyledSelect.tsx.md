@@ -4,6 +4,7 @@ The app's own dropdown select, as a boxed form field or as plain inline text.
 
 Provides:
 - Keyboard choice from the trigger: arrows open the list, then change the value; Home and End pick the ends directly
+- Escape pressed inside its box closes an open list, puts the focus on the trigger and reaches nothing around it
 
 State:
 - Whether the list is open, local

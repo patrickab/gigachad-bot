@@ -2,16 +2,16 @@
 
 Shared in-browser copies of backend data, such as projects, documents and agent threads, kept current for all views.
 
-Many views show the same values at once: the sidebar, pickers, tabs and open threads. They share one copy and one request here, so a change made in one place shows in all of them. An agent thread is one conversation with a coding agent; its transcript is translated here from the agent engine's format into the shapes the views render, so a change of that format stops here.
+Many views show the same values at once: the sidebar, pickers, tabs and open threads. They share one copy and one request here, so a change made in one place shows in all of them. An agent thread is one conversation with a coding agent; its transcript is translated here from the agent engine's format into the shapes the views render, so a change of that format stops here, except in the parts passed on as they came, such as dialog requests and the data of items only one agent program has.
 
-A view subscribes to a value, which is read over HTTP and cached in module memory by `resource.ts`. Signals from the live streams, or announcements that a file changed, mark a value as outdated; it is read again if someone still watches it, and a failed re-read keeps the old value. The lists of the agent factory, which runs coding agents in the background, cost the host a process per read, so `factoryReads.ts` reads them again only while a view of them is visible. An open thread works differently: `liveThread.ts` reads the transcript once, then applies the socket's events to it through `transcript.ts`, holding back events that arrive during a reload. A thread's code workspace has no change event, so it is polled while a view watches it.
+A view subscribes to a value, which is read over HTTP and cached in module memory by `resource.ts`. Signals from the live streams, or announcements that a file changed, mark a value as outdated; it is read again if someone still watches it, and a failed re-read keeps the old value. The lists of the agent factory, which runs coding agents in the background, cost the host a process per read, so after a change notice `factoryReads.ts` reads a list again only while a view of it is visible. An open thread works differently: `liveThread.ts` reads the transcript when the first view opens it, then applies the socket's events to it through `transcript.ts`, holds back events that arrive during a reload, and drops the state when the last view closes. A thread's code workspace has no change event, so it is polled while a view watches it.
 
 ## Boundaries
 
-- Views take thread types from here, never the agent engine's wire types
-- Whoever changes, moves or deletes a file on this device must announce it here, because the change feed's file events leave out this device's own writes
-- Threads are created and forked through here, not by a bare backend call, or the new thread's first view lacks its model until its first read
-- Views read the factory's lists through the hook `useFactoryRead`, which tells this directory whether they are visible
+- Views take the transcript from here and never handle the agent engine's own transcript items or events; other thread types they also import from `src/frontend/lib/domain/threads.ts`
+- A file change, move or deletion made on this device must be announced here, by the code that made it or by the disk file watcher, because the change feed's file events leave out this device's own writes
+- Coding threads are created and forked at a checkpoint through here, not by a bare backend call, or the new thread's first view lacks its model until its first read; side questions and workbench chats start through other routes
+- Views that keep showing a factory list read it through the hook `useFactoryRead`, which tells this directory whether they are visible; the factory's agent window reads the wave list once, without the hook
 
 ## Where to change
 

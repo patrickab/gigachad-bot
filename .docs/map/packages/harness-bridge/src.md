@@ -2,9 +2,9 @@
 
 Lets applications configure, run and follow coding agents through one interface, whichever agent program does the work.
 
-gigachad-bot and agent-factory build on this library so that neither depends on a specific agent program (a harness, such as Pi). What not every harness can do is a named capability that callers check first.
+gigachad-bot and agent-factory use this library so that their code does not have to know how a particular agent program (a harness, such as Pi) works; only to connect do they still name the Pi engine. What not every harness can do is a named capability that callers can check first.
 
-`contract.ts` defines the engine operations, and `pi/` implements them for Pi in a background service that outlives the calling program. Before a session starts, `places/` merges global, role, project and per-thread settings into one agent setup; `roles/` runs a reusable agent description as a session and returns its result. During a session the agent calls the application's own tools through the server in `tools/`. `conformance/` tests an engine against what the contract's comments promise.
+`contract.ts` defines the engine operations, and `pi/` implements them for Pi in a background service that outlives the calling program. For a thread's setup, `places/` merges global, role, project and per-thread settings into one agent definition; `roles/` runs a reusable agent description as a session and returns its result. During a session the agent calls the application's own tools through the server in `tools/`. `conformance/` tests an engine against a large part of what the contract's comments promise.
 
 ## Boundaries
 

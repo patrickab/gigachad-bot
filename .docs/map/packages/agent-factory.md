@@ -4,12 +4,13 @@ The agent factory: runs coding agents in the background, checks their work and m
 
 People, supervising agents and apps such as gigachad hand it work and get back checked, merged changes. A task is one change an agent codes in its own git worktree, a wave is a group of tasks that lands together, and a plan is one or more waves. A repository declares its checks and settings for the factory in a `factory.yaml`.
 
-Work enters through the `factory` command, the library, a Pi extension or the factory's tool server for agent threads, all backed by `src/`. The fixed prompts of its agents come from `roles/`, except those of the coder and the documenter, which are in `src/agents/prompts.ts`. An agent run as a thread of the Pi engine also takes its tools and any fixed answer format from its file in `roles/`; one run in the factory's own Pi processes takes them from `src/`. The model comes from the strength tiers in `defaults.yaml`, unless the repository's settings or the start of the task or wave sets another. A task, a wave or a workspace (a worktree an outside agent edits) lands on its target branch as one commit, a plan with the commits of its central branch. The repository's checks have to pass first, except for a workspace landed with `skipGates`; a rendered module map and changelog are added after the checks. Changed factory code takes effect for users of the installed command only once a release is promoted.
+Work enters through the `factory` command, the library, a Pi extension or the factory's tool server for agent threads, all backed by `src/`, and goes on in background processes whose progress is recorded on disk. An agent's fixed prompt comes from `roles/`, except the coder's and the documenter's, which are in `src/agents/prompts.ts`; its model comes from the strength tiers in `defaults.yaml`, unless the machine's own agent configuration, the repository's settings or the start of the task or wave sets another. A task, a wave or a workspace (a worktree an outside agent edits) lands on its target branch as one commit, a plan with the commits of its central branch. The repository's checks have to pass first, except for a workspace landed with `skipGates`; a rendered module map and changelog are added after the checks. Changed factory code takes effect for users of the installed command only once a release is promoted.
 
 ## Boundaries
 
 - Imports no code of the app that calls it, but some of its texts and checks name gigachad's conventions, such as its `ask_decision` tool
 - Its library surface is the exports listed in its package.json; gigachad's backend and genai-host call the `factory` command instead, and the frontend uses committed copies of the two answer files
+- Commands, stored formats and published answers are read by older and newer releases alike: they change additively, or by the procedure in `AGENTS.md`
 
 ## Where to change
 

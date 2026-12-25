@@ -7,22 +7,27 @@ React Flow, the library that draws the diagrams, keeps the current view and pans
 Consumes:
 - Nodes with parents before their children and their size in `style`, as `nestCards` makes them; the measured size counts only without one
 - The host's scale, given only when the diagram sits inside a canvas that zooms
+- Whether the surface shows its canvas without a card, as an editable diagram does
 
 Provides:
-- A first view computed before React Flow mounts, so its first frame is final
+- A first view computed before React Flow mounts; for a diagram that has cards by then, its first frame shows them
+- The first cards that reach a canvas shown empty are framed, unless the user pressed or moved it before: a card drawn there stays under the pen
 - Wheel and pinch zoom that keep the point under the pointer, two-finger pan, and keys while the surface itself has the focus
 - The diagrams' zoom range at a host scale of 1
 
 Invariants:
-- New nodes alone never move the camera, except in a `fit` view that is still settling
+- After the first cards were framed, new nodes alone never move the camera, except in a `fit` view that is still settling
 - The effect that applies a hold must stay an effect, not a layout effect: React Flow takes over new nodes in an effect too, and both have to show in the same frame
 - A resized box keeps its centre only when `hostScale` is given; elsewhere the camera stays
 
 State:
+- Whether the first cards still wait to be framed, in a ref: until they are, or until the user or a hold takes the camera
 - Whether the first `fit` view still settles, in a ref: until 120 ms after the last card was measured, or until the user, a hold or a reveal takes the camera
 - The pending hold: the card and where it was before the change; it waits until nodes arrive
 
 Facts:
+- An empty first render does not mean an empty diagram: the architecture editor fills its nodes in a layout effect
+- Fitting without a card does nothing and leaves the camera free, else an `autoFit` on an empty canvas would keep the first cards from being framed
 - Browsers do not name the wheel's device: a gesture is a mouse's when its first event comes in lines, or without a horizontal part and with a `wheelDelta` in multiples of 120; events within 200 ms belong to the same gesture
 - A free-spinning mouse wheel with fine steps therefore pans; ctrl+wheel zooms on every device
 - Wheel events sent through Chrome's debugging protocol always look like mouse notches, so a browser test cannot show a trackpad pan that way

@@ -2,9 +2,9 @@
 
 Gives desktop and phone views the live state of agent threads and the actions a user can take on them.
 
-An agent thread is a conversation with a coding agent, run by one of several harnesses (agent programs). This directory holds what all views of a thread share, such as status dots, usage, workspace state and secret requests, so that desktop and phone behave alike and no view needs to know a particular harness.
+An agent thread is a conversation with a coding agent, run by one of several harnesses (agent programs). This directory holds what the desktop and phone views of a thread share, such as status dots, usage, workspace state, waiting messages and secret requests, so that both follow the same rules and offer controls by what a harness can do.
 
-A view holds a thread live while it is mounted; actions go to the backend as requests, and their effect comes back as live events on the thread. Removing turns is the exception: the engine announces no removed items, so the action reads the thread again. Messages the agent has not read yet wait in the engine's own queue and are listed above the message box. Only a message sent while the engine had to be replaced first is held in the browser: it goes out once a turn has ended, one per turn, even after the user switches tabs, but is lost on a page reload. A held message whose send got no answer is repeated only after the thread's items show that it did not arrive.
+A view that reads a thread's state here holds the thread live while it is mounted; actions go to the backend as requests, and their effect comes back as live events on the thread. Removing turns is the exception: the engine announces no removed items, so the action reads the thread again. Messages the agent has not read yet normally wait in the engine's own queue. A message the engine refused because it must be replaced first is held in the browser instead, together with those sent after it: they go out one per ended turn, even after the user switches tabs, but are lost on a page reload. A held message whose send got no answer is repeated only after the thread's items show that it did not arrive.
 
 ## Boundaries
 

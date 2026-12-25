@@ -2,9 +2,9 @@
 
 Long-term memory about the user: a tree of topics with lasting facts that agents read and edit through tools.
 
-It gives agents lasting facts about the user. Other packages import it through its own library entry; the package's main entry does not include it.
+Other packages import it through its own library entry, `memory-store/user-memory`; the package's main entry does not include it.
 
-Each topic is an append-only log of facts, and replaying the log gives the topic's current state (`topics.ts`). A thread's prompt receives the rules for remembering, every pinned topic in full and an index of all topics (`prompt.ts`), so the agent knows what it can look up. Its tool calls go through `tools.ts` to the editor (`edit.ts`), which checks all edits in memory before it writes under a lock: a topic with a failing edit is left untouched, and every edit is answered with one result line.
+Each topic is a log of facts, and replaying the log gives the topic's current state (`topics.ts`); edits append to it, and only a purge rewrites it. A thread's prompt receives the rules for remembering, every pinned topic in full and an index of all topics (`prompt.ts`), so the agent knows what it can look up. Its tool calls go through `tools.ts` to the editor (`edit.ts`), which checks all edits of a call in memory and then writes them under a lock: a topic with a failing edit is left untouched, while the call's edits to other topics still apply. For people, `pages.ts` renders the topics as a folder of markdown pages, only when called: an edit does not refresh them.
 
 ## Boundaries
 

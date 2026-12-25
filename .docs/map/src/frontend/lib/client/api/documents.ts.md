@@ -7,7 +7,7 @@ Consumes:
 
 Provides:
 - Document lists per project, of loose notes and across all projects
-- Text and binary writes
+- Text and binary writes that overwrite, and the creation of a text document that is refused for a taken name
 
 Invariants:
 - An empty project slug addresses loose notes outside any project when writing text, moving, renaming or deleting; binary writes and adding files need a project

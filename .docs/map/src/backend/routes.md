@@ -2,24 +2,24 @@
 
 The backend's web API: HTTP, live-stream and WebSocket addresses the app calls, one file per topic.
 
-Through these routes the browser works with stored data, host files, agent threads and the agent factory; one file serves genai-host, the service that runs the agents, instead of people. Routes translate requests and errors, while most rules and storage belong to the backend's libraries and to the services behind them.
+Through these routes the browser works with stored data, files on the host, agent threads (conversations with coding agents) and the agent factory, which runs coding agents in the background. One file, `tool_server.py`, serves genai-host, the service that runs the agents, instead of the browser. The routes check access and translate requests and errors; most rules and storage belong to the backend's libraries and the services behind them.
 
-Most routes get what they need from `deps.py`: stores limited to the requesting user and the access checks on threads and files. Areas that run code on the host, such as terminals, notebooks, plugins and the factory, also need a login with host access. The route then calls a library or service and usually answers in a declared shape, from which the frontend's API types are generated; streams, file bytes and several untyped answers are exceptions. When a service the backend depends on fails, routes let the error escape and `upstream.py` turns it into an HTTP answer.
+Most routes get stores limited to the requesting user, and the access checks on threads and files, from `deps.py`. Areas that run code on the host, such as terminals, notebooks, plugins and the factory, also need a login with host access; guests with a share link need no login and reach one resource. The route then calls a library or service and answers, while `sync.py` streams which stored resources changed, so that a device fetches the content again through the resource's own route. When a service behind the backend fails, `upstream.py` turns the error into an HTTP answer unless the route handles it itself, as the repository map proxy does.
 
 ## Boundaries
 
-- Shapes used by several route files live in `schemas.py`, shared dependencies in `deps.py`; route files import only helpers from one another, such as the mapping of factory refusals in `factory.py`
-- A route that changes a thread or its workspace must list the guard in `deps.py` that keeps a preview copy of the app off the real app's threads; secret answers and widget errors in `threads.py` do not pass it
+- A new route file has no effect until the app mounts its router; this package registers none itself
+- Shapes used by several route files live in `schemas.py` and shared dependencies in `deps.py`; a few files also reuse helpers of a sibling, such as the canvas helpers for share links and the factory's refusal mapping
+- A route that changes a thread or its workspace needs the guard in `deps.py`, or its own check, that keeps a preview copy of the app off the real app's threads; secret answers and widget errors in `threads.py` do not pass it
 - Handlers that block on the database or disk are plain functions or move the call to a thread, else they stall other requests
 
 ## Where to change
 
-- Change who may reach a thread, a file or a user's stored data: `src/backend/routes/deps.py`
-- Give agents' tools something only the backend has: `src/backend/routes/tool_server.py`
 - Change what guests can do through a share link: `src/backend/routes/canvases.py`, `src/backend/routes/share_links.py`
-- Change how agent factory refusals reach the browser: `src/backend/routes/factory.py`
-- Change how files on the host are opened, attached or watched: `src/backend/routes/file_attach.py`, `src/backend/routes/file_roots.py`, `src/backend/routes/file_watch.py`, `src/backend/routes/fileviewer.py`
-- Change how stored files are revalidated or sent in byte ranges: `src/backend/routes/fileviewer.py`
+- Change how refusals of the agent factory reach the browser, also for decisions, previews and thread workspaces: `src/backend/routes/factory.py`
+- Change how agents ask for a secret or show a widget, and how the user's answer gets back: `src/backend/routes/threads.py`, `src/backend/routes/tool_server.py`
+- Change how stored files and images are revalidated or sent in byte ranges: `src/backend/routes/fileviewer.py`
+- Change how a review or merge of an agent thread's work is started, by the user or by the agent: `src/backend/routes/thread_workspace.py`, `src/backend/routes/tool_server.py`
 
 ## Parent
 

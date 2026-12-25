@@ -2,9 +2,9 @@
 
 Works out an agent thread's full setup by merging global, role, project and per-thread settings.
 
-A place is one source of an agent's settings, such as its prompt, tools, skills and default model. Keeping the merge rules in one directory makes running a role and resolving a thread's folder give the same result, and lets a caller see which source set each value.
+A place is one source of an agent's settings, such as its prompt, tools, skills and default model. Keeping the merge rules in one directory makes running a role (a reusable agent description in a file) and resolving a thread's folder follow the same rules, and lets a caller see which source set a value.
 
-Resolution starts from a working folder plus the thread's own deviations. The global file and most role files are read from disk, while the project's file, and a role it picks from the same repository, are read as committed on the default branch, so uncommitted edits never affect a thread. Every source is parsed into one common shape and then merged from global over role and project up to the thread: the highest single value wins, lists add up, and a source can hide items of those below it. The result carries a version that changes only when a source's content changes; an invalid file fails with all its problems listed at once.
+Resolution starts from a working folder plus the thread's own deviations. The global file and most role files are read from disk, while the project's file, and a role it picks from the same repository, are read as committed on the default branch, so uncommitted edits of those files do not affect a thread. Every source is parsed into one common shape and then merged from global over role and project up to the thread: the highest single value wins, lists add up, and a source can hide items of those below it. The result carries a version that changes when a source is added, dropped or edited, but not when a file it refers to changes. An invalid file, or a merge that leaves no harness or model, fails instead of giving a partial setup.
 
 ## Boundaries
 
@@ -16,7 +16,7 @@ Resolution starts from a working folder plus the thread's own deviations. The gl
 - Add a field to role files or place files: `packages/harness-bridge/src/places/layer.ts`, `packages/harness-bridge/src/places/layerFile.ts`, `packages/harness-bridge/src/places/merge.ts`
 - Change which source wins or how lists and hidden items combine: `packages/harness-bridge/src/places/merge.ts`
 - Add a source of settings or change the order of sources: `packages/harness-bridge/src/places/resolvePlace.ts`, `packages/harness-bridge/src/places/types.ts`
-- Change how a repository's default branch or settings file is found: `packages/harness-bridge/src/places/projectFile.ts`
+- Change how a repository's default branch (a rule the agent factory shares) or its settings file is found: `packages/harness-bridge/src/places/projectFile.ts`
 
 ## Parent
 

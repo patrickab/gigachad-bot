@@ -14,6 +14,7 @@ Provides:
 - Several writes and deletes applied in one transaction
 - Size, hash and byte ranges without loading the whole content
 - A cache of derived metadata per document, answered only while it belongs to the current content
+- Creating a document only when its key is free: the insert itself decides, so of two creations at once one is refused
 
 Invariants:
 - Every query filters by the scope's user id: that is the separation between users
@@ -21,7 +22,7 @@ Invariants:
 - Metadata carries the version it was written for, so any writer that ignores the column retires it by raising the version
 
 Facts:
-- A write without an expected revision overwrites whatever is there, a directory entry included
+- A write without an expected revision overwrites whatever is there, a directory entry included; only a creation refuses a taken key
 - Directories can be implicit, existing only through their descendants, so listings synthesise missing parents
 - Deleting a key that does not exist raises nothing and still records a delete; a non-recursive delete of a key with children raises
 - Metadata that JSONB would not return unchanged (floats, NUL characters, nested keys in another order) is silently not stored

@@ -2,15 +2,16 @@
 
 Works out who sends a request and whether they may act on the host machine.
 
-The app has no login of its own: Tailscale, the private network in front of it, vouches for the user through request headers. This file turns them into a database user and refuses host features, such as terminals and agents, to logins without the host capability.
+The app has no login of its own: Tailscale, the private network in front of it, vouches for the user through request headers. This file turns them into a database user and refuses host features, such as terminals and agents, to logins without the host capability and to requests a page of another site sent.
 
 Consumes:
 - `Tailscale-User-Login` and `Tailscale-App-Capabilities`, injected by Tailscale Serve
 - `GIGACHAD_DEV_USER`, the login of local requests in development only
+- The check for requests of another site in `src/backend/websocket_origin.py`
 
 Provides:
 - The request's identity as a route dependency; no login answers 401
-- A dependency answering 403 to logins without host access
+- A dependency answering 403 to logins without host access and to requests of another site
 
 Invariants:
 - The headers are trustworthy only because Serve strips client-sent copies and the backend listens on loopback only
@@ -19,6 +20,7 @@ Invariants:
 Facts:
 - The device id is optional and only labels writes so a device can ignore its own changes; it never grants access
 - A malformed capabilities header counts as not granted
+- Most host sockets do not use the dependency: they check login and origin in their handler, so they can close with a code
 
 ## Directory
 

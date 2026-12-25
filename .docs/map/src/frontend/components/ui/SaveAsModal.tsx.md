@@ -4,6 +4,7 @@ Small dialog asking for one name, e.g. to save a chat; Enter submits.
 
 Consumes:
 - The shared dialog shell
+- The reason of a failed save from the owner, shown below the name
 
 Provides:
 - The trimmed name; blank names are ignored

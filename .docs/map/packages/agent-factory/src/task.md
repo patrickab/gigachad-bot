@@ -2,9 +2,9 @@
 
 Carries one factory task from launch through its agent's work, checks and review to the merge into its target branch.
 
-A task is one coding agent working on its own branch towards one requested change. Actions, waves (groups of tasks merged together), plans and workspaces (long-lived worktrees of outside agents) all use this directory, the last three also to land their own branches, so every landing passes the same guarded merge.
+A task is one coding agent working on its own branch towards one requested change. Waves (groups of tasks reviewed and landed together), plans and workspaces (long-lived branches and folders of agents outside the factory) land their own branches through the merge step here too, so the target branch moves under the same guards whoever lands.
 
-Launching creates the branch and starts `runner.ts` as a detached process, which leases a reusable worktree and runs the agent there, so the work outlives its caller. The agent runs either in Pi, where the factory's plugin drives its rounds, or as a thread on the agent engine, where the runner drives them through `thread-task.ts`; both hosts call the shared operations in `ops.ts`. After each coder turn `pipeline.ts` checks the change: a problem opens another round with feedback, a pass rests a wave's task for the wave's review and sends any other task to `merge.ts`, which queues, gates and then moves the target. A task's state is never stored on its own but folded from the `factory-*` entries of its session log, while its JSON record only says which repository, branch and session it belongs to. A broken environment or an exhausted limit leaves the task `blocked`, and a task whose runner died is reconciled from its log, where a merge that already landed counts as merged.
+Launching creates the branch and starts `runner.ts` as a detached process, which leases a reusable worktree and runs the agent there, so the work outlives its caller. The agent runs either in Pi, where the factory's plugin drives its rounds, or as a thread on the agent engine, where the runner drives them through `thread-task.ts`; both hosts call the shared operations in `ops.ts`. After a coder's turn `pipeline.ts` checks the change: a problem opens another round with feedback, a pass rests a wave's task for the wave's review and sends any other task to `merge.ts`, which queues per target, runs the gates that have not already passed on the same state, and then moves the target. How a task is doing is folded from the `factory-*` entries of its session log, while its JSON record says which repository, branch and session it belongs to. A broken environment or an exhausted limit leaves the task `blocked`; so does a runner that died, unless its merge had already landed, which is then recorded as merged.
 
 ## Boundaries
 
@@ -12,7 +12,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 - Syncing workspaces after a target moved runs as a separate process, because it needs code of higher areas this directory may not import
 - Task steps that read or change the task's wave belong to the wave area, not here
 - The task state fold, the output limits and the commit message rules do no I/O
-- Only the process that runs a task writes its session log; other processes read it and send messages through the inbox file
+- A task's session log is written by the process that hosts its coder; others read it and send messages through the inbox file, a thread coder's tools through the outbox file
 
 ## Where to change
 
@@ -21,7 +21,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 - Change what a message does to a task in a given state: `packages/agent-factory/src/task/launch.ts`, `packages/agent-factory/src/task/ops.ts`
 - Change when a task accepts or refuses an action such as retry, cancel or remove: `packages/agent-factory/src/task/task-views.ts`
 - Add a field to what a task asks for: `packages/agent-factory/src/task/task-shape.ts`
-- Change how a coder is kept up to date with its target while it works: `packages/agent-factory/src/task/worktree-sync.ts`
+- Change what follows a lone task's landing: push, after-landing commands, sync of what lands on the target: `packages/agent-factory/src/task/land-hook.ts`, `packages/agent-factory/src/task/ops.ts`
 
 ## Parent
 
@@ -55,7 +55,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`tasks.ts`](task/tasks.ts.md)                   | Stores the factory's list of tasks, one JSON record per task, and each task's lock. |
 | [`thread-task.ts`](task/thread-task.ts.md)       | Runs a task's coder or documenter as an agent thread on the engine and drives its rounds to the merge. |
 | [`tool-outbox.ts`](task/tool-outbox.ts.md)       | Hands a thread coder's notes and questions to the task runner through a file, and checks both. |
-| [`worktree-sync.ts`](task/worktree-sync.ts.md)   | Merges a moved target branch into a running coder's worktree and refuses its file tools' writes outside that worktree. |
+| [`worktree-sync.ts`](task/worktree-sync.ts.md)   | Decides when a running coder's worktree gets its moved target, and refuses its file tools' writes outside that worktree. |
 
 ## Entry points
 

@@ -3,7 +3,7 @@
 The background process that drives one wave, stage by stage, until nothing is left to do or someone must decide.
 Entry: The wave runner process: `bun wave-runner.ts <wave id>`, spawned detached by a poke of the wave
 
-A wave is a group of tasks built, reviewed and merged together. A poke starts this process when no other one drives the wave; it then looks at the wave's log again and again and runs the step its stage asks for: start, orchestrate and build, review, merge. It also pokes the waves that come after this one, whose own runners start them, merges its repository target, once green, into the plan and wave branches still being built on it, and lands the finished plan.
+A wave is a group of tasks built, reviewed and merged together. A poke starts this process when no other one drives the wave; it then looks at the wave's log again and again and runs the step its stage asks for: start, orchestrate and build, review, merge. It also pokes the waves that come after this one, whose own runners start them, merges its repository target, once green, into the central branches of plans and waves still being built on it, and lands the finished plan.
 
 Consumes:
 - The wave's log, which decides the next step; the poke marker only wakes the loop

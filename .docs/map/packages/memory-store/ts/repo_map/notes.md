@@ -2,9 +2,9 @@
 
 Reads, checks and stores the notes that describe each file of a repository, and decides whether a note is still valid.
 
-A file note is a short text telling a reader what one source file is for. Notes are kept outside the repository and tied to file contents instead of commits, so rewriting git history does not invalidate them. Every view of the map that shows files gets its data here, and the texts that teach agents to write notes and overviews live here too.
+A file note is a short text telling a reader what one source file is for. Notes are kept outside the repository and tied to file contents instead of commits, so rewriting git history does not invalidate them. Every view of the map that shows files gets their notes, states and import links here, and the texts that teach agents to write notes and overviews live here too.
 
-A read takes the files of the module tree from disk or from a commit, analyses their imports, attaches the stored notes and lets the status rule mark each one as current, stale, to be checked or missing. A reader of directory overviews alone gets a cheaper read that opens no note and analyses no source. A write takes one or many notes, each with the content hash its writer read, and checks them against one read of the working tree; a refused note stores nothing and blocks no other. A confirmation of several files is stored only when all of them pass. Each accepted write or confirmation appends one version to that file's own log under the store directory.
+A read takes the files of the module tree from disk or from a commit, analyses their imports, attaches the stored notes and lets the status rule mark each file as current, stale, to be checked or unexplored. A file without a note is current when it has a header comment, and a moved file that carries its old note is current without the rule. A reader of directory overviews alone gets a cheaper read that opens no note and analyses no source. A write takes one or many notes, each with the content hash its writer read, and checks them against one read of the working tree; a refused note stores nothing and blocks no other. A confirmation of several files is stored only when all of them pass. Each accepted write or confirmation appends one version to that file's own log under the store directory.
 
 ## Boundaries
 

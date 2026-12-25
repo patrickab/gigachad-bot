@@ -2,12 +2,12 @@
 
 The phone's start list: agent sessions and chats in one list, newest first, searchable by content.
 
-Agent sessions and chats come from separate sources, and this directory merges them into one kind of row that links to the phone's thread or chat page. Agent sessions arrive live, as on the desktop; the backend does not push chats, so they are read again only when the app returns to the foreground. A search asks the backend's thread search and chat search at once and fails as a whole if either fails.
+Agent sessions and chats come from separate sources, and this directory merges them into one kind of row that links to the phone's thread or chat page. Agent sessions arrive live, as on the desktop; the backend does not push chats, so they are read when the list opens and again when the app returns to the foreground. A search asks the backend's thread search and chat search at once and fails as a whole if either fails.
 
 ## Where to change
 
 - Change how search hits are matched to rows, merged or sorted: `src/frontend/features/mobile/sessions/sessionEntries.ts`
-- Make new chats appear without reopening the app: `src/frontend/features/mobile/sessions/SessionList.tsx`
+- Make new chats appear while the list stays open: `src/frontend/features/mobile/sessions/SessionList.tsx`
 
 ## Parent
 

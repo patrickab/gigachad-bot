@@ -2,7 +2,7 @@
 
 Stores a user's projects: the catalog, and each project's kanban cards, open tabs, file list and linked folder.
 
-Projects are created, listed and changed through here, so slugs stay unique and parallel changes this store makes to one project's state do not lose each other. The project rename and the chat store, when it deletes a chat, write these documents themselves. Renaming to another slug is handed to an injected rename function, and deleting a project reports what it held so shared data can be cleaned up afterwards.
+Projects are created, listed and changed through here, so slugs stay unique and parallel changes this store makes to the catalog or to one project's state do not lose each other. The project rename and the chat store, when it deletes a chat, write these documents themselves. Renaming to another slug is handed to an injected rename function, and deleting a project reports what it held so shared data can be cleaned up afterwards.
 
 Consumes:
 - The chat store and its JSON documents with revisions
@@ -10,20 +10,23 @@ Consumes:
 - Storage keys for the catalog and the per-project state file
 
 Provides:
-- Project state changes that are retried on a concurrent write instead of overwriting it
+- Catalog and project state changes that are retried on a concurrent write instead of overwriting it
 - Display names for project files, separate from the file names on disk
-- The project linked to a mounted folder, created on demand
+- The project linked to a mounted folder, created on demand; parallel calls for one folder end with one project
 - On delete, the chats, files and stored documents the project held, for the caller to release
 
 Invariants:
-- A change to project state may run several times on freshly read state, so it must have no side effects beyond its result
+- A change to the catalog or to project state may run several times on freshly read state, so it must have no side effects beyond its result
+- A new project's catalog entry and its project.json are written in one commit: a parallel search for a folder's project that sees the entry must also see its link
 - A display name equal to the file's own name is stored as no name
 
 State:
 - The catalog lives in one document in the chat namespace, each project's state in its own project.json there
 
 Facts:
-- Only project.json updates are retried; a catalog write checks just the revision read right before it, so a catalog change made after the store read the catalog is overwritten without an error
+- The write that first creates the catalog or a project.json has no revision to guard it, so two first writes at the same moment can lose one
+- A taken project directory is refused only when the current catalog has no entry for it, else the creation runs again: the entry came from a parallel creation
+- Changing a project deleted meanwhile raises FileNotFoundError instead of storing its entry again
 - The file list holds two shapes: a plain path, or an object with path and name
 - A project without a linked folder counts as linked to a folder whose name equals its slug
 - The lookup of states by slug reads projects of every user, unlike the store itself

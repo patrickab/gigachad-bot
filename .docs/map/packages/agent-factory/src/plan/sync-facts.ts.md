@@ -1,23 +1,25 @@
 # `packages/agent-factory/src/plan/sync-facts.ts`
 
-Works out which files of a target's new commits matter to running work, and what to tell the agent about them.
+Tells the shared branch sync what only plan and wave records know: open branches, landed commits, specifications served.
 
-While agents build on their branches, the branch they started from moves on. Without a model, this file works out which of its changes touch an agent's work and writes the message the agent reads. It also tells the target gate, which decides whether a commit may be merged at all, which commits the factory's own landings produced.
+The code that keeps central branches (the branches of plans, waves and workspaces) up to date with their targets may not read plans or waves itself. This file hands it that knowledge, for the runs a wave's runner starts, the detached run after a target moved, and the syncs of tasks and workspaces.
 
 Consumes:
-- repo-map's import graph at a commit or in the working tree
-- The wave records, plan states and brainstorm specifications behind merged commits
+- The wave records, plan states and brainstorm specifications of the repository
+- The hooks of the waves (`wave/wave-sync.ts`)
 
 Provides:
 - Which commits a wave's merge or a plan's landing produced, in the form the target gate takes
-- The changed files that matter to a set of touched files; none means unaffected
-- A sync message with conflicts first, then the served specifications, files, commits and diffs
+- The specifications that waves merged in a commit range served, one line each
+- The reach of a sync run that covers plans and waves; the detached run adds the workspaces
+
+Invariants:
+- Plans come before waves in the run's kinds, so a plan's central branch moves before a wave of the same target
+- The reach is made anew for each sync run and used for one repository: it keeps the first listing of the waves, so a reused one would sync from old records
 
 Facts:
-- Only direct imports count: a change two imports away is not reported
+- A plan is found only through a wave that names its store, and not once it landed without a wave declared since
 - A landing counts only while it is its plan's latest: an earlier landed commit needs another ground to be green
-- The tasks' sync gets this whole module handed in as an object, so renaming an export breaks it there
-- Diffs are cut at a line limit over all files; what is cut is named with the `git diff` command that shows it
 
 ## Directory
 

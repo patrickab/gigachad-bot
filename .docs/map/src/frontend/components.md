@@ -2,9 +2,9 @@
 
 Building blocks shared by all screens of the web app: general interface parts, content viewers and diagram groundwork.
 
-Desktop screens, the phone UI and shared-link pages are all put together from these components, so the same control or document looks and behaves the same everywhere. A part belongs here when it serves several features and knows nothing about any one of them: the feature supplies the data and reacts to callbacks.
+Desktop screens, the phone UI and shared-link pages are all put together from these components, so the same control or document looks and behaves the same everywhere. A part belongs here when it serves several features and knows nothing about any one of them: usually the feature supplies the data and reacts to callbacks, while a few parts, such as the connection status, read app-wide state themselves.
 
-The parts divide by what they show. `ui/` holds the controls and frames around content, such as buttons, dialogs, pickers, sidebars and the message editor; `content/` shows the content itself, such as markdown, PDFs, charts and untrusted HTML; `diagram/` holds what diagrams of nested, connected cards share beneath their own look. Inside `ui/`, larger parts are layered on smaller ones, so a change to a shared base such as the modal backdrop or the pill popover reaches every dialog or picker built on it.
+The parts divide by what they show. `ui/` holds the controls and frames around content, such as buttons, dialogs, pickers, sidebars and the message editor; `content/` shows the content itself, such as markdown, PDFs, charts and untrusted HTML; `diagram/` holds what diagrams of nested, connected cards share beneath their own look. Inside `ui/`, larger parts are layered on smaller ones, so a change to a shared base such as the modal backdrop or the pill popover reaches the dialogs or pickers built on it.
 
 ## Boundaries
 

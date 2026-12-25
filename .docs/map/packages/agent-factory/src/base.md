@@ -2,15 +2,16 @@
 
 Shared groundwork of the whole factory: running commands, git, locks, background processes, settings and stored facts.
 
-Tasks, waves (groups of tasks run together) and plans all start processes, work in git worktrees and read a repository's rules. Keeping that here gives every area the same answer to what a task changed, which settings apply and whether a process is still alive.
+Tasks, waves (groups of tasks run together) and plans all start processes, work in git worktrees and read a repository's rules. Keeping that here gives every area the same answer to what a task changed, which settings apply and whether a process is still alive. A task is held to the checks and protected paths of the `factory.yaml` in its base commit, so its coder cannot change them; the settings in that file count only as committed on the default branch.
 
-Long work runs in a runner, a background process that outlives its caller. The starter takes a pid lock, spawns the runner with a filtered environment and hands it the lock, so a second runner cannot start in between; a failed start releases the lock. With systemd, runners share one control group, whose CPU, memory and process use can be read as a whole, and yield a busy CPU to the user's own programs. Beside the first runner starts the machine sampler, a process that records how busy the machine and those groups are and ends by itself once nothing of the factory works; runners that stay up without work, marked as standing where they are started, do not keep it running. Inside a runner, commands run in process groups of their own, so a cancel or timeout ends everything they started. Heavy commands (checks and tests) go through `machine-usage.ts`, which gives each a control group of its own, records what it cost and ends whatever it left running. Browsers live on after the command that started them, so `spawn.ts` places them in a group of their own with a fixed limit of cores, each and all together. A background job writes its end before it gives up the lock, so one whose runner died reads as interrupted. Settings come from the `factory.yaml` committed on the default branch, while machine configuration, locks and run measurements lie in the factory's home folder, and plans and their facts in memory stores.
+Long work runs in a runner, a background process that outlives its caller: the starter takes a pid lock, spawns the runner and hands it the lock, so no second one starts in between, and a failed start releases the lock. Each start also starts the machine sampler unless one runs; it records the machine's load and ends by itself once the factory has been idle for a while. Commands a runner starts get process groups of their own, so a cancel or timeout ends what stays in that group; measured heavy commands such as test runs go through `machine-usage.ts`, which with systemd gives each a control group, records its cost and ends what it left running. A background job writes its end before it gives up the lock, so one whose runner died reads as interrupted. Locks, machine configuration and run measurements lie in the factory's home folder, plans and their facts in memory stores.
 
 ## Boundaries
 
-- Lowest area of the factory: imports no other area of src/, only from files directly in src/
-- Every other area of the factory and its scripts may import it
-- spawn.ts imports only Node built-ins and control-group.ts, which keeps to them at runtime too, and store.ts nothing heavy, because a task's runner loads them
+- Lowest area of the factory: imports no other area of src/, only files directly in src/; names another area needs too, such as the core booking's variables, are therefore defined here
+- Every other area of the factory may import it
+- spawn.ts imports only Node built-ins and control-group.ts, and store.ts nothing heavy, because a task's runner loads them
+- util.ts imports only Node built-ins, memory-store and pi-schema, so that every module can import it
 
 ## Where to change
 

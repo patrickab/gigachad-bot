@@ -13,6 +13,7 @@ Facts:
 - Saving providers sends them as a map keyed by label, so two providers with one label collapse into one
 - Saving a model setting answers the whole new model catalogue
 - The resolved prompts and a prompt's raw text are different routes: an editor needs the raw one
+- Saving a prompt overwrites, creating one is refused with 409 when its slug is taken
 
 ## Directory
 

@@ -1,10 +1,10 @@
 # `packages/agent-factory/src/actions`
 
-Defines every command of the agent factory, and the single tool through which agents call those offered to their role.
+Defines the agent factory's commands and the one tool through which agents call those offered to their role.
 
-An action is one command of the factory, such as starting a task or landing a plan. The command line, the agents' tool and other programs all enter here, so each command has one declaration for its parameters, help text, execution and the card shown to people. The work itself is done by the factory's domains (tasks, waves of tasks, plans, workspaces); an action checks the parameters, hands over and shapes the answer.
+An action is one command of the factory, such as starting a task or landing a plan. The command line, the agents' tool and other programs such as gigachad's backend all call actions here, so a command's parameters, help text, execution and the card shown to people are declared once. The work itself is done by the factory's domains (tasks, waves of tasks, plans, workspaces); an action checks the parameters, hands over and shapes the answer.
 
-A call names an action and passes JSON to the dispatcher in `namespaces.ts`, which checks the parameters, runs the action and returns plain JSON or fails with the factory's own error type. For agents, `factory-tool.ts` sits in front: it offers only the actions of the agent's role, keeps a wave's orchestrator to its own wave, turns the result into text and a card, and logs a call that settles a question or a block as a decision. Long work such as checks, landings and reviews goes on in the background after the call has answered. Its end reaches the starting session as a notice, built by the action modules, or a caller that waits through the wait action in `actions-tasks.ts`.
+A call names an action and passes JSON to the dispatcher in `namespaces.ts`, which checks the parameters, runs the action and returns plain JSON or fails with the factory's own error type. For agents, `factory-tool.ts` sits in front: it offers the actions of the agent's role, keeps a wave's orchestrator to its own wave, turns the result into text and a card, and logs a call that settles a question, a rejection or a block as a decision. Long work such as gate proofs, workspace landings and reviews goes on in the background after the call has answered. The action modules build notices of how such work ended, which the Pi plugin fetches for the session through `actions-notices.ts`; a caller that gets no notices blocks on the wait action in `actions-tasks.ts` instead.
 
 ## Boundaries
 

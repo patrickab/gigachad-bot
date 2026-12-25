@@ -2,7 +2,7 @@
 
 Decides which host files privileged logins may open outside their mounted folders: the home directory minus secrets.
 
-Some logins may already run commands as the host user. For them this is no confinement: it keeps credentials from being handed out through the file APIs. It also lets such a login browse the host's folders to pick one to mount.
+Some logins may already run commands as the host user. For them this is no confinement: it keeps credentials, the app's own included, from being handed out through the file APIs. It also lets such a login browse the host's folders to pick one to mount.
 
 Consumes:
 - Paths already resolved by the caller; symlinks are not followed in the check itself
@@ -16,7 +16,9 @@ Invariants:
 - The may-be-opened answer is yes only inside the home directory and outside its credential stores; the linked worktree lookup applies neither limit, and diff views admit such a worktree anywhere on the host
 
 Facts:
-- Secrets are recognized by a fixed list of names; a new tool's credential file is readable until it is added here
+- Secrets are recognized by a fixed list of names; a new token file of the app or credential file of a tool is readable until it is added here
+- The app's token files count anywhere below a folder `gigachad-bot`, its environment file and the backups beside it only directly in one
+- A secret file moved to another place by an environment variable is recognized only while its name and folder match the list
 - Folder names match case-sensitively, file names in lower case
 - Every `.env` and `.env.*` file counts as a secret, example files included
 - Folder browsing covers the whole host and does not apply the secret check

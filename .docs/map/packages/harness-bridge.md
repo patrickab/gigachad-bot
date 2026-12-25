@@ -2,13 +2,15 @@
 
 Package through which apps configure, run and follow coding agents without depending on one agent program.
 
-gigachad-bot and the agent factory both run their agents through it. Its interface says what an operation means, and an adapter per agent program (a harness, today Pi) decides how it is done, so callers do not depend on the program behind it. It also works out an agent's setup from layered settings, runs reusable agent roles and lets an app offer its own tools to agents.
+gigachad-bot and the agent factory both run their agents through it. Its interface says what an operation means, and an adapter per agent program (a harness, today Pi) decides how it is done, so callers do not depend on the program behind it.
+
+For a thread, the package merges global, role, project and per-thread settings into one agent setup. The Pi adapter then runs the session in a background service that outlives the calling program and starts the installed `pi` program as a child process. During the session the agent can call the app's own tools through the package's tool server. A reusable agent description (a role) runs as such a session and hands back its result.
 
 ## Boundaries
 
-- Consumers are to import only this package's contract, nothing of an engine
+- Consumers use this package's contract and no engine types; only to connect do they import `connectPi` from the Pi entry
 - completion-bridge and harness-bridge never import each other
-- It has no dependency on Pi's npm package: it runs the installed `pi` program
+- The engine runs the installed `pi` program, not Pi's SDK; Pi's npm packages serve only its Pi extension, and their version is left open
 
 ## Where to change
 

@@ -4,11 +4,12 @@ The web frontend's shared interface parts: buttons, dialogs, popovers, pickers, 
 
 Nearly every feature of the app, on desktop and phone, assembles its views from these parts, so that they look, move and answer the keyboard alike. The parts know nothing of the feature using them: the caller supplies the data and reacts to callbacks. Usually the caller also holds the value or open state, while a part keeps only passing state such as a highlight or a running drag.
 
-Larger parts are layered on smaller ones. Dialogs and floating windows sit on `ModalBackdrop.tsx`, which centers them over the main content using the regions that workspaces register in `ContentArea.tsx`; without a registered region they center on the window. Pickers and selectors open through `PillPopover.tsx`, and `CommandPicker.tsx` adds a floating window for its preview. Cards and board columns take their fill from their nesting depth in `ElevatedContainer.tsx`, so callers never choose a surface colour.
+Larger parts are layered on smaller ones. Dialogs and floating windows sit on `ModalBackdrop.tsx`, which centers them over the main content using the regions that workspaces register in `ContentArea.tsx`; without a registered region they center on the window. Pickers and selectors with a trigger button open through `PillPopover.tsx`, and `CommandPicker.tsx` adds a floating window for its preview. Board columns and container cards take their fill from their nesting depth in `ElevatedContainer.tsx`, so their callers do not pick a surface colour.
 
 ## Boundaries
 
-- Imports nothing from `features/` or `app/`: only shared contexts, hooks, `lib/`, the chat-ui package and, for the message box's formulas, the math rule in `src/frontend/components/content/markdown/math.ts`. What a feature and a part both need, such as the top bar's fit, is defined here and supplied by the feature
+- Imports nothing from `features/` or `app/`: only shared contexts, hooks, `lib/`, the chat-ui package and, for the message box's formulas, the math rule in `src/frontend/components/content/markdown/math.ts`
+- What a feature and a part both need is defined here and supplied from outside: the top bar's fit is measured by the navigation feature and provided by the app shell
 - Any feature, app page or content viewer of the frontend may use these parts
 - The data table's props are a contract with plugins already written: add to them, never rename
 

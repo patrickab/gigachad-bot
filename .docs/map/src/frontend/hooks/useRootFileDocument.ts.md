@@ -9,26 +9,28 @@ Consumes:
 - A codec turning stored text into the edited value and back, and the caller's write function
 
 Provides:
-- The value, whether it has unsaved edits, and a load failure reason such as missing, forbidden or binary
+- The value and a load failure reason such as missing, forbidden or binary
 - Queued saves, including one that decides what to write only when its turn comes
 - Every followed disk change is offered to editors that merge it themselves, also while there are unsaved edits
 
 Invariants:
-- Saves and followed disk reads run one at a time in a single chain, so a slow old write never lands after a newer one and an own write's echo is recognised
-- A load failure leaves the value as it was, null before the first load, except a 404 the caller allows to start blank, so no blank document overwrites a stored file
-- An outside change replaces the value only while there are no unsaved edits, checked after the read for disk files but before it for stored keys, where an edit made during the read is replaced
+- Saves, followed disk reads and re-reads of a changed stored key run one at a time in a single chain, so a slow old write never lands after a newer one and an own write's echo is recognised; the caller's own `reload` runs outside it
+- A failure of the first load leaves the value null, except a 404 the caller allows to start blank, so no blank document overwrites a stored file
+- A value read from the store replaces the shown one only while there is no unsaved edit, checked after the read; that covers disk changes, stored keys and the read-back after a save
+- A caller must not save while a load error is set: the value may be older than the file
+- A caller that edits is mounted once per path: an unsaved edit would otherwise count for the next file
 
 State:
-- The edited value and unsaved flag live in component state; the last saved value and last disk text live in refs
-- The unsaved flag is mirrored in a ref, so a change arriving before the next render still sees an edit
+- The shown value and load error live in component state; the last edit, the last saved value and the last disk text live in refs
+- The edit is in a ref, so a change arriving before the next render still sees it
 
 Facts:
 - The hook does not load by itself: the caller has to start the first load in an effect
 - The codec must be a module constant, as every callback depends on it
-- The unsaved flag compares by identity, so an equal but newly created value counts as an edit
+- An edit is unsaved while it is not the identical value last saved, so an equal but newly created value counts as an edit; going back to the old text during a save counts too, once that save lands
 - Stored keys follow change events whose key may be only a suffix of the path; absolute paths follow the disk watch
-- A failed read of a followed change is ignored silently
-- The save that Neovim triggers shows and returns the text as stored, since a store may normalize it
+- A failed read of a followed change is ignored silently; a followed text the codec refuses sets the load error, except for editors that merge disk changes themselves
+- The save that Neovim triggers returns the text as stored, since a store may normalize it, and shows it unless an edit was made meanwhile
 
 ## Directory
 

@@ -20,7 +20,7 @@ Facts:
 - A board that fails to load closes its window
 - A card waiting for its undoable delete is hidden here but still exists on the backend
 - Entering and leaving a column while dragging is counted, because child elements fire leave events of their own
-- A failed add is not handled: the dialog has already closed and nothing tells the user
+- A failed add keeps the dialog open with the typed text and shows the reason
 
 ## Directory
 

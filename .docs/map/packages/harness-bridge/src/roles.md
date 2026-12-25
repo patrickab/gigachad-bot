@@ -4,11 +4,11 @@ Loads reusable agent descriptions (roles) from files and runs them as agent sess
 
 A role is a file `<name>.role.md` that describes an agent: its prompt, tools, skills and default model, and optionally the structured result it must return, called its handoff. A consumer can run such a role on any engine without assembling the session itself.
 
-Loading merges the file with the base roles it includes, using the parser and merge of the neighbouring places code. Running first checks that the engine, the structured output and the named tool servers fit, so a refused run leaves no session behind. It then creates the session with access to its tools and sends task and briefing as the first message. The caller gets the session at once and a promise for the handoff of the first turn. When the handoff is missing or invalid, the agent is asked for it once more on engines that support this, but never after an error or an interrupt; the promise fails when no valid result came.
+Loading merges the file with the base roles it includes, using the parser and merge of the neighbouring places code. Running first checks that the engine, the structured output and the named tool servers fit, so a run refused there leaves no session behind. It then creates the session, grants it access to its tools and sends task and briefing as the first message; when granting or sending fails, the grants are revoked but the session stays. The caller gets the session at once and a promise for the handoff of the first turn, or for its last text when the role asks for no handoff. When the handoff is missing or invalid, the agent is asked for it once more on engines that support this, but never after an error or an interrupt; the promise fails when no valid result came.
 
 ## Boundaries
 
-- Consumers rely only on a role's name, path, defaults, worktree and handoff flag; its other fields are for the runner
+- Consumers are meant to use only a role's name, path, defaults, worktree and handoff flag, the other fields are for the runner; the agent factory also reads its handoff schema and server tools and replaces the schema before a run
 
 ## Where to change
 

@@ -1,16 +1,16 @@
 # `src/frontend/lib/client/api`
 
-The web frontend's typed calls to the backend's HTTP routes, one file per route family.
+The web frontend's typed calls to the backend's HTTP routes, grouped into files by topic.
 
-Keeps route paths, request shapes and error quirks in one place, so the rest of the browser code asks for a result instead of building requests. The shared live state and event streams of the client are built on these calls.
+Keeps the route paths, request shapes and error quirks of ordinary requests in one place, so most of the browser code asks for a result instead of building requests; the addresses of sockets, event streams and most files are built outside it, mainly in the sibling `urls.ts`. The shared live state of the client is built on these calls; its event streams open connections of their own.
 
-Each call sends its request through the shared HTTP client and returns the answer; where the backend's generated schema is loose, the answer is only cast to a hand-kept domain type, not checked. A rejected request throws an `ApiError`, and several families give 409 a meaning of its own, such as already answered or uncommitted changes. `index.ts` gathers the modules into one import, except `references.ts`, which builds on that import to attach or save any kind of file. Nothing is kept between calls apart from recently uploaded media, which `uploads.ts` holds in memory.
+Each call sends its request through the shared HTTP client and returns the answer; where the backend's generated schema is loose, the answer is usually only cast to a hand-kept domain type, not checked, and a factory action's answer takes whatever type its caller names. A request answered with an error status throws an `ApiError`, except in the check whether the backend is reachable, and several families give 409 a meaning of its own, such as already answered or uncommitted changes. `index.ts` gathers the modules into one import, except `references.ts`, which builds on that import to attach a file by its path or save a text one. Nothing is kept between calls apart from recently uploaded media and the `blob:` URLs of files, which `uploads.ts` holds in memory.
 
 ## Boundaries
 
 - Generic request helpers belong in the sibling `http` directory: every export of a module listed in `index.ts` becomes public
 - No module listed in `index.ts` may import `references.ts`, and `index.ts` must not list it: it imports from the index, so either would make a cycle
-- Imported only from within `src/frontend/lib/client`: its top level, `state` and `streams`
+- Application code imports it only from within `src/frontend/lib/client`: its top level, `state` and `streams`; tests elsewhere in the frontend mock or load it directly
 
 ## Where to change
 

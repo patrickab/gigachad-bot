@@ -4,7 +4,7 @@ The web app's screens and tools, one directory per feature: chat, coding agents,
 
 The pages in `app/` decide which address shows what and mount the parts from here; the features hold the actual behaviour. They reach the backend through the frontend's shared data layer and build on its shared interface parts.
 
-On the desktop, `navigation/` turns what the user picks into a tab, and the tab shows a chat, an agent thread (a conversation with a coding agent), an editor or a factory screen. Heavy views are loaded only when they are first shown, through small modules named `Lazy…`, because a static import would put them in the start page's bundle. Chats and agent threads share one message box from `chat/` and one display of turns from `conversation/`, so a change there shows in both. The phone screens in `mobile/` use the same backend data and thread state as the desktop, so work started on one device continues on the other.
+On the desktop, `navigation/` turns what the user picks into a tab, and the tab shows a chat, an agent thread (a conversation with a coding agent), an editor, a plugin or a factory screen. Many heavy views load on demand through small modules named `Lazy…`, because a static import would put them in the start page's bundle. Desktop chats and agent threads share one message box from `chat/` and one display of turns from `conversation/`, so a change there shows in both. The phone screens in `mobile/` have a message field of their own but use the same backend data and thread state as the desktop, so work started on one device continues on the other.
 
 ## Boundaries
 
@@ -13,7 +13,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 
 ## Where to change
 
-- Change the message box of chats and agent threads: `src/frontend/features/chat/composer`
+- Change the message box of chats and agent threads, on the desktop or on the phone: `src/frontend/features/chat/composer`, `src/frontend/features/mobile/MobileComposer.tsx`
 - Change how questions, answers and tool calls look in chats and agent threads alike: `src/frontend/features/conversation`
 - Change where a picked file, chat or agent session opens, or add a kind of tab item: `src/frontend/features/navigation/itemKinds.ts`, `src/frontend/features/navigation/tabs.ts`
 - Change the factory panel beside an agent's conversation, not the factory's own board: `src/frontend/features/pi`

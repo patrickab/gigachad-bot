@@ -4,7 +4,7 @@ Adapter that serves chat completions, the model list and subscription quotas thr
 
 It is the package's always-available engine: it runs every completion that does not go through the OMP tool, and it alone answers which models exist and how much quota is left. It uses the same logins and model files as the Pi sessions on the machine, so a model added there appears without a restart.
 
-The first call loads Pi's runtime, and later calls reload it when Pi's files changed on disk. A completion looks up the model among the allowed providers, translates the OpenAI-style request for Pi's library and translates the answer back. An early refusal by the provider rejects with its HTTP status; a failure later in a stream arrives as the stream's last value. Quota readings are cached for 60 seconds, failures included.
+The first call loads Pi's runtime, and later calls reload it when Pi's files changed on disk; when `models.json` becomes malformed after a load, the loaded models stay in use. A completion looks up the model among the allowed providers, translates the OpenAI-style request for Pi's library and translates the answer back. A refusal before the stream begins rejects with an HTTP status, the provider's own where the error text shows it in Anthropic's form and 502 otherwise; a later failure arrives as the stream's last value. Quota readings are cached for 60 seconds, failures included, unless the caller asks for a refresh.
 
 ## Boundaries
 
@@ -16,6 +16,7 @@ The first call loads Pi's runtime, and later calls reload it when Pi's files cha
 - Allow or hide a provider or model: `packages/completion-bridge/src/pi/models.ts`
 - Support another request option, or adapt one a provider refuses: `packages/completion-bridge/src/pi/request.ts`
 - Change what clients receive for reasoning, tool calls or token usage: `packages/completion-bridge/src/pi/response.ts`
+- Pass on the HTTP status of another provider's refusal: `packages/completion-bridge/src/pi/completions.ts`
 - Show the quota of another provider: `packages/completion-bridge/src/pi/pi-usage-meters.d.ts`, `packages/completion-bridge/src/pi/usage.ts`
 
 ## Parent

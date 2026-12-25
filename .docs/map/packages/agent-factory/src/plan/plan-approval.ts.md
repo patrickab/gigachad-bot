@@ -28,11 +28,11 @@ Invariants:
 
 State:
 - The claim on a plan's stores in its record's `factory_plans`
-- Push outcomes per commit in the plan store's `run/pushes/`, so a commit of a plan branch is pushed only once
+- Push outcomes per commit in the plan store's `run/pushes/`, so a commit of a plan's central branch is pushed only once
 - The approval lock in `<factory home>/locks/`
 
 Facts:
-- A named store without a plan log, a wave branch without a wave and a wave with no event and no runner are what a cut-off start leaves; the next call replaces or starts them
+- A named store without a plan log, a wave's central branch without a wave and a wave with no event and no runner are what a cut-off start leaves; the next call replaces or starts them
 - A refusal of the plan's own is raised even when the plan would have to wait
 - Within a repository a dependent wave is declared at once and ordered by `after`; across repositories it waits until the other wave has merged
 - A cancelled wave still counts as its specification's wave: the specification gets no new one here

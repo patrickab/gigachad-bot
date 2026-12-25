@@ -24,7 +24,7 @@ State:
 - The last error of an upload or LaTeX promotion
 
 Facts:
-- Creating a stored file or canvas writes empty content through the overwriting document route without a check for the name: an existing document of that name is emptied
+- Creating a stored file or canvas under a taken name rejects and leaves the existing document alone, also while its deletion waits for undo and its row is hidden
 - An upload replaces a stored document of the same name without asking
 - Every path the backend reports as removed is announced, so tabs showing it close
 - Moving a file calls the canvas-deleted callback for its old path too, since that path no longer exists

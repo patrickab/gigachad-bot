@@ -2,12 +2,12 @@
 
 Ready-made LaTeX slides built around an image or a chart: full-page, annotated, compared or as proof of a claim.
 
-Each file is one example slide that the slide picker offers and the example deck shows. The slides only fill in content; their look comes from the macros and chart styles of the presentation theme.
+Each file is one example slide that the slide picker offers and the example deck shows. The slides fill in content and choose their frame options, and `02-evidence.tex` sets its own columns; the rest of their look comes from the macros and chart styles of the presentation theme.
 
 ## Boundaries
 
 - Every file starts with a line `% <Label>: <purpose>` followed by exactly one frame, else it is skipped
-- The build script opens deck subsections at `01-fullbleed.tex` and `04-chart.tex`: renaming either stops the build
+- The build script opens deck subsections at `01-fullbleed.tex` and `04-chart.tex`: the build stops when either is skipped or renamed beyond its number
 
 ## Parent
 

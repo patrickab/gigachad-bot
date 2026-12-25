@@ -4,21 +4,21 @@ The coding-agent tab: shows and steers an agent's conversation, with panels for 
 
 Here a person starts a coding agent in a repository, follows its conversation, answers its questions and reviews its changes. Despite the name it serves every harness (the program that runs a model as an agent), not only Pi. It also holds the panel through which the owner follows and steers the agent factory, which runs coding agents in the background, and the session lists of the sidebar and the Alt+A picker.
 
-The first message in an empty tab creates a thread, an agent conversation stored by the backend; the tab then sends that message and hands the thread to `ThreadView.tsx`. That view sorts what the user submits into prompts, commands, shell runs and side questions, while `ThreadTranscript.tsx` groups the thread's live items into turns and draws special items through renderers that register themselves on import. While a thread runs in a tab that is not shown, its drawn transcript stands still and catches up once the tab is shown. `PiTab.tsx` adds each extra (factory panel, browser, preview, subagents, workspace diff) through a hook of its own. The factory panel reads the factory's answers again when the backend announces a change, turns them into cards and tables in pure model files, and keeps the last good answer when a read fails. Conversations and factory records live in the backend; only drafts, view choices and a small cache of factory answers stay in the browser.
+The first message in an empty tab creates a thread, an agent conversation stored by the backend; `PiTab.tsx` keeps that message until `ThreadView.tsx` has loaded the thread and sends it. `ThreadView.tsx` sorts what the user submits into prompts, commands, shell runs and side questions, while `ThreadTranscript.tsx` groups the thread's live items into turns and draws special items through renderers that register themselves on import; while a thread runs in a tab that is not shown, the drawn transcript stands still. `PiTab.tsx` adds each extra (factory panel, browser, preview, subagents, workspace diff) through a hook of its own. The factory panel turns the factory's answers into cards and tables in pure model files, and its plans, tasks and waves keep their last good answer when a read fails. Conversations and factory records live in the backend; drafts, some view choices and a small cache of factory answers stay in the browser.
 
 ## Boundaries
 
 - Must not import `src/frontend/features/factory`, which imports this directory; agent windows are opened through the context in `agentWindow.ts`, and views must work when no window host exists
 - Used by the app shell and by the factory, navigation and workbench features
-- What a thread view offers depends on the harness's reported capabilities, never on its name; only the custom messages of Pi extensions are specific to Pi
-- Factory figures are shown as the factory computed them: an unknown (null) figure reads as unknown, never as 0
-- Components that hold the top bar or composer must not read transcript items, else every streamed piece of text re-renders them
+- What a thread view offers depends on the harness's reported capabilities, not on its name; Pi by name matters for the renderers of its extensions' messages, for old Pi sessions and as the launcher's fallback harness
+- A factory figure that is unknown (null) must read as unknown, never as 0
+- Components that hold the top bar or composer must not render from the transcript's items, else every streamed piece of text re-renders them
 - Code that needs a thread's current items reads the live thread's store, not the drawn transcript, which lags behind in a hidden tab
 
 ## Where to change
 
-- Give a Pi extension's message or a tool call its own look in the transcript (register a renderer and import it in the transcript): `src/frontend/features/pi/ThreadTranscript.tsx`, `src/frontend/features/pi/renderers.ts`
-- Add a panel or feature to the agent tab: `src/frontend/features/pi/PiTab.tsx`, `src/frontend/features/pi/useThreadPreview.tsx`
+- Give a tool call or a stored Pi extension message its own look in the transcript (register a renderer and import it in the transcript): `src/frontend/features/pi/ThreadTranscript.tsx`, `src/frontend/features/pi/renderers.ts`
+- Add a panel or feature to the agent tab (a hook of its own, joined in the tab): `src/frontend/features/pi/PiTab.tsx`, `src/frontend/features/pi/useThreadPreview.tsx`
 - Change which status section an idea or plan falls into, or what counts as waiting for the owner: `src/frontend/features/pi/brainstormOverview.ts`, `src/frontend/features/pi/decideInbox.ts`
 - Add a section to the full page of an idea or plan (needs a heading in the model and content in the view): `src/frontend/features/pi/BrainstormDocument.tsx`, `src/frontend/features/pi/brainstormDocument.ts`
 - Add a `/` command or change how typed input is interpreted: `src/frontend/features/pi/ThreadView.tsx`, `src/frontend/features/pi/composerInput.ts`

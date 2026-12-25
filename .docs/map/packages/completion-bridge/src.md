@@ -4,11 +4,11 @@ Runs chat completions for genai-host behind one interface, whichever engine (Pi 
 
 genai-host, the service that runs the app's model calls, holds one bridge and never picks an engine itself. An engine is a way of reaching language models: Pi's model library, or the OMP command-line tool, which sends Anthropic subscription requests as its own client.
 
-`contract.ts` fixes what an adapter must offer, and `route.ts` combines the two adapters into the bridge. A request whose model id starts with `anthropic/` goes to OMP when that is installed, every other one to Pi; the model list, model check and quota always come from Pi. A failed OMP call is never retried on Pi. A refusal before the first chunk normally rejects the call, while a later failure arrives as the stream's last value.
+`contract.ts` fixes what an adapter must offer, and `route.ts` combines the two adapters into the bridge. A request whose model id starts with `anthropic/` goes to OMP when OMP is installed with stored logins and not switched off; every other request goes to Pi, and the model list, model check and quota always come from Pi. A failed OMP call is not retried on Pi: its error reaches the caller. A failure before the first chunk rejects the call, except a stream refused through OMP, which like any later failure ends with a failure as its last value.
 
 ## Boundaries
 
-- The contract and the main entry carry nothing specific to Pi or OMP; importing the main entry loads no engine
+- The contract and the main entry import nothing of Pi or OMP; importing the main entry loads no engine
 - HTTP, server-sent events and the `[DONE]` marker stay with the caller
 
 ## Where to change

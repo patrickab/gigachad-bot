@@ -2,15 +2,15 @@
 
 Connects the agent factory to Pi, the coding agent it runs on: the tools, hooks and terminal views of its sessions.
 
-This directory lets agents and users work with the factory from inside a session. It serves supervisors, who direct the factory, coders, who work on one task, and the reviewing, planning and exploring agents. Agents that run as threads of another engine get their shared tools from the same definitions, so both kinds behave alike.
+This directory lets agents and users work with the factory from inside a session. It serves supervisors, who direct the factory, coders, who work on one task, and the reviewing, planning and exploring agents. Agents that run as threads of another engine get the tools they share with Pi agents from the same table, so a shared tool behaves alike in both.
 
-Pi enters through two extensions. `index.ts` decides at every session start whether the session holds a task: `task-session.ts` then runs the coder's checks and merge, otherwise `supervisor-session.ts` brings notices, the waves widget and scouts (read-only exploring agents). `factory-agent.ts` is loaded first in every factory agent's process, which stays warm and serves one agent after another; it shows only the tools of the role named in the current assignment file. Factory actions run through `tool.ts` in a fresh process of the factory's command line, from the release the session loaded; only an action that starts work goes on into the release that work runs on. A coder session's task state is rebuilt from its own message history; what the modules keep in memory lasts only for the session or process.
+Pi enters through two extensions. `index.ts` decides at every session start whether the session holds a task: `task-session.ts` then runs the coder's checks and merge, otherwise `supervisor-session.ts` brings notices, the waves widget and scouts (read-only exploring agents), and `workspace-session.ts` keeps a long-lived worktree in step with its target branch. `factory-agent.ts` is loaded first in every factory agent's process, which stays warm and serves one agent after another; it shows and allows only the tools of the role named in the current assignment file. Factory actions run through `tool.ts` in a fresh process of the factory's command line, from the release the session loaded; only an action that starts work goes on into the release that work runs on. A coder session's task state is rebuilt from its own message history, so an interrupted task is recognised at the next session start; notifiers, widgets and scout tracking live in memory and end with their session or process.
 
 ## Boundaries
 
-- No module here runs a core action in its own process: action calls go through `tool.ts` to a child process of the CLI
-- An agent's identity is read through `agent-values.ts` at each use, never from the process environment and never cached
-- Each Pi event of the factory extension is registered once, in `index.ts`, and passed to the kind of session that is current
+- Modules here run core actions through `tool.ts` in a child process of the CLI; the exception is the brainstorm tool, which starts an approved plan in the session's own process when that runs the current release
+- An agent's identity is read through `agent-values.ts` at each use, never from the inherited process environment and never cached, because a warm process changes agents
+- Each Pi event of the extension in `index.ts` is registered once, there, and passed to the kind of session that is current
 - The shared tool table stays independent of Pi, because the tool server offers it to engine threads too
 
 ## Where to change

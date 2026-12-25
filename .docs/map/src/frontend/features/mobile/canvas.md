@@ -1,8 +1,8 @@
 # `src/frontend/features/mobile/canvas`
 
-Drawing canvases on the phone: a list of all canvases and a read-only viewer with pan and zoom.
+Drawing canvases on the phone: a list of canvases, without archived projects, and a read-only viewer with pan and zoom.
 
-Editing a canvas stays on the desktop; the phone shows it as it is now. `useCanvasDocument.ts` loads a snapshot and then applies the server's stream of edits, so changes from other devices appear live; a canvas kept as a file on disk is read once, without updates. `CanvasViewer.tsx` fits the canvas to the screen once and moves it by a transform only. Files embedded in a canvas show as tiles that open the phone's own page for that file.
+Editing a canvas stays on the desktop; the phone shows it as it is now. `useCanvasDocument.ts` loads a snapshot and then applies the server's stream of edits, so changes from other devices appear live; a canvas kept as a file on disk is read once, without updates. `CanvasViewer.tsx` fits the canvas to the screen once and moves it by a transform only. Files embedded in a canvas as windows show as tiles that open the phone's own page for that file.
 
 ## Boundaries
 

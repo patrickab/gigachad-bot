@@ -16,13 +16,15 @@ Provides:
 - The list of what the gateway serves (`/models/pi`) reports an unreachable gateway in its answer, not as an HTTP error, so settings still load while it is stopped; the usage route answers 502 when genai-host fails and no recent report is left.
 
 Invariants:
+- The router demands a login for every route. The usage, reasoning and gateway catalog routes take no user store, so nothing in their own signature would: only a dependency on the router can.
 - Prompt slugs are limited to letters, digits, `_` and `-`, which blocks path traversal.
 - Response models mirror the frontend's `lib/domain/types.ts`; optional keys that are unset stay out of the answer.
 
 Facts:
 - Reading the catalog also syncs installed Ollama models into Pi first, so the gateway lists a new pull.
-- `unavailable` is empty while the gateway is unreachable and nothing is known, which does not mean all models work.
+- The catalog's `unavailable` is empty while the gateway is unreachable and nothing is known, which does not mean all models work.
 - Usage figures come from genai-host's 60 s cache unless a refresh is asked for.
+- Saving a prompt creates it or overwrites the one with that slug; marked `create` it answers 409 for a taken slug and leaves the stored prompt as it is.
 
 ## Directory
 

@@ -4,12 +4,12 @@ Package for what agents remember: file-based memory, repository map, memory abou
 
 Agents and programs keep lasting knowledge here as plain files that they share without a server. Four things build on this file store: the repository map, which describes what each file and directory of a repository is for; the user memory, which holds lasting facts about the user; the changelog, which records what each merge into a repository changed; and the exploration, which collects the problems agents find in a repository, has them judged and renders a report.
 
-Agents work through the commands `memory-store` and `repo-map`, programs through the library in `ts/`; both change the same files, so the library itself keeps concurrent writes apart with file locks. `repo-map` can also serve the repository map as a web page. The Linux desktop app in `apps/` only puts a native window around that page and asks for the server's address.
+Agents work through the commands `memory-store` and `repo-map` or through tools a program offers them, programs through the library in `ts/`. All of them change the same files, so the library itself keeps concurrent writes apart with file locks and takes over a lock that a crashed process left. `repo-map` can also serve the repository map as a web page. The Linux desktop app in `apps/` puts a native window around that page, asks for the server's address and guards which pages the window may show.
 
 ## Boundaries
 
 - Other packages can import only its five library entries: the store, the user memory, the changelog, the exploration and the repository map
-- The code runs under Bun straight from its TypeScript sources; there is no build step
+- The commands and the library run under Bun straight from their TypeScript sources, without a build step; only the desktop app is built
 
 ## Where to change
 

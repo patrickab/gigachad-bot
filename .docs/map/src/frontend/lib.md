@@ -2,19 +2,21 @@
 
 The web frontend's shared code below its screens: backend access, data types, settings, file and drawing helpers.
 
-Pages, features and components on desktop and phone all build on this code, so a file path, a pen stroke, a saved setting or a backend error is handled the same way everywhere. The data layer in `client` is the way to the backend, `domain` holds the types and rules for what it returns, and `platform` hides whether the app runs in a browser or in the Linux desktop app. The files directly in this directory are helpers that several screens need, such as running a chat turn, exporting a canvas as an image or parsing a diff.
+Desktop, phone and share pages all build on this code, so that a file path, a pen stroke, a saved setting or a backend error does not need its own handling in each feature. The data layer in `client` is the way to the backend, `domain` names what it returns and the rules views agree on, and `platform` hides whether the app runs in a browser or in the Linux desktop app. The files directly in this directory are helpers that several screens need, such as running a chat turn, exporting a canvas as an image or parsing a diff.
 
-Every page that talks to the backend first installs `clientSetup.ts`, which gives the data layer the backend address, browser storage and page signals; `platform` supplies the address the user chose in the desktop app. From then on screens call or subscribe through `client`, which types its answers with `domain`. Longer flows shared by desktop and phone sit on top: `chatTurn.ts` streams a model's reply into a message and writes a failure into that message instead of throwing, and `workbenchLead.ts` writes the lines that tell a document chat's agent which file it is about.
+Every page that talks to the backend installs the adapter from `clientSetup.ts` before its first request; it gives the data layer the backend address, browser storage and page signals, and takes the address chosen in the desktop app from `platform`. Screens then call or subscribe through `client`, which types its answers with `domain`, keeps one shared copy of a value for all views and keeps the old value when reading it again fails. Two flows shared by desktop and phone sit on top: `chatTurn.ts` streams a model's reply into a message and writes a streaming failure into that message instead of throwing, and `workbenchLead.ts` writes the lines that tell a document chat's agent which file it is about.
 
 ## Boundaries
 
-- The data layer in `client` must not import `utils.ts`; the linter enforces that boundary
-- `client` calls no browser or desktop feature itself: it gets them through the adapter `clientSetup.ts` installs
 - Pages, features, components, contexts and hooks of the frontend may all import from here
+- The data layer in `client` must not import `utils.ts`; the linter enforces that boundary
+- `client` does not use window, document, localStorage or the desktop app itself: it reaches them through the adapter from `clientSetup.ts`
+- `factory-answers` is a synced copy of the agent factory's types and samples, so that the frontend does not depend on the factory package
 
 ## Where to change
 
 - Call a new backend route or keep its answer current in every view: `src/frontend/lib/client`, `src/frontend/lib/domain`
+- Read a new or changed answer of the agent factory: `src/frontend/lib/client/state/factoryReads.ts`, `src/frontend/lib/domain/factoryAnswers.ts`, `src/frontend/lib/factory-answers`
 - Show the result of a new chat tool: `src/frontend/lib/toolCalls.ts`
 - Change how the app finds its backend address: `src/frontend/lib/clientSetup.ts`, `src/frontend/lib/platform`
 - Change how handwriting looks on screen and in exported images: `src/frontend/lib/canvasExport.ts`, `src/frontend/lib/drawing.ts`

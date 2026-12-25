@@ -15,11 +15,13 @@ Provides:
 - Renames of stored documents and of files on disk, with references following
 - Moving a stored project file out into a folder on disk, after which it is a mounted file
 - Domain errors for not found, name conflict, unknown project and invalid name, for the caller to map
+- Creating a new document, refused with a name conflict when the name is taken; ordinary writes keep overwriting
 
 Invariants:
 - A move or rename that finds a document at the destination raises a name conflict instead of overwriting it
 - A disk rename or a move to a folder is undone when the references cannot follow
 - Of the stored documents, only notes and project documents can be renamed; library PDFs and architecture sources cannot
+- A creation never changes a stored document, listed in the project or not: the store's insert decides, not a check beforehand
 
 Facts:
 - A name is rejected with a slash, a backslash or a control character, and gets the old suffixes back when it lacks the last one
@@ -29,6 +31,9 @@ Facts:
 - Removing a note deletes it outright; a project file is released only once nothing else references it
 - Canvases cannot be moved to a folder: they are reported as not found
 - Listing an extraction in a project keeps a document it finds stored there under the same name
+- A creation is also refused when another file of the project is shown under that name, ignoring case
+- A created document its project cannot list is removed again, else its invisible file would keep the name taken
+- A creation leaves chat attachments of that file name alone, unlike an overwriting write
 
 ## Directory
 

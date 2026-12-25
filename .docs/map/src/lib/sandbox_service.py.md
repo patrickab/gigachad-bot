@@ -8,12 +8,13 @@ Consumes:
 - The agent_sandbox package, through its adapter, which executes the runs
 - The asset store for snapshots and outputs, addressed by content hash
 - The sandbox store for run records and manifests, which describe a saved workspace
+- Chat metadata, which lists the sandbox files each stored chat's messages show
 
 Provides:
 - One task run per tool call: a repeated call returns the recorded result
 - One-off script execution without workspace or secrets
 - Output texts of a result by media type
-- Deletion of a chat's sandbox state that spares assets others still reference
+- Deletion of a chat's sandbox state, and of given files, that spares files another sandbox record names or a stored chat shows
 
 Invariants:
 - Runs of the same chat and scope never overlap within this process
@@ -33,6 +34,7 @@ Facts:
 - The active snapshot is read before the runner is called, so two processes running one scope both start from the same snapshot and the last to finish wins
 - The result lists at most 20 outputs, and inline text is cut at 8000 characters while the stored asset is whole
 - A plot.json in the workspace that holds a JSON object is attached as a chart to every returned run, also when an earlier run wrote it
+- While any stored chat is unreadable no sandbox file is deleted, only the records; such files stay behind for good unless a later deleted chat names them
 
 ## Directory
 

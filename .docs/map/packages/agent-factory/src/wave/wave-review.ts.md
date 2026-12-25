@@ -8,6 +8,7 @@ Consumes:
 - The wave's review folder, held while the target is brought in, released while the reviewer runs, taken again for the suite and the merge
 - The merge step's rule for bringing the target into the branch: a rebase, or a merge when the branch has merge commits of its own
 - The gates and review preview settings of the repository's factory configuration
+- The shared landing and clean-up of central branches (`central/central.ts`), under a wave's rules
 - The plan's steps, handed down by the runner entry: a closing task for minor findings, and recording a merged wave's points
 
 Provides:
@@ -24,7 +25,7 @@ Invariants:
 - The suite runs only while the branch's tip is the reviewed commit; otherwise the step repeats from its start
 - A landing that already happened is recognised from git and finished instead of made again, as long as the target's tip is still that landing
 - The merge skips its gates on the exact commit they passed on after the review; where the repository's merge_gates equal its gates, also while base and tree are those the merge began with or last passed on
-- A landed merge is recorded even while the runner stops
+- A landed merge is recorded, and the landed branch deleted, even while the runner stops
 - An empty diff counts as merged unless a conflict had moved the branch and tasks are done: then the change was lost and the wave blocks
 
 State:
@@ -38,7 +39,7 @@ Facts:
 - After its closing task for minor findings a wave is reviewed again only if a task no reviewer judged passed since the last approval
 - A reviewer that edited its worktree voids its own verdict and the wave blocks
 - Changing the commit message format breaks recognising an earlier landing of several commits, which compares the message exactly
-- The review folder must be released before the branch is deleted: git refuses a checked-out branch
+- The review folder must be released before the branch is deleted: git refuses a checked-out branch; a failed deletion is only logged
 - Failing to record the wave's points only notifies the supervisor; the landing stands
 
 ## Directory

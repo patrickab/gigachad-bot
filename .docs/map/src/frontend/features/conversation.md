@@ -2,14 +2,14 @@
 
 Shared display of a conversation, for chats and agent threads: scrolling turns, their actions and tool calls.
 
-A turn is one question with its answer. Chats and agent threads (sessions of the Pi coding agent) both show their turns through these parts, so scrolling, keyboard movement, editing and search marks behave the same in both.
+A turn is one question with its answer. Chats and agent threads (sessions of the Pi coding agent) both show their turns through these parts, so scrolling, keyboard movement, turn actions and search marks work alike in both. One difference is set by the caller: the chat withholds editing while a reply streams, the agent thread view does not.
 
-The calling view hands its turns and drawing functions to `ConversationColumn.tsx`, which mounts only the newest turns, adds earlier ones on demand and follows the end while a reply streams. It wraps each turn in a card, open or collapsed to a preview, and the tick marks at the edge ask it to jump to a turn. Edits and branches are only reported back to the calling view, which carries them out. Which turns are open lives in the column and is lost when it is removed from the page. Settled turns must keep equal props on every streamed frame, or the whole conversation is drawn again.
+The calling view hands its turns and drawing functions to `ConversationColumn.tsx`, which mounts only the newest turns, adds earlier ones on demand and follows a streaming reply as long as the reader is near the end. It wraps each turn in a card, open or collapsed to a preview, and the tick marks at the edge ask it to jump to a turn. Edits and branches are only reported back to the calling view, which carries them out. Which turns are open lives in the column and is lost when it is removed from the page. Settled turns must keep equal props on every streamed frame, or they are drawn again with each one.
 
 ## Boundaries
 
 - Does not import the chat or agent thread view: their content and actions come in as turns, drawing functions and callbacks
-- The chat, agent thread and factory features build on it
+- The chat, agent thread (`pi/`, `threads/`) and factory features build on it
 - The look of turn cards and turn regions belongs to `src/frontend/packages/chat-ui/`
 
 ## Where to change

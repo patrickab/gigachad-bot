@@ -15,7 +15,7 @@ Consumes:
 Provides:
 - A merge outcome that never throws: merged, failed, conflict, gate failed, dirty, stale notes or conflict markers
 - The one rule for bringing a target into a branch, also used before a wave's review, so a conflict solved in a merge commit does not come back there
-- A guarded branch move under the merge lock, also used for syncing plan branches
+- A guarded branch move under the merge lock, also used for syncing the central branches of plans and waves
 - Saving a dead or stopped task's uncommitted work on its branch before its folder is reused, but for protected paths; with a git operation such as a rebase in progress it saves nothing and only the reason is logged
 - Notice of the irreversible step right before it, so a resume can tell whether it happened
 - One merge fact per landed task, with changed lines per file

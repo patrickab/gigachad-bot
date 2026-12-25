@@ -6,7 +6,7 @@ With nothing selected it offers a scratch canvas that has no file yet and surviv
 
 Consumes:
 - Browser local storage for the scratch canvas
-- The document API, which creates the named canvas file or overwrites an existing one of that name
+- The document API, which creates the named canvas file and refuses a taken name
 
 Provides:
 - Restores the last scratch canvas on mount; corrupt stored content starts empty
@@ -22,7 +22,7 @@ State:
 Facts:
 - Scratch writes are debounced because serializing the whole canvas into synchronous storage would stall drawing
 - All tabs and projects share one scratch storage key, so the last writer wins
-- After a successful save the scratch is emptied; on failure the dialog stays open for a retry
+- After a successful save the scratch is emptied; on failure, a taken name included, dialog, name and drawing stay and the reason is shown
 
 ## Directory
 

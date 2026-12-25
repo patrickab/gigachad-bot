@@ -16,8 +16,8 @@ State:
 - The last 20 uploaded media files by attachment URL, and one `blob:` URL per file, in module memory
 
 Facts:
-- Uploads have a deadline that grows with file size: the dev backend accepts connections while it restarts and would never answer them
-- After the oldest of more than 20 files is dropped its `blob:` URL is revoked and it loads from the backend
+- Uploads have a deadline that grows with file size, so one the backend does not answer fails instead of hanging
+- After the oldest of more than 20 files is dropped its `blob:` URL is revoked and a chat upload loads from the backend; a video pasted to Pi has no source then, its attachment URL is no backend address
 
 ## Directory
 

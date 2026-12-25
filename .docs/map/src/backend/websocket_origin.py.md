@@ -1,8 +1,8 @@
 # `src/backend/websocket_origin.py`
 
-Decides which web pages may open sockets or send Jupyter and plugin requests to the backend, to stop hostile sites.
+Decides which web pages may open sockets or send host requests to the backend, to stop hostile sites.
 
-Identity comes from the network, not a cookie, so any page the user visits carries their login. CORS keeps such a page from reading answers but not from sending requests or opening a WebSocket, and a terminal socket is code execution on the host. These checks close that gap for the backend's WebSockets and for the Jupyter and plugin routes; the other HTTP routes do not use them.
+Identity comes from the network, not a cookie, so any page the user visits carries their login. CORS keeps such a page from reading answers but not from sending requests or opening a WebSocket, and a terminal socket is code execution on the host. These checks close that gap for the backend's WebSockets and for every HTTP route that needs host access; Jupyter and plugin routes add a stricter one.
 
 Consumes:
 - The allowed origins and the desktop app's origin from the settings
@@ -10,13 +10,17 @@ Consumes:
 
 Provides:
 - A check for WebSocket upgrades, optionally with host access
-- A route dependency answering 403 to cross-site requests
+- The check for requests of another site that every host route applies through `host_access_only`
+- A stricter route dependency for Jupyter and plugins, answering 403 also to a change without an `Origin`
 
 Invariants:
-- On a route with the dependency a request that changes something needs a trusted `Origin`; without one only a GET or HEAD passes whose `Sec-Fetch-Site` is absent, `same-origin` or `none`
+- On a host route an untrusted `Origin` is always refused; without an `Origin` a request is refused when `Sec-Fetch-Site` names another site, except a GET or HEAD of an embedded address
+- On a route with the stricter dependency a change needs a trusted `Origin`; without one only a GET or HEAD passes whose `Sec-Fetch-Site` is absent, `same-origin` or `none`
 - A WebSocket without `Origin` is refused
 
 Facts:
+- The app's page is often on another site than the backend, and an image, frame or link names no `Origin`: a new host address used that way answers 403 until it is added to the embedded paths
+- A request with neither header counts as a script or service and passes the host route check
 - While the origin list is the `*` default, only loopback pages and the desktop app are trusted: `*` does not open these checks
 
 ## Directory

@@ -2,12 +2,12 @@
 
 Ready-made LaTeX slides that make their point in words: bullet list, idea cards, a single statement, references.
 
-Each file is one example slide that the slide picker offers and the example deck shows. The slides only fill in content; their look comes from the presentation theme. The references are typed by hand and not linked to the short sources named on other slides.
+Each file is one example slide that the slide picker offers and the example deck shows. The slides fill in content and choose their frame options; the rest of their look comes from the presentation theme. The references are typed by hand and not linked to the short sources named on other slides.
 
 ## Boundaries
 
 - Every file starts with a line `% <Label>: <purpose>` followed by exactly one frame, else it is skipped
-- The build script opens deck subsections at `01-bullets.tex`, `03-statement.tex` and `04-references.tex`: renaming any of them stops the build
+- The build script opens deck subsections at `01-bullets.tex`, `03-statement.tex` and `04-references.tex`: the build stops when any of them is skipped or renamed beyond its number
 
 ## Parent
 

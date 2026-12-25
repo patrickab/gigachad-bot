@@ -2,7 +2,7 @@
 
 The app's global stylesheet: colour tokens for dark and light, glass mode, and the styling of shared surfaces.
 
-Components take their colours from role tokens (named by purpose, such as ink for text and paper for the page), which this sheet fills per theme and exposes as Tailwind utilities; a few set raw ones, such as the black of the slide window. It also holds the rules no single component can own, such as recolouring PDF pages to the theme, the architecture diagram's sketch look and the tab switch animation.
+Components take their colours from role tokens (named by purpose, such as ink for text and paper for the page), which this sheet fills per theme and exposes as Tailwind utilities; a few set raw ones, such as the black of the slide window. It also holds rules no single component can own, such as recolouring PDF pages to the theme and the tab switch animation.
 
 Consumes:
 - The colour palette and scheme of the shared chat UI package (`packages/chat-ui/src/palette.css`, `scheme.css`), imported by relative path
