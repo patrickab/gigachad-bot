@@ -14,6 +14,7 @@ Provides:
 - Tool calls restricted to what a thread's token was granted
 - Supervisor bindings, written when a supervisor grant is bound
 - Delivery of notices to bound supervisor threads
+- The announced end of each tool call with its session: the call runs in a child, the notifiers that listen run here
 
 Invariants:
 - Agents and supervisors need separate servers: one server lists one schema per tool name, and the supervisor's `factory` schema would otherwise reach every thread
@@ -44,3 +45,4 @@ Facts:
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
 - [`packages/agent-factory/src/pi/thread-supervisors.ts`](../pi/thread-supervisors.ts.md)
+- [`packages/agent-factory/src/pi/tool.ts`](../pi/tool.ts.md)

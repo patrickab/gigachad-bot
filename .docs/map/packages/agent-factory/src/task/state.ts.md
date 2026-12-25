@@ -75,6 +75,7 @@ Facts:
 - [`packages/agent-factory/src/task/thread-task.ts`](thread-task.ts.md)
 - [`packages/agent-factory/src/task/tool-outbox.ts`](tool-outbox.ts.md)
 - [`packages/agent-factory/src/task/worktree-sync.ts`](worktree-sync.ts.md)
+- [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 - [`packages/agent-factory/src/views/task-detail.ts`](../views/task-detail.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator-session.ts`](../wave/orchestrator-session.ts.md)
@@ -95,7 +96,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isFinal`](#interface-isFinal) | constant | ×14 | ×17 |  | `packages/agent-factory/src/task/state.ts:30` |
+| [`isFinal`](#interface-isFinal) | constant | ×15 | ×19 |  | `packages/agent-factory/src/task/state.ts:30` |
 | [`rebuild`](#interface-rebuild) | function | ×8 | ×10 | The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries… | `packages/agent-factory/src/task/state.ts:313-321` |
 | [`Snapshot`](#interface-Snapshot) | interface | ×6 | ×27 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:136-190` |
 | [`isResting`](#interface-isResting) | constant | ×6 | ×11 |  | `packages/agent-factory/src/task/state.ts:28` |
@@ -113,8 +114,11 @@ Facts:
 | [`INFRA_EXIT`](#interface-INFRA_EXIT) | constant | ×3 | ×4 | Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix. | `packages/agent-factory/src/task/state.ts:391` |
 | [`ReviewData`](#interface-ReviewData) | interface | ×3 | ×3 |  | `packages/agent-factory/src/task/state.ts:80-91` |
 | [`Trigger`](#interface-Trigger) | type | ×3 | ×5 |  | `packages/agent-factory/src/task/state.ts:32` |
+| [`EntryData`](#interface-EntryData) | interface | ×2 | ×3 | The data of each `custom` entry the extension writes, by its `customType`. | `packages/agent-factory/src/task/state.ts:201-217` |
+| [`EntryType`](#interface-EntryType) | type | ×2 | ×3 |  | `packages/agent-factory/src/task/state.ts:219` |
 | [`KILLED_EXIT`](#interface-KILLED_EXIT) | constant | ×2 | ×3 | The exit a gate fact holds for a step a signal ended. | `packages/agent-factory/src/task/state.ts:393` |
 | [`ReviewStatus`](#interface-ReviewStatus) | type | ×2 | ×3 |  | `packages/agent-factory/src/task/state.ts:33` |
+| [`SNAPSHOT_VERSION`](#interface-SNAPSHOT_VERSION) | constant | ×2 | ×3 | The shape of `Snapshot` in a cached session summary (`cache/sessions`): a cache of another version is read again. Raise… | `packages/agent-factory/src/task/state.ts:133` |
 | [`StartPayload`](#interface-StartPayload) | interface | ×2 | ×4 |  | `packages/agent-factory/src/task/state.ts:40-55` |
 | [`applyEntry`](#interface-applyEntry) | function | ×2 | ×3 |  | `packages/agent-factory/src/task/state.ts:307-310` |
 | [`approvedFrom`](#interface-approvedFrom) | function | ×2 | ×2 | `approved` is never the reviewer's own claim: it follows from the severities. Only a blocker or major finding rejects. | `packages/agent-factory/src/task/state.ts:400-402` |
@@ -125,15 +129,12 @@ Facts:
 | [`stateDraft`](#interface-stateDraft) | function | ×2 | ×22 |  | `packages/agent-factory/src/task/state.ts:376-378` |
 | [`CommitAskDraft`](#interface-CommitAskDraft) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:237-243` |
 | [`CustomEntry`](#interface-CustomEntry) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:221-225` |
-| [`EntryData`](#interface-EntryData) | interface | ×1 | ×2 | The data of each `custom` entry the extension writes, by its `customType`. | `packages/agent-factory/src/task/state.ts:201-217` |
-| [`EntryType`](#interface-EntryType) | type | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:219` |
 | [`FEEDBACK_TYPE`](#interface-FEEDBACK_TYPE) | constant | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:192` |
 | [`FeedbackDraft`](#interface-FeedbackDraft) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:229-235` |
 | [`MAX_MAP_ROUNDS`](#interface-MAX_MAP_ROUNDS) | constant | ×1 | ×1 | How many map rounds in a row a task gets; the next one blocks it. | `packages/agent-factory/src/task/state.ts:388` |
 | [`OUTPUT_TAIL_CHARS`](#interface-OUTPUT_TAIL_CHARS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:198` |
 | [`RETRY_PROMPT`](#interface-RETRY_PROMPT) | constant | ×1 | ×1 | The prompt of `/factory retry`. | `packages/agent-factory/src/task/state.ts:196` |
 | [`RoundData`](#interface-RoundData) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:68-71` |
-| [`SNAPSHOT_VERSION`](#interface-SNAPSHOT_VERSION) | constant | ×1 | ×2 | The shape of `Snapshot` in a cached session summary (`cache/sessions`): a cache of another version is read again. Raise… | `packages/agent-factory/src/task/state.ts:133` |
 | [`closeSpan`](#interface-closeSpan) | function | ×1 | ×4 | Closes the open span at `at` and counts it for `key`. | `packages/agent-factory/src/task/state.ts:123-125` |
 | [`commandFeedback`](#interface-commandFeedback) | function | ×1 | ×2 | A failed gate: its command, exit and the last lines of its output; the rerun, which books cores, shows the rest. | `packages/agent-factory/src/task/state.ts:413-418` |
 | [`conflictMarkersFeedback`](#interface-conflictMarkersFeedback) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:453-455` |
@@ -156,7 +157,7 @@ Facts:
 
 <a id="interface-isFinal"></a>
 
-**`isFinal`** · `packages/agent-factory/src/task/state.ts:30` · constant · ×14 files · ×17 uses
+**`isFinal`** · `packages/agent-factory/src/task/state.ts:30` · constant · ×15 files · ×19 uses
 
 ```ts
 export const isFinal
@@ -320,6 +321,24 @@ export interface ReviewData
 export type Trigger
 ```
 
+<a id="interface-EntryData"></a>
+
+**`EntryData`** · `packages/agent-factory/src/task/state.ts:201-217` · interface · ×2 files · ×3 uses
+
+```ts
+export interface EntryData
+```
+
+The data of each `custom` entry the extension writes, by its `customType`.
+
+<a id="interface-EntryType"></a>
+
+**`EntryType`** · `packages/agent-factory/src/task/state.ts:219` · type · ×2 files · ×3 uses
+
+```ts
+export type EntryType
+```
+
 <a id="interface-KILLED_EXIT"></a>
 
 **`KILLED_EXIT`** · `packages/agent-factory/src/task/state.ts:393` · constant · ×2 files · ×3 uses
@@ -337,6 +356,16 @@ The exit a gate fact holds for a step a signal ended.
 ```ts
 export type ReviewStatus
 ```
+
+<a id="interface-SNAPSHOT_VERSION"></a>
+
+**`SNAPSHOT_VERSION`** · `packages/agent-factory/src/task/state.ts:133` · constant · ×2 files · ×3 uses
+
+```ts
+export const SNAPSHOT_VERSION
+```
+
+The shape of `Snapshot` in a cached session summary (`cache/sessions`): a cache of another version is read again. Raise it with every change of Snapshot or of the summary.
 
 <a id="interface-StartPayload"></a>
 
@@ -423,24 +452,6 @@ export interface CommitAskDraft
 export interface CustomEntry<K extends EntryType>
 ```
 
-<a id="interface-EntryData"></a>
-
-**`EntryData`** · `packages/agent-factory/src/task/state.ts:201-217` · interface · ×1 files · ×2 uses
-
-```ts
-export interface EntryData
-```
-
-The data of each `custom` entry the extension writes, by its `customType`.
-
-<a id="interface-EntryType"></a>
-
-**`EntryType`** · `packages/agent-factory/src/task/state.ts:219` · type · ×1 files · ×2 uses
-
-```ts
-export type EntryType
-```
-
 <a id="interface-FEEDBACK_TYPE"></a>
 
 **`FEEDBACK_TYPE`** · `packages/agent-factory/src/task/state.ts:192` · constant · ×1 files · ×2 uses
@@ -492,16 +503,6 @@ The prompt of `/factory retry`.
 ```ts
 export interface RoundData
 ```
-
-<a id="interface-SNAPSHOT_VERSION"></a>
-
-**`SNAPSHOT_VERSION`** · `packages/agent-factory/src/task/state.ts:133` · constant · ×1 files · ×2 uses
-
-```ts
-export const SNAPSHOT_VERSION
-```
-
-The shape of `Snapshot` in a cached session summary (`cache/sessions`): a cache of another version is read again. Raise it with every change of Snapshot or of the summary.
 
 <a id="interface-closeSpan"></a>
 

@@ -11,7 +11,8 @@ Pi enters through two extensions. `index.ts` decides at every session start whet
 - Modules here run core actions through `tool.ts` in a child process of the CLI; two exceptions do such work in the calling process: the brainstorm tool starts an approved plan there when that process runs the current release, and `/factory models` reads and writes the model list itself
 - The values of an agent's assignment are read through `agent-values.ts` at each use, never from the inherited process environment, because a warm process changes agents; a coder's task record and the schema of the `factory` tool are kept, and read again at each session start
 - Each Pi event that `index.ts` handles is registered once, there, and passed to the kind of session that is current, the session start also to the task side; the recording of a supervisor's failed tool calls registers its own events from `supervisor-session.ts`
-- The definitions in the shared tool table use nothing of Pi's session, because the tool server offers them to engine threads too; loading their module still loads Pi's library
+- The definitions in the shared tool table use nothing of Pi's session, because the tool server offers them to engine threads too
+- `tool.ts`, and what a thread's tool call and a task runner load, import no Pi library but its schema builder, to keep those processes small and quick to start; the `factory` tool is therefore registered in Pi by `register-factory-tool.ts`, which loads the card renderer and with it Pi's libraries
 
 ## Where to change
 
@@ -28,31 +29,32 @@ Pi enters through two extensions. `index.ts` decides at every session start whet
 
 ## Contents
 
-| Name                                                   | Description |
-| ------------------------------------------------------ | --- |
-| [`agent-tools.ts`](pi/agent-tools.ts.md)               | The table of factory tools that agents call, implemented once for both Pi sessions and engine threads |
-| [`agent-values.ts`](pi/agent-values.ts.md)             | Reads what the current factory agent is assigned to: its role, task, wave, plan and system prompt |
-| [`brainstorm-session.ts`](pi/brainstorm-session.ts.md) | Gives a supervisor session its brainstorm tool and tells it what changed in its brainstorm records |
-| [`cards-tui.ts`](pi/cards-tui.ts.md)                   | Draws factory notices and factory tool results as readable cards in the Pi terminal |
-| [`cli-test-kit.ts`](pi/cli-test-kit.ts.md)             | Test helper that speeds up tests of the Pi extension by reading its tool descriptions once per test file |
-| [`defaults-command.ts`](pi/defaults-command.ts.md)     | The /factory-defaults command: shows a repository's model tiers and roles and where each setting comes from |
-| [`factory-agent.ts`](pi/factory-agent.ts.md)           | The first Pi extension of every factory agent: turns one Pi process into whichever role is assigned to it |
-| [`feedback-tool.ts`](pi/feedback-tool.ts.md)           | The tool with which factory agents report problems that cost them time or context |
-| [`git-tool.ts`](pi/git-tool.ts.md)                     | A read-only git tool for agents that explore code, and the rule deciding which git commands only read |
-| [`index.ts`](pi/index.ts.md)                           | The agent factory's Pi extension: decides if a session works a task or supervises, and runs that kind's hooks |
-| [`map-tools.ts`](pi/map-tools.ts.md)                   | The tools with which agents read and write the repository's map of directory overviews and file notes |
-| [`notifier.ts`](pi/notifier.ts.md)                     | Watches the factory's records and delivers news of tasks, waves and scouts to the session that started them |
-| [`read-only-bash.ts`](pi/read-only-bash.ts.md)         | Keeps the shell of agents that must not change files read-only, by refusing commands that write |
-| [`reviewer-tool.ts`](pi/reviewer-tool.ts.md)           | Gives the reviewer, orchestrator and architect agents their tools and records what each ends its turn with |
-| [`scout-map-write.ts`](pi/scout-map-write.ts.md)       | The Pi extension that gives a scout, the read-only exploring agent, its map and git tools and a guarded shell |
-| [`scout-tool.ts`](pi/scout-tool.ts.md)                 | The tool that sends a scout to answer a question about the code, and tracks the report owed to the caller |
-| [`supervisor-session.ts`](pi/supervisor-session.ts.md) | What a Pi session without a task gets: factory notices, the waves widget, scouts and the brainstorm |
-| [`task-detail-tui.ts`](pi/task-detail-tui.ts.md)       | The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail |
-| [`task-session.ts`](pi/task-session.ts.md)             | Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge |
-| [`test-preload.ts`](pi/test-preload.ts.md)             | Makes tests start faster by loading a few large libraries only when one of their functions is called |
-| [`thread-supervisors.ts`](pi/thread-supervisors.ts.md) | Delivers factory notices to supervisors that run as engine threads, as context added to the thread |
-| [`tool.ts`](pi/tool.ts.md)                             | The factory tool in Pi, and the way every Pi module runs factory actions: in a fresh CLI process |
-| [`workspace-session.ts`](pi/workspace-session.ts.md)   | Hooks of a Pi session in a factory workspace: syncs its worktree and keeps runs out while it lands |
+| Name                                                         | Description |
+| ------------------------------------------------------------ | --- |
+| [`agent-tools.ts`](pi/agent-tools.ts.md)                     | The table of factory tools that agents call, implemented once for both Pi sessions and engine threads |
+| [`agent-values.ts`](pi/agent-values.ts.md)                   | Reads what the current factory agent is assigned to: its role, task, wave, plan and system prompt |
+| [`brainstorm-session.ts`](pi/brainstorm-session.ts.md)       | Gives a supervisor session its brainstorm tool and tells it what changed in its brainstorm records |
+| [`cards-tui.ts`](pi/cards-tui.ts.md)                         | Draws factory notices and factory tool results as readable cards in the Pi terminal |
+| [`cli-test-kit.ts`](pi/cli-test-kit.ts.md)                   | Test helper that speeds up tests of the Pi extension by reading its tool descriptions once per test file |
+| [`defaults-command.ts`](pi/defaults-command.ts.md)           | The /factory-defaults command: shows a repository's model tiers and roles and where each setting comes from |
+| [`factory-agent.ts`](pi/factory-agent.ts.md)                 | The first Pi extension of every factory agent: turns one Pi process into whichever role is assigned to it |
+| [`feedback-tool.ts`](pi/feedback-tool.ts.md)                 | The tool with which factory agents report problems that cost them time or context |
+| [`git-tool.ts`](pi/git-tool.ts.md)                           | A read-only git tool for agents that explore code, and the rule deciding which git commands only read |
+| [`index.ts`](pi/index.ts.md)                                 | The agent factory's Pi extension: decides if a session works a task or supervises, and runs that kind's hooks |
+| [`map-tools.ts`](pi/map-tools.ts.md)                         | The tools with which agents read and write the repository's map of directory overviews and file notes |
+| [`notifier.ts`](pi/notifier.ts.md)                           | Watches the factory's records and delivers news of tasks, waves and scouts to the session that started them |
+| [`read-only-bash.ts`](pi/read-only-bash.ts.md)               | Keeps the shell of agents that must not change files read-only, by refusing commands that write |
+| [`register-factory-tool.ts`](pi/register-factory-tool.ts.md) | Registers the `factory` tool in a Pi session: `tool.ts` makes its calls, `cards-tui.ts` draws its results. |
+| [`reviewer-tool.ts`](pi/reviewer-tool.ts.md)                 | Gives the reviewer, orchestrator and architect agents their tools and records what each ends its turn with |
+| [`scout-map-write.ts`](pi/scout-map-write.ts.md)             | The Pi extension that gives a scout, the read-only exploring agent, its map and git tools and a guarded shell |
+| [`scout-tool.ts`](pi/scout-tool.ts.md)                       | The tool that sends a scout to answer a question about the code, and tracks the report owed to the caller |
+| [`supervisor-session.ts`](pi/supervisor-session.ts.md)       | What a Pi session without a task gets: factory notices, the waves widget, scouts and the brainstorm |
+| [`task-detail-tui.ts`](pi/task-detail-tui.ts.md)             | The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail |
+| [`task-session.ts`](pi/task-session.ts.md)                   | Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge |
+| [`test-preload.ts`](pi/test-preload.ts.md)                   | Makes tests start faster by loading a few large libraries only when one of their functions is called |
+| [`thread-supervisors.ts`](pi/thread-supervisors.ts.md)       | Delivers factory notices to supervisors that run as engine threads, as context added to the thread |
+| [`tool.ts`](pi/tool.ts.md)                                   | How agents' factory tool calls and the Pi modules run factory actions: each in a fresh CLI process, free of Pi |
+| [`workspace-session.ts`](pi/workspace-session.ts.md)         | Hooks of a Pi session in a factory workspace: syncs its worktree and keeps runs out while it lands |
 
 ## Entry points
 
@@ -93,18 +95,19 @@ Pi enters through two extensions. `index.ts` decides at every session start whet
 | [`ASSIGNMENT_ENV`](pi/agent-values.ts.md#interface-ASSIGNMENT_ENV) | constant | ×2 | ×2 | Set only in the environment of a host's pi (and by an agent call): the absolute path of the assignment file. | `packages/agent-factory/src/pi/agent-values.ts:21` |
 | [`AgentTool`](pi/agent-tools.ts.md#interface-AgentTool) | interface | ×2 | ×3 | `parameters`: a JSON schema of type object; `label` and `promptSnippet` serve Pi only. | `packages/agent-factory/src/pi/agent-tools.ts:71-79` |
 | [`SUPERVISOR_AGENT_TOOLS`](pi/agent-tools.ts.md#interface-SUPERVISOR_AGENT_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:574` |
-| [`AGENT_VALUE_NAMES`](pi/agent-values.ts.md#interface-AGENT_VALUE_NAMES) | constant | ×1 | ×1 | Every variable name an agent's tools or hooks read as an agent value. | `packages/agent-factory/src/pi/agent-values.ts:29-54` |
+| [`AGENT_VALUE_NAMES`](pi/agent-values.ts.md#interface-AGENT_VALUE_NAMES) | constant | ×1 | ×1 | Every variable name an agent's tools or hooks read as an agent value. | `packages/agent-factory/src/pi/agent-values.ts:29-55` |
 | [`AgentToolResult`](pi/agent-tools.ts.md#interface-AgentToolResult) | type | ×1 | ×2 |  | `packages/agent-factory/src/pi/agent-tools.ts:68` |
-| [`OrchestrationDoneParams`](pi/reviewer-tool.ts.md#interface-OrchestrationDoneParams) | type | ×1 | ×1 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:91` |
-| [`agentValues`](pi/agent-values.ts.md#interface-agentValues) | function | ×1 | ×1 | Every current value, for the environment of a child process. | `packages/agent-factory/src/pi/agent-values.ts:94-98` |
-| [`borrowOwner`](pi/agent-values.ts.md#interface-borrowOwner) | function | ×1 | ×1 | Whom the calling reading agent works for, from its agent values; refused for any other caller. | `packages/agent-factory/src/pi/agent-values.ts:101-111` |
+| [`OrchestrationDoneParams`](pi/reviewer-tool.ts.md#interface-OrchestrationDoneParams) | type | ×1 | ×1 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:92` |
+| [`agentValues`](pi/agent-values.ts.md#interface-agentValues) | function | ×1 | ×1 | Every current value, for the environment of a child process. | `packages/agent-factory/src/pi/agent-values.ts:95-99` |
+| [`announceFactoryCallEnd`](pi/tool.ts.md#interface-announceFactoryCallEnd) | function | ×1 | ×1 | Tells the listeners that a factory tool call of the session `origin` ended. | `packages/agent-factory/src/pi/tool.ts:51-53` |
+| [`borrowOwner`](pi/agent-values.ts.md#interface-borrowOwner) | function | ×1 | ×1 | Whom the calling reading agent works for, from its agent values; refused for any other caller. | `packages/agent-factory/src/pi/agent-values.ts:102-112` |
 | [`isToolOfRole`](pi/agent-tools.ts.md#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. | `packages/agent-factory/src/pi/agent-tools.ts:577-581` |
-| [`recordArchitecture`](pi/reviewer-tool.ts.md#interface-recordArchitecture) | function | ×1 | ×1 | `architect_done`'s effect: checks the decisions and that the plan's store `store` holds every contract named. | `packages/agent-factory/src/pi/reviewer-tool.ts:171-179` |
-| [`recordOrchestration`](pi/reviewer-tool.ts.md#interface-recordOrchestration) | function | ×1 | ×1 | `orchestration_done`'s effect: checks the closing and adds its decisions as a fact of the wave's own contract; answers… | `packages/agent-factory/src/pi/reviewer-tool.ts:157-168` |
-| [`retitleSessionTask`](pi/task-session.ts.md#interface-retitleSessionTask) | function | ×1 | ×1 | Sets the title of the task in the Pi session `sessionId`: its record and, for a wave's task, the wave's `update` event. | `packages/agent-factory/src/pi/task-session.ts:148-161` |
-| [`sessionWave`](pi/task-session.ts.md#interface-sessionWave) | function | ×1 | ×1 | The wave of the task in the Pi session `sessionId` (null: none) and why the task's merge must not land now… | `packages/agent-factory/src/pi/task-session.ts:128-145` |
-| [`startNotifier`](pi/notifier.ts.md#interface-startNotifier) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/notifier.ts:74-272` |
-| [`startThreadSupervisors`](pi/thread-supervisors.ts.md#interface-startThreadSupervisors) | function | ×1 | ×1 | `stop` resolves when every notifier's `stop` has: their running looks deliver or give back what they claimed, in… | `packages/agent-factory/src/pi/thread-supervisors.ts:67-117` |
+| [`recordArchitecture`](pi/reviewer-tool.ts.md#interface-recordArchitecture) | function | ×1 | ×1 | `architect_done`'s effect: checks the decisions and that the plan's store `store` holds every contract named. | `packages/agent-factory/src/pi/reviewer-tool.ts:172-180` |
+| [`recordOrchestration`](pi/reviewer-tool.ts.md#interface-recordOrchestration) | function | ×1 | ×1 | `orchestration_done`'s effect: checks the closing and adds its decisions as a fact of the wave's own contract; answers… | `packages/agent-factory/src/pi/reviewer-tool.ts:158-169` |
+| [`retitleTask`](pi/task-session.ts.md#interface-retitleTask) | function | ×1 | ×1 | Sets the title of the task `taskId`: its record and, for a wave's task, the wave's `update` event. | `packages/agent-factory/src/pi/task-session.ts:164-176` |
+| [`startNotifier`](pi/notifier.ts.md#interface-startNotifier) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/notifier.ts:87-324` |
+| [`startThreadSupervisors`](pi/thread-supervisors.ts.md#interface-startThreadSupervisors) | function | ×1 | ×1 | `stop` resolves when every notifier's `stop` has: their running looks deliver or give back what they claimed, in… | `packages/agent-factory/src/pi/thread-supervisors.ts:68-118` |
+| [`taskWave`](pi/task-session.ts.md#interface-taskWave) | function | ×1 | ×1 | The wave of the task `record` (null: none) and why the task's merge must not land now (`mergeRefusal`, null when it… | `packages/agent-factory/src/pi/task-session.ts:145-161` |
 
 **`AGENT_TOOLS`** · `packages/agent-factory/src/pi/agent-tools.ts:556-572` · constant · ×2 files · ×2 uses
 
@@ -134,7 +137,7 @@ export interface AgentTool
 export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[]
 ```
 
-**`AGENT_VALUE_NAMES`** · `packages/agent-factory/src/pi/agent-values.ts:29-54` · constant · ×1 files · ×1 uses
+**`AGENT_VALUE_NAMES`** · `packages/agent-factory/src/pi/agent-values.ts:29-55` · constant · ×1 files · ×1 uses
 
 ```ts
 export const AGENT_VALUE_NAMES: readonly string[]
@@ -148,13 +151,13 @@ Every variable name an agent's tools or hooks read as an agent value.
 export type AgentToolResult
 ```
 
-**`OrchestrationDoneParams`** · `packages/agent-factory/src/pi/reviewer-tool.ts:91` · type · ×1 files · ×1 uses
+**`OrchestrationDoneParams`** · `packages/agent-factory/src/pi/reviewer-tool.ts:92` · type · ×1 files · ×1 uses
 
 ```ts
 export type OrchestrationDoneParams
 ```
 
-**`agentValues`** · `packages/agent-factory/src/pi/agent-values.ts:94-98` · function · ×1 files · ×1 uses
+**`agentValues`** · `packages/agent-factory/src/pi/agent-values.ts:95-99` · function · ×1 files · ×1 uses
 
 ```ts
 export function agentValues(): Record<string, string>
@@ -162,7 +165,15 @@ export function agentValues(): Record<string, string>
 
 Every current value, for the environment of a child process.
 
-**`borrowOwner`** · `packages/agent-factory/src/pi/agent-values.ts:101-111` · function · ×1 files · ×1 uses
+**`announceFactoryCallEnd`** · `packages/agent-factory/src/pi/tool.ts:51-53` · function · ×1 files · ×1 uses
+
+```ts
+export function announceFactoryCallEnd(origin: string): void
+```
+
+Tells the listeners that a factory tool call of the session `origin` ended.
+
+**`borrowOwner`** · `packages/agent-factory/src/pi/agent-values.ts:102-112` · function · ×1 files · ×1 uses
 
 ```ts
 export function borrowOwner(): SlotOwner
@@ -178,7 +189,7 @@ export function isToolOfRole(role: string, tool: string): boolean
 
 Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none.
 
-**`recordArchitecture`** · `packages/agent-factory/src/pi/reviewer-tool.ts:171-179` · function · ×1 files · ×1 uses
+**`recordArchitecture`** · `packages/agent-factory/src/pi/reviewer-tool.ts:172-180` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordArchitecture(store: string, params: ArchitectDoneParams): Promise<{ decisions: WaveDecision[]; specifications: SpecificationContracts[] }>
@@ -186,7 +197,7 @@ export async function recordArchitecture(store: string, params: ArchitectDonePar
 
 `architect_done`'s effect: checks the decisions and that the plan's store `store` holds every contract named.
 
-**`recordOrchestration`** · `packages/agent-factory/src/pi/reviewer-tool.ts:157-168` · function · ×1 files · ×1 uses
+**`recordOrchestration`** · `packages/agent-factory/src/pi/reviewer-tool.ts:158-169` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordOrchestration(params: OrchestrationDoneParams, ids: { wave: string; plan: string }): Promise<OrchestrationClosing>
@@ -195,38 +206,38 @@ export async function recordOrchestration(params: OrchestrationDoneParams, ids: 
 `orchestration_done`'s effect: checks the closing and adds its decisions as a fact of the wave's own contract; answers
 the closing. Throws `invalid` for a blank summary, an entry without a valid audience or an incomplete decision.
 
-**`retitleSessionTask`** · `packages/agent-factory/src/pi/task-session.ts:148-161` · function · ×1 files · ×1 uses
+**`retitleTask`** · `packages/agent-factory/src/pi/task-session.ts:164-176` · function · ×1 files · ×1 uses
 
 ```ts
-export async function retitleSessionTask(sessionId: string, title: string): Promise<void>
+export async function retitleTask(taskId: string, title: string): Promise<void>
 ```
 
-Sets the title of the task in the Pi session `sessionId`: its record and, for a wave's task, the wave's `update` event.
+Sets the title of the task `taskId`: its record and, for a wave's task, the wave's `update` event.
 
-**`sessionWave`** · `packages/agent-factory/src/pi/task-session.ts:128-145` · function · ×1 files · ×1 uses
-
-```ts
-export async function sessionWave(sessionId: string): Promise<{ id: string; mergeRefusal: string | null; testFiles: string[]; key: string | null; plan: string | null } | null>
-```
-
-The wave of the task in the Pi session `sessionId` (null: none) and why the task's merge must not land now
-(`mergeRefusal`, null when it may; invariant 2): a task of a wave whose review began (`reviewBegan`) would bring commits
-onto the wave's central branch that its gates and reviewer never saw, or that are lost once it merged. The plugin asks right before a task merges, so
-no path (an action, a `/factory` command typed into the session, a resume) gets past it. A task outside a wave
-merges as before. `testFiles`: the test files the wave's task names now, read at every call so a `tasks.update`
-holds for the next round. `key` (null when the wave lists no such task) and `plan` name the task's gate runs and merge
-in the run facts.
-
-**`startNotifier`** · `packages/agent-factory/src/pi/notifier.ts:74-272` · function · ×1 files · ×1 uses
+**`startNotifier`** · `packages/agent-factory/src/pi/notifier.ts:87-324` · function · ×1 files · ×1 uses
 
 ```ts
 export function startNotifier(options: NotifierOptions): Notifier
 ```
 
-**`startThreadSupervisors`** · `packages/agent-factory/src/pi/thread-supervisors.ts:67-117` · function · ×1 files · ×1 uses
+**`startThreadSupervisors`** · `packages/agent-factory/src/pi/thread-supervisors.ts:68-118` · function · ×1 files · ×1 uses
 
 ```ts
 export function startThreadSupervisors(options: ThreadSupervisorsOptions): { stop(): Promise<void> }
 ```
 
 `stop` resolves when every notifier's `stop` has: their running looks deliver or give back what they claimed, in bounded time.
+
+**`taskWave`** · `packages/agent-factory/src/pi/task-session.ts:145-161` · function · ×1 files · ×1 uses
+
+```ts
+export async function taskWave(record: TaskRecord): Promise<{ id: string; mergeRefusal: string | null; testFiles: string[]; key: string | null; plan: string | null } | null>
+```
+
+The wave of the task `record` (null: none) and why the task's merge must not land now
+(`mergeRefusal`, null when it may; invariant 2): a task of a wave whose review began (`reviewBegan`) would bring commits
+onto the wave's central branch that its gates and reviewer never saw, or that are lost once it merged. The plugin asks right before a task merges, so
+no path (an action, a `/factory` command typed into the session, a resume) gets past it. A task outside a wave
+merges as before. `testFiles`: the test files the wave's task names now, read at every call so a `tasks.update`
+holds for the next round. `key` (null when the wave lists no such task) and `plan` name the task's gate runs and merge
+in the run facts.

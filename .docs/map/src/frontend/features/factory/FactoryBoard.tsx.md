@@ -8,6 +8,7 @@ Consumes:
 - Task and wave lists from the owner, which keeps them current
 - Factory commands `config.get` and `tasks.remove`
 - Each task's list of accepted actions, which decides whether Delete shows
+- The repository's whole task history, read only after "Show all" was pressed
 
 Provides:
 - Reports which task or agent session the user wants to open; the owner navigates
@@ -26,7 +27,7 @@ Facts:
 - A task of an older factory has no `wave` field at all, hence the loose null check
 - The waiting block at the top of Working also holds refused starts and blocked or interrupted waves
 - Finished tasks inside a wave container cannot be archived
-- Finished shows ten tasks until the user asks for all
+- Finished shows ten task cards until the user presses "Show all", which stays offered until then: only that read tells whether older tasks exist, so its number counts the known ones
 
 ## Directory
 
@@ -68,15 +69,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryBoard`](#interface-FactoryBoard) | function | ×1 | ×1 | Kanban board of the tasks of the repo at path `repo`: what waits on the user first, then what runs, then what is… | `src/frontend/features/factory/FactoryBoard.tsx:261-466` |
+| [`FactoryBoard`](#interface-FactoryBoard) | function | ×1 | ×1 | Kanban board of the tasks of the repo at path `repo`: what waits on the user first, then what runs, then what is… | `src/frontend/features/factory/FactoryBoard.tsx:263-471` |
 | [`formatAge`](#interface-formatAge) | function | ×0 | ×0 | Age of a task as the card shows it: minutes under an hour, hours under a day, days under a week, then weeks. | `src/frontend/features/factory/FactoryBoard.tsx:120-127` |
 
 <a id="interface-FactoryBoard"></a>
 
-**`FactoryBoard`** · `src/frontend/features/factory/FactoryBoard.tsx:261-466` · function · ×1 files · ×1 uses
+**`FactoryBoard`** · `src/frontend/features/factory/FactoryBoard.tsx:263-471` · function · ×1 files · ×1 uses
 
 ```tsx
-export function FactoryBoard({ repo, tasks, waves, error, refresh, onOpenTask, onOpenSession }: {
+export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh, onOpenTask, onOpenSession }: {
   repo: string
   tasks: FactoryTask[]
   waves: FactoryWave[]
@@ -93,6 +94,8 @@ export function FactoryBoard({ repo, tasks, waves, error, refresh, onOpenTask, o
 Kanban board of the tasks of the repo at path `repo`: what waits on the user first, then what runs, then what is
 finished. A wave is a container in the column of its stage holding its done tasks (`WaveContainers`); its other tasks
 are cards in the columns of their states, naming the wave.
+
+- `tasks` lacks the older finished ones: "Show all" reads them, and is offered until pressed, since only that read tells whether there are any
 
 <a id="interface-formatAge"></a>
 

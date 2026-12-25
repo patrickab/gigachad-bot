@@ -47,12 +47,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`startThreadSupervisors`](#interface-startThreadSupervisors) | function | ×1 | ×1 | `stop` resolves when every notifier's `stop` has: their running looks deliver or give back what they claimed, in… | `packages/agent-factory/src/pi/thread-supervisors.ts:67-117` |
-| [`ThreadSupervisorsOptions`](#interface-ThreadSupervisorsOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/pi/thread-supervisors.ts:25-28` |
+| [`startThreadSupervisors`](#interface-startThreadSupervisors) | function | ×1 | ×1 | `stop` resolves when every notifier's `stop` has: their running looks deliver or give back what they claimed, in… | `packages/agent-factory/src/pi/thread-supervisors.ts:68-118` |
+| [`ThreadSupervisorsOptions`](#interface-ThreadSupervisorsOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/pi/thread-supervisors.ts:26-29` |
 
 <a id="interface-startThreadSupervisors"></a>
 
-**`startThreadSupervisors`** · `packages/agent-factory/src/pi/thread-supervisors.ts:67-117` · function · ×1 files · ×1 uses
+**`startThreadSupervisors`** · `packages/agent-factory/src/pi/thread-supervisors.ts:68-118` · function · ×1 files · ×1 uses
 
 ```ts
 export function startThreadSupervisors(options: ThreadSupervisorsOptions): { stop(): Promise<void> }
@@ -62,7 +62,7 @@ export function startThreadSupervisors(options: ThreadSupervisorsOptions): { sto
 
 <a id="interface-ThreadSupervisorsOptions"></a>
 
-**`ThreadSupervisorsOptions`** · `packages/agent-factory/src/pi/thread-supervisors.ts:25-28` · interface · ×0 files · ×0 uses
+**`ThreadSupervisorsOptions`** · `packages/agent-factory/src/pi/thread-supervisors.ts:26-29` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadSupervisorsOptions

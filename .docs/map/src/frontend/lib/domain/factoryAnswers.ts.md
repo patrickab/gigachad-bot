@@ -5,7 +5,7 @@ Checks the agent factory's answers before views use them, turning an unknown sha
 The factory is released separately from this frontend, so an answer can be newer or older than the code reading it. The hooks and tabs that read an answer of a supported action, or a stored copy of one, pass it through this parser first; without it a changed shape would crash the rendering. Answers of other actions, such as `waves.get`, `tasks.get` and `tasks.timeline`, are read unchecked. It compares the version first, then walks the value against a table of expected fields.
 
 Consumes:
-- The factory release's published answer types and its lists of roles, gate kinds and context parts
+- The factory release's published answer types and its lists of roles, gate kinds, context parts and wave list parts
 - The brainstorm record fields and the hand-written task and release types of this folder
 
 Provides:
@@ -16,8 +16,10 @@ Invariants:
 - Every check table is typed after its answer type: a key added to the committed type copy fails the type check until the table names it
 - Only the kind of a value is checked: an unknown value of an enumeration passes, so views must tolerate it
 - Unknown keys are ignored and an unknown variant of a `kind` union is accepted
+- Of a wave list read with `parts` each part asked for must be there; read without, every part of the full answer but the workspaces, which no view reads
 
 Facts:
+- A wave list part that was not asked for may be absent, but is checked when it is there
 - Unlike the rest of the domain types, this file imports runtime lists from the factory answers package, not only types
 - A field the factory may leave out must be marked optional: absent and null are different, and null fails an optional field that is not nullable
 - A `waves.list` answer also has its nested brainstorm's version checked
@@ -46,25 +48,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`parseFactoryAnswer`](#interface-parseFactoryAnswer) | function | ×5 | ×5 | Checks a factory answer against the types this frontend knows; never throws. | `src/frontend/lib/domain/factoryAnswers.ts:811-815` |
-| [`FactoryAnswerAction`](#interface-FactoryAnswerAction) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factoryAnswers.ts:24-25` |
-| [`FactoryAnswers`](#interface-FactoryAnswers) | interface | ×0 | ×0 | What each action's parser returns. | `src/frontend/lib/domain/factoryAnswers.ts:27-30` |
-| [`KNOWN_ANSWER_VERSIONS`](#interface-KNOWN_ANSWER_VERSIONS) | constant | ×0 | ×0 | The answer version this frontend understands, per action. | `src/frontend/lib/domain/factoryAnswers.ts:32-34` |
-| [`ParsedAnswer`](#interface-ParsedAnswer) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factoryAnswers.ts:35` |
+| [`parseFactoryAnswer`](#interface-parseFactoryAnswer) | function | ×5 | ×5 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:832-837` |
+| [`FactoryAnswerAction`](#interface-FactoryAnswerAction) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factoryAnswers.ts:25-26` |
+| [`FactoryAnswers`](#interface-FactoryAnswers) | interface | ×0 | ×0 | What each action's parser returns. | `src/frontend/lib/domain/factoryAnswers.ts:28-31` |
+| [`KNOWN_ANSWER_VERSIONS`](#interface-KNOWN_ANSWER_VERSIONS) | constant | ×0 | ×0 | The answer version this frontend understands, per action. | `src/frontend/lib/domain/factoryAnswers.ts:33-35` |
+| [`ParsedAnswer`](#interface-ParsedAnswer) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factoryAnswers.ts:36` |
 
 <a id="interface-parseFactoryAnswer"></a>
 
-**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:811-815` · function · ×5 files · ×5 uses
+**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:832-837` · function · ×5 files · ×5 uses
 
 ```ts
-export function parseFactoryAnswer<A extends FactoryAnswerAction>(action: A, value: unknown): ParsedAnswer<FactoryAnswers[A]>
+export function parseFactoryAnswer<A extends FactoryAnswerAction>(action: A, value: unknown, waveListParts?: readonly WavesListPart[]): ParsedAnswer<FactoryAnswers[A]>
 ```
 
-Checks a factory answer against the types this frontend knows; never throws.
+Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a `waves.list` call named.
 
 <a id="interface-FactoryAnswerAction"></a>
 
-**`FactoryAnswerAction`** · `src/frontend/lib/domain/factoryAnswers.ts:24-25` · type · ×0 files · ×0 uses
+**`FactoryAnswerAction`** · `src/frontend/lib/domain/factoryAnswers.ts:25-26` · type · ×0 files · ×0 uses
 
 ```ts
 export type FactoryAnswerAction
@@ -72,7 +74,7 @@ export type FactoryAnswerAction
 
 <a id="interface-FactoryAnswers"></a>
 
-**`FactoryAnswers`** · `src/frontend/lib/domain/factoryAnswers.ts:27-30` · interface · ×0 files · ×0 uses
+**`FactoryAnswers`** · `src/frontend/lib/domain/factoryAnswers.ts:28-31` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface FactoryAnswers
@@ -82,7 +84,7 @@ What each action's parser returns.
 
 <a id="interface-KNOWN_ANSWER_VERSIONS"></a>
 
-**`KNOWN_ANSWER_VERSIONS`** · `src/frontend/lib/domain/factoryAnswers.ts:32-34` · constant · ×0 files · ×0 uses
+**`KNOWN_ANSWER_VERSIONS`** · `src/frontend/lib/domain/factoryAnswers.ts:33-35` · constant · ×0 files · ×0 uses
 
 ```ts
 export const KNOWN_ANSWER_VERSIONS: Record<FactoryAnswerAction, number>
@@ -92,7 +94,7 @@ The answer version this frontend understands, per action.
 
 <a id="interface-ParsedAnswer"></a>
 
-**`ParsedAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:35` · type · ×0 files · ×0 uses
+**`ParsedAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:36` · type · ×0 files · ×0 uses
 
 ```ts
 export type ParsedAnswer<T>

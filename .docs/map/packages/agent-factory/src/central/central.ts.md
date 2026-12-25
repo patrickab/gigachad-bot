@@ -72,6 +72,7 @@ Central branches (contract central-branch): the one home of the concept, its ter
 | [`landCentral`](land.ts.md#interface-landCentral) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/land.ts | `packages/agent-factory/src/central/central.ts:157` |
 | [`proofRests`](proof.ts.md#interface-proofRests) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:164` |
 | [`syncMessage`](sync.ts.md#interface-syncMessage) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:185` |
+| [`LandedCommits`](proof.ts.md#interface-LandedCommits) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:174` |
 | [`isPublished`](land.ts.md#interface-isPublished) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/land.ts | `packages/agent-factory/src/central/central.ts:157` |
 | [`proofKind`](proof.ts.md#interface-proofKind) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:162` |
 | [`proofNeedsAttention`](proof.ts.md#interface-proofNeedsAttention) | re-export | ×2 | ×3 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:163` |
@@ -79,7 +80,6 @@ Central branches (contract central-branch): the one home of the concept, its ter
 | [`syncMoveError`](sync.ts.md#interface-syncMoveError) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:186` |
 | [`touchedFiles`](sync.ts.md#interface-touchedFiles) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:190` |
 | [`CentralKind`](#interface-CentralKind) | type | ×1 | ×4 |  | `packages/agent-factory/src/central/central.ts:25` |
-| [`LandedCommits`](proof.ts.md#interface-LandedCommits) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:174` |
 | [`LandingTargets`](#interface-LandingTargets) | type | ×1 | ×1 | The targets a step of a landing is done on: every one, or only the repository's default branch. | `packages/agent-factory/src/central/central.ts:42` |
 | [`commitConflicts`](sync.ts.md#interface-commitConflicts) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:181` |
 | [`detachOrphanedBranch`](fork.ts.md#interface-detachOrphanedBranch) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/fork.ts | `packages/agent-factory/src/central/central.ts:156` |
@@ -223,6 +223,12 @@ Defined in [`packages/agent-factory/src/central/proof.ts`](proof.ts.md#interface
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](sync.ts.md#interface-syncMessage)
 
+<a id="interface-LandedCommits"></a>
+
+**`LandedCommits`** · `packages/agent-factory/src/central/central.ts:174` · re-export · ×2 files · ×2 uses
+
+Defined in [`packages/agent-factory/src/central/proof.ts`](proof.ts.md#interface-LandedCommits)
+
 <a id="interface-isPublished"></a>
 
 **`isPublished`** · `packages/agent-factory/src/central/central.ts:157` · re-export · ×2 files · ×2 uses
@@ -266,12 +272,6 @@ Defined in [`packages/agent-factory/src/central/sync.ts`](sync.ts.md#interface-t
 ```ts
 export type CentralKind
 ```
-
-<a id="interface-LandedCommits"></a>
-
-**`LandedCommits`** · `packages/agent-factory/src/central/central.ts:174` · re-export · ×1 files · ×1 uses
-
-Defined in [`packages/agent-factory/src/central/proof.ts`](proof.ts.md#interface-LandedCommits)
 
 <a id="interface-LandingTargets"></a>
 

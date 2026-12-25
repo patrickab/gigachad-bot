@@ -40,6 +40,7 @@ Facts:
 - [`packages/agent-factory/src/pi/factory-agent.ts`](factory-agent.ts.md)
 - [`packages/agent-factory/src/pi/feedback-tool.ts`](feedback-tool.ts.md)
 - [`packages/agent-factory/src/pi/read-only-bash.ts`](read-only-bash.ts.md)
+- [`packages/agent-factory/src/pi/register-factory-tool.ts`](register-factory-tool.ts.md)
 - [`packages/agent-factory/src/pi/scout-tool.ts`](scout-tool.ts.md)
 - [`packages/agent-factory/src/pi/tool.ts`](tool.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
@@ -60,25 +61,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OrchestrationDoneParams`](#interface-OrchestrationDoneParams) | type | ×1 | ×1 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:91` |
-| [`recordArchitecture`](#interface-recordArchitecture) | function | ×1 | ×1 | `architect_done`'s effect: checks the decisions and that the plan's store `store` holds every contract named. | `packages/agent-factory/src/pi/reviewer-tool.ts:171-179` |
-| [`recordOrchestration`](#interface-recordOrchestration) | function | ×1 | ×1 | `orchestration_done`'s effect: checks the closing and adds its decisions as a fact of the wave's own contract; answers… | `packages/agent-factory/src/pi/reviewer-tool.ts:157-168` |
-| [`ARCHITECT_DONE_PARAMS`](#interface-ARCHITECT_DONE_PARAMS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:135-140` |
-| [`ArchitectDoneParams`](#interface-ArchitectDoneParams) | type | ×0 | ×0 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:141` |
-| [`NOTIFY_TOOL`](agent-tools.ts.md#interface-NOTIFY_TOOL) | re-export | ×0 | ×0 | from packages/agent-factory/src/pi/agent-tools.ts | `packages/agent-factory/src/pi/reviewer-tool.ts:62` |
-| [`ORCHESTRATION_DONE_PARAMS`](#interface-ORCHESTRATION_DONE_PARAMS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:82-90` |
-| [`ORCHESTRATOR_NOTICE_TOKENS`](#interface-ORCHESTRATOR_NOTICE_TOKENS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:213` |
-| [`ORCHESTRATOR_NOTICE_TYPE`](#interface-ORCHESTRATOR_NOTICE_TYPE) | constant | ×0 | ×0 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:214` |
-| [`ReviewerIds`](agent-tools.ts.md#interface-ReviewerIds) | re-export | ×0 | ×0 | from packages/agent-factory/src/pi/agent-tools.ts | `packages/agent-factory/src/pi/reviewer-tool.ts:62` |
-| [`VERDICT_PARAMS`](#interface-VERDICT_PARAMS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:108-132` |
-| [`VerdictParams`](#interface-VerdictParams) | type | ×0 | ×0 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:133` |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:331-336` |
-| [`registerOutputNotice`](#interface-registerOutputNotice) | function | ×0 | ×0 | Tells the orchestrator once per crossing, before its next model turn, to submit what it has or ask the supervisor. | `packages/agent-factory/src/pi/reviewer-tool.ts:222-231` |
-| [`registerReviewerTools`](#interface-registerReviewerTools) | function | ×0 | ×0 | `scout`, `feedback` and `notify_supervisor` of a wave's reviewer; none ends the review. | `packages/agent-factory/src/pi/reviewer-tool.ts:268-275` |
+| [`OrchestrationDoneParams`](#interface-OrchestrationDoneParams) | type | ×1 | ×1 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:92` |
+| [`recordArchitecture`](#interface-recordArchitecture) | function | ×1 | ×1 | `architect_done`'s effect: checks the decisions and that the plan's store `store` holds every contract named. | `packages/agent-factory/src/pi/reviewer-tool.ts:172-180` |
+| [`recordOrchestration`](#interface-recordOrchestration) | function | ×1 | ×1 | `orchestration_done`'s effect: checks the closing and adds its decisions as a fact of the wave's own contract; answers… | `packages/agent-factory/src/pi/reviewer-tool.ts:158-169` |
+| [`ARCHITECT_DONE_PARAMS`](#interface-ARCHITECT_DONE_PARAMS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:136-141` |
+| [`ArchitectDoneParams`](#interface-ArchitectDoneParams) | type | ×0 | ×0 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:142` |
+| [`NOTIFY_TOOL`](agent-tools.ts.md#interface-NOTIFY_TOOL) | re-export | ×0 | ×0 | from packages/agent-factory/src/pi/agent-tools.ts | `packages/agent-factory/src/pi/reviewer-tool.ts:63` |
+| [`ORCHESTRATION_DONE_PARAMS`](#interface-ORCHESTRATION_DONE_PARAMS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:83-91` |
+| [`ORCHESTRATOR_NOTICE_TOKENS`](#interface-ORCHESTRATOR_NOTICE_TOKENS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:214` |
+| [`ORCHESTRATOR_NOTICE_TYPE`](#interface-ORCHESTRATOR_NOTICE_TYPE) | constant | ×0 | ×0 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:215` |
+| [`ReviewerIds`](agent-tools.ts.md#interface-ReviewerIds) | re-export | ×0 | ×0 | from packages/agent-factory/src/pi/agent-tools.ts | `packages/agent-factory/src/pi/reviewer-tool.ts:63` |
+| [`VERDICT_PARAMS`](#interface-VERDICT_PARAMS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:109-133` |
+| [`VerdictParams`](#interface-VerdictParams) | type | ×0 | ×0 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:134` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/reviewer-tool.ts:332-337` |
+| [`registerOutputNotice`](#interface-registerOutputNotice) | function | ×0 | ×0 | Tells the orchestrator once per crossing, before its next model turn, to submit what it has or ask the supervisor. | `packages/agent-factory/src/pi/reviewer-tool.ts:223-232` |
+| [`registerReviewerTools`](#interface-registerReviewerTools) | function | ×0 | ×0 | `scout`, `feedback` and `notify_supervisor` of a wave's reviewer; none ends the review. | `packages/agent-factory/src/pi/reviewer-tool.ts:269-276` |
 
 <a id="interface-OrchestrationDoneParams"></a>
 
-**`OrchestrationDoneParams`** · `packages/agent-factory/src/pi/reviewer-tool.ts:91` · type · ×1 files · ×1 uses
+**`OrchestrationDoneParams`** · `packages/agent-factory/src/pi/reviewer-tool.ts:92` · type · ×1 files · ×1 uses
 
 ```ts
 export type OrchestrationDoneParams
@@ -86,7 +87,7 @@ export type OrchestrationDoneParams
 
 <a id="interface-recordArchitecture"></a>
 
-**`recordArchitecture`** · `packages/agent-factory/src/pi/reviewer-tool.ts:171-179` · function · ×1 files · ×1 uses
+**`recordArchitecture`** · `packages/agent-factory/src/pi/reviewer-tool.ts:172-180` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordArchitecture(store: string, params: ArchitectDoneParams): Promise<{ decisions: WaveDecision[]; specifications: SpecificationContracts[] }>
@@ -96,7 +97,7 @@ export async function recordArchitecture(store: string, params: ArchitectDonePar
 
 <a id="interface-recordOrchestration"></a>
 
-**`recordOrchestration`** · `packages/agent-factory/src/pi/reviewer-tool.ts:157-168` · function · ×1 files · ×1 uses
+**`recordOrchestration`** · `packages/agent-factory/src/pi/reviewer-tool.ts:158-169` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordOrchestration(params: OrchestrationDoneParams, ids: { wave: string; plan: string }): Promise<OrchestrationClosing>
@@ -107,7 +108,7 @@ the closing. Throws `invalid` for a blank summary, an entry without a valid audi
 
 <a id="interface-ARCHITECT_DONE_PARAMS"></a>
 
-**`ARCHITECT_DONE_PARAMS`** · `packages/agent-factory/src/pi/reviewer-tool.ts:135-140` · constant · ×0 files · ×0 uses
+**`ARCHITECT_DONE_PARAMS`** · `packages/agent-factory/src/pi/reviewer-tool.ts:136-141` · constant · ×0 files · ×0 uses
 
 ```ts
 export const ARCHITECT_DONE_PARAMS
@@ -115,7 +116,7 @@ export const ARCHITECT_DONE_PARAMS
 
 <a id="interface-ArchitectDoneParams"></a>
 
-**`ArchitectDoneParams`** · `packages/agent-factory/src/pi/reviewer-tool.ts:141` · type · ×0 files · ×0 uses
+**`ArchitectDoneParams`** · `packages/agent-factory/src/pi/reviewer-tool.ts:142` · type · ×0 files · ×0 uses
 
 ```ts
 export type ArchitectDoneParams
@@ -123,13 +124,13 @@ export type ArchitectDoneParams
 
 <a id="interface-NOTIFY_TOOL"></a>
 
-**`NOTIFY_TOOL`** · `packages/agent-factory/src/pi/reviewer-tool.ts:62` · re-export · ×0 files · ×0 uses
+**`NOTIFY_TOOL`** · `packages/agent-factory/src/pi/reviewer-tool.ts:63` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/agent-factory/src/pi/agent-tools.ts`](agent-tools.ts.md#interface-NOTIFY_TOOL)
 
 <a id="interface-ORCHESTRATION_DONE_PARAMS"></a>
 
-**`ORCHESTRATION_DONE_PARAMS`** · `packages/agent-factory/src/pi/reviewer-tool.ts:82-90` · constant · ×0 files · ×0 uses
+**`ORCHESTRATION_DONE_PARAMS`** · `packages/agent-factory/src/pi/reviewer-tool.ts:83-91` · constant · ×0 files · ×0 uses
 
 ```ts
 export const ORCHESTRATION_DONE_PARAMS
@@ -137,7 +138,7 @@ export const ORCHESTRATION_DONE_PARAMS
 
 <a id="interface-ORCHESTRATOR_NOTICE_TOKENS"></a>
 
-**`ORCHESTRATOR_NOTICE_TOKENS`** · `packages/agent-factory/src/pi/reviewer-tool.ts:213` · constant · ×0 files · ×0 uses
+**`ORCHESTRATOR_NOTICE_TOKENS`** · `packages/agent-factory/src/pi/reviewer-tool.ts:214` · constant · ×0 files · ×0 uses
 
 ```ts
 export const ORCHESTRATOR_NOTICE_TOKENS
@@ -145,7 +146,7 @@ export const ORCHESTRATOR_NOTICE_TOKENS
 
 <a id="interface-ORCHESTRATOR_NOTICE_TYPE"></a>
 
-**`ORCHESTRATOR_NOTICE_TYPE`** · `packages/agent-factory/src/pi/reviewer-tool.ts:214` · constant · ×0 files · ×0 uses
+**`ORCHESTRATOR_NOTICE_TYPE`** · `packages/agent-factory/src/pi/reviewer-tool.ts:215` · constant · ×0 files · ×0 uses
 
 ```ts
 export const ORCHESTRATOR_NOTICE_TYPE
@@ -153,13 +154,13 @@ export const ORCHESTRATOR_NOTICE_TYPE
 
 <a id="interface-ReviewerIds"></a>
 
-**`ReviewerIds`** · `packages/agent-factory/src/pi/reviewer-tool.ts:62` · re-export · ×0 files · ×0 uses
+**`ReviewerIds`** · `packages/agent-factory/src/pi/reviewer-tool.ts:63` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/agent-factory/src/pi/agent-tools.ts`](agent-tools.ts.md#interface-ReviewerIds)
 
 <a id="interface-VERDICT_PARAMS"></a>
 
-**`VERDICT_PARAMS`** · `packages/agent-factory/src/pi/reviewer-tool.ts:108-132` · constant · ×0 files · ×0 uses
+**`VERDICT_PARAMS`** · `packages/agent-factory/src/pi/reviewer-tool.ts:109-133` · constant · ×0 files · ×0 uses
 
 ```ts
 export const VERDICT_PARAMS
@@ -167,7 +168,7 @@ export const VERDICT_PARAMS
 
 <a id="interface-VerdictParams"></a>
 
-**`VerdictParams`** · `packages/agent-factory/src/pi/reviewer-tool.ts:133` · type · ×0 files · ×0 uses
+**`VerdictParams`** · `packages/agent-factory/src/pi/reviewer-tool.ts:134` · type · ×0 files · ×0 uses
 
 ```ts
 export type VerdictParams
@@ -175,7 +176,7 @@ export type VerdictParams
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/agent-factory/src/pi/reviewer-tool.ts:331-336` · function · ×0 files · ×0 uses
+**`default`** · `packages/agent-factory/src/pi/reviewer-tool.ts:332-337` · function · ×0 files · ×0 uses
 
 ```ts
 export default function (pi: ExtensionAPI)
@@ -183,7 +184,7 @@ export default function (pi: ExtensionAPI)
 
 <a id="interface-registerOutputNotice"></a>
 
-**`registerOutputNotice`** · `packages/agent-factory/src/pi/reviewer-tool.ts:222-231` · function · ×0 files · ×0 uses
+**`registerOutputNotice`** · `packages/agent-factory/src/pi/reviewer-tool.ts:223-232` · function · ×0 files · ×0 uses
 
 ```ts
 export function registerOutputNotice(pi: ExtensionAPI): void
@@ -193,7 +194,7 @@ Tells the orchestrator once per crossing, before its next model turn, to submit 
 
 <a id="interface-registerReviewerTools"></a>
 
-**`registerReviewerTools`** · `packages/agent-factory/src/pi/reviewer-tool.ts:268-275` · function · ×0 files · ×0 uses
+**`registerReviewerTools`** · `packages/agent-factory/src/pi/reviewer-tool.ts:269-276` · function · ×0 files · ×0 uses
 
 ```ts
 export function registerReviewerTools(pi: ExtensionAPI, ids: ReviewerIds): void

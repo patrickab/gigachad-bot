@@ -17,9 +17,16 @@ Invariants:
 - Every wave of a claimed plan store is included, whatever its age or stage
 - The waves of the plan stores are listed once per answer and shared by the status, the standings and both graphs
 - A standalone task joins only the relation graph, and only when it is of the brainstorm's repository, belongs to no wave and names records it comes from
+- A change of the kept wave input's shape, or of how a wave's look computes it, raises `WAVE_INPUT_VERSION`; a raised `SNAPSHOT_VERSION` of the session summaries renews the kept inputs by itself
+
+State:
+- `<factory home>/cache/brainstorm-waves/<wave id>.json`: what the answer takes from a final wave, with its key (version, size and mtime of the wave's log, started tasks without a record); deleting it only costs the next answer time
 
 Facts:
-- Ended waves are looked at afresh too, so its cost grows with all work ever done for the brainstorm; an agent session's summary comes from a cache while its file is unchanged, but the sessions of orchestrators, scouts and reviewers that ran as engine threads are parsed again on each answer
+- A final wave is kept only at rest: no runner, every recorded task done or cancelled, no agent active or interrupted; a final wave with a blocked task is looked at on each answer, since a cancel of that task changes it without an entry in the wave's log
+- The removal of a task leaves no entry in its wave's log, so the key names the started tasks without a record
+- Merged commits' titles and the specifications a wave serves stay out of the kept input: both change without the wave's log
+- Nothing deletes the kept input of a removed wave
 - Commit titles come from one git call per repository; a merged commit no longer in its repository leaves its task without a commit
 - An agent of a standalone task gets its parent from the task record
 - Every task record is read, since no index names the standalone tasks of a brainstorm
@@ -34,16 +41,20 @@ Facts:
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
+- [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
+- [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm-graph.ts`](../plan/brainstorm-graph.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/plan-standing.ts`](../plan/plan-standing.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/plan/plan-views.ts`](../plan/plan-views.ts.md)
 - [`packages/agent-factory/src/plan/work-graph.ts`](../plan/work-graph.ts.md)
+- [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 - [`packages/agent-factory/src/views/plan-answer.ts`](plan-answer.ts.md)
 - [`packages/agent-factory/src/views/tree-input.ts`](tree-input.ts.md)
+- [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](../wave/wave-views.ts.md)
 
@@ -56,11 +67,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`brainstormAnswer`](#interface-brainstormAnswer) | function | ×2 | ×2 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:54-107` |
+| [`brainstormAnswer`](#interface-brainstormAnswer) | function | ×2 | ×2 |  | `packages/agent-factory/src/views/brainstorm-answer.ts:118-162` |
 
 <a id="interface-brainstormAnswer"></a>
 
-**`brainstormAnswer`** · `packages/agent-factory/src/views/brainstorm-answer.ts:54-107` · function · ×2 files · ×2 uses
+**`brainstormAnswer`** · `packages/agent-factory/src/views/brainstorm-answer.ts:118-162` · function · ×2 files · ×2 uses
 
 ```ts
 export async function brainstormAnswer(look: BrainstormLook): Promise<BrainstormAnswer>

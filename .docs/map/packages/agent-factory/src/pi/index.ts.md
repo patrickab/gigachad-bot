@@ -43,6 +43,7 @@ Facts:
 - [`packages/agent-factory/src/pi/agent-values.ts`](agent-values.ts.md)
 - [`packages/agent-factory/src/pi/cards-tui.ts`](cards-tui.ts.md)
 - [`packages/agent-factory/src/pi/map-tools.ts`](map-tools.ts.md)
+- [`packages/agent-factory/src/pi/register-factory-tool.ts`](register-factory-tool.ts.md)
 - [`packages/agent-factory/src/pi/supervisor-session.ts`](supervisor-session.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](task-session.ts.md)
 - [`packages/agent-factory/src/pi/tool.ts`](tool.ts.md)
@@ -56,11 +57,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/index.ts:38-108` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/index.ts:39-109` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/agent-factory/src/pi/index.ts:38-108` · function · ×0 files · ×0 uses
+**`default`** · `packages/agent-factory/src/pi/index.ts:39-109` · function · ×0 files · ×0 uses
 
 ```ts
 export default function (pi: ExtensionAPI)

@@ -80,8 +80,8 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`sessionFile`](agents/agent-runs.ts.md#interface-sessionFile) | function | ×12 | ×20 | The session's file `&lt;time>_&lt;id>.jsonl` in its dir, null before it exists. | `packages/agent-factory/src/agents/agent-runs.ts:79-82` |
+| [`AGENT_ROLE_ENV`](agents/agent-roles.ts.md#interface-AGENT_ROLE_ENV) | constant | ×9 | ×14 |  | `packages/agent-factory/src/agents/agent-roles.ts:285` |
 | [`sumKnown`](agents/metrics.ts.md#interface-sumKnown) | function | ×9 | ×23 | The sum of the known values; null when none is known. | `packages/agent-factory/src/agents/metrics.ts:62-65` |
-| [`AGENT_ROLE_ENV`](agents/agent-roles.ts.md#interface-AGENT_ROLE_ENV) | constant | ×8 | ×14 |  | `packages/agent-factory/src/agents/agent-roles.ts:285` |
 | [`AgentSession`](agents/agent-contexts.ts.md#interface-AgentSession) | type | ×8 | ×14 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
 | [`AgentRole`](agents/agent-roles.ts.md#interface-AgentRole) | type | ×7 | ×13 |  | `packages/agent-factory/src/agents/agent-roles.ts:213` |
 | [`ScoutView`](agents/scouts.ts.md#interface-ScoutView) | interface | ×7 | ×21 | A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone. | `packages/agent-factory/src/agents/scouts.ts:94-109` |
@@ -231,6 +231,12 @@ export async function sessionFile(session: AgentSession): Promise<string | null>
 
 The session's file `<time>_<id>.jsonl` in its dir, null before it exists.
 
+**`AGENT_ROLE_ENV`** · `packages/agent-factory/src/agents/agent-roles.ts:285` · constant · ×9 files · ×14 uses
+
+```ts
+export const AGENT_ROLE_ENV
+```
+
 **`sumKnown`** · `packages/agent-factory/src/agents/metrics.ts:62-65` · function · ×9 files · ×23 uses
 
 ```ts
@@ -238,12 +244,6 @@ export function sumKnown(values: readonly (number | null)[]): number | null
 ```
 
 The sum of the known values; null when none is known.
-
-**`AGENT_ROLE_ENV`** · `packages/agent-factory/src/agents/agent-roles.ts:285` · constant · ×8 files · ×14 uses
-
-```ts
-export const AGENT_ROLE_ENV
-```
 
 **`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×8 files · ×14 uses
 

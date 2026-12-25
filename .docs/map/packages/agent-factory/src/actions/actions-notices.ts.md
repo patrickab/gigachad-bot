@@ -9,7 +9,7 @@ Consumes:
 - What only the plugin knows: the session, its last turn and the ids it need not read again
 
 Provides:
-- Due notices, retries and what the plugin draws and watches
+- Due notices, retries, what the plugin draws and watches, and when a notice held back is due
 - The undoing of claims whose notices were not delivered, so a later look answers them again
 - A claim on a waited scout's report, true only for the first caller
 
@@ -39,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`noticesNamespace`](#interface-noticesNamespace) | function | ×1 | ×1 | The namespace; `namespaceNotices` (`namespaces.ts`) turns the items a look read into every namespace's notices. | `packages/agent-factory/src/actions/actions-notices.ts:20-73` |
+| [`noticesNamespace`](#interface-noticesNamespace) | function | ×1 | ×1 | The namespace; `namespaceNotices` (`namespaces.ts`) turns the items a look read into every namespace's notices. | `packages/agent-factory/src/actions/actions-notices.ts:20-77` |
 
 <a id="interface-noticesNamespace"></a>
 
-**`noticesNamespace`** · `packages/agent-factory/src/actions/actions-notices.ts:20-73` · function · ×1 files · ×1 uses
+**`noticesNamespace`** · `packages/agent-factory/src/actions/actions-notices.ts:20-77` · function · ×1 files · ×1 uses
 
 ```ts
 export function noticesNamespace(namespaceNotices: NamespaceNotices)

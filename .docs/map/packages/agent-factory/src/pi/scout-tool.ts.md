@@ -47,10 +47,10 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/pi/agent-tools.ts`](agent-tools.ts.md)
+- [`packages/agent-factory/src/pi/register-factory-tool.ts`](register-factory-tool.ts.md)
 - [`packages/agent-factory/src/pi/reviewer-tool.ts`](reviewer-tool.ts.md)
 - [`packages/agent-factory/src/pi/supervisor-session.ts`](supervisor-session.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](task-session.ts.md)
-- [`packages/agent-factory/src/pi/tool.ts`](tool.ts.md)
 
 ## Interfaces
 

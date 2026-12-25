@@ -176,8 +176,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── read-only-shell.md                Shared prompt fragment telling agents that may only read how they are allowed to use their shell.
 │   │   │   ├── reviewer.role.md                  Prompt, tools and verdict format of the reviewer, the agent that judges a change before it may merge.
 │   │   │   └── scout.role.md                     Prompt, tools and report format of the scout, the read-only agent that explores code to answer one question.
-│   │   ├── scripts/                              Developer commands of the agent factory: regenerate its sample answers and measure the size of its agents' tools.
+│   │   ├── scripts/                              Developer and one-time commands of the agent factory: sample answers, tool sizes, supervisor cost, moving old data.
 │   │   │   ├── answer-samples.ts                 Regenerates the published sample answers of the factory and the record of their shapes.
+│   │   │   ├── measure-looks.ts                  Measures what a supervisor costs with the factory at a given root: builds a store of the size of a real one, runs that…
+│   │   │   ├── migrate-task-starts.ts            One-time script that moves the start commands of old task records into files of their own.
 │   │   │   └── tool-sizes.ts                     Prints how much text each agent role's tool definitions take up, as a markdown report.
 │   │   ├── src/                                  Source of the agent factory, which has coding agents build changes in the background, checks them and merges them.
 │   │   │   ├── actions/                          Defines the agent factory's commands and the one tool through which agents call those offered to their role.
@@ -278,6 +280,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── map-tools.ts                  The tools with which agents read and write the repository's map of directory overviews and file notes
 │   │   │   │   ├── notifier.ts                   Watches the factory's records and delivers news of tasks, waves and scouts to the session that started them
 │   │   │   │   ├── read-only-bash.ts             Keeps the shell of agents that must not change files read-only, by refusing commands that write
+│   │   │   │   ├── register-factory-tool.ts      Registers the `factory` tool in a Pi session: `tool.ts` makes its calls, `cards-tui.ts` draws its results.
 │   │   │   │   ├── reviewer-tool.ts              Gives the reviewer, orchestrator and architect agents their tools and records what each ends its turn with
 │   │   │   │   ├── scout-map-write.ts            The Pi extension that gives a scout, the read-only exploring agent, its map and git tools and a guarded shell
 │   │   │   │   ├── scout-tool.ts                 The tool that sends a scout to answer a question about the code, and tracks the report owed to the caller
@@ -286,7 +289,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── task-session.ts               Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge
 │   │   │   │   ├── test-preload.ts               Makes tests start faster by loading a few large libraries only when one of their functions is called
 │   │   │   │   ├── thread-supervisors.ts         Delivers factory notices to supervisors that run as engine threads, as context added to the thread
-│   │   │   │   ├── tool.ts                       The factory tool in Pi, and the way every Pi module runs factory actions: in a fresh CLI process
+│   │   │   │   ├── tool.ts                       How agents' factory tool calls and the Pi modules run factory actions: each in a fresh CLI process, free of Pi
 │   │   │   │   └── workspace-session.ts          Hooks of a Pi session in a factory workspace: syncs its worktree and keeps runs out while it lands
 │   │   │   ├── plan/                             Carries a plan from its brainstorm through approval and building to landing on the repository's target branch.
 │   │   │   │   ├── architect-runner.ts           Background process that runs one architect turn for a plan, then lets the plan's waiting waves start.
@@ -356,7 +359,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── task-shape.ts                 Defines, validates and renders what a task asks for: one text, or change, contracts and tests.
 │   │   │   │   ├── task-steps.ts                 Task steps that need no wave: its diff, a command to a resting task, and the work a removal would drop.
 │   │   │   │   ├── task-views.ts                 Builds the view of a task that clients see: state, usage, timeline and the actions it accepts now.
-│   │   │   │   ├── tasks.ts                      Stores the factory's list of tasks, one JSON record per task, and each task's lock.
+│   │   │   │   ├── tasks.ts                      Stores the factory's list of tasks, one JSON record per task, and each task's start command and lock.
 │   │   │   │   ├── thread-task.ts                Runs a task's coder or documenter as an agent thread on the engine and drives its rounds to the merge.
 │   │   │   │   ├── tool-outbox.ts                Hands a thread coder's notes and questions to the task runner through a file, and checks both.
 │   │   │   │   └── worktree-sync.ts              Decides when a running coder's worktree gets its moved target, and refuses its file tools' writes outside that worktree.
@@ -1463,7 +1466,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── useBrainstorm.ts              Loads a factory session's brainstorm, keeps it current and sends the owner's additions, edits and deletions.
 │   │   │   │   ├── useFastLaneTasks.ts           Gives the Plans tab a repository's fast-lane factory tasks and the time they were read.
 │   │   │   │   ├── usePiSidebar.tsx              Builds the sidebar's Sessions folders: which agent sessions belong to a repository, their status, pins and deletes.
-│   │   │   │   ├── useSessionWaves.ts            Loads the factory work of one agent session: its waves, plans, agents and brainstorm, for the Factory panel.
+│   │   │   │   ├── useSessionWaves.ts            Loads the factory work of one agent session: its waves as rows, active agents, cost and brainstorm reference.
 │   │   │   │   ├── useSkillCommands.ts           Supplies the message composer's `/` commands and `@` file suggestions, including the user's skill library.
 │   │   │   │   ├── useThreadBrowser.tsx          Shows the web browser an agent is using as a live panel tab that the user can watch and take control of.
 │   │   │   │   ├── useThreadContextBreakdown.ts  Loads what fills an agent thread's context window, for the popover in the top bar.
@@ -1657,7 +1660,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── download.ts                       Saves a generated file such as a PDF or Markdown to the user's device, in browser and desktop app
 │   │   │   ├── drawing.ts                        Freehand ink shared by every canvas: stroke data, outlines, bounds, colours and stored precision
 │   │   │   ├── factory-answers/                  The frontend's local copy of what the agent factory accepts and answers: its actions, answer types and sample data.
-│   │   │   │   ├── actions.json                  Catalogue of the actions one agent factory release accepts: what each does, its parameters and whether it changes state
+│   │   │   │   ├── actions.json                  Catalogue of the actions one agent factory version accepts: what each does, its parameters and whether it changes state
 │   │   │   │   ├── answer-samples.ts             Generated example of each versioned agent-factory answer, type-checked against the copied answer types.
 │   │   │   │   └── answers.ts                    Generated copy of the agent factory's answer types: the shape of the published factory answers the frontend reads.
 │   │   │   ├── fileLinks.ts                      Recognises local file paths in agent answers and turns them into links that open the file

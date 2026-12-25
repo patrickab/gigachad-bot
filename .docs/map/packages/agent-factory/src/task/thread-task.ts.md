@@ -8,11 +8,13 @@ Consumes:
 - The harness-bridge engine and its run hooks
 - The coder role file and the place files (settings laid around a role, global and per repository) for a thread's first start
 - The runner's inbox, and the outbox the coder's tools write notes and questions to
+- The task's change signal, the inbox file's stamp and whether a run is active, as the cue to read the session log for the task's state
 
 Provides:
 - A task run that returns once the task rests, its command was refused or the runner is stopped, with the inbox's messages sent meanwhile
 - The same `factory-*` entries in the session file that a Pi coder leaves, but for the request to report after much output (`factory-output-report`), which a thread is not sent, and with each message taken as a `factory-message` entry, which on Pi is a user message of the session
 - The Pi-shaped events of each ended run for the runner, with its usage when the run completed and reported one
+- The task's change signal after every `factory-*` entry (a `custom` one) it logs; a message to the coder in the log gives none
 
 Invariants:
 - Only this process writes the task log, and synchronously, so an entry is on disk before any reader is told of it
@@ -20,6 +22,7 @@ Invariants:
 - The outbox is drained before a round's steps, so a coder's question makes the task wait instead of ending the round
 - The inbox offset is stored before its lines are sent, so no line goes out twice
 - Only texts that came in as messages are logged as `factory-message`: in the thread the factory's own deliveries are user items too, so the transcript cannot tell them apart
+- Each pass takes the cue before it reads the state and reads the inbox after it: otherwise a change is missed until the next slow read, or a line sent before the task rested stays unsent
 
 State:
 - The session file holds the factory's entries, never the thread's transcript
@@ -37,6 +40,7 @@ Facts:
 - Model, thinking level and places are set at the thread's start only; later messages do not resolve places again
 - A message that arrives at a run's end becomes that run's continuation, unless the coder asked a question in that run: then it stays in memory. One during a run is steered into it
 - A message still waiting when a round's steps would rest or merge the task opens a message round instead, unless the round was cancelled
+- A read of the state every 2 s covers a missed cue
 
 ## Directory
 
@@ -77,13 +81,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LEAVES_REST`](#interface-LEAVES_REST) | constant | ×1 | ×1 | The commands that start from a resting state and must leave it before the runner may end. | `packages/agent-factory/src/task/thread-task.ts:82` |
-| [`runThreadTask`](#interface-runThreadTask) | function | ×1 | ×1 | Runs `command` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it left… | `packages/agent-factory/src/task/thread-task.ts:119-151` |
-| [`ThreadTaskInput`](#interface-ThreadTaskInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/thread-task.ts:89-113` |
+| [`CHECK_INTERVAL_MS`](#interface-CHECK_INTERVAL_MS) | constant | ×1 | ×1 | How often a runner reads the task's state without any news: the safety net for a missed signal. | `packages/agent-factory/src/task/thread-task.ts:89` |
+| [`LEAVES_REST`](#interface-LEAVES_REST) | constant | ×1 | ×1 | The commands that start from a resting state and must leave it before the runner may end. | `packages/agent-factory/src/task/thread-task.ts:84` |
+| [`NEWS_POLL_MS`](#interface-NEWS_POLL_MS) | constant | ×1 | ×1 | How often a runner looks for the task's signal and new inbox lines, which costs no read of the session log. | `packages/agent-factory/src/task/thread-task.ts:87` |
+| [`runThreadTask`](#interface-runThreadTask) | function | ×1 | ×1 | Runs `command` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it left… | `packages/agent-factory/src/task/thread-task.ts:130-173` |
+| [`taskNewsStamp`](#interface-taskNewsStamp) | function | ×1 | ×1 | Differs from an earlier look once the task was signalled (`signalTaskChanged`) or its inbox written since. | `packages/agent-factory/src/task/thread-task.ts:122-124` |
+| [`ThreadTaskInput`](#interface-ThreadTaskInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/thread-task.ts:95-119` |
+
+<a id="interface-CHECK_INTERVAL_MS"></a>
+
+**`CHECK_INTERVAL_MS`** · `packages/agent-factory/src/task/thread-task.ts:89` · constant · ×1 files · ×1 uses
+
+```ts
+export const CHECK_INTERVAL_MS
+```
+
+How often a runner reads the task's state without any news: the safety net for a missed signal.
 
 <a id="interface-LEAVES_REST"></a>
 
-**`LEAVES_REST`** · `packages/agent-factory/src/task/thread-task.ts:82` · constant · ×1 files · ×1 uses
+**`LEAVES_REST`** · `packages/agent-factory/src/task/thread-task.ts:84` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LEAVES_REST
@@ -91,9 +108,19 @@ export const LEAVES_REST
 
 The commands that start from a resting state and must leave it before the runner may end.
 
+<a id="interface-NEWS_POLL_MS"></a>
+
+**`NEWS_POLL_MS`** · `packages/agent-factory/src/task/thread-task.ts:87` · constant · ×1 files · ×1 uses
+
+```ts
+export const NEWS_POLL_MS
+```
+
+How often a runner looks for the task's signal and new inbox lines, which costs no read of the session log.
+
 <a id="interface-runThreadTask"></a>
 
-**`runThreadTask`** · `packages/agent-factory/src/task/thread-task.ts:119-151` · function · ×1 files · ×1 uses
+**`runThreadTask`** · `packages/agent-factory/src/task/thread-task.ts:130-173` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runThreadTask(input: ThreadTaskInput, command: string): Promise<number>
@@ -102,9 +129,19 @@ export async function runThreadTask(input: ThreadTaskInput, command: string): Pr
 Runs `command` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it
 left its rest, sending the inbox's lines meanwhile; resolves with the runner's exit code.
 
+<a id="interface-taskNewsStamp"></a>
+
+**`taskNewsStamp`** · `packages/agent-factory/src/task/thread-task.ts:122-124` · function · ×1 files · ×1 uses
+
+```ts
+export function taskNewsStamp(taskId: string, inboxPath: string): string
+```
+
+Differs from an earlier look once the task was signalled (`signalTaskChanged`) or its inbox written since.
+
 <a id="interface-ThreadTaskInput"></a>
 
-**`ThreadTaskInput`** · `packages/agent-factory/src/task/thread-task.ts:89-113` · interface · ×0 files · ×0 uses
+**`ThreadTaskInput`** · `packages/agent-factory/src/task/thread-task.ts:95-119` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadTaskInput

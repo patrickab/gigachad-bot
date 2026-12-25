@@ -64,17 +64,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TreeInput`](#interface-TreeInput) | type | ×6 | ×11 | What `factoryTree` and `agentTable` are built from: state files only. `ended`: the folds of the session's ended waves… | `packages/agent-factory/src/views/view-rows.ts:497-509` |
+| [`TreeInput`](#interface-TreeInput) | type | ×6 | ×13 | What `factoryTree` and `agentTable` are built from: state files only. `ended`: the folds of the session's ended waves… | `packages/agent-factory/src/views/view-rows.ts:497-509` |
 | [`LISTED_WINDOW`](#interface-LISTED_WINDOW) | constant | ×4 | ×4 | The agents window of a listing without `all`: its waves' window. | `packages/agent-factory/src/views/view-rows.ts:52` |
 | [`TreeWave`](#interface-TreeWave) | type | ×3 | ×4 | A wave for the tree: its view with its agents and runs and when it began and ended. | `packages/agent-factory/src/views/view-rows.ts:42` |
-| [`agentTable`](#interface-agentTable) | function | ×3 | ×3 | The agents of `input.window`: every agent of the listed waves, and each plan agent and agent outside a wave that is… | `packages/agent-factory/src/views/view-rows.ts:583-591` |
-| [`factoryTree`](#interface-factoryTree) | function | ×3 | ×3 | `now`: ISO time, the end of everything still open. | `packages/agent-factory/src/views/view-rows.ts:539-577` |
+| [`agentTable`](#interface-agentTable) | function | ×3 | ×3 | The agents of `input.window`: every agent of the listed waves, and each plan agent and agent outside a wave that is… | `packages/agent-factory/src/views/view-rows.ts:591-599` |
+| [`factoryTree`](#interface-factoryTree) | function | ×3 | ×3 | `now`: ISO time, the end of everything still open. | `packages/agent-factory/src/views/view-rows.ts:547-585` |
+| [`RunsInput`](#interface-RunsInput) | type | ×2 | ×2 | What the agents table and the session's cost are built from. | `packages/agent-factory/src/views/view-rows.ts:512` |
 | [`PlanIdentity`](#interface-PlanIdentity) | type | ×1 | ×2 | A brainstorm plan (contract waves-list-answer, tree): `key` `&lt;basename of the brainstorm repo>/&lt;plan_name>`, `name` its… | `packages/agent-factory/src/views/view-rows.ts:489` |
 | [`TreeFold`](#interface-TreeFold) | type | ×1 | ×1 | An ended wave outside the listing for the tree: the fields of its fold and kept record its row and the totals read. | `packages/agent-factory/src/views/view-rows.ts:45-49` |
+| [`sessionCost`](#interface-sessionCost) | function | ×1 | ×1 | The cost of the session's runs in dollars, null while unknown: the tree's `header.cost`. | `packages/agent-factory/src/views/view-rows.ts:538-540` |
 
 <a id="interface-TreeInput"></a>
 
-**`TreeInput`** · `packages/agent-factory/src/views/view-rows.ts:497-509` · type · ×6 files · ×11 uses
+**`TreeInput`** · `packages/agent-factory/src/views/view-rows.ts:497-509` · type · ×6 files · ×13 uses
 
 ```ts
 export type TreeInput
@@ -107,10 +109,10 @@ A wave for the tree: its view with its agents and runs and when it began and end
 
 <a id="interface-agentTable"></a>
 
-**`agentTable`** · `packages/agent-factory/src/views/view-rows.ts:583-591` · function · ×3 files · ×3 uses
+**`agentTable`** · `packages/agent-factory/src/views/view-rows.ts:591-599` · function · ×3 files · ×3 uses
 
 ```ts
-export function agentTable(read: TreeInput, now: string): AgentTable
+export function agentTable(read: RunsInput, now: string): AgentTable
 ```
 
 The agents of `input.window`: every agent of the listed waves, and each plan agent and agent outside a wave that is
@@ -118,13 +120,23 @@ active or started within the window before `now` (all of them for window `all`).
 
 <a id="interface-factoryTree"></a>
 
-**`factoryTree`** · `packages/agent-factory/src/views/view-rows.ts:539-577` · function · ×3 files · ×3 uses
+**`factoryTree`** · `packages/agent-factory/src/views/view-rows.ts:547-585` · function · ×3 files · ×3 uses
 
 ```ts
 export function factoryTree(read: TreeInput, now: string): FactoryTree
 ```
 
 `now`: ISO time, the end of everything still open.
+
+<a id="interface-RunsInput"></a>
+
+**`RunsInput`** · `packages/agent-factory/src/views/view-rows.ts:512` · type · ×2 files · ×2 uses
+
+```ts
+export type RunsInput
+```
+
+What the agents table and the session's cost are built from.
 
 <a id="interface-PlanIdentity"></a>
 
@@ -145,3 +157,13 @@ export type TreeFold
 ```
 
 An ended wave outside the listing for the tree: the fields of its fold and kept record its row and the totals read.
+
+<a id="interface-sessionCost"></a>
+
+**`sessionCost`** · `packages/agent-factory/src/views/view-rows.ts:538-540` · function · ×1 files · ×1 uses
+
+```ts
+export function sessionCost(input: RunsInput): number | null
+```
+
+The cost of the session's runs in dollars, null while unknown: the tree's `header.cost`.

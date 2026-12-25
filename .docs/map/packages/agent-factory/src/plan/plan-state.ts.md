@@ -27,6 +27,7 @@ Facts:
 - A landing clears an earlier landing failure; a failed landing keeps an earlier landing's record
 - An intent alone does not say that the target moved: that is judged from the branch, in `plan-store.ts`
 - A `landed` event of an older release lacks the time its waves were read
+- A `landed` event marked `foundOnTarget` records a commit the target held already: no landing of the plan ran gates on it
 
 ## Directory
 
