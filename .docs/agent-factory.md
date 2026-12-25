@@ -768,8 +768,8 @@ thread-workspaces).
   - A stopped preview keeps its address, which the agent was told at thread start
   - An ended workspace's preview (processes, state directory, database) is dropped by the backend's periodic sweep
     (`src/lib/preview_cleanup.py`), also when nobody opens the thread; it drops nothing while the factory does not answer
-  - The same sweep drops the preview of a task that no longer exists, whoever removed it, and a review preview older
-    than 12 hours, which a killed runner left. An existing task's preview runs until it is stopped
+  - The same sweep drops the preview of a task that no longer exists, whoever removed it, and a task or review preview
+    older than 12 hours since its start, also one in use: a pane closed without Stop or a killed runner left it
 - **Needs a factory release with the `workspaces.*` actions**; an older one fails every affected thread start
   - The brief and the agreed commit message need one whose `workspaces.review` takes `brief` and that has
     `workspaces.commitMessage`: before it, a review with a brief does not start and a message cannot be stored

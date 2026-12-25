@@ -109,6 +109,13 @@ export const CARD_FIXTURES = {
       { title: "follow-ups", items: ["drop the `commit` rows"] },
     ],
   },
+  brainstorm: {
+    v: 1,
+    kind: "brainstorm",
+    tone: "quiet",
+    title: "brainstorm open",
+    rows: [{ label: "store", text: "gigachad-bot/brainstorm" }],
+  },
 } satisfies Record<FactoryCardKind, FactoryCard & Record<string, unknown>>
 
 /** A contract change notice as the factory sends it: per changed part a change row, then its `old` and `new` rows. */

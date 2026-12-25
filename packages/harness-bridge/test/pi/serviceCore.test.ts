@@ -541,6 +541,27 @@ describe("Pi service core", () => {
     expect(isProcessAlive(restarted.service.pid)).toBe(true);
   });
 
+  test("an event subscription on a connection the service closed reaches the service running now", async () => {
+    const launch = await throwawayLaunch();
+    const starter = await connect(launch);
+    const user = await connect(launch, PATIENT_WAIT);
+    const beforeStop = iterate(user, { all: true });
+    await append(starter, sessionUpdated(sessionA));
+    const [seen] = await take(beforeStop, 1);
+    await stopService(launch.stateDir);
+    const restarted = await connect(launch);
+
+    const fromNow = iterate(user, { all: true });
+    const fromCursor = iterate(user, { all: true }, seen!.cursor);
+    // Answered after the service took the subscriptions, which this connection sent first
+    await user.call("test.echo", "subscribed");
+    await append(restarted, sessionDeleted(sessionA));
+
+    const deleted = { type: "session.deleted", session: sessionA };
+    expect(await take(fromNow, 1)).toMatchObject([deleted]);
+    expect(await take(fromCursor, 1)).toMatchObject([deleted]);
+  });
+
   test("a frame that is no JSON closes only its connection", async () => {
     const connection = await connect(sharedLaunch);
     const badClient = createConnection(servicePaths(sharedLaunch.stateDir).socket);

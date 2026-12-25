@@ -57,18 +57,19 @@ function sessionReader(sessionId: string, show: (transcript: Transcript) => void
  * The transcript of the session `sessionId`, null until the first read.
  *
  * - Read again whenever `revision` changes, so the read when a task stops still lands, and every `TIMELINE_POLL_MS` while `running`
+ * - Nothing is read while the owner does not show it (`isShown`), and once when it is shown again
  * - The poll pauses while the page is hidden or the app tab is not in front, and reads once when either returns
  * - `sessionId` is empty until the task is known, then read at once; once known it is fixed per mount: key the owner by task
  * - A failed read keeps the transcript and sets `error`, the next successful one clears it
  */
-export function useTaskSession(sessionId: string, revision: string, running: boolean): { transcript: Transcript | null; error: string } {
+export function useTaskSession(sessionId: string, revision: string, running: boolean, isShown = true): { transcript: Transcript | null; error: string } {
   const [transcript, setTranscript] = useState<Transcript | null>(null)
   const [error, setError] = useState("")
   const read = useMemo(() => sessionReader(sessionId, setTranscript, setError), [sessionId])
   const isTabActive = useTabActive()
 
-  useEffect(() => { read() }, [read, revision])
-  usePolling(read, { intervalMs: TIMELINE_POLL_MS, active: running && isTabActive })
+  useEffect(() => { if (isShown) read() }, [read, revision, isShown])
+  usePolling(read, { intervalMs: TIMELINE_POLL_MS, active: running && isTabActive && isShown })
 
   return { transcript, error }
 }

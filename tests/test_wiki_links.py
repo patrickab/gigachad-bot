@@ -149,6 +149,36 @@ def test_code_stays_as_written_beside_a_link(note: Path, mounts: list[Path], cod
     assert _resolve(f"[[target]]\n\n{code}\n[[target]]", note, mounts) == f"{link}\n\n{code}\n{link}"
 
 
+@pytest.mark.parametrize(
+    "written",
+    [
+        "text\n\n    [[ -f x ]]\n\n    [[ -f x ]]\n{link}",
+        "text\r\n\r\n\t[[ -f x ]]\r\n{link}",
+        "    [[ -f x ]]\n\n{link}",
+        "text\n\n    ```\n\n{link}",
+        "- item\n\ntext\n\n    [[ -f x ]]\n\n{link}",
+    ],
+)
+def test_indented_code_stays_as_written(note: Path, mounts: list[Path], written: str) -> None:
+    resolved = _resolve(written.format(link="[[missing]]"), note, mounts)
+    assert resolved == written.format(link="[missing](#)")
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        "text\n    {link}",
+        "- item\n\n    {link}",
+        "1. item\nlazy\n\n\t{link}",
+        "- item\n\n  more\n\n    {link}",
+        "- item\n\n    - nested\n\n        {link}",
+    ],
+)
+def test_indented_continuation_is_no_code(note: Path, mounts: list[Path], written: str) -> None:
+    resolved = _resolve(written.format(link="[[missing]]"), note, mounts)
+    assert resolved == written.format(link="[missing](#)")
+
+
 def test_an_unclosed_fence_is_code_to_the_end(note: Path, mounts: list[Path]) -> None:
     code = "```\n[[target]]\n\n~~~\n![[target]]"
     assert _resolve(f"[[missing]]\n{code}", note, mounts) == f"[missing](#)\n{code}"

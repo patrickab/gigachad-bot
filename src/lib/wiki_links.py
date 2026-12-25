@@ -2,7 +2,8 @@
 
 A name not found beside the note is looked up in the listed files of each mount (`file_walk.walk_files`), so files the
 listings hide do not resolve there. Walking a mount takes seconds: each is walked only when a name still needs it, and at
-most once per note. Fenced code blocks and inline code stay as written.
+most once per note. Fenced code blocks, indented code blocks outside lists and inline code stay as written. In a list an
+indented block is taken for the item's continuation, also when it is code.
 """
 
 from __future__ import annotations
@@ -23,6 +24,8 @@ if TYPE_CHECKING:
 _OPENING_FENCE = re.compile(r"(?P<indent>[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)*)(?P<fence>`{3,}(?!.*`)|~{3,})")
 _CLOSING_FENCE = re.compile(r"(?P<indent>[ \t>]*)(?P<fence>`{3,}|~{3,})\s*$")
 _MAX_EXTRA_FENCE_INDENT = 3
+_CODE_INDENT = re.compile(r" {4}| {0,3}\t")
+_LIST_ITEM = re.compile(r" {0,3}(?:[-*+]|\d+[.)])\s")
 # Closed by a run of as many backticks in the same paragraph.
 _CODE_SPAN = r"(?<![`\\])(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\r?\n)(?s:.))+?(?<!`)(?P=ticks)(?!`)"
 
@@ -36,10 +39,12 @@ def _closes(line: str, opening: re.Match[str]) -> bool:
     return not is_code and closing["fence"].startswith(opening["fence"])
 
 
-def _split_fenced_blocks(content: str) -> Iterator[tuple[str, bool]]:
-    """The parts of *content* in order, each with whether it is a fenced code block; an unclosed one runs to the end."""
+def _split_code_blocks(content: str) -> Iterator[tuple[str, bool]]:
+    """The parts of *content* in order, each with whether it is a code block; an unclosed fence runs to the end."""
     part: list[str] = []
     opening: re.Match[str] | None = None
+    is_indented_code = is_in_list = False
+    follows_blank = True
     for line in content.splitlines(keepends=True):
         if opening:
             part.append(line)
@@ -47,16 +52,32 @@ def _split_fenced_blocks(content: str) -> Iterator[tuple[str, bool]]:
                 yield "".join(part), True
                 part, opening = [], None
             continue
+        is_blank = not line.strip()
+        is_indented = _CODE_INDENT.match(line) is not None
+        starts_indented_code = follows_blank and is_indented and not is_blank and not is_in_list
+        ends_indented_code = is_indented_code and not is_indented and not is_blank
+        ends_list = follows_blank and not line[0].isspace()
+        follows_blank = is_blank
+        if ends_indented_code or (starts_indented_code and not is_indented_code):
+            yield "".join(part), is_indented_code
+            part, is_indented_code = [], starts_indented_code
+        if is_indented_code:
+            part.append(line)
+            continue
+        if _LIST_ITEM.match(line):
+            is_in_list = True
+        elif ends_list:
+            is_in_list = False
         opening = _OPENING_FENCE.match(line)
         if opening:
             yield "".join(part), False
             part = []
         part.append(line)
-    yield "".join(part), opening is not None
+    yield "".join(part), is_indented_code or opening is not None
 
 
 def _sub_outside_code(pattern: str, replace: Callable[[re.Match[str]], str], content: str) -> str:
-    """`re.sub` that leaves fenced code blocks and inline code spans as written."""
+    """`re.sub` that leaves code blocks and inline code spans as written."""
     pattern_or_code_span = re.compile(f"{pattern}|{_CODE_SPAN}")
 
     def _replace_unless_code(m: re.Match[str]) -> str:
@@ -64,7 +85,7 @@ def _sub_outside_code(pattern: str, replace: Callable[[re.Match[str]], str], con
 
     return "".join(
         part if is_code else pattern_or_code_span.sub(_replace_unless_code, part)
-        for part, is_code in _split_fenced_blocks(content)
+        for part, is_code in _split_code_blocks(content)
     )
 
 

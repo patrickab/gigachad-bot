@@ -2,11 +2,14 @@
 // Shared by the desktop workbench chat (`features/workbench`) and the phone's document chat (`features/mobile/workbench`).
 // - The item's binding keeps its session names, the ids it holds are thread ids (old Pi session ids are carried over by the backend)
 // - The lead's rules (its lines, when it is owed) live in `lib/workbenchLead`, shared with the phone's document chat
+// - Whether a thread holds a user message comes from its live thread (imported history included), held while `enabled`,
+//   and is kept from its first load: a command sent meanwhile leaves the lead owed. The composers stay disabled until
+//   that load, so no prompt goes out before it is known
 "use client"
 
-import { useEffect, useEffectEvent, useState } from "react"
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react"
 import { usePolling } from "@/hooks/usePolling"
-import { ApiError, markWorkbenchChatInformed, openWorkbenchChat, type OpenedWorkbenchChat } from "@/lib/client"
+import { ApiError, liveThread, markWorkbenchChatInformed, openWorkbenchChat, type LiveThreadState, type OpenedWorkbenchChat } from "@/lib/client"
 import type { ModelRef } from "@/lib/domain/threads"
 import { hasFileMoved, isLeadOwed, workbenchLead } from "@/lib/workbenchLead"
 import { errorMessage } from "@/lib/utils"
@@ -36,6 +39,26 @@ export interface DocumentChat {
   select: (threadId: string) => void
   /** Start a new thread of the file on `model` (the shown thread's), null for its role's defaults. */
   reset: (model: ModelRef | null) => void
+}
+
+const subscribeToNothing = () => () => {}
+
+/** Whether the loaded transcript holds a user message, null while it is not loaded. */
+function hasLoadedUserMessage({ isLoaded, thread }: LiveThreadState): boolean | null {
+  return isLoaded ? thread.transcript.items.some((item) => item.kind === "user") : null
+}
+
+/** Whether the thread of `chat` held a user message when first loaded after `chat` opened, null until then. */
+function useHadUserMessage(chat: OpenedWorkbenchChat | null, isHeld: boolean): boolean | null {
+  const live = chat && isHeld ? liveThread(chat.thread.threadId) : null
+  useEffect(() => live?.attach(), [live])
+  const read = () => (live ? hasLoadedUserMessage(live.store.get()) : null)
+  const loaded = useSyncExternalStore(live?.store.subscribe ?? subscribeToNothing, read, read)
+  const [first, setFirst] = useState<{ chat: OpenedWorkbenchChat; hadUserMessage: boolean } | null>(null)
+  if (first && first.chat === chat) return first.hadUserMessage
+  // Set while rendering, so the answer is there in the same render that enables the composer
+  if (chat && loaded !== null) setFirst({ chat, hadUserMessage: loaded })
+  return loaded
 }
 
 /**
@@ -78,7 +101,9 @@ export function useDocumentChat(path: string, lead: (cwd: string) => string, bin
     return () => { cancelled = true }
   }, [enabled, path, requested, shownId])
 
-  const owed = !!current && !!shownId && !leadSent.has(shownId) && isLeadOwed(current)
+  const hadUserMessage = useHadUserMessage(current, enabled)
+  // Counts as owed while the transcript is unknown: a pending PDF must not be sent anything yet
+  const owed = !!current && !!shownId && !leadSent.has(shownId) && isLeadOwed(current, hadUserMessage === true)
   const pdfText = current?.pdfText ?? null
   const pending = owed && pdfText?.state === "pending"
 
@@ -91,7 +116,7 @@ export function useDocumentChat(path: string, lead: (cwd: string) => string, bin
     }
   }, { intervalMs: PDF_TEXT_POLL_MS, active: enabled && pending, runWhileHidden: true })
 
-  const shownLead = owed && current && !pending ? workbenchLead(lead(current.cwd), current) : undefined
+  const shownLead = owed && current && !pending && hadUserMessage !== null ? workbenchLead(lead(current.cwd), current) : undefined
 
   const onLeadSent = () => {
     if (!current || !shownId) return

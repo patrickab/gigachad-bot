@@ -8,14 +8,33 @@ import { streamOptions, toContext } from "./request";
 import { toChunks, toCompletion } from "./response";
 
 // pi-ai reports upstream HTTP failures only in errorMessage (onResponse does not fire for them), worded as
-// "<status> <text>", "<status>: <body>" or "<provider> API error (<status>): <text>".
+// "<status> <text>", "<status>: <body>", "<provider> API error (<status>): <text>" or, for Google, as the bare
+// JSON body `{"error":{"code":<status>,...}}`.
 // Anchored at the start: a number later in the text is not the status.
 const LEADING_STATUS = /^(?:(?<bare>[45]\d{2}):? |[^():]+ API error \((?<prefixed>[45]\d{2})\): )/;
 
+function leadingStatus(text: string): number | undefined {
+  const { bare, prefixed } = LEADING_STATUS.exec(text)?.groups ?? {};
+  const status = bare ?? prefixed;
+  return status === undefined ? undefined : Number(status);
+}
+
+/** The 4xx or 5xx `error.code` of a text that is a JSON error body. */
+function jsonBodyStatus(text: string): number | undefined {
+  let body: { error?: { code?: unknown } } | null;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return undefined; // not JSON, so no body to read
+  }
+  const code = body?.error?.code;
+  const isErrorStatus = typeof code === "number" && Number.isInteger(code) && code >= 400 && code < 600;
+  return isErrorStatus ? code : undefined;
+}
+
 function upstreamError(message: AssistantMessage): CompletionError {
   const text = message.errorMessage ?? message.stopReason;
-  const { bare, prefixed } = LEADING_STATUS.exec(text)?.groups ?? {};
-  return new CompletionError(Number(bare ?? prefixed ?? 502), text);
+  return new CompletionError(leadingStatus(text) ?? jsonBodyStatus(text) ?? 502, text);
 }
 
 /** The stream's events, once its first one shows that the upstream accepted the request; rejects when it refused. */

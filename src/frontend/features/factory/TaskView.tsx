@@ -3,6 +3,7 @@
 // - The handoff and the brief's final message are the core's `lastMessage` (`useTaskLastMessage`), never a timeline entry: the
 //   coder's last entry may be the commit message it was asked for
 // - The shown state comes from `states.ts`: an unknown stored state shows as "Unknown state"
+// - The session is read only while its pane is shown (`useTaskSession`)
 // - Diff review comments go out as one message (`taskReview`), only while the core accepts `tasks.message`
 "use client"
 
@@ -69,12 +70,12 @@ export function TaskView({ repo, taskId, onBack }: {
   useTabWorkingDirectory(task?.repo)
   const timeline = useTaskTimeline(taskId, taskRevision(task), task?.running ?? false)
   const diff = useTaskDiff(taskId, timeline.entries.length, task !== undefined && task.state !== null)
-  const session = useTaskSession(task?.sessionId ?? "", taskRevision(task), task?.running ?? false)
   const { lastMessage, error: lastMessageError } = useTaskLastMessage(taskId, taskRevision(task))
   const handoff = task?.running ? null : lastMessage
   const [chosen, setPane] = useState<TaskPane>("session")
   const pane = chosen === "handoff" && !handoff ? "session" : chosen
   const panes = PANES.filter((one) => one.value !== "handoff" || handoff)
+  const session = useTaskSession(task?.sessionId ?? "", taskRevision(task), task?.running ?? false, pane === "session")
   const [panelOpen, setPanelOpen] = useState(true)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const { run, pending, error: commandError } = useAsyncAction(async (command: FactoryTaskCommand) => {

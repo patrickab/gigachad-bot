@@ -11,10 +11,12 @@ from fastapi.routing import APIRoute
 import httpx
 import psycopg
 import pytest
+from starlette import status
+from starlette.websockets import WebSocketDisconnect
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import deps, threads
-from lib import engine, genai_host, thread_sends, thread_shell
+from lib import engine, genai_host, thread_sends, thread_shell, thread_tool_status
 from lib.changes import UserScope
 from lib.file_roots import FileRoots
 from lib.file_roots_repository import PostgresFileRootRepository
@@ -406,6 +408,28 @@ def test_rewind_passes_the_checkpoint_and_announces_the_thread(fake, alice):
 
     assert response.status_code == 204
     assert fake.calls == [("rewind", ("mine", "cp-1", True))]
+
+
+_LISTENERS = "FROM pg_stat_activity WHERE datname = current_database() AND query = %s"
+
+
+def test_a_socket_is_closed_to_re_read_once_a_lost_listen_stands_again(fake, alice, pool, monkeypatch):
+    monkeypatch.setattr(threads, "CHANGES_LISTEN_RETRY_SECONDS", 0.1)
+    listen_query = (f'LISTEN "{thread_tool_status.CHANGES_CHANNEL}"',)
+
+    with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        # The first LISTEN of every relay stands by now and closed nothing: this answer is the first frame.
+        _wait_until_served(socket)
+        with pool.connection() as connection:
+            dropped = connection.execute(f"SELECT pg_terminate_backend(pid) {_LISTENERS}", listen_query).fetchall()
+        assert dropped == [(True,)]
+
+        with pytest.raises(WebSocketDisconnect) as disconnect:
+            socket.receive_json()
+        with pool.connection() as connection:
+            assert connection.execute(f"SELECT count(*) {_LISTENERS}", listen_query).fetchone() == (1,)
+
+    assert disconnect.value.code == status.WS_1012_SERVICE_RESTART
 
 
 def test_a_waiting_message_is_taken_back_as_it_was_typed_or_steered(fake, alice):

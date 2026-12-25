@@ -246,6 +246,18 @@ describe("the phone's thread session", () => {
     await waitFor(() => expect(screen.queryByRole("region", { name: "Follow-ups" })).toBeNull())
   })
 
+  it("shows an error notice arriving on the open thread", async () => {
+    await openThread("noticing")
+    const text = "The queued message \"Then summarize\" could not start: no model"
+
+    socket().emit("noticing", {
+      type: "item.added",
+      item: { id: "n1", turn: "t2", at, type: "notice", origin: { kind: "harness" }, level: "error", text },
+    })
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(text)
+  })
+
   it("interrupts the turn and puts waiting messages back into the draft", async () => {
     await openThread("stopping")
     socket().emit("stopping", { type: "turn.started", turn: "t2" })

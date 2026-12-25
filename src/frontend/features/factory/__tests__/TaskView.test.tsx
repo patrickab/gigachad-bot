@@ -1,6 +1,6 @@
 // Tests of a task's screen with the factory calls and the task list stubbed: the commands offered, what is read again, the diff review and the panes.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { FactoryPreview, FactoryTask, FactoryTaskAction, FactoryTaskState, FactoryTimeline, FactoryTimelineEntry } from "@/lib/domain/factory"
 import { factoryTask } from "./factoryTask"
 
@@ -52,6 +52,7 @@ vi.mock("@/features/factory/AgentPanel", () => ({
 }))
 
 import { TaskView } from "@/features/factory/TaskView"
+import { TIMELINE_POLL_MS } from "@/features/factory/useTaskTimeline"
 import { shownState } from "@/features/factory/states"
 
 /** What the core lists as `actions` for a task in each state, as the fixture's server answers. */
@@ -112,6 +113,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   window.getSelection()?.removeAllRanges()
   delete (Range.prototype as Partial<Range>).getBoundingClientRect
   vi.unstubAllGlobals()
@@ -355,6 +357,20 @@ describe("TaskView review", () => {
 })
 
 describe("TaskView panes", () => {
+  it("polls a running task's session only while its pane is shown and reads it when the pane opens", async () => {
+    vi.useFakeTimers()
+    store.task = task("running", { sessionId: "s1" })
+    renderView()
+    await act(async () => {})
+    api.fetchLegacySessionItems.mockClear()
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(3 * TIMELINE_POLL_MS) })
+    expect(api.fetchLegacySessionItems).not.toHaveBeenCalled()
+
+    await act(async () => { fireEvent.click(screen.getByRole("tab", { name: "Session" })) })
+    expect(api.fetchLegacySessionItems).toHaveBeenCalledTimes(1)
+  })
+
   it("opens on the session and offers the task's last message as the handoff once the coder rests, not the commit message after it", async () => {
     const said = (text: string): FactoryTimelineEntry => ({ at: "t", kind: "coder", data: { text } })
     store.task = task("running")

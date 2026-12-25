@@ -5,7 +5,7 @@ import type { PiInsertion } from "@/features/pi/PiComposer"
 import type { PiCatalogProps } from "@/features/pi/PiTopBar"
 import type { ThreadHeaderProps } from "@/features/pi/ThreadView"
 import type { OpenedWorkbenchChat, WorkbenchChatLink } from "@/lib/client"
-import type { ModelRef, ThreadSummary } from "@/lib/domain/threads"
+import type { ModelRef, ThreadItem, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
 import { openedChat, threadSummary } from "./chatFixtures"
 
 type OpenRequest = { path: string; threadId?: string; new?: boolean; model?: ModelRef | null }
@@ -15,9 +15,24 @@ const api = vi.hoisted(() => ({
   markWorkbenchChatInformed: vi.fn<(path: string, threadId: string) => Promise<WorkbenchChatLink>>(),
   archiveThread: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(),
   prepareWorkbench: vi.fn<(path: string) => Promise<{ path: string }>>(),
+  fetchThread: vi.fn<(threadId: string) => Promise<ThreadSummary>>(),
+  fetchThreadItems: vi.fn<(threadId: string) => Promise<TranscriptItem[]>>(),
+  fetchThreadHistory: vi.fn<(threadId: string) => Promise<{ items: ThreadItem[] }>>(),
+  fetchThreadCheckpoints: vi.fn(async () => []),
+  fetchThreadPending: vi.fn(async () => []),
+  fetchThreadContextUsage: vi.fn(async () => null),
+  fetchThreadUiParts: vi.fn(async () => []),
+  fetchThreadToolStatus: vi.fn(async () => []),
   ApiError: class extends Error { status = 0 },
 }))
 vi.mock("@/lib/client/api", () => api)
+// The socket's end of a live thread: a subscription reads the thread at once
+vi.mock("@/lib/client/streams/threadSocket", () => ({
+  subscribeThread: (_threadId: string, subscriber: { onReload: () => void }) => {
+    subscriber.onReload()
+    return () => {}
+  },
+}))
 vi.mock("@/features/editor/FilePanel", () => ({
   FilePanel: ({ actions, children }: { actions?: ReactNode; children: ReactNode }) => <section>{actions}{children}</section>,
 }))
@@ -82,7 +97,21 @@ function Harness({ chatKey, lead, threadId, onThreadChange = () => {}, quoted = 
 const leadShown = () => screen.getByTestId("lead").textContent
 const markdownLead = (cwd: string) => fileLead(MARKDOWN, cwd)
 
+/** What the live thread reads per thread id; a thread not named here is empty and was not imported. */
+const userMessageThreads = new Set<string>()
+const importedHistories = new Map<string, ThreadItem[]>()
+
+const USER_ITEM: TranscriptItem = {
+  id: "u1", turn: "turn-1", at: "2026-01-01T00:00:00Z", type: "user", content: [{ type: "text", text: "hi" }],
+}
+
 beforeEach(() => {
+  api.fetchThread.mockImplementation(async (threadId) => {
+    const imported = importedHistories.has(threadId) ? { harness: "pi", sessionId: "s", importedAt: "2026-01-01T00:00:00Z" } : null
+    return { ...threadSummary({ id: threadId, cwd: MARKDOWN_CWD }), imported } as ThreadSummary
+  })
+  api.fetchThreadItems.mockImplementation(async (threadId) => (userMessageThreads.has(threadId) ? [USER_ITEM] : []))
+  api.fetchThreadHistory.mockImplementation(async (threadId) => ({ items: importedHistories.get(threadId) ?? [] }))
   api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t1", cwd: MARKDOWN_CWD }))
   api.prepareWorkbench.mockImplementation(async (path) => ({ path }))
 })
@@ -91,6 +120,42 @@ afterEach(() => {
   cleanup()
   vi.clearAllMocks()
   vi.useRealTimers()
+  vi.unstubAllGlobals()
+  userMessageThreads.clear()
+  importedHistories.clear()
+})
+
+describe("Opening a file's chat", () => {
+  const openedResponse = {
+    thread: threadSummary({ id: "t1", cwd: MARKDOWN_CWD }),
+    link: { session_id: "t1", session_ids: ["t1"], moved: [] },
+    kind: "markdown",
+    cwd: MARKDOWN_CWD,
+  }
+
+  it("makes no transcript request of its own beside the live thread's", async () => {
+    const { openWorkbenchChat } = await vi.importActual<typeof import("@/lib/client/api/workbench")>("@/lib/client/api/workbench")
+    api.openWorkbenchChat.mockImplementation(openWorkbenchChat)
+    const fetch = vi.fn(async (_url: string) => new Response(JSON.stringify(openedResponse), { headers: { "Content-Type": "application/json" } }))
+    vi.stubGlobal("fetch", fetch)
+    render(<Harness chatKey={MARKDOWN} lead={markdownLead} />)
+
+    await vi.waitFor(() => expect(leadShown()).toBe("File: notes.md"))
+    expect(fetch.mock.calls.map(([url]) => new URL(url, window.location.href).pathname)).toEqual(["/api/workbench/chat"])
+    expect(api.fetchThreadItems).toHaveBeenCalledExactlyOnceWith("t1")
+  })
+
+  it.each([
+    ["an empty thread", () => {}, "File: notes.md"],
+    ["a thread with a user message", () => userMessageThreads.add("t1"), "none"],
+    ["an imported thread whose history holds one", () => importedHistories.set("t1", [{ kind: "user", itemId: "history:1", text: "hi", images: [], contextLabels: [] }]), "none"],
+  ])("leads the first prompt of %s accordingly", async (_case, arrange, expected) => {
+    arrange()
+    render(<Harness chatKey={MARKDOWN} lead={markdownLead} />)
+    await screen.findByText(/thread t1/)
+    await act(async () => {})
+    expect(leadShown()).toBe(expected)
+  })
 })
 
 describe("Workbench chat drawer", () => {
@@ -121,14 +186,16 @@ describe("Markdown workbench chat", () => {
   })
 
   it("owes no lead to a thread that already holds a user message", async () => {
-    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t1", cwd: MARKDOWN_CWD, hasUserMessage: true }))
+    userMessageThreads.add("t1")
     render(<Harness chatKey={MARKDOWN} lead={markdownLead} threadId="t1" />)
     await screen.findByText(/thread t1/)
+    await act(async () => {})
     expect(leadShown()).toBe("none")
   })
 
   it("tells a thread the file moved to its new path once, then clears the notice", async () => {
-    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t1", cwd: MARKDOWN_CWD, hasUserMessage: true, moved: ["t1"] }))
+    userMessageThreads.add("t1")
+    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t1", cwd: MARKDOWN_CWD, moved: ["t1"] }))
     api.markWorkbenchChatInformed.mockResolvedValue({ active: "t1", sessionIds: ["t1"], moved: [] })
     render(<Harness chatKey={MARKDOWN} lead={markdownLead} threadId="t1" />)
     await screen.findByText(/thread t1/)
@@ -156,7 +223,7 @@ describe("Markdown workbench chat", () => {
     const titles = await screen.findAllByRole("button", { name: /^(Fix the intro|Add a summary)$/ })
     expect(titles.map((title) => title.textContent)).toEqual(["Add a summary", "Fix the intro"])
     expect(api.fetchWorkbenchChats).toHaveBeenCalledWith(MARKDOWN)
-    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t2", cwd: MARKDOWN_CWD, hasUserMessage: true }))
+    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t2", cwd: MARKDOWN_CWD }))
     fireEvent.click(titles[0])
     expect(onThreadChange).toHaveBeenCalledWith("t2")
     expect(await screen.findByText(/thread t2/)).toBeTruthy()
@@ -230,7 +297,8 @@ describe("PDF chat", () => {
   })
 
   it("shows a thread that already knows the PDF even while its text is extracted again", async () => {
-    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "p2", cwd: PDF_CWD, kind: "pdf", hasUserMessage: true, pdfText: { state: "pending" } }))
+    userMessageThreads.add("p2")
+    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "p2", cwd: PDF_CWD, kind: "pdf", pdfText: { state: "pending" } }))
     render(<FileChat path={PDF} width={320} onClose={() => {}} modelProps={MODEL_PROPS} />)
     expect(await screen.findByText(/thread p2/)).toBeTruthy()
     expect(leadShown()).toBe("none")

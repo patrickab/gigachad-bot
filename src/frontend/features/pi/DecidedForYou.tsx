@@ -1,7 +1,8 @@
 // The factory sidebar's "Decided for you" list: decisions taken on the owner's behalf (contract decision-asks-api,
 // `GET /api/decisions/decided?origin=`), newest first as the backend sends them, each overrulable once.
-// - `useDecidedForYou` reads at mount, every `DECIDED_POLL_MS` and on `refresh`; a failed read keeps the last entries and
-//   reports its error, which the list shows above them
+// - `useDecidedForYou` reads on `refresh` and, while `isShown`, its app tab is in front and the page is visible, at once and
+//   every `DECIDED_POLL_MS`: each read starts a factory process. The last entries stay meanwhile
+// - A failed read keeps the last entries and reports its error, which the list shows above them
 // - A row: what was decided, the rejected alternative when recorded, who decided, how long ago; "Overrule" opens a field that posts
 //   the correction with the entry's id and decider (`overruleDecided`), then `onOverruled` re-reads the list
 // - An overruled row shows the correction and its delivery: sent, pending (its session is no thread of the app; nothing
@@ -12,7 +13,9 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { useTabActive } from "@/contexts/TabContext"
 import { useNowMs } from "@/hooks/useNowMs"
+import { usePolling } from "@/hooks/usePolling"
 import { listDecided, overruleDecided } from "@/lib/client"
 import type { DecidedEntry, Overrule } from "@/lib/domain/decisions"
 import { ageLabel } from "./decideInbox"
@@ -22,8 +25,8 @@ const DECIDED_POLL_MS = 30_000
 const NO_ENTRIES: readonly DecidedEntry[] = []
 const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-xs text-ink-muted ring-1 ring-ink-muted/40 hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-60"
 
-/** The decided entries of the session `origin` (recorded ones only when null), read at mount and every `DECIDED_POLL_MS`. */
-export function useDecidedForYou(origin: string | null): {
+/** The decided entries of the session `origin` (recorded ones only when null), read every `DECIDED_POLL_MS` while shown. */
+export function useDecidedForYou(origin: string | null, isShown: boolean): {
   entries: readonly DecidedEntry[]
   readError: string | null
   refresh: () => void
@@ -47,13 +50,10 @@ export function useDecidedForYou(origin: string | null): {
   }, [origin])
   useEffect(() => {
     isMounted.current = true
-    refresh()
-    const poll = setInterval(refresh, DECIDED_POLL_MS)
-    return () => {
-      isMounted.current = false
-      clearInterval(poll)
-    }
-  }, [refresh])
+    return () => { isMounted.current = false }
+  }, [])
+  const isTabActive = useTabActive()
+  usePolling(refresh, { intervalMs: DECIDED_POLL_MS, active: isShown && isTabActive, restartKey: origin ?? "" })
   return { entries, readError, refresh }
 }
 

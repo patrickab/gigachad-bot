@@ -425,17 +425,21 @@ describe("LaTeXMarkdown addresses", () => {
     expect(link?.rel).toBe("noopener noreferrer")
   })
 
-  it.each(["id", "name"])("keeps a bare anchor with %s as jump target, a stripped link beside it is blocked", (attribute) => {
+  it.each(["id", "name"])("keeps an anchor with %s and no address as jump target, a stripped link without one is blocked", (attribute) => {
     const jumped: Element[] = []
     Element.prototype.scrollIntoView = function (this: Element) { jumped.push(this) }
-    const content = `<a ${attribute}="x"></a>\n\nTarget\n\n[go](#x) <a ${attribute}="y" href="javascript:alert(1)">run</a>`
+    const content = `<a ${attribute}="x">Install</a>\n\nTarget\n\n[go](#x) <a ${attribute}="y" href="javascript:alert(1)">run</a> <a href="javascript:alert(1)">stripped</a> <a ${attribute}="z" href="a.md">relative</a>`
     const { container } = render(<LaTeXMarkdown content={content} />)
     fireEvent.click(screen.getByText("go"))
     Reflect.deleteProperty(Element.prototype, "scrollIntoView")
 
     expect(jumped).toEqual([container.querySelector(`a[${attribute}="user-content-x"]`)])
-    expect(container.querySelector("[title^='Blocked URL: ']")?.textContent).toBe("run [blocked]")
-    expect(container.textContent?.match(/\[blocked\]/g)).toHaveLength(1)
+    expect(jumped[0]?.textContent).toBe("Install")
+    const stripped = container.querySelector(`a[${attribute}="user-content-y"]`)
+    expect(stripped?.textContent).toBe("run")
+    expect(stripped?.hasAttribute("href")).toBe(false)
+    const blocked = [...container.querySelectorAll("[title^='Blocked URL: ']")].map((link) => link.textContent)
+    expect(blocked).toEqual(["stripped [blocked]", "relative [blocked]"])
   })
 
   it.each([

@@ -10,7 +10,6 @@ const THREAD_ID = "thread-1"
 function openedChat(overrides: Partial<OpenedWorkbenchChat>): OpenedWorkbenchChat {
   return {
     thread: { threadId: THREAD_ID } as ThreadSummary,
-    hasUserMessage: false,
     link: { active: THREAD_ID, sessionIds: [THREAD_ID], moved: [] },
     kind: "markdown",
     cwd: "/work/notes",
@@ -51,19 +50,21 @@ describe("workbench lead text", () => {
 
 describe("whether the lead is owed", () => {
   it.each([
-    ["a thread without user message", openedChat({ hasUserMessage: false }), true],
-    ["a thread with a user message", openedChat({ hasUserMessage: true }), false],
+    ["a thread without user message", openedChat({}), false, true],
+    ["a thread with a user message", openedChat({}), true, false],
     [
       "a thread the file moved away from",
-      openedChat({ hasUserMessage: true, link: { active: THREAD_ID, sessionIds: [THREAD_ID], moved: [THREAD_ID] } }),
+      openedChat({ link: { active: THREAD_ID, sessionIds: [THREAD_ID], moved: [THREAD_ID] } }),
+      true,
       true,
     ],
     [
       "a thread when only another thread was moved from",
-      openedChat({ hasUserMessage: true, link: { active: THREAD_ID, sessionIds: [THREAD_ID, "other"], moved: ["other"] } }),
+      openedChat({ link: { active: THREAD_ID, sessionIds: [THREAD_ID, "other"], moved: ["other"] } }),
+      true,
       false,
     ],
-  ])("%s", (_case, chat, expected) => {
-    expect(isLeadOwed(chat)).toBe(expected)
+  ])("%s", (_case, chat, hasUserMessage, expected) => {
+    expect(isLeadOwed(chat, hasUserMessage)).toBe(expected)
   })
 })

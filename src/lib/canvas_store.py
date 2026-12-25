@@ -181,16 +181,18 @@ def _canonical_mutation(mutation: CanvasMutation) -> CanvasMutation:
     return CanvasMutation(mutation.mutation_id, mutation.kind, mutation.entity, mutation.entity_id, value)
 
 
-def _apply_mutation(document: dict[str, Any], mutation: CanvasMutation) -> None:
-    items = document[_COLLECTIONS[mutation.entity]]
-    index = next((i for i, item in enumerate(items) if item["id"] == mutation.entity_id), None)
-    if mutation.kind == "delete":
-        if index is not None:
-            del items[index]
-    elif index is not None:
-        items[index] = mutation.value
-    else:
-        items.append(mutation.value)
+def _apply_mutations(document: dict[str, Any], mutations: list[CanvasMutation]) -> None:
+    """Apply *mutations* in order: a replaced entity keeps its place, a new or re-created one goes last."""
+    touched = {_COLLECTIONS[mutation.entity] for mutation in mutations}
+    items_by_id = {collection: {item["id"]: item for item in document[collection]} for collection in touched}
+    for mutation in mutations:
+        items = items_by_id[_COLLECTIONS[mutation.entity]]
+        if mutation.kind == "delete":
+            items.pop(mutation.entity_id, None)
+        else:
+            items[mutation.entity_id] = mutation.value
+    for collection, items in items_by_id.items():
+        document[collection] = list(items.values())
 
 
 _REVISION_SQL = "SELECT COALESCE(MAX(revision), 0) FROM canvas_mutations WHERE user_id = %s AND canvas_key = %s"
@@ -203,24 +205,27 @@ def _next_revision(connection: Connection, user_id: UUID, key: str) -> int:
     return row[0] + 1
 
 
-def _log_mutation(
-    connection: Connection, user_id: UUID, key: str, revision: int, position: int, mutation: CanvasMutation,
-) -> bool:
-    """Append *mutation* to the log; False when its ID is logged already."""
-    inserted = connection.execute(
+def _log_mutations(
+    connection: Connection, user_id: UUID, key: str, revision: int, mutations: list[CanvasMutation],
+) -> list[CanvasMutation]:
+    """Append *mutations* to the log in one statement and return those appended.
+
+    A mutation whose ID is logged already, or came earlier in *mutations*, is skipped and leaves its position unused.
+    """
+    rows = connection.execute(
         """
         INSERT INTO canvas_mutations
             (mutation_id, user_id, canvas_key, revision, position, kind, entity, entity_id, value)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        SELECT (mutation ->> 'mutationId')::uuid, %s, %s, %s, ordinality - 1,
+            mutation ->> 'kind', mutation ->> 'entity', mutation ->> 'id', mutation -> 'value'
+        FROM jsonb_array_elements(%s) WITH ORDINALITY AS batch(mutation, ordinality)
+        ORDER BY ordinality
         ON CONFLICT (mutation_id) DO NOTHING
-        RETURNING 1
+        RETURNING position
         """,
-        (
-            mutation.mutation_id, user_id, key, revision, position, mutation.kind,
-            mutation.entity, mutation.entity_id, Jsonb(mutation.value) if mutation.value is not None else None,
-        ),
-    ).fetchone()
-    return inserted is not None
+        (user_id, key, revision, Jsonb([mutation.event_data() for mutation in mutations])),
+    ).fetchall()
+    return [mutations[position] for position in sorted(row[0] for row in rows)]
 
 
 def log_rewrite(connection: Connection, user_id: UUID, canvas_key: str, before: bytes, after: bytes) -> None:
@@ -242,8 +247,7 @@ def log_rewrite(connection: Connection, user_id: UUID, canvas_key: str, before: 
     if not changed:
         return
     revision = _next_revision(connection, user_id, canvas_key)
-    for position, mutation in enumerate(changed):
-        _log_mutation(connection, user_id, canvas_key, revision, position, mutation)
+    _log_mutations(connection, user_id, canvas_key, revision, changed)
 
 
 class CanvasMutationStore:
@@ -307,11 +311,7 @@ class CanvasMutationStore:
                 raise CanvasNotFound("Canvas not found")
             document = canonical_snapshot(bytes(row[0]))
             revision = _next_revision(connection, user_id, key)
-            accepted = [
-                mutation
-                for position, mutation in enumerate(requested)
-                if _log_mutation(connection, user_id, key, revision, position, mutation)
-            ]
+            accepted = _log_mutations(connection, user_id, key, revision, requested)
             # Every mutation was a retry: report the revision they landed at (or the current one if none are logged).
             if not accepted:
                 return connection.execute(
@@ -319,8 +319,7 @@ class CanvasMutationStore:
                     "WHERE user_id = %s AND canvas_key = %s AND mutation_id = ANY(%s)",
                     (user_id, key, user_id, key, [mutation.mutation_id for mutation in requested]),
                 ).fetchone()[0]
-            for mutation in accepted:
-                _apply_mutation(document, mutation)
+            _apply_mutations(document, accepted)
             # The references stored beside the snapshot let delete cleanup find what canvases use without reading them.
             # Recorded `hosts` (host files an annotation canvas was opened with) are not derived from content, so they stay.
             version = connection.execute(

@@ -138,12 +138,17 @@ export function collectActiveImagePaths(messages: Message[]): string[] {
 
 type ParseAttachments = (chatId: string, names: string[], slug: string | null) => Promise<{ name: string; parsedMd: string | null; extractionFailed: boolean }[]>
 
-/** Parse the uploaded non-image attachments that carry no text yet (PDFs, unless declined) and merge the markdown in. Rejects when an extraction failed. */
+/**
+ * Parse the uploaded non-image attachments that carry no text yet (PDFs, unless declined) and merge the markdown in.
+ *
+ * - Rejects when an extraction failed, of an upload or of an active reference, which its read reports and is never parsed here
+ */
 export async function withParsedAttachments(attachments: Attachment[], chatId: string, slug: string | null, parse: ParseAttachments): Promise<Attachment[]> {
-  const needsParsing = attachments.filter((a) => !isImageAttachment(a) && !a.vaultPath && !a.content && !a.parsedMd && !a.noExtract)
-  if (needsParsing.length === 0) return attachments
-  const parsed = await parse(chatId, needsParsing.map((a) => a.name), slug)
-  const failed = parsed.filter((result) => result.extractionFailed)
+  const lackingText = attachments.filter((a) => !isImageAttachment(a) && !a.content && !a.parsedMd && !a.noExtract)
+  const needsParsing = lackingText.filter((a) => !a.vaultPath)
+  const failedReferences = lackingText.filter((a) => a.vaultPath && a.active && a.extractionFailed)
+  const parsed = needsParsing.length > 0 ? await parse(chatId, needsParsing.map((a) => a.name), slug) : []
+  const failed = [...failedReferences, ...parsed.filter((result) => result.extractionFailed)]
   if (failed.length > 0) throw new Error(`Text extraction failed: ${failed.map((result) => result.name).join(", ")}`)
   return attachments.map((a) => {
     if (!needsParsing.includes(a)) return a
@@ -177,6 +182,7 @@ export async function readReferences(paths: string[], attachReference: AttachRef
  * - Follows a moved file: the fresh `vaultPath` and `url` replace the old ones
  * - A missing source keeps the last known content and is marked `missing`. A PDF then shows its PDF-library copy
  * - A PDF whose extraction is still running keeps its previous extraction
+ * - `extractionFailed` is the read's: an extraction can fail after the attach, or succeed on a later try
  */
 export function withReferenceRead(attachment: Attachment, reads: ReferenceReads): Attachment {
   const read = attachment.vaultPath ? reads.get(attachment.vaultPath) : null
@@ -185,7 +191,7 @@ export function withReferenceRead(attachment: Attachment, reads: ReferenceReads)
     const url = attachment.mime === "application/pdf" ? fileViewerRawUrl(`PDFs/${attachment.name}`) : attachment.url
     return { ...attachment, url, missing: true }
   }
-  return { ...attachment, content: read.content, parsedMd: read.parsedMd ?? attachment.parsedMd, vaultPath: read.vaultPath, url: read.url, missing: undefined }
+  return { ...attachment, content: read.content, parsedMd: read.parsedMd ?? attachment.parsedMd, vaultPath: read.vaultPath, url: read.url, extractionFailed: read.extractionFailed, missing: undefined }
 }
 
 /** `messages` with every reference in `reads` updated and the text the model reads rebuilt. Untouched messages keep their identity. */

@@ -196,6 +196,31 @@ describe("withParsedAttachments", () => {
     expect(parse).toHaveBeenCalledWith("c1", ["kept.pdf"], null)
     expect(parsed.map((a) => a.parsedMd)).toEqual(["# kept.pdf", undefined])
   })
+
+  const reference: Attachment = { name: "paper.pdf", mime: "application/pdf", url: "", active: true, vaultPath: "/paper.pdf", extractionFailed: true }
+  const neverParse = async (): Promise<never> => { throw new Error("A reference is never parsed") }
+
+  it("rejects a reference whose PDF extraction failed, naming the file", async () => {
+    await expect(withParsedAttachments([reference], "c1", null, neverParse)).rejects.toThrow("Text extraction failed: paper.pdf")
+  })
+
+  it.each<{ name: string; exemption: Partial<Attachment> }>([
+    { name: "that carries text", exemption: { parsedMd: "# paper" } },
+    { name: "switched off", exemption: { active: false } },
+    { name: "attached without text extraction", exemption: { noExtract: true } },
+  ])("accepts a failed reference $name", async ({ exemption }) => {
+    const exempt = { ...reference, ...exemption }
+
+    expect(await withParsedAttachments([exempt], "c1", null, neverParse)).toEqual([exempt])
+  })
+
+  it.each([true, false])("takes over from a re-read whether the extraction failed: %s", async (extractionFailed) => {
+    const reads = await readReferences(["/paper.pdf"], async () => ({ ...reference, extractionFailed }))
+
+    const [reread] = applyReferenceReads([withAttachments({ role: "user", content: "q" }, [{ ...reference, extractionFailed: !extractionFailed }])], reads)
+
+    expect(reread.attachments?.[0].extractionFailed).toBe(extractionFailed)
+  })
 })
 
 describe("buildAttachedSend", () => {

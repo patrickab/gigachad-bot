@@ -1,8 +1,8 @@
 // The file lead of a workbench chat (contract workbench-chat): the lines that name a chat's file to its thread, when a
 // prompt owes them, and how they lead it. UI-free; the desktop workbench chat (`features/workbench`, `features/pi/ThreadView`)
 // and the phone's document chat (`features/mobile/workbench`) both build their first prompt from here.
-// - Whether a lead is owed comes from the opened chat (no user message yet, or the file moved away from the thread),
-//   never from a message count; a moved thread is marked informed (`markWorkbenchChatInformed`) once the lead went out
+// - Whether a lead is owed comes from the thread's transcript (no user message yet) and the opened chat (the file moved
+//   away from the thread), never from a message count; a moved thread is marked informed (`markWorkbenchChatInformed`) once the lead went out
 // - A Pi command (`/name`) never carries the lead: the command must stay first
 import type { OpenedWorkbenchChat } from "@/lib/client"
 import type { SendMode } from "@/lib/domain/threads"
@@ -43,8 +43,8 @@ export function hasFileMoved(chat: OpenedWorkbenchChat): boolean {
 }
 
 /** Whether the shown thread still has to be told its file: it holds no user message, or the file moved. */
-export function isLeadOwed(chat: OpenedWorkbenchChat): boolean {
-  return !chat.hasUserMessage || hasFileMoved(chat)
+export function isLeadOwed(chat: OpenedWorkbenchChat, hasUserMessage: boolean): boolean {
+  return !hasUserMessage || hasFileMoved(chat)
 }
 
 /** `text` led by `lead` and a blank line, unless there is no lead or `text` is a Pi command (`/name`), which must stay first. */
