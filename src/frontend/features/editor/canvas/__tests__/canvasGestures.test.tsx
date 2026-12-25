@@ -157,6 +157,31 @@ describe("erasing", () => {
   })
 })
 
+describe("dragging", () => {
+  it("follows only the pointer that pressed, until it is cancelled", () => {
+    const { container, doc } = renderCanvas({ texts: [note] })
+    const dragBand = container.querySelector('div[style*="cursor: grab"]')!
+    const x = () => doc().texts[0]!.x
+    fireEvent.pointerDown(dragBand, at(0, 0, { pointerId: 1 }))
+    fireEvent.pointerMove(window, at(10, 10, { pointerId: 1 }))
+    const draggedX = x()
+
+    fireEvent.pointerDown(dragBand, at(400, 700, { pointerId: 2 }))
+    fireEvent.pointerMove(window, at(450, 750, { pointerId: 2 }))
+    fireEvent.pointerUp(window, at(450, 750, { pointerId: 2 }))
+    fireEvent.pointerCancel(window, at(450, 750, { pointerId: 2 }))
+    expect(x()).toBe(draggedX)
+
+    fireEvent.pointerMove(window, at(20, 20, { pointerId: 1 }))
+    expect(x()).toBeGreaterThan(draggedX)
+    const cancelledX = x()
+
+    fireEvent.pointerCancel(window, at(20, 20, { pointerId: 1 }))
+    fireEvent.pointerMove(window, at(30, 30, { pointerId: 1 }))
+    expect(x()).toBe(cancelledX)
+  })
+})
+
 describe("undo of one gesture", () => {
   it("takes back all typing in a note, also after a click inside it", () => {
     const { container, doc } = renderCanvas({ texts: [note] })

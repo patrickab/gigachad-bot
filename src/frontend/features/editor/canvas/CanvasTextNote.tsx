@@ -6,6 +6,7 @@ import { useMemo, useRef, useState } from "react"
 import type { CanvasText } from "@/lib/domain/canvasDocument"
 import type { Point } from "@/lib/domain/edgeRouting"
 import { CanvasResizeHandle } from "@/features/editor/canvas/CanvasResizeHandle"
+import type { DragPress } from "@/features/editor/canvas/selection/useCanvasDrag"
 import { inkColor } from "@/lib/drawing"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
@@ -22,7 +23,7 @@ interface CanvasTextNoteProps {
   onEdit: (text: string) => void
   onFocusNote: (textarea: HTMLTextAreaElement) => void
   onBlurNote: () => void
-  onDragStart: (mode: "move" | "resize", clientX: number, clientY: number) => void
+  onDragStart: (mode: "move" | "resize", press: DragPress) => void
 }
 
 const DRAG_BAND_PX = 6
@@ -83,7 +84,7 @@ export function CanvasTextNote({ note: t, scale, offset, editing, autoFocus, onS
       <div
         className="absolute inset-x-0 top-0 opacity-0 group-hover/text:opacity-60 hover:!opacity-100 transition-opacity bg-[var(--ink-faint)] rounded-t"
         style={{ height: DRAG_BAND_PX, cursor: "grab" }}
-        onPointerDown={(e) => { e.stopPropagation(); onDragStart("move", e.clientX, e.clientY) }}
+        onPointerDown={(e) => { e.stopPropagation(); onDragStart("move", e) }}
       />
       {/* resize handle (bottom-right) — broadens/elongates the box */}
       <CanvasResizeHandle className="w-3 h-3 opacity-0 group-hover/text:opacity-100 transition-opacity" onDragStart={onDragStart} />

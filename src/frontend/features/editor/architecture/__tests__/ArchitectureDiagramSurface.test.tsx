@@ -176,6 +176,24 @@ describe("ArchitectureDiagramSurface", () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ nodes: [graph.nodes[0], { ...graph.nodes[1], kind: "database" }] }))
   })
 
+  it("on a read-only surface only shows a card's texts, while an editable title opens from the keyboard", () => {
+    const onChange = vi.fn()
+    const graph: DiagramGraph = { nodes: [node("shop", "Shop", { x: 0, y: 0 }, { bullets: ["takes orders"] })], edges: [] }
+    const { rerender } = render(<Surface graph={graph} onChange={onChange} readOnly select="shop" />)
+    const card = within(screen.getByTestId("flow"))
+
+    fireEvent.click(card.getByText("Shop"))
+    fireEvent.click(card.getByText(/takes orders/))
+    expect(card.queryAllByRole("button")).toEqual([])
+    expect(card.queryAllByRole("textbox")).toEqual([])
+    expect(screen.getByTestId("flow").querySelector("[tabindex]")).toBeNull()
+    expect(onChange).not.toHaveBeenCalled()
+
+    rerender(<Surface graph={graph} onChange={onChange} />)
+    fireEvent.keyDown(card.getByRole("button", { name: "Edit node title" }), { key: "Enter" })
+    expect(card.getByRole("textbox", { name: "Node title" })).toBeTruthy()
+  })
+
   it("writes a heading, then bullets, and commits them together once Enter on an empty bullet leaves the card", () => {
     const onChange = vi.fn()
     render(<Surface graph={{ nodes: [node("~draft-1", "")], edges: [] }} onChange={onChange} />)

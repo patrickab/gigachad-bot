@@ -2,11 +2,13 @@
 // - A new endpoint gets a new session; failed sends retry with backoff, only the latest pending mutation per entity is kept
 // - The stream (`@/lib/client`) dedupes replayed batches and reconnects itself; its connection state drives the sync
 //   status: a drop reads `error` (`offline` without network), the reopen publishes, and a reopen after `offline` resends
+// - A remote batch renders before the next event runs: an editor diffing an older document would delete or revert it
 // - A closed session keeps sending what is queued, batch after batch: without its stream the POST's answer confirms a batch,
 //   and a failing server is retried up to the attempt limit. A page that goes away takes the rest with it
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import {
   ApiError, loadCanvasSnapshot, onOnline, submitCanvasMutations, type CanvasEndpoint, type ConnectionState,
   subscribeToCanvasMutationBatches,
@@ -157,7 +159,7 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
       session.inFlight = null
       send(session)
     }
-    publish(session)
+    flushSync(() => publish(session))
   }, [publish, send])
 
   const load = useCallback(function loadSession(session: Session) {

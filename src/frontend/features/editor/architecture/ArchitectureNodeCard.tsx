@@ -4,6 +4,7 @@
 // useCardText holds the text drafts, useCardFit how much room they need. Edits
 // leave as patches through the node's data, with positions relative to the parent node;
 // a text edit is one patch, text and size together, when the focus leaves the card.
+// - Without data.onChange (read-only) the card is only shown: plain text, nothing to focus, no resizing
 // - Zoomed out, the stylesheet shows less of the text (data-detail): the elements stay, so
 //   measuring always finds the whole text. A card whose text is being edited shows it all
 // - Each text input lies over an invisible copy of its text: the copy wraps and gives the
@@ -11,7 +12,7 @@
 // - The text cuts itself, the card must not: the kind list opens past the card's edge
 "use client"
 
-import { useRef, useState, type CSSProperties, type FocusEvent } from "react"
+import { useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent } from "react"
 import { Handle, NodeResizer, Position, useStore, type NodeProps } from "@xyflow/react"
 import { X } from "lucide-react"
 import { isDraft } from "@/features/editor/architecture/diagramGraph"
@@ -77,6 +78,7 @@ export function ArchitectureNodeCard({ data, selected }: NodeProps<GraphFlowNode
   const controls = useCardControls(data, controlsVisible)
   const [isTextFocused, setIsTextFocused] = useState(false)
   const zoomDetail = useDiagramDetail()
+  const isEditable = data.onChange !== undefined
   const detail = editingTitle || isTextFocused ? "full" : zoomDetail
   const isKindEditable = data.kinds.length > 0 && !isDraft(data.id)
   const { lineHeight, surroundingsHeight } = TITLE_HEIGHTS[detail]
@@ -86,9 +88,17 @@ export function ArchitectureNodeCard({ data, selected }: NodeProps<GraphFlowNode
     if (event.currentTarget.contains(event.relatedTarget)) return
     setIsTextFocused(false)
     const editedText = finishText()
-    if (editedText) data.onChange(data.id, { ...editedText, ...sizeForText() })
+    if (editedText) data.onChange?.(data.id, { ...editedText, ...sizeForText() })
     else discardGrowth()
   }
+
+  const titleButtonProps = isEditable ? {
+    role: "button",
+    tabIndex: 0,
+    "aria-label": "Edit node title",
+    onClick: () => setEditingTitle(true),
+    onKeyDown: (event: KeyboardEvent) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setEditingTitle(true) } },
+  } : {}
 
   const text = (
     // Paper until the card is activated: a click selects it first, then its text and kind respond.
@@ -99,11 +109,9 @@ export function ArchitectureNodeCard({ data, selected }: NodeProps<GraphFlowNode
       !selected && "pointer-events-none group-focus-within/card:pointer-events-auto",
     )}>
       <div className={cn("relative min-w-6 text-[13px] font-medium leading-[18px] text-ink", !isFrame && "shrink-0")}>
-        <span role="button" tabIndex={0} aria-label="Edit node title"
-          className={cn("architecture-card-title cursor-text rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-muted", isFrame ? "whitespace-pre" : "whitespace-pre-wrap break-words", editingTitle && "invisible")}
+        <span {...titleButtonProps}
+          className={cn("architecture-card-title rounded-sm", isEditable && "cursor-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-muted", isFrame ? "whitespace-pre" : "whitespace-pre-wrap break-words", editingTitle && "invisible")}
           style={{ "--title-line-count": titleLineCount } as CSSProperties}
-          onClick={() => setEditingTitle(true)}
-          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setEditingTitle(true) } }}
         >{titleDraft || EMPTY_LINE}</span>
         {editingTitle && (
           <textarea ref={titleRef} autoFocus aria-label="Node title" rows={1} value={titleDraft}
@@ -114,22 +122,24 @@ export function ArchitectureNodeCard({ data, selected }: NodeProps<GraphFlowNode
       {isKindEditable
         // Looks exactly like the label; on an activated card, clicking it opens the list.
         ? <div className={cn("nodrag nopan flex shrink-0", !isFrame && "max-w-full self-start")} onPointerDown={(event) => event.stopPropagation()}>
-          <StyledSelect variant="inline" className={cn(KIND_CLASS, "hover:text-ink focus-visible:text-ink focus-visible:underline")} ariaLabel="Kind" value={data.kind} options={data.kinds.map((kind) => ({ value: kind, label: kind }))} onChange={(kind) => data.onChange(data.id, { kind })} />
+          <StyledSelect variant="inline" className={cn(KIND_CLASS, "hover:text-ink focus-visible:text-ink focus-visible:underline")} ariaLabel="Kind" value={data.kind} options={data.kinds.map((kind) => ({ value: kind, label: kind }))} onChange={(kind) => data.onChange?.(data.id, { kind })} />
         </div>
         // A draft has no kind yet, but once saved it needs the line: its size is measured with it.
         : <span className={cn(KIND_CLASS, "shrink-0")}>{data.kind || EMPTY_LINE}</span>}
       {/* A frame's body is where its children sit, so its description stays off the canvas; it remains editable in Text.
           Clicking below the bullets starts a new one. Focusable, so that click keeps focus inside the card instead of committing it. */}
       {!isFrame && (
-        <div tabIndex={-1} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-hidden pt-1 text-xs leading-4 text-ink-muted outline-none" onClick={(event) => { if (event.target === event.currentTarget) startBullet() }}>
+        <div tabIndex={isEditable ? -1 : undefined} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-hidden pt-1 text-xs leading-4 text-ink-muted outline-none" onClick={(event) => { if (isEditable && event.target === event.currentTarget) startBullet() }}>
           {bulletDrafts.map((bullet, index) => (
             <div key={index} className="flex shrink-0 gap-1.5">
               <span aria-hidden="true" className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-ink-subtle" />
               <div className="relative min-w-0 flex-1">
-                <span aria-hidden="true" className="invisible block whitespace-pre-wrap break-words">{bullet}{EMPTY_LINE}</span>
-                <textarea ref={(element) => { bulletRefs.current[index] = element }} aria-label="Node bullet" rows={1} value={bullet}
-                  onChange={(event) => editBullet(index, event.target.value)} onKeyDown={(event) => handleBulletKeyDown(event, index)}
-                  className={cn(TEXT_INPUT_CLASS, "break-words")} />
+                <span aria-hidden={isEditable || undefined} className={cn("block whitespace-pre-wrap break-words", isEditable && "invisible")}>{bullet}{EMPTY_LINE}</span>
+                {isEditable && (
+                  <textarea ref={(element) => { bulletRefs.current[index] = element }} aria-label="Node bullet" rows={1} value={bullet}
+                    onChange={(event) => editBullet(index, event.target.value)} onKeyDown={(event) => handleBulletKeyDown(event, index)}
+                    className={cn(TEXT_INPUT_CLASS, "break-words")} />
+                )}
               </div>
             </div>
           ))}
@@ -140,7 +150,7 @@ export function ArchitectureNodeCard({ data, selected }: NodeProps<GraphFlowNode
 
   return (
     <DiagramCard ref={cardRef} kind={isFrame ? "frame" : "card"} header={isFrame && text} selected={selected}
-      className={cn("architecture-card group/card", selected ? "cursor-grab active:cursor-grabbing" : "cursor-pointer")}
+      className={cn("architecture-card group/card", isEditable && selected ? "cursor-grab active:cursor-grabbing" : "cursor-pointer")}
       style={{ "--control-scale": controls.scale } as CSSProperties}
       // Hidden at rest, but interactive where they fit: a pen or finger (no hover) can still draw from a handle.
       data-controls-visible={controlsVisible || undefined}
@@ -149,12 +159,12 @@ export function ArchitectureNodeCard({ data, selected }: NodeProps<GraphFlowNode
       onFocus={(event) => { if (event.target instanceof HTMLTextAreaElement) setIsTextFocused(true) }} onBlur={handleBlur}
     >
       {!isFrame && text}
-      <NodeResizer isVisible={selected && controls.hasRoomForGrips} autoScale={false} minWidth={Math.min(NODE_MIN_WIDTH, data.width)} minHeight={minHeight} onResizeEnd={(_event, params) => {
+      <NodeResizer isVisible={isEditable && selected && controls.hasRoomForGrips} autoScale={false} minWidth={Math.min(NODE_MIN_WIDTH, data.width)} minHeight={minHeight} onResizeEnd={(_event, params) => {
         const x = snapToGrid(params.x)
         const y = snapToGrid(params.y)
         const width = snapToGrid(params.x + params.width) - x
         const height = Math.max(snapToGrid(params.y + params.height) - y, heightForText(width))
-        data.onChange(data.id, { width, height, position: { x, y } })
+        data.onChange?.(data.id, { width, height, position: { x, y } })
       }} />
       <Handle id="top" type="source" position={Position.Top} className="architecture-card-handle" />
       <Handle id="left" type="source" position={Position.Left} className="architecture-card-handle" />

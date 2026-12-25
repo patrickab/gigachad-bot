@@ -40,9 +40,9 @@ interface WorkbenchEditor {
   content: string | null
   /** Why the first file could not load, null otherwise. */
   loadError: FileLoadFailure | null
-  /** The text Neovim and the disk last agreed on for the shown file, null while unknown. */
+  /** The shown file's text on disk as last read or saved, null while unknown. */
   shownText: string | null
-  /** Every file open in Neovim and the text Neovim and the disk last agreed on. */
+  /** Every file open in Neovim and its text on disk as last read or saved. */
   synced: RefObject<ReadonlyMap<string, string>>
   /** Read the open file at `path` and take what it holds now like a change from outside. Never rejects. */
   refresh: (path: string) => Promise<void>
@@ -61,9 +61,10 @@ interface WorkbenchEditor {
  * - Saves go to the path Neovim names, one write at a time
  * - A file this device renames (`onFileMove`) or any device does (a change event with `moved_to`) is renamed in Neovim, unsaved edits stay
  * - A restart keeps the first file and the shown one, the other buffers are gone
- * - Every change of an open file from outside Neovim (the agent, a terminal, another device) is read and pushed into Neovim when it differs from its synced text, the backend merges it into unsaved edits
+ * - Every change of an open file from outside Neovim (the agent, a terminal, another device) is read and, when it differs from its synced text, becomes that text and is pushed into Neovim, the backend merges it into unsaved edits
+ * - Without a running session the change still becomes the synced text, which the rendered pane shows and a restart opens
  * - A file closed or renamed while it was read is not pushed
- * - A failed read or a push Neovim could not take yet is left to the file's next change
+ * - A failed read is left to the file's next change
  */
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor {
   // The session is named after its first file for good, its Neovim buffer follows the file's renames
@@ -137,13 +138,6 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
   })
   const { send: sendCommand } = editor
 
-  // Without Neovim there is no buffer to merge into: the disk text is what the rendered pane shows
-  const setContent = useCallback((text: string, bufferPath: string) => {
-    const taken = !enabled || sendCommand({ type: "set_content", content: text, path: bufferPath })
-    if (taken) updateSynced((next) => { if (next.has(bufferPath)) next.set(bufferPath, text) })
-    return taken
-  }, [enabled, sendCommand, updateSynced])
-
   const pull = useCallback(async (changedPath: string) => {
     let text: string
     try {
@@ -153,8 +147,10 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
       return
     }
     if (!syncedRef.current.has(changedPath) || text === syncedRef.current.get(changedPath)) return
-    setContent(text, changedPath)
-  }, [setContent])
+    // Kept also when no session takes it (stopped, or Neovim off): the rendered pane shows it and a restart opens it
+    sendCommand({ type: "set_content", content: text, path: changedPath })
+    updateSynced((next) => { next.set(changedPath, text) })
+  }, [sendCommand, updateSynced])
   useFollowFiles([...synced.keys()], (changedPath) => { void pull(changedPath) })
 
   const send = (command: NeovimCommand, refusal: string) => {

@@ -1,3 +1,6 @@
+// The ink selection of one canvas: lasso picking, move, scale, copy, delete and strokes dropped from another canvas.
+// - A drag runs through the canvas drag session and only previews; the document is written on release or cancel
+// - A cancelled drag has no drop point, so it never hands ink to another canvas
 "use client"
 
 import { useCallback, useEffect, useState, type RefObject } from "react"
@@ -6,7 +9,7 @@ import type { Point } from "@/lib/domain/edgeRouting"
 import { polyBounds, resizeBox, scalePoly, scaleStroke, strokesInLasso, type Poly, type SelBox } from "@/features/editor/canvas/selection/canvasSelection"
 import { dropTargetAt, registerDropTarget, remapAcrossCanvases, type StrokeDrop } from "@/features/editor/canvas/attachments/canvasTransfer"
 import { inkPoint, type StrokeData } from "@/lib/drawing"
-import type { DragSession } from "./useCanvasDrag"
+import type { DragPress, DragSession } from "./useCanvasDrag"
 
 const COPY_OFFSET_PX = 24 // screen px a duplicated selection is nudged by, so it reads as a new object
 
@@ -16,7 +19,7 @@ interface CanvasSelectionOptions {
   scaleRef: { readonly current: number }
   offsetRef: { readonly current: Point }
   commit: (next: CanvasDocument) => void
-  beginDrag: (session: DragSession, clientX: number, clientY: number) => void
+  beginDrag: (session: DragSession, press: DragPress) => void
 }
 
 /**
@@ -61,7 +64,7 @@ export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef,
 
   // Originals are snapshotted at gesture start so every frame maps from the same
   // source — repeated relative deltas would drift.
-  const startDrag = useCallback((handle: "move" | "resize", clientX: number, clientY: number) => {
+  const startDrag = useCallback((handle: "move" | "resize", press: DragPress) => {
     const originals = new Map<string, number[][]>()
     for (const s of liveRef.current.doc.strokes) {
       if (selectedIds.has(s.id)) originals.set(s.id, s.points.map((p) => [...p]))
@@ -88,7 +91,7 @@ export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef,
         setLasso(scalePoly(origLasso, origBox, next))
       },
       // Commit the drag, handing the ink to another canvas if it was released over one.
-      end: (e) => {
+      end: (release) => {
         if (box) {
           const final = box
           const cur = liveRef.current.doc
@@ -99,7 +102,7 @@ export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef,
           // Released over another canvas: hand the ink over and delete it here. Two
           // documents change, so it costs one undo step on each side.
           const el = containerRef.current
-          const drop = handle === "move" ? dropTargetAt(e.clientX, e.clientY, el) : null
+          const drop = handle === "move" && release ? dropTargetAt(release.clientX, release.clientY, el) : null
           if (drop && el) {
             commit({ ...cur, strokes: moved.filter((stroke) => !originals.has(stroke.id)) })
             drop(moved.filter((stroke) => originals.has(stroke.id)), { rect: el.getBoundingClientRect(), scale: scaleRef.current, offset: offsetRef.current })
@@ -110,7 +113,7 @@ export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef,
         }
         setPreview(null)
       },
-    }, clientX, clientY)
+    }, press)
   }, [liveRef, containerRef, scaleRef, offsetRef, selectedIds, lasso, beginDrag, commit, clear])
 
   const deleteSelected = useCallback(() => {

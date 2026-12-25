@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { DocumentEditor } from "@/features/editor/DocumentEditor"
+import type { CanvasEditorProps } from "@/features/editor/canvas/CanvasEditor"
+import { SharedCanvas } from "@/features/editor/canvas/SharedCanvas"
+import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import { fileViewerRawUrl } from "@/lib/client"
 
 const api = vi.hoisted(() => ({
@@ -9,6 +12,9 @@ const api = vi.hoisted(() => ({
   readFileRootRendered: vi.fn(() => new Promise<string>(() => {})),
   writeDocument: vi.fn(),
   writeRootFile: vi.fn(),
+  sharedCanvasEndpoint: (secret: string) => secret,
+  loadCanvasSnapshot: vi.fn(),
+  submitCanvasMutations: vi.fn(),
   ApiError: class ApiError extends Error {
     status: number
     constructor(message: string, status: number) {
@@ -28,13 +34,21 @@ const collaboration = vi.hoisted(() => ({
 }))
 
 vi.mock("@/features/editor/canvas/useCollaborativeCanvas", () => collaboration)
-vi.mock("@/features/editor/canvas/CanvasEditor", () => ({
-  CanvasEditor: ({ doc, onChange }: { doc: { strokes: Array<{ id: string; points: string[][] }> }; onChange: (next: unknown) => void }) => (
+vi.mock("@/lib/client/streams/canvas", () => ({ subscribeToCanvasMutationBatches: () => () => {} }))
+// Stands in for the canvas of a file on disk; `CollaborativeCanvasEditor` keeps the real canvas
+vi.mock("@/features/editor/canvas/CanvasEditor", async (importOriginal) => ({
+  ...await importOriginal<object>(),
+  CanvasEditor: ({ doc, onChange }: CanvasEditorProps) => (
     <button type="button" data-testid="canvas" onClick={() => onChange({ ...doc, strokes: [] })}>
       {doc.strokes[0]?.points[0]?.[0] ?? "empty"}
     </button>
   ),
 }))
+
+/** A stored canvas holding one text note. */
+function canvasWithNote(text: string) {
+  return { version: 1, frames: [], strokes: [], attachments: [], texts: [{ id: "note-1", x: 0, y: 0, width: 200, height: 40, size: 16, color: "#000", text }] }
+}
 vi.mock("@/features/editor/AssistedConsoleEditor", () => ({
   AssistedConsoleEditor: ({ value, children }: { value: string; children: React.ReactNode }) => <div><textarea aria-label="Document text" value={value} readOnly />{children}</div>,
 }))
@@ -92,18 +106,34 @@ describe("DocumentEditor canvas collaboration", () => {
 
   it("keeps a loaded canvas mounted when sync is transiently unavailable", async () => {
     collaboration.useCollaborativeCanvas.mockReturnValue({
-      document: { version: 1, frames: [], strokes: [{ id: "stroke-1", points: [["remote"]], color: "#000", width: 2 }], attachments: [], texts: [] },
+      document: canvasWithNote("remote"),
       replace: collaboration.replace,
       retry: collaboration.retry,
       status: "error",
     })
 
-    render(<DocumentEditor path="project/project/document/notes.canvas" slug="project" onClose={vi.fn()} />)
+    render(<DocumentEditor path="project/project/document/notes.canvas" slug="project" onClose={vi.fn()} />, { wrapper: UndoDeleteProvider })
 
-    expect(await screen.findByTestId("canvas")).toHaveTextContent("remote")
-    expect(screen.getByRole("status")).toHaveTextContent("Canvas sync interrupted")
+    expect(await screen.findByText("remote")).toBeInTheDocument()
+    expect(screen.getByText(/Canvas sync interrupted/)).toBeInTheDocument()
     fireEvent.click(screen.getByText("Retry"))
     expect(collaboration.retry).toHaveBeenCalledOnce()
+  })
+
+  it("tells on a shared canvas that the server refuses its edits", async () => {
+    const { useCollaborativeCanvas } = await vi.importActual<typeof import("@/features/editor/canvas/useCollaborativeCanvas")>("@/features/editor/canvas/useCollaborativeCanvas")
+    collaboration.useCollaborativeCanvas.mockImplementation(useCollaborativeCanvas)
+    api.loadCanvasSnapshot.mockResolvedValue({ revision: 1, document: canvasWithNote("shared") })
+    api.submitCanvasMutations.mockRejectedValue(new api.ApiError("Not found", 404))
+    render(<SharedCanvas secret="link" />, { wrapper: UndoDeleteProvider })
+
+    fireEvent.click(await screen.findByText("shared"))
+    expect(screen.queryByRole("status")).not.toBeInTheDocument()
+    fireEvent.change(screen.getByDisplayValue("shared"), { target: { value: "edited" } })
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Changes may not be saved")
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument()
+    expect(screen.getByDisplayValue("edited")).toBeInTheDocument()
   })
 })
 

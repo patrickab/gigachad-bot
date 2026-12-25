@@ -10,6 +10,7 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useResource } from "@/hooks/useResource"
 import { removeDocument, announceFileRemoval, notesResource, projectDocumentsResource } from "@/lib/client"
 import type { ProjectDocument } from "@/lib/domain/projects"
+import { isDiskPath } from "@/lib/paths"
 
 /** A list while it loads. */
 const NO_DOCUMENTS: ProjectDocument[] = []
@@ -28,9 +29,7 @@ interface CanvasAddMenuProps {
   onAddArchitecture: () => void
   onAddNewCanvas: () => void
   onAddCanvasFile: (path: string) => void
-  /** Attachments on the canvas follow a renamed note, whose key moves. */
-  onDocumentRenamed: (oldPath: string, newPath: string) => void
-  /** A deleted file's attachments go once the delete commits. */
+  /** A deleted file's attachments go once the delete commits, also when the file was only unlinked. */
   onDocumentDeleted: (path: string) => void
 }
 
@@ -59,7 +58,7 @@ function FileButton({ icon, name, onClick }: { icon: ReactNode; name: string; on
  * editor offers other canvases, so a canvas window can hold a file without handing out more.
  * Documents (generated tool artifacts included) are renamed and deleted in place: a rename moves the file, canvases and chats follow its new path.
  */
-export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onAddPdf, onAddDocument, onAddArchitecture, onAddNewCanvas, onAddCanvasFile, onDocumentRenamed, onDocumentDeleted }: CanvasAddMenuProps) {
+export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onAddPdf, onAddDocument, onAddArchitecture, onAddNewCanvas, onAddCanvasFile, onDocumentDeleted }: CanvasAddMenuProps) {
   const { ref: menuRef, open, toggle, close } = useMenuPopover({ escape: false })
   const docs = useResource(null, slug ? projectDocumentsResource(slug) : notesResource, open) ?? NO_DOCUMENTS
   const [renamingPath, setRenamingPath] = useState<string | null>(null)
@@ -74,7 +73,8 @@ export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onA
   const images = slug ? docs.filter((d) => d.mime.startsWith("image/")) : []
   const pdfs = slug ? docs.filter((d) => d.mime === "application/pdf") : []
   const documents = docs.filter((d) => d.path.endsWith(".md") || d.path.endsWith(".plot.json")).filter((d) => !deletePending(deleteKey(d.path)))
-  const canvases = slug && depth === 0 ? docs.filter((d) => d.path.endsWith(".canvas") && d.path !== docPath) : []
+  // A canvas window collaborates on a stored canvas, one on disk would never load
+  const canvases = slug && depth === 0 ? docs.filter((d) => d.path.endsWith(".canvas") && !isDiskPath(d.path) && d.path !== docPath) : []
 
   /** Every pick closes the menu; renaming and deleting keep it open. */
   const pick = (action: () => void) => () => { action(); close() }
@@ -85,8 +85,7 @@ export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onA
     const name = nextName.trim()
     if (!name || name === currentName) return
     try {
-      const renamed = await renameDocument(slug ?? "", path, name)
-      if (renamed.path !== path) onDocumentRenamed(path, renamed.path)
+      await renameDocument(slug ?? "", path, name)
     } catch { /* the stored name stays authoritative when rename fails */ }
   }
 

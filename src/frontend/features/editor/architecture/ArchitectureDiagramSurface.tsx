@@ -130,7 +130,7 @@ export function ArchitectureDiagramSurface({ graph, onChange, className, readOnl
 
   // Flow state is a local copy, re-synced from the graph while keeping what React Flow owns.
   const syncNodes = useCallback((graphNodes: DiagramGraph["nodes"]) => {
-    setNodes((current) => reconcile(current, toFlowNodes(graphNodes, changeNode, nodeKinds, readOnly ? undefined : claimAutoEdit, removal)))
+    setNodes((current) => reconcile(current, toFlowNodes(graphNodes, readOnly ? undefined : changeNode, nodeKinds, readOnly ? undefined : claimAutoEdit, removal)))
   }, [changeNode, nodeKinds, claimAutoEdit, readOnly, removal, setNodes])
   useLayoutEffect(() => syncNodes(graph.nodes), [graph.nodes, syncNodes])
   useEffect(() => {
@@ -139,10 +139,13 @@ export function ArchitectureDiagramSurface({ graph, onChange, className, readOnl
   useEffect(() => {
     if (select) selectNodes(new Set([select]))
   }, [select, selectNodes])
-  // Only an activated (selected) card moves. Any other card is paper: a drag
+  // Only an activated (selected) card moves, and none when read-only. Any other card is paper: a drag
   // on it pans (React Flow pans from non-draggable nodes), a pen draws on it,
   // and a click activates it.
-  const flowNodes = useMemo(() => nodes.map((node) => node.draggable === !!node.selected ? node : { ...node, draggable: !!node.selected }), [nodes])
+  const flowNodes = useMemo(() => nodes.map((node) => {
+    const isMovable = !readOnly && !!node.selected
+    return node.draggable === isMovable ? node : { ...node, draggable: isMovable }
+  }), [nodes, readOnly])
   const { cards, edgeGeometry } = useEdgeGeometry({ nodes, edges: graph.edges, edgeStyle, flow, readOnly, onPathChange: changeEdgePath, onLabelChange: changeEdgeLabel })
 
   const addDraft = useCallback(({ x, y, width, height }: Rect, parent: string | null) => {

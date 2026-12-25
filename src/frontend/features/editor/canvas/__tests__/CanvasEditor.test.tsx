@@ -17,7 +17,7 @@ import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import type { CanvasAttachment, CanvasDocument } from "@/lib/domain/canvasDocument"
-import { type ChangeEvent, watchDocumentLists, onFileChange, onFileMove, type FileMove } from "@/lib/client"
+import { type ChangeEvent, watchDocumentLists, onFileChange, onFileMove, announceFileMove, announceFileRemoval, type FileMove } from "@/lib/client"
 
 const noop = () => {}
 
@@ -63,6 +63,7 @@ vi.mock("@/features/editor/DocumentEditor", () => ({
 }))
 const api = vi.hoisted(() => ({
   canvasEndpoint: (key: string) => key,
+  sharedCanvasEndpoint: (secret: string) => secret,
   writeBinaryDocument: vi.fn(),
   listProjectDocuments: vi.fn(async () => [{ path: "project/proj/document/notes.canvas", name: "notes.canvas", mime: "application/json" }]),
   loadFileViewerText: vi.fn(async () => ""),
@@ -110,6 +111,7 @@ vi.mock("@/lib/client/streams/changes", () => ({
 }))
 
 import { CanvasEditor } from "@/features/editor/canvas/CanvasEditor"
+import { SharedCanvas } from "@/features/editor/canvas/SharedCanvas"
 import { FileCanvasEditor } from "@/features/editor/canvas/FileCanvasEditor"
 import { emptyCanvasDoc, parseCanvasDoc, serializeCanvasDoc } from "@/lib/domain/canvasDocument"
 
@@ -609,6 +611,84 @@ describe("PDF attachments", () => {
   })
 })
 
+describe("followed files", () => {
+  const folder = "project/proj/document/sub"
+  const initialDoc: CanvasDocument = {
+    ...emptyCanvasDoc(),
+    frames: [{ id: "image", kind: "image", x: 0, y: 0, width: 300, path: `${folder}/old.png` }],
+    attachments: [{ id: "pdf", kind: "pdf", path: `${folder}/old.pdf`, x: 0, y: 400, width: 300 }],
+    texts: [{ id: "note", x: 500, y: 0, width: 240, height: 80, text: "note", color: "#000", size: 16 }],
+  }
+  const announceChange = (event: Pick<ChangeEvent, "resource_key" | "operation" | "moved_to">) => {
+    for (const listener of changes.listeners) listener({ seq: 1, resource_kind: "document", version: null, device_id: "other", ...event })
+  }
+
+  it.each([
+    ["this device", (from: string, to: string) => announceFileMove({ from, to })],
+    ["another device", (from: string, to: string) => announceChange({ resource_key: from, operation: "move", moved_to: to })],
+  ])("follows a rename announced by %s, outside undo", (_, rename) => {
+    const seen: CanvasDocument[] = []
+    const { container, getByTestId } = render(<Harness seen={seen} slug="proj" initialDoc={initialDoc} />)
+    // A reopened note holds a gesture that has not written yet
+    act(() => { fireEvent.click(getByTestId("document-markdown")) })
+
+    act(() => {
+      rename(`${folder}/old.pdf`, `${folder}/new.pdf`)
+      rename(`${folder}/old.png`, `${folder}/new.png`)
+    })
+    expect(toolbarButton(container, "Undo")).toBeDisabled()
+    act(() => { fireEvent.click(getByTestId("pdf-viewer")) })
+
+    expect(latest(seen).attachments[0]).toMatchObject({ path: `${folder}/new.pdf`, page: 4 })
+    expect(latest(seen).frames[0]!.path).toBe(`${folder}/new.png`)
+  })
+
+  it.each([
+    ["file, removed on this device", () => { announceFileRemoval(`${folder}/old.pdf`); announceFileRemoval(`${folder}/old.png`) }],
+    ["folder, removed on another device", () => announceChange({ resource_key: folder, operation: "delete" })],
+  ])("drops the windows and frames of a removed %s", (_, remove) => {
+    const seen: CanvasDocument[] = []
+    render(<Harness seen={seen} slug="proj" initialDoc={initialDoc} />)
+
+    act(() => { remove() })
+
+    expect(latest(seen).attachments).toEqual([])
+    expect(latest(seen).frames).toEqual([])
+  })
+
+  it("drops the window of a file the add menu deletes, also one only unlinked from the project", async () => {
+    const path = "project/proj/document/kept.md"
+    api.listProjectDocuments.mockResolvedValueOnce([{ path, name: "kept.md", mime: "text/markdown" }])
+    api.removeDocument.mockResolvedValueOnce([])
+    api.removeDocument.mockClear()
+    const seen: CanvasDocument[] = []
+    const { container, getByLabelText } = render(<Harness seen={seen} slug="proj" initialDoc={{ ...emptyCanvasDoc(), attachments: [{ id: "kept", kind: "document", path, x: 0, y: 0, width: 720 }] }} />)
+    act(() => { toolbarButton(container, "Add to canvas").click() })
+    await act(async () => {})
+
+    vi.useFakeTimers()
+    try {
+      fireEvent.click(getByLabelText("Delete kept.md"))
+      await act(async () => { vi.advanceTimersByTime(6000) })
+    } finally {
+      vi.useRealTimers()
+    }
+
+    expect(latest(seen).attachments).toEqual([])
+    api.removeDocument.mockClear()
+  })
+
+  it("leaves a share link's visitor off the owner's change feed", () => {
+    changes.listeners.clear()
+    render(
+      <UndoDeleteProvider>
+        <SharedCanvas secret="secret" />
+      </UndoDeleteProvider>,
+    )
+    expect(changes.listeners.size).toBe(0)
+  })
+})
+
 describe("panning", () => {
   // jsdom has no PointerEvent: without it the canvas never sees that a mouse pans
   beforeEach(() => vi.stubGlobal("PointerEvent", class extends MouseEvent {
@@ -780,6 +860,20 @@ describe("document attachments", () => {
     expect(changed).toEqual(["/work/paper.tex"])
     stopMoves()
     stopChanges()
+  })
+
+  it("offers the project's stored canvases, none that lies on disk", async () => {
+    api.listProjectDocuments.mockResolvedValueOnce([
+      { path: "project/proj/document/board.canvas", name: "board.canvas", mime: "application/json" },
+      { path: "/home/u/notes/disk.canvas", name: "disk.canvas", mime: "application/json" },
+    ])
+    const { container } = render(<Harness seen={[]} slug="proj" />)
+
+    act(() => { toolbarButton(container, "Add to canvas").click() })
+    await act(async () => {})
+
+    expect(container.textContent).toContain("board.canvas")
+    expect(container.textContent).not.toContain("disk.canvas")
   })
 
   it("lists notes-scoped artifacts when the canvas has no project slug", async () => {

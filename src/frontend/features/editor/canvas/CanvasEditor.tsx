@@ -1,8 +1,9 @@
 // The infinite pan/zoom canvas of ink, frames, attachments and text notes, plain or bound to a collaboration.
 // - Camera state is local; every document edit goes through `onChange`
+// - `CollaborativeCanvasEditor` binds it to a canvas's sync and is the one place that tells when edits are not stored
 "use client"
 
-import { useCallback, useMemo, useRef } from "react"
+import { useCallback, useMemo, useRef, type ComponentProps } from "react"
 import { emptyCanvasDoc, type CanvasDocument, type NestedCanvasAttachment } from "@/lib/domain/canvasDocument"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { inkColor } from "@/lib/drawing"
@@ -48,6 +49,8 @@ export interface CanvasEditorProps {
   // embedded view magnifies with it, so zooming the host scales the nested
   // content along with its frame instead of revealing more or less of it.
   hostScale?: number
+  // A share link's visitor has no login: nothing on his canvas may open the owner's change feed.
+  isGuest?: boolean
 }
 
 /** Whether a key press on `target` belongs to the canvas `root`: the innermost canvas around it, or the outermost one when no canvas holds it. */
@@ -57,7 +60,7 @@ function isKeyTargetOfCanvas(target: EventTarget | null, root: HTMLElement | nul
 }
 
 /** Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes through `onChange`. */
-export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1 }: CanvasEditorProps) {
+export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1, isGuest = false }: CanvasEditorProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const isOwnKeyTarget = useCallback((target: EventTarget | null) => isKeyTargetOfCanvas(target, rootRef.current, depth === 0), [depth])
@@ -65,12 +68,12 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   const active = useTabActive()
 
   const { scale, offset, settledScale, scaleRef, offsetRef, screenToCanvas, pointAtCenter, isPanning, startPan, movePan, endPan } = useCanvasCamera(containerRef, { viewport: doc.viewport, hostScale, depth })
-  const { liveRef, applyChange, commit, snapshot, snapshotOnce, endGesture, undo: undoHistory, redo: redoHistory, canUndo, canRedo } = useCanvasHistory(doc, onChange)
+  const { liveRef, applyChange, applyOutsideChange, commit, snapshot, snapshotOnce, endGesture, undo: undoHistory, redo: redoHistory, canUndo, canRedo } = useCanvasHistory(doc, onChange)
   const { beginDrag, startDrag } = useCanvasDrag({ liveRef, scaleRef, snapshotOnce, applyChange, endGesture })
   const selection = useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag })
   const { clear: clearSelection, select } = selection
   const insert = useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, active })
-  const attachments = useCanvasAttachments({ liveRef, commit, applyChange, slug })
+  const attachments = useCanvasAttachments({ liveRef, commit, applyChange, applyOutsideChange, slug, isGuest })
   const shownName = useDisplayName()
   const captureScreenshot = useCanvasScreenshot({ liveRef, containerRef, screenToCanvas })
 
@@ -106,8 +109,8 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   // A canvas window's body. Passed down rather than imported by the window, so editor and window stay out of an import cycle.
   const { patchAttachment } = attachments
   const renderNestedCanvas = useCallback((att: NestedCanvasAttachment, name: string, hostScale: number) => (
-    <NestedCanvas attachment={att} name={name} slug={slug} depth={depth} hostScale={hostScale} onChange={(d) => patchAttachment(att.id, { canvas: d })} />
-  ), [slug, depth, patchAttachment])
+    <NestedCanvas attachment={att} name={name} slug={slug} depth={depth} hostScale={hostScale} isGuest={isGuest} onChange={(d) => patchAttachment(att.id, { canvas: d })} />
+  ), [slug, depth, isGuest, patchAttachment])
   const pdfPen = useMemo(() => ({ color: inkStrokeColor, width: inkWidth, highlight: highlighting }), [inkStrokeColor, inkWidth, highlighting])
 
   const addMenu = (
@@ -122,7 +125,6 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
       onAddArchitecture={insert.addArchitecture}
       onAddNewCanvas={insert.addNewCanvas}
       onAddCanvasFile={insert.addCanvasFile}
-      onDocumentRenamed={attachments.followRenamedDocument}
       onDocumentDeleted={attachments.dropDeletedDocument}
     />
   )
@@ -167,7 +169,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
                 frame={f}
                 aspect={attachments.frameAspect(f)}
                 scale={scale}
-                onDragStart={(mode, x, y) => startDrag("frames", f.id, mode, x, y)}
+                onDragStart={(mode, press) => startDrag("frames", f.id, mode, press)}
                 onRemove={() => attachments.removeFrame(f.id)}
                 onAspect={(r) => attachments.setAspect(f.id, r)}
               />
@@ -210,7 +212,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
               pdfAspect={attachments.aspectOf(att.id)}
               full={attachments.fullscreenId === att.id}
               inert={tool === "screenshot"}
-              onDragStart={(mode, x, y) => startDrag("attachments", att.id, mode, x, y)}
+              onDragStart={(mode, press) => startDrag("attachments", att.id, mode, press)}
               onToggleFullscreen={() => attachments.toggleFullscreen(att.id)}
               onRemove={() => attachments.removeAttachment(att.id)}
               onPatch={patchAttachment}
@@ -239,7 +241,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
             onEdit={(value) => editText(t.id, value)}
             onFocusNote={(textarea) => focusText(t.id, textarea)}
             onBlurNote={() => blurText(t.id)}
-            onDragStart={(mode, x, y) => startDrag("texts", t.id, mode, x, y)}
+            onDragStart={(mode, press) => startDrag("texts", t.id, mode, press)}
           />
         ))}
       </div>
@@ -257,16 +259,17 @@ const EMPTY_NESTED = emptyCanvasDoc()
  * Body of a canvas window on a canvas at `depth`: inline contents edit through `onChange`, a canvas file opens its own collaboration.
  * Past MAX_NEST_DEPTH a window stops opening its file, so a cycle (A embeds B, B embeds A) can't recurse forever.
  */
-function NestedCanvas({ attachment, name, slug, depth, hostScale, onChange }: {
+function NestedCanvas({ attachment, name, slug, depth, hostScale, isGuest, onChange }: {
   attachment: NestedCanvasAttachment
   name: string
   slug?: string
   depth: number
   hostScale: number
+  isGuest: boolean
   onChange: (doc: CanvasDocument) => void
 }) {
   if (!attachment.path) {
-    return <CanvasEditor doc={attachment.canvas ?? EMPTY_NESTED} onChange={onChange} slug={slug} depth={depth + 1} hostScale={hostScale} />
+    return <CanvasEditor doc={attachment.canvas ?? EMPTY_NESTED} onChange={onChange} slug={slug} depth={depth + 1} hostScale={hostScale} isGuest={isGuest} />
   }
   if (depth >= MAX_NEST_DEPTH) {
     return (
@@ -275,17 +278,36 @@ function NestedCanvas({ attachment, name, slug, depth, hostScale, onChange }: {
       </div>
     )
   }
-  return <CollaborativeCanvasEditor endpoint={canvasEndpoint(attachment.path)} docPath={attachment.path} slug={slug} depth={depth + 1} hostScale={hostScale} />
+  return <CollaborativeCanvasEditor endpoint={canvasEndpoint(attachment.path)} docPath={attachment.path} slug={slug} depth={depth + 1} hostScale={hostScale} isGuest={isGuest} />
 }
 
-/** A canvas from its collaboration: a file-backed window or a shared canvas, another view onto the same collaboration owner. */
-export function CollaborativeCanvasEditor({ endpoint, ...props }: { endpoint: CanvasEndpoint } & Omit<CanvasEditorProps, "doc" | "onChange">) {
+type CollaborativeCanvasEditorProps = Omit<CanvasEditorProps, "doc" | "onChange"> & {
+  endpoint: CanvasEndpoint
+  /** Places the loaded canvas, which fills its parent by default. */
+  className?: string
+  loadFailureMessage?: string
+  loadStateSize?: ComponentProps<typeof LoadFailure>["size"]
+}
+
+/** A canvas from its collaboration, with a line and Retry while edits are not stored: full screen, a file-backed window or a shared canvas. */
+export function CollaborativeCanvasEditor({ endpoint, className, loadFailureMessage = "Failed to load this canvas.", loadStateSize = "fill", ...props }: CollaborativeCanvasEditorProps) {
   const { document, replace, status, retry } = useCollaborativeCanvas(endpoint)
 
   if (!document) {
     return status === "error"
-      ? <LoadFailure message="Failed to load this canvas." onRetry={retry} size="fill" />
-      : <LoadingPlaceholder size="fill" />
+      ? <LoadFailure message={loadFailureMessage} onRetry={retry} size={loadStateSize} />
+      : <LoadingPlaceholder size={loadStateSize} />
   }
-  return <CanvasEditor doc={document} onChange={replace} {...props} />
+  const isUnsaved = status === "error" || status === "offline"
+  return (
+    <div className={cn("flex h-full flex-col", className)}>
+      {isUnsaved && (
+        <div role="status" className="flex items-center justify-between gap-2 px-3 py-1 text-[10px] text-ink-faint border-b border-divider/50">
+          <span>Canvas sync interrupted. Changes may not be saved.</span>
+          <button onClick={retry} className="rounded px-1.5 py-0.5 text-ink-subtle hover:text-ink hover:bg-hover transition-colors">Retry</button>
+        </div>
+      )}
+      <CanvasEditor doc={document} onChange={replace} {...props} />
+    </div>
+  )
 }

@@ -1,3 +1,5 @@
+// An attachment window on the canvas: a card with title bar and resize grip around a PDF, document, diagram or nested canvas.
+// - Positioned HTML over the canvas SVG; moves and resizes run through the canvas drag, the window only shows itself lifted
 "use client"
 
 import { memo, useState, type ReactNode } from "react"
@@ -8,6 +10,7 @@ import type { Point } from "@/lib/domain/edgeRouting"
 import { cn } from "@/lib/utils"
 import { LazyArchitectureWindow } from "@/features/editor/architecture/LazyArchitectureWindow"
 import { CanvasResizeHandle } from "@/features/editor/canvas/CanvasResizeHandle"
+import type { DragPress } from "@/features/editor/canvas/selection/useCanvasDrag"
 import { LazyAnnotatedPdfViewer } from "@/features/editor/pdf/LazyAnnotatedPdfViewer"
 import { CanvasDocumentAttachment } from "./CanvasDocumentAttachment"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
@@ -31,7 +34,7 @@ interface CanvasAttachmentWindowProps {
   full: boolean
   /** Screenshot selection drags over the window, so it must not swallow the pointer. */
   inert: boolean
-  onDragStart: (mode: "move" | "resize", clientX: number, clientY: number) => void
+  onDragStart: (mode: "move" | "resize", press: DragPress) => void
   onToggleFullscreen: () => void
   onRemove: () => void
   onPatch: (id: string, patch: AttachmentPatch) => void
@@ -55,11 +58,14 @@ export function CanvasAttachmentWindow({
 }: CanvasAttachmentWindowProps) {
   const [editingTitle, setEditingTitle] = useState(false)
   useEscapeLayer(() => setEditingTitle(false), editingTitle)
-  const [lifted, setLifted] = useState(false)
-  useEventListener("window", "pointerup", () => setLifted(false))
-  const startDrag = (mode: "move" | "resize", clientX: number, clientY: number) => {
-    setLifted(true)
-    onDragStart(mode, clientX, clientY)
+  const [liftingPointerId, setLiftingPointerId] = useState<number | null>(null)
+  const lifted = liftingPointerId !== null
+  const lower = (e: PointerEvent) => setLiftingPointerId((id) => id === e.pointerId ? null : id)
+  useEventListener("window", "pointerup", lower)
+  useEventListener("window", "pointercancel", lower)
+  const startDrag = (mode: "move" | "resize", press: DragPress) => {
+    setLiftingPointerId((id) => id ?? press.pointerId)
+    onDragStart(mode, press)
   }
   const pdf = att.kind === "pdf"
   const fixedSize = attachmentTraits[att.kind].fixedHeight
@@ -98,7 +104,7 @@ export function CanvasAttachmentWindow({
           "canvas-card-chrome flex items-center gap-1.5 px-2.5 py-1 select-none shrink-0",
           !full && "cursor-grab active:cursor-grabbing",
         )}
-        onPointerDown={(e) => { e.stopPropagation(); if (!full) startDrag("move", e.clientX, e.clientY) }}
+        onPointerDown={(e) => { e.stopPropagation(); if (!full) startDrag("move", e) }}
       >
         {att.kind === "canvas" ? <SquarePen className="h-3 w-3 text-ink-faint shrink-0" /> : <FileType className="h-3 w-3 text-ink-faint shrink-0" />}
         {editingTitle ? (

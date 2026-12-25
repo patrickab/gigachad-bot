@@ -1,3 +1,5 @@
+// Draws one slide of a deck for `PresentationWindow` and `PresenterView`, with the live applets and videos
+// that `slideEmbeds` finds in the PDF's links. The play badge's colours are fixed, a slide follows no theme.
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -146,7 +148,7 @@ function SlideVideo({ src, box, muted }: { src: string; box: SlideBox; muted: bo
       onEnded={showStill}
       className={cn("absolute inset-0 h-full w-full object-contain", clipState === "still" && "invisible")}
     />
-    {clipState !== "playing" && <span aria-hidden className="relative rounded-full bg-black/60 p-3 text-white">
+    {clipState !== "playing" && <span aria-hidden className="relative rounded-full bg-[#000]/60 p-3 text-[#fff]">
       <Play className="size-6 fill-current" />
     </span>}
   </button>

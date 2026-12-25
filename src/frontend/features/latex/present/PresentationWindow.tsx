@@ -1,3 +1,5 @@
+// One window of a talk: loads the deck's PDF, turns keys into slide changes (`useSlidePosition`) and shows
+// `SlideView` (audience) or `PresenterView`. The audience's black is fixed, a projected slide follows no theme.
 "use client"
 
 import { useMemo, useState } from "react"
@@ -82,7 +84,7 @@ export function PresentationWindow({ pdfUrl, role, channel }: PresentParams) {
     onLoadSuccess={load}
     loading={<LoadingPlaceholder size="fill" />}
     error={<div className="flex h-full items-center justify-center text-sm text-ink-faint">Could not load the PDF</div>}
-    className={cn("h-dvh", role === "audience" ? "bg-black" : "bg-paper text-ink")}
+    className={cn("h-dvh", role === "audience" ? "bg-[#000]" : "bg-paper text-ink")}
   >
     {deck && (role === "audience"
       ? <main aria-label="Slide" className="h-full" onClick={enterFullscreen}>

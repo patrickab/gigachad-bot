@@ -22,7 +22,8 @@ export interface NodeRemoval {
 export type NodePatch = Partial<Pick<DiagramNode, "title" | "bullets" | "kind" | "width" | "height" | "position">>
 
 export interface ArchitectureNodeData extends DiagramNode, Record<string, unknown> {
-  onChange: (id: string, patch: NodePatch) => void
+  /** Absent when read-only: the card then shows its text plainly and takes no input. */
+  onChange?: (id: string, patch: NodePatch) => void
   /** Kinds a selected node may switch to; empty when it cannot. */
   kinds: readonly string[]
   /** True exactly once, for the node the user just created. */

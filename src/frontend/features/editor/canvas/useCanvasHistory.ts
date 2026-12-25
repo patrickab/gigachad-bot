@@ -66,6 +66,15 @@ export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocu
     liveRef.current.onChange(next)
   }, [])
 
+  // A write no local gesture made, like following a renamed file: it enters no undo step.
+  const applyOutsideChange = useCallback((next: CanvasDocument) => {
+    const gesture = gestureRef.current
+    // A written gesture takes it over at its next write, one still unwritten has to do so now
+    if (gesture && !gesture.after) gesture.before = withOutsideChanges(gesture.before, liveRef.current.doc, next)
+    liveRef.current.doc = next
+    liveRef.current.onChange(next)
+  }, [])
+
   // Discrete (non-drag) mutation: snapshot, then apply.
   const commit = useCallback((next: CanvasDocument) => {
     snapshot()
@@ -111,5 +120,5 @@ export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocu
   const undo = useCallback(() => travel("undo"), [travel])
   const redo = useCallback(() => travel("redo"), [travel])
 
-  return { liveRef, applyChange, commit, snapshot, snapshotOnce, endGesture, undo, redo, canUndo: undoStack.length > 0, canRedo: redoStack.length > 0 }
+  return { liveRef, applyChange, applyOutsideChange, commit, snapshot, snapshotOnce, endGesture, undo, redo, canUndo: undoStack.length > 0, canRedo: redoStack.length > 0 }
 }

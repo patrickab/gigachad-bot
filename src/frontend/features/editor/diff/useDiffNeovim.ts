@@ -1,4 +1,5 @@
 // Opens one changed file of a root in Neovim against HEAD, from the diff view.
+// A change of that file on disk is pushed into the session and kept as the document's content, so a restart of a stopped session opens it.
 import { useCallback, useRef, useState } from "react"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
 import { fetchRootDiffContent, loadFileViewerText, writeRootFile } from "@/lib/client"
@@ -47,6 +48,7 @@ export function useDiffNeovim(root: string, onReturn: () => void) {
       if (text === diskText.current) return
       diskText.current = text
       session.send({ type: "set_content", content: text, path })
+      setEditing((current) => current?.path === path ? { ...current, content: text } : current)
     }).catch(() => {})
   })
 
