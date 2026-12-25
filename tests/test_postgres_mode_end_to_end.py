@@ -192,6 +192,46 @@ def test_systems_modules_and_views_form_one_architecture(client, c4_service):
     assert client.post(f"{base}/source", json={"path": "../escape.c4"}, headers=alice).status_code == 400
 
 
+def test_saving_architecture_source_prunes_removed_elements_and_refuses_typos(client, c4_service):
+    alice = headers("alice@example.test", str(uuid4()))
+    slug = f"arch-{uuid4().hex[:8]}"
+    client.post("/api/projects", json={"name": slug}, headers=alice)
+    url = f"/api/architecture/{slug}/source"
+    source = """specification {
+  element system
+}
+model {
+  shop = system 'Shop'
+  bank = system 'Bank'
+  mail = system 'Mail'
+  shop -> bank 'pays'
+  shop -> mail 'notifies'
+}
+"""
+    assert client.post(url, json={"path": "shop.c4", "content": source}, headers=alice).status_code == 200
+
+    def save(content: str):
+        return client.put(url, json={"path": "shop.c4", "content": content}, headers=alice)
+
+    def stored() -> str:
+        return client.get("/api/fileviewer/text", params={"path": f"graph/{slug}/shop.c4"}, headers=alice).json()["content"]
+
+    mistyped = source.replace("shop -> mail", "shop -> mial")
+    refused = save(mistyped)
+    assert refused.status_code == 400
+    assert "shop.c4:9 refers to 'mial'" in refused.json()["detail"]
+    assert stored() == source
+
+    # The line is the typed one, also when the uses of a removed element above it would go.
+    bank = "  bank = system 'Bank'\n"
+    refused = save(mistyped.replace(bank, ""))
+    assert "shop.c4:8 refers to 'mial'" in refused.json()["detail"]
+    assert stored() == source
+
+    assert save(source.replace(bank, "")).status_code == 200
+    assert stored() == source.replace(bank, "").replace("  shop -> bank 'pays'\n", "")
+
+
 def test_attachment_bytes_round_trip_through_the_asset_route(client):
     device = str(uuid4())
     alice = headers("alice@example.test", device)

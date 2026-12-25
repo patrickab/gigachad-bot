@@ -1,4 +1,4 @@
-"""Chat attachments: uploads with their parsed-markdown sidecars, and mounted files attached as live references.
+"""Chat attachments: uploads with their parsed-markdown sidecars, mounted files and project PDFs as live references.
 
 PDFs also go into the shared library (``attachment_materialize``), which caches their MinerU markdown.
 """
@@ -96,6 +96,13 @@ def attach_host_file(assets: AssetStore, file: Path) -> AttachResult:
         _add_markdown(assets, result, sync_library_pdf(assets, file.name, file.read_bytes()))
     else:
         result.content = read_text_or_none(file)
+    return result
+
+
+def attach_project_pdf(assets: AssetStore, key: str, content: bytes) -> AttachResult:
+    """The stored project PDF *key* with its cached markdown, its bytes *content* first synced into the shared library."""
+    result = AttachResult(name=PurePosixPath(key).name, mime=mime_for(key), path=key)
+    _add_markdown(assets, result, sync_library_pdf(assets, result.name, content))
     return result
 
 

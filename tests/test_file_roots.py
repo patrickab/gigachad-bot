@@ -15,7 +15,7 @@ from backend.routes import file_roots as file_roots_route
 from backend.routes import fileviewer as fileviewer_route
 from backend.routes import threads as threads_route
 from backend.routes.deps import get_file_roots, get_project_store, get_thread_imports, get_thread_owners, get_user_scope
-from lib import engine, git_worktree
+from lib import engine, extract_queue, git_worktree
 from lib import git as git_library
 from lib.attachment_materialize import sync_library_pdf
 from lib.changes import UserScope
@@ -156,6 +156,7 @@ def _reference_client(roots: FileRoots, project: _Project) -> TestClient:
             file_attach_route.get_project_store: project,
             file_attach_route.get_asset_store: None,
             file_attach_route.get_extraction_publisher: None,
+            file_attach_route.get_document_store: None,
             documents_route.get_architecture_store: SimpleNamespace(source_paths=lambda: []),
         },
     )
@@ -690,6 +691,32 @@ def test_a_folder_changed_between_mount_rounds_is_mounted_as_it_is_now(
     change(tmp_path)
 
     assert mounted_roots().mount_repositories_of(folders) == [tmp_path / name for name in mounted_after]
+
+
+def test_attaching_a_project_pdf_never_answers_the_text_of_its_namesake_in_another_project(monkeypatch):
+    monkeypatch.setattr(extract_queue, "enqueue", lambda _pdf: None)
+    assets = MemoryAssetStore()
+    client = route_client(
+        file_attach_route.router,
+        documents_route.router,
+        overrides={
+            file_attach_route.get_file_roots: None,
+            file_attach_route.get_project_store: _Project(),
+            file_attach_route.get_document_store: MemoryDataStore(),
+            file_attach_route.get_asset_store: assets,
+            file_attach_route.get_extraction_publisher: lambda *_: None,
+        },
+    )
+    for slug in ("first", "second"):
+        upload = {"file": ("slides.pdf", f"%PDF {slug}".encode(), "application/pdf")}
+        assert client.post("/api/documents/write-binary", params={"slug": slug}, files=upload).status_code == 200
+        assets.write("mineru_markdown", library_markdown("slides"), f"text of {slug}".encode())
+
+    first_key = "project/first/document/slides.pdf"
+    attached = client.post("/api/fileroots/attach", params={"path": first_key}).json()
+
+    assert (attached["path"], attached["parsedMd"], attached["extractionFailed"]) == (first_key, None, False)
+    assert assets.assets["PDFs/slides.pdf"].content == b"%PDF first"
 
 
 def test_an_interrupted_pdf_replacement_leaves_no_old_text(monkeypatch):

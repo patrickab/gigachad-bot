@@ -97,7 +97,10 @@ export const worktreesResource = resourceFamily((mount) => fetchWorktrees(mount)
 export const templateSetsResource = createResource(() => loadTemplateSets())
 
 /** A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. */
-export const architectureResource = resourceFamily((slug) => syncCursorReady().then(() => readArchitecture(slug)))
+export const architectureResource = resourceFamily(async (slug) => {
+  await syncCursorReady()
+  return readArchitecture(slug)
+}, KEEP_EQUAL)
 
 /** Every chat history file and the branch metadata of each, read together. */
 export const historiesResource = createResource(async (signal) => {
@@ -133,11 +136,13 @@ export async function refreshRootTree(): Promise<void> {
  * Read again what changes without a change event, once a tab comes to the front. Tabs calling it in one task share one request per value.
  *
  * - Every project list holding a folder entry, whose disk tree it embeds, or architecture sources, which a file mount keeps on disk
+ * - Every project's architecture, whose `.c4` files an agent or a git checkout can change on disk; one no longer shown is forgotten
+ * - The plugins of every project
  * - Every value whose latest re-read failed
  */
 export function revalidateOnActivation(): void {
   const diskBacked = projectDocumentsResource.members().filter((list) => list.get()?.some((doc) => doc.children || isArchitecturePath(doc.path)))
-  for (const resource of diskBacked) resource.invalidate()
+  for (const resource of [...diskBacked, ...architectureResource.members()]) resource.invalidate()
   pluginsResource.invalidate()
   revalidateStale()
 }

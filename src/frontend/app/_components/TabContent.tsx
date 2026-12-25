@@ -150,7 +150,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
       attachMenuItems={attachMenuItems}
       composerLeading={isEmptyChat ? <PiWorkspacePicker folder={folder} onChange={(picked) => { setHarnessNotice(null); pickFolder(picked) }} onOpenThread={(thread) => onOpenItem(threadItem(thread, projectSlug))} /> : undefined}
       composerCommands={startsSession ? sessionCommands : undefined}
-      composerNotice={(isEmptyChat && launchHarness.modelRef ? harnessNotice : null) || turns.turnError || docs.architectureError || undefined}
+      composerNotice={(isEmptyChat && launchHarness.modelRef ? harnessNotice : null) || turns.turnError || docs.attachError || undefined}
     />
   )
 

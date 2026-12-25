@@ -95,7 +95,8 @@ export interface paths {
         /**
          * Write Source
          * @description Hand edits must parse cleanly; the model is never saved in a state the diagram cannot show.
-         *     Connections and view entries left naming an element the edit removed are dropped with it.
+         *     Connections and view entries left naming an element the edit removed are dropped with it; any
+         *     other name that does not resolve, like a typo, refuses the save.
          */
         put: operations["write_source_api_architecture__slug__source_put"];
         /**
@@ -1142,7 +1143,7 @@ export interface paths {
          * Post Prepare
          * @description The disk file to open for `path`: an absolute file resolved in place, a stored project document moved into its workbench folder.
          *
-         *     - A stored PDF is never moved, its library copy on disk is read where it is
+         *     - A stored PDF is never moved, its library copy on disk is read where it is, for a project PDF with that document's bytes
          *     - A stored canvas stays stored and answers its key, its sessions see it through screenshots
          *     - Notes stay stored and open in the document editor, so their keys answer 400
          *     - A workbench folder the file roots cannot reach answers 403 and nothing moves
@@ -1493,6 +1494,7 @@ export interface paths {
          *     - A file that moved inside its mount is followed, the returned `path` is where it is now
          *     - PDFs are synced into the shared library (`PDFs/<name>`), which drops the cached extraction when the file changed
          *     - `extractionFailed` tells a PDF whose extraction failed recently from one that is still extracted
+         *     - A stored project PDF (`project/<slug>/document/<name>`) is synced the same way and keeps its key as `path`
          *     - A library key (`PDFs/<name>`, what older chats stored) is still accepted and reads the library copy
          */
         post: operations["attach_file_api_fileroots_attach_post"];

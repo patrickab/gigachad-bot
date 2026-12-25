@@ -279,6 +279,12 @@ async function comment(text: string, note: string) {
 
 const sendReview = () => screen.queryByRole("button", { name: /^Send review/ })
 
+/** The message of a review with one comment on the line `new` of `DIFF`. */
+const reviewMessage = (location: string, note: string) => [
+  "Address each review note using its quoted diff context.",
+  `1. ${location}\n\`\`\`diff\n-old\n+new\n\`\`\`\nSelected code:\n\`\`\`\nnew\n\`\`\`\n${note}`,
+].join("\n\n")
+
 describe("TaskView review", () => {
   beforeEach(() => {
     Object.defineProperty(Range.prototype, "getBoundingClientRect", { configurable: true, value: () => ({ left: 100, bottom: 100, height: 10 }) })
@@ -295,7 +301,7 @@ describe("TaskView review", () => {
 
     fireEvent.click(sendReview()!)
     await waitFor(() => expect(sendReview()).toBeNull())
-    expect(core.message).toHaveBeenCalledWith("t1", "Review of the diff:\n\na.txt:1\n```\nnew\n```\nUse a constant")
+    expect(core.message).toHaveBeenCalledWith("t1", reviewMessage("`a.txt:1`", "Use a constant"))
     expect(screen.queryByText("Use a constant")).toBeNull()
   })
 
@@ -330,7 +336,7 @@ describe("TaskView review", () => {
     expect(await screen.findByText("a.txt · no longer in diff")).toBeTruthy()
     expect(screen.getByText("Keep this")).toBeTruthy()
     fireEvent.click(sendReview()!)
-    await waitFor(() => expect(core.message).toHaveBeenCalledWith("t1", "Review of the diff:\n\na.txt:1\n```\nnew\n```\nKeep this"))
+    await waitFor(() => expect(core.message).toHaveBeenCalledWith("t1", reviewMessage("`a.txt:1` (outdated, original location)", "Keep this")))
   })
 
   it("discards the comments when the shown task finishes", async () => {

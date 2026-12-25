@@ -1,3 +1,6 @@
+// Undo and redo of one canvas or annotated PDF: every local document write passes through here.
+// - What other clients change while a gesture is open moves into the gesture's baseline, so its undo step holds local edits only
+// - Works on the diffs of `@/lib/domain/canvasDocument`
 "use client"
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
@@ -8,6 +11,22 @@ const HISTORY_LIMIT = 50 // undo depth
 interface CanvasHistoryEntry {
   before: CanvasDocument
   after: CanvasDocument | null // null until the gesture's first write
+}
+
+/**
+ * The gesture's start document with everything that changed from `written`, its latest write, to `live`.
+ * An entity the gesture also edits takes over only the changed fields, so its own edit stays undoable.
+ */
+function withOutsideChanges(start: CanvasDocument, written: CanvasDocument, live: CanvasDocument): CanvasDocument {
+  const outsideChanges = historyChanges(written, live).map((change) => {
+    const startEntity = start[change.collection].find((entity) => entity.id === change.id)
+    if (!startEntity) return change
+    if (!change.before || !change.after) return { ...change, before: startEntity }
+    const writtenFields = new Map<string, unknown>(Object.entries(change.before))
+    const changedFields = Object.entries(change.after).filter(([field, value]) => value !== writtenFields.get(field))
+    return { ...change, before: startEntity, after: { ...startEntity, ...Object.fromEntries(changedFields) } }
+  })
+  return restoreHistory(start, outsideChanges, "redo")
 }
 
 /**
@@ -40,6 +59,7 @@ export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocu
     if (gesture) {
       // the gesture's first write puts it on the stack; later writes only move its end
       if (!gesture.after) setUndoStack((stack) => [...stack, gesture].slice(-HISTORY_LIMIT))
+      else if (liveRef.current.doc !== gesture.after) gesture.before = withOutsideChanges(gesture.before, gesture.after, liveRef.current.doc)
       gesture.after = next
     }
     liveRef.current.doc = next

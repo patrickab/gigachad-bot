@@ -47,11 +47,6 @@ const SYS_DOCUMENT = (markdown: string) =>
 const SYS_SELECTION = (markdown: string, selection: string, page: number) =>
   `${SYS_DOCUMENT(markdown)}\n\nThe reader selected this passage on page ${page}:\n\n<selection>\n${selection}\n</selection>\n\nAnswer the reader's question about the selection briefly.`
 
-/** The path MinerU's extraction is read by: a project's stored PDF shares the extraction of its library copy. */
-function extractionPath(path: string): string {
-  return path.startsWith("project/") ? `PDFs/${baseName(path)}` : path
-}
-
 /** Only mounted files, library PDFs and the project's stored PDFs carry a MinerU extraction. */
 function hasExtraction(path: string): boolean {
   return path.startsWith("/") || path.startsWith("PDFs/") || path.startsWith("project/")
@@ -72,7 +67,7 @@ function usePdfMarkdown(path: string): PdfMarkdown {
 
   usePolling(async (signal) => {
     try {
-      const attachment = await attachReference(extractionPath(path))
+      const attachment = await attachReference(path)
       if (!signal.aborted) setState(pdfMarkdownOf(attachment))
     } catch (error) {
       if (!signal.aborted) setState({ status: "error", message: errorMessage(error, "Could not load the document text.") })

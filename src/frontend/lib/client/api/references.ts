@@ -16,11 +16,13 @@ function documentMime(path: string): string {
 /**
  * Attach any document as a live reference, re-read on every send.
  *
- * - Mount files (absolute paths) and library PDFs (`PDFs/<name>`) go through the file roots, which follow moved files
- * - App documents (logical keys) are read by key, text only
+ * - Mount files (absolute paths) go through the attach route, which follows moved files
+ * - So do library PDFs (`PDFs/<name>`) and stored project PDFs, whose extracted text it answers
+ * - Other app documents (logical keys) are read by key, text only
  */
 export async function attachReference(path: string): Promise<Attachment> {
-  if (path.startsWith("/") || path.startsWith("PDFs/")) return attachRootFile(path)
+  const isProjectPdf = path.startsWith("project/") && kindOf(path) === "pdf"
+  if (path.startsWith("/") || path.startsWith("PDFs/") || isProjectPdf) return attachRootFile(path)
   const mime = documentMime(path)
   const content = mime.startsWith("text/") ? await loadFileViewerText(path) : undefined
   return { name: baseName(path), mime, url: fileViewerRawUrl(path), active: true, vaultPath: path, content }

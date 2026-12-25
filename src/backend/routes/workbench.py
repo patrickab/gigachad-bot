@@ -40,12 +40,14 @@ import config
 from lib import document_service, engine, extract_queue, latex, latex_templates, pi_session_files
 from lib.asset_store import AssetStore
 from lib.async_utils import KeyedLocks
+from lib.attachment_materialize import sync_library_pdf
 from lib.attachments import sync_pdf
 from lib.data_store import DataStore, InvalidStorageKey, StorageConflictError, StorageNotFoundError, validate_key
 from lib.disk_files import DiskFiles
 from lib.document_service import DocumentNameConflict, DocumentNotFound, Relocate, under
 from lib.file_roots import FileRoots
 from lib.project_store import ProjectStore
+from lib.references import is_project_document
 from lib.storage_namespace import MINERU, NOTE, PDFS, library_markdown, library_pdf, pdf_stem
 from lib.thread_configs import Deviations, ThreadConfig
 from lib.thread_imports import ThreadImports
@@ -152,11 +154,19 @@ def _prepared(path: Path | str, kind: Kind) -> PreparedFile:
     return PreparedFile(path=str(path), kind=kind)
 
 
-def _pdf_on_disk(key: str, assets: AssetStore) -> Path:
-    """The disk copy of the stored PDF `key`: its library mirror, written again when missing."""
+def _pdf_on_disk(key: str, docs: DataStore, assets: AssetStore) -> Path:
+    """The disk copy of the stored PDF `key`: its library mirror, written again when missing.
+
+    The library holds one PDF per name, so a project document's bytes replace those of a namesake first.
+    """
     name = PurePosixPath(key).name
     mirrored = config.DOCUMENTS / PDFS / name
-    if mirrored.is_file():
+    is_current = mirrored.is_file()
+    if is_project_document(key):
+        content, _ = docs.read_bytes(key)
+        sync_library_pdf(assets, name, content)
+        is_current = mirrored.is_file() and mirrored.read_bytes() == content
+    if is_current:
         return mirrored
     with http_errors((StorageNotFoundError, 404, "This PDF has no library copy to read")):
         return assets.mirror(assets.read(library_pdf(name)), config.DOCUMENTS)
@@ -173,7 +183,7 @@ def post_prepare(
 ) -> PreparedFile:
     """The disk file to open for `path`: an absolute file resolved in place, a stored project document moved into its workbench folder.
 
-    - A stored PDF is never moved, its library copy on disk is read where it is
+    - A stored PDF is never moved, its library copy on disk is read where it is, for a project PDF with that document's bytes
     - A stored canvas stays stored and answers its key, its sessions see it through screenshots
     - Notes stay stored and open in the document editor, so their keys answer 400
     - A workbench folder the file roots cannot reach answers 403 and nothing moves
@@ -197,7 +207,7 @@ def post_prepare(
         name = PurePosixPath(key).name if under(key, PDFS) else document_service.file_name(store, docs, key)
     kind = _kind(name)
     if kind == "pdf":
-        return _prepared(_pdf_on_disk(key, assets), kind)
+        return _prepared(_pdf_on_disk(key, docs, assets), kind)
     with http_errors((ValueError, 400, None)):
         folder = document_folder(config.WORKBENCH, kind, key.split("/")[1], Path(name).stem)
     if not roots.contains(folder / name):

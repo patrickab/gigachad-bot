@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react"
 import { GitBranch, MonitorPlay, RefreshCw } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
-import { formatBranchReview, parseBranchDiff, type BranchDiffFile } from "@/features/editor/diff/branchPatch"
+import { parseBranchDiff, type BranchDiffFile } from "@/features/editor/diff/branchPatch"
 import { useReviewSession } from "@/features/editor/diff/useReviewSession"
 import { ACTION_LABELS, ACTION_REQUESTS, LANDING_FAILURES, offeredActions, workspaceStatus, type WorkspaceAction } from "@/features/pi/ThreadWorkspaceControls"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
@@ -92,7 +92,6 @@ function WorkspaceChanges({ threadId, workspace, onPreview, isRunning }: { threa
   const patches = useMemo(() => Object.fromEntries(shownFiles.map((file) => [file.path, file.patch])), [shownFiles])
   const review = useReviewSession(`workspace-diff:${threadId}`, {
     canSend: true,
-    format: formatBranchReview,
     send: (text) => sendToThread(threadId, text, [], isRunning ? "steer" : "prompt"),
   }, shownFiles, patches)
   return (

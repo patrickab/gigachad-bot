@@ -28,7 +28,6 @@ import { CanvasDotGrid } from "@/features/editor/canvas/camera/CanvasDotGrid"
 import { CanvasFrameView } from "@/features/editor/canvas/attachments/CanvasFrameView"
 import { CanvasLassoTrace, CanvasScreenshotBox, CanvasSelectionActions, CanvasSelectionOutline } from "@/features/editor/canvas/selection/CanvasSelectionOverlay"
 import { CanvasStrokeLayer } from "@/features/editor/canvas/ink/CanvasStrokeLayer"
-import { CanvasContextMenu } from "./CanvasContextMenu"
 import { CanvasTextNote } from "./CanvasTextNote"
 import { CanvasToolbar, useInkSettings } from "./CanvasToolbar"
 import { useCanvasPointer } from "./useCanvasPointer"
@@ -51,9 +50,17 @@ export interface CanvasEditorProps {
   hostScale?: number
 }
 
+/** Whether a key press on `target` belongs to the canvas `root`: the innermost canvas around it, or the outermost one when no canvas holds it. */
+function isKeyTargetOfCanvas(target: EventTarget | null, root: HTMLElement | null, isOutermost: boolean): boolean {
+  const innermostCanvas = target instanceof Element ? target.closest("[data-canvas-editor]") : null
+  return innermostCanvas ? innermostCanvas === root : isOutermost
+}
+
 /** Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes through `onChange`. */
 export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1 }: CanvasEditorProps) {
+  const rootRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const isOwnKeyTarget = useCallback((target: EventTarget | null) => isKeyTargetOfCanvas(target, rootRef.current, depth === 0), [depth])
   // gates the window/document key listeners below to the frontmost tab
   const active = useTabActive()
 
@@ -75,20 +82,20 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   const { tool: inkTool, width: inkWidth, highlighting, color: inkStrokeColor, penColor, clearTool: clearInkTool } = ink
   const rubberBand = useRubberBand(screenToCanvas)
   const { tool, band, cancelBand } = rubberBand
-  const { pointerPointRef, autoFocusId, editingTextId, startEditing, editText, focusText, blurText, handleCanvasKeyDown } = useCanvasTextNotes({ liveRef, snapshot, applyChange, endGesture, penColor, pointAtCenter })
+  const { pointerPointRef, autoFocusId, editingTextId, startEditing, editText, focusText, blurText, handleCanvasKeyDown } = useCanvasTextNotes({ liveRef, snapshot, applyChange, endGesture, penColor, pointAtCenter, isOwnTarget: isOwnKeyTarget })
   const { spaceDown, pointerIsPen, containerHandlers } = useCanvasPointer({ active, screenToCanvas, pointerPointRef, rubberBand, clearSelection, startPan, movePan, endPan })
 
   const onBandFinished = useCallback((finished: Band, end: [number, number]) => {
     if (finished.tool === "select") select(finished.points)
     else void captureScreenshot(finished.points[0]!, end)
   }, [select, captureScreenshot])
-  const { svgHandlers, livePathRef, isDrawing, isErasing, contextMenu, closeContextMenu } = useInkSurface({
-    containerRef, screenToCanvas, scaleRef, liveRef, applyChange, commit, snapshotOnce, endGesture,
+  const { svgHandlers, livePathRef, isDrawing, isErasing } = useInkSurface({
+    screenToCanvas, scaleRef, liveRef, applyChange, commit, snapshotOnce, endGesture,
     ink, rubberBand, spaceDown, clearSelection, onBandFinished,
   })
 
   // --- Keyboard: undo/redo, and Escape to cancel a band or drop the stroke selection ---
-  useUndoRedoKeys(undo, redo, active)
+  useUndoRedoKeys(undo, redo, active, isOwnKeyTarget)
 
   useEscapeLayer(() => {
     cancelBand()
@@ -121,7 +128,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   )
 
   return (
-    <div className="flex flex-col h-full">
+    <div ref={rootRef} data-canvas-editor className="flex flex-col h-full">
       <CanvasToolbar
         addMenu={addMenu}
         ink={ink}
@@ -230,15 +237,11 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
             autoFocus={t.id === autoFocusId}
             onStartEditing={() => startEditing(t.id)}
             onEdit={(value) => editText(t.id, value)}
-            onFocusNote={() => focusText(t.id)}
+            onFocusNote={(textarea) => focusText(t.id, textarea)}
             onBlurNote={() => blurText(t.id)}
             onDragStart={(mode, x, y) => startDrag("texts", t.id, mode, x, y)}
           />
         ))}
-
-        {contextMenu && (
-          <CanvasContextMenu at={contextMenu} canPaste={!!slug} onClose={closeContextMenu} onPasteImage={(x, y) => { void insert.pasteImageAtPoint(x, y) }} />
-        )}
       </div>
     </div>
   )

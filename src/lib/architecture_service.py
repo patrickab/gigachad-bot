@@ -10,6 +10,7 @@ still overwrite each other. That is accepted, as one user edits one workspace.
 import asyncio
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 import re
 from typing import Any
 
@@ -28,13 +29,15 @@ class Change:
 
     New top-level elements go into *file*. With *strict*, any parse error refuses the
     change: hand edits must leave a model the diagram can show. Otherwise operations
-    only refuse errors they introduce.
+    only refuse errors they introduce. With *prune*, connections, view entries, views and
+    ``extend`` blocks naming an element that ``edit`` removed go with it.
     """
 
     ops: list[dict[str, Any]]
     file: str | None = None
     edit: Callable[[dict[str, str]], dict[str, str]] | None = None
     strict: bool = False
+    prune: bool = False
 
 
 def require_project(projects: ProjectStore, slug: str) -> None:
@@ -59,6 +62,15 @@ def _refusal(error: C4Error, deleted: Iterable[str]) -> str:
     return f"{where}: {error.message}"
 
 
+def _typed_line(typed: str, pruned: str, line: int) -> int:
+    """The line of *typed* that is now *line* of *pruned* (both zero-based)."""
+    lines = SequenceMatcher(None, typed.split("\n"), pruned.split("\n"), autojunk=False)
+    for _, typed_start, typed_end, pruned_start, pruned_end in lines.get_opcodes():
+        if pruned_start <= line < pruned_end:
+            return min(typed_start + line - pruned_start, typed_end - 1)
+    return line
+
+
 async def apply(store: ArchitectureStore, change: Change, *, check_project: Callable[[], None] | None = None) -> ApplyResult:
     """Apply *change* and commit the outcome.
 
@@ -78,9 +90,13 @@ async def apply(store: ArchitectureStore, change: Change, *, check_project: Call
         snapshot = await asyncio.to_thread(read)
         sources = change.edit(snapshot.sources) if change.edit else snapshot.sources
         deleted = set(snapshot.sources) - set(sources)
-        result = await c4_service.apply_operations(sources, snapshot.snapshots, change.ops, change.file)
+        ops = [{"op": "pruneDangling", "before": snapshot.sources}, *change.ops] if change.prune else change.ops
+        result = await c4_service.apply_operations(sources, snapshot.snapshots, ops, change.file)
         if change.strict and (errors := result.model.errors):
-            raise ArchitectureError(_refusal(errors[0], deleted))
+            error = errors[0]
+            # The refusal names the line the user typed, not where pruning moved it.
+            line = _typed_line(sources[error.file], result.sources[error.file], error.line)
+            raise ArchitectureError(_refusal(error.model_copy(update={"line": line}), deleted))
         try:
             await asyncio.to_thread(store.commit, snapshot, result.sources, result.snapshots, deleted=deleted)
             return result
