@@ -683,7 +683,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   │   │   ├── versions.ts               Stores every version of each file's note in an append-only log per file, and picks the one that fits a file's content.
 │       │   │   │   └── write.ts                  Checks and stores new file notes, one or many per call, and confirms existing ones against a file's present content.
 │       │   │   ├── pages/                        Reads, checks and stores the overview of each directory, and decides when an overview is out of date.
-│       │   │   │   ├── overviews.ts              Stores every version of each directory's overview in an append-only log per directory, and picks the one that fits.
+│       │   │   │   ├── overviews.ts              Stores every version of each directory's overview in an append-only log per directory, and reads the latest.
 │       │   │   │   ├── page.ts                   Reads a directory's page (overview, files with notes, subdirectories) and checks and stores new overviews.
 │       │   │   │   ├── render.ts                 Turns a directory's overview into markdown; agents see it when their overview write names an outdated base.
 │       │   │   │   └── staleness.ts              The one rule that decides whether a directory's overview is out of date, and why.
@@ -743,11 +743,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   │   ├── index.ts                      Public surface of the memory store: which reading, listing and writing operations the rest of the package may use.
 │       │   │   ├── memory.ts                     Defines the memory file format: strict parsing, stable JSON output, fact ids, timestamps and which facts are live.
 │       │   │   ├── paths.ts                      Decides which paths in the memory store are valid and where they lie on disk, and keeps access inside the root.
-│       │   │   ├── read.ts                       Lists the memories, documents and logs of memory stores and reads the first two, as data or as text for agents.
+│       │   │   ├── read.ts                       Lists and reads memory stores: their memories, documents and logs, as data or as text for agents.
 │       │   │   └── write.ts                      Changes memory stores: creates them and applies batches of fact and document edits under one lock.
 │       │   ├── user_memory/                      Long-term memory about the user: a tree of topics with lasting facts that agents read and edit through tools.
 │       │   │   ├── edit.ts                       Applies every change to the user's memory topics: adding, changing, moving, removing and purging facts and topics.
-│       │   │   ├── index.ts                      Library entry of the user memory: the reads, edits, agent tools, prompt block and pages other packages may import.
+│       │   │   ├── index.ts                      Library entry of the user memory: the reads, edits, agent tools and prompt block other packages may import.
 │       │   │   ├── lines.ts                      Formats what agents see of the user memory: the topic tree, a topic's facts and the result line of each edit.
 │       │   │   ├── prompt.ts                     Holds the rules telling agents when and how to remember, and builds the memory part of a thread's prompt.
 │       │   │   ├── tools.ts                      Defines the four tools through which agents list, read, save and edit the user memory, and runs their calls.
@@ -827,12 +827,12 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── schemas.py                        Request and response shapes that several backend route files share: acknowledgements, chats, file listings and canvases.
 │   │   │   ├── share_links.py                    HTTP routes for share links: owners create and revoke them, guests open the one shared file or canvas without a login.
 │   │   │   ├── sync.py                           Live stream that tells a user's open devices which of their documents and other resources changed.
-│   │   │   ├── terminal.py                       WebSocket that runs a login shell on the host for the app's terminal, or shows an agent thread's running processes.
+│   │   │   ├── terminal.py                       WebSocket that runs a login shell on the host for the app's terminal tab, or shows a repository's agent processes.
 │   │   │   ├── theme.py                          Serves the host's desktop color scheme as a stylesheet, so the web app matches the user's system theme.
 │   │   │   ├── thread_workspace.py               HTTP routes for an agent thread's own git worktree: its state, live preview, diff, rename, review and merge.
 │   │   │   ├── threads.py                        The web app's API for agent chats: create, list, send to, fork and delete threads, and follow them live over a socket.
 │   │   │   ├── tool_server.py                    Internal API that gives agents' tools what only the backend has: secrets, widgets, plugins, thread settings and merging.
-│   │   │   ├── upstream.py                       Turns failures of previews and of services the backend uses into HTTP errors, for routes that let them escape.
+│   │   │   ├── upstream.py                       Turns failures of the services the backend depends on into HTTP error answers, for routes that let them escape.
 │   │   │   └── workbench.py                      HTTP routes of the workbench: open LaTeX, Markdown and PDF files, create the first two, each with its own agent chats.
 │   │   ├── server.py                             The backend application: puts together all routes, browser access rules and background services.
 │   │   ├── sync.py                               Passes database change notifications on to each user's open browser tabs, so devices stay in sync.
@@ -1189,7 +1189,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── FileSection.tsx           Renders one file of a diff, unified or side by side, with its review notes under their lines
 │   │   │   │   │   ├── LazyDiffViewer.ts         Loads the code review views (folder diff, branch diff) on demand, in the browser only
 │   │   │   │   │   ├── ReviewAnnotations.tsx     Shows review notes and the note editor below a diff line, with edit and delete
-│   │   │   │   │   ├── branchPatch.ts            Parses a branch's diff from the backend into files for the diff view, and words the message of its review
+│   │   │   │   │   ├── branchPatch.ts            Parses a branch's diff from the backend into files for the diff view
 │   │   │   │   │   ├── diffSelection.ts          Turns the browser's text selection in a diff into the anchor of a review note
 │   │   │   │   │   ├── diffTree.tsx              The changed-files tree of the diff views, with git status, line counts, note counts and totals
 │   │   │   │   │   ├── review.ts                 Review notes on diff lines: anchoring, finding the line again after changes, storage and review text
@@ -1727,7 +1727,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── architecture_service.py               Applies edits to a project's architecture diagram, checks them and saves them, retrying when another edit came first.
 │       ├── architecture_workspace.py             Reads and saves a project's architecture diagram files, from the database or from a linked repository on disk.
 │       ├── asset_store.py                        Stores one user's binary files (uploads, PDFs, drawings, parsed output) in PostgreSQL.
-│       ├── async_utils.py                        Helper for async code: take a lock per key, so work on the same thing runs one after another.
+│       ├── async_utils.py                        Helpers for async code: iterate a blocking source without blocking, and take a lock per key.
 │       ├── atomic_write.py                       Replaces a file on disk in one step, so readers never see half-written content.
 │       ├── attachment_materialize.py             Keeps each user's shared PDF library: the PDFs, their extracted markdown and images, and the Nextcloud copy.
 │       ├── attachments.py                        Handles files attached to chats: uploads, their parsed text, and mounted files and project PDFs referenced in place.
@@ -1756,7 +1756,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── factory_supervisors.py                Which sessions started a factory wave: the app calls them supervisors.
 │       ├── factory_task_code.py                  Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree.
 │       ├── file_roots.py                         Guards and serves access to the folders a user has mounted: listing, reading, writing and renaming their files.
-│       ├── file_roots_repository.py              Stores which folders a user has mounted and which they unmounted, as database rows per user.
+│       ├── file_roots_repository.py              Stores which folders a user has mounted, as database rows per user.
 │       ├── file_walk.py                          Lists the files of a folder for the file tree and picker, leaving out git-ignored files, build output and app internals.
 │       ├── file_watch.py                         Watches a changeable set of files and folders on disk and reports each changed path live.
 │       ├── genai_host.py                         The backend's client for genai-host, the companion service that runs model calls, agent threads and agent tools.
@@ -1793,10 +1793,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── plugin_service.py                     Connects each backend worker to the one shared service that runs the project plugins
 │       ├── plugins.py                            Finds the plugins of each project and starts, watches and stops the processes behind them
 │       ├── postgres_data_store.py                Stores a user's documents in PostgreSQL behind the app's file-like storage interface
-│       ├── postgres_pool.py                      Keeps the pool of PostgreSQL connections a backend process shares, and listens to notification channels beside it
-│       ├── preview_cleanup.py                    Background job that stops idle live previews and removes those of finished workspaces, removed tasks and dead reviews
+│       ├── postgres_pool.py                      Keeps the one pool of PostgreSQL connections that a backend process shares
+│       ├── preview_cleanup.py                    Background job that stops unused live previews and removes those of finished workspaces
 │       ├── preview_plans.py                      Feed a running preview with the owner's present plans, so that the plan graph is judged in the real app.
-│       ├── process_owner.py                      Decides what programs the backend starts for a user inherit from it, and ends those it marked as its own
+│       ├── process_owner.py                      Ends programs the backend started and marked as its own, at its shutdown or at the next start after a crash
 │       ├── project_rename.py                     Renames a project or moves one stored document, rewriting references to it in the app's documents in one transaction.
 │       ├── project_store.py                      Stores a user's projects: the catalog, and each project's kanban cards, open tabs, file list and linked folder.
 │       ├── prompt_store.py                       Stores the user's editable prompt library and expands the shared text blocks prompts include.

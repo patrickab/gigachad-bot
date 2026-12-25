@@ -92,7 +92,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`withLock`](#interface-withLock) | re-export | ×18 | ×20 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`unlockFile`](#interface-unlockFile) | re-export | ×13 | ×20 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`lockHeld`](#interface-lockHeld) | re-export | ×12 | ×17 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`lockHeld`](#interface-lockHeld) | re-export | ×12 | ×18 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockFile`](#interface-lockFile) | re-export | ×10 | ×10 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockRunner`](#interface-lockRunner) | function | ×5 | ×5 | The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. | `packages/agent-factory/src/base/lock.ts:32-36` |
 | [`startRunner`](#interface-startRunner) | function | ×5 | ×6 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `runnerEnv` of `env` plus… | `packages/agent-factory/src/base/lock.ts:60-75` |
@@ -111,7 +111,7 @@ Facts:
 
 <a id="interface-lockHeld"></a>
 
-**`lockHeld`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×12 files · ×17 uses
+**`lockHeld`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×12 files · ×18 uses
 
 <a id="interface-lockFile"></a>
 

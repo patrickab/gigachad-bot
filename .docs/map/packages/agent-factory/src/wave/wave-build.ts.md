@@ -68,15 +68,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`build`](#interface-build) | function | ×1 | ×1 | One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves… | `packages/agent-factory/src/wave/wave-build.ts:52-89` |
-| [`findingLine`](#interface-findingLine) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-build.ts:321` |
-| [`recordChangelog`](#interface-recordChangelog) | function | ×1 | ×1 | Has the orchestrator write the changelog entry of its reviewed wave, once: a failure is logged and leaves the entry to… | `packages/agent-factory/src/wave/wave-build.ts:371-383` |
-| [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:359-364` |
-| [`relayReason`](#interface-relayReason) | function | ×0 | ×0 | Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the… | `packages/agent-factory/src/wave/wave-build.ts:287-302` |
+| [`build`](#interface-build) | function | ×1 | ×1 | One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves… | `packages/agent-factory/src/wave/wave-build.ts:52-93` |
+| [`findingLine`](#interface-findingLine) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-build.ts:325` |
+| [`recordChangelog`](#interface-recordChangelog) | function | ×1 | ×1 | Has the orchestrator write the changelog entry of its reviewed wave, once: a failure is logged and leaves the entry to… | `packages/agent-factory/src/wave/wave-build.ts:375-387` |
+| [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:363-368` |
+| [`relayReason`](#interface-relayReason) | function | ×0 | ×0 | Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the… | `packages/agent-factory/src/wave/wave-build.ts:291-306` |
 
 <a id="interface-build"></a>
 
-**`build`** · `packages/agent-factory/src/wave/wave-build.ts:52-89` · function · ×1 files · ×1 uses
+**`build`** · `packages/agent-factory/src/wave/wave-build.ts:52-93` · function · ×1 files · ×1 uses
 
 ```ts
 export async function build(fold: WaveFold, planDocumentOf: PlanDocumentOf, recordClosing: RecordClosing): Promise<Next>
@@ -88,7 +88,7 @@ them, once); an orchestrating wave that awaits the supervisor's answer rests unt
 
 <a id="interface-findingLine"></a>
 
-**`findingLine`** · `packages/agent-factory/src/wave/wave-build.ts:321` · constant · ×1 files · ×1 uses
+**`findingLine`** · `packages/agent-factory/src/wave/wave-build.ts:325` · constant · ×1 files · ×1 uses
 
 ```ts
 export const findingLine
@@ -96,7 +96,7 @@ export const findingLine
 
 <a id="interface-recordChangelog"></a>
 
-**`recordChangelog`** · `packages/agent-factory/src/wave/wave-build.ts:371-383` · function · ×1 files · ×1 uses
+**`recordChangelog`** · `packages/agent-factory/src/wave/wave-build.ts:375-387` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordChangelog(fold: WaveFold, events: readonly WaveEvent[], recordClosing: RecordClosing): Promise<void>
@@ -108,7 +108,7 @@ Has the orchestrator write the changelog entry of its reviewed wave, once: a fai
 
 <a id="interface-rule"></a>
 
-**`rule`** · `packages/agent-factory/src/wave/wave-build.ts:359-364` · function · ×1 files · ×1 uses
+**`rule`** · `packages/agent-factory/src/wave/wave-build.ts:363-368` · function · ×1 files · ×1 uses
 
 ```ts
 export async function rule(fold: WaveFold, task: { id: string; key: string } | null, detail: string, recordClosing: RecordClosing): Promise<void>
@@ -121,7 +121,7 @@ once it ended: what it left unruled then reaches the supervisor (`notify.ts`). A
 
 <a id="interface-relayReason"></a>
 
-**`relayReason`** · `packages/agent-factory/src/wave/wave-build.ts:287-302` · function · ×0 files · ×0 uses
+**`relayReason`** · `packages/agent-factory/src/wave/wave-build.ts:291-306` · function · ×0 files · ×0 uses
 
 ```ts
 export function relayReason(fold: Pick<WaveFold, "tasks">, states: TaskStates, events: readonly WaveEvent[], untold: UntoldItems, now = Date.now()): string | null

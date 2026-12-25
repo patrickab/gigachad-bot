@@ -49,6 +49,7 @@ Facts:
 - [`packages/agent-factory/src/agents/scouts.ts`](scouts.ts.md)
 - [`packages/agent-factory/src/plan/plan-views.ts`](../plan/plan-views.ts.md)
 - [`packages/agent-factory/src/stats/cold-resumes.ts`](../stats/cold-resumes.ts.md)
+- [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
@@ -59,10 +60,10 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`agentSessionEntries`](#interface-agentSessionEntries) | function | ×6 | ×8 | The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as message… | `packages/agent-factory/src/agents/thread-transcript.ts:97-109` |
+| [`transcriptItems`](#interface-transcriptItems) | function | ×3 | ×4 | Every item of the thread's transcript, oldest first, over all its pages. | `packages/agent-factory/src/agents/thread-transcript.ts:34-43` |
 | [`askThread`](#interface-askThread) | function | ×2 | ×2 | The text the session's last thread answers `question` with, outside its conversation; null, logged, when it has no… | `packages/agent-factory/src/agents/thread-transcript.ts:117-130` |
 | [`piEvents`](#interface-piEvents) | function | ×2 | ×2 | Pi's events of `messages`: each one's `message_end`, a tool result's `tool_execution_end` before it. | `packages/agent-factory/src/agents/thread-transcript.ts:84-91` |
 | [`piMessages`](#interface-piMessages) | function | ×2 | ×2 | A turn's transcript items as Pi messages: a user message, one assistant message per text or tool call, one tool result… | `packages/agent-factory/src/agents/thread-transcript.ts:58-81` |
-| [`transcriptItems`](#interface-transcriptItems) | function | ×2 | ×3 | Every item of the thread's transcript, oldest first, over all its pages. | `packages/agent-factory/src/agents/thread-transcript.ts:34-43` |
 | [`recordAskedUsage`](#interface-recordAskedUsage) | function | ×1 | ×1 | Counts what asking the session's thread outside its turns cost. | `packages/agent-factory/src/agents/thread-transcript.ts:133-138` |
 | [`PiMessage`](#interface-PiMessage) | type | ×0 | ×0 |  | `packages/agent-factory/src/agents/thread-transcript.ts:45` |
 
@@ -76,6 +77,16 @@ export async function agentSessionEntries(session: AgentSession): Promise<Entry[
 
 The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as
 message entries. A file entry keeps its place before a thread message of the same time.
+
+<a id="interface-transcriptItems"></a>
+
+**`transcriptItems`** · `packages/agent-factory/src/agents/thread-transcript.ts:34-43` · function · ×3 files · ×4 uses
+
+```ts
+export async function transcriptItems(engine: Engine, thread: SessionId): Promise<TranscriptItem[]>
+```
+
+Every item of the thread's transcript, oldest first, over all its pages.
 
 <a id="interface-askThread"></a>
 
@@ -109,16 +120,6 @@ export function piMessages(items: readonly TranscriptItem[], result: TurnResult 
 A turn's transcript items as Pi messages: a user message, one assistant message per text or tool call, one tool
 result per result, and for a failed turn an assistant error at its last item's time. `result`: null for a turn still
 running.
-
-<a id="interface-transcriptItems"></a>
-
-**`transcriptItems`** · `packages/agent-factory/src/agents/thread-transcript.ts:34-43` · function · ×2 files · ×3 uses
-
-```ts
-export async function transcriptItems(engine: Engine, thread: SessionId): Promise<TranscriptItem[]>
-```
-
-Every item of the thread's transcript, oldest first, over all its pages.
 
 <a id="interface-recordAskedUsage"></a>
 

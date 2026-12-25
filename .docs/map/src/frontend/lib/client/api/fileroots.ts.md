@@ -38,10 +38,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadFileViewerText`](#interface-loadFileViewerText) | function | ×9 | ×15 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:68-71` |
-| [`writeRootFile`](#interface-writeRootFile) | function | ×7 | ×7 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:60` |
+| [`loadFileViewerText`](#interface-loadFileViewerText) | function | ×10 | ×16 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:68-71` |
+| [`writeRootFile`](#interface-writeRootFile) | function | ×8 | ×8 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:60` |
 | [`listRootFiles`](#interface-listRootFiles) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
 | [`addFileRoot`](#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:30-32` |
+| [`attachRootFile`](#interface-attachRootFile) | function | ×1 | ×1 | Attach a FileRoots file as a live reference: no copy, content is read from the source. | `src/frontend/lib/client/api/fileroots.ts:74-86` |
 | [`browseDirectories`](#interface-browseDirectories) | function | ×1 | ×1 | List a backend directory for picking a workspace; `~` is the backend user's home. | `src/frontend/lib/client/api/fileroots.ts:45-47` |
 | [`cloneFileRoot`](#interface-cloneFileRoot) | function | ×1 | ×1 | Clone an https or ssh git link into `~/git/&lt;repository>` on the backend host and mount it. | `src/frontend/lib/client/api/fileroots.ts:35-37` |
 | [`fileRootPaths`](#interface-fileRootPaths) | function | ×1 | ×1 | The absolute paths of the mounts that exist, without listing their files. | `src/frontend/lib/client/api/fileroots.ts:20-23` |
@@ -49,11 +50,10 @@ Facts:
 | [`fileRootsEnabled`](#interface-fileRootsEnabled) | function | ×1 | ×1 | Whether any file root is mounted, without listing its files. | `src/frontend/lib/client/api/fileroots.ts:15-17` |
 | [`readFileRootRendered`](#interface-readFileRootRendered) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:49-52` |
 | [`removeFileRoot`](#interface-removeFileRoot) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:39-42` |
-| [`attachRootFile`](#interface-attachRootFile) | function | ×0 | ×0 | Attach a FileRoots file as a live reference: no copy, content is read from the source. | `src/frontend/lib/client/api/fileroots.ts:74-86` |
 
 <a id="interface-loadFileViewerText"></a>
 
-**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:68-71` · function · ×9 files · ×15 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:68-71` · function · ×10 files · ×16 uses
 
 ```ts
 export async function loadFileViewerText(path: string): Promise<string>
@@ -63,7 +63,7 @@ Read a file's text content (markdown / unknown-treated-as-text).
 
 <a id="interface-writeRootFile"></a>
 
-**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:60` · function · ×7 files · ×7 uses
+**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:60` · function · ×8 files · ×8 uses
 
 ```ts
 export async function writeRootFile(path: string, content: string): Promise<void>
@@ -89,6 +89,16 @@ export async function listRootFiles(signal?: AbortSignal): Promise<{ enabled: bo
 ```ts
 export async function addFileRoot(path: string): Promise<void>
 ```
+
+<a id="interface-attachRootFile"></a>
+
+**`attachRootFile`** · `src/frontend/lib/client/api/fileroots.ts:74-86` · function · ×1 files · ×1 uses
+
+```ts
+export async function attachRootFile(path: string): Promise<Attachment>
+```
+
+Attach a FileRoots file as a live reference: no copy, content is read from the source.
 
 <a id="interface-browseDirectories"></a>
 
@@ -155,13 +165,3 @@ export async function readFileRootRendered(path: string): Promise<string>
 ```ts
 export async function removeFileRoot(path: string): Promise<void>
 ```
-
-<a id="interface-attachRootFile"></a>
-
-**`attachRootFile`** · `src/frontend/lib/client/api/fileroots.ts:74-86` · function · ×0 files · ×0 uses
-
-```ts
-export async function attachRootFile(path: string): Promise<Attachment>
-```
-
-Attach a FileRoots file as a live reference: no copy, content is read from the source.

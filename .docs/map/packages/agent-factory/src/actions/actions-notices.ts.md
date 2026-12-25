@@ -39,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`noticesNamespace`](#interface-noticesNamespace) | function | ×1 | ×1 | The namespace; `namespaceNotices` (`namespaces.ts`) turns the items a look read into every namespace's notices. | `packages/agent-factory/src/actions/actions-notices.ts:20-62` |
+| [`noticesNamespace`](#interface-noticesNamespace) | function | ×1 | ×1 | The namespace; `namespaceNotices` (`namespaces.ts`) turns the items a look read into every namespace's notices. | `packages/agent-factory/src/actions/actions-notices.ts:20-73` |
 
 <a id="interface-noticesNamespace"></a>
 
-**`noticesNamespace`** · `packages/agent-factory/src/actions/actions-notices.ts:20-62` · function · ×1 files · ×1 uses
+**`noticesNamespace`** · `packages/agent-factory/src/actions/actions-notices.ts:20-73` · function · ×1 files · ×1 uses
 
 ```ts
 export function noticesNamespace(namespaceNotices: NamespaceNotices)

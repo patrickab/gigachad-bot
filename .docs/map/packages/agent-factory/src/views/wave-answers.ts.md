@@ -50,13 +50,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`listWaveAnswer`](#interface-listWaveAnswer) | function | ×1 | ×1 | `waves.list`'s answer. | `packages/agent-factory/src/views/wave-answers.ts:46-66` |
+| [`listWaveAnswer`](#interface-listWaveAnswer) | function | ×1 | ×1 | `waves.list`'s answer. | `packages/agent-factory/src/views/wave-answers.ts:46-68` |
 | [`waveDetail`](#interface-waveDetail) | function | ×1 | ×1 | `waves.get`'s answer: the wave's view with its contracts, feedback, task reviews and each task's request and files, its… | `packages/agent-factory/src/views/wave-answers.ts:20-30` |
 | [`WaveListing`](#interface-WaveListing) | interface | ×0 | ×0 | What `waves.list` narrows its listing by; `repo` a primary checkout. | `packages/agent-factory/src/views/wave-answers.ts:33-43` |
 
 <a id="interface-listWaveAnswer"></a>
 
-**`listWaveAnswer`** · `packages/agent-factory/src/views/wave-answers.ts:46-66` · function · ×1 files · ×1 uses
+**`listWaveAnswer`** · `packages/agent-factory/src/views/wave-answers.ts:46-68` · function · ×1 files · ×1 uses
 
 ```ts
 export async function listWaveAnswer(listing: WaveListing): Promise<WavesListAnswer>

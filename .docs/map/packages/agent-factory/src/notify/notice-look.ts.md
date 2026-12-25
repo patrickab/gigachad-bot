@@ -54,17 +54,29 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/actions/actions-notices.ts`](../actions/actions-notices.ts.md)
+- [`packages/agent-factory/src/pi/notifier.ts`](../pi/notifier.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`lookNotices`](#interface-lookNotices) | function | ×1 | ×1 | `notices.pending`: what is due to a session claimed, with what the plugin draws and watches. | `packages/agent-factory/src/notify/notice-look.ts:117-162` |
-| [`LookRequest`](#interface-LookRequest) | type | ×0 | ×0 | What a session's look reads from the plugin process. | `packages/agent-factory/src/notify/notice-look.ts:38-43` |
+| [`ClaimedNotice`](#interface-ClaimedNotice) | type | ×1 | ×3 | A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. | `packages/agent-factory/src/notify/notice-look.ts:38` |
+| [`lookNotices`](#interface-lookNotices) | function | ×1 | ×1 | `notices.pending`: what is due to a session claimed, with what the plugin draws and watches. | `packages/agent-factory/src/notify/notice-look.ts:142-187` |
+| [`LookRequest`](#interface-LookRequest) | type | ×0 | ×0 | What a session's look reads from the plugin process. | `packages/agent-factory/src/notify/notice-look.ts:44-49` |
+
+<a id="interface-ClaimedNotice"></a>
+
+**`ClaimedNotice`** · `packages/agent-factory/src/notify/notice-look.ts:38` · type · ×1 files · ×3 uses
+
+```ts
+export type ClaimedNotice
+```
+
+A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes.
 
 <a id="interface-lookNotices"></a>
 
-**`lookNotices`** · `packages/agent-factory/src/notify/notice-look.ts:117-162` · function · ×1 files · ×1 uses
+**`lookNotices`** · `packages/agent-factory/src/notify/notice-look.ts:142-187` · function · ×1 files · ×1 uses
 
 ```ts
 export async function lookNotices(request: LookRequest, namespaceNotices: NamespaceNotices): Promise<NoticeLook>
@@ -74,7 +86,7 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
 
 <a id="interface-LookRequest"></a>
 
-**`LookRequest`** · `packages/agent-factory/src/notify/notice-look.ts:38-43` · type · ×0 files · ×0 uses
+**`LookRequest`** · `packages/agent-factory/src/notify/notice-look.ts:44-49` · type · ×0 files · ×0 uses
 
 ```ts
 export type LookRequest

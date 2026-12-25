@@ -48,6 +48,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`WatchedWorkspaces`](#interface-WatchedWorkspaces) | type | ×1 | ×1 | The workspaces (exact ids) a `tasks.wait` watches, and the reader of their current view. | `packages/agent-factory/src/wave/wave-wait.ts:27` |
+| [`isWorkspaceRunning`](#interface-isWorkspaceRunning) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-wait.ts:35` |
 | [`waitForTasks`](#interface-waitForTasks) | function | ×1 | ×1 | Polls the watched tasks and waves until all rest, one needs attention, the deadline passes or nothing is watched. A… | `packages/agent-factory/src/wave/wave-wait.ts:41-73` |
 | [`watchedIds`](#interface-watchedIds) | function | ×1 | ×1 | The tasks and gate proofs `ids` name (an id no task has may be a proof's). | `packages/agent-factory/src/wave/wave-wait.ts:76-88` |
 | [`watchedNothing`](#interface-watchedNothing) | constant | ×1 | ×1 | What a wait of workspaces alone watches. | `packages/agent-factory/src/wave/wave-wait.ts:33` |
@@ -64,6 +65,14 @@ export type WatchedWorkspaces
 ```
 
 The workspaces (exact ids) a `tasks.wait` watches, and the reader of their current view.
+
+<a id="interface-isWorkspaceRunning"></a>
+
+**`isWorkspaceRunning`** · `packages/agent-factory/src/wave/wave-wait.ts:35` · constant · ×1 files · ×1 uses
+
+```ts
+export const isWorkspaceRunning
+```
 
 <a id="interface-waitForTasks"></a>
 

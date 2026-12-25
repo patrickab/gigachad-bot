@@ -64,7 +64,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TreeInput`](#interface-TreeInput) | type | ×5 | ×10 | What `factoryTree` and `agentTable` are built from: state files only. `ended`: the folds of the session's ended waves… | `packages/agent-factory/src/views/view-rows.ts:497-509` |
+| [`TreeInput`](#interface-TreeInput) | type | ×6 | ×11 | What `factoryTree` and `agentTable` are built from: state files only. `ended`: the folds of the session's ended waves… | `packages/agent-factory/src/views/view-rows.ts:497-509` |
 | [`LISTED_WINDOW`](#interface-LISTED_WINDOW) | constant | ×4 | ×4 | The agents window of a listing without `all`: its waves' window. | `packages/agent-factory/src/views/view-rows.ts:52` |
 | [`TreeWave`](#interface-TreeWave) | type | ×3 | ×4 | A wave for the tree: its view with its agents and runs and when it began and ended. | `packages/agent-factory/src/views/view-rows.ts:42` |
 | [`agentTable`](#interface-agentTable) | function | ×3 | ×3 | The agents of `input.window`: every agent of the listed waves, and each plan agent and agent outside a wave that is… | `packages/agent-factory/src/views/view-rows.ts:583-591` |
@@ -74,7 +74,7 @@ Facts:
 
 <a id="interface-TreeInput"></a>
 
-**`TreeInput`** · `packages/agent-factory/src/views/view-rows.ts:497-509` · type · ×5 files · ×10 uses
+**`TreeInput`** · `packages/agent-factory/src/views/view-rows.ts:497-509` · type · ×6 files · ×11 uses
 
 ```ts
 export type TreeInput

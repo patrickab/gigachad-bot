@@ -66,7 +66,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Notice`](#interface-Notice) | type | ×11 | ×18 | `brief` is what the agent reads (the message's `content`): at most three lines, a question whole. `text` the whole… | `packages/agent-factory/src/notify/notify.ts:32` |
+| [`Notice`](#interface-Notice) | type | ×11 | ×17 | `brief` is what the agent reads (the message's `content`): at most three lines, a question whole. `text` the whole… | `packages/agent-factory/src/notify/notify.ts:32` |
 | [`scoutNoticeKey`](#interface-scoutNoticeKey) | function | ×3 | ×4 | The one key of a scout's report, whoever delivers it. | `packages/agent-factory/src/notify/notify.ts:307-309` |
 | [`NamespaceNotices`](#interface-NamespaceNotices) | type | ×2 | ×2 | The notices of the namespaces' items, in the namespaces' order: handed in by the actions tier, which owns the… | `packages/agent-factory/src/notify/notify.ts:44` |
 | [`LookedItems`](#interface-LookedItems) | type | ×1 | ×1 | Items a look read, by the name of the namespace (or other reader) they are for. | `packages/agent-factory/src/notify/notify.ts:41` |
@@ -87,7 +87,7 @@ Facts:
 
 <a id="interface-Notice"></a>
 
-**`Notice`** · `packages/agent-factory/src/notify/notify.ts:32` · type · ×11 files · ×18 uses
+**`Notice`** · `packages/agent-factory/src/notify/notify.ts:32` · type · ×11 files · ×17 uses
 
 ```ts
 export type Notice

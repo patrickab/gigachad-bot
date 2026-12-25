@@ -2,7 +2,7 @@
 
 Floating terminal windows, one per tab, running a login shell on the backend host.
 
-Lets a user with host access run commands beside a tab, in the folder the tab works in. The same window can show the running terminal processes of an agent thread instead of a shell. Pressing `t` outside a text field opens it.
+Lets a user with host access run commands beside a tab, in the folder the tab works in. The same window can show the background processes agents started in the tab's repository instead of a shell. Pressing `t` outside a text field opens it.
 
 Consumes:
 - The backend's terminal socket: binary frames are terminal data, text frames are JSON messages
@@ -12,16 +12,15 @@ Consumes:
 Provides:
 - Hiding the window keeps the shell running; closing the tab or `exit` ends it
 - Reports of the output processed so far, by which the backend holds a flooding program back
-- A function that opens the active tab's terminal on an agent thread's running processes, from anywhere in the app through a window event
+- A function that opens the active tab's terminal on its running or finished agent processes, from anywhere in the app through a window event
 - A message with a restart button when the terminal's code still cannot be loaded after retries, or when the connection is lost
-- The backend's close reason as the message when a thread's processes cannot be shown
 
 Invariants:
-- A new run key, thread or tab id starts a new shell, hangs up the old one and clears its failure message
+- A new run key, view or tab id starts a new shell, hangs up the old one and clears its failure message
 - The report step stays below the backend's limit of unprocessed bytes, or output stops for good
 
 State:
-- One shell entry per tab (run number, visibility, shown thread) in the component; entries of closed tabs drop out on the next update
+- One shell entry per tab (run number, visibility, view) in the component; entries of closed tabs drop out on the next update
 
 Facts:
 - xterm discards writes once 50 MB wait in it, so output must not arrive faster than it is processed
@@ -29,7 +28,6 @@ Facts:
 - Copying needs a text field fallback, because the browser clipboard API is missing on plain http
 - Programs such as tmux copy through an escape sequence that is decoded here into the browser clipboard
 - The window stays black in light mode, since terminal colours and prompts need a dark background, and the theme is read from it
-- Closing the window of a failed process view drops it, so the next click on the running control asks the backend again
 
 ## Directory
 

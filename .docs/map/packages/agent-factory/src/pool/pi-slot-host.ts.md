@@ -65,9 +65,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEvent`](#interface-PiEvent) | type | ×10 | ×30 | One object of pi's rpc stdout, unchanged. | `packages/agent-factory/src/pool/pi-slot-host.ts:40` |
+| [`PiEvent`](#interface-PiEvent) | type | ×10 | ×31 | One object of pi's rpc stdout, unchanged. | `packages/agent-factory/src/pool/pi-slot-host.ts:40` |
 | [`Assignment`](#interface-Assignment) | interface | ×3 | ×6 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:28-37` |
-| [`isAssistantEnd`](#interface-isAssistantEnd) | constant | ×3 | ×3 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:362` |
+| [`isAssistantEnd`](#interface-isAssistantEnd) | constant | ×3 | ×4 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:362` |
 | [`AgentRun`](#interface-AgentRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:52-60` |
 | [`RunEnd`](#interface-RunEnd) | interface | ×2 | ×6 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:42-45` |
 | [`SlotWait`](#interface-SlotWait) | interface | ×2 | ×3 | When a launch asked for its folder and when it got it, ISO; `folders` only for a reading role. | `packages/agent-factory/src/pool/pi-slot-host.ts:322-326` |
@@ -86,7 +86,7 @@ Facts:
 
 <a id="interface-PiEvent"></a>
 
-**`PiEvent`** · `packages/agent-factory/src/pool/pi-slot-host.ts:40` · type · ×10 files · ×30 uses
+**`PiEvent`** · `packages/agent-factory/src/pool/pi-slot-host.ts:40` · type · ×10 files · ×31 uses
 
 ```ts
 export type PiEvent
@@ -104,7 +104,7 @@ export interface Assignment
 
 <a id="interface-isAssistantEnd"></a>
 
-**`isAssistantEnd`** · `packages/agent-factory/src/pool/pi-slot-host.ts:362` · constant · ×3 files · ×3 uses
+**`isAssistantEnd`** · `packages/agent-factory/src/pool/pi-slot-host.ts:362` · constant · ×3 files · ×4 uses
 
 ```ts
 export const isAssistantEnd

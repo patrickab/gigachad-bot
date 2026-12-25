@@ -52,7 +52,6 @@ Facts:
 - [`packages/agent-factory/src/pi/reviewer-tool.ts`](../pi/reviewer-tool.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](commit-writer.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
-- [`packages/agent-factory/src/wave/wave-views.ts`](../wave/wave-views.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](../workspace/workspace-review-runner.ts.md)
 
 ## Interfaces
@@ -60,17 +59,16 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`REVIEW_DIFF_ENV`](#interface-REVIEW_DIFF_ENV) | constant | ×2 | ×2 |  | `packages/agent-factory/src/task/reviewer.ts:26` |
-| [`ReviewerRun`](#interface-ReviewerRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/task/reviewer.ts:206-220` |
+| [`ReviewerRun`](#interface-ReviewerRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/task/reviewer.ts:199-213` |
 | [`STUB_PREFIX`](#interface-STUB_PREFIX) | constant | ×2 | ×2 | How an earlier review's tool result reaches the reviewer's model (`pi/reviewer-tool.ts`). | `packages/agent-factory/src/task/reviewer.ts:30` |
-| [`runReviewer`](#interface-runReviewer) | function | ×2 | ×2 | One run of a reviewer child: the diff behind `read_diff`, the verdict read from its events. | `packages/agent-factory/src/task/reviewer.ts:233-265` |
+| [`runReviewer`](#interface-runReviewer) | function | ×2 | ×2 | One run of a reviewer child: the diff behind `read_diff`, the verdict read from its events. | `packages/agent-factory/src/task/reviewer.ts:226-258` |
 | [`verdictEnding`](#interface-verdictEnding) | function | ×2 | ×3 | How the reviewer finishes: on an engine thread with its handoff, on Pi with the verdict tool. | `packages/agent-factory/src/task/reviewer.ts:195-197` |
 | [`REVIEW_WORKSPACE_ENV`](#interface-REVIEW_WORKSPACE_ENV) | constant | ×1 | ×2 | The workspace a workspace's reviewer works for: the owner of the folders it borrows. | `packages/agent-factory/src/task/reviewer.ts:28` |
-| [`gatesSection`](#interface-gatesSection) | function | ×1 | ×1 | The prompt lines on the gates the reviewed state passed (each step's command, time and output tail, which names a test… | `packages/agent-factory/src/task/reviewer.ts:292-297` |
-| [`lastReviewerWrite`](#interface-lastReviewerWrite) | function | ×1 | ×1 | When a reviewer last wrote any of its session files in `dir` (epoch ms), null before any. | `packages/agent-factory/src/task/reviewer.ts:200-204` |
+| [`gatesSection`](#interface-gatesSection) | function | ×1 | ×1 | The prompt lines on the gates the reviewed state passed (each step's command, time and output tail, which names a test… | `packages/agent-factory/src/task/reviewer.ts:285-290` |
 | [`parseVerdict`](#interface-parseVerdict) | function | ×1 | ×1 | A verdict in `submit_verdict`'s parameters (a thread's handoff has the same), or a string that says what is wrong with… | `packages/agent-factory/src/task/reviewer.ts:155-162` |
 | [`readDiffText`](#interface-readDiffText) | function | ×1 | ×1 | `read_diff`'s text of the diff file `json` (`{paths, patch}`): all of it, or only `paths` when given. | `packages/agent-factory/src/task/reviewer.ts:93-104` |
 | [`reviewPatch`](#interface-reviewPatch) | function | ×1 | ×1 | The patch as the reviewer gets it: every changed path first, then the patch cut at `maxChars`. | `packages/agent-factory/src/task/reviewer.ts:41-47` |
-| [`ReviewerLaunch`](#interface-ReviewerLaunch) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/reviewer.ts:222-230` |
+| [`ReviewerLaunch`](#interface-ReviewerLaunch) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/reviewer.ts:215-223` |
 | [`ReviewerOutput`](#interface-ReviewerOutput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/reviewer.ts:164-170` |
 | [`VERDICT_TOOL`](#interface-VERDICT_TOOL) | constant | ×0 | ×0 |  | `packages/agent-factory/src/task/reviewer.ts:25` |
 | [`parseFindings`](#interface-parseFindings) | function | ×0 | ×0 | The findings of a `submit_verdict` call, or a string that says what is wrong with `value`. | `packages/agent-factory/src/task/reviewer.ts:107-124` |
@@ -86,7 +84,7 @@ export const REVIEW_DIFF_ENV
 
 <a id="interface-ReviewerRun"></a>
 
-**`ReviewerRun`** · `packages/agent-factory/src/task/reviewer.ts:206-220` · interface · ×2 files · ×3 uses
+**`ReviewerRun`** · `packages/agent-factory/src/task/reviewer.ts:199-213` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface ReviewerRun
@@ -104,7 +102,7 @@ How an earlier review's tool result reaches the reviewer's model (`pi/reviewer-t
 
 <a id="interface-runReviewer"></a>
 
-**`runReviewer`** · `packages/agent-factory/src/task/reviewer.ts:233-265` · function · ×2 files · ×2 uses
+**`runReviewer`** · `packages/agent-factory/src/task/reviewer.ts:226-258` · function · ×2 files · ×2 uses
 
 ```ts
 export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun>
@@ -134,7 +132,7 @@ The workspace a workspace's reviewer works for: the owner of the folders it borr
 
 <a id="interface-gatesSection"></a>
 
-**`gatesSection`** · `packages/agent-factory/src/task/reviewer.ts:292-297` · function · ×1 files · ×1 uses
+**`gatesSection`** · `packages/agent-factory/src/task/reviewer.ts:285-290` · function · ×1 files · ×1 uses
 
 ```ts
 export function gatesSection(gates: GateData[]): string[]
@@ -142,16 +140,6 @@ export function gatesSection(gates: GateData[]): string[]
 
 The prompt lines on the gates the reviewed state passed (each step's command, time and output tail, which names a
 test step's files): the reviewer reads them instead of running them again.
-
-<a id="interface-lastReviewerWrite"></a>
-
-**`lastReviewerWrite`** · `packages/agent-factory/src/task/reviewer.ts:200-204` · function · ×1 files · ×1 uses
-
-```ts
-export async function lastReviewerWrite(dir: string): Promise<number | null>
-```
-
-When a reviewer last wrote any of its session files in `dir` (epoch ms), null before any.
 
 <a id="interface-parseVerdict"></a>
 
@@ -188,7 +176,7 @@ The patch as the reviewer gets it: every changed path first, then the patch cut 
 
 <a id="interface-ReviewerLaunch"></a>
 
-**`ReviewerLaunch`** · `packages/agent-factory/src/task/reviewer.ts:222-230` · interface · ×0 files · ×0 uses
+**`ReviewerLaunch`** · `packages/agent-factory/src/task/reviewer.ts:215-223` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ReviewerLaunch extends RoleLaunch

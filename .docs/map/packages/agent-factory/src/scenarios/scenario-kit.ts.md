@@ -57,7 +57,7 @@ Facts:
 | [`ToolCall`](#interface-ToolCall) | type | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:38` |
 | [`bash`](#interface-bash) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:84` |
 | [`events`](#interface-events) | constant | ×0 | ×0 | The events of `notices`: `&lt;task\|wave>:&lt;id>:&lt;event>`, each key without its count. | `packages/agent-factory/src/scenarios/scenario-kit.ts:133` |
-| [`scenario`](#interface-scenario) | function | ×0 | ×0 | A test that runs `body` in a case of its own with the model answering from `script`. Its waits end by its deadline,… | `packages/agent-factory/src/scenarios/scenario-kit.ts:165-240` |
+| [`scenario`](#interface-scenario) | function | ×0 | ×0 | A test that runs `body` in a case of its own with the model answering from `script`. Its waits end by its deadline,… | `packages/agent-factory/src/scenarios/scenario-kit.ts:165-241` |
 | [`terminate`](#interface-terminate) | function | ×0 | ×0 | SIGTERM to the live runners of the task or wave `id`, as a host shutting down sends it. | `packages/agent-factory/src/scenarios/scenario-kit.ts:136-141` |
 | [`verdict`](#interface-verdict) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:85-87` |
 | [`write`](#interface-write) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:83` |
@@ -141,7 +141,7 @@ The events of `notices`: `<task|wave>:<id>:<event>`, each key without its count.
 
 <a id="interface-scenario"></a>
 
-**`scenario`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:165-240` · function · ×0 files · ×0 uses
+**`scenario`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:165-241` · function · ×0 files · ×0 uses
 
 ```ts
 export function scenario(name: string, script: Script, body: (c: Case) => Promise<void>, setup: Setup = {}): void

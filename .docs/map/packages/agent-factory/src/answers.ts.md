@@ -76,6 +76,7 @@ Facts:
 - [`packages/agent-factory/src/plan/brainstorm.ts`](plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/feedback.ts`](plan/feedback.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](plan/plan-approval.ts.md)
+- [`packages/agent-factory/src/plan/plan-due.ts`](plan/plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](plan/plan-points.ts.md)
 - [`packages/agent-factory/src/plan/plan-stage.ts`](plan/plan-stage.ts.md)
@@ -165,17 +166,18 @@ Facts:
 | [`WaveStage`](#interface-WaveStage) | type | ×18 | ×40 |  | `packages/agent-factory/src/answers.ts:132` |
 | [`AgentLaunch`](#interface-AgentLaunch) | interface | ×14 | ×25 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:36-42` |
 | [`Usage`](#interface-Usage) | type | ×14 | ×47 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:106` |
+| [`PlanState`](#interface-PlanState) | interface | ×12 | ×56 |  | `packages/agent-factory/src/answers.ts:278-297` |
 | [`TaskRole`](#interface-TaskRole) | type | ×12 | ×18 |  | `packages/agent-factory/src/answers.ts:93` |
 | [`AgentType`](#interface-AgentType) | type | ×11 | ×22 |  | `packages/agent-factory/src/answers.ts:411` |
-| [`PlanState`](#interface-PlanState) | interface | ×11 | ×55 |  | `packages/agent-factory/src/answers.ts:278-297` |
 | [`WaveDeclaration`](#interface-WaveDeclaration) | interface | ×11 | ×24 | Line 1 of a wave's file. `base`: the commit the wave branched from; `origin`: the declaring Pi session's id. `after`:… | `packages/agent-factory/src/answers.ts:150-178` |
 | [`TASK_ROLES`](#interface-TASK_ROLES) | constant | ×9 | ×14 | Which system prompt a task's agent starts with; absent: coder. | `packages/agent-factory/src/answers.ts:92` |
 | [`Tier`](#interface-Tier) | type | ×9 | ×28 |  | `packages/agent-factory/src/answers.ts:96` |
+| [`BrainstormLook`](#interface-BrainstormLook) | type | ×8 | ×17 |  | `packages/agent-factory/src/answers.ts:355` |
 | [`Finding`](#interface-Finding) | interface | ×8 | ×21 |  | `packages/agent-factory/src/answers.ts:43-50` |
 | [`MachineUsage`](#interface-MachineUsage) | type | ×8 | ×15 | Every figure is null when it could not be measured. | `packages/agent-factory/src/answers.ts:684-691` |
 | [`AgentRow`](#interface-AgentRow) | interface | ×7 | ×31 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `packages/agent-factory/src/answers.ts:863-879` |
-| [`BrainstormLook`](#interface-BrainstormLook) | type | ×7 | ×16 |  | `packages/agent-factory/src/answers.ts:355` |
 | [`StoredSettings`](#interface-StoredSettings) | type | ×7 | ×15 | Settings as stored or given: every key optional. | `packages/agent-factory/src/answers.ts:102` |
+| [`Unknown`](#interface-Unknown) | interface | ×7 | ×13 | Data a derivation could not know; `why`: one line. | `packages/agent-factory/src/answers.ts:857-861` |
 | [`WorkspaceView`](#interface-WorkspaceView) | type | ×7 | ×23 | The answer of `workspaces.get`, versioned as `workspaces.get` in `ANSWER_VERSIONS` though it carries no `version`. | `packages/agent-factory/src/answers.ts:1009-1059` |
 | [`ANSWER_VERSIONS`](#interface-ANSWER_VERSIONS) | constant | ×6 | ×10 | The current version of each published answer; a break of `brainstorm.get` raises `waves.list` too, which nests it. | `packages/agent-factory/src/answers.ts:11` |
 | [`AgentRun`](#interface-AgentRun) | interface | ×6 | ×19 | One agent, wherever it ran (contract `metrics`). | `packages/agent-factory/src/answers.ts:546-567` |
@@ -189,12 +191,12 @@ Facts:
 | [`Settings`](#interface-Settings) | interface | ×5 | ×8 |  | `packages/agent-factory/src/answers.ts:24-34` |
 | [`Timeout`](#interface-Timeout) | type | ×5 | ×9 | A limit a step ran into: what timed out, after how long. | `packages/agent-factory/src/answers.ts:108` |
 | [`UiCheck`](#interface-UiCheck) | interface | ×5 | ×11 | One check a reviewer ran (or could not run) in the task's running preview; it never rejects on its own. | `packages/agent-factory/src/answers.ts:54-62` |
-| [`Unknown`](#interface-Unknown) | interface | ×5 | ×6 | Data a derivation could not know; `why`: one line. | `packages/agent-factory/src/answers.ts:857-861` |
 | [`WaveDependency`](#interface-WaveDependency) | interface | ×5 | ×9 | A cross-repository dependency of a plan wave: the primary checkout of the other repository and the full sha it is… | `packages/agent-factory/src/answers.ts:143` |
 | [`WaveReason`](#interface-WaveReason) | type | ×5 | ×9 |  | `packages/agent-factory/src/answers.ts:133` |
 | [`WaveTable`](#interface-WaveTable) | interface | ×5 | ×9 |  | `packages/agent-factory/src/answers.ts:532-544` |
 | [`WaveTableRow`](#interface-WaveTableRow) | interface | ×5 | ×14 | One agent of a wave. | `packages/agent-factory/src/answers.ts:495-515` |
 | [`BRAINSTORM_RECORDS`](#interface-BRAINSTORM_RECORDS) | constant | ×4 | ×10 |  | `packages/agent-factory/src/answers.ts:352` |
+| [`BrainstormAnswer`](#interface-BrainstormAnswer) | type | ×4 | ×5 | The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the… | `packages/agent-factory/src/answers.ts:903` |
 | [`FINAL_SCOUT_STATES`](#interface-FINAL_SCOUT_STATES) | constant | ×4 | ×7 |  | `packages/agent-factory/src/answers.ts:122` |
 | [`MachineSample`](#interface-MachineSample) | type | ×4 | ×9 | The whole machine at one moment. `heavy`: the group of all measured commands; `agents`: everything else the factory… | `packages/agent-factory/src/answers.ts:714-724` |
 | [`MergeData`](#interface-MergeData) | interface | ×4 | ×5 |  | `packages/agent-factory/src/answers.ts:72-80` |
@@ -204,7 +206,6 @@ Facts:
 | [`TIERS`](#interface-TIERS) | constant | ×4 | ×7 | The model tiers a project names; `roles` say which role runs on which. | `packages/agent-factory/src/answers.ts:95` |
 | [`WorkspacesListAnswer`](#interface-WorkspacesListAnswer) | type | ×4 | ×5 | The answer of `workspaces.list`: released workspaces excluded; `version` is `workspaces.get`'s. | `packages/agent-factory/src/answers.ts:1061` |
 | [`AgentTable`](#interface-AgentTable) | interface | ×3 | ×5 |  | `packages/agent-factory/src/answers.ts:970-978` |
-| [`BrainstormAnswer`](#interface-BrainstormAnswer) | type | ×3 | ×4 | The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the… | `packages/agent-factory/src/answers.ts:903` |
 | [`CONTEXT_PART_KINDS`](#interface-CONTEXT_PART_KINDS) | constant | ×3 | ×5 | Every kind of part in an agent's first context. | `packages/agent-factory/src/answers.ts:592` |
 | [`CoderTime`](#interface-CoderTime) | interface | ×3 | ×8 | Where a coder's or documenter's time went by its session, kept with the wave because session files do not outlive it. | `packages/agent-factory/src/answers.ts:459-470` |
 | [`CommandInsight`](#interface-CommandInsight) | type | ×3 | ×5 | The runs of one command on one machine in the window. A sum is over the runs whose figure is known and null when none… | `packages/agent-factory/src/answers.ts:729-746` |
@@ -381,6 +382,14 @@ export type Usage
 
 Tokens and cost (dollars) of model calls; `input` is uncached input tokens.
 
+<a id="interface-PlanState"></a>
+
+**`PlanState`** · `packages/agent-factory/src/answers.ts:278-297` · interface · ×12 files · ×56 uses
+
+```ts
+export interface PlanState
+```
+
 <a id="interface-TaskRole"></a>
 
 **`TaskRole`** · `packages/agent-factory/src/answers.ts:93` · type · ×12 files · ×18 uses
@@ -395,14 +404,6 @@ export type TaskRole
 
 ```ts
 export type AgentType
-```
-
-<a id="interface-PlanState"></a>
-
-**`PlanState`** · `packages/agent-factory/src/answers.ts:278-297` · interface · ×11 files · ×55 uses
-
-```ts
-export interface PlanState
 ```
 
 <a id="interface-WaveDeclaration"></a>
@@ -436,6 +437,14 @@ Which system prompt a task's agent starts with; absent: coder.
 export type Tier
 ```
 
+<a id="interface-BrainstormLook"></a>
+
+**`BrainstormLook`** · `packages/agent-factory/src/answers.ts:355` · type · ×8 files · ×17 uses
+
+```ts
+export type BrainstormLook
+```
+
 <a id="interface-Finding"></a>
 
 **`Finding`** · `packages/agent-factory/src/answers.ts:43-50` · interface · ×8 files · ×21 uses
@@ -464,14 +473,6 @@ export interface AgentRow extends AgentRun
 
 One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it.
 
-<a id="interface-BrainstormLook"></a>
-
-**`BrainstormLook`** · `packages/agent-factory/src/answers.ts:355` · type · ×7 files · ×16 uses
-
-```ts
-export type BrainstormLook
-```
-
 <a id="interface-StoredSettings"></a>
 
 **`StoredSettings`** · `packages/agent-factory/src/answers.ts:102` · type · ×7 files · ×15 uses
@@ -481,6 +482,16 @@ export type StoredSettings
 ```
 
 Settings as stored or given: every key optional.
+
+<a id="interface-Unknown"></a>
+
+**`Unknown`** · `packages/agent-factory/src/answers.ts:857-861` · interface · ×7 files · ×13 uses
+
+```ts
+export interface Unknown
+```
+
+Data a derivation could not know; `why`: one line.
 
 <a id="interface-WorkspaceView"></a>
 
@@ -607,16 +618,6 @@ export interface UiCheck
 
 One check a reviewer ran (or could not run) in the task's running preview; it never rejects on its own.
 
-<a id="interface-Unknown"></a>
-
-**`Unknown`** · `packages/agent-factory/src/answers.ts:857-861` · interface · ×5 files · ×6 uses
-
-```ts
-export interface Unknown
-```
-
-Data a derivation could not know; `why`: one line.
-
 <a id="interface-WaveDependency"></a>
 
 **`WaveDependency`** · `packages/agent-factory/src/answers.ts:143` · interface · ×5 files · ×9 uses
@@ -660,6 +661,16 @@ One agent of a wave.
 ```ts
 export const BRAINSTORM_RECORDS
 ```
+
+<a id="interface-BrainstormAnswer"></a>
+
+**`BrainstormAnswer`** · `packages/agent-factory/src/answers.ts:903` · type · ×4 files · ×5 uses
+
+```ts
+export type BrainstormAnswer
+```
+
+The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the work of its plans.
 
 <a id="interface-FINAL_SCOUT_STATES"></a>
 
@@ -745,16 +756,6 @@ The answer of `workspaces.list`: released workspaces excluded; `version` is `wor
 ```ts
 export interface AgentTable
 ```
-
-<a id="interface-BrainstormAnswer"></a>
-
-**`BrainstormAnswer`** · `packages/agent-factory/src/answers.ts:903` · type · ×3 files · ×4 uses
-
-```ts
-export type BrainstormAnswer
-```
-
-The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the work of its plans.
 
 <a id="interface-CONTEXT_PART_KINDS"></a>
 

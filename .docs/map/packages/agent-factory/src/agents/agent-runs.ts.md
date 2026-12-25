@@ -51,10 +51,12 @@ Facts:
 - [`packages/agent-factory/src/pool/pi-slot-host-runner.ts`](../pool/pi-slot-host-runner.ts.md)
 - [`packages/agent-factory/src/stats/cold-resumes.ts`](../stats/cold-resumes.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](../task/commit-writer.ts.md)
+- [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
 - [`packages/agent-factory/src/task/reviewer.ts`](../task/reviewer.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/task/session-inbox.ts`](../task/session-inbox.ts.md)
+- [`packages/agent-factory/src/task/task-steps.ts`](../task/task-steps.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
 - [`packages/agent-factory/src/wave/in-process-agents-test-kit.ts`](../wave/in-process-agents-test-kit.ts.md)
@@ -69,23 +71,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`sessionFile`](#interface-sessionFile) | function | ×13 | ×21 | The session's file `&lt;time>_&lt;id>.jsonl` in its dir, null before it exists. | `packages/agent-factory/src/agents/agent-runs.ts:79-82` |
+| [`sessionFile`](#interface-sessionFile) | function | ×14 | ×23 | The session's file `&lt;time>_&lt;id>.jsonl` in its dir, null before it exists. | `packages/agent-factory/src/agents/agent-runs.ts:79-82` |
 | [`AgentCaller`](#interface-AgentCaller) | type | ×7 | ×19 | `id`: the task's, the wave's, the session's, the plan's store or the workspace's (null for a caller without one: the… | `packages/agent-factory/src/agents/agent-runs.ts:22` |
 | [`readAgentRecords`](#interface-readAgentRecords) | function | ×6 | ×8 | The caller's records in file order; none without a log. | `packages/agent-factory/src/agents/agent-runs.ts:41-43` |
 | [`agentSessions`](#interface-agentSessions) | function | ×5 | ×5 | The distinct sessions the records of `handle` name, in order of their first launch. | `packages/agent-factory/src/agents/agent-runs.ts:56-58` |
-| [`AgentRecord`](#interface-AgentRecord) | type | ×3 | ×5 | `handle`: `&lt;type>:&lt;id>` (`contexts.get`'s handle); `at`: the launch, ISO. | `packages/agent-factory/src/agents/agent-runs.ts:24` |
+| [`AgentRecord`](#interface-AgentRecord) | type | ×3 | ×6 | `handle`: `&lt;type>:&lt;id>` (`contexts.get`'s handle); `at`: the launch, ISO. | `packages/agent-factory/src/agents/agent-runs.ts:24` |
 | [`agentSessionIds`](#interface-agentSessionIds) | function | ×3 | ×3 | The Pi session ids of the distinct sessions of `handle`, oldest first. | `packages/agent-factory/src/agents/agent-runs.ts:61-63` |
 | [`callerKey`](#interface-callerKey) | function | ×3 | ×4 | The caller's file and directory name: `&lt;kind>-&lt;id URI-encoded>` (`none` for a caller without id). | `packages/agent-factory/src/agents/agent-runs.ts:27-29` |
 | [`recordAgentLaunch`](#interface-recordAgentLaunch) | function | ×3 | ×3 | Appends the record with one write, so launches from different processes never tear a line. | `packages/agent-factory/src/agents/agent-runs.ts:35-38` |
+| [`recordSessionThread`](#interface-recordSessionThread) | function | ×3 | ×3 | Appends `thread` to the session's threads unless it is already the last; null drops its entry. | `packages/agent-factory/src/agents/agent-runs.ts:102-107` |
 | [`sessionThread`](#interface-sessionThread) | function | ×3 | ×6 | The session's last engine thread, the one a run resumes; null when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:97-99` |
-| [`recordSessionThread`](#interface-recordSessionThread) | function | ×2 | ×2 | Appends `thread` to the session's threads unless it is already the last; null drops its entry. | `packages/agent-factory/src/agents/agent-runs.ts:102-107` |
 | [`sessionRecords`](#interface-sessionRecords) | function | ×2 | ×2 | The first record of each distinct session, in order: a rerun or follow-up appends a record of the same session. | `packages/agent-factory/src/agents/agent-runs.ts:46-53` |
-| [`sessionThreads`](#interface-sessionThreads) | function | ×2 | ×2 | Every engine thread of the session, oldest first; none when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:92-94` |
+| [`sessionThreads`](#interface-sessionThreads) | function | ×2 | ×3 | Every engine thread of the session, oldest first; none when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:92-94` |
 | [`handleRecords`](#interface-handleRecords) | function | ×1 | ×1 | Every record of the agent `&lt;type>:&lt;id>`, `id` its own or a unique prefix of it, over every caller's log; none without a… | `packages/agent-factory/src/agents/agent-runs.ts:69-76` |
 
 <a id="interface-sessionFile"></a>
 
-**`sessionFile`** · `packages/agent-factory/src/agents/agent-runs.ts:79-82` · function · ×13 files · ×21 uses
+**`sessionFile`** · `packages/agent-factory/src/agents/agent-runs.ts:79-82` · function · ×14 files · ×23 uses
 
 ```ts
 export async function sessionFile(session: AgentSession): Promise<string | null>
@@ -125,7 +127,7 @@ The distinct sessions the records of `handle` name, in order of their first laun
 
 <a id="interface-AgentRecord"></a>
 
-**`AgentRecord`** · `packages/agent-factory/src/agents/agent-runs.ts:24` · type · ×3 files · ×5 uses
+**`AgentRecord`** · `packages/agent-factory/src/agents/agent-runs.ts:24` · type · ×3 files · ×6 uses
 
 ```ts
 export type AgentRecord
@@ -163,6 +165,16 @@ export async function recordAgentLaunch(record: AgentRecord): Promise<void>
 
 Appends the record with one write, so launches from different processes never tear a line.
 
+<a id="interface-recordSessionThread"></a>
+
+**`recordSessionThread`** · `packages/agent-factory/src/agents/agent-runs.ts:102-107` · function · ×3 files · ×3 uses
+
+```ts
+export async function recordSessionThread(session: AgentSession, thread: SessionId | null): Promise<void>
+```
+
+Appends `thread` to the session's threads unless it is already the last; null drops its entry.
+
 <a id="interface-sessionThread"></a>
 
 **`sessionThread`** · `packages/agent-factory/src/agents/agent-runs.ts:97-99` · function · ×3 files · ×6 uses
@@ -172,16 +184,6 @@ export async function sessionThread(session: AgentSession): Promise<SessionId | 
 ```
 
 The session's last engine thread, the one a run resumes; null when it has none.
-
-<a id="interface-recordSessionThread"></a>
-
-**`recordSessionThread`** · `packages/agent-factory/src/agents/agent-runs.ts:102-107` · function · ×2 files · ×2 uses
-
-```ts
-export async function recordSessionThread(session: AgentSession, thread: SessionId | null): Promise<void>
-```
-
-Appends `thread` to the session's threads unless it is already the last; null drops its entry.
 
 <a id="interface-sessionRecords"></a>
 
@@ -195,7 +197,7 @@ The first record of each distinct session, in order: a rerun or follow-up append
 
 <a id="interface-sessionThreads"></a>
 
-**`sessionThreads`** · `packages/agent-factory/src/agents/agent-runs.ts:92-94` · function · ×2 files · ×2 uses
+**`sessionThreads`** · `packages/agent-factory/src/agents/agent-runs.ts:92-94` · function · ×2 files · ×3 uses
 
 ```ts
 export async function sessionThreads(session: AgentSession): Promise<SessionId[]>

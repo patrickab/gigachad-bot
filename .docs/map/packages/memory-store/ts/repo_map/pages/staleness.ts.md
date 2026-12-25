@@ -5,11 +5,11 @@ The one rule that decides whether a directory's overview is out of date, and why
 An overview describes how a directory's parts fit together, so it goes stale when those parts change. The rule compares a fingerprint of the directory taken when the overview was written with one taken now.
 
 Consumes:
-- The directory's own files with their header comments, and the overview texts chosen for its child directories in the same tree
+- The directory's own files with their header comments, and the latest overview texts of its child directories
 
 Provides:
 - The fingerprint stored with each overview version
-- The sorted list of stale reasons: files or directories added or removed, headers changed, child overviews replaced; an empty list also marks a version as fitting the tree when one is chosen
+- The sorted list of stale reasons: files or directories added or removed, headers changed, child overviews replaced
 
 Invariants:
 - Pure: no file access

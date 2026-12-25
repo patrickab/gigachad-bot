@@ -59,23 +59,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`agentChildEnv`](#interface-agentChildEnv) | function | ×5 | ×9 | The environment of a child process an extension starts: the pi's own, its agent values from the assignment. | `packages/agent-factory/src/pi/agent-values.ts:113-117` |
-| [`agentValue`](#interface-agentValue) | function | ×4 | ×19 |  | `packages/agent-factory/src/pi/agent-values.ts:81-85` |
-| [`isFactoryPi`](#interface-isFactoryPi) | function | ×4 | ×10 | A user's own Pi session is not a factory pi. | `packages/agent-factory/src/pi/agent-values.ts:132-134` |
+| [`agentChildEnv`](#interface-agentChildEnv) | function | ×5 | ×9 | The environment of a child process an extension starts: the pi's own, its agent values from the assignment. | `packages/agent-factory/src/pi/agent-values.ts:114-118` |
+| [`agentValue`](#interface-agentValue) | function | ×4 | ×19 |  | `packages/agent-factory/src/pi/agent-values.ts:82-86` |
+| [`isFactoryPi`](#interface-isFactoryPi) | function | ×4 | ×10 | A user's own Pi session is not a factory pi. | `packages/agent-factory/src/pi/agent-values.ts:133-135` |
 | [`ASSIGNMENT_ENV`](#interface-ASSIGNMENT_ENV) | constant | ×2 | ×2 | Set only in the environment of a host's pi (and by an agent call): the absolute path of the assignment file. | `packages/agent-factory/src/pi/agent-values.ts:21` |
-| [`isScoutPi`](#interface-isScoutPi) | function | ×2 | ×2 | Whether this pi runs a scout: a scout starts no scout. | `packages/agent-factory/src/pi/agent-values.ts:88-90` |
-| [`AGENT_VALUE_NAMES`](#interface-AGENT_VALUE_NAMES) | constant | ×1 | ×1 | Every variable name an agent's tools or hooks read as an agent value. | `packages/agent-factory/src/pi/agent-values.ts:29-53` |
+| [`isScoutPi`](#interface-isScoutPi) | function | ×2 | ×2 | Whether this pi runs a scout: a scout starts no scout. | `packages/agent-factory/src/pi/agent-values.ts:89-91` |
+| [`AGENT_VALUE_NAMES`](#interface-AGENT_VALUE_NAMES) | constant | ×1 | ×1 | Every variable name an agent's tools or hooks read as an agent value. | `packages/agent-factory/src/pi/agent-values.ts:29-54` |
 | [`REVIEW_PLAN_ENV`](#interface-REVIEW_PLAN_ENV) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pi/agent-values.ts:26` |
 | [`REVIEW_TASK_ENV`](#interface-REVIEW_TASK_ENV) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pi/agent-values.ts:25` |
 | [`REVIEW_WAVE_ENV`](#interface-REVIEW_WAVE_ENV) | constant | ×1 | ×1 | A wave reviewer's wave, task and plan store (`reviewer-tool.ts`). | `packages/agent-factory/src/pi/agent-values.ts:24` |
-| [`agentValues`](#interface-agentValues) | function | ×1 | ×1 | Every current value, for the environment of a child process. | `packages/agent-factory/src/pi/agent-values.ts:93-97` |
-| [`assignmentStartedAt`](#interface-assignmentStartedAt) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/agent-values.ts:125-129` |
-| [`assignmentSystemPrompt`](#interface-assignmentSystemPrompt) | function | ×1 | ×1 | The assignment's system prompt; undefined outside a host's pi or while there is no assignment. | `packages/agent-factory/src/pi/agent-values.ts:120-123` |
-| [`borrowOwner`](#interface-borrowOwner) | function | ×1 | ×1 | Whom the calling reading agent works for, from its agent values; refused for any other caller. | `packages/agent-factory/src/pi/agent-values.ts:100-110` |
+| [`agentValues`](#interface-agentValues) | function | ×1 | ×1 | Every current value, for the environment of a child process. | `packages/agent-factory/src/pi/agent-values.ts:94-98` |
+| [`assignmentStartedAt`](#interface-assignmentStartedAt) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/agent-values.ts:126-130` |
+| [`assignmentSystemPrompt`](#interface-assignmentSystemPrompt) | function | ×1 | ×1 | The assignment's system prompt; undefined outside a host's pi or while there is no assignment. | `packages/agent-factory/src/pi/agent-values.ts:121-124` |
+| [`borrowOwner`](#interface-borrowOwner) | function | ×1 | ×1 | Whom the calling reading agent works for, from its agent values; refused for any other caller. | `packages/agent-factory/src/pi/agent-values.ts:101-111` |
 
 <a id="interface-agentChildEnv"></a>
 
-**`agentChildEnv`** · `packages/agent-factory/src/pi/agent-values.ts:113-117` · function · ×5 files · ×9 uses
+**`agentChildEnv`** · `packages/agent-factory/src/pi/agent-values.ts:114-118` · function · ×5 files · ×9 uses
 
 ```ts
 export function agentChildEnv(): Record<string, string | undefined>
@@ -85,7 +85,7 @@ The environment of a child process an extension starts: the pi's own, its agent 
 
 <a id="interface-agentValue"></a>
 
-**`agentValue`** · `packages/agent-factory/src/pi/agent-values.ts:81-85` · function · ×4 files · ×19 uses
+**`agentValue`** · `packages/agent-factory/src/pi/agent-values.ts:82-86` · function · ×4 files · ×19 uses
 
 ```ts
 export function agentValue(name: string): string | undefined
@@ -93,7 +93,7 @@ export function agentValue(name: string): string | undefined
 
 <a id="interface-isFactoryPi"></a>
 
-**`isFactoryPi`** · `packages/agent-factory/src/pi/agent-values.ts:132-134` · function · ×4 files · ×10 uses
+**`isFactoryPi`** · `packages/agent-factory/src/pi/agent-values.ts:133-135` · function · ×4 files · ×10 uses
 
 ```ts
 export function isFactoryPi(): boolean
@@ -113,7 +113,7 @@ Set only in the environment of a host's pi (and by an agent call): the absolute 
 
 <a id="interface-isScoutPi"></a>
 
-**`isScoutPi`** · `packages/agent-factory/src/pi/agent-values.ts:88-90` · function · ×2 files · ×2 uses
+**`isScoutPi`** · `packages/agent-factory/src/pi/agent-values.ts:89-91` · function · ×2 files · ×2 uses
 
 ```ts
 export function isScoutPi(): boolean
@@ -123,7 +123,7 @@ Whether this pi runs a scout: a scout starts no scout.
 
 <a id="interface-AGENT_VALUE_NAMES"></a>
 
-**`AGENT_VALUE_NAMES`** · `packages/agent-factory/src/pi/agent-values.ts:29-53` · constant · ×1 files · ×1 uses
+**`AGENT_VALUE_NAMES`** · `packages/agent-factory/src/pi/agent-values.ts:29-54` · constant · ×1 files · ×1 uses
 
 ```ts
 export const AGENT_VALUE_NAMES: readonly string[]
@@ -159,7 +159,7 @@ A wave reviewer's wave, task and plan store (`reviewer-tool.ts`).
 
 <a id="interface-agentValues"></a>
 
-**`agentValues`** · `packages/agent-factory/src/pi/agent-values.ts:93-97` · function · ×1 files · ×1 uses
+**`agentValues`** · `packages/agent-factory/src/pi/agent-values.ts:94-98` · function · ×1 files · ×1 uses
 
 ```ts
 export function agentValues(): Record<string, string>
@@ -169,7 +169,7 @@ Every current value, for the environment of a child process.
 
 <a id="interface-assignmentStartedAt"></a>
 
-**`assignmentStartedAt`** · `packages/agent-factory/src/pi/agent-values.ts:125-129` · function · ×1 files · ×1 uses
+**`assignmentStartedAt`** · `packages/agent-factory/src/pi/agent-values.ts:126-130` · function · ×1 files · ×1 uses
 
 ```ts
 export function assignmentStartedAt(): number
@@ -177,7 +177,7 @@ export function assignmentStartedAt(): number
 
 <a id="interface-assignmentSystemPrompt"></a>
 
-**`assignmentSystemPrompt`** · `packages/agent-factory/src/pi/agent-values.ts:120-123` · function · ×1 files · ×1 uses
+**`assignmentSystemPrompt`** · `packages/agent-factory/src/pi/agent-values.ts:121-124` · function · ×1 files · ×1 uses
 
 ```ts
 export function assignmentSystemPrompt(): string | undefined
@@ -187,7 +187,7 @@ The assignment's system prompt; undefined outside a host's pi or while there is 
 
 <a id="interface-borrowOwner"></a>
 
-**`borrowOwner`** · `packages/agent-factory/src/pi/agent-values.ts:100-110` · function · ×1 files · ×1 uses
+**`borrowOwner`** · `packages/agent-factory/src/pi/agent-values.ts:101-111` · function · ×1 files · ×1 uses
 
 ```ts
 export function borrowOwner(): SlotOwner

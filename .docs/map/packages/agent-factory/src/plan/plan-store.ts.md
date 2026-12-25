@@ -86,7 +86,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`lastEndedWave`](#interface-lastEndedWave) | function | ×5 | ×8 | The wave whose final stage came last; undefined for no wave. | `packages/agent-factory/src/plan/plan-store.ts:215-219` |
+| [`lastEndedWave`](#interface-lastEndedWave) | function | ×5 | ×9 | The wave whose final stage came last; undefined for no wave. | `packages/agent-factory/src/plan/plan-store.ts:215-219` |
 | [`WAVE_PLAN_STEPS`](#interface-WAVE_PLAN_STEPS) | constant | ×3 | ×5 | The plan steps of declaring and updating a plan's wave, handed to `declareWave` and `updateWave`. | `packages/agent-factory/src/plan/plan-store.ts:191-199` |
 | [`isPlanLanded`](#interface-isPlanLanded) | function | ×3 | ×4 | `isLandedWith` for a caller that has not read the store's waves: it reads every wave record. | `packages/agent-factory/src/plan/plan-store.ts:248-252` |
 | [`planCentral`](#interface-planCentral) | constant | ×3 | ×5 | The plan's central branch as the shared code of `central/` takes it. | `packages/agent-factory/src/plan/plan-store.ts:157` |
@@ -96,7 +96,7 @@ Facts:
 | [`wavesOfPlan`](#interface-wavesOfPlan) | function | ×3 | ×3 | The waves of the plan, oldest first. | `packages/agent-factory/src/plan/plan-store.ts:210-212` |
 | [`createPlanStore`](#interface-createPlanStore) | function | ×2 | ×2 | The plan store `&lt;basename(repo)>/&lt;planName>` with its central branch `planName` off the branch checked out in `repo`,… | `packages/agent-factory/src/plan/plan-store.ts:138-154` |
 | [`isLandedWith`](#interface-isLandedWith) | function | ×2 | ×2 | Whether `plan` landed and its landing covers all of `waves`, all of its store (a later one reopens it); false for a… | `packages/agent-factory/src/plan/plan-store.ts:232-234` |
-| [`landingLockPath`](#interface-landingLockPath) | constant | ×2 | ×2 | The lock a landing of the plan store holds: one at a time, across processes. | `packages/agent-factory/src/plan/plan-store.ts:237` |
+| [`landingLockPath`](#interface-landingLockPath) | constant | ×2 | ×3 | The lock a landing of the plan store holds: one at a time, across processes. | `packages/agent-factory/src/plan/plan-store.ts:237` |
 | [`planNamesByStore`](#interface-planNamesByStore) | function | ×2 | ×2 | The plan name each store in the plan records' `factory_plans` belongs to: that of the first record claiming it. | `packages/agent-factory/src/plan/plan-store.ts:28-34` |
 | [`specificationMarkdown`](#interface-specificationMarkdown) | function | ×2 | ×3 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:120-124` |
 | [`specificationRepo`](#interface-specificationRepo) | function | ×2 | ×2 | The primary checkout of a specification item's repository; its `""` names the brainstorm's own. | `packages/agent-factory/src/plan/plan-store.ts:46-51` |
@@ -113,7 +113,7 @@ Facts:
 
 <a id="interface-lastEndedWave"></a>
 
-**`lastEndedWave`** · `packages/agent-factory/src/plan/plan-store.ts:215-219` · function · ×5 files · ×8 uses
+**`lastEndedWave`** · `packages/agent-factory/src/plan/plan-store.ts:215-219` · function · ×5 files · ×9 uses
 
 ```ts
 export function lastEndedWave(waves: WaveFile[]): WaveFile | undefined
@@ -215,7 +215,7 @@ Whether `plan` landed and its landing covers all of `waves`, all of its store (a
 
 <a id="interface-landingLockPath"></a>
 
-**`landingLockPath`** · `packages/agent-factory/src/plan/plan-store.ts:237` · constant · ×2 files · ×2 uses
+**`landingLockPath`** · `packages/agent-factory/src/plan/plan-store.ts:237` · constant · ×2 files · ×3 uses
 
 ```ts
 export const landingLockPath

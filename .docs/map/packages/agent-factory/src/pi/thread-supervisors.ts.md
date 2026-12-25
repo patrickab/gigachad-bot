@@ -26,6 +26,7 @@ Facts:
 - Every notice of a look gets the same wake promise, so all of them fail or succeed together
 - The transcript line must stay within the tool server's limit for wake lines, or the wake is refused
 - A wake already begun when the binding goes is not called back
+- A session whose binding went stays listed until its notifier has stopped, so stopping the whole delivery meanwhile waits for it too
 
 ## Directory
 
@@ -46,20 +47,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`startThreadSupervisors`](#interface-startThreadSupervisors) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/thread-supervisors.ts:44-103` |
-| [`ThreadSupervisorsOptions`](#interface-ThreadSupervisorsOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/pi/thread-supervisors.ts:22-25` |
+| [`startThreadSupervisors`](#interface-startThreadSupervisors) | function | ×1 | ×1 | `stop` resolves when every notifier's `stop` has: their running looks deliver or give back what they claimed, in… | `packages/agent-factory/src/pi/thread-supervisors.ts:67-117` |
+| [`ThreadSupervisorsOptions`](#interface-ThreadSupervisorsOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/pi/thread-supervisors.ts:25-28` |
 
 <a id="interface-startThreadSupervisors"></a>
 
-**`startThreadSupervisors`** · `packages/agent-factory/src/pi/thread-supervisors.ts:44-103` · function · ×1 files · ×1 uses
+**`startThreadSupervisors`** · `packages/agent-factory/src/pi/thread-supervisors.ts:67-117` · function · ×1 files · ×1 uses
 
 ```ts
-export function startThreadSupervisors(options: ThreadSupervisorsOptions): { stop(): void }
+export function startThreadSupervisors(options: ThreadSupervisorsOptions): { stop(): Promise<void> }
 ```
+
+`stop` resolves when every notifier's `stop` has: their running looks deliver or give back what they claimed, in bounded time.
 
 <a id="interface-ThreadSupervisorsOptions"></a>
 
-**`ThreadSupervisorsOptions`** · `packages/agent-factory/src/pi/thread-supervisors.ts:22-25` · interface · ×0 files · ×0 uses
+**`ThreadSupervisorsOptions`** · `packages/agent-factory/src/pi/thread-supervisors.ts:25-28` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadSupervisorsOptions

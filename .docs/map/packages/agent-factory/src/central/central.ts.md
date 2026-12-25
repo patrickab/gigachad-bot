@@ -23,6 +23,7 @@ Central branches (contract central-branch): the one home of the concept, its ter
 - [`packages/agent-factory/src/central/sync.ts`](sync.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
+- [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
@@ -55,8 +56,8 @@ Central branches (contract central-branch): the one home of the concept, its ter
 | [`CentralBranch`](#interface-CentralBranch) | interface | ×8 | ×43 | One central branch, whatever its kind. | `packages/agent-factory/src/central/central.ts:28-39` |
 | [`targetMoved`](sync.ts.md#interface-targetMoved) | re-export | ×7 | ×7 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:188` |
 | [`ProofView`](proof.ts.md#interface-ProofView) | re-export | ×6 | ×9 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:176` |
+| [`proofView`](proof.ts.md#interface-proofView) | re-export | ×6 | ×7 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:168` |
 | [`RULES`](#interface-RULES) | constant | ×5 | ×7 |  | `packages/agent-factory/src/central/central.ts:113-141` |
-| [`proofView`](proof.ts.md#interface-proofView) | re-export | ×5 | ×6 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:168` |
 | [`SyncHooks`](sync.ts.md#interface-SyncHooks) | re-export | ×4 | ×4 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:191` |
 | [`SyncRecords`](sync.ts.md#interface-SyncRecords) | re-export | ×4 | ×7 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:192` |
 | [`cleanUpCentral`](fork.ts.md#interface-cleanUpCentral) | re-export | ×4 | ×4 | from packages/agent-factory/src/central/fork.ts | `packages/agent-factory/src/central/central.ts:156` |
@@ -72,6 +73,7 @@ Central branches (contract central-branch): the one home of the concept, its ter
 | [`proofRests`](proof.ts.md#interface-proofRests) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:164` |
 | [`syncMessage`](sync.ts.md#interface-syncMessage) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:185` |
 | [`isPublished`](land.ts.md#interface-isPublished) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/land.ts | `packages/agent-factory/src/central/central.ts:157` |
+| [`proofKind`](proof.ts.md#interface-proofKind) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:162` |
 | [`proofNeedsAttention`](proof.ts.md#interface-proofNeedsAttention) | re-export | ×2 | ×3 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:163` |
 | [`removeLeftover`](fork.ts.md#interface-removeLeftover) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/fork.ts | `packages/agent-factory/src/central/central.ts:156` |
 | [`syncMoveError`](sync.ts.md#interface-syncMoveError) | re-export | ×2 | ×2 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:186` |
@@ -85,7 +87,6 @@ Central branches (contract central-branch): the one home of the concept, its ter
 | [`findProof`](proof.ts.md#interface-findProof) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:161` |
 | [`isHeldByTarget`](fork.ts.md#interface-isHeldByTarget) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/fork.ts | `packages/agent-factory/src/central/central.ts:156` |
 | [`markedFiles`](sync.ts.md#interface-markedFiles) | re-export | ×1 | ×2 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:182` |
-| [`proofKind`](proof.ts.md#interface-proofKind) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:162` |
 | [`proofsDir`](proof.ts.md#interface-proofsDir) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:165` |
 | [`proofsOf`](proof.ts.md#interface-proofsOf) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:166` |
 | [`proofsOfCommit`](proof.ts.md#interface-proofsOfCommit) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:167` |
@@ -122,6 +123,12 @@ Defined in [`packages/agent-factory/src/central/sync.ts`](sync.ts.md#interface-t
 
 Defined in [`packages/agent-factory/src/central/proof.ts`](proof.ts.md#interface-ProofView)
 
+<a id="interface-proofView"></a>
+
+**`proofView`** · `packages/agent-factory/src/central/central.ts:168` · re-export · ×6 files · ×7 uses
+
+Defined in [`packages/agent-factory/src/central/proof.ts`](proof.ts.md#interface-proofView)
+
 <a id="interface-RULES"></a>
 
 **`RULES`** · `packages/agent-factory/src/central/central.ts:113-141` · constant · ×5 files · ×7 uses
@@ -129,12 +136,6 @@ Defined in [`packages/agent-factory/src/central/proof.ts`](proof.ts.md#interface
 ```ts
 export const RULES: Record<CentralKind, CentralRules>
 ```
-
-<a id="interface-proofView"></a>
-
-**`proofView`** · `packages/agent-factory/src/central/central.ts:168` · re-export · ×5 files · ×6 uses
-
-Defined in [`packages/agent-factory/src/central/proof.ts`](proof.ts.md#interface-proofView)
 
 <a id="interface-SyncHooks"></a>
 
@@ -228,6 +229,12 @@ Defined in [`packages/agent-factory/src/central/sync.ts`](sync.ts.md#interface-s
 
 Defined in [`packages/agent-factory/src/central/land.ts`](land.ts.md#interface-isPublished)
 
+<a id="interface-proofKind"></a>
+
+**`proofKind`** · `packages/agent-factory/src/central/central.ts:162` · re-export · ×2 files · ×2 uses
+
+Defined in [`packages/agent-factory/src/central/proof.ts`](proof.ts.md#interface-proofKind)
+
 <a id="interface-proofNeedsAttention"></a>
 
 **`proofNeedsAttention`** · `packages/agent-factory/src/central/central.ts:163` · re-export · ×2 files · ×3 uses
@@ -311,12 +318,6 @@ Defined in [`packages/agent-factory/src/central/fork.ts`](fork.ts.md#interface-i
 **`markedFiles`** · `packages/agent-factory/src/central/central.ts:182` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](sync.ts.md#interface-markedFiles)
-
-<a id="interface-proofKind"></a>
-
-**`proofKind`** · `packages/agent-factory/src/central/central.ts:162` · re-export · ×1 files · ×1 uses
-
-Defined in [`packages/agent-factory/src/central/proof.ts`](proof.ts.md#interface-proofKind)
 
 <a id="interface-proofsDir"></a>
 

@@ -76,18 +76,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`action`](#interface-action) | function | ×17 | ×68 | An action; its JSON keeps the key order clients print: summary, help, params, mutates, repair. | `packages/agent-factory/src/actions/action.ts:80-92` |
+| [`action`](#interface-action) | function | ×17 | ×69 | An action; its JSON keeps the key order clients print: summary, help, params, mutates, repair. | `packages/agent-factory/src/actions/action.ts:80-92` |
 | [`namespace`](#interface-namespace) | function | ×17 | ×17 | `declared` as it is, its action names and types inferred for `ActionName` and `ActionResult`. | `packages/agent-factory/src/actions/action.ts:104-106` |
 | [`primaryOf`](#interface-primaryOf) | function | ×11 | ×23 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:178-185` |
 | [`REPO`](#interface-REPO) | constant | ×9 | ×20 |  | `packages/agent-factory/src/actions/action.ts:141` |
 | [`ActionSpec`](#interface-ActionSpec) | interface | ×3 | ×2 | What an action's JSON holds. | `packages/agent-factory/src/actions/action.ts:45-53` |
+| [`ActionContext`](#interface-ActionContext) | interface | ×2 | ×2 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/action.ts:33-39` |
 | [`AnyAction`](#interface-AnyAction) | type | ×2 | ×4 | An action as the core and the `factory` tool call it: params checked by the schema, result plain JSON. | `packages/agent-factory/src/actions/action.ts:65` |
 | [`TAG`](#interface-TAG) | constant | ×2 | ×3 |  | `packages/agent-factory/src/actions/action.ts:163` |
 | [`WAVE_ID`](#interface-WAVE_ID) | constant | ×2 | ×9 |  | `packages/agent-factory/src/actions/action.ts:143` |
 | [`agentActions`](#interface-agentActions) | function | ×2 | ×3 | The action list, one line per action: `name {params} - summary`. With `name`: that action's summary and every param in… | `packages/agent-factory/src/actions/action.ts:230-237` |
 | [`repoPath`](#interface-repoPath) | function | ×2 | ×2 | `repo` resolved against `cwd`; a relative one without `cwd` is `invalid`. | `packages/agent-factory/src/actions/action.ts:171-175` |
 | [`tagParam`](#interface-tagParam) | function | ×2 | ×5 | A tag param, `invalid` unless it is segments joined by `/` (`isTaskTag`). | `packages/agent-factory/src/actions/action.ts:188-191` |
-| [`ActionContext`](#interface-ActionContext) | interface | ×1 | ×1 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/action.ts:33-39` |
 | [`ID`](#interface-ID) | constant | ×1 | ×8 |  | `packages/agent-factory/src/actions/action.ts:142` |
 | [`JsonSchema`](#interface-JsonSchema) | type | ×1 | ×5 | A JSON schema as an action's spec holds it: read by the help text and the `factory` tool's merged parameters. | `packages/agent-factory/src/actions/action.ts:42` |
 | [`Namespace`](#interface-Namespace) | interface | ×1 | ×1 | A namespace module's one value: its actions, its notices and its sentences of the `factory` tool's description. | `packages/agent-factory/src/actions/action.ts:95-101` |
@@ -100,7 +100,7 @@ Facts:
 
 <a id="interface-action"></a>
 
-**`action`** · `packages/agent-factory/src/actions/action.ts:80-92` · function · ×17 files · ×68 uses
+**`action`** · `packages/agent-factory/src/actions/action.ts:80-92` · function · ×17 files · ×69 uses
 
 ```ts
 export function action<const P extends Properties, R>(declared: ActionDeclaration<P, R>): Action<StaticObject<P>, R>
@@ -145,6 +145,18 @@ export interface ActionSpec
 ```
 
 What an action's JSON holds.
+
+<a id="interface-ActionContext"></a>
+
+**`ActionContext`** · `packages/agent-factory/src/actions/action.ts:33-39` · interface · ×2 files · ×2 uses
+
+```ts
+export interface ActionContext
+```
+
+`cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the
+environment of every runner the action starts. `origin`: the calling Pi session's id. `sender`: who a message to a
+task is from.
 
 <a id="interface-AnyAction"></a>
 
@@ -202,18 +214,6 @@ export function tagParam(name: ActionName, tag: string | undefined): string | un
 ```
 
 A tag param, `invalid` unless it is segments joined by `/` (`isTaskTag`).
-
-<a id="interface-ActionContext"></a>
-
-**`ActionContext`** · `packages/agent-factory/src/actions/action.ts:33-39` · interface · ×1 files · ×1 uses
-
-```ts
-export interface ActionContext
-```
-
-`cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the
-environment of every runner the action starts. `origin`: the calling Pi session's id. `sender`: who a message to a
-task is from.
 
 <a id="interface-ID"></a>
 

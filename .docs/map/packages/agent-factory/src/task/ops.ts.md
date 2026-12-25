@@ -84,7 +84,7 @@ Facts:
 | [`endRound`](#interface-endRound) | function | ×2 | ×3 | The steps of the round a coder run ended, not aborted: `stopReason` blocks it as it is (an agent error, the output… | `packages/agent-factory/src/task/ops.ts:323-348` |
 | [`finishMerge`](#interface-finishMerge) | function | ×2 | ×2 | The merge of a task in `merging`, with the entries it ends in. Started without being awaited, from `agent_settled`… | `packages/agent-factory/src/task/ops.ts:388-408` |
 | [`newTaskSession`](#interface-newTaskSession) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/ops.ts:115-117` |
-| [`record`](#interface-record) | function | ×2 | ×4 | Appends an entry and keeps the snapshot in step with it. | `packages/agent-factory/src/task/ops.ts:125-128` |
+| [`record`](#interface-record) | function | ×2 | ×5 | Appends an entry and keeps the snapshot in step with it. | `packages/agent-factory/src/task/ops.ts:125-128` |
 | [`resumeAnswered`](#interface-resumeAnswered) | function | ×2 | ×2 | The message that answers the open question: the coder continues the same round. Unlike `startRun` it opens no round… | `packages/agent-factory/src/task/ops.ts:156-159` |
 | [`resumeTask`](#interface-resumeTask) | function | ×2 | ×2 | A task the session went down under: a merge that landed is recorded, anything else ends `blocked`/`interrupted`. A… | `packages/agent-factory/src/task/ops.ts:481-494` |
 | [`routeMessage`](#interface-routeMessage) | function | ×2 | ×2 | Routes a message to the task `current`; the one place that decides it for both coder hosts. `waveId` is asked only for… | `packages/agent-factory/src/task/ops.ts:215-226` |
@@ -191,7 +191,7 @@ export function newTaskSession(): TaskSession
 
 <a id="interface-record"></a>
 
-**`record`** · `packages/agent-factory/src/task/ops.ts:125-128` · function · ×2 files · ×4 uses
+**`record`** · `packages/agent-factory/src/task/ops.ts:125-128` · function · ×2 files · ×5 uses
 
 ```ts
 export function record<K extends EntryType>(deps: OpsDeps, customType: K, data: EntryData[K]): void

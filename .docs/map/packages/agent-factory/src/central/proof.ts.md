@@ -32,15 +32,15 @@ The gate proof of a central branch or a target: `merge_gates` of the branch's `f
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ProofView`](#interface-ProofView) | interface | ×7 | ×9 |  | `packages/agent-factory/src/central/proof.ts:62-72` |
-| [`proofView`](#interface-proofView) | function | ×6 | ×6 |  | `packages/agent-factory/src/central/proof.ts:140-142` |
+| [`proofView`](#interface-proofView) | function | ×7 | ×7 |  | `packages/agent-factory/src/central/proof.ts:140-142` |
 | [`proveCentral`](#interface-proveCentral) | function | ×5 | ×4 | The id of the proof of `branch`'s tip `commit`; null when it is green without one (`needsProof`). | `packages/agent-factory/src/central/proof.ts:231-236` |
 | [`proofRests`](#interface-proofRests) | function | ×4 | ×3 | It ends no more by itself: ended, or interrupted. | `packages/agent-factory/src/central/proof.ts:177-179` |
 | [`LandedCommits`](#interface-LandedCommits) | interface | ×3 | ×4 | Which commits the factory's own landings produced, read from records of higher areas. | `packages/agent-factory/src/central/proof.ts:75-80` |
+| [`proofKind`](#interface-proofKind) | constant | ×3 | ×2 | A proof as a detached job. | `packages/agent-factory/src/central/proof.ts:130-138` |
 | [`proofNeedsAttention`](#interface-proofNeedsAttention) | function | ×3 | ×3 | It waits for the supervisor: `failing` or interrupted. | `packages/agent-factory/src/central/proof.ts:182-184` |
 | [`targetGate`](#interface-targetGate) | function | ×3 | ×2 | Whether `commit` of `target` may be merged into the branches below it. One that no landing produced is proven… | `packages/agent-factory/src/central/proof.ts:287-292` |
 | [`failingProof`](#interface-failingProof) | function | ×2 | ×1 | The latest failing proof of `commit` in `repo`, if one ended. | `packages/agent-factory/src/central/proof.ts:265-267` |
 | [`findProof`](#interface-findProof) | function | ×2 | ×1 | The proof whose id is `id` or starts with it. | `packages/agent-factory/src/central/proof.ts:172-174` |
-| [`proofKind`](#interface-proofKind) | constant | ×2 | ×1 | A proof as a detached job. | `packages/agent-factory/src/central/proof.ts:130-138` |
 | [`proofsDir`](#interface-proofsDir) | function | ×2 | ×1 |  | `packages/agent-factory/src/central/proof.ts:93-95` |
 | [`proofsOf`](#interface-proofsOf) | function | ×2 | ×1 | The views of the proofs Pi session `origin` declared. | `packages/agent-factory/src/central/proof.ts:187-189` |
 | [`proofsOfCommit`](#interface-proofsOfCommit) | function | ×2 | ×1 |  | `packages/agent-factory/src/central/proof.ts:254-257` |
@@ -67,7 +67,7 @@ export interface ProofView extends ProofDeclaration
 
 <a id="interface-proofView"></a>
 
-**`proofView`** · `packages/agent-factory/src/central/proof.ts:140-142` · function · ×6 files · ×6 uses
+**`proofView`** · `packages/agent-factory/src/central/proof.ts:140-142` · function · ×7 files · ×7 uses
 
 ```ts
 export async function proofView(id: string): Promise<ProofView>
@@ -104,6 +104,16 @@ export interface LandedCommits
 ```
 
 Which commits the factory's own landings produced, read from records of higher areas.
+
+<a id="interface-proofKind"></a>
+
+**`proofKind`** · `packages/agent-factory/src/central/proof.ts:130-138` · constant · ×3 files · ×2 uses
+
+```ts
+export const proofKind: JobKind<ProofRecord>
+```
+
+A proof as a detached job.
 
 <a id="interface-proofNeedsAttention"></a>
 
@@ -146,16 +156,6 @@ export async function findProof(id: string): Promise<string>
 ```
 
 The proof whose id is `id` or starts with it.
-
-<a id="interface-proofKind"></a>
-
-**`proofKind`** · `packages/agent-factory/src/central/proof.ts:130-138` · constant · ×2 files · ×1 uses
-
-```ts
-export const proofKind: JobKind<ProofRecord>
-```
-
-A proof as a detached job.
 
 <a id="interface-proofsDir"></a>
 

@@ -8,7 +8,6 @@ Consumes:
 - Plugin folders at `~/.config/gigachad/plugins/<project>/<plugin>/`, or under `GIGACHAD_PLUGINS_DIR`
 - The runner script, started with the project's `.venv` Python or else the backend's own, and its JSON-lines protocol
 - File watching for the plugin folder and the project folders its actions name
-- The user program environment of `lib.process_owner`, which keeps the backend's database access out of plugin processes
 
 Provides:
 - Listing that reads only `plugin.json`: no plugin code runs before a page opens, an action is called or an agent asks for the plugins' actions
@@ -24,9 +23,7 @@ State:
 - Plugins in use, their processes, listeners and watchers, in memory of the hosting process
 
 Facts:
-- `PYTHONPATH` and `PYTHONHOME` are stripped here, `VIRTUAL_ENV` by the user program environment, else the backend's packages would leak into the project's Python
-- The file watcher reports the plugin's folder by its own path when its watch starts: that report is ignored, no file changed
-- A `changed` the server sends while it loads is dropped: whoever starts the server reads its data afterwards
+- The backend's `PYTHONPATH`, `PYTHONHOME` and `VIRTUAL_ENV` are stripped from the child, else its packages would leak into the project's Python
 - An answer is one line of at most 64 MB: a longer one ends the reader, fails all open calls and makes the next use restart the server
 - A code change restarts the server only when it moves the newest modification time of the `.py` files directly in the plugin folder, not in subfolders
 - A caller that gives up on a call does not stop the action inside the plugin process
