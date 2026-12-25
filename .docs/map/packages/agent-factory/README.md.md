@@ -21,8 +21,10 @@ Provides:
 - The rules of workspaces, the central worktrees that agents outside the factory edit: sync, review, landing and release
 - The main locations of persistent state: factory home, map store, git directory and worktrees
 - The install steps and the external programs that must be on PATH
+- Which Pi engine the tool server uses without an `engine` key
 - The protocol by which a chat thread of another app becomes a supervisor: issue, bind and revoke a grant
 - How notices reach such a supervisor thread: whole for the agent, one short line in the transcript, and when they start a turn
+- How notices reach an engine session without a binding once its own Pi process is gone
 - The list of rules in which plans, waves and workspaces differ, each with its reason or the statement that none is recorded
 
 Facts:

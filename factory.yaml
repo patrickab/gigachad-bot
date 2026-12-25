@@ -51,9 +51,8 @@ merge_gates:
   - [bash, factory/gates.sh]
   - [bash, factory/gates.sh, --changed, --reuse, desktop]
 # Up to this many merges waiting for the same branch, with the same gates, share one gate run; when it fails, each runs its
-# own. Analytics counts the failed ones ("merge batch"): once more than about a third of the batches of 2 fail, sharing
-# costs more than it saves.
-merge_batch: 2
+# own. Analytics counts the failed ones ("merge batch"): lower the number when more than about half of the batches fail.
+merge_batch: 4
 # What blocks a session from landing: type checks, openapi and the tests the change affects, on the rebased branch. A
 # wave's task merges into the wave's branch on the test files it changed alone (FACTORY_OWN_TESTS, set by the factory). No lint: `gates` had its say before, and does not run again here.
 gates_at_task_merge: false
