@@ -100,23 +100,23 @@ The app installs that adapter through `setup.ts` before the first request; using
 | --- | --- | --- | --- | --- | --- |
 | [`callFactory`](client/api/factory.ts.md#interface-callFactory) | function | ×20 | ×34 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:15-22` |
 | [`callFactory`](client/api/factory.ts.md#interface-callFactory) | re-export | ×20 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
-| [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×18 | ×44 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
-| [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×18 | ×44 |  | `src/frontend/lib/client/state/liveThread.ts:55-66` |
+| [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×19 | ×46 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
+| [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×19 | ×46 |  | `src/frontend/lib/client/state/liveThread.ts:55-66` |
 | [`ApiError`](client/http/request.ts.md#interface-ApiError) | class | ×16 | ×24 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`ApiError`](client/http/request.ts.md#interface-ApiError) | re-export | ×16 | ×24 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | re-export | ×12 | ×57 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | re-export | ×11 | ×15 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | function | ×11 | ×15 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:52-55` |
-| [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | re-export | ×9 | ×10 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
-| [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | function | ×9 | ×10 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:90-97` |
-| [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×9 | ×15 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:69-72` |
+| [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | re-export | ×10 | ×11 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:23` |
+| [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | function | ×10 | ×11 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:90-97` |
+| [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×9 | ×15 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:67-70` |
 | [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×9 | ×15 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | re-export | ×8 | ×14 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`Transcript`](client/state/threadTypes.ts.md#interface-Transcript) | interface | ×8 | ×13 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
 | [`SessionRow`](client/state/sessionRows.ts.md#interface-SessionRow) | re-export | ×7 | ×41 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
 | [`SessionRow`](client/state/sessionRows.ts.md#interface-SessionRow) | interface | ×7 | ×41 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:30-38` |
 | [`TakenBackMessage`](domain/threads.ts.md#interface-TakenBackMessage) | re-export | ×7 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
-| [`writeRootFile`](client/api/fileroots.ts.md#interface-writeRootFile) | function | ×7 | ×7 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:61` |
+| [`writeRootFile`](client/api/fileroots.ts.md#interface-writeRootFile) | function | ×7 | ×7 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:61-64` |
 | [`writeRootFile`](client/api/fileroots.ts.md#interface-writeRootFile) | re-export | ×7 | ×7 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | re-export | ×6 | ×15 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`OutgoingImage`](domain/threads.ts.md#interface-OutgoingImage) | re-export | ×6 | ×9 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
@@ -167,15 +167,19 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`CheckpointId`](domain/threads.ts.md#interface-CheckpointId) | re-export | ×3 | ×4 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`Harness`](domain/threads.ts.md#interface-Harness) | re-export | ×3 | ×5 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`ThreadImage`](domain/threads.ts.md#interface-ThreadImage) | re-export | ×3 | ×5 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
+| [`announceFileChange`](client/state/fileEvents.ts.md#interface-announceFileChange) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
+| [`announceFileChange`](client/state/fileEvents.ts.md#interface-announceFileChange) | function | ×3 | ×3 | Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk,… | `src/frontend/lib/client/state/fileEvents.ts:36-38` |
 | [`archiveSessionRow`](client/state/sessionRows.ts.md#interface-archiveSessionRow) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
 | [`archiveSessionRow`](client/state/sessionRows.ts.md#interface-archiveSessionRow) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:292-298` |
+| [`createDocument`](client/api/documents.ts.md#interface-createDocument) | function | ×3 | ×3 | Store the new document `name`, rejected with 409 when the name is taken. | `src/frontend/lib/client/api/documents.ts:63-65` |
+| [`createDocument`](client/api/documents.ts.md#interface-createDocument) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deleteSessionRow`](client/state/sessionRows.ts.md#interface-deleteSessionRow) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
 | [`deleteSessionRow`](client/state/sessionRows.ts.md#interface-deleteSessionRow) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:300-304` |
 | [`markThreadRead`](client/state/sessionRows.ts.md#interface-markThreadRead) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:26` |
 | [`markThreadRead`](client/state/sessionRows.ts.md#interface-markThreadRead) | function | ×3 | ×3 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:163-168` |
 | [`notesResource`](client/state/resources.ts.md#interface-notesResource) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`notesResource`](client/state/resources.ts.md#interface-notesResource) | constant | ×3 | ×3 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:77` |
-| [`prepareWorkbench`](client/api/workbench.ts.md#interface-prepareWorkbench) | function | ×3 | ×3 | Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back. | `src/frontend/lib/client/api/workbench.ts:17-19` |
+| [`prepareWorkbench`](client/api/workbench.ts.md#interface-prepareWorkbench) | function | ×3 | ×3 | Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back. | `src/frontend/lib/client/api/workbench.ts:16-18` |
 | [`prepareWorkbench`](client/api/workbench.ts.md#interface-prepareWorkbench) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`promptsResource`](client/state/resources.ts.md#interface-promptsResource) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`promptsResource`](client/state/resources.ts.md#interface-promptsResource) | constant | ×3 | ×3 | Resolved system prompt per prompt slug. | `src/frontend/lib/client/state/resources.ts:37` |
@@ -201,15 +205,13 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`IDLE_SESSION_STATUS`](client/state/sessionRows.ts.md#interface-IDLE_SESSION_STATUS) | constant | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:60` |
 | [`MachineStatus`](client/api/system.ts.md#interface-MachineStatus) | type | ×2 | ×4 |  | `src/frontend/lib/client/api/system.ts:69` |
 | [`MachineStatus`](client/api/system.ts.md#interface-MachineStatus) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
-| [`OpenedWorkbenchChat`](client/api/workbench.ts.md#interface-OpenedWorkbenchChat) | interface | ×2 | ×6 | An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute… | `src/frontend/lib/client/api/workbench.ts:56-65` |
-| [`OpenedWorkbenchChat`](client/api/workbench.ts.md#interface-OpenedWorkbenchChat) | re-export | ×2 | ×6 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
+| [`OpenedWorkbenchChat`](client/api/workbench.ts.md#interface-OpenedWorkbenchChat) | interface | ×2 | ×8 | An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute… | `src/frontend/lib/client/api/workbench.ts:55-62` |
+| [`OpenedWorkbenchChat`](client/api/workbench.ts.md#interface-OpenedWorkbenchChat) | re-export | ×2 | ×8 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`PendingMessage`](domain/threads.ts.md#interface-PendingMessage) | re-export | ×2 | ×4 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`PiFileScope`](client/api/pi.ts.md#interface-PiFileScope) | type | ×2 | ×4 | Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder (a workbench chat's cwd). | `src/frontend/lib/client/api/pi.ts:11` |
 | [`PiFileScope`](client/api/pi.ts.md#interface-PiFileScope) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/index.ts:11` |
 | [`addFileRoot`](client/api/fileroots.ts.md#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:30-32` |
 | [`addFileRoot`](client/api/fileroots.ts.md#interface-addFileRoot) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
-| [`announceFileChange`](client/state/fileEvents.ts.md#interface-announceFileChange) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
-| [`announceFileChange`](client/state/fileEvents.ts.md#interface-announceFileChange) | function | ×2 | ×2 | Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk,… | `src/frontend/lib/client/state/fileEvents.ts:36-38` |
 | [`announceFileMove`](client/state/fileEvents.ts.md#interface-announceFileMove) | re-export | ×2 | ×3 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
 | [`announceFileMove`](client/state/fileEvents.ts.md#interface-announceFileMove) | function | ×2 | ×3 | Tell every `onFileMove` listener that this device renamed a file, before any tab follows the new path. | `src/frontend/lib/client/state/fileEvents.ts:19-21` |
 | [`announceFileRemoval`](client/state/fileEvents.ts.md#interface-announceFileRemoval) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:22` |
@@ -220,16 +222,14 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`apiRoot`](client/urls.ts.md#interface-apiRoot) | function | ×2 | ×2 | What the backend's root-relative paths (`/api/assets/...`) resolve against: its origin, plus the prefix a proxy serves… | `src/frontend/lib/client/urls.ts:27-29` |
 | [`applyArchitectureOperations`](client/api/architecture.ts.md#interface-applyArchitectureOperations) | function | ×2 | ×3 | `file` is the editing window's source, where top-level elements drawn there are written; null for ops that name their… | `src/frontend/lib/client/api/architecture.ts:24-26` |
 | [`applyArchitectureOperations`](client/api/architecture.ts.md#interface-applyArchitectureOperations) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/index.ts:11` |
-| [`architectureResource`](client/state/resources.ts.md#interface-architectureResource) | re-export | ×2 | ×6 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
-| [`architectureResource`](client/state/resources.ts.md#interface-architectureResource) | constant | ×2 | ×6 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:103-106` |
+| [`architectureResource`](client/state/resources.ts.md#interface-architectureResource) | re-export | ×2 | ×7 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
+| [`architectureResource`](client/state/resources.ts.md#interface-architectureResource) | constant | ×2 | ×7 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:103-106` |
 | [`archiveThread`](client/api/threads.ts.md#interface-archiveThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:152-154` |
 | [`archiveThread`](client/api/threads.ts.md#interface-archiveThread) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`cascadeDelete`](client/api/chat.ts.md#interface-cascadeDelete) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/chat.ts:85-89` |
 | [`cascadeDelete`](client/api/chat.ts.md#interface-cascadeDelete) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createChatStream`](client/api/chat.ts.md#interface-createChatStream) | function | ×2 | ×2 | Tools and tool options are sent only when at least one tool is offered. | `src/frontend/lib/client/api/chat.ts:14-33` |
 | [`createChatStream`](client/api/chat.ts.md#interface-createChatStream) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
-| [`createDocument`](client/api/documents.ts.md#interface-createDocument) | function | ×2 | ×2 | Store the new document `name`, rejected with 409 when the name is taken. | `src/frontend/lib/client/api/documents.ts:63-65` |
-| [`createDocument`](client/api/documents.ts.md#interface-createDocument) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createThread`](client/state/threadLists.ts.md#interface-createThread) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/threadLists.ts | `src/frontend/lib/client/index.ts:27` |
 | [`createThread`](client/state/threadLists.ts.md#interface-createThread) | function | ×2 | ×2 | Start a thread, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:14-18` |
 | [`currentConnectionPool`](client/http/request.ts.md#interface-currentConnectionPool) | function | ×2 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
@@ -298,8 +298,6 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`uploadFactoryImage`](client/api/factory.ts.md#interface-uploadFactoryImage) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`writeArchitectureSource`](client/api/architecture.ts.md#interface-writeArchitectureSource) | function | ×2 | ×2 | Replaces `path` with `content`; rejected unless the model then parses without errors. | `src/frontend/lib/client/api/architecture.ts:33-36` |
 | [`writeArchitectureSource`](client/api/architecture.ts.md#interface-writeArchitectureSource) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/index.ts:11` |
-| [`writeDocument`](client/api/documents.ts.md#interface-writeDocument) | function | ×2 | ×2 | Save the document `name`, over the stored one when it exists. | `src/frontend/lib/client/api/documents.ts:72-76` |
-| [`writeDocument`](client/api/documents.ts.md#interface-writeDocument) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
 | [`BrowserConnection`](client/streams/threadBrowser.ts.md#interface-BrowserConnection) | re-export | ×1 | ×3 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
 | [`BrowserConnection`](client/streams/threadBrowser.ts.md#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:57-61` |
 | [`BrowserFrame`](client/streams/threadBrowser.ts.md#interface-BrowserFrame) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
@@ -337,7 +335,7 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`NoticeAction`](domain/threads.ts.md#interface-NoticeAction) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:28` |
 | [`PluginEntry`](client/api/plugins.ts.md#interface-PluginEntry) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/plugins.ts:6` |
 | [`PluginEntry`](client/api/plugins.ts.md#interface-PluginEntry) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/plugins.ts | `src/frontend/lib/client/index.ts:11` |
-| [`PreparedWorkbench`](client/api/workbench.ts.md#interface-PreparedWorkbench) | interface | ×1 | ×2 | What `prepareWorkbench` resolves: the file's absolute disk path. The response's `kind` is not read, the client derives… | `src/frontend/lib/client/api/workbench.ts:12-14` |
+| [`PreparedWorkbench`](client/api/workbench.ts.md#interface-PreparedWorkbench) | interface | ×1 | ×2 | What `prepareWorkbench` resolves: the file's absolute disk path. The response's `kind` is not read, the client derives… | `src/frontend/lib/client/api/workbench.ts:11-13` |
 | [`PreparedWorkbench`](client/api/workbench.ts.md#interface-PreparedWorkbench) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`RemoveTurnOptions`](client/api/threads.ts.md#interface-RemoveTurnOptions) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:184-189` |
 | [`RemoveTurnOptions`](client/api/threads.ts.md#interface-RemoveTurnOptions) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
@@ -421,7 +419,7 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`createShare`](client/api/shareLinks.ts.md#interface-createShare) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createTexProjectFile`](client/api/latex.ts.md#interface-createTexProjectFile) | function | ×1 | ×1 | Create file *name* in LaTeX project *folder*, a `.tex` starts with its `% !TEX root` line. Resolves to its path. | `src/frontend/lib/client/api/latex.ts:40-43` |
 | [`createTexProjectFile`](client/api/latex.ts.md#interface-createTexProjectFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
-| [`createWorkbenchDocument`](client/api/workbench.ts.md#interface-createWorkbenchDocument) | function | ×1 | ×1 | Create workbench document *name* (`.tex` or `.md`) of project *slug* on disk, listed in its files. Resolves to its path. | `src/frontend/lib/client/api/workbench.ts:26-29` |
+| [`createWorkbenchDocument`](client/api/workbench.ts.md#interface-createWorkbenchDocument) | function | ×1 | ×1 | Create workbench document *name* (`.tex` or `.md`) of project *slug* on disk, listed in its files. Resolves to its path. | `src/frontend/lib/client/api/workbench.ts:25-28` |
 | [`createWorkbenchDocument`](client/api/workbench.ts.md#interface-createWorkbenchDocument) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createWorktree`](client/api/git.ts.md#interface-createWorktree) | function | ×1 | ×1 | Pull `base`, then branch worktree `name` off it, returns the new worktree's path. | `src/frontend/lib/client/api/git.ts:11-13` |
 | [`createWorktree`](client/api/git.ts.md#interface-createWorktree) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:11` |
@@ -491,7 +489,7 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`fetchUsageReport`](client/api/threads.ts.md#interface-fetchUsageReport) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchUserSettings`](client/api/system.ts.md#interface-fetchUserSettings) | function | ×1 | ×1 | The signed-in user's settings; unset ones are absent. | `src/frontend/lib/client/api/system.ts:37-39` |
 | [`fetchUserSettings`](client/api/system.ts.md#interface-fetchUserSettings) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
-| [`fetchWorkbenchChats`](client/api/workbench.ts.md#interface-fetchWorkbenchChats) | function | ×1 | ×1 | The file's chat link and its linked unarchived threads the user owns and the engine still has, in link order. | `src/frontend/lib/client/api/workbench.ts:101-104` |
+| [`fetchWorkbenchChats`](client/api/workbench.ts.md#interface-fetchWorkbenchChats) | function | ×1 | ×1 | The file's chat link and its linked unarchived threads the user owns and the engine still has, in link order. | `src/frontend/lib/client/api/workbench.ts:88-91` |
 | [`fetchWorkbenchChats`](client/api/workbench.ts.md#interface-fetchWorkbenchChats) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fileRootPaths`](client/api/fileroots.ts.md#interface-fileRootPaths) | function | ×1 | ×1 | The absolute paths of the mounts that exist, without listing their files. | `src/frontend/lib/client/api/fileroots.ts:20-23` |
 | [`fileRootPaths`](client/api/fileroots.ts.md#interface-fileRootPaths) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
@@ -541,7 +539,7 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`loadThreadState`](client/state/transcript.ts.md#interface-loadThreadState) | function | ×1 | ×1 | The state of a transcript read whole (`GET /items`, `GET /checkpoints`), before any event, behind an imported thread's… | `src/frontend/lib/client/state/transcript.ts:73-82` |
 | [`localFile`](client/api/uploads.ts.md#interface-localFile) | function | ×1 | ×1 | The file this page uploaded as the attachment at `url`, none when it is not kept. | `src/frontend/lib/client/api/uploads.ts:55-57` |
 | [`localFile`](client/api/uploads.ts.md#interface-localFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
-| [`markWorkbenchChatInformed`](client/api/workbench.ts.md#interface-markWorkbenchChatInformed) | function | ×1 | ×1 | Thread *threadId* was told where the file at *path* is now, so it leaves the link's `moved`. Resolves to the link. | `src/frontend/lib/client/api/workbench.ts:107-110` |
+| [`markWorkbenchChatInformed`](client/api/workbench.ts.md#interface-markWorkbenchChatInformed) | function | ×1 | ×1 | Thread *threadId* was told where the file at *path* is now, so it leaves the link's `moved`. Resolves to the link. | `src/frontend/lib/client/api/workbench.ts:94-97` |
 | [`markWorkbenchChatInformed`](client/api/workbench.ts.md#interface-markWorkbenchChatInformed) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`mergeBranch`](client/api/chat.ts.md#interface-mergeBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:81-83` |
 | [`mergeBranch`](client/api/chat.ts.md#interface-mergeBranch) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
@@ -575,7 +573,7 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`openPdfAnnotations`](client/api/canvases.ts.md#interface-openPdfAnnotations) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
 | [`openThreadBrowser`](client/streams/threadBrowser.ts.md#interface-openThreadBrowser) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
 | [`openThreadBrowser`](client/streams/threadBrowser.ts.md#interface-openThreadBrowser) | function | ×1 | ×1 | Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`. | `src/frontend/lib/client/streams/threadBrowser.ts:131-243` |
-| [`openWorkbenchChat`](client/api/workbench.ts.md#interface-openWorkbenchChat) | function | ×1 | ×4 | Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/client/api/workbench.ts:79-89` |
+| [`openWorkbenchChat`](client/api/workbench.ts.md#interface-openWorkbenchChat) | function | ×1 | ×4 | Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/client/api/workbench.ts:76-85` |
 | [`openWorkbenchChat`](client/api/workbench.ts.md#interface-openWorkbenchChat) | re-export | ×1 | ×4 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`overruleDecided`](client/api/decisions.ts.md#interface-overruleDecided) | function | ×1 | ×1 | Stores the overrule, then delivers it to the decider. 409 once overruled. | `src/frontend/lib/client/api/decisions.ts:28-30` |
 | [`overruleDecided`](client/api/decisions.ts.md#interface-overruleDecided) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:11` |
@@ -692,7 +690,7 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`stopFactoryPreview`](client/api/factory.ts.md#interface-stopFactoryPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`stopThreadPreview`](client/api/threadWorkspace.ts.md#interface-stopThreadPreview) | function | ×1 | ×1 | Stop the preview until the user or the agent opens it again. | `src/frontend/lib/client/api/threadWorkspace.ts:39-41` |
 | [`stopThreadPreview`](client/api/threadWorkspace.ts.md#interface-stopThreadPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
-| [`storeWorkbenchImage`](client/api/workbench.ts.md#interface-storeWorkbenchImage) | function | ×1 | ×1 | Store a pasted PNG in the image folder next to the workbench file at absolute *path*, resolving to it, its placeholder… | `src/frontend/lib/client/api/workbench.ts:32-36` |
+| [`storeWorkbenchImage`](client/api/workbench.ts.md#interface-storeWorkbenchImage) | function | ×1 | ×1 | Store a pasted PNG in the image folder next to the workbench file at absolute *path*, resolving to it, its placeholder… | `src/frontend/lib/client/api/workbench.ts:31-35` |
 | [`storeWorkbenchImage`](client/api/workbench.ts.md#interface-storeWorkbenchImage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`submitCanvasMutations`](client/api/canvases.ts.md#interface-submitCanvasMutations) | function | ×1 | ×1 | Resolves with the revision holding these mutations; the stream delivers their content. | `src/frontend/lib/client/api/canvases.ts:35-37` |
 | [`submitCanvasMutations`](client/api/canvases.ts.md#interface-submitCanvasMutations) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
@@ -728,6 +726,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`watchThreadWorkspace`](client/state/threadWorkspace.ts.md#interface-watchThreadWorkspace) | function | ×1 | ×1 | Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this… | `src/frontend/lib/client/state/threadWorkspace.ts:75-89` |
 | [`worktreesResource`](client/state/resources.ts.md#interface-worktreesResource) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:25` |
 | [`worktreesResource`](client/state/resources.ts.md#interface-worktreesResource) | constant | ×1 | ×2 | Worktrees of each mount, by mount path. | `src/frontend/lib/client/state/resources.ts:97` |
+| [`writeDocument`](client/api/documents.ts.md#interface-writeDocument) | function | ×1 | ×1 | Save the document `name`, over the stored one when it exists. | `src/frontend/lib/client/api/documents.ts:72-76` |
+| [`writeDocument`](client/api/documents.ts.md#interface-writeDocument) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
 | [`writeReference`](client/api/references.ts.md#interface-writeReference) | function | ×1 | ×1 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`) and tell every open view of it. | `src/frontend/lib/client/api/references.ts:44-50` |
 | [`writeReference`](client/api/references.ts.md#interface-writeReference) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/references.ts | `src/frontend/lib/client/index.ts:12` |
 
@@ -750,11 +750,11 @@ params: the factory reads it from the CLI's environment, never from params.
 
 Defined in [`src/frontend/lib/client/api/factory.ts`](client/api/factory.ts.md#interface-callFactory)
 
-**`LiveThreadState`** · `src/frontend/lib/client/index.ts:23` · re-export · ×18 files · ×44 uses
+**`LiveThreadState`** · `src/frontend/lib/client/index.ts:23` · re-export · ×19 files · ×46 uses
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThread.ts.md#interface-LiveThreadState)
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:55-66` · interface · ×18 files · ×44 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:55-66` · interface · ×19 files · ×46 uses
 
 ```ts
 export interface LiveThreadState
@@ -789,11 +789,11 @@ export function fileViewerRawUrl(path: string, version = 0): string
 
 Direct URL to a file's raw bytes (images, PDFs), usable as an `<img>`/PDF src; a new `version` makes the browser read a changed file again.
 
-**`liveThread`** · `src/frontend/lib/client/index.ts:23` · re-export · ×9 files · ×10 uses
+**`liveThread`** · `src/frontend/lib/client/index.ts:23` · re-export · ×10 files · ×11 uses
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThread.ts.md#interface-liveThread)
 
-**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:90-97` · function · ×9 files · ×10 uses
+**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:90-97` · function · ×10 files · ×11 uses
 
 ```ts
 export function liveThread(threadId: string): LiveThread
@@ -801,7 +801,7 @@ export function liveThread(threadId: string): LiveThread
 
 The thread's live state, shared by every view of it.
 
-**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:69-72` · function · ×9 files · ×15 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:67-70` · function · ×9 files · ×15 uses
 
 ```ts
 export async function loadFileViewerText(path: string): Promise<string>
@@ -839,17 +839,17 @@ One row of a session list: a thread.
 
 Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface-TakenBackMessage)
 
-**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:61` · function · ×7 files · ×7 uses
+**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:61-64` · function · ×7 files · ×7 uses
 
 ```ts
-export async function writeRootFile(path: string, content: string): Promise<void>
+export async function writeRootFile(path: string, content: string, base: string | undefined): Promise<string | undefined>
 ```
 
 Write a mounted file.
-- Without `base` it is overwritten whatever it holds
 - With `base`, the text `content` was made from, changes the file got since are merged in and the stored text is answered;
   an `ApiError` of status 409 when they cannot be, nothing is written then: they touch the same lines, or the file is a
   `.canvas` or `.ipynb`, which is never merged
+- With `base` undefined, for a caller that does not know that text, the file is overwritten whatever it holds
 
 **`writeRootFile`** · `src/frontend/lib/client/index.ts:11` · re-export · ×7 files · ×7 uses
 
@@ -1129,6 +1129,18 @@ Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface
 
 Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface-ThreadImage)
 
+**`announceFileChange`** · `src/frontend/lib/client/index.ts:22` · re-export · ×3 files · ×3 uses
+
+Defined in [`src/frontend/lib/client/state/fileEvents.ts`](client/state/fileEvents.ts.md#interface-announceFileChange)
+
+**`announceFileChange`** · `src/frontend/lib/client/state/fileEvents.ts:36-38` · function · ×3 files · ×3 uses
+
+```ts
+export function announceFileChange(path: string): void
+```
+
+Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk, and this device announces its own changes through the backend (their change events never come back).
+
 **`archiveSessionRow`** · `src/frontend/lib/client/index.ts:26` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](client/state/sessionRows.ts.md#interface-archiveSessionRow)
@@ -1138,6 +1150,18 @@ Defined in [`src/frontend/lib/client/state/sessionRows.ts`](client/state/session
 ```ts
 export async function archiveSessionRow(row: SessionRow, archived: boolean): Promise<ThreadSummary>
 ```
+
+**`createDocument`** · `src/frontend/lib/client/api/documents.ts:63-65` · function · ×3 files · ×3 uses
+
+```ts
+export async function createDocument(slug: string, name: string, content: string = ""): Promise<ProjectDocument>
+```
+
+Store the new document `name`, rejected with 409 when the name is taken.
+
+**`createDocument`** · `src/frontend/lib/client/index.ts:11` · re-export · ×3 files · ×3 uses
+
+Defined in [`src/frontend/lib/client/api/documents.ts`](client/api/documents.ts.md#interface-createDocument)
 
 **`deleteSessionRow`** · `src/frontend/lib/client/index.ts:26` · re-export · ×3 files · ×3 uses
 
@@ -1173,7 +1197,7 @@ export const notesResource
 
 Canvases and notes outside any project.
 
-**`prepareWorkbench`** · `src/frontend/lib/client/api/workbench.ts:17-19` · function · ×3 files · ×3 uses
+**`prepareWorkbench`** · `src/frontend/lib/client/api/workbench.ts:16-18` · function · ×3 files · ×3 uses
 
 ```ts
 export function prepareWorkbench(path: string): Promise<PreparedWorkbench>
@@ -1337,7 +1361,7 @@ export type MachineStatus
 
 Defined in [`src/frontend/lib/client/api/system.ts`](client/api/system.ts.md#interface-MachineStatus)
 
-**`OpenedWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:56-65` · interface · ×2 files · ×6 uses
+**`OpenedWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:55-62` · interface · ×2 files · ×8 uses
 
 ```ts
 export interface OpenedWorkbenchChat
@@ -1345,7 +1369,7 @@ export interface OpenedWorkbenchChat
 
 An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute folder of the template sets.
 
-**`OpenedWorkbenchChat`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×6 uses
+**`OpenedWorkbenchChat`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×8 uses
 
 Defined in [`src/frontend/lib/client/api/workbench.ts`](client/api/workbench.ts.md#interface-OpenedWorkbenchChat)
 
@@ -1374,18 +1398,6 @@ export async function addFileRoot(path: string): Promise<void>
 **`addFileRoot`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](client/api/fileroots.ts.md#interface-addFileRoot)
-
-**`announceFileChange`** · `src/frontend/lib/client/index.ts:22` · re-export · ×2 files · ×2 uses
-
-Defined in [`src/frontend/lib/client/state/fileEvents.ts`](client/state/fileEvents.ts.md#interface-announceFileChange)
-
-**`announceFileChange`** · `src/frontend/lib/client/state/fileEvents.ts:36-38` · function · ×2 files · ×2 uses
-
-```ts
-export function announceFileChange(path: string): void
-```
-
-Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk, and this device announces its own changes through the backend (their change events never come back).
 
 **`announceFileMove`** · `src/frontend/lib/client/index.ts:22` · re-export · ×2 files · ×3 uses
 
@@ -1447,11 +1459,11 @@ export function applyArchitectureOperations(slug: string, ops: ArchitectureOpera
 
 Defined in [`src/frontend/lib/client/api/architecture.ts`](client/api/architecture.ts.md#interface-applyArchitectureOperations)
 
-**`architectureResource`** · `src/frontend/lib/client/index.ts:25` · re-export · ×2 files · ×6 uses
+**`architectureResource`** · `src/frontend/lib/client/index.ts:25` · re-export · ×2 files · ×7 uses
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](client/state/resources.ts.md#interface-architectureResource)
 
-**`architectureResource`** · `src/frontend/lib/client/state/resources.ts:103-106` · constant · ×2 files · ×6 uses
+**`architectureResource`** · `src/frontend/lib/client/state/resources.ts:103-106` · constant · ×2 files · ×7 uses
 
 ```ts
 export const architectureResource
@@ -1490,18 +1502,6 @@ Tools and tool options are sent only when at least one tool is offered.
 **`createChatStream`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/chat.ts`](client/api/chat.ts.md#interface-createChatStream)
-
-**`createDocument`** · `src/frontend/lib/client/api/documents.ts:63-65` · function · ×2 files · ×2 uses
-
-```ts
-export async function createDocument(slug: string, name: string, content: string = ""): Promise<ProjectDocument>
-```
-
-Store the new document `name`, rejected with 409 when the name is taken.
-
-**`createDocument`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
-
-Defined in [`src/frontend/lib/client/api/documents.ts`](client/api/documents.ts.md#interface-createDocument)
 
 **`createThread`** · `src/frontend/lib/client/index.ts:27` · re-export · ×2 files · ×2 uses
 
@@ -1911,20 +1911,6 @@ Replaces `path` with `content`; rejected unless the model then parses without er
 
 Defined in [`src/frontend/lib/client/api/architecture.ts`](client/api/architecture.ts.md#interface-writeArchitectureSource)
 
-**`writeDocument`** · `src/frontend/lib/client/api/documents.ts:72-76` · function · ×2 files · ×2 uses
-
-```ts
-export async function writeDocument(slug: string, name: string, content: string = "", base?: string): Promise<ProjectDocument & { content?: string }>
-```
-
-Save the document `name`, over the stored one when it exists.
-- With `base`, the text `content` was made from, changes the document got since are merged in and the stored text is
-  answered; an `ApiError` of status 409 when they cannot be, nothing is written then
-
-**`writeDocument`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
-
-Defined in [`src/frontend/lib/client/api/documents.ts`](client/api/documents.ts.md#interface-writeDocument)
-
 **`BrowserConnection`** · `src/frontend/lib/client/index.ts:19` · re-export · ×1 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/streams/threadBrowser.ts`](client/streams/threadBrowser.ts.md#interface-BrowserConnection)
@@ -2121,7 +2107,7 @@ export type PluginEntry
 
 Defined in [`src/frontend/lib/client/api/plugins.ts`](client/api/plugins.ts.md#interface-PluginEntry)
 
-**`PreparedWorkbench`** · `src/frontend/lib/client/api/workbench.ts:12-14` · interface · ×1 files · ×2 uses
+**`PreparedWorkbench`** · `src/frontend/lib/client/api/workbench.ts:11-13` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface PreparedWorkbench
@@ -2593,7 +2579,7 @@ Create file *name* in LaTeX project *folder*, a `.tex` starts with its `% !TEX r
 
 Defined in [`src/frontend/lib/client/api/latex.ts`](client/api/latex.ts.md#interface-createTexProjectFile)
 
-**`createWorkbenchDocument`** · `src/frontend/lib/client/api/workbench.ts:26-29` · function · ×1 files · ×1 uses
+**`createWorkbenchDocument`** · `src/frontend/lib/client/api/workbench.ts:25-28` · function · ×1 files · ×1 uses
 
 ```ts
 export async function createWorkbenchDocument(slug: string, name: string, template?: string): Promise<string>
@@ -2987,7 +2973,7 @@ The signed-in user's settings; unset ones are absent.
 
 Defined in [`src/frontend/lib/client/api/system.ts`](client/api/system.ts.md#interface-fetchUserSettings)
 
-**`fetchWorkbenchChats`** · `src/frontend/lib/client/api/workbench.ts:101-104` · function · ×1 files · ×1 uses
+**`fetchWorkbenchChats`** · `src/frontend/lib/client/api/workbench.ts:88-91` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchWorkbenchChats(path: string): Promise<{ link: WorkbenchChatLink; threads: ThreadSummary[] }>
@@ -3286,7 +3272,7 @@ The file this page uploaded as the attachment at `url`, none when it is not kept
 
 Defined in [`src/frontend/lib/client/api/uploads.ts`](client/api/uploads.ts.md#interface-localFile)
 
-**`markWorkbenchChatInformed`** · `src/frontend/lib/client/api/workbench.ts:107-110` · function · ×1 files · ×1 uses
+**`markWorkbenchChatInformed`** · `src/frontend/lib/client/api/workbench.ts:94-97` · function · ×1 files · ×1 uses
 
 ```ts
 export async function markWorkbenchChatInformed(path: string, threadId: string): Promise<WorkbenchChatLink>
@@ -3482,7 +3468,7 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
 
 Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`.
 
-**`openWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:79-89` · function · ×1 files · ×4 uses
+**`openWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:76-85` · function · ×1 files · ×4 uses
 
 ```ts
 export async function openWorkbenchChat({ path, threadId, new: fresh = false, model }: { path: string; threadId?: string; new?: boolean; model?: ModelRef | null }): Promise<OpenedWorkbenchChat>
@@ -4159,7 +4145,7 @@ Stop the preview until the user or the agent opens it again.
 
 Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](client/api/threadWorkspace.ts.md#interface-stopThreadPreview)
 
-**`storeWorkbenchImage`** · `src/frontend/lib/client/api/workbench.ts:32-36` · function · ×1 files · ×1 uses
+**`storeWorkbenchImage`** · `src/frontend/lib/client/api/workbench.ts:31-35` · function · ×1 files · ×1 uses
 
 ```ts
 export function storeWorkbenchImage(path: string, image: Blob): Promise<StoredImage>
@@ -4378,6 +4364,20 @@ export const worktreesResource
 ```
 
 Worktrees of each mount, by mount path.
+
+**`writeDocument`** · `src/frontend/lib/client/api/documents.ts:72-76` · function · ×1 files · ×1 uses
+
+```ts
+export async function writeDocument(slug: string, name: string, content: string, base: string | undefined): Promise<ProjectDocument & { content?: string }>
+```
+
+Save the document `name`, over the stored one when it exists.
+- With `base`, the text `content` was made from, changes the document got since are merged in and the stored text is
+  answered; an `ApiError` of status 409 when they cannot be, nothing is written then
+
+**`writeDocument`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/documents.ts`](client/api/documents.ts.md#interface-writeDocument)
 
 **`writeReference`** · `src/frontend/lib/client/api/references.ts:44-50` · function · ×1 files · ×1 uses
 

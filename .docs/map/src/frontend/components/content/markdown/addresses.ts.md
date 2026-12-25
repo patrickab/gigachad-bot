@@ -11,7 +11,7 @@ Consumes:
 Provides:
 - Links with a scheme, a root-relative path or a `#` target, opened in a new tab without opener or referrer
 - Images from http(s) or root-relative addresses; other links and images become a visible blocked note
-- Empty anchors with an id or name stay in place as jump targets
+- Anchors with an id or name and no address stay in place with their content as jump targets
 
 Invariants:
 - It must run after the sanitizer: any scheme still present on a link counts as safe here
@@ -19,7 +19,8 @@ Invariants:
 
 Facts:
 - `//host` and `/\host` are blocked because browsers read them as another site; tabs and line breaks are removed before the check because browsers skip them
-- A link element without an address is blocked unless it is an empty named anchor: one with content cannot be told from a link whose unsafe address the sanitizer removed
+- A link element without an address is blocked unless it has an id or name
+- A named anchor whose dangerous address the sanitizer removed cannot be told from a jump target, so it shows as plain text rather than blocked
 - One unsafe address in a `srcset` drops the whole `srcset`, while the image itself stays if its `src` is safe
 - It changes the tree in place
 
@@ -39,11 +40,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`rehypeSafeAddresses`](#interface-rehypeSafeAddresses) | function | ×1 | ×1 | Rehype plugin: opens safe links in a new tab and shows links and images with any other address as blocked. | `src/frontend/components/content/markdown/addresses.ts:73-75` |
+| [`rehypeSafeAddresses`](#interface-rehypeSafeAddresses) | function | ×1 | ×1 | Rehype plugin: opens safe links in a new tab and shows links and images with any other address as blocked. | `src/frontend/components/content/markdown/addresses.ts:74-76` |
 
 <a id="interface-rehypeSafeAddresses"></a>
 
-**`rehypeSafeAddresses`** · `src/frontend/components/content/markdown/addresses.ts:73-75` · function · ×1 files · ×1 uses
+**`rehypeSafeAddresses`** · `src/frontend/components/content/markdown/addresses.ts:74-76` · function · ×1 files · ×1 uses
 
 ```ts
 export function rehypeSafeAddresses()

@@ -139,7 +139,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`openAgentTerminal`](editor/ShellTerminal.tsx.md#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on the running processes of agent thread `threadId`. | `src/frontend/features/editor/ShellTerminal.tsx:23-25` |
 | [`usePreviewEdits`](editor/usePreviewEdits.ts.md#interface-usePreviewEdits) | function | ×1 | ×1 | The text a preview shows and its `edit` handler. Pass stable callbacks: `edit` changes with them, and the preview… | `src/frontend/features/editor/usePreviewEdits.ts:39-81` |
 | [`useRevealPanelTab`](editor/FilePanel.tsx.md#interface-useRevealPanelTab) | function | ×1 | ×1 | Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is. | `src/frontend/features/editor/FilePanel.tsx:94-96` |
-| [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:69-250` |
+| [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:69-251` |
 
 **`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:349-381` · function · ×7 files · ×16 uses
 
@@ -260,12 +260,12 @@ Own which canvas or architecture a tab's canvas mode shows; selecting one clears
 **`useNeovimTerminal`** · `src/frontend/features/editor/NeovimEditor.tsx:95-301` · function · ×2 files · ×2 uses
 
 ```tsx
-export function useNeovimTerminal(document: NeovimDocument | null, save: (text: string, path: string) => Promise<string>, onQuit: () => void, options: NeovimOptions = {})
+export function useNeovimTerminal(document: NeovimDocument | null, save: (text: string, path: string, base: string) => Promise<string>, onQuit: () => void, options: NeovimOptions = {})
 ```
 
 Run one backend Neovim session for `document`, which is its first buffer.
 
-- `:w` of any buffer calls `save(text, path)`, whose resolved text replaces that buffer if it differs
+- `:w` of any buffer calls `save(text, path, base)`, whose resolved text replaces that buffer if it differs. `base` is the stored text `text` was made from, to save over
 - Yanks (`y`) and deletes (`x`, `d`, `c`) are copied to the browser clipboard
 - Esc in normal mode gives focus back to the app (`leave`): the closest focusable element around the terminal, else the page
 - `:q` with exit code 0 calls `onQuit`
@@ -585,7 +585,7 @@ export function useRevealPanelTab(): (id: string) => void
 
 Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is.
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:69-250` · function · ×1 files · ×1 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:69-251` · function · ×1 files · ×1 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor
@@ -596,7 +596,7 @@ One Neovim session over the files of a workbench: the shown file and every other
 - The session starts with the first `path` and learns later ones through `open_file`, loading each from disk once
 - `reveal` of a file that is not shown keeps its line and column until the owner's `path` reaches that file and Neovim took it
 - A `:bnext` in Neovim reports the new buffer to `onPathChange`, the owner's `path` follows
-- Saves go to the path Neovim names, one write at a time
+- Saves go to the path Neovim names, over the base it names, one write at a time. The stored text, which may hold a merged change, becomes the synced one
 - A file this device renames (`onFileMove`) or any device does (a change event with `moved_to`) is renamed in Neovim, unsaved edits stay
 - A restart keeps the first file and the shown one, the other buffers are gone
 - Every change of an open file from outside Neovim (the agent, a terminal, another device) is read and, when it differs from its synced text, becomes that text and is pushed into Neovim, the backend merges it into unsaved edits

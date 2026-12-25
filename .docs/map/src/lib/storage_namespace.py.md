@@ -76,7 +76,6 @@ Facts:
 | [`chat_upload_prefix`](#interface-chat_upload_prefix) | function | ×2 | ×2 | Attachment prefix for a chat, project-scoped when *slug* is given. | `src/lib/storage_namespace.py:95-100` |
 | [`library_markdown`](#interface-library_markdown) | function | ×2 | ×4 | MinerU markdown extracted from the library PDF with *stem*. | `src/lib/storage_namespace.py:79-81` |
 | [`parse_sandbox_key`](#interface-parse_sandbox_key) | function | ×2 | ×3 | The parts of a sandbox manifest or run key, None for any other key. | `src/lib/storage_namespace.py:162-167` |
-| [`project_document`](#interface-project_document) | function | ×2 | ×4 |  | `src/lib/storage_namespace.py:49-50` |
 | [`project_document_prefix`](#interface-project_document_prefix) | function | ×2 | ×3 |  | `src/lib/storage_namespace.py:53-54` |
 | [`sandbox_asset`](#interface-sandbox_asset) | function | ×2 | ×6 | Content-addressed asset key shared across all chats. | `src/lib/storage_namespace.py:172-174` |
 | [`sandbox_scope`](#interface-sandbox_scope) | function | ×2 | ×2 |  | `src/lib/storage_namespace.py:124-125` |
@@ -90,6 +89,7 @@ Facts:
 | [`pdf_annotations`](#interface-pdf_annotations) | function | ×1 | ×2 | Annotation canvas of a PDF, keyed by the SHA-256 of its bytes. | `src/lib/storage_namespace.py:177-179` |
 | [`project_attachment_prefix`](#interface-project_attachment_prefix) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:103-104` |
 | [`project_dir`](#interface-project_dir) | function | ×1 | ×5 | A project's directory of chats in the chat namespace. Rejects empty slugs and anything with a path separator. | `src/lib/storage_namespace.py:62-66` |
+| [`project_document`](#interface-project_document) | function | ×1 | ×3 |  | `src/lib/storage_namespace.py:49-50` |
 | [`sandbox_active`](#interface-sandbox_active) | function | ×1 | ×2 |  | `src/lib/storage_namespace.py:132-133` |
 | [`sandbox_manifest`](#interface-sandbox_manifest) | function | ×1 | ×3 |  | `src/lib/storage_namespace.py:144-145` |
 | [`sandbox_manifest_prefix`](#interface-sandbox_manifest_prefix) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:148-149` |
@@ -284,14 +284,6 @@ def parse_sandbox_key(key: str) -> SandboxKey | None
 
 The parts of a sandbox manifest or run key, None for any other key.
 
-<a id="interface-project_document"></a>
-
-**`project_document`** · `src/lib/storage_namespace.py:49-50` · function · ×2 files · ×4 uses
-
-```python
-def project_document(slug: str, name: str) -> str
-```
-
 <a id="interface-project_document_prefix"></a>
 
 **`project_document_prefix`** · `src/lib/storage_namespace.py:53-54` · function · ×2 files · ×3 uses
@@ -403,6 +395,14 @@ def project_dir(slug: str) -> str
 ```
 
 A project's directory of chats in the chat namespace. Rejects empty slugs and anything with a path separator.
+
+<a id="interface-project_document"></a>
+
+**`project_document`** · `src/lib/storage_namespace.py:49-50` · function · ×1 files · ×3 uses
+
+```python
+def project_document(slug: str, name: str) -> str
+```
 
 <a id="interface-sandbox_active"></a>
 

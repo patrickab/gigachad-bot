@@ -32,6 +32,7 @@ Facts:
 - A question's attachments are all switched active again on send, also when an edit sends them again
 - When extracting text fails, the answer slot shows the failure, the pair is saved and nothing is sent to the model
 - Removing an attachment does not save the chat: the stored message keeps it until the next save
+- A turn's documents are created as new ones: one whose name is taken is refused, and the failure is ignored
 
 ## Directory
 

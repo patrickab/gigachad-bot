@@ -72,8 +72,8 @@ Each call sends its request through the shared HTTP client and returns the answe
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`callFactory`](api/factory.ts.md#interface-callFactory) | function | ×21 | ×35 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:15-22` |
-| [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | function | ×9 | ×15 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:69-72` |
-| [`writeRootFile`](api/fileroots.ts.md#interface-writeRootFile) | function | ×7 | ×7 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:61` |
+| [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | function | ×9 | ×15 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:67-70` |
+| [`writeRootFile`](api/fileroots.ts.md#interface-writeRootFile) | function | ×7 | ×7 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:61-64` |
 | [`sendToThread`](api/threads.ts.md#interface-sendToThread) | function | ×6 | ×7 |  | `src/frontend/lib/client/api/threads.ts:123-125` |
 | [`ChatListing`](api/chat.ts.md#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:92` |
 | [`PiRepository`](api/pi.ts.md#interface-PiRepository) | type | ×5 | ×17 |  | `src/frontend/lib/client/api/pi.ts:8` |
@@ -86,13 +86,14 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`mediaSource`](api/uploads.ts.md#interface-mediaSource) | function | ×4 | ×7 | The source to show an attachment from: the uploaded file while this page has it, else `url`. | `src/frontend/lib/client/api/uploads.ts:60-63` |
 | [`uploadFile`](api/uploads.ts.md#interface-uploadFile) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/uploads.ts:81-88` |
 | [`archiveThread`](api/threads.ts.md#interface-archiveThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:152-154` |
-| [`prepareWorkbench`](api/workbench.ts.md#interface-prepareWorkbench) | function | ×3 | ×3 | Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back. | `src/frontend/lib/client/api/workbench.ts:17-19` |
+| [`createDocument`](api/documents.ts.md#interface-createDocument) | function | ×3 | ×3 | Store the new document `name`, rejected with 409 when the name is taken. | `src/frontend/lib/client/api/documents.ts:63-65` |
+| [`prepareWorkbench`](api/workbench.ts.md#interface-prepareWorkbench) | function | ×3 | ×3 | Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back. | `src/frontend/lib/client/api/workbench.ts:16-18` |
 | [`saveChat`](api/projects.ts.md#interface-saveChat) | function | ×3 | ×3 | Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.… | `src/frontend/lib/client/api/projects.ts:82-90` |
 | [`writeBinaryDocument`](api/documents.ts.md#interface-writeBinaryDocument) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/documents.ts:78-81` |
 | [`ApiError`](http/request.ts.md#interface-ApiError) | re-export | ×2 | ×3 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:2` |
 | [`HostChoice`](api/system.ts.md#interface-HostChoice) | type | ×2 | ×3 |  | `src/frontend/lib/client/api/system.ts:70` |
 | [`MachineStatus`](api/system.ts.md#interface-MachineStatus) | type | ×2 | ×4 |  | `src/frontend/lib/client/api/system.ts:69` |
-| [`OpenedWorkbenchChat`](api/workbench.ts.md#interface-OpenedWorkbenchChat) | interface | ×2 | ×6 | An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute… | `src/frontend/lib/client/api/workbench.ts:56-65` |
+| [`OpenedWorkbenchChat`](api/workbench.ts.md#interface-OpenedWorkbenchChat) | interface | ×2 | ×8 | An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute… | `src/frontend/lib/client/api/workbench.ts:55-62` |
 | [`PiFileScope`](api/pi.ts.md#interface-PiFileScope) | type | ×2 | ×4 | Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder (a workbench chat's cwd). | `src/frontend/lib/client/api/pi.ts:11` |
 | [`ThreadListFilter`](api/threads.ts.md#interface-ThreadListFilter) | interface | ×2 | ×5 |  | `src/frontend/lib/client/api/threads.ts:17-20` |
 | [`addFileRoot`](api/fileroots.ts.md#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:30-32` |
@@ -100,7 +101,6 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`applyArchitectureOperations`](api/architecture.ts.md#interface-applyArchitectureOperations) | function | ×2 | ×3 | `file` is the editing window's source, where top-level elements drawn there are written; null for ops that name their… | `src/frontend/lib/client/api/architecture.ts:24-26` |
 | [`cascadeDelete`](api/chat.ts.md#interface-cascadeDelete) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/chat.ts:85-89` |
 | [`createChatStream`](api/chat.ts.md#interface-createChatStream) | function | ×2 | ×2 | Tools and tool options are sent only when at least one tool is offered. | `src/frontend/lib/client/api/chat.ts:14-33` |
-| [`createDocument`](api/documents.ts.md#interface-createDocument) | function | ×2 | ×2 | Store the new document `name`, rejected with 409 when the name is taken. | `src/frontend/lib/client/api/documents.ts:63-65` |
 | [`deleteThread`](api/threads.ts.md#interface-deleteThread) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/threads.ts:156-158` |
 | [`fetchHosts`](api/system.ts.md#interface-fetchHosts) | function | ×2 | ×2 | The hosts of the network, each asked now whether its gigachad answers. | `src/frontend/lib/client/api/system.ts:76-78` |
 | [`fetchLegacySessionItems`](api/threads.ts.md#interface-fetchLegacySessionItems) | function | ×2 | ×2 | The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript). | `src/frontend/lib/client/api/threads.ts:110-114` |
@@ -129,7 +129,6 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`searchChats`](api/chat.ts.md#interface-searchChats) | function | ×2 | ×2 | Chats whose question or answer text holds `query` (case-insensitive), newest first, at most `limit` (1..100) chats. | `src/frontend/lib/client/api/chat.ts:107-110` |
 | [`uploadFactoryImage`](api/factory.ts.md#interface-uploadFactoryImage) | function | ×2 | ×2 | Store an image for a task's request or message on the host, resolves to its absolute path. | `src/frontend/lib/client/api/factory.ts:45-50` |
 | [`writeArchitectureSource`](api/architecture.ts.md#interface-writeArchitectureSource) | function | ×2 | ×2 | Replaces `path` with `content`; rejected unless the model then parses without errors. | `src/frontend/lib/client/api/architecture.ts:33-36` |
-| [`writeDocument`](api/documents.ts.md#interface-writeDocument) | function | ×2 | ×2 | Save the document `name`, over the stored one when it exists. | `src/frontend/lib/client/api/documents.ts:72-76` |
 | [`ChatSearchHit`](api/chat.ts.md#interface-ChatSearchHit) | type | ×1 | ×1 | A chat holding the query, with its matches (capped per chat by the backend). | `src/frontend/lib/client/api/chat.ts:98` |
 | [`ChatSearchMatch`](api/chat.ts.md#interface-ChatSearchMatch) | type | ×1 | ×1 | One occurrence of the query: in the question or answer of the pair at `qaIndex`, the `ordinal`-th in that text. | `src/frontend/lib/client/api/chat.ts:95` |
 | [`LegacySessionItems`](api/threads.ts.md#interface-LegacySessionItems) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:86-90` |
@@ -137,7 +136,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`NewThread`](api/threads.ts.md#interface-NewThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:18` |
 | [`NewThread`](api/threads.ts.md#interface-NewThread) | type | ×1 | ×1 | A new thread; `role` names a role file, absent for a plain coding thread. | `src/frontend/lib/client/api/threads.ts:23` |
 | [`PluginEntry`](api/plugins.ts.md#interface-PluginEntry) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/plugins.ts:6` |
-| [`PreparedWorkbench`](api/workbench.ts.md#interface-PreparedWorkbench) | interface | ×1 | ×2 | What `prepareWorkbench` resolves: the file's absolute disk path. The response's `kind` is not read, the client derives… | `src/frontend/lib/client/api/workbench.ts:12-14` |
+| [`PreparedWorkbench`](api/workbench.ts.md#interface-PreparedWorkbench) | interface | ×1 | ×2 | What `prepareWorkbench` resolves: the file's absolute disk path. The response's `kind` is not read, the client derives… | `src/frontend/lib/client/api/workbench.ts:11-13` |
 | [`RemoveTurnOptions`](api/threads.ts.md#interface-RemoveTurnOptions) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:184-189` |
 | [`RenamedDocument`](api/documents.ts.md#interface-RenamedDocument) | type | ×1 | ×1 | The renamed document, and the absolute paths of other files the rename rewrote to follow it (references to it). | `src/frontend/lib/client/api/documents.ts:55` |
 | [`ShareAccess`](api/shareLinks.ts.md#interface-ShareAccess) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:11` |
@@ -164,7 +163,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`createPrompt`](api/models.ts.md#interface-createPrompt) | function | ×1 | ×1 | Store the new prompt `slug`, rejected with 409 when the slug is taken. | `src/frontend/lib/client/api/models.ts:51-53` |
 | [`createShare`](api/shareLinks.ts.md#interface-createShare) | function | ×1 | ×1 | Issue the target's link secret, replacing any previous link. The backend never shows it again. | `src/frontend/lib/client/api/shareLinks.ts:29-31` |
 | [`createTexProjectFile`](api/latex.ts.md#interface-createTexProjectFile) | function | ×1 | ×1 | Create file *name* in LaTeX project *folder*, a `.tex` starts with its `% !TEX root` line. Resolves to its path. | `src/frontend/lib/client/api/latex.ts:40-43` |
-| [`createWorkbenchDocument`](api/workbench.ts.md#interface-createWorkbenchDocument) | function | ×1 | ×1 | Create workbench document *name* (`.tex` or `.md`) of project *slug* on disk, listed in its files. Resolves to its path. | `src/frontend/lib/client/api/workbench.ts:26-29` |
+| [`createWorkbenchDocument`](api/workbench.ts.md#interface-createWorkbenchDocument) | function | ×1 | ×1 | Create workbench document *name* (`.tex` or `.md`) of project *slug* on disk, listed in its files. Resolves to its path. | `src/frontend/lib/client/api/workbench.ts:25-28` |
 | [`createWorktree`](api/git.ts.md#interface-createWorktree) | function | ×1 | ×1 | Pull `base`, then branch worktree `name` off it, returns the new worktree's path. | `src/frontend/lib/client/api/git.ts:11-13` |
 | [`declineThreadSecret`](api/threads.ts.md#interface-declineThreadSecret) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:281-283` |
 | [`deleteArchitectureSources`](api/architecture.ts.md#interface-deleteArchitectureSources) | function | ×1 | ×1 | Deletes the files together, rejected while the remaining files still use what they declare. | `src/frontend/lib/client/api/architecture.ts:45-49` |
@@ -222,7 +221,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`fetchThreads`](api/threads.ts.md#interface-fetchThreads) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:62-64` |
 | [`fetchUsageReport`](api/threads.ts.md#interface-fetchUsageReport) | function | ×1 | ×1 | The usage dashboard's report; `refresh` makes the backend read changed session files first instead of serving its last… | `src/frontend/lib/client/api/threads.ts:251-258` |
 | [`fetchUserSettings`](api/system.ts.md#interface-fetchUserSettings) | function | ×1 | ×1 | The signed-in user's settings; unset ones are absent. | `src/frontend/lib/client/api/system.ts:37-39` |
-| [`fetchWorkbenchChats`](api/workbench.ts.md#interface-fetchWorkbenchChats) | function | ×1 | ×1 | The file's chat link and its linked unarchived threads the user owns and the engine still has, in link order. | `src/frontend/lib/client/api/workbench.ts:101-104` |
+| [`fetchWorkbenchChats`](api/workbench.ts.md#interface-fetchWorkbenchChats) | function | ×1 | ×1 | The file's chat link and its linked unarchived threads the user owns and the engine still has, in link order. | `src/frontend/lib/client/api/workbench.ts:88-91` |
 | [`fetchWorktrees`](api/git.ts.md#interface-fetchWorktrees) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/git.ts:6-8` |
 | [`fetchWorktrees`](api/git.ts.md#interface-fetchWorktrees) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`fileRootPaths`](api/fileroots.ts.md#interface-fileRootPaths) | function | ×1 | ×1 | The absolute paths of the mounts that exist, without listing their files. | `src/frontend/lib/client/api/fileroots.ts:20-23` |
@@ -262,7 +261,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`loadTemplateSets`](api/latex.ts.md#interface-loadTemplateSets) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/api/index.ts:21` |
 | [`loadTemplateSets`](api/latex.ts.md#interface-loadTemplateSets) | function | ×1 | ×1 | The template sets a new presentation can start from. | `src/frontend/lib/client/api/latex.ts:57-59` |
 | [`localFile`](api/uploads.ts.md#interface-localFile) | function | ×1 | ×1 | The file this page uploaded as the attachment at `url`, none when it is not kept. | `src/frontend/lib/client/api/uploads.ts:55-57` |
-| [`markWorkbenchChatInformed`](api/workbench.ts.md#interface-markWorkbenchChatInformed) | function | ×1 | ×1 | Thread *threadId* was told where the file at *path* is now, so it leaves the link's `moved`. Resolves to the link. | `src/frontend/lib/client/api/workbench.ts:107-110` |
+| [`markWorkbenchChatInformed`](api/workbench.ts.md#interface-markWorkbenchChatInformed) | function | ×1 | ×1 | Thread *threadId* was told where the file at *path* is now, so it leaves the link's `moved`. Resolves to the link. | `src/frontend/lib/client/api/workbench.ts:94-97` |
 | [`mergeBranch`](api/chat.ts.md#interface-mergeBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:81-83` |
 | [`moveDocument`](api/documents.ts.md#interface-moveDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:44-47` |
 | [`moveDocumentToFolder`](api/documents.ts.md#interface-moveDocumentToFolder) | function | ×1 | ×1 | Move the stored project file `path` into the file-root `folder`, every project then references the file on disk. | `src/frontend/lib/client/api/documents.ts:50-52` |
@@ -271,7 +270,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`objectUrlOf`](api/uploads.ts.md#interface-objectUrlOf) | function | ×1 | ×1 | The `blob:` URL of `file`, the same one on every call until `releaseObjectUrl`. | `src/frontend/lib/client/api/uploads.ts:26-32` |
 | [`openDefaultWorktree`](api/git.ts.md#interface-openDefaultWorktree) | function | ×1 | ×1 | Open the inferred default branch without pulling or switching the main checkout. | `src/frontend/lib/client/api/git.ts:16-18` |
 | [`openPdfAnnotations`](api/canvases.ts.md#interface-openPdfAnnotations) | function | ×1 | ×1 | Annotation canvas key of a PDF, shared by every copy with the same bytes. Creates the empty canvas on first use. | `src/frontend/lib/client/api/canvases.ts:10-13` |
-| [`openWorkbenchChat`](api/workbench.ts.md#interface-openWorkbenchChat) | function | ×1 | ×4 | Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/client/api/workbench.ts:79-89` |
+| [`openWorkbenchChat`](api/workbench.ts.md#interface-openWorkbenchChat) | function | ×1 | ×4 | Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/client/api/workbench.ts:76-85` |
 | [`overruleDecided`](api/decisions.ts.md#interface-overruleDecided) | function | ×1 | ×1 | Stores the overrule, then delivers it to the decider. 409 once overruled. | `src/frontend/lib/client/api/decisions.ts:28-30` |
 | [`pastePiVideo`](api/pi.ts.md#interface-pastePiVideo) | function | ×1 | ×1 | Store `video` in `.pi/pastes/` of `scope`'s folder, resolves to its path relative to that folder (what follows `@`). | `src/frontend/lib/client/api/pi.ts:28-33` |
 | [`pinThread`](api/threads.ts.md#interface-pinThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:18` |
@@ -320,7 +319,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`steerThreadMessage`](api/threads.ts.md#interface-steerThreadMessage) | function | ×1 | ×1 | Give a waiting follow-up to the running turn; refused as `takeBackThreadMessage`. | `src/frontend/lib/client/api/threads.ts:214-216` |
 | [`stopFactoryPreview`](api/factory.ts.md#interface-stopFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:40-42` |
 | [`stopThreadPreview`](api/threadWorkspace.ts.md#interface-stopThreadPreview) | function | ×1 | ×1 | Stop the preview until the user or the agent opens it again. | `src/frontend/lib/client/api/threadWorkspace.ts:39-41` |
-| [`storeWorkbenchImage`](api/workbench.ts.md#interface-storeWorkbenchImage) | function | ×1 | ×1 | Store a pasted PNG in the image folder next to the workbench file at absolute *path*, resolving to it, its placeholder… | `src/frontend/lib/client/api/workbench.ts:32-36` |
+| [`storeWorkbenchImage`](api/workbench.ts.md#interface-storeWorkbenchImage) | function | ×1 | ×1 | Store a pasted PNG in the image folder next to the workbench file at absolute *path*, resolving to it, its placeholder… | `src/frontend/lib/client/api/workbench.ts:31-35` |
 | [`submitCanvasMutations`](api/canvases.ts.md#interface-submitCanvasMutations) | function | ×1 | ×1 | Resolves with the revision holding these mutations; the stream delivers their content. | `src/frontend/lib/client/api/canvases.ts:35-37` |
 | [`takeBackThreadMessage`](api/threads.ts.md#interface-takeBackThreadMessage) | function | ×1 | ×2 | Take a waiting message off the queue and answer its content; 409 once the agent is taking it, 404 once it is gone. | `src/frontend/lib/client/api/threads.ts:208-211` |
 | [`threadImageUrl`](api/threads.ts.md#interface-threadImageUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:18` |
@@ -328,6 +327,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`topicTree`](api/memory.ts.md#interface-topicTree) | function | ×1 | ×2 | The topics below `path` with all levels under them, the whole tree without it. | `src/frontend/lib/client/api/memory.ts:25-27` |
 | [`transcribeDictation`](api/system.ts.md#interface-transcribeDictation) | function | ×1 | ×2 | Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. | `src/frontend/lib/client/api/system.ts:57-61` |
 | [`updateUserSettings`](api/system.ts.md#interface-updateUserSettings) | function | ×1 | ×2 | Change the named settings; `null` resets one to its default. Returns the stored settings. | `src/frontend/lib/client/api/system.ts:42-44` |
+| [`writeDocument`](api/documents.ts.md#interface-writeDocument) | function | ×1 | ×1 | Save the document `name`, over the stored one when it exists. | `src/frontend/lib/client/api/documents.ts:72-76` |
 | [`writeReference`](api/references.ts.md#interface-writeReference) | function | ×1 | ×1 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`) and tell every open view of it. | `src/frontend/lib/client/api/references.ts:44-50` |
 
 **`callFactory`** · `src/frontend/lib/client/api/factory.ts:15-22` · function · ×21 files · ×35 uses
@@ -345,7 +345,7 @@ core's one-sentence message, its `code` (`invalid`, `not_found`, `busy`, `refuse
 (`{force: true}` on a removal `force` would allow). `options.origin` names the calling Pi session, sent beside the
 params: the factory reads it from the CLI's environment, never from params.
 
-**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:69-72` · function · ×9 files · ×15 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:67-70` · function · ×9 files · ×15 uses
 
 ```ts
 export async function loadFileViewerText(path: string): Promise<string>
@@ -353,17 +353,17 @@ export async function loadFileViewerText(path: string): Promise<string>
 
 Read a file's text content (markdown / unknown-treated-as-text).
 
-**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:61` · function · ×7 files · ×7 uses
+**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:61-64` · function · ×7 files · ×7 uses
 
 ```ts
-export async function writeRootFile(path: string, content: string): Promise<void>
+export async function writeRootFile(path: string, content: string, base: string | undefined): Promise<string | undefined>
 ```
 
 Write a mounted file.
-- Without `base` it is overwritten whatever it holds
 - With `base`, the text `content` was made from, changes the file got since are merged in and the stored text is answered;
   an `ApiError` of status 409 when they cannot be, nothing is written then: they touch the same lines, or the file is a
   `.canvas` or `.ipynb`, which is never merged
+- With `base` undefined, for a caller that does not know that text, the file is overwritten whatever it holds
 
 **`sendToThread`** · `src/frontend/lib/client/api/threads.ts:123-125` · function · ×6 files · ×7 uses
 
@@ -451,7 +451,15 @@ export async function uploadFile(chatId: string, file: File, slug: string | null
 export function archiveThread(threadId: ThreadId, archived: boolean): Promise<void>
 ```
 
-**`prepareWorkbench`** · `src/frontend/lib/client/api/workbench.ts:17-19` · function · ×3 files · ×3 uses
+**`createDocument`** · `src/frontend/lib/client/api/documents.ts:63-65` · function · ×3 files · ×3 uses
+
+```ts
+export async function createDocument(slug: string, name: string, content: string = ""): Promise<ProjectDocument>
+```
+
+Store the new document `name`, rejected with 409 when the name is taken.
+
+**`prepareWorkbench`** · `src/frontend/lib/client/api/workbench.ts:16-18` · function · ×3 files · ×3 uses
 
 ```ts
 export function prepareWorkbench(path: string): Promise<PreparedWorkbench>
@@ -493,7 +501,7 @@ export type HostChoice
 export type MachineStatus
 ```
 
-**`OpenedWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:56-65` · interface · ×2 files · ×6 uses
+**`OpenedWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:55-62` · interface · ×2 files · ×8 uses
 
 ```ts
 export interface OpenedWorkbenchChat
@@ -550,14 +558,6 @@ export function createChatStream(req: ChatRequest): SSEStreamResult
 ```
 
 Tools and tool options are sent only when at least one tool is offered.
-
-**`createDocument`** · `src/frontend/lib/client/api/documents.ts:63-65` · function · ×2 files · ×2 uses
-
-```ts
-export async function createDocument(slug: string, name: string, content: string = ""): Promise<ProjectDocument>
-```
-
-Store the new document `name`, rejected with 409 when the name is taken.
 
 **`deleteThread`** · `src/frontend/lib/client/api/threads.ts:156-158` · function · ×2 files · ×3 uses
 
@@ -763,16 +763,6 @@ Replaces `path` with `content`; rejected unless the model then parses without er
 - With `base`, the text `content` was made from, changes the file got since are merged in; an `ApiError` of status 409
   when they touch the same lines, nothing is written then
 
-**`writeDocument`** · `src/frontend/lib/client/api/documents.ts:72-76` · function · ×2 files · ×2 uses
-
-```ts
-export async function writeDocument(slug: string, name: string, content: string = "", base?: string): Promise<ProjectDocument & { content?: string }>
-```
-
-Save the document `name`, over the stored one when it exists.
-- With `base`, the text `content` was made from, changes the document got since are merged in and the stored text is
-  answered; an `ApiError` of status 409 when they cannot be, nothing is written then
-
 **`ChatSearchHit`** · `src/frontend/lib/client/api/chat.ts:98` · type · ×1 files · ×1 uses
 
 ```ts
@@ -819,7 +809,7 @@ A new thread; `role` names a role file, absent for a plain coding thread.
 export type PluginEntry
 ```
 
-**`PreparedWorkbench`** · `src/frontend/lib/client/api/workbench.ts:12-14` · interface · ×1 files · ×2 uses
+**`PreparedWorkbench`** · `src/frontend/lib/client/api/workbench.ts:11-13` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface PreparedWorkbench
@@ -1008,7 +998,7 @@ export async function createTexProjectFile(folder: string, name: string): Promis
 
 Create file *name* in LaTeX project *folder*, a `.tex` starts with its `% !TEX root` line. Resolves to its path.
 
-**`createWorkbenchDocument`** · `src/frontend/lib/client/api/workbench.ts:26-29` · function · ×1 files · ×1 uses
+**`createWorkbenchDocument`** · `src/frontend/lib/client/api/workbench.ts:25-28` · function · ×1 files · ×1 uses
 
 ```ts
 export async function createWorkbenchDocument(slug: string, name: string, template?: string): Promise<string>
@@ -1370,7 +1360,7 @@ export async function fetchUserSettings(signal?: AbortSignal): Promise<UserSetti
 
 The signed-in user's settings; unset ones are absent.
 
-**`fetchWorkbenchChats`** · `src/frontend/lib/client/api/workbench.ts:101-104` · function · ×1 files · ×1 uses
+**`fetchWorkbenchChats`** · `src/frontend/lib/client/api/workbench.ts:88-91` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchWorkbenchChats(path: string): Promise<{ link: WorkbenchChatLink; threads: ThreadSummary[] }>
@@ -1633,7 +1623,7 @@ export function localFile(url: string): File | undefined
 
 The file this page uploaded as the attachment at `url`, none when it is not kept.
 
-**`markWorkbenchChatInformed`** · `src/frontend/lib/client/api/workbench.ts:107-110` · function · ×1 files · ×1 uses
+**`markWorkbenchChatInformed`** · `src/frontend/lib/client/api/workbench.ts:94-97` · function · ×1 files · ×1 uses
 
 ```ts
 export async function markWorkbenchChatInformed(path: string, threadId: string): Promise<WorkbenchChatLink>
@@ -1697,7 +1687,7 @@ export async function openPdfAnnotations(path: string): Promise<string>
 
 Annotation canvas key of a PDF, shared by every copy with the same bytes. Creates the empty canvas on first use.
 
-**`openWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:79-89` · function · ×1 files · ×4 uses
+**`openWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:76-85` · function · ×1 files · ×4 uses
 
 ```ts
 export async function openWorkbenchChat({ path, threadId, new: fresh = false, model }: { path: string; threadId?: string; new?: boolean; model?: ModelRef | null }): Promise<OpenedWorkbenchChat>
@@ -2031,7 +2021,7 @@ export function stopThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceSt
 
 Stop the preview until the user or the agent opens it again.
 
-**`storeWorkbenchImage`** · `src/frontend/lib/client/api/workbench.ts:32-36` · function · ×1 files · ×1 uses
+**`storeWorkbenchImage`** · `src/frontend/lib/client/api/workbench.ts:31-35` · function · ×1 files · ×1 uses
 
 ```ts
 export function storeWorkbenchImage(path: string, image: Blob): Promise<StoredImage>
@@ -2090,6 +2080,16 @@ export async function updateUserSettings(changes: UserSettingsData): Promise<Use
 ```
 
 Change the named settings; `null` resets one to its default. Returns the stored settings.
+
+**`writeDocument`** · `src/frontend/lib/client/api/documents.ts:72-76` · function · ×1 files · ×1 uses
+
+```ts
+export async function writeDocument(slug: string, name: string, content: string, base: string | undefined): Promise<ProjectDocument & { content?: string }>
+```
+
+Save the document `name`, over the stored one when it exists.
+- With `base`, the text `content` was made from, changes the document got since are merged in and the stored text is
+  answered; an `ApiError` of status 409 when they cannot be, nothing is written then
 
 **`writeReference`** · `src/frontend/lib/client/api/references.ts:44-50` · function · ×1 files · ×1 uses
 

@@ -56,13 +56,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EventScope`](#interface-EventScope) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:38` |
+| [`EventScope`](#interface-EventScope) | type | ×2 | ×5 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:38` |
 | [`EventLog`](#interface-EventLog) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:63-223` |
 | [`LoggedEvent`](#interface-LoggedEvent) | type | ×1 | ×1 | An event as session code appends it: the log gives it its cursor. | `packages/harness-bridge/src/pi/service/eventLog.ts:43` |
 
 <a id="interface-EventScope"></a>
 
-**`EventScope`** · `packages/harness-bridge/src/pi/service/eventLog.ts:38` · type · ×2 files · ×4 uses
+**`EventScope`** · `packages/harness-bridge/src/pi/service/eventLog.ts:38` · type · ×2 files · ×5 uses
 
 ```ts
 export type EventScope

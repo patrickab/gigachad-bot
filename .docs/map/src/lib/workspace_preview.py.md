@@ -8,6 +8,7 @@ Consumes:
 - The `preview` section of the workspace folder's `factory.yaml`, in its live variant
 - The ports, lock, process handling and state folder of `lib.factory_preview`, including many of its private helpers
 - The development database, copied when the section says `database: copy`
+- The machine's `warm_previews` setting, the size of a repository's warm set
 
 Provides:
 - Selecting, reading the status of, stopping when idle and forgetting a workspace's preview
@@ -15,7 +16,7 @@ Provides:
 
 Invariants:
 - The port of each name the section still has, the agent's address and an empty-made database stay from the first selection until the preview is forgotten, also while it is stopped; a section that changed to `database: copy` replaces that database at the next start
-- At most two previews per repository run; a selection stops only the least recently selected others of its own repository
+- A selection stops only the least recently selected other previews of its own repository, beyond `warm_previews`
 - With `database: copy` every start except a restart after a crash gets a fresh database copy; a stop or a start whose copy, setup or launch failed drops the copy, a start that only never became ready keeps it until the next selection or stop
 - State is changed only under the lock shared with task previews
 
@@ -26,7 +27,8 @@ State:
 Facts:
 - The database copy runs outside the lock in its own process, this module started with `python -m`, which then starts the preview's processes: selecting does not wait for it
 - The copying process turns SIGTERM into an interrupt, so that a stop also cancels a running `CREATE DATABASE`
-- After a preview was ready, a process that runs but does not answer counts as reloading; only an ended process is a crash, and the next status call or selection restarts it
+- HTTP probes run while a preview starts; once ready, a status read answers `ready` while its processes live, also when one reloads or hangs, and only `open_for_agent` probes it again
+- After a preview was ready only an ended process is a crash, and the next status call or selection restarts it
 - A preview that failed before it was ready stays failed until it is selected again
 - An idle preview whose section has a review gate is kept while an agent's browser has it open, seen as an established connection to its gate port in `/proc/net/tcp`, so this check is bound to Linux and IPv4; without a review gate it is stopped all the same
 - Every call can block on subprocesses, the database and HTTP: async callers run them in a thread

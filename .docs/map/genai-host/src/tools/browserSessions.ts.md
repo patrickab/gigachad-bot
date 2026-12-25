@@ -14,6 +14,7 @@ Provides:
 - The port of the browser's live picture stream
 - Control state with change notifications
 - Release of idle browsers: closed after 10 minutes unused and unwatched, logins kept
+- Screenshots taken without a path of their own are removed with the thread's profile
 
 Invariants:
 - This is the only code in genai-host that starts agent-browser and names its sessions; the browser tool builds the commands it runs, and the agent factory runs agent-browser with code of its own
@@ -23,9 +24,10 @@ Invariants:
 
 State:
 - Control, viewer counts, viewports and last-use times in memory
-- Persistent Chrome profiles in $GIGACHAD_TOOLS_STATE_DIR/browser/<session name>
+- Persistent Chrome profiles in $GIGACHAD_TOOLS_STATE_DIR/browser/<session name>, screenshots in their screenshots/ folder
 
 Facts:
+- --screenshot-dir points into the profile because agent-browser's default screenshot folder is shared and never emptied; screenshots therefore stay until the thread is deleted
 - Read the stream port anew for every connection: a restarted browser gets a new one
 - Session names are a hash of the thread id, so a restarted genai-host finds a running browser again
 - Development and production share agent-browser's session list: only a profile under this instance's own root marks a leftover browser as ours to close

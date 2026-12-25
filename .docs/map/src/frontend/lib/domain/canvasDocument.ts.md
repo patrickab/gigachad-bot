@@ -70,7 +70,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasDocument`](#interface-CanvasDocument) | interface | ×16 | ×52 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
+| [`CanvasDocument`](#interface-CanvasDocument) | interface | ×16 | ×63 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
 | [`CanvasAttachment`](#interface-CanvasAttachment) | type | ×6 | ×10 |  | `src/frontend/lib/domain/canvasDocument.ts:61` |
 | [`CanvasFrame`](#interface-CanvasFrame) | interface | ×5 | ×5 |  | `src/frontend/lib/domain/canvasDocument.ts:20-27` |
 | [`FALLBACK_ASPECT`](#interface-FALLBACK_ASPECT) | constant | ×5 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:10` |
@@ -79,24 +79,24 @@ Facts:
 | [`parseCanvasDoc`](#interface-parseCanvasDoc) | function | ×4 | ×4 | Parse and migrate a saved canvas; blank text is a new, empty one. Throws for anything else that is no version 1 canvas,… | `src/frontend/lib/domain/canvasDocument.ts:234-244` |
 | [`A4_ASPECT`](#interface-A4_ASPECT) | constant | ×3 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:9` |
 | [`CanvasMutation`](#interface-CanvasMutation) | interface | ×3 | ×8 | One canvas change: upsert sets `value` on entity `id`, delete omits it. | `src/frontend/lib/domain/canvasDocument.ts:111-117` |
+| [`NestedCanvasAttachment`](#interface-NestedCanvasAttachment) | type | ×3 | ×4 |  | `src/frontend/lib/domain/canvasDocument.ts:44-48` |
 | [`A4_WIDTH`](#interface-A4_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:8` |
 | [`AttachmentKind`](#interface-AttachmentKind) | type | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:62` |
 | [`AttachmentPatch`](#interface-AttachmentPatch) | type | ×2 | ×3 | Fields a placed attachment window may change. | `src/frontend/lib/domain/canvasDocument.ts:65` |
 | [`CANVAS_ASPECT`](#interface-CANVAS_ASPECT) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:11` |
+| [`CANVAS_COLLECTIONS`](#interface-CANVAS_COLLECTIONS) | constant | ×2 | ×3 | The document's id-keyed entity arrays. Order is the order mutations are derived in. | `src/frontend/lib/domain/canvasDocument.ts:90` |
 | [`CanvasAcceptedBatch`](#interface-CanvasAcceptedBatch) | interface | ×2 | ×5 |  | `src/frontend/lib/domain/canvasDocument.ts:119-123` |
 | [`CanvasText`](#interface-CanvasText) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:67-76` |
-| [`NestedCanvasAttachment`](#interface-NestedCanvasAttachment) | type | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:44-48` |
 | [`applyCanvasMutations`](#interface-applyCanvasMutations) | function | ×2 | ×4 | Apply upserts and deletes in order to a copy of `document`, touching only affected collections. | `src/frontend/lib/domain/canvasDocument.ts:132-148` |
+| [`diffEntities`](#interface-diffEntities) | function | ×2 | ×2 | Per-entity delta between two id-keyed lists. Unchanged references and entities `same` calls equal are ignored. Upserts… | `src/frontend/lib/domain/canvasDocument.ts:277-294` |
+| [`historyChanges`](#interface-historyChanges) | function | ×2 | ×3 | Per-entity delta between two docs, matched by id. | `src/frontend/lib/domain/canvasDocument.ts:313-320` |
+| [`restoreHistory`](#interface-restoreHistory) | function | ×2 | ×3 | Replay a recorded delta onto the live doc. A change is skipped when its entity was edited since (no longer equals the… | `src/frontend/lib/domain/canvasDocument.ts:326-360` |
 | [`serializeCanvasDoc`](#interface-serializeCanvasDoc) | function | ×2 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:246-248` |
-| [`CANVAS_COLLECTIONS`](#interface-CANVAS_COLLECTIONS) | constant | ×1 | ×1 | The document's id-keyed entity arrays. Order is the order mutations are derived in. | `src/frontend/lib/domain/canvasDocument.ts:90` |
 | [`COLLECTION_KIND`](#interface-COLLECTION_KIND) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:103-108` |
 | [`CanvasSnapshot`](#interface-CanvasSnapshot) | interface | ×1 | ×2 | A canonical materialized canvas: every entity carries a stable `id`. | `src/frontend/lib/domain/canvasDocument.ts:126-129` |
 | [`TEXT_DEFAULT_HEIGHT`](#interface-TEXT_DEFAULT_HEIGHT) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:13` |
 | [`TEXT_DEFAULT_WIDTH`](#interface-TEXT_DEFAULT_WIDTH) | constant | ×1 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:12` |
-| [`diffEntities`](#interface-diffEntities) | function | ×1 | ×1 | Per-entity delta between two id-keyed lists. Unchanged references and entities `same` calls equal are ignored. Upserts… | `src/frontend/lib/domain/canvasDocument.ts:277-294` |
-| [`historyChanges`](#interface-historyChanges) | function | ×1 | ×2 | Per-entity delta between two docs, matched by id. | `src/frontend/lib/domain/canvasDocument.ts:313-320` |
 | [`omitKey`](#interface-omitKey) | function | ×1 | ×1 | Copy of `value` without `key`; the type stays that of `value` since the key may be a legacy field. | `src/frontend/lib/domain/canvasDocument.ts:182-184` |
-| [`restoreHistory`](#interface-restoreHistory) | function | ×1 | ×2 | Replay a recorded delta onto the live doc. A change is skipped when its entity was edited since (no longer equals the… | `src/frontend/lib/domain/canvasDocument.ts:326-360` |
 | [`ArchitectureAttachment`](#interface-ArchitectureAttachment) | type | ×0 | ×0 |  | `src/frontend/lib/domain/canvasDocument.ts:50-54` |
 | [`CanvasCollection`](#interface-CanvasCollection) | type | ×0 | ×0 |  | `src/frontend/lib/domain/canvasDocument.ts:91` |
 | [`DocumentAttachment`](#interface-DocumentAttachment) | type | ×0 | ×0 |  | `src/frontend/lib/domain/canvasDocument.ts:56-59` |
@@ -105,7 +105,7 @@ Facts:
 
 <a id="interface-CanvasDocument"></a>
 
-**`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:78-85` · interface · ×16 files · ×52 uses
+**`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:78-85` · interface · ×16 files · ×63 uses
 
 ```ts
 export interface CanvasDocument
@@ -180,6 +180,14 @@ export interface CanvasMutation
 
 One canvas change: upsert sets `value` on entity `id`, delete omits it.
 
+<a id="interface-NestedCanvasAttachment"></a>
+
+**`NestedCanvasAttachment`** · `src/frontend/lib/domain/canvasDocument.ts:44-48` · type · ×3 files · ×4 uses
+
+```ts
+export type NestedCanvasAttachment
+```
+
 <a id="interface-A4_WIDTH"></a>
 
 **`A4_WIDTH`** · `src/frontend/lib/domain/canvasDocument.ts:8` · constant · ×2 files · ×2 uses
@@ -214,6 +222,16 @@ Fields a placed attachment window may change.
 export const CANVAS_ASPECT
 ```
 
+<a id="interface-CANVAS_COLLECTIONS"></a>
+
+**`CANVAS_COLLECTIONS`** · `src/frontend/lib/domain/canvasDocument.ts:90` · constant · ×2 files · ×3 uses
+
+```ts
+export const CANVAS_COLLECTIONS
+```
+
+The document's id-keyed entity arrays. Order is the order mutations are derived in.
+
 <a id="interface-CanvasAcceptedBatch"></a>
 
 **`CanvasAcceptedBatch`** · `src/frontend/lib/domain/canvasDocument.ts:119-123` · interface · ×2 files · ×5 uses
@@ -230,14 +248,6 @@ export interface CanvasAcceptedBatch
 export interface CanvasText
 ```
 
-<a id="interface-NestedCanvasAttachment"></a>
-
-**`NestedCanvasAttachment`** · `src/frontend/lib/domain/canvasDocument.ts:44-48` · type · ×2 files · ×3 uses
-
-```ts
-export type NestedCanvasAttachment
-```
-
 <a id="interface-applyCanvasMutations"></a>
 
 **`applyCanvasMutations`** · `src/frontend/lib/domain/canvasDocument.ts:132-148` · function · ×2 files · ×4 uses
@@ -248,6 +258,42 @@ export function applyCanvasMutations(document: CanvasDocument, mutations: Canvas
 
 Apply upserts and deletes in order to a copy of `document`, touching only affected collections.
 
+<a id="interface-diffEntities"></a>
+
+**`diffEntities`** · `src/frontend/lib/domain/canvasDocument.ts:277-294` · function · ×2 files · ×2 uses
+
+```ts
+export function diffEntities<T extends { id: string }>(
+  before: readonly T[],
+  after: readonly T[],
+  same: (a: T, b: T) => boolean = jsonEqual,
+): EntityChange<T>[]
+```
+
+Per-entity delta between two id-keyed lists. Unchanged references and entities `same` calls equal are ignored.
+Upserts and new entities come first in `after` order, deletions follow in `before` order.
+
+<a id="interface-historyChanges"></a>
+
+**`historyChanges`** · `src/frontend/lib/domain/canvasDocument.ts:313-320` · function · ×2 files · ×3 uses
+
+```ts
+export function historyChanges(before: CanvasDocument, after: CanvasDocument): CanvasHistoryChange[]
+```
+
+Per-entity delta between two docs, matched by id.
+
+<a id="interface-restoreHistory"></a>
+
+**`restoreHistory`** · `src/frontend/lib/domain/canvasDocument.ts:326-360` · function · ×2 files · ×3 uses
+
+```ts
+export function restoreHistory(doc: CanvasDocument, changes: CanvasHistoryChange[], direction: "undo" | "redo"): CanvasDocument
+```
+
+Replay a recorded delta onto the live doc. A change is skipped when its entity was edited since
+(no longer equals the expected state), and removed entities return at their recorded index.
+
 <a id="interface-serializeCanvasDoc"></a>
 
 **`serializeCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:246-248` · function · ×2 files · ×3 uses
@@ -255,16 +301,6 @@ Apply upserts and deletes in order to a copy of `document`, touching only affect
 ```ts
 export function serializeCanvasDoc(doc: CanvasDocument): string
 ```
-
-<a id="interface-CANVAS_COLLECTIONS"></a>
-
-**`CANVAS_COLLECTIONS`** · `src/frontend/lib/domain/canvasDocument.ts:90` · constant · ×1 files · ×1 uses
-
-```ts
-export const CANVAS_COLLECTIONS
-```
-
-The document's id-keyed entity arrays. Order is the order mutations are derived in.
 
 <a id="interface-COLLECTION_KIND"></a>
 
@@ -300,31 +336,6 @@ export const TEXT_DEFAULT_HEIGHT
 export const TEXT_DEFAULT_WIDTH
 ```
 
-<a id="interface-diffEntities"></a>
-
-**`diffEntities`** · `src/frontend/lib/domain/canvasDocument.ts:277-294` · function · ×1 files · ×1 uses
-
-```ts
-export function diffEntities<T extends { id: string }>(
-  before: readonly T[],
-  after: readonly T[],
-  same: (a: T, b: T) => boolean = jsonEqual,
-): EntityChange<T>[]
-```
-
-Per-entity delta between two id-keyed lists. Unchanged references and entities `same` calls equal are ignored.
-Upserts and new entities come first in `after` order, deletions follow in `before` order.
-
-<a id="interface-historyChanges"></a>
-
-**`historyChanges`** · `src/frontend/lib/domain/canvasDocument.ts:313-320` · function · ×1 files · ×2 uses
-
-```ts
-export function historyChanges(before: CanvasDocument, after: CanvasDocument): CanvasHistoryChange[]
-```
-
-Per-entity delta between two docs, matched by id.
-
 <a id="interface-omitKey"></a>
 
 **`omitKey`** · `src/frontend/lib/domain/canvasDocument.ts:182-184` · function · ×1 files · ×1 uses
@@ -334,17 +345,6 @@ export function omitKey<T extends object>(value: T, key: string): T
 ```
 
 Copy of `value` without `key`; the type stays that of `value` since the key may be a legacy field.
-
-<a id="interface-restoreHistory"></a>
-
-**`restoreHistory`** · `src/frontend/lib/domain/canvasDocument.ts:326-360` · function · ×1 files · ×2 uses
-
-```ts
-export function restoreHistory(doc: CanvasDocument, changes: CanvasHistoryChange[], direction: "undo" | "redo"): CanvasDocument
-```
-
-Replay a recorded delta onto the live doc. A change is skipped when its entity was edited since
-(no longer equals the expected state), and removed entities return at their recorded index.
 
 <a id="interface-ArchitectureAttachment"></a>
 

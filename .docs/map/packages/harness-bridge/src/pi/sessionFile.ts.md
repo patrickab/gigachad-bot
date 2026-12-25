@@ -55,7 +55,7 @@ Facts:
 | [`PiAssistantMessage`](#interface-PiAssistantMessage) | type | ×3 | ×9 |  | `packages/harness-bridge/src/pi/sessionFile.ts:42-51` |
 | [`PiImageBlock`](#interface-PiImageBlock) | type | ×3 | ×9 | `data`: base64. | `packages/harness-bridge/src/pi/sessionFile.ts:25` |
 | [`PiSessionHeader`](#interface-PiSessionHeader) | type | ×3 | ×6 |  | `packages/harness-bridge/src/pi/sessionFile.ts:12-21` |
-| [`PiMessage`](#interface-PiMessage) | type | ×2 | ×11 |  | `packages/harness-bridge/src/pi/sessionFile.ts:93` |
+| [`PiMessage`](#interface-PiMessage) | type | ×2 | ×12 |  | `packages/harness-bridge/src/pi/sessionFile.ts:93` |
 | [`PiUsage`](#interface-PiUsage) | type | ×2 | ×8 |  | `packages/harness-bridge/src/pi/sessionFile.ts:29-36` |
 | [`parseEntries`](#interface-parseEntries) | function | ×2 | ×3 | The entries on the lines of a part of a session file, in file order. | `packages/harness-bridge/src/pi/sessionFile.ts:132-134` |
 | [`parseSessionFile`](#interface-parseSessionFile) | function | ×2 | ×2 | The header and the entries of a session file, in file order. | `packages/harness-bridge/src/pi/sessionFile.ts:124-129` |
@@ -121,7 +121,7 @@ export type PiSessionHeader
 
 <a id="interface-PiMessage"></a>
 
-**`PiMessage`** · `packages/harness-bridge/src/pi/sessionFile.ts:93` · type · ×2 files · ×11 uses
+**`PiMessage`** · `packages/harness-bridge/src/pi/sessionFile.ts:93` · type · ×2 files · ×12 uses
 
 ```ts
 export type PiMessage

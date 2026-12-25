@@ -20,7 +20,7 @@ Invariants:
 - Tabs stay mounted while hidden so their state survives a switch; Docs mounts only on its first visit because its answer is large
 - The plan graph mounts when it first shows and then stays mounted, hidden, else it loses its camera, selection and opened plans
 - The set of plan ids given to the graph keeps its identity while its content is unchanged, else every live update lays the graph out again; the decisions by node keep theirs too, else all facts are computed again
-- The brainstorm and the fast-lane tasks are read only while Plans is the open view and the panel is the shown tab of an open file panel, as each read is expensive for the host
+- The brainstorm, the fast-lane tasks, the open asks and "Decided for you" are read by polling or notices only while Plans is the open view and the panel is the shown tab of an open file panel, as reads are expensive for the host
 - The release status is read in every view of the panel, but only while the panel is the shown tab of an open file panel
 - The open document is keyed by its id only, so a re-read keeps its tab, scroll and drafts
 - A new overview section must be assigned to a group, else it does not compile
@@ -35,7 +35,7 @@ Facts:
 - The panel reads the shared brainstorm answer a second time only to know whether the graph's switch shows; that reader never starts a read
 - The scroller is a grid so that its content stretches to the panel's height, and the graph sits in absolutely positioned content because a grown box gives percentage heights nothing to resolve against
 - The Decide section starts open in the list and closed in the graph
-- The structured asks are still polled while the panel is hidden
+- The structured asks are polled only while the Plans tab shows, its app tab is in front and the page is visible; the last ones stay listed meanwhile
 - A structured ask that names no session stays listed in Local scope: waves and tasks ask without one and must not go unseen
 - Records and fast-lane tasks without an owner show only in Global scope
 - A failed read of the structured asks empties them silently; the rest of the inbox stays
@@ -52,6 +52,7 @@ Facts:
 - [`src/frontend/components/ui/PillTabs.tsx`](../../components/ui/PillTabs.tsx.md)
 - [`src/frontend/components/ui/SidePanel.tsx`](../../components/ui/SidePanel.tsx.md)
 - [`src/frontend/components/ui/ViewSwitch.tsx`](../../components/ui/ViewSwitch.tsx.md)
+- [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
 - [`src/frontend/features/pi/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/pi/BrainstormDocument.tsx`](BrainstormDocument.tsx.md)
@@ -71,6 +72,7 @@ Facts:
 - [`src/frontend/features/pi/useFastLaneTasks.ts`](useFastLaneTasks.ts.md)
 - [`src/frontend/features/pi/useSessionWaves.ts`](useSessionWaves.ts.md)
 - [`src/frontend/hooks/useFactoryRead.ts`](../../hooks/useFactoryRead.ts.md)
+- [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../lib/domain/brainstorm.ts.md)
 - [`src/frontend/lib/domain/decisions.ts`](../../lib/domain/decisions.ts.md)
@@ -89,9 +91,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The read error, the Decide inbox and the brainstorm's groups of cards or plan graph, or the open document with the way… | `src/frontend/features/pi/FactorySidebar.tsx:378-603` |
-| [`FactoryPanelContent`](#interface-FactoryPanelContent) | type | ×0 | ×0 | What the factory panel shows of the session's factory. | `src/frontend/features/pi/FactorySidebar.tsx:94` |
-| [`FactorySidebar`](#interface-FactorySidebar) | function | ×0 | ×0 | The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the… | `src/frontend/features/pi/FactorySidebar.tsx:191-261` |
-| [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | A section's cards: brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed… | `src/frontend/features/pi/FactorySidebar.tsx:173-180` |
+| [`FactoryPanelContent`](#interface-FactoryPanelContent) | type | ×0 | ×0 | What the factory panel shows of the session's factory. | `src/frontend/features/pi/FactorySidebar.tsx:96` |
+| [`FactorySidebar`](#interface-FactorySidebar) | function | ×0 | ×0 | The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the… | `src/frontend/features/pi/FactorySidebar.tsx:193-264` |
+| [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | A section's cards: brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed… | `src/frontend/features/pi/FactorySidebar.tsx:175-182` |
 
 <a id="interface-FactoryBrainstorm"></a>
 
@@ -107,7 +109,7 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
   shownOwnerIds?: ReadonlySet<string> | null
   /** `graph` falls back to the list while the answer has no `work`. */
   view?: PlanView
-  /** False while mounted but hidden: the brainstorm and the fast-lane tasks are then not read. */
+  /** False while mounted but hidden: the brainstorm, the fast-lane tasks and the open asks are then not read. */
   isShown?: boolean
 })
 ```
@@ -117,7 +119,7 @@ The read error, the Decide inbox and the brainstorm's groups of cards or plan gr
 
 <a id="interface-FactoryPanelContent"></a>
 
-**`FactoryPanelContent`** · `src/frontend/features/pi/FactorySidebar.tsx:94` · type · ×0 files · ×0 uses
+**`FactoryPanelContent`** · `src/frontend/features/pi/FactorySidebar.tsx:96` · type · ×0 files · ×0 uses
 
 ```tsx
 export type FactoryPanelContent
@@ -127,7 +129,7 @@ What the factory panel shows of the session's factory.
 
 <a id="interface-FactorySidebar"></a>
 
-**`FactorySidebar`** · `src/frontend/features/pi/FactorySidebar.tsx:191-261` · function · ×0 files · ×0 uses
+**`FactorySidebar`** · `src/frontend/features/pi/FactorySidebar.tsx:193-264` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, revealKey = null, error = null }: {
@@ -149,7 +151,7 @@ The session's factory as the first tab of the tab's file panel; a new non-null `
 
 <a id="interface-listedCards"></a>
 
-**`listedCards`** · `src/frontend/features/pi/FactorySidebar.tsx:173-180` · function · ×0 files · ×0 uses
+**`listedCards`** · `src/frontend/features/pi/FactorySidebar.tsx:175-182` · function · ×0 files · ×0 uses
 
 ```tsx
 export function listedCards({ section, fastLaneCards }: ListedSection): ListedCard[]

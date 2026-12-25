@@ -9,7 +9,7 @@ The server holds the shared basics (an event log on disk, a writer lock per sess
 ## Boundaries
 
 - The service writes a session file only inside that session's writer lock or through the Pi process that already has the session open
-- The writer lock is not reentrant; it refuses a session that a Pi outside the service holds, except for callers that lock by bare session id
+- The writer lock is not reentrant; it refuses a session that a Pi outside the service holds, except for callers that lock by bare session id or name a run already under way
 - Clients reach the service through the socket protocol, whose three core methods never change shape
 - The server holds no session logic: session features register with it, never the other way round
 - Only the Pi part of harness-bridge and its tests import from this directory
@@ -98,17 +98,17 @@ The server holds the shared basics (an event log on disk, a writer lock per sess
 | [`CORE_METHODS`](service/protocol.ts.md#interface-CORE_METHODS) | constant | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/protocol.ts:29-36` |
 | [`CheckpointsInput`](service/checkpoints.ts.md#interface-CheckpointsInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/checkpoints.ts:41` |
 | [`ClientFrame`](service/protocol.ts.md#interface-ClientFrame) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/protocol.ts:71-74` |
-| [`CreateSessionInput`](service/sessions.ts.md#interface-CreateSessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/sessions.ts:100-109` |
+| [`CreateSessionInput`](service/sessions.ts.md#interface-CreateSessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/sessions.ts:103-112` |
 | [`DIALOG_METHODS`](service/dialogs.ts.md#interface-DIALOG_METHODS) | constant | ×1 | ×2 | The service methods of the `Engine` operations of the same name; inputs `{ id }` and `{ requestId, answer }`. | `packages/harness-bridge/src/pi/service/dialogs.ts:43-46` |
 | [`DecideInput`](service/toolHooks.ts.md#interface-DecideInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:64` |
 | [`DeleteSessionInput`](service/sessionDeletion.ts.md#interface-DeleteSessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/sessionDeletion.ts:24` |
-| [`EventScope`](service/eventLog.ts.md#interface-EventScope) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:38` |
+| [`EventScope`](service/eventLog.ts.md#interface-EventScope) | type | ×1 | ×4 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:38` |
 | [`FORK_METHODS`](service/fork.ts.md#interface-FORK_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/fork.ts:30-32` |
 | [`ForkInput`](service/fork.ts.md#interface-ForkInput) | type | ×1 | ×1 | Without `checkpoint` the fork is of the whole session. | `packages/harness-bridge/src/pi/service/fork.ts:35` |
 | [`IMAGE_METHODS`](service/images.ts.md#interface-IMAGE_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id }` (the `ImageId`). | `packages/harness-bridge/src/pi/service/images.ts:14-16` |
 | [`INJECTED_CONTEXT_METHODS`](service/injectedContext.ts.md#interface-INJECTED_CONTEXT_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id, ...InjectedContext }`. | `packages/harness-bridge/src/pi/service/injectedContext.ts:45-47` |
 | [`IsGatedInput`](service/toolHooks.ts.md#interface-IsGatedInput) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:56` |
-| [`ListOptions`](service/sessions.ts.md#interface-ListOptions) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/sessions.ts:111` |
+| [`ListOptions`](service/sessions.ts.md#interface-ListOptions) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/sessions.ts:114` |
 | [`MARK_METHODS`](service/marks.ts.md#interface-MARK_METHODS) | constant | ×1 | ×2 | The service methods of the `Engine` operations of the same name. | `packages/harness-bridge/src/pi/service/marks.ts:13-16` |
 | [`MODEL_SWITCH_METHODS`](service/modelSwitch.ts.md#interface-MODEL_SWITCH_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id, model?, thinking? }`. | `packages/harness-bridge/src/pi/service/modelSwitch.ts:22-24` |
 | [`MOVE_SESSION_METHODS`](service/moveSession.ts.md#interface-MOVE_SESSION_METHODS) | constant | ×1 | ×2 | The service methods of the `Engine` operation `moveSession`, without and with `readOnly`. | `packages/harness-bridge/src/pi/service/moveSession.ts:26-29` |
@@ -129,7 +129,7 @@ The server holds the shared basics (an event log on disk, a writer lock per sess
 | [`RunUsageReport`](service/runUsage.ts.md#interface-RunUsageReport) | type | ×1 | ×1 | The latest usage update of a session's turns. | `packages/harness-bridge/src/pi/service/runUsage.ts:39` |
 | [`SEARCH_METHODS`](service/search.ts.md#interface-SEARCH_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/search.ts:35-37` |
 | [`SESSION_DELETION_METHODS`](service/sessionDeletion.ts.md#interface-SESSION_DELETION_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/sessionDeletion.ts:20-22` |
-| [`SET_AGENT_METHODS`](service/setAgent.ts.md#interface-SET_AGENT_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id, agent }`. | `packages/harness-bridge/src/pi/service/setAgent.ts:20-22` |
+| [`SET_AGENT_METHODS`](service/setAgent.ts.md#interface-SET_AGENT_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id, agent }`. | `packages/harness-bridge/src/pi/service/setAgent.ts:24-26` |
 | [`SearchInput`](service/search.ts.md#interface-SearchInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/search.ts:39` |
 | [`SendInput`](service/turnControl.ts.md#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:78-84` |
 | [`ServiceFrame`](service/protocol.ts.md#interface-ServiceFrame) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/protocol.ts:76-79` |
@@ -238,7 +238,7 @@ export type CheckpointsInput
 export type ClientFrame
 ```
 
-**`CreateSessionInput`** · `packages/harness-bridge/src/pi/service/sessions.ts:100-109` · type · ×1 files · ×1 uses
+**`CreateSessionInput`** · `packages/harness-bridge/src/pi/service/sessions.ts:103-112` · type · ×1 files · ×1 uses
 
 ```ts
 export type CreateSessionInput
@@ -264,7 +264,7 @@ export type DecideInput
 export type DeleteSessionInput
 ```
 
-**`EventScope`** · `packages/harness-bridge/src/pi/service/eventLog.ts:38` · type · ×1 files · ×3 uses
+**`EventScope`** · `packages/harness-bridge/src/pi/service/eventLog.ts:38` · type · ×1 files · ×4 uses
 
 ```ts
 export type EventScope
@@ -308,7 +308,7 @@ The service method of the `Engine` operation of the same name; input `{ id, ...I
 export type IsGatedInput
 ```
 
-**`ListOptions`** · `packages/harness-bridge/src/pi/service/sessions.ts:111` · type · ×1 files · ×1 uses
+**`ListOptions`** · `packages/harness-bridge/src/pi/service/sessions.ts:114` · type · ×1 files · ×1 uses
 
 ```ts
 export type ListOptions
@@ -461,7 +461,7 @@ export const SESSION_DELETION_METHODS
 
 The service method of the `Engine` operation of the same name.
 
-**`SET_AGENT_METHODS`** · `packages/harness-bridge/src/pi/service/setAgent.ts:20-22` · constant · ×1 files · ×1 uses
+**`SET_AGENT_METHODS`** · `packages/harness-bridge/src/pi/service/setAgent.ts:24-26` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SET_AGENT_METHODS

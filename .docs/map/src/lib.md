@@ -109,7 +109,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`plugins.py`](lib/plugins.py.md)                               | Finds the plugins of each project and starts, watches and stops the processes behind them |
 | [`postgres_data_store.py`](lib/postgres_data_store.py.md)       | Stores a user's documents in PostgreSQL behind the app's file-like storage interface |
 | [`postgres_pool.py`](lib/postgres_pool.py.md)                   | Keeps the pool of PostgreSQL connections a backend process shares, and listens to notification channels beside it |
-| [`preview_cleanup.py`](lib/preview_cleanup.py.md)               | Background job that stops idle live previews and removes those of finished workspaces, removed tasks and dead reviews |
+| [`preview_cleanup.py`](lib/preview_cleanup.py.md)               | Background job that stops idle live previews and removes those of finished workspaces, removed tasks and old age |
 | [`preview_plans.py`](lib/preview_plans.py.md)                   | Feed a running preview with the owner's present plans, so that the plan graph is judged in the real app. |
 | [`process_owner.py`](lib/process_owner.py.md)                   | Decides what programs the backend starts for a user inherit from it, and ends those it marked as its own |
 | [`project_rename.py`](lib/project_rename.py.md)                 | Renames a project or moves one stored document, rewriting references to it in the app's documents in one transaction. |
@@ -175,28 +175,28 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | --- | --- | --- | --- | --- | --- |
 | [`FileRoots`](lib/file_roots.py.md#interface-FileRoots) | class | ×14 | ×71 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:67-306` |
 | [`AssetStore`](lib/asset_store.py.md#interface-AssetStore) | class | ×8 | ×29 | A binary asset store permanently scoped to one authenticated user. | `src/lib/asset_store.py:51-186` |
-| [`ProjectStore`](lib/project_store.py.md#interface-ProjectStore) | class | ×8 | ×32 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:101-484` |
+| [`ProjectStore`](lib/project_store.py.md#interface-ProjectStore) | class | ×8 | ×32 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:101-478` |
 | [`get_postgres_pool`](lib/postgres_pool.py.md#interface-get_postgres_pool) | function | ×8 | ×30 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:21-33` |
 | [`UpstreamUnavailable`](lib/upstream.py.md#interface-UpstreamUnavailable) | class | ×7 | ×8 | The upstream service does not answer. | `src/lib/upstream.py:25-26` |
 | [`DataStore`](lib/data_store.py.md#interface-DataStore) | class | ×5 | ×30 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/data_store.py:68-112` |
-| [`DiskFiles`](lib/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×8 | Creates and overwrites files under the file roots and records the change. | `src/lib/disk_files.py:21-63` |
+| [`DiskFiles`](lib/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×8 | Creates and overwrites files under the file roots and records the change. | `src/lib/disk_files.py:23-68` |
 | [`InvalidStorageKey`](lib/data_store.py.md#interface-InvalidStorageKey) | class | ×5 | ×7 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/data_store.py:33-34` |
 | [`StorageConflictError`](lib/data_store.py.md#interface-StorageConflictError) | class | ×5 | ×8 | A file changed after the caller read the revision it is trying to save. | `src/lib/data_store.py:25-26` |
 | [`StorageNotFoundError`](lib/data_store.py.md#interface-StorageNotFoundError) | class | ×5 | ×10 | A requested storage key does not exist. | `src/lib/data_store.py:29-30` |
 | [`ThreadNotOwned`](lib/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/thread_owners.py:79-80` |
-| [`ArchitectureStore`](lib/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×9 | Reads and commits the workspace rooted at one location of *files*. | `src/lib/architecture_workspace.py:159-248` |
+| [`ArchitectureStore`](lib/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×11 | Reads and commits the workspace rooted at one location of *files*. | `src/lib/architecture_workspace.py:163-257` |
 | [`GitError`](lib/git.py.md#interface-GitError) | class | ×4 | ×4 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:46-47` |
 | [`ModelProviderStore`](lib/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_provider_store.py:147-226` |
 | [`ThreadImports`](lib/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×10 | The `imported_threads` record of every user; ownership stays with `lib.thread_owners`. | `src/lib/thread_imports.py:66-110` |
 | [`ThreadOwners`](lib/thread_owners.py.md#interface-ThreadOwners) | class | ×4 | ×17 | One user's view of thread ownership. | `src/lib/thread_owners.py:113-230` |
 | [`UpstreamRequestFailed`](lib/upstream.py.md#interface-UpstreamRequestFailed) | class | ×4 | ×6 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/upstream.py:33-38` |
 | [`ArchitectureError`](lib/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/architecture_workspace.py:49-50` |
-| [`CanvasMutationStore`](lib/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/canvas_store.py:249-337` |
+| [`CanvasMutationStore`](lib/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/canvas_store.py:253-336` |
 | [`ChatCleanup`](lib/chat_cleanup.py.md#interface-ChatCleanup) | class | ×3 | ×6 | Runs a chat-deleting store call, then releases what it deleted and clears each deleted chat's sandbox state. | `src/lib/chat_cleanup.py:13-39` |
 | [`PluginNotFound`](lib/plugins.py.md#interface-PluginNotFound) | class | ×3 | ×4 | No such plugin, or it has no page. | `src/lib/plugins.py:55-56` |
 | [`PreviewError`](lib/factory_preview.py.md#interface-PreviewError) | class | ×3 | ×3 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/factory_preview.py:108-109` |
 | [`References`](lib/references.py.md#interface-References) | class | ×3 | ×6 | One user's references, and the release of derived data nothing uses any more. | `src/lib/references.py:291-513` |
-| [`Relocate`](lib/document_service.py.md#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/document_service.py:46` |
+| [`Relocate`](lib/document_service.py.md#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/document_service.py:45` |
 | [`TextMergeConflict`](lib/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/text_merge.py:25-26` |
 | [`TextMergeError`](lib/text_merge.py.md#interface-TextMergeError) | class | ×3 | ×3 | `git` is missing or `git merge-file` failed. | `src/lib/text_merge.py:21-22` |
 | [`ThreadConfig`](lib/thread_configs.py.md#interface-ThreadConfig) | class | ×3 | ×8 | A thread's role (file `roles/&lt;role>.role.md`) and its deviations. | `src/lib/thread_configs.py:67-73` |
@@ -213,8 +213,8 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`ChatStore`](lib/chat_store.py.md#interface-ChatStore) | class | ×2 | ×15 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:93-611` |
 | [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×2 | ×52 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:83-86` |
 | [`Deviations`](lib/thread_configs.py.md#interface-Deviations) | class | ×2 | ×4 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/thread_configs.py:41-64` |
-| [`DocumentNameConflict`](lib/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:57-58` |
-| [`DocumentNotFound`](lib/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:53-54` |
+| [`DocumentNameConflict`](lib/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:56-57` |
+| [`DocumentNotFound`](lib/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:52-53` |
 | [`FactoryTaskRef`](lib/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×2 | ×4 | What locates a task's code. `target` is the branch it merges into, None until the task started. | `src/lib/factory_task_code.py:36-43` |
 | [`FollowUpPending`](lib/thread_workspaces.py.md#interface-FollowUpPending) | class | ×2 | ×3 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/thread_workspaces.py:244-248` |
 | [`KernelRef`](lib/jupyter.py.md#interface-KernelRef) | class | ×2 | ×4 |  | `src/lib/jupyter.py:149-151` |
@@ -238,29 +238,28 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`UserSettingsStore`](lib/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×5 | One user's settings. | `src/lib/user_settings.py:72-92` |
 | [`WorkspaceBusy`](lib/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×3 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/thread_workspaces.py:203-207` |
 | [`forwardable_headers`](lib/upstream.py.md#interface-forwardable_headers) | function | ×2 | ×2 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/upstream.py:63-66` |
-| [`is_neovim_installed`](lib/neovim_session.py.md#interface-is_neovim_installed) | function | ×2 | ×2 | `nvim` on PATH and a config (under `XDG_CONFIG_HOME`) to load. | `src/lib/neovim_session.py:86-89` |
+| [`is_neovim_installed`](lib/neovim_session.py.md#interface-is_neovim_installed) | function | ×2 | ×2 | `nvim` on PATH and a config (under `XDG_CONFIG_HOME`) to load. | `src/lib/neovim_session.py:87-90` |
 | [`is_project_document`](lib/references.py.md#interface-is_project_document) | function | ×2 | ×2 |  | `src/lib/references.py:149-151` |
 | [`kind_of`](lib/attachments.py.md#interface-kind_of) | function | ×2 | ×4 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/attachments.py:64-73` |
 | [`kind_of`](lib/workbench/__init__.py.md#interface-kind_of) | function | ×2 | ×2 | The workbench kind of *path* by its suffix, case-insensitive, None for a file the workbench does not edit. | `src/lib/workbench/__init__.py:31-33` |
 | [`reap_orphans`](lib/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/process_owner.py:147-149` |
 | [`task_diff`](lib/factory_task_code.py.md#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last. A diff over the limit leaves out whole files. | `src/lib/factory_task_code.py:202-218` |
-| [`under`](lib/document_service.py.md#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/document_service.py:69-71` |
+| [`under`](lib/document_service.py.md#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/document_service.py:68-70` |
 | [`Access`](lib/share_links.py.md#interface-Access) | constant | ×1 | ×3 |  | `src/lib/share_links.py:34` |
 | [`AgentSandboxRunnerAdapter`](lib/agent_sandbox_adapter.py.md#interface-AgentSandboxRunnerAdapter) | class | ×1 | ×1 | Bridge one application-lifetime native sandbox into asyncio. | `src/lib/agent_sandbox_adapter.py:21-37` |
 | [`AllowListRefused`](lib/secret_allow_list.py.md#interface-AllowListRefused) | class | ×1 | ×2 | The allow-list file is shared with group or others, or holds a malformed line or a repeated name. | `src/lib/secret_allow_list.py:27-28` |
 | [`AnswerRequest`](lib/decision_asks.py.md#interface-AnswerRequest) | class | ×1 | ×1 | Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer). | `src/lib/decision_asks.py:132-144` |
-| [`ApplyResult`](lib/c4_service.py.md#interface-ApplyResult) | class | ×1 | ×1 |  | `src/lib/c4_service.py:48-51` |
 | [`Ask`](lib/decision_asks.py.md#interface-Ask) | class | ×1 | ×7 |  | `src/lib/decision_asks.py:153-164` |
-| [`C4Model`](lib/c4_service.py.md#interface-C4Model) | class | ×1 | ×1 | The model as the UI draws it; only its parse errors are read here, the rest passes through to the browser as is. | `src/lib/c4_service.py:35-40` |
+| [`C4Model`](lib/c4_service.py.md#interface-C4Model) | class | ×1 | ×2 | The model as the UI draws it; only its parse errors are read here, the rest passes through to the browser as is. | `src/lib/c4_service.py:35-40` |
 | [`C4ServiceUnavailable`](lib/c4_service.py.md#interface-C4ServiceUnavailable) | class | ×1 | ×1 | The C4 service is not running or failed internally. | `src/lib/c4_service.py:23-24` |
 | [`CanvasMutation`](lib/canvas_store.py.md#interface-CanvasMutation) | class | ×1 | ×1 |  | `src/lib/canvas_store.py:59-75` |
 | [`CanvasNotFound`](lib/canvas_store.py.md#interface-CanvasNotFound) | class | ×1 | ×1 | The authenticated user does not own the requested canvas snapshot. | `src/lib/canvas_store.py:46-47` |
-| [`Change`](lib/architecture_service.py.md#interface-Change) | class | ×1 | ×4 | Operations over the workspace sources, or over ``edit(sources)`` (hand edits, deletions). | `src/lib/architecture_service.py:27-40` |
+| [`Change`](lib/architecture_service.py.md#interface-Change) | class | ×1 | ×5 | Operations over the workspace sources, or over ``edit(sources)`` (hand edits, deletions). | `src/lib/architecture_service.py:27-40` |
 | [`ChatKind`](lib/workbench/prompts.py.md#interface-ChatKind) | constant | ×1 | ×2 |  | `src/lib/workbench/prompts.py:9` |
 | [`ChatUploads`](lib/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/attachments.py:125-244` |
-| [`ClipboardError`](lib/neovim_session.py.md#interface-ClipboardError) | class | ×1 | ×1 | The clipboard could not be read, Neovim shows the message. | `src/lib/neovim_session.py:121-122` |
+| [`ClipboardError`](lib/neovim_session.py.md#interface-ClipboardError) | class | ×1 | ×1 | The clipboard could not be read, Neovim shows the message. | `src/lib/neovim_session.py:122-123` |
 | [`DecidedEntry`](lib/decision_asks.py.md#interface-DecidedEntry) | class | ×1 | ×5 |  | `src/lib/decision_asks.py:198-205` |
-| [`DocumentScope`](lib/document_service.py.md#interface-DocumentScope) | class | ×1 | ×5 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/document_service.py:75-135` |
+| [`DocumentScope`](lib/document_service.py.md#interface-DocumentScope) | class | ×1 | ×6 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/document_service.py:74-134` |
 | [`EVENT_KEYS`](lib/changes.py.md#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/changes.py:19` |
 | [`Entity`](lib/canvas_store.py.md#interface-Entity) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:30` |
 | [`Entry`](lib/data_store.py.md#interface-Entry) | class | ×1 | ×2 | Listing item. `size` and `revision` are None for directories, `modified` (last write) is set for files where it is… | `src/lib/data_store.py:49-55` |
@@ -273,7 +272,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`ImportedThread`](lib/thread_imports.py.md#interface-ImportedThread) | class | ×1 | ×3 | One import; `archived` is the read-only thread's own state (continuable threads archive in the engine). | `src/lib/thread_imports.py:44-63` |
 | [`InvalidCanvasMutation`](lib/canvas_store.py.md#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation would violate the canvas's ID-keyed entity invariant. | `src/lib/canvas_store.py:54-55` |
 | [`InvalidCanvasSnapshot`](lib/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/canvas_store.py:50-51` |
-| [`InvalidDocumentName`](lib/document_service.py.md#interface-InvalidDocumentName) | class | ×1 | ×1 | A rename target without a usable file name. | `src/lib/document_service.py:65-66` |
+| [`InvalidDocumentName`](lib/document_service.py.md#interface-InvalidDocumentName) | class | ×1 | ×1 | A rename target without a usable file name. | `src/lib/document_service.py:64-65` |
 | [`KeyedLocks`](lib/async_utils.py.md#interface-KeyedLocks) | class | ×1 | ×2 | One `asyncio.Lock` per key, forgotten once nobody holds or waits for it. | `src/lib/async_utils.py:9-19` |
 | [`Kind`](lib/share_links.py.md#interface-Kind) | constant | ×1 | ×4 |  | `src/lib/share_links.py:33` |
 | [`Kind`](lib/workbench/__init__.py.md#interface-Kind) | constant | ×1 | ×5 |  | `src/lib/workbench/__init__.py:23` |
@@ -285,7 +284,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`MachineSettingsUnavailable`](lib/machine_settings.py.md#interface-MachineSettingsUnavailable) | class | ×1 | ×1 | The reader itself failed, e.g. without `bun` on PATH: nothing is known about the machine file. | `src/lib/machine_settings.py:23-24` |
 | [`MachineStatus`](lib/machines.py.md#interface-MachineStatus) | class | ×1 | ×1 | What a machine reported just now; `problem` says why it cannot take work, the rest is then unknown or partial. | `src/lib/machines.py:130-143` |
 | [`MutationKind`](lib/canvas_store.py.md#interface-MutationKind) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:31` |
-| [`NeovimSession`](lib/neovim_session.py.md#interface-NeovimSession) | class | ×1 | ×5 | One `nvim` process in a PTY, editing temporary copies of documents. | `src/lib/neovim_session.py:195-534` |
+| [`NeovimSession`](lib/neovim_session.py.md#interface-NeovimSession) | class | ×1 | ×5 | One `nvim` process in a PTY, editing temporary copies of documents. | `src/lib/neovim_session.py:196-535` |
 | [`NewAsk`](lib/decision_asks.py.md#interface-NewAsk) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:105-129` |
 | [`NewDecided`](lib/decision_asks.py.md#interface-NewDecided) | class | ×1 | ×1 |  | `src/lib/decision_asks.py:167-177` |
 | [`NoHeldMerge`](lib/thread_workspaces.py.md#interface-NoHeldMerge) | class | ×1 | ×1 | No review runs whose merge is on hold. | `src/lib/thread_workspaces.py:234-241` |
@@ -306,7 +305,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`Preview`](lib/factory_preview.py.md#interface-Preview) | class | ×1 | ×4 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/factory_preview.py:126-131` |
 | [`PreviewNotConfigured`](lib/factory_preview.py.md#interface-PreviewNotConfigured) | class | ×1 | ×1 | The workspace's `factory.yaml` has no `preview` section. | `src/lib/factory_preview.py:112-113` |
 | [`ProjectExists`](lib/project_store.py.md#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:28-29` |
-| [`ProjectNotFound`](lib/document_service.py.md#interface-ProjectNotFound) | class | ×1 | ×1 | A project scope names a project the catalog does not have. | `src/lib/document_service.py:61-62` |
+| [`ProjectNotFound`](lib/document_service.py.md#interface-ProjectNotFound) | class | ×1 | ×1 | A project scope names a project the catalog does not have. | `src/lib/document_service.py:60-61` |
 | [`PromptNameConflict`](lib/prompt_store.py.md#interface-PromptNameConflict) | class | ×1 | ×1 | Another prompt already has the slug of the new one. | `src/lib/prompt_store.py:64-65` |
 | [`PtyProcess`](lib/pty_process.py.md#interface-PtyProcess) | class | ×1 | ×3 | One process in its own session on a PTY. | `src/lib/pty_process.py:58-201` |
 | [`ROLE_NAME_PATTERN`](lib/thread_configs.py.md#interface-ROLE_NAME_PATTERN) | constant | ×1 | ×1 |  | `src/lib/thread_configs.py:29` |
@@ -370,7 +369,6 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`new_folder`](lib/workbench/__init__.py.md#interface-new_folder) | function | ×1 | ×2 | Create *folder* with its missing parents. When the block raises, the topmost folder it created is removed with… | `src/lib/workbench/__init__.py:52-61` |
 | [`normalize_canvas_key`](lib/canvas_store.py.md#interface-normalize_canvas_key) | function | ×1 | ×1 | Return a logical canvas key, rejecting paths outside document storage. | `src/lib/canvas_store.py:92-100` |
 | [`pdf_stem`](lib/storage_namespace.py.md#interface-pdf_stem) | function | ×1 | ×1 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage_namespace.py:74-76` |
-| [`project_document`](lib/storage_namespace.py.md#interface-project_document) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:49-50` |
 | [`project_states`](lib/project_store.py.md#interface-project_states) | function | ×1 | ×1 | `(slug, state)` of the projects in *slugs*, of every user but *except_user*: for callers that know a folder, not its… | `src/lib/project_store.py:81-89` |
 | [`provider_usage`](lib/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider, the shape the route returns as is. | `src/lib/provider_usage.py:126-165` |
 | [`providers_for_ui`](lib/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set. | `src/lib/model_provider_store.py:44-48` |
@@ -414,7 +412,7 @@ class AssetStore
 
 A binary asset store permanently scoped to one authenticated user.
 
-**`ProjectStore`** · `src/lib/project_store.py:101-484` · class · ×8 files · ×32 uses
+**`ProjectStore`** · `src/lib/project_store.py:101-478` · class · ×8 files · ×32 uses
 
 ```python
 class ProjectStore
@@ -446,7 +444,7 @@ class DataStore(ByteStore, Protocol)
 
 Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is taken.
 
-**`DiskFiles`** · `src/lib/disk_files.py:21-63` · class · ×5 files · ×8 uses
+**`DiskFiles`** · `src/lib/disk_files.py:23-68` · class · ×5 files · ×8 uses
 
 ```python
 class DiskFiles
@@ -486,7 +484,7 @@ class ThreadNotOwned(LookupError)
 
 The user does not own the thread, or no such thread is registered.
 
-**`ArchitectureStore`** · `src/lib/architecture_workspace.py:159-248` · class · ×4 files · ×9 uses
+**`ArchitectureStore`** · `src/lib/architecture_workspace.py:163-257` · class · ×4 files · ×11 uses
 
 ```python
 class ArchitectureStore
@@ -542,7 +540,7 @@ class ArchitectureError(ValueError)
 
 A request the workspace cannot honour.
 
-**`CanvasMutationStore`** · `src/lib/canvas_store.py:249-337` · class · ×3 files · ×9 uses
+**`CanvasMutationStore`** · `src/lib/canvas_store.py:253-336` · class · ×3 files · ×9 uses
 
 ```python
 class CanvasMutationStore
@@ -582,7 +580,7 @@ class References
 
 One user's references, and the release of derived data nothing uses any more.
 
-**`Relocate`** · `src/lib/document_service.py:46` · constant · ×3 files · ×5 uses
+**`Relocate`** · `src/lib/document_service.py:45` · constant · ×3 files · ×5 uses
 
 ```python
 Relocate
@@ -712,7 +710,7 @@ class Deviations(BaseModel)
 
 A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`.
 
-**`DocumentNameConflict`** · `src/lib/document_service.py:57-58` · class · ×2 files · ×2 uses
+**`DocumentNameConflict`** · `src/lib/document_service.py:56-57` · class · ×2 files · ×2 uses
 
 ```python
 class DocumentNameConflict(Exception)
@@ -720,7 +718,7 @@ class DocumentNameConflict(Exception)
 
 Another document already has the destination name.
 
-**`DocumentNotFound`** · `src/lib/document_service.py:53-54` · class · ×2 files · ×3 uses
+**`DocumentNotFound`** · `src/lib/document_service.py:52-53` · class · ×2 files · ×3 uses
 
 ```python
 class DocumentNotFound(Exception)
@@ -909,7 +907,7 @@ def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[s
 
 *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*.
 
-**`is_neovim_installed`** · `src/lib/neovim_session.py:86-89` · function · ×2 files · ×2 uses
+**`is_neovim_installed`** · `src/lib/neovim_session.py:87-90` · function · ×2 files · ×2 uses
 
 ```python
 def is_neovim_installed() -> bool
@@ -959,7 +957,7 @@ factory_base : str | None
     str -> the commit the factory diffs an unmerged task against; a merged task ignores it
     None -> where the task's branch left its target
 
-**`under`** · `src/lib/document_service.py:69-71` · function · ×2 files · ×3 uses
+**`under`** · `src/lib/document_service.py:68-70` · function · ×2 files · ×3 uses
 
 ```python
 def under(key: str, prefix: str) -> bool
@@ -997,19 +995,13 @@ class AnswerRequest(_Request)
 
 Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer).
 
-**`ApplyResult`** · `src/lib/c4_service.py:48-51` · class · ×1 files · ×1 uses
-
-```python
-class ApplyResult(RenderResult)
-```
-
 **`Ask`** · `src/lib/decision_asks.py:153-164` · class · ×1 files · ×7 uses
 
 ```python
 class Ask(_Model)
 ```
 
-**`C4Model`** · `src/lib/c4_service.py:35-40` · class · ×1 files · ×1 uses
+**`C4Model`** · `src/lib/c4_service.py:35-40` · class · ×1 files · ×2 uses
 
 ```python
 class C4Model(BaseModel)
@@ -1039,7 +1031,7 @@ class CanvasNotFound(CanvasError)
 
 The authenticated user does not own the requested canvas snapshot.
 
-**`Change`** · `src/lib/architecture_service.py:27-40` · class · ×1 files · ×4 uses
+**`Change`** · `src/lib/architecture_service.py:27-40` · class · ×1 files · ×5 uses
 
 ```python
 class Change
@@ -1066,7 +1058,7 @@ class ChatUploads
 
 The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey.
 
-**`ClipboardError`** · `src/lib/neovim_session.py:121-122` · class · ×1 files · ×1 uses
+**`ClipboardError`** · `src/lib/neovim_session.py:122-123` · class · ×1 files · ×1 uses
 
 ```python
 class ClipboardError(RuntimeError)
@@ -1080,7 +1072,7 @@ The clipboard could not be read, Neovim shows the message.
 class DecidedEntry(_Model)
 ```
 
-**`DocumentScope`** · `src/lib/document_service.py:75-135` · class · ×1 files · ×5 uses
+**`DocumentScope`** · `src/lib/document_service.py:74-134` · class · ×1 files · ×6 uses
 
 ```python
 class DocumentScope
@@ -1186,7 +1178,7 @@ class InvalidCanvasSnapshot(CanvasError)
 
 A stored canvas cannot be safely materialized as a mutation target.
 
-**`InvalidDocumentName`** · `src/lib/document_service.py:65-66` · class · ×1 files · ×1 uses
+**`InvalidDocumentName`** · `src/lib/document_service.py:64-65` · class · ×1 files · ×1 uses
 
 ```python
 class InvalidDocumentName(ValueError)
@@ -1272,7 +1264,7 @@ What a machine reported just now; `problem` says why it cannot take work, the re
 MutationKind
 ```
 
-**`NeovimSession`** · `src/lib/neovim_session.py:195-534` · class · ×1 files · ×5 uses
+**`NeovimSession`** · `src/lib/neovim_session.py:196-535` · class · ×1 files · ×5 uses
 
 ```python
 class NeovimSession
@@ -1283,7 +1275,7 @@ One `nvim` process in a PTY, editing temporary copies of documents.
 Examples
 --------
 >>> session = NeovimSession.spawn("notes.md", "# Notes\\n", rows=40, cols=120)
->>> await session.connect(save, on_yank)  # `:w` calls `save(path, text)`, yanks call `on_yank(text)`
+>>> await session.connect(save, on_yank)  # `:w` calls `save(path, text, base)`, yanks call `on_yank(text)`
 >>> await session.open_file("/notes/ideas.md", Path("/notes/ideas.md"))  # a second document, shown now
 >>> while (output := await session.read_output()) is not None: ...
 >>> await session.close()
@@ -1442,7 +1434,7 @@ class ProjectExists(ValueError)
 
 A new project's directory is already taken.
 
-**`ProjectNotFound`** · `src/lib/document_service.py:61-62` · class · ×1 files · ×1 uses
+**`ProjectNotFound`** · `src/lib/document_service.py:60-61` · class · ×1 files · ×1 uses
 
 ```python
 class ProjectNotFound(Exception)
@@ -1973,12 +1965,6 @@ def pdf_stem(name: str) -> str
 ```
 
 *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by.
-
-**`project_document`** · `src/lib/storage_namespace.py:49-50` · function · ×1 files · ×1 uses
-
-```python
-def project_document(slug: str, name: str) -> str
-```
 
 **`project_states`** · `src/lib/project_store.py:81-89` · function · ×1 files · ×1 uses
 

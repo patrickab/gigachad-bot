@@ -91,7 +91,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadSummary`](#interface-ThreadSummary) | type | ×17 | ×51 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:345` |
+| [`ThreadSummary`](#interface-ThreadSummary) | type | ×17 | ×50 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:345` |
 | [`ThreadItem`](#interface-ThreadItem) | type | ×16 | ×91 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:308-331` |
 | [`ModelRef`](#interface-ModelRef) | type | ×10 | ×19 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:240` |
 | [`TakenBackMessage`](#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:237` |
@@ -187,7 +187,7 @@ Facts:
 
 <a id="interface-ThreadSummary"></a>
 
-**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:345` · type · ×17 files · ×51 uses
+**`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:345` · type · ×17 files · ×50 uses
 
 ```ts
 export type ThreadSummary

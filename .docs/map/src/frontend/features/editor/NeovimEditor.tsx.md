@@ -9,7 +9,7 @@ Consumes:
 - The clipboard helpers, which store a pasted screenshot in the image folder of the shown document: its LaTeX project's folder, or beside a Markdown file
 
 Provides:
-- Saving any buffer calls the caller's save with text and path; the text it resolves to replaces the buffer if it differs
+- Saving any buffer calls the caller's save with text, path and the stored text it was made from; the text it resolves to replaces the buffer if it differs
 - A command reports whether the session took it, so callers can retry or show a refusal
 - Text handed over while the session opens is kept per path, the latest wins, and sent after the open frame
 - Changed text is merged by the session into a buffer's unsaved edits; where both changed the same lines the changed text replaces the edit
@@ -90,12 +90,12 @@ Show `terminal` here. Keys stop at this element, so app shortcuts never steal th
 **`useNeovimTerminal`** · `src/frontend/features/editor/NeovimEditor.tsx:95-301` · function · ×5 files · ×5 uses
 
 ```tsx
-export function useNeovimTerminal(document: NeovimDocument | null, save: (text: string, path: string) => Promise<string>, onQuit: () => void, options: NeovimOptions = {})
+export function useNeovimTerminal(document: NeovimDocument | null, save: (text: string, path: string, base: string) => Promise<string>, onQuit: () => void, options: NeovimOptions = {})
 ```
 
 Run one backend Neovim session for `document`, which is its first buffer.
 
-- `:w` of any buffer calls `save(text, path)`, whose resolved text replaces that buffer if it differs
+- `:w` of any buffer calls `save(text, path, base)`, whose resolved text replaces that buffer if it differs. `base` is the stored text `text` was made from, to save over
 - Yanks (`y`) and deletes (`x`, `d`, `c`) are copied to the browser clipboard
 - Esc in normal mode gives focus back to the app (`leave`): the closest focusable element around the terminal, else the page
 - `:q` with exit code 0 calls `onQuit`

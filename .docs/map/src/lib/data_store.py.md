@@ -78,10 +78,10 @@ Facts:
 | [`Entry`](#interface-Entry) | class | ×4 | ×18 | Listing item. `size` and `revision` are None for directories, `modified` (last write) is set for files where it is… | `src/lib/data_store.py:49-55` |
 | [`Meta`](#interface-Meta) | constant | ×4 | ×20 |  | `src/lib/data_store.py:18` |
 | [`read_text`](#interface-read_text) | function | ×4 | ×7 |  | `src/lib/data_store.py:115-117` |
-| [`create_text`](#interface-create_text) | function | ×2 | ×2 | Store new text at *key*, raising FileExistsError when the key is taken. | `src/lib/data_store.py:124-126` |
 | [`overwrite_text`](#interface-overwrite_text) | function | ×2 | ×3 |  | `src/lib/data_store.py:143-144` |
 | [`ByteStore`](#interface-ByteStore) | class | ×1 | ×1 | The key-addressed byte operations shared by the database store and a workspace directory. | `src/lib/data_store.py:58-65` |
 | [`StorageError`](#interface-StorageError) | class | ×1 | ×1 | The configured persistent storage could not complete an operation. | `src/lib/data_store.py:21-22` |
+| [`create_text`](#interface-create_text) | function | ×1 | ×1 | Store new text at *key*, raising FileExistsError when the key is taken. | `src/lib/data_store.py:124-126` |
 | [`overwrite_bytes`](#interface-overwrite_bytes) | function | ×1 | ×1 | Write *content* over the current value of *key*, guarded by the revision read just before. | `src/lib/data_store.py:137-140` |
 | [`read_text_or`](#interface-read_text_or) | function | ×1 | ×2 | Text stored at *key*, or *default* when the key does not exist. | `src/lib/data_store.py:129-134` |
 | [`write_text`](#interface-write_text) | function | ×1 | ×3 |  | `src/lib/data_store.py:120-121` |
@@ -180,16 +180,6 @@ Meta
 def read_text(store: DataStore, key: str) -> tuple[str, Revision]
 ```
 
-<a id="interface-create_text"></a>
-
-**`create_text`** · `src/lib/data_store.py:124-126` · function · ×2 files · ×2 uses
-
-```python
-def create_text(store: DataStore, key: str, content: str) -> Revision
-```
-
-Store new text at *key*, raising FileExistsError when the key is taken.
-
 <a id="interface-overwrite_text"></a>
 
 **`overwrite_text`** · `src/lib/data_store.py:143-144` · function · ×2 files · ×3 uses
@@ -217,6 +207,16 @@ class StorageError(RuntimeError)
 ```
 
 The configured persistent storage could not complete an operation.
+
+<a id="interface-create_text"></a>
+
+**`create_text`** · `src/lib/data_store.py:124-126` · function · ×1 files · ×1 uses
+
+```python
+def create_text(store: DataStore, key: str, content: str) -> Revision
+```
+
+Store new text at *key*, raising FileExistsError when the key is taken.
 
 <a id="interface-overwrite_bytes"></a>
 

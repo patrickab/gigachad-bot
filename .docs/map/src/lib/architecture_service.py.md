@@ -44,13 +44,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Change`](#interface-Change) | class | ×1 | ×4 | Operations over the workspace sources, or over ``edit(sources)`` (hand edits, deletions). | `src/lib/architecture_service.py:27-40` |
+| [`Change`](#interface-Change) | class | ×1 | ×5 | Operations over the workspace sources, or over ``edit(sources)`` (hand edits, deletions). | `src/lib/architecture_service.py:27-40` |
 | [`require_project`](#interface-require_project) | function | ×1 | ×3 | Raise ``ArchitectureNotFound`` unless *slug* is one of the user's projects. | `src/lib/architecture_service.py:43-48` |
 | [`apply`](#interface-apply) | function | ×0 | ×0 | Apply *change* and commit the outcome. | `src/lib/architecture_service.py:74-106` |
 
 <a id="interface-Change"></a>
 
-**`Change`** · `src/lib/architecture_service.py:27-40` · class · ×1 files · ×4 uses
+**`Change`** · `src/lib/architecture_service.py:27-40` · class · ×1 files · ×5 uses
 
 ```python
 class Change

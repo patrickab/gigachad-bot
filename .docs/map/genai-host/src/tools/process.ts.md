@@ -27,6 +27,7 @@ Invariants:
 - Each exit is reported at most once: the reported mark is written before the report, so a report that fails is logged and not repeated
 - After its first pass, which visits every run on disk, the watcher reads only runs whose exit is not both recorded and reported; with none it reads no run file and starts no process
 - A watcher pass visits only runs that were open before it listed the windows and still hold their name: one started during a slow exit report is missing from that listing and would be written off as lost
+- A watcher pass handles sessions side by side and one session's runs in turn; a session's status line is set after its own reports
 - The agent never receives output with an exit report; people get the masked last lines as a UI-only part
 - A deleted session's process family is listed before the hangup: a child whose parent the hangup ended can no longer be traced to the window
 - A deleted session's secrets are forgotten only after the watcher pass under way, which still masks with them
@@ -38,6 +39,7 @@ State:
 - In memory: the ids of sessions deleted since the start, which the watcher skips
 
 Facts:
+- A slow report delays no other session's report within the same pass, but the next pass waits for it, as `poll` joins a running pass
 - A deleted session's process that left both the window's kernel session and its parent (a daemon) lives on, as other threads may use it; so does a background process that outlived its already finished run
 - A tool call under way when its session is deleted cleans up again once it returns, as a start could leave a process behind the cleanup
 - Run files are loaded once at start: a run another genai-host starts later in the same state directory is not watched here

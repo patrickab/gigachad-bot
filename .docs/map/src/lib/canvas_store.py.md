@@ -53,7 +53,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasMutationStore`](#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/canvas_store.py:249-337` |
+| [`CanvasMutationStore`](#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/canvas_store.py:253-336` |
 | [`CanvasBatch`](#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:79-89` |
 | [`InvalidCanvasSnapshot`](#interface-InvalidCanvasSnapshot) | class | ×2 | ×2 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/canvas_store.py:50-51` |
 | [`is_canvas_key`](#interface-is_canvas_key) | function | ×2 | ×4 |  | `src/lib/canvas_store.py:103-104` |
@@ -63,13 +63,13 @@ Facts:
 | [`InvalidCanvasMutation`](#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation would violate the canvas's ID-keyed entity invariant. | `src/lib/canvas_store.py:54-55` |
 | [`MutationKind`](#interface-MutationKind) | constant | ×1 | ×1 |  | `src/lib/canvas_store.py:31` |
 | [`canonical_snapshot`](#interface-canonical_snapshot) | function | ×1 | ×1 | Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else. | `src/lib/canvas_store.py:128-166` |
-| [`log_rewrite`](#interface-log_rewrite) | function | ×1 | ×2 | Log the entities a rewrite of the stored snapshot from *before* to *after* changed as one new revision. | `src/lib/canvas_store.py:226-246` |
+| [`log_rewrite`](#interface-log_rewrite) | function | ×1 | ×2 | Log the entities a rewrite of the stored snapshot from *before* to *after* changed as one new revision. | `src/lib/canvas_store.py:231-250` |
 | [`normalize_canvas_key`](#interface-normalize_canvas_key) | function | ×1 | ×1 | Return a logical canvas key, rejecting paths outside document storage. | `src/lib/canvas_store.py:92-100` |
 | [`CanvasError`](#interface-CanvasError) | class | ×0 | ×0 | Base error for the canvas mutation module. | `src/lib/canvas_store.py:42-43` |
 
 <a id="interface-CanvasMutationStore"></a>
 
-**`CanvasMutationStore`** · `src/lib/canvas_store.py:249-337` · class · ×3 files · ×9 uses
+**`CanvasMutationStore`** · `src/lib/canvas_store.py:253-336` · class · ×3 files · ×9 uses
 
 ```python
 class CanvasMutationStore
@@ -161,7 +161,7 @@ Top-level fields this version does not know stay, so a write never loses what a 
 
 <a id="interface-log_rewrite"></a>
 
-**`log_rewrite`** · `src/lib/canvas_store.py:226-246` · function · ×1 files · ×2 uses
+**`log_rewrite`** · `src/lib/canvas_store.py:231-250` · function · ×1 files · ×2 uses
 
 ```python
 def log_rewrite(connection: Connection, user_id: UUID, canvas_key: str, before: bytes, after: bytes) -> None

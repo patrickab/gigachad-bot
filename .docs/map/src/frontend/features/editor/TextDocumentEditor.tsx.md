@@ -30,7 +30,7 @@ Facts:
 - The preview renders every text but a plot as Markdown, LaTeX, architecture source, shell scripts and JSON included, but only real Markdown files get links resolved
 - The preview is editable only without wiki links or images, because otherwise the shown text is not the source
 - With Neovim on, an edit in the preview is saved to disk at once over the text it was made from, and reaches Neovim's buffer only as the file's new text: a refused one never does
-- With Neovim on, Neovim's own saves carry no base: its session merged the file into the text already
+- With Neovim on, Neovim's own saves are written over the base its session names, not over the text the editor last read
 - A missing document opens blank, while a failed or binary load shows an error and leaves the stored content alone
 - Architecture saves are read back, since the server prunes uses of removed elements; text typed during that read stays
 - The save shortcut works only in the active tab and with Neovim off
@@ -78,7 +78,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DocumentEditorProps`](#interface-DocumentEditorProps) | interface | ×2 | ×3 |  | `src/frontend/features/editor/TextDocumentEditor.tsx:37-46` |
-| [`TextDocumentEditor`](#interface-TextDocumentEditor) | function | ×2 | ×2 | Text document editor; `persistOverride` replaces the default document write. | `src/frontend/features/editor/TextDocumentEditor.tsx:78-228` |
+| [`TextDocumentEditor`](#interface-TextDocumentEditor) | function | ×2 | ×2 | Text document editor; `persistOverride` replaces the default document write. | `src/frontend/features/editor/TextDocumentEditor.tsx:78-227` |
 | [`ArchitectureSourceEditor`](#interface-ArchitectureSourceEditor) | function | ×1 | ×1 | Edit a workspace's `.c4` source as text; the architecture route refuses text that no longer parses into a model. The… | `src/frontend/features/editor/TextDocumentEditor.tsx:72-75` |
 
 <a id="interface-DocumentEditorProps"></a>
@@ -91,7 +91,7 @@ export interface DocumentEditorProps
 
 <a id="interface-TextDocumentEditor"></a>
 
-**`TextDocumentEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:78-228` · function · ×2 files · ×2 uses
+**`TextDocumentEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:78-227` · function · ×2 files · ×2 uses
 
 ```tsx
 export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverride, onModeLabel, onNavigate, model }: DocumentEditorProps)

@@ -82,7 +82,9 @@ Facts:
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../features/navigation/useCodeMounts.ts.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../features/navigation/useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/navigation/workspaceTree.ts`](../features/navigation/workspaceTree.ts.md)
+- [`src/frontend/features/pi/DecidedForYou.tsx`](../features/pi/DecidedForYou.tsx.md)
 - [`src/frontend/features/pi/FactoryRelease.tsx`](../features/pi/FactoryRelease.tsx.md)
+- [`src/frontend/features/pi/FactorySidebar.tsx`](../features/pi/FactorySidebar.tsx.md)
 - [`src/frontend/features/pi/LegacySessionTab.tsx`](../features/pi/LegacySessionTab.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../features/pi/PiTab.tsx.md)
@@ -102,8 +104,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`useTabActive`](#interface-useTabActive) | function | ×22 | ×23 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:162-164` |
 | [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×21 | ×34 |  | `src/frontend/contexts/TabContext.tsx:20-35` |
-| [`useTabActive`](#interface-useTabActive) | function | ×20 | ×21 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:162-164` |
 | [`useTab`](#interface-useTab) | function | ×14 | ×14 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:155-159` |
 | [`shownItem`](#interface-shownItem) | function | ×6 | ×9 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:87-89` |
 | [`threadItem`](#interface-threadItem) | function | ×6 | ×6 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:63-65` |
@@ -128,6 +130,16 @@ Facts:
 | [`TabPeekContext`](#interface-TabPeekContext) | constant | ×1 | ×2 | Id of the tab the tab picker previews, null while it previews none. | `src/frontend/contexts/TabContext.tsx:187` |
 | [`useTabValue`](#interface-useTabValue) | function | ×1 | ×1 | The enclosing tab, else in the app's chrome the tab in front: a tab never reads the chrome's context, so it never… | `src/frontend/contexts/TabContext.tsx:150-152` |
 
+<a id="interface-useTabActive"></a>
+
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:162-164` · function · ×22 files · ×23 uses
+
+```tsx
+export function useTabActive(): boolean
+```
+
+Whether the enclosing tab is frontmost; true outside a tab.
+
 <a id="interface-WorkspaceItem"></a>
 
 **`WorkspaceItem`** · `src/frontend/contexts/TabContext.tsx:20-35` · interface · ×21 files · ×34 uses
@@ -135,16 +147,6 @@ Facts:
 ```tsx
 export interface WorkspaceItem
 ```
-
-<a id="interface-useTabActive"></a>
-
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:162-164` · function · ×20 files · ×21 uses
-
-```tsx
-export function useTabActive(): boolean
-```
-
-Whether the enclosing tab is frontmost; true outside a tab.
 
 <a id="interface-useTab"></a>
 
