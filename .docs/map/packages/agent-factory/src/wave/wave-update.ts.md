@@ -11,12 +11,13 @@ Consumes:
 Provides:
 - A pending task's title, body, order, model and review setting can change, not its files or role; a started one only its body, and only while its wave is orchestrating or building and the task is not done, cancelled or merging
 - A changed goal sends a started wave back to its orchestrator before it is reviewed
-- A handover from one coder to another task: added to its text while pending, sent as a message once it started (refused while it merges or, unless it waits for an answer, while its wave is not building), told to the supervisor once it ended
+- A handover from one coder to another task: added to its text while pending, sent as a message once it started, told to the supervisor once it ended
 
 Invariants:
 - Every refusal of a started task's change comes before the message to its coder: a coder that was told must find the change stored
 - The spec for a launch is read and the launch recorded in one append under the log's lock, so no update slips in between
 - The order of waves can change only while none of the wave's tasks has started
+- A changed task order is refused when any two open tasks of the wave that share a file would have none
 
 Facts:
 - A task counts as started when it has a record even without its start event, since a runner may have died in between; a recorded launch counts only while a runner lives

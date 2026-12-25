@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - The moved threads by old id, and the frozen threads' index, transcripts and images
-- Write operations for filling the store, which nothing calls at runtime
+- Write operations for filling the store; at runtime only the rename of a moved thread uses one, to blank its title
 
 Invariants:
 - An old id once recorded never points to another Pi session: recording it again changes only its title
@@ -21,6 +21,7 @@ State:
 - moved-threads.json and the frozen-threads folder with index, transcripts and images, one store for every genai-host of the host
 
 Facts:
+- A blank title of a moved thread means it was renamed: its Pi session's own title then counts
 - A missing moved file means no moved threads, while a missing frozen index is an error
 - File names are hashes of the ids, because an id may hold characters a path cannot
 - A file with another version number than 1 is refused as unavailable

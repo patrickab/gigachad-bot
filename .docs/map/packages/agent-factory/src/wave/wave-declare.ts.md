@@ -12,15 +12,15 @@ Consumes:
 
 Provides:
 - A wave declared in full or not at all once its record is written: a later failure removes runner, tasks, record and branch
-- Adding tasks, optionally replacing unfinished ones, whose successors then wait for the replacement; pending successors of a task that was already cancelled are dropped instead
+- Adding tasks, optionally replacing unfinished or cancelled ones, whose successors then wait for the replacement
 - The naming rule of a wave's central branch: target, a dash, and the tag with slashes as dashes
 
 Invariants:
-- Rounds, models and roles are resolved once at declaration for the wave's tasks; its reviewer and orchestrator take their model from the repository's stored settings at each launch
+- Rounds, models and roles are resolved once at declaration and stored with the wave
 - A plan's wave takes its target from the plan; when its store has no plan record, the branch checked out in the caller's folder is the target
 - Freeing an old branch is the last check, so a refused start leaves that branch as it was; a plan's central branch may already have been synced with the plan's target
 - Added tasks are checked and appended under the wave's log lock, so a concurrent stage change cannot lose them
-- File overlaps are checked against the task order as it will stand after replacement
+- Cycles, file overlaps and what can never start are judged on the task order as it will stand after replacement
 
 Facts:
 - While its branch exists, a tag can be declared again only when every wave on that branch was cancelled; its unmerged commits survive on a branch renamed with the old wave's id

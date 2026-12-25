@@ -13,7 +13,7 @@
 // - No idle or request timeout: a tool call may block as long as its tool waits, and progress keeps its client waiting (./mcp.ts)
 // - `close` aborts the `signal` of running calls and ends open streams; bound tokens stay in `statePath`
 import { EngineError, type Engine, type Notice, type SessionId } from "../contract";
-import { handleMcpRequest, type FinishedCall, type McpServerSide } from "./mcp";
+import { handleMcpRequest, RunningCalls, type FinishedCall, type McpServerSide } from "./mcp";
 import { SessionEvents } from "./sessionEvents";
 import { TokenStore, type ResolvedToken } from "./tokenStore";
 import type { ThreadItemPart, ToolGrant, ToolServer, ToolServerOptions, UiOnlyPart } from "./types";
@@ -87,13 +87,15 @@ export async function createToolServer(options: ToolServerOptions): Promise<Tool
     notice,
     onCallFinished: handOverUiOnly,
     progressIntervalMs: options.progressIntervalMs ?? DEFAULT_PROGRESS_INTERVAL_MS,
+    runningCalls: new RunningCalls(),
   };
 
   async function handle(request: Request): Promise<Response> {
-    const token = authenticate(request, tokens);
-    if (token === undefined) return new Response("Unauthorized", { status: 401 });
+    const bearer = bearerOf(request);
+    const token = bearer === undefined ? undefined : tokens.resolve(bearer);
+    if (bearer === undefined || token === undefined) return new Response("Unauthorized", { status: 401 });
     const { pathname } = new URL(request.url);
-    if (pathname === "/mcp") return handleMcp(request, token);
+    if (pathname === "/mcp") return handleMcp(request, token, bearer);
     const eventStreamSession = EVENT_STREAM_PATH.exec(pathname)?.[1];
     if (eventStreamSession !== undefined) {
       return handleEventStream(request, token, decodeURIComponent(eventStreamSession));
@@ -101,10 +103,11 @@ export async function createToolServer(options: ToolServerOptions): Promise<Tool
     return new Response("Not found", { status: 404 });
   }
 
-  function handleMcp(request: Request, token: ResolvedToken): Promise<Response> | Response {
+  function handleMcp(request: Request, token: ResolvedToken, bearer: string): Promise<Response> | Response {
     if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
     const caller = {
       token,
+      bearer,
       sessionHeader: request.headers.get(SESSION_HEADER),
       signal: AbortSignal.any([request.signal, closing.signal]),
     };
@@ -188,8 +191,6 @@ function assertValidWakeLine(line: string): void {
   throw new EngineError("invalid_input", `A wake line is one line of 1 to ${MAX_WAKE_LINE_LENGTH} characters`);
 }
 
-function authenticate(request: Request, tokens: TokenStore): ResolvedToken | undefined {
-  const authorization = request.headers.get("Authorization");
-  const bearer = authorization?.match(/^Bearer (\S+)$/)?.[1];
-  return bearer === undefined ? undefined : tokens.resolve(bearer);
+function bearerOf(request: Request): string | undefined {
+  return request.headers.get("Authorization")?.match(/^Bearer (\S+)$/)?.[1];
 }

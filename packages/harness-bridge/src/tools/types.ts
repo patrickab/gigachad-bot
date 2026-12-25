@@ -43,7 +43,7 @@ export type ToolContext = {
   /** Issued token: the engine session it is bound to. Fixed token: the id the caller named. */
   session: SessionId;
   role: string;
-  /** Aborts when the caller's HTTP request ends before the result. */
+  /** Aborts when the caller cancels the call, its HTTP request ends before the result, or the server closes. */
   signal: AbortSignal;
   /** `server.wake(session, line)`; stays usable after `call` returned (a tool that waits for something in the background). */
   wake(line: string): Promise<void>;

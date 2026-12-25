@@ -1,10 +1,17 @@
 // A change to a session that Pi records as entries in the session file, made through whoever may write the file:
+<<<<<<< 5d7bc8a99f28c26c76e38294031d73f296765722
 // - With a running Pi process Pi itself makes and records it (`throughPi`), since Pi is then the file's writer
 // - Outside a turn that is a write like any other: under the writer lock (refused `open_elsewhere`, recorded as the
 //   service's own), and a process behind the file is restarted first, else its entry would hang on an old leaf and
 //   drop the other writer's turns. A turn running in Pi holds that lock itself, so a change then goes straight to Pi;
 //   while a turn is still on its way to Pi, the change waits for the lock and so for that turn's end
 // - Without a process the entries are appended under the writer lock (so the `open_elsewhere` check applies), chained by
+=======
+// - With a running Pi process, also while a turn runs, Pi itself makes and records it (`throughPi`)
+// - While a turn starts its Pi process, the change waits for that process, not for the writer lock: the turn holds the
+//   lock until it ended
+// - Without one the entries are appended under the writer lock (so the `open_elsewhere` check applies), chained by
+>>>>>>> 36ac8e868a69f244b157ddd42a21b1e81d59798d
 //   `parentId` as Pi appends them; the next process reads them from the file. No process is started
 // - The catalogue learns of it on its next read: `announceSession` refreshes the grown file and announces
 //   `session.updated`
@@ -32,10 +39,15 @@ export async function applyRecordedChange(
   session: CatalogueEntry,
   change: RecordedChange,
 ): Promise<SessionSummary> {
+<<<<<<< 5d7bc8a99f28c26c76e38294031d73f296765722
   const live = sessions.liveSessionOf(session.id);
   if (live === undefined) {
     await service.withSessionWriter(session, () => applyWithoutKnownProcess(sessions, session, change));
   } else if (live.activeTurnKey !== null) {
+=======
+  const live = sessions.liveSessionOf(session.id) ?? (await sessions.liveSessionOfRunningTurn(session.id));
+  if (live !== undefined) {
+>>>>>>> 36ac8e868a69f244b157ddd42a21b1e81d59798d
     await change.throughPi(live);
   } else {
     await sessions.writeThroughPi(session.id, (holdingFile) => change.throughPi(holdingFile));

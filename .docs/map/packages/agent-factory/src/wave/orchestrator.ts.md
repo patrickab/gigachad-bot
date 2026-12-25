@@ -10,6 +10,7 @@ Consumes:
 - The repository map at the wave's base: its index goes into the system prompt, the views of the directories the goal names into the brief
 - The wave's log, its sync records and its coders' sessions, for what the orchestrator was not told yet
 - A closing recorder handed down by the runner entry, because orchestration_done's effect lives in pi/
+- The settings stored with the wave when it was declared, for its tier and models: a later change of the repository's settings does not reach it
 
 Provides:
 - A planning turn whose brief holds the goal, tasks, contracts, plan document, running work and scouts
@@ -31,7 +32,7 @@ State:
 
 Facts:
 - Only a planning turn reports the files it changed to its caller; ruling, relay, answer and changelog turns drop that information
-- A goal that names no file or directory of the map runs on the huge tier instead of the repository's orchestrator tier
+- A goal that names no file or directory of the map runs on the huge tier instead of the wave's stored orchestrator tier
 - On the engine orchestration_done is no tool: the thread ends with its parameters as a structured answer, and the prompt's last line says so because the role text is shared with Pi
 - An answer turn on the engine uses its own ending, which nothing reads
 - On the engine the changelog entry is first asked outside the conversation, without the turn lock or a launch event, so later turns pay nothing for it; a normal turn runs only when that gives none

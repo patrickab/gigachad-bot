@@ -7,7 +7,7 @@ Listings, dashboards and agents ask what a task is doing. The answer is read fro
 Consumes:
 - The task's session log, transcripts of engine threads and scout records
 - The core budget and the pi-slot queue, for what the task's runner waits for
-- What the caller read of the task's wave: stage, whether it is final and its review usage
+- What the caller read of the task's wave: stage, whether it is final, whether it starts tasks now and its review usage
 
 Provides:
 - The full task view with usage, last message, failure, review, notes and time spent
@@ -18,7 +18,7 @@ Provides:
 
 Invariants:
 - Runner liveness is read before the session state; the other way round a task that just finished looks interrupted
-- While a task's wave is not `building`, its retry and message actions are refused, except the answer to an open question
+- While a task's wave is in a stage that starts no tasks (neither orchestrating nor building) or its record is gone, its retry and message actions are refused, except the answer to an open question
 - A done task cannot be removed while its wave still counts on it, else tasks waiting for it never start
 - A session with engine threads that is not final is never answered from a stored summary: it grows without its file changing
 
@@ -32,7 +32,7 @@ Facts:
 - The answer to the commit message ask is not counted as the coder's last message
 - The handoff is the text after the last line labelled `Handoff`; its time stays that of the first report, until a report with an empty handoff clears both
 - In the task view a null usage means unknown, not zero; in a session summary it means that no model call was recorded
-- The wave is handed in by the caller because this tier must not read it itself
+- The wave is handed in by the caller because this tier must not read it itself; which stages start tasks is decided in the wave tier, not here
 
 ## Directory
 

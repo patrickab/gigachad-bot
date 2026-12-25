@@ -7,13 +7,14 @@ A scout is a small agent that explores a repository so its caller does not have 
 Consumes:
 - The caller, plan and wave settings found from the working directory and session
 - The report's section names, shared with the scout's prompt
+- The calling scout's id in the process environment; for a scout on Pi the command line puts it there from the assignment file
 
 Provides:
 - A scout's state and report, at once or after waiting for it
 - A notice carrying only the head of the report: the result and the answers
 
 Invariants:
-- A start is refused when the scout id is in the environment of the process that runs the action; the shell of a scout on Pi lacks it, since its Pi reads the id from its assignment file
+- A start is refused when the scout id is in the environment of the process that runs the action: a scout starts no scout
 
 Facts:
 - A question a running scout already works on is joined: the new caller's own questions are then not asked

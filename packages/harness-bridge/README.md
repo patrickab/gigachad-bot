@@ -767,7 +767,7 @@ What a tool gets and returns:
 | --- | --- |
 | `context.session` | Issued token: the engine session it is bound to. Fixed token: the id the caller named |
 | `context.role` | The role the token was issued or configured for |
-| `context.signal` | Aborts when the caller's HTTP request ends before the result, and on `server.close()` |
+| `context.signal` | Aborts when the caller cancels the call (Pi's Stop), when its HTTP request ends before the result, and on `server.close()` |
 | `context.wake(line)` | `server.wake(context.session, line)`; usable after `call` returned |
 | `ToolResult.text` | All the model gets |
 | `ToolResult.isError` | Marks the result as failed; `false` when left out |
@@ -778,6 +778,9 @@ What a tool gets and returns:
 - A client may still give up on a long call by its own timeout (Pi's MCP client after 60 s)
   - The server sends it a progress notification every `progressIntervalMs` (option of `createToolServer`, default 15 s), but only when the client passed a progress token with the call
   - The client's timeout must restart on progress, as Pi's does
+- A `notifications/cancelled` ends only a call of the same token and session
+  - A fixed-token client must name the session on it as on its calls: per connection by the header, or in the notification's `_meta`
+  - When two processes of one session run a call under the same request id, neither is ended: the server cannot tell which was meant
 - `createToolServer` rejects with `EngineError` `invalid_input` for two tools of one name, a fixed token naming a tool not in `tools`, two equal fixed tokens, or an unreadable or malformed `statePath` file
 
 ### Name a role's tools and run it

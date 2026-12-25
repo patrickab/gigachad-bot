@@ -7,7 +7,7 @@ A pi-slot is a reusable git worktree with dependencies installed, in which a cod
 Consumes:
 - The shared queue and pid locks of `pool.ts`
 - Folder preparation and removal by `pi-slots-folder.ts`
-- A callback from the acquirer that saves the work a dead holder left behind
+- A callback from the acquirer that saves the work a dead holder left behind; it throws to keep the folder
 - The cap `agentSlots` of the machine's settings file (package `machine-settings`)
 
 Provides:
@@ -21,7 +21,7 @@ Invariants:
 - A dead holder's work is given to the acquirer's callback before its folder is reset or evicted
 - A pinned slot counts in the cap but is never chosen, evicted, reset or removed
 - A new slot's state is written before its folder exists, so folders never pass the cap unnoticed
-- The pin is written and the lease unlocked under the pool lock, since a chooser reads states before it takes a lease
+- A pin, and a slot given back to its dead holder, is written and its lease unlocked under the pool lock, since a chooser reads states before it takes a lease
 - Two pools never share a state directory or a folder name prefix: each counts, evicts and queues only its own folders
 
 State:
@@ -29,14 +29,14 @@ State:
 
 Facts:
 - A freed slot has no owner, so no work is saved from it: whoever frees it must have committed the work before
-- A save that fails while a dead holder's slot is reused removes the slot like a failed preparation; only during an eviction does the failure keep the folder. The acquire fails in both cases
+- When the callback throws, on reuse as on eviction, the folder and its work stay, `slot.json` names the dead holder, the lease is free and the acquire fails naming the folder. A lasting cause, such as a stale `index.lock`, fails every acquire that picks this slot until someone removes it
 - The lease names the holding process, not the agent: when that process dies the slot is free at once, and nothing here looks for an engine thread still working in the folder
 - This module stops a slot's Pi host only when it removes the slot, not when it reuses one
 - The cap is read at each use, so a changed machine file acts on the next call, and an invalid one fails every use of the pool
 - A child agent, whose parent waits for it while holding a slot, never queues: it takes a free slot, evicts one, or gets a new one above the cap
 - Releasing a slot removes it when the pool is above the cap and nobody waits
 - An owner still written in an unheld, unpinned slot means its holder died without releasing; a `pinned` mark without an owner is no pin and leaves the slot free
-- A failed preparation removes the slot, so the next acquirer starts from a new folder
+- A preparation that fails after the dead holder's work was saved removes the slot, so the next acquirer starts from a new folder
 - A pin can take a just-freed slot ahead of waiters
 - Freeing a slot also releases the apps its agent claimed; a failure there is only logged
 
