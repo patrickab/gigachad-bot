@@ -5,14 +5,13 @@ Defines the rules for the factory's commit messages and changelog entries: forma
 Task merges, wave and task declarations and workspace landings all need the same idea of a valid commit message. Messages a model writes are held to a strict conventional format and carry the change's changelog entry below them; a message the user agreed to is only checked for what a commit can carry. The file is pure: no git, no agent, no I/O.
 
 Consumes:
-- The title pattern from the published answers module, which clients check titles with too
 - memory-store's changelog text cleanup, which decides whether an entry is empty
 - The factory's error type, to refuse a bad title or agreed message as `invalid`
 
 Provides:
 - The format text given to the coder and the committer agent, matching what the parser accepts
 - The one description of what a changelog entry holds, for every agent that writes one
-- A parser that answers null for a model's invalid message, so the caller can fall back to the task title
+- A strict parser that answers null for a model's invalid message, and a reading of the same answer that falls back to a given title and keeps the changelog entry
 - A check of user-agreed messages that refuses with the exact reason instead of altering them, but for trailing whitespace, which it drops
 
 Invariants:
@@ -21,9 +20,9 @@ Invariants:
 - In a model's message the changelog entry is split off at the `## Changelog` line and never becomes part of the commit text
 
 Facts:
-- The list of commit types stands twice, in the title pattern in src/answers.ts and in the format text here: change both
+- The list of commit types stands twice in this file, in the title pattern and in the format text: change both
 - A model's message needs a body of `- ` bullets: a title-only answer is rejected
-- An invalid message of a task's coder still yields its changelog entry: the fallback to the task title keeps it; a workspace landing reads its answers with the parser alone and loses the entry
+- An invalid message of a task's coder or of the committer still yields its changelog entry; the answer of a workspace's own thread is read with the strict parser alone, and the committer is asked instead when it is invalid
 - Without a written entry the commit body serves as the changelog text
 - An agreed message is not split at `## Changelog`: such a section would be committed as body
 - Only a code fence around the whole answer is dropped, since a changelog entry may hold a fence of its own

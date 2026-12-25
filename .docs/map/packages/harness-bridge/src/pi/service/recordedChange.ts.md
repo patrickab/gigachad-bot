@@ -13,14 +13,14 @@ Provides:
 
 Invariants:
 - With a running Pi process the change goes through it, since that process is the file's writer; the file is written directly only without one
-- Outside a turn running in Pi the change holds the writer lock, and a Pi process that lacks entries of the file is restarted before it takes the change; otherwise the other writer's turns drop off the active branch
+- Outside a running turn the change holds the writer lock, and a Pi process that lacks entries of the file is restarted before it takes the change; otherwise the other writer's turns drop off the active branch
 - The change through Pi has to send Pi a request: the lock then outlasts the start-up entries of a process started for it
 
 Facts:
-- While a turn runs in Pi the change takes no lock: the turn holds it until its end, so waiting would delay the change past the turn
-- A change that arrives while a turn is still on its way to Pi waits for that turn's end
+- While a turn runs the change takes no lock: the turn holds it until its end, so waiting would delay the change past the turn
+- A change that arrives while a turn is still starting waits until the turn's Pi process holds the whole file, not for the turn's end; a process already running may still be replaced until then
 - For a process started while waiting for the lock, the change calls liveSessionHoldingFile of the sessions, since writeThroughPi takes the lock itself and would deadlock
-- Without a process none is started: the next one reads the change from the file
+- Without a process or a running turn none is started: the next one reads the change from the file
 - The entries appended directly hang on the file's last entry
 
 ## Directory
@@ -43,12 +43,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`applyRecordedChange`](#interface-applyRecordedChange) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/recordedChange.ts:25-41` |
-| [`RecordedChange`](#interface-RecordedChange) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/recordedChange.ts:19-23` |
+| [`applyRecordedChange`](#interface-applyRecordedChange) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/recordedChange.ts:27-43` |
+| [`RecordedChange`](#interface-RecordedChange) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/recordedChange.ts:21-25` |
 
 <a id="interface-applyRecordedChange"></a>
 
-**`applyRecordedChange`** · `packages/harness-bridge/src/pi/service/recordedChange.ts:25-41` · function · ×2 files · ×2 uses
+**`applyRecordedChange`** · `packages/harness-bridge/src/pi/service/recordedChange.ts:27-43` · function · ×2 files · ×2 uses
 
 ```ts
 export async function applyRecordedChange(
@@ -60,7 +60,7 @@ export async function applyRecordedChange(
 
 <a id="interface-RecordedChange"></a>
 
-**`RecordedChange`** · `packages/harness-bridge/src/pi/service/recordedChange.ts:19-23` · type · ×1 files · ×1 uses
+**`RecordedChange`** · `packages/harness-bridge/src/pi/service/recordedChange.ts:21-25` · type · ×1 files · ×1 uses
 
 ```ts
 export type RecordedChange

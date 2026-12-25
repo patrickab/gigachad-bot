@@ -9,11 +9,12 @@ Consumes:
 - `agent-subvol`, when on PATH, to delete package snapshots quickly
 
 Provides:
-- Snapshots of a working tree, untracked files included, as a tree or commit without touching its index, branch or files
+- Snapshots of a working tree as a tree or commit without touching its index, branch or files: untracked files included by default, on request only the files of the index with their uncommitted changes
 - A task's base: the stack commit it started on while the branch builds on it, it is not on the target and no merge brought in newer target commits; else the merge base
 - The merge base of a branch and its target, a tree for a branch with a stack commit in its history, against which the predecessors' changes are none of the branch's
 - Diffs with lockfiles last and renames listed as two paths
 - A patch id that ignores line numbers: a rebase keeps it unless the lines around the change differ
+- Trees put together without a worktree: a merge with its conflicts, or a tree with one file taken from another commit
 
 Invariants:
 - Snapshots stage in a scratch index, never the checkout's own; a task's merge stages into the checkout's own index with the arguments built here

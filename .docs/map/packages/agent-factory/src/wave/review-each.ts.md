@@ -8,7 +8,7 @@ Consumes:
 - Task sessions, for a task's state, base, follow-up messages and last check results
 - The wave's record with earlier reviews and passes, and its contracts from the plan's memory store
 - The gate proof of the wave's base, whose flaky tests are named so they are no finding against the wave
-- The reviewer role prompt at the wave's base commit, and the reviewer tier from the repository's settings at each run
+- The reviewer role prompt at the wave's base commit, and the reviewer tier and model from the settings stored with the wave when it was declared
 - The preview declaration of the reviewed commit's factory settings, for the final review
 - A reading folder (a bare pooled checkout, no pi-slot) at the reviewed commit for every run
 
@@ -34,10 +34,11 @@ Facts:
 - On Pi a task keeps one reviewer session across its rounds; on the engine every review is a fresh thread that gets the earlier verdicts as text
 - The final review never shares a session with a task review, so its prompt carries the contracts in full and the earlier verdicts as text
 - A task whose change equals an earlier approved one, for example after a rebase only, is approved without running a reviewer
-- A later round shows only the difference to the tree of the review before, even when that review failed without a verdict, when the base is unchanged, but findings are checked against the task's whole change
+- With an unchanged base a later round shows only the difference to the tree of the last review that ended with a verdict, the whole change without one; findings are checked against the task's whole change
 - A verdict blocks the wave after 3 hand-overs that left the task in review; a busy task lock uses up no try
 - The final review covers only done tasks: a cancelled task's request must not be demanded
 - Task reviews start no preview; only the final review of a user-visible change runs the wave's UI checks
+- A review that failed without a verdict stays in the log, but no later review builds on it and no later prompt, the final review's included, names it
 
 ## Directory
 

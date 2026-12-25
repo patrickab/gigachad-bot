@@ -8,7 +8,7 @@ It puts every action of the factory core on the command line. The Pi plugin runs
 Consumes:
 - The action table and dispatcher of the factory core
 - The caller's role, own wave and Pi session from environment variables; without a role the caller counts as supervisor
-- The caller's agent values (its assignment file) for `factory borrow`
+- The caller's agent values (its assignment file): for `factory borrow`, and before an action the id of a calling scout
 - The machine's core budget for `factory slot` and `factory borrow`
 - Action parameters as one JSON argument, or from stdin with `-`
 
@@ -21,11 +21,12 @@ Provides:
 
 Invariants:
 - For an action, exit code 2 means invalid parameters or usage, 1 any other failure; `factory slot` and `factory borrow` pass on the exit code of the command they ran
-- In the `--tool`, `--call` and `--view` modes a failure is JSON on stdout, not text on stderr; more than one positional argument after the action is the exception: usage text on stderr, exit 2
+- In the `--tool`, `--call` and `--view` modes a failure is JSON on stdout, not text on stderr; exceptions: more than one positional argument after the action (usage text on stderr, exit 2) and a malformed assignment file, which throws before the action
 - Older releases call `--call`: its params and answer stay readable for them
 - A role that borrows folders needs an agent value naming whom it works for: without one `factory borrow` refuses it
 
 Facts:
+- A scout on Pi has its id only in the assignment file; the command copies it into its own environment before an action, where the refusal of a scout's scout looks, since the actions may not import the Pi directory
 - `--call` checks no role: a call that must respect the caller's role goes through `--tool`
 - The first SIGINT sets the abort signal handed to the action, needed because waiting for tasks can block for an hour; an action that does not read the signal runs on, and `--view` gets none
 - An action without a text view prints JSON even without `--json`

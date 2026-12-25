@@ -6,7 +6,7 @@
 
 import { useCallback, useState, useSyncExternalStore, type SetStateAction } from "react"
 import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
-import { clearChips } from "./composerChips"
+import { clearChips, moveChips } from "./composerChips"
 
 const DRAFT_STORAGE_PREFIX = "gigachad:draft:"
 
@@ -36,6 +36,11 @@ export function newChatDraftKey(tabId: string): string {
   return `tab:${tabId}`
 }
 
+/** The draft key of the chat a tab shows: by its history file once it has one. */
+export function tabDraftKey(tabId: string, projectSlug: string | null, historyFile: string | null | undefined): string {
+  return historyFile ? `chat:${projectSlug ?? ""}:${historyFile}` : newChatDraftKey(tabId)
+}
+
 /** The draft key of Pi session `sessionKey`, also its chips' key. */
 export function piDraftKey(sessionKey: string): string {
   return `pi:${sessionKey}`
@@ -45,6 +50,18 @@ export function piDraftKey(sessionKey: string): string {
 export function forgetComposerDraft(draftKey: string): void {
   writeDraft(`${DRAFT_STORAGE_PREFIX}${draftKey}`, "")
   clearChips(draftKey)
+}
+
+/** Move the unsent text and chips of `from` behind those of `to`, e.g. when a new chat gets its file. */
+export function moveComposerDraft(from: string, to: string): void {
+  if (from === to) return
+  const [source, target] = [`${DRAFT_STORAGE_PREFIX}${from}`, `${DRAFT_STORAGE_PREFIX}${to}`]
+  const text = readDraft(source)
+  if (text) {
+    writeDraft(target, [readDraft(target), text].filter(Boolean).join("\n\n"))
+    writeDraft(source, "")
+  }
+  moveChips(from, to)
 }
 
 /**

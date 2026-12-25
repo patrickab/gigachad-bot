@@ -11,12 +11,13 @@ Consumes:
 
 Provides:
 - Parameter, result and view types inferred from one declaration, on which the action name and result types are built
-- One shared description for most parameter keys that several actions declare, used in the merged schema of the agents' tool; for a key without one, such as `from` or `message`, that schema shows the first action's own description
+- One shared description for each parameter key that several actions offered to a role describe differently, used in the merged schema of the agents' tool
 - A `repo` parameter resolved against the caller's directory: invalid when relative without one, not_found outside a git repository
 
 Invariants:
 - Run, view and cause reader are functions, so an action's JSON carries only its spec
 - A shared parameter description must be true for every action that declares the key
+- A key without a shared description shows the first action's own text in the merged schema, so a key described differently by two actions of a role needs one
 - The spec keeps the key order summary, help, params, mutates, repair, which clients print
 
 Facts:

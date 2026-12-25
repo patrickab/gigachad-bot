@@ -7,11 +7,13 @@
 "use client"
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { PassageComments, passageMessage } from "@/components/content/PassageComments"
 import type { Message, Attachment } from "@/lib/domain/types"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
 import { ChatInput, type AttachMenuItem, type ChatContext, type ChatInputHandle } from "@/features/chat/composer/ChatInput"
 import { AttachmentPreview } from "@/features/chat/preview/AttachmentPreview"
 import { GitFork } from "lucide-react"
+import { commentLabel, readAnswerPassage } from "@/features/conversation/answerPassage"
 import { ConversationColumn, scrollToTurn, type ConversationReveal, type ConversationTurn } from "@/features/conversation/ConversationColumn"
 import { currentRange, scrollToRange, useTextHighlights, type TextHighlight, type TextMatcher } from "@/features/conversation/useTextHighlights"
 import { TurnEditsPaused } from "@/features/conversation/TurnQuestion"
@@ -19,6 +21,7 @@ import { answerText } from "@/lib/answerSegments"
 import { ChatPairBody, chatPairPreview, pairLabel } from "./ChatPair"
 import { findAttachment } from "@/features/chat/attachments"
 import { keyPairs, pairMessages, type Pair } from "@/lib/domain/pairs"
+import { stageChip } from "./composer/composerChips"
 import type { CompleteDraft } from "./composer/CompletionMenu"
 import { ComposerDock, useComposerDock } from "./ComposerDock"
 
@@ -213,6 +216,11 @@ export function ChatContainer({
   // A chat known to be empty lifts the composer to just below the column's middle. A loading one keeps it at the bottom
   const dock = useComposerDock(messages.length === 0 && !historyLoading)
   const { mountColumn } = dock
+  const [column, setColumn] = useState<HTMLDivElement | null>(null)
+  const attachColumn = useCallback((element: HTMLDivElement | null) => {
+    setColumn(element)
+    onChatColumnChange?.(element)
+  }, [onChatColumnChange])
 
   // Neovim starts from the text it is given, so a text preview waits for the fresh file. PDFs and images open at once and update.
   const onPreviewOpen = attachmentActions?.onPreviewOpen
@@ -291,9 +299,10 @@ export function ChatContainer({
             onWideChange={setWide}
             followSeq={followSeq}
             paddingBottom={dock.paddingBottom}
-            onColumnChange={onChatColumnChange}
+            onColumnChange={attachColumn}
           />
         </TurnEditsPaused.Provider>
+<<<<<<< 285736f2989705b7927a4bd810142ed595dd784f
         {loadFailure && (
           <div className="absolute inset-0 flex items-center justify-center px-4">
             {/* A card of its own: the text is too faint on the ocean backdrop */}
@@ -301,6 +310,16 @@ export function ChatContainer({
               <LoadFailure message={<span className="text-ink-muted">{loadFailure.message}</span>} onRetry={loadFailure.onRetry} />
             </div>
           </div>
+=======
+        {/* A chat has no side question: comments only, kept with its draft */}
+        {column && draftKey && (
+          <PassageComments
+            key={chatId}
+            root={column}
+            read={readAnswerPassage}
+            onComment={(passage, note) => stageChip(draftKey, { label: commentLabel(note), text: passageMessage(passage, note) })}
+          />
+>>>>>>> e105ebc517e684c05128dac625ab84777c757816
         )}
         <ComposerDock dock={dock} animate={launchedChatId === chatId}>
           <ChatInput

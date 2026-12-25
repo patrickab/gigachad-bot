@@ -19,9 +19,9 @@ Invariants:
 - Proving again works only while the wave's central branch is still empty
 
 Facts:
+- The look for a merge commit reads every wave on the machine, however old, before it narrows to the repository: its cost grows with the number of waves kept
 - Proving again reads the plan store's dependencies of now, not those stored on the wave's declaration
 - The new event carries no proof when the tip has no merge gates or a wave's merge produced it; a tip with a passed proof carries that proof
-- Only waves written to within 24 hours or still open are looked at for a merge commit
 
 ## Directory
 

@@ -62,6 +62,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`PopoverSelector.tsx`](ui/PopoverSelector.tsx.md)     | A dropdown to pick one item from a list, with optional category tabs, footer and a settings view. |
 | [`SaveAsModal.tsx`](ui/SaveAsModal.tsx.md)             | Small dialog asking for one name, e.g. to save a chat; Enter submits. |
 | [`SelectionBubble.tsx`](ui/SelectionBubble.tsx.md)     | Speech-bubble button that appears at a text selection, to act on the selected text. |
+| [`SelectionCard.tsx`](ui/SelectionCard.tsx.md)         | The floating card a `SelectionBubble` opens beside the selected text, shared by the PDF assistant's question and… |
 | [`SessionCard.tsx`](ui/SessionCard.tsx.md)             | What a list shows of one session, an agent's or a chat's: its title, state, place and age. |
 | [`SidePanel.tsx`](ui/SidePanel.tsx.md)                 | The app's sidebar: a floating card at a window edge that eases open, can be dragged wider, and scrolls. |
 | [`Skeleton.tsx`](ui/Skeleton.tsx.md)                   | Shimmering placeholder block shown where content is still loading. |
@@ -132,7 +133,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×63 | ×204 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×64 | ×206 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×28 | ×35 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×21 | ×26 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:26-28` |
 | [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×18 | ×34 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
@@ -157,13 +158,13 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`PanelToggleButton`](ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
 | [`PickerGroup`](ui/CommandPicker.tsx.md#interface-PickerGroup) | interface | ×4 | ×6 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:27` |
 | [`PopoverSelector`](ui/PopoverSelector.tsx.md#interface-PopoverSelector) | function | ×4 | ×4 |  | `src/frontend/components/ui/PopoverSelector.tsx:75-168` |
+| [`SelectionBubble`](ui/SelectionBubble.tsx.md#interface-SelectionBubble) | function | ×4 | ×4 | Speech bubble button whose tip touches the lower-left corner of a text selection's `bounds`. Pressing it keeps the… | `src/frontend/components/ui/SelectionBubble.tsx:6-28` |
 | [`SessionCard`](ui/SessionCard.tsx.md#interface-SessionCard) | function | ×4 | ×4 |  | `src/frontend/components/ui/SessionCard.tsx:24-48` |
 | [`SidePanelScroll`](ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×4 | ×8 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:145-224` |
 | [`Switch`](ui/Switch.tsx.md#interface-Switch) | function | ×4 | ×4 | An on/off switch. Off: a recessed track (paper under surface-elevated). On: a filled ink track with a paper knob,… | `src/frontend/components/ui/Switch.tsx:9-25` |
 | [`useTopBarFit`](ui/TopBarFit.tsx.md#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/TopBarFit.tsx:23-25` |
 | [`Field`](ui/Field.tsx.md#interface-Field) | function | ×3 | ×26 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
 | [`PillPopover`](ui/PillPopover.tsx.md#interface-PillPopover) | function | ×3 | ×6 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:88-158` |
-| [`SelectionBubble`](ui/SelectionBubble.tsx.md#interface-SelectionBubble) | function | ×3 | ×3 | Speech bubble button whose tip touches the lower-left corner of a text selection's `bounds`. Pressing it keeps the… | `src/frontend/components/ui/SelectionBubble.tsx:6-28` |
 | [`SidePanel`](ui/SidePanel.tsx.md#interface-SidePanel) | function | ×3 | ×6 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:82-124` |
 | [`useColumnWidth`](ui/columnResize.tsx.md#interface-useColumnWidth) | function | ×3 | ×3 | The chat column width, shared by every chat and Pi session: the `[data-chat-column]` box, never narrower than its… | `src/frontend/components/ui/columnResize.tsx:65-67` |
 | [`useFileTree`](ui/file-tree/useFileTree.ts.md#interface-useFileTree) | function | ×3 | ×3 | Share persisted expansion across mounted tabs without activating their contents. | `src/frontend/components/ui/file-tree/useFileTree.ts:25-49` |
@@ -185,6 +186,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`ResizeStart`](ui/columnResize.tsx.md#interface-ResizeStart) | type | ×2 | ×2 |  | `src/frontend/components/ui/columnResize.tsx:10` |
 | [`SESSION_TEXT_WIDTH`](ui/SessionCard.tsx.md#interface-SESSION_TEXT_WIDTH) | constant | ×2 | ×2 | Widest a spacious card's lines get, one value so their edges line up. | `src/frontend/components/ui/SessionCard.tsx:7` |
 | [`SaveAsModal`](ui/SaveAsModal.tsx.md#interface-SaveAsModal) | function | ×2 | ×2 | Modal with one text input; Enter submits the trimmed value. | `src/frontend/components/ui/SaveAsModal.tsx:23-57` |
+| [`SelectionCard`](ui/SelectionCard.tsx.md#interface-SelectionCard) | function | ×2 | ×4 | A card at the selection's `bounds`, closed by Escape; `onPressOutside` (default: close) takes any press beside it, also… | `src/frontend/components/ui/SelectionCard.tsx:27-59` |
 | [`Skeleton`](ui/Skeleton.tsx.md#interface-Skeleton) | function | ×2 | ×3 |  | `src/frontend/components/ui/Skeleton.tsx:7-16` |
 | [`TREE_LABEL_TEXT`](ui/TreeGuides.tsx.md#interface-TREE_LABEL_TEXT) | constant | ×2 | ×4 | A row's label text; the caller adds its ink. | `src/frontend/components/ui/TreeGuides.tsx:25` |
 | [`TREE_LINE_HEIGHT_PX`](ui/TreeGuides.tsx.md#interface-TREE_LINE_HEIGHT_PX) | constant | ×2 | ×5 | One line of a row. | `src/frontend/components/ui/TreeGuides.tsx:16` |
@@ -230,7 +232,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Hierarchy glyph: one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
 | [`useContentAreaRef`](ui/ContentArea.tsx.md#interface-useContentAreaRef) | function | ×1 | ×1 | Ref callback that registers its element as a content area. | `src/frontend/components/ui/ContentArea.tsx:35-38` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×63 files · ×204 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×64 files · ×206 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -487,6 +489,14 @@ export function PopoverSelector<T>({
 }: PopoverSelectorProps<T>)
 ```
 
+**`SelectionBubble`** · `src/frontend/components/ui/SelectionBubble.tsx:6-28` · function · ×4 files · ×4 uses
+
+```tsx
+export function SelectionBubble({ bounds, label, onActivate }: { bounds: DOMRect; label: string; onActivate: () => void })
+```
+
+Speech bubble button whose tip touches the lower-left corner of a text selection's `bounds`. Pressing it keeps the selection.
+
 **`SessionCard`** · `src/frontend/components/ui/SessionCard.tsx:24-48` · function · ×4 files · ×4 uses
 
 ```tsx
@@ -574,14 +584,6 @@ portal : "trigger" | "docked" | undefined
 align : "start" | "end" | "center"
     Which trigger edge the panel lines up with: "start" (default) its left, "end" its right, for a trigger at the right of a bar.
     "center" -> centred on the trigger, clamped inside the viewport; needs `portal="trigger"`.
-
-**`SelectionBubble`** · `src/frontend/components/ui/SelectionBubble.tsx:6-28` · function · ×3 files · ×3 uses
-
-```tsx
-export function SelectionBubble({ bounds, label, onActivate }: { bounds: DOMRect; label: string; onActivate: () => void })
-```
-
-Speech bubble button whose tip touches the lower-left corner of a text selection's `bounds`. Pressing it keeps the selection.
 
 **`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:82-124` · function · ×3 files · ×6 uses
 
@@ -801,6 +803,25 @@ export function SaveAsModal({ open, onClose, onSave, title = "Save Chat", icon =
 ```
 
 Modal with one text input; Enter submits the trimmed value.
+
+**`SelectionCard`** · `src/frontend/components/ui/SelectionCard.tsx:27-59` · function · ×2 files · ×4 uses
+
+```tsx
+export function SelectionCard({ bounds, label, quote, onClose, onPressOutside = onClose, isHidden = false, children }: {
+  bounds: DOMRect
+  label: string
+  /** The selected text, clipped to two lines. */
+  quote: string
+  onClose: () => void
+  onPressOutside?: () => void
+  /** Keeps the card and what its content holds, unseen, e.g. while its tab is in the background. */
+  isHidden?: boolean
+  children: ReactNode
+})
+```
+
+A card at the selection's `bounds`, closed by Escape; `onPressOutside` (default: close) takes any press beside it, also the one
+that starts the next selection. Portaled: native key and pointer events inside must not reach the selection listeners.
 
 **`Skeleton`** · `src/frontend/components/ui/Skeleton.tsx:7-16` · function · ×2 files · ×3 uses
 

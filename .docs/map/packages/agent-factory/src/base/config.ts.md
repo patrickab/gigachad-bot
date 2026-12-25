@@ -13,11 +13,13 @@ Provides:
 - A checked configuration with defaults: a missing or empty file means no hooks and no gates, with push, map rendering and gates at the task merge on and the committed changelog off
 - The verdict which changed paths are protected
 - Running of the `after_create` hooks in a new worktree, stopping at the first failure or timeout
+- The tree of a conflicting merge with `factory.yaml` whole from one side, for commits that hold conflict markers
 
 Invariants:
 - An unknown top-level or `hooks` key is an error, so a misspelt gate key never passes unnoticed
 - Rendered map files are protected whatever globs the repository sets
 - `merge_gates` falls back to `gates` only when the key is absent; an explicit empty list means no merge gates
+- A commit with conflict markers must take its tree from here: markers in `factory.yaml` make every reader of the file refuse it
 
 Facts:
 - The `settings` section is only validated here; the settings that apply are read from the default branch's tip by the settings module

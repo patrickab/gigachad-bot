@@ -1,5 +1,7 @@
 // A change to a session that Pi records as entries in the session file, made through whoever may write the file:
 // - With a running Pi process, also while a turn runs, Pi itself makes and records it (`throughPi`)
+// - While a turn starts its Pi process, the change waits for that process, not for the writer lock: the turn holds the
+//   lock until it ended
 // - Without one the entries are appended under the writer lock (so the `open_elsewhere` check applies), chained by
 //   `parentId` as Pi appends them; the next process reads them from the file. No process is started
 // - The catalogue learns of it on its next read: `announceSession` refreshes the grown file and announces
@@ -27,7 +29,7 @@ export async function applyRecordedChange(
   session: CatalogueEntry,
   change: RecordedChange,
 ): Promise<SessionSummary> {
-  const live = sessions.liveSessionOf(session.id);
+  const live = sessions.liveSessionOf(session.id) ?? (await sessions.liveSessionOfRunningTurn(session.id));
   if (live !== undefined) {
     await change.throughPi(live);
   } else {

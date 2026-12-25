@@ -12,7 +12,7 @@ import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
 import { SaveAsModal } from "@/components/ui/SaveAsModal"
 import { ChatContainer, type ChatContainerProps, type ChatReveal } from "@/features/chat/ChatContainer"
 import type { ChatStore } from "@/features/chat/chatStore"
-import { newChatDraftKey } from "@/features/chat/composer/useComposerDraft"
+import { tabDraftKey } from "@/features/chat/composer/useComposerDraft"
 import { useContentAreaRef } from "@/components/ui/ContentArea"
 import { FileViewer } from "@/features/editor/FileViewer"
 import { DocumentPicker } from "@/features/editor/DocumentPicker"
@@ -147,7 +147,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
       chat={chat}
       chatId={chatId}
       historyFile={tab.historyFile ?? null}
-      draftKey={tab.historyFile ? `chat:${projectSlug ?? ""}:${tab.historyFile}` : newChatDraftKey(tab.id)}
+      draftKey={tabDraftKey(tab.id, projectSlug, tab.historyFile)}
       onChatColumnChange={setChatColumn}
       historyLoading={historyLoading}
       loadFailure={loadFailure}

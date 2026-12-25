@@ -16,12 +16,13 @@ Provides:
 Invariants:
 - Only the wave's runner may call it, holding the runner's lock: that is what keeps a task from starting twice
 - Launches are prepared one after another, since a conflict task moves the wave's branch and must not race a worktree branching off it; only the launches run in parallel
+- The stack commit is made before the launch event is recorded: that event makes tasks.cancel and tasks.update refuse the task while a runner lives
 - Queued messages are marked delivered before they are sent: none is sent twice, but the rest are lost if a delivery throws
 
 Facts:
 - Tasks start while the wave is building or orchestrating, although the function's comment names building only
 - A task record without its start event (a runner died in between) is adopted, found by the pending task's id
-- A task whose reviewed predecessors conflict with each other or with the wave branch's tip is skipped silently and tried again in a later step
+- A task whose reviewed predecessors conflict with each other or with the wave branch's tip is skipped with nothing written to the log, stays pending and is tried again in a later step
 - One failed launch does not undo the others: it throws only after all ended, naming each failed task
 - When the runner stops, launches in flight are undone and failures are not reported
 

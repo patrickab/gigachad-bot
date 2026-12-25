@@ -23,6 +23,8 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/components/content/PassageComments.tsx`](../components/content/PassageComments.tsx.md)
+- [`src/frontend/features/conversation/answerPassage.ts`](../features/conversation/answerPassage.ts.md)
 - [`src/frontend/features/editor/diff/BranchDiff.tsx`](../features/editor/diff/BranchDiff.tsx.md)
 - [`src/frontend/features/editor/diff/DiffViewer.tsx`](../features/editor/diff/DiffViewer.tsx.md)
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../features/editor/pdf/PdfAssistant.tsx.md)
@@ -31,11 +33,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSelectionAction`](#interface-useSelectionAction) | function | ×3 | ×3 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`. | `src/frontend/hooks/useSelectionAction.ts:14-52` |
+| [`useSelectionAction`](#interface-useSelectionAction) | function | ×4 | ×4 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`. | `src/frontend/hooks/useSelectionAction.ts:19-57` |
+| [`lastLineBounds`](#interface-lastLineBounds) | function | ×2 | ×2 | Bounds of the last line `range` selects, where a floating action goes. | `src/frontend/hooks/useSelectionAction.ts:7-9` |
 
 <a id="interface-useSelectionAction"></a>
 
-**`useSelectionAction`** · `src/frontend/hooks/useSelectionAction.ts:14-52` · function · ×3 files · ×3 uses
+**`useSelectionAction`** · `src/frontend/hooks/useSelectionAction.ts:19-57` · function · ×4 files · ×4 uses
 
 ```ts
 export function useSelectionAction<T>(
@@ -51,3 +54,13 @@ The text selection inside `containerRef` as `read` interprets it, for a floating
 - Default: only a selection changed since the last capture counts, so a click that keeps it (a scrollbar) does not re-read, and a release `read` rejects keeps the previous value
 - `live`: every selection change and every release re-reads, and a rejected read clears
 - Cleared when the selection collapses, and on scroll or resize, which would strand the action
+
+<a id="interface-lastLineBounds"></a>
+
+**`lastLineBounds`** · `src/frontend/hooks/useSelectionAction.ts:7-9` · function · ×2 files · ×2 uses
+
+```ts
+export function lastLineBounds(range: Range): DOMRect
+```
+
+Bounds of the last line `range` selects, where a floating action goes.

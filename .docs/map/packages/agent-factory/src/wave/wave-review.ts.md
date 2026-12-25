@@ -45,6 +45,7 @@ Facts:
 - Failing to record the wave's points, to render the module map or to start the after-landing commands only notifies the supervisor; the landing stands
 - The follow-up reads the factory configuration of the commit before the landing: the landed one can hold a configuration that does not parse
 - A runner that dies between the merge event and the follow-up leaves the landing without push and after-landing commands: no later runner repeats it
+- A conflict of a wave whose change touches a file the target protects blocks at once, without a repair task: no task could pass with it
 
 ## Directory
 

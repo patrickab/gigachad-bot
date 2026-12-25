@@ -14,7 +14,7 @@ Provides:
 - Removal of all shared checkouts of a plan
 
 Invariants:
-- Checkouts are created and removed under the plan's lock, waited for without limit
+- Checkouts are looked for, created and removed under the plan's lock, waited for without limit: git makes the folder before its files, so a look without the lock would link an incomplete, writable checkout
 - A checkout loses its write bits after creation and gets them back only for its removal
 - `/.deps/` is in the repository's common `info/exclude`, so links are never committed nor seen as changes
 - The checkout path holds the plan and the commit: reading links back relies on that layout
@@ -24,6 +24,7 @@ State:
 - Lock: `<factory home>/locks/deps-<plan>` with slashes replaced by dashes
 
 Facts:
+- An existing checkout folder is taken as complete: one left partial by a process killed while creating it is linked as it is
 - Link and checkout paths use only the repository's folder name: two dependencies with equal folder names collide
 - Stale worktree entries are pruned before a checkout is added, so a folder deleted by hand is recreated on the next link
 - Linking deletes the whole `.deps` folder first, also when there are no dependencies

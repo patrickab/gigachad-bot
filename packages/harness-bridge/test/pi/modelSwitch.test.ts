@@ -2,7 +2,7 @@
 // an idle session with and without a running Pi process shows in `getSession` and in the session file as Pi records
 // it, and the next turn runs on the new model; with a running Pi whose settings give a model switch another level, the
 // reported level is the one Pi runs with and a level passed along holds; a thinking level alone changes only the
-// level; `rename`, which is recorded the same way; an unknown model rejects `invalid_input` and leaves the session and its file as they were.
+// level; `rename`, which is recorded the same way; both while a turn's Pi process starts; an unknown model rejects `invalid_input` and leaves the session and its file as they were.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -23,7 +23,7 @@ import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import { parseSessionFile, type PiEntry } from "../../src/pi/sessionFile";
-import { FAKE_PI_MODEL, FAKE_PI_SECOND_MODEL, fakePiNativeCommand } from "../support/fakePi";
+import { busyUntilAborted, FAKE_PI_MODEL, FAKE_PI_SECOND_MODEL, fakePiNativeCommand, fakePiPrompt } from "../support/fakePi";
 import { startQuietService } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
@@ -32,6 +32,7 @@ const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const SECOND_MODEL = `${FAKE_PI_SECOND_MODEL.provider}/${FAKE_PI_SECOND_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TURN_TIMEOUT_MS = 30_000;
+const SLOW_START_SECONDS = 1;
 
 let root: string;
 let agentDir: string;
@@ -160,6 +161,38 @@ test(
     await engine.rename(session, "Named while Pi runs");
     expect((await entriesOf(session)).at(-1)).toMatchObject({ type: "session_info", name: "Named while Pi runs" });
     expect(await engine.getSession(session)).toMatchObject({ title: "Named while Pi runs", updatedAt });
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a rename and a model switch while the turn's Pi process starts are made once, without waiting for the turn's end",
+  async () => {
+    const slowRoot = await mkdtemp(join(root, "slow-"));
+    const piCommand = ["sh", "-c", `sleep ${SLOW_START_SECONDS}; exec "$@"`, "sh", ...fakePiNativeCommand()];
+    const slow = { agentDir: join(slowRoot, "agent"), stateDir: join(slowRoot, "state"), piCommand };
+    await mkdir(slow.agentDir);
+    await startQuietService(slow);
+    const slowEngine = await connectPi(slow);
+    try {
+      const { id } = await slowEngine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, thinking: "off", workspace });
+      const sent = slowEngine.send(id, { message: [{ type: "text", text: fakePiPrompt(busyUntilAborted()) }] });
+      while ((await slowEngine.getSession(id)).status !== "running") await Bun.sleep(5);
+
+      await Promise.all([slowEngine.rename(id, "Named while Pi starts"), slowEngine.setModel(id, { model: SECOND_MODEL })]);
+      expect(await slowEngine.getSession(id)).toMatchObject({ title: "Named while Pi starts", model: SECOND_MODEL, status: "running" });
+
+      const turn = await sent;
+      await slowEngine.interrupt(id);
+      expect((await slowEngine.awaitTurn(turn)).status).toBe("interrupted");
+      const [file] = await Array.fromAsync(new Bun.Glob(`sessions/*/*_${id}.jsonl`).scan({ cwd: slow.agentDir }));
+      const { entries } = parseSessionFile(await readFile(join(slow.agentDir, file!)));
+      expect(countOf(entries, "session_info")).toBe(1);
+      expect(entries.filter((entry) => entry.type === "model_change" && "modelId" in entry && entry.modelId === FAKE_PI_SECOND_MODEL.id)).toHaveLength(1);
+    } finally {
+      await slowEngine.close();
+      await stopService(slow.stateDir);
+    }
   },
   TURN_TIMEOUT_MS,
 );

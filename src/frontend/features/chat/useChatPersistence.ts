@@ -9,9 +9,14 @@
 import { useCallback, useEffect, useRef } from "react"
 import type { Tab } from "@/contexts/TabContext"
 import type { ChatStore } from "@/features/chat/chatStore"
+<<<<<<< 285736f2989705b7927a4bd810142ed595dd784f
 import { normalizeMessageAttachments } from "@/features/chat/attachments"
 import { ChatContinuedElsewhere, isSameConversation, saveOverBase, startsWithConversation, type ChatBase } from "@/lib/chatTurn"
 import { ApiError, saveChat } from "@/lib/client"
+=======
+import { moveComposerDraft, tabDraftKey } from "@/features/chat/composer/useComposerDraft"
+import { ApiError, loadChatHistory, saveChat } from "@/lib/client"
+>>>>>>> e105ebc517e684c05128dac625ab84777c757816
 import { buildHistoryFile, parseHistoryFile } from "@/lib/domain/historyFile"
 import type { Message, Usage } from "@/lib/domain/types"
 import { describeError } from "@/lib/utils"
@@ -67,7 +72,7 @@ export function useChatPersistence({
   const chatFiles = useRef(new Map<string, ChatFile>())
   const savedStates = useRef(new Map<string, SavedState>())
   const shownChatId = useRef<string | null>(null)
-  const { chatId: tabChatId, historyFile: tabHistoryFile, title: tabTitle } = tab
+  const { id: tabId, chatId: tabChatId, historyFile: tabHistoryFile, title: tabTitle } = tab
 
   useEffect(() => {
     if (tabHistoryFile) chatFiles.current.set(tabChatId, { historyFile: tabHistoryFile, title: tabTitle })
@@ -162,11 +167,17 @@ export function useChatPersistence({
     const isChatStillShown = shownChatId.current === tabChatId
     if (isChatStillShown) {
       // The tab keeps its messages under the new file (see useTabChat), so it takes the title the file holds
+      // The composer keeps its text and comments by the chat's file
+      moveComposerDraft(tabDraftKey(tabId, projectSlug, tabHistoryFile), tabDraftKey(tabId, projectSlug, historyFile))
       setTitle(name)
       setHistoryFile(historyFile)
     }
     await refreshAll().catch(() => {})
+<<<<<<< 285736f2989705b7927a4bd810142ed595dd784f
   }, [chat, chatId, tabChatId, projectSlug, enqueue, setBase, setHistoryFile, setTitle, refreshAll])
+=======
+  }, [chat, chatId, tabId, tabChatId, tabHistoryFile, projectSlug, enqueue, setHistoryFile, setTitle, refreshAll])
+>>>>>>> e105ebc517e684c05128dac625ab84777c757816
 
   return {
     isTitled,

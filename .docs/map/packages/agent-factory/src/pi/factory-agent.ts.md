@@ -12,20 +12,23 @@ Consumes:
 
 Provides:
 - The refusal of every tool call outside the current role
-- Several variants of tools and handlers behind one Pi, where only the current variant's run
+- Several variants of tools and handlers behind one Pi, where only the current variant's run, and the answer whether a tool belongs to other variants only
 - Run facts per session: model prices once per model, and each prune, fold and compaction with the context size before and after
 - Failed tool calls in the plan's failure log, or in the factory home's without a plan store; a shell command that ran and exited non-zero is left out unless it is a probe such as `ls` of a missing path
 
 Invariants:
 - While loading, each tool name is registered in Pi once; the call picks the current role's implementation
 - Without an assignment no tool is shown, and starting an agent throws
+- A tool that only other roles' extensions registered is neither active nor declared, even when the role's list names it
 
 State:
 - In memory: context changes still waiting for the next model response that reports usage; what is left at shutdown is recorded without a size after
+- In memory: which extension registered which tool name, while loading and later
 
 Facts:
+- The coder's and documenter's lists name `scout` for their engine threads; their Pi extension does not register it in a factory Pi, which is why it is hidden here
 - Tools are hidden through the loadout step of a tool that cannot be called, so tools a later extension adds stay hidden too
-- The definition Pi shows for a shared tool name is the first variant's; only `execute` differs by role. A role that needs its own schema registers again at `session_start`, which bypasses the merging
+- The definition Pi shows for a shared tool name is the first variant's; only `execute` differs by role. A role that needs its own schema registers again at `session_start`, which replaces the merged definition
 - A `read` without a range gets offset 1, because a range is the only thing that exempts a read from the pi-rtk-optimizer extension's compaction
 - A fold takes effect only with the next prompt, so its size after is not taken from the response that follows directly
 
