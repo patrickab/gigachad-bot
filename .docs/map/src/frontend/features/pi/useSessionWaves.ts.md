@@ -43,13 +43,13 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/pi/FactorySidebar.tsx`](FactorySidebar.tsx.md)
-- [`src/frontend/features/pi/useThreadFactory.tsx`](useThreadFactory.tsx.md)
+- [`src/frontend/features/pi/useThreadWork.ts`](useThreadWork.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionFactory`](#interface-SessionFactory) | type | ×2 | ×4 | The factory's part of a session's panel. | `src/frontend/features/pi/useSessionWaves.ts:30-42` |
+| [`SessionFactory`](#interface-SessionFactory) | type | ×2 | ×7 | The factory's part of a session's panel. | `src/frontend/features/pi/useSessionWaves.ts:30-42` |
 | [`useSessionWaves`](#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`: the factory selects its waves and builds tree, agents, orchestrators and… | `src/frontend/features/pi/useSessionWaves.ts:120-139` |
 | [`MAX_STORED_ANSWER_CHARS`](#interface-MAX_STORED_ANSWER_CHARS) | constant | ×0 | ×0 | A longer serialized answer is not stored: it would take a large share of `localStorage`'s quota. | `src/frontend/features/pi/useSessionWaves.ts:51` |
 | [`MAX_STORED_SESSIONS`](#interface-MAX_STORED_SESSIONS) | constant | ×0 | ×0 | Answers stored at most: those of the sessions stored most recently. | `src/frontend/features/pi/useSessionWaves.ts:49` |
@@ -58,7 +58,7 @@ Facts:
 
 <a id="interface-SessionFactory"></a>
 
-**`SessionFactory`** · `src/frontend/features/pi/useSessionWaves.ts:30-42` · type · ×2 files · ×4 uses
+**`SessionFactory`** · `src/frontend/features/pi/useSessionWaves.ts:30-42` · type · ×2 files · ×7 uses
 
 ```ts
 export type SessionFactory

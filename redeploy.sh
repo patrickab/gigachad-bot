@@ -13,7 +13,8 @@
 #
 # Areas (deploy_areas in deploy/lib.sh):
 # - backend: rebases the production worktree onto origin/master (deps as needed), restarts gigachad-bot.service
-#   (which also starts the C4 service) and the preview gate.
+#   (which also starts the C4 service) and the preview gate. One that does not come up fails the run at its end: the
+#   areas after it are still deployed.
 # - genai-host: request the deferred job (systemd-run unit gigachad-bot-genai-host-restart), never waited for.
 #   It restarts gigachad-bot-genai-host.service at once: genai-host holds no agent runs (threads run in the Pi engine's
 #   own unit, factory runners are the backend's). The full deploy also requests it when the installed pi differs from
@@ -57,6 +58,12 @@ pi_host_unit=gigachad-bot-pi-host.service
 genai_host_restart_unit=gigachad-bot-genai-host-restart
 
 preview_gate_unit=gigachad-bot-preview-gate.service
+
+# How long the backend and the preview gate may take to answer. run-backend.sh alone may need `npm ci` plus 30 s for each
+# of its three helper services.
+start_limit_seconds=300
+# Bounds one check: a start that hangs with its port open would otherwise hold the deploy forever.
+check_limit_seconds=2
 
 pi_engine_unit=gigachad-bot-pi-engine.service
 
@@ -117,7 +124,7 @@ fail() {
 }
 
 backend_up() {
-    systemctl --user is-active --quiet "$unit" && curl -s -o /dev/null "http://$backend_address/"
+    systemctl --user is-active --quiet "$unit" && curl -s -o /dev/null --max-time "$check_limit_seconds" "http://$backend_address/"
 }
 
 # A setting from the production env file the units read, else the launcher's default.
@@ -126,7 +133,7 @@ prod_setting() {
 }
 
 preview_gate_up() {
-    systemctl --user is-active --quiet "$preview_gate_unit" && [[ $(curl -s -o /dev/null -w '%{http_code}' "$preview_gate_url/") == 403 ]]
+    systemctl --user is-active --quiet "$preview_gate_unit" && [[ $(curl -s -o /dev/null --max-time "$check_limit_seconds" -w '%{http_code}' "$preview_gate_url/") == 403 ]]
 }
 
 # The Pi version the running genai-host checked at its start (M13), empty when it does not answer.
@@ -310,24 +317,33 @@ replace_pi_host_unit() {
     report skipped development "needs one restart: systemctl --user restart gigachad-bot-dev.service"
 }
 
-restart_backend() {
-    systemctl --user restart "$unit"
-    if ! wait_until 30 1 backend_up; then
-        systemctl --user --no-pager status "$unit" >&2 || true
-        fail backend "$unit did not come up within 30s"
+# Restarts <unit> and waits until <is up> succeeds. A failure is reported and returned, and must not end the run:
+# production's checkout has moved, so an area skipped now counts as unchanged in the next run.
+restart_and_wait() {
+    local step=$1 restarted_unit=$2 is_up=$3 status=0
+    systemctl --user restart "$restarted_unit" || status=$?
+    if [[ $status != 0 ]]; then
+        report failed deploy "systemctl --user restart $restarted_unit exited $status"
+        return 1
     fi
+    if ! wait_until "$start_limit_seconds" 1 "$is_up"; then
+        systemctl --user --no-pager status "$restarted_unit" >&2 || true
+        report failed "$step" "$restarted_unit did not come up within ${start_limit_seconds}s"
+        return 1
+    fi
+}
+
+restart_backend() {
+    restart_and_wait backend "$unit" backend_up || return 0
     report ran backend "$unit is up on $backend_address at $(git -C "$prod" rev-parse --short HEAD)"
 }
 
 restart_preview_gate() {
     if ! systemctl --user cat "$preview_gate_unit" >/dev/null 2>&1; then
-        fail "preview gate" "$preview_gate_unit is not installed: run $prod/deploy/install-systemd-service.sh"
+        report failed "preview gate" "$preview_gate_unit is not installed: run $prod/deploy/install-systemd-service.sh"
+        return
     fi
-    systemctl --user restart "$preview_gate_unit"
-    if ! wait_until 30 1 preview_gate_up; then
-        systemctl --user --no-pager status "$preview_gate_unit" >&2 || true
-        fail "preview gate" "$preview_gate_unit did not come up within 30s"
-    fi
+    restart_and_wait "preview gate" "$preview_gate_unit" preview_gate_up || return 0
     report ran "preview gate" "$preview_gate_unit is up on $preview_gate_url"
 }
 
@@ -387,7 +403,8 @@ finish_run() {
     if [[ $status != 0 && ${#failures[@]} == 0 ]]; then
         report failed deploy "$command exited $status"
     fi
-    if [[ $mode != landed && ${#failures[@]} != 0 ]]; then
+    # The hook's own runs (landed, upstream) already show their failures to the supervisor.
+    if [[ $mode != landed && $mode != upstream && ${#failures[@]} != 0 ]]; then
         mkdir -p "$state_dir"
         for failure in "${failures[@]}"; do
             printf '%s (report %s)\n' "$failure" "$report_file"
@@ -443,10 +460,7 @@ deploy_full() {
     git -C "$prod" fetch origin master
     new="$(git -C "$prod" rev-parse origin/master)"
     start_report full "$(short "$prod" "$old")..$(short "$prod" "$new")"
-    areas=backend
-    if ! git -C "$prod" diff --quiet "$old" "$new" -- genai-host deploy/addresses.json; then
-        areas+=$'\ngenai-host'
-    fi
+    areas=$'backend\n'"$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas gigachad)"
     deploy_gigachad "$old" "$new"
     start_pi_engine
 }

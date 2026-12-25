@@ -4,13 +4,19 @@ Shows a document file read-only on the phone: formatted Markdown, or a chart for
 
 Consumes:
 - The file's text through the backend's file viewer
+- Change notices for the shown file
 
 Provides:
 - Relative image links resolve against the document's own folder
+- A changed file is read again and replaces the shown content in place, so the reader's scroll position stays
+
+Invariants:
+- The shown content stays mounted while a change is read: the page scrolls outside this view, and a shorter placeholder would send it to the top
 
 Facts:
 - A `.plot.json` file renders as its Plotly figure, a malformed one as an error
-- The file is read once per path; a caller that follows changes has to remount it
+- A failed read shows its error above the last content read of the same path, if there is any
+- Another path shows the loading placeholder until its own content is read
 
 ## Directory
 

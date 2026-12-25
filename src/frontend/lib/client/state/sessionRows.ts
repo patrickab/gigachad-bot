@@ -7,7 +7,7 @@
 //   platform's storage, read on first use (the platform is configured after this module loads)
 // - Btw forks never arrive here: the backend's list routes leave them out
 import {
-  archiveThread, deleteThread, fetchThreadHistory, fetchThreadItems, fetchThreads, pinThread, searchThreads, type ThreadListFilter,
+  archiveThread, deleteThread, fetchThreadHistory, fetchThreadItems, fetchThreads, pinThread, renameThread, searchThreads, type ThreadListFilter,
 } from "../api"
 import { clientPlatform, onForeground, onStorageChange } from "../setup"
 import { observeThreadSocket } from "../streams/threadSocket"
@@ -39,6 +39,9 @@ export interface SessionNode {
   forks: SessionNode[]
 }
 
+/** The review or merge of a session's work that runs, or is due, without its agent. */
+export type WorkspaceJob = "Reviewing" | "Merging" | "Merge scheduled"
+
 /** What a row's dot shows. */
 export interface SessionStatus {
   running: boolean
@@ -47,6 +50,8 @@ export interface SessionStatus {
   unread: boolean
   /** Until when the prompt cache is likely warm (epoch ms), absent while running. */
   cachedUntil?: number
+  /** Known only to lists that watch their sessions' workspaces (`useWorkspaceJobs`). */
+  workspaceJob?: WorkspaceJob
 }
 
 export const IDLE_SESSION_STATUS: SessionStatus = { running: false, waiting: false, failed: false, unread: false }
@@ -264,6 +269,12 @@ export async function threadOfSession(sessionId: string): Promise<ThreadSummary 
 
 export async function pinSessionRow(row: SessionRow, pinned: boolean): Promise<void> {
   await pinThread(row.thread.threadId, pinned)
+  invalidateLists()
+}
+
+/** Names the session, also in Pi's terminal. */
+export async function renameSessionRow(row: SessionRow, title: string): Promise<void> {
+  await renameThread(row.thread.threadId, title)
   invalidateLists()
 }
 

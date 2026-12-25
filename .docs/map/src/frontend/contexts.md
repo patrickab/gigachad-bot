@@ -1,16 +1,16 @@
 # `src/frontend/contexts`
 
-State every part of the web frontend can ask for: projects, settings, the current tab and undoable deletions.
+State the parts of the desktop workspace share: projects, settings, the current tab and undoable deletions.
 
-Screens and shared interface parts read these values from React contexts, which pass a value to everything rendered inside them, so all views agree on them. The data itself comes from the backend through the frontend's data layer; little is kept here beyond what is pending or failed at the moment.
+Screens and shared interface parts read these values from React contexts, which pass a value to everything rendered inside them, so all views agree on them. Project and settings data comes from the backend through the frontend's data layer, the tab from the tab manager, which saves the open tabs in the browser's session storage; little is kept here beyond what is pending or failed at the moment.
 
-A tab is one workspace of the desktop app: it always holds a chat and can show one item over it, such as a document, canvas or agent thread. Settings supply the defaults a new tab starts from, the tab then carries its own project, and the surface it shows claims the folder the tab works in for as long as it is mounted. Project changes go to the backend first and then re-read the shared project list, while a deletion handed in here waits out its undo time before it runs and is put back if the backend refuses it. First reads at startup are time-limited, and their failures are collected in one banner whose retry leaves the workspace mounted.
+A tab is one workspace of the desktop app: it always holds a chat and can show one item over it, such as a document, canvas or agent thread. Settings supply the defaults a new tab starts from, the tab then carries its own project, and an agent thread, factory, workbench or notebook surface claims the folder the tab works in for as long as it is mounted, while a chat, canvas or plain document claims none. Project changes go to the backend first and then re-read the shared project list, while a deletion handed in here waits out its undo time before it runs, unless another deletion is handed in or the page is hidden or left, which runs it at once, and is put back if the backend refuses it. First reads at startup that carry a label are time-limited and retried once by themselves, and those that fail again are collected in one banner whose retry leaves the workspace mounted; reads without a label and the load of the user's own settings have neither the limit nor the banner.
 
 ## Boundaries
 
 - Imports only from the frontend's `hooks/` and `lib/`, never from `features/`, `components/` or `app/`, which all build on it
-- Which project a chat belongs to is stored on its tab, never in the project state here
-- Components inside a tab read that tab; only the app's chrome (sidebar, top bar) reads the tab in front, through a context of its own
+- Which project an open chat works in is stored on its tab; the project list here names each project's saved chats, not the project in use
+- Components inside a tab, its top bar included, read that tab; the app's chrome (sidebar, pickers) reads the tab in front through a context of its own, and the app shell is told of it by the tab manager
 
 ## Where to change
 
@@ -75,7 +75,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×21 | ×34 |  | `src/frontend/contexts/TabContext.tsx:18-33` |
-| [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×17 | ×19 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:153-155` |
+| [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×17 | ×18 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:153-155` |
 | [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×14 | ×14 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:146-150` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×11 | ×11 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:99-101` |
 | [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×9 | ×8 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:78-80` |
@@ -125,7 +125,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 export interface WorkspaceItem
 ```
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:153-155` · function · ×17 files · ×19 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:153-155` · function · ×17 files · ×18 uses
 
 ```tsx
 export function useTabActive(): boolean

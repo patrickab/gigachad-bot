@@ -9,12 +9,12 @@ The app mounts `MemoryViewer.tsx`, which loads the window's code only while it i
 ## Boundaries
 
 - The rest of the app opens and closes the window through the provider in `MemoryViewerContext.tsx`, which must be above every user of it
-- Only `useMemoryLibrary.ts` reads and writes memory; the views hand their edits to it
+- In the frontend, only `useMemoryLibrary.ts` reads and writes memory; the views hand their edits to it. Agents change the same memory through their own tools
 
 ## Where to change
 
 - Change how edits are saved, undone or reconciled with the stored memory: `src/frontend/features/memory/useMemoryLibrary.ts`
-- Change the order of facts or how topics nest: `src/frontend/features/memory/memoryUtils.ts`
+- Change the order of facts or where a new topic shows in the tree until memory is read again: `src/frontend/features/memory/memoryUtils.ts`
 
 ## Parent
 

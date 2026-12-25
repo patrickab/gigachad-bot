@@ -9,7 +9,7 @@ import { anchorSceneFallback } from "deepfocus-ambient"
 import { BARRIER_TOP } from "@/components/ui/TopBarFit"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
 import { SaveAsModal } from "@/components/ui/SaveAsModal"
-import { ChatContainer, type ChatContainerProps, type ChatReveal, type ChatRevealHit } from "@/features/chat/ChatContainer"
+import { ChatContainer, type ChatContainerProps, type ChatReveal } from "@/features/chat/ChatContainer"
 import type { ChatStore } from "@/features/chat/chatStore"
 import { newChatDraftKey } from "@/features/chat/composer/useComposerDraft"
 import { useContentAreaRef } from "@/components/ui/ContentArea"
@@ -36,7 +36,8 @@ import "@/features/pi/MemoryTool"
 const NO_FILES: readonly string[] = []
 
 interface TabContentProps {
-  onOpenChat: (historyFile: string, qaIndex?: number, hit?: ChatRevealHit) => void
+  /** Open a chat in the tab `tabId`: the asking one may no longer be in front by then. */
+  onOpenChat: (historyFile: string, tabId: string) => void
   onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void
   reveal: ChatReveal
 }
@@ -89,10 +90,11 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
   }, [isActive, mainArea])
   const [chatColumn, setChatColumn] = useState<HTMLDivElement | null>(null)
   const canvas = useCanvasView()
+  const openBranch = useCallback((historyFile: string) => onOpenChat(historyFile, tab.id), [onOpenChat, tab.id])
   const {
     chat, hasMessages, isStreaming, chatConfig, chatId, branchMessageIdx, historyLoading, extracting, chatInputRef, reasoningLevels, reasoningEffort,
     filePicker, docs, turns, attachmentActions, attachMenuItems, onEditPair, onBranch, saveAs,
-  } = useTabChat({ onOpenChat, onOpenItem })
+  } = useTabChat({ onOpenChat: openBranch, onOpenItem })
   const { models } = chatConfig
   const { standaloneFile } = filePicker
   const modelProps: ModelProps = { models, loadError: chatConfig.modelLoadError, onProvidersChange: chatConfig.saveModelProviders, onTabOrderChange: chatConfig.saveModelTabOrder, onDefaultsChange: chatConfig.saveModelDefaults, placement: "below" }

@@ -2,7 +2,7 @@
 
 The architecture editor's own controls: its popover menu, the row its menus are made of, and its text button.
 
-Gives the connection style menu, the "Add to view" picker, the window's bar and the remove question one look.
+Gives the diagram's tools, the connection style menu, the "Add to view" picker, the window's bar and the remove question one look.
 
 Consumes:
 - The shared menu popover for opening state, closing on an outside press or Escape, and opening upward where there is no room below
@@ -15,7 +15,7 @@ Provides:
 Facts:
 - The menu sets its own `left` before paint to stay inside whatever clips it; `align` only holds where there is room
 - The menu's layout width is measured, not its rect: the entrance animation scales the rect
-- A button with `aria-expanded` true looks pressed without a further prop
+- A button with `aria-expanded` or `aria-pressed` true looks pressed without a further prop
 
 ## Directory
 

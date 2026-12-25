@@ -4,13 +4,13 @@
  * showed keeps its id. Engine in, Engine out: the bridge, the tool server, the backend and the frontend see one
  * `Engine` and gigachad thread ids only.
  *
- * - Consumes: a connected Pi `Engine` (`connectPi`), the threads store (`threadsStore.ts`), only read
+ * - Consumes: a connected Pi `Engine` (`connectPi`), the threads store (`threadsStore.ts`), written only by `rename`
  * - Provides: `PiThreadsEngine`, the bridge's default connection (`index.ts`)
  *
  * Thread directory, read from the store on first use; the bridge builds a new engine when it reconnects, which reads
  * the store again, so a change to the store shows after a reconnect or restart:
  * - A moved thread is served by its Pi session under its old id everywhere a session id appears, with the stored
- *   title; its summary keeps Pi's `harnessSessionId`, which is the Pi session id (how a caller learns it). The Pi
+ *   title until it is renamed; its summary keeps Pi's `harnessSessionId`, which is the Pi session id (how a caller learns it). The Pi
  *   session is never listed under its own id as well; once Pi no longer has it, calls answer Pi's `not_found`
  * - A frozen thread (one the frozen index lists, whatever its harness: also `pi-bare`) is listed, searched by title and read from the store (summary never running, transcript, images);
  *   live-state reads with an empty value answer it, every other call rejects `unsupported` in plain words. Its harness
@@ -24,7 +24,7 @@
  *   `getSession` (`requirePiSession`), `send` and `events` included
  *
  * Invariants:
- * - The store is only read: nothing writes it at runtime
+ * - The store is only read, but for `rename`: it blanks a moved thread's stored title, so Pi's name shows from then on
  * - `list` merges Pi's whole listing with the frozen threads and pages them itself (newest first, ties by id), each
  *   thread once; every page costs a whole listing of Pi, so a call without a limit answers everything in one page
  * - `search` answers each thread once, Pi's matches first
@@ -78,7 +78,7 @@ type EventScope = Parameters<Engine["events"]>[0];
 type ThreadDirectory = {
   piSessionOfThread: ReadonlyMap<string, SessionId>;
   threadOfPiSession: ReadonlyMap<string, SessionId>;
-  movedTitles: ReadonlyMap<string, string>;
+  movedTitles: Map<string, string>;
   frozenThreads: ReadonlyMap<string, SessionSummary>;
   frozenHarnesses: FrozenHarness[];
   /** Why the frozen threads could not be read; undefined while they can. */
@@ -162,6 +162,24 @@ export class PiThreadsEngine implements Engine {
 
   pin(id: SessionId, pinned: boolean): Promise<void> {
     return this.onPi(id, (session) => this.pi.pin(session, pinned));
+  }
+
+  /** A moved thread loses its stored title, which would hide the name Pi records. */
+  rename(id: SessionId, title: string): Promise<void> {
+    return this.onPi(id, async (session, { movedTitles }) => {
+      const storedTitle = movedTitles.get(id);
+      if (!storedTitle) return this.pi.rename(session, title);
+      // Before Pi renames: the event it sends is mapped with this title
+      movedTitles.set(id, "");
+      try {
+        await this.pi.rename(session, title);
+        await this.store.recordMovedThread(id, { piSession: session, title: "" });
+      } catch (error) {
+        // Also when only the store failed: a retry then blanks it again
+        movedTitles.set(id, storedTitle);
+        throw error;
+      }
+    });
   }
 
   send(id: SessionId, input: Parameters<Engine["send"]>[1]): Promise<TurnId> {

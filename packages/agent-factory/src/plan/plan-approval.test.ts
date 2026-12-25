@@ -1,6 +1,6 @@
 /**
  * The approval of a plan as its run facts show it: each plan store it creates records its spec inputs once; a
- * cross-repository dependency's merged commit is the dependent wave's fixed dependency, its plan branch is pushed to
+ * cross-repository dependency's merged commit is the dependent wave's fixed dependency, its plan's central branch is pushed to
  * its upstream, and both are named in the dependent's goal; a later wave of that store gets the store's dependencies.
  * Its start: behind the plans it waits for, once whatever calls race, and completed after it was cut off.
  * Uses the wave fixture (`wave-test-kit.ts`) for a home with a faked `pi`.

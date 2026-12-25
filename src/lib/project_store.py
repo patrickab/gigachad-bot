@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any, Callable
 import uuid
 
-from lib.chat_store import ChatStore
+from lib.chat_store import GUARDED_ATTEMPTS, ChatStore
 from lib.clock import utc_now_iso
 from lib.data_store import StorageConflictError
 from lib.naming import slugify
@@ -20,9 +20,6 @@ if TYPE_CHECKING:
 
 # Moves a project to a new slug: `(slug, new_slug, name)`.
 Rename = Callable[[str, str, str], None]
-
-# Tries of a guarded read-modify-write of `project.json` before it gives up, one per concurrent writer (parallel uploads).
-_GUARDED_ATTEMPTS = 10
 
 
 class ProjectExists(ValueError):
@@ -76,28 +73,29 @@ class ProjectStore:
         data = self._docs.read(key)
         return data if isinstance(data, dict) else default
 
-    def _write_json(self, key: str, data: dict[str, Any]) -> None:
-        """Write with the current revision so a concurrent change raises StorageConflictError."""
-        self._docs.overwrite(key, data)
-
     def _read_meta(self) -> dict[str, Any]:
         return self._read_json(PROJECTS_META, {"projects": []})
 
-    def _write_meta(self, meta: dict[str, Any]) -> None:
-        self._write_json(PROJECTS_META, meta)
+    def _update_meta(self, change: Callable[[dict[str, Any]], dict[str, Any] | None]) -> None:
+        """Apply *change* to the project catalog, rerun on the current catalog after a conflict (see `_update_json`)."""
+        self._update_json(PROJECTS_META, {"projects": []}, change)
 
     @staticmethod
     def _find_entry(meta: dict[str, Any], slug: str) -> dict[str, Any] | None:
         return next((p for p in meta.get("projects", []) if p.get("slug") == slug), None)
 
-    def _require(self, slug: str) -> tuple[dict[str, Any], dict[str, Any]]:
-        """The catalog and the entry of project *slug*. Raises FileNotFoundError when the project is unknown."""
-        meta = self._read_meta()
+    def _require_entry(self, meta: dict[str, Any], slug: str) -> dict[str, Any]:
+        """The entry of project *slug* in the catalog *meta*. Raises FileNotFoundError when the project is unknown."""
         entry = self._find_entry(meta, slug)
         if not entry:
             raise FileNotFoundError(f"Project not found: {slug}")
         project_dir(slug)  # A malformed catalog slug raises ValueError before any write.
-        return meta, entry
+        return entry
+
+    def _require(self, slug: str) -> tuple[dict[str, Any], dict[str, Any]]:
+        """The catalog and the entry of project *slug*. Raises FileNotFoundError when the project is unknown."""
+        meta = self._read_meta()
+        return meta, self._require_entry(meta, slug)
 
     def require(self, slug: str) -> None:
         """Raise FileNotFoundError when the catalog has no project *slug*."""
@@ -125,13 +123,10 @@ class ProjectStore:
         stored = self._docs.read_many(project_json(slug) for slug in slugs)
         return [data if isinstance(data := stored[project_json(slug)], dict) else self._default_project() for slug in slugs]
 
-    def _projects(self) -> list[tuple[str, dict[str, Any]]]:
-        """Every catalogued project's slug and state, read in one round trip."""
-        slugs = [p["slug"] for p in self._read_meta().get("projects", [])]
+    def _projects(self, meta: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+        """The slug and state of every project in the catalog *meta*, read in one round trip."""
+        slugs = [p["slug"] for p in meta.get("projects", [])]
         return list(zip(slugs, self._read_projects(slugs), strict=True))
-
-    def _write_project(self, slug: str, data: dict[str, Any]) -> None:
-        self._write_json(project_json(slug), data)
 
     def list_projects(self) -> list[dict[str, Any]]:
         entries = self._read_meta().get("projects", [])
@@ -157,34 +152,67 @@ class ProjectStore:
         """Slug of the project linked to the mounted *folder*, creating one named after it when none is.
 
         - Linked: its `linked_root` is *folder*, or it has none and its slug is the folder's name (as `ArchitectureStore`)
+        - Parallel calls for one folder share one project: the search runs again when the catalog changed since
         """
-        name = PurePosixPath(folder).name
-        for slug, data in self._projects():
-            linked_root = data.get("linked_root")
-            if linked_root == folder or (not linked_root and slug == name):
-                return slug
-        return self.create_project(name, linked_root=folder)["slug"]
+        slug = ""
 
-    def create_project(self, name: str, *, linked_root: str | None = None) -> dict[str, Any]:
-        """Catalog a new project; *linked_root* links it to that mounted folder."""
+        def add_unless_linked(meta: dict[str, Any]) -> dict[str, dict[str, Any]]:
+            nonlocal slug
+            linked_slug = self._folder_project(meta, folder)
+            if linked_slug is not None:
+                slug = linked_slug
+                return {}
+            slug, writes = self._new_project(meta, PurePosixPath(folder).name.strip(), {"linked_root": folder})
+            return writes
+
+        self._update_documents(PROJECTS_META, {"projects": []}, add_unless_linked)
+        return slug
+
+    def _folder_project(self, meta: dict[str, Any], folder: str) -> str | None:
+        """Slug of the project in the catalog *meta* linked to *folder*, None when none is."""
+        folder_name = PurePosixPath(folder).name
+        for slug, data in self._projects(meta):
+            linked_root = data.get("linked_root")
+            if linked_root == folder or (not linked_root and slug == folder_name):
+                return slug
+        return None
+
+    def create_project(self, name: str) -> dict[str, Any]:
+        """Catalog a new project under a free slug."""
         name = name.strip()
+        slug = ""
+
+        def add(meta: dict[str, Any]) -> dict[str, dict[str, Any]]:
+            nonlocal slug
+            slug, writes = self._new_project(meta, name, {})
+            return writes
+
+        self._update_documents(PROJECTS_META, {"projects": []}, add)
+        return {"name": name, "slug": slug, "kanban": [], "tabs": []}
+
+    def _new_project(self, meta: dict[str, Any], name: str, state: dict[str, Any]) -> tuple[str, dict[str, dict[str, Any]]]:
+        """A free slug for a project *name*, and the documents that add it to the catalog *meta* with *state* in its `project.json`.
+
+        Both are written in one commit, so who sees the entry also sees the folder it is linked to.
+        """
         if not name:
             raise ValueError("Project name required")
-        meta = self._read_meta()
         slug = self._unique_slug(meta, slugify(name, fallback="project"))
         if self._docs.exists(project_dir(slug)):
+            if self._find_entry(self._read_meta(), slug):
+                raise StorageConflictError(f"Project {slug} was created meanwhile")
             raise ProjectExists(f"Project already exists: {slug}")
         now = utc_now_iso()
         entry = {"name": name, "slug": slug, "createdAt": now, "updatedAt": now}
-        meta.setdefault("projects", []).append(entry)
-        self._write_meta(meta)
-        state: dict[str, Any] = {"kanban": [], "tabs": []}
-        self._write_project(slug, {**state, "linked_root": linked_root} if linked_root else state)
-        return {"name": name, "slug": slug, "kanban": [], "tabs": []}
+        return slug, {
+            PROJECTS_META: {**meta, "projects": [*meta.get("projects", []), entry]},
+            project_json(slug): {"kanban": [], "tabs": [], **state},
+        }
 
     def update_project(self, slug: str, name: str | None = None, *, archived: bool | None = None) -> dict[str, Any]:
         """Update archival and name. A name with another slug moves the whole project to that slug."""
-        meta, entry = self._require(slug)
+        meta, _ = self._require(slug)
+        changes: dict[str, Any] = {}
         if name is not None:
             name = name.strip()
             if not name:
@@ -195,19 +223,26 @@ class ProjectStore:
                     raise StorageConflictError(f"Project already exists: {new_slug}")
                 self._rename(slug, new_slug, name)
                 self._chats.invalidate_index()
-                slug, meta = new_slug, self._read_meta()
-                entry = self._find_entry(meta, slug)
-            entry["name"] = name
-            entry["updatedAt"] = utc_now_iso()
+                slug = new_slug
+            changes["name"] = name
         if archived is not None:
-            entry["archived"] = archived
-            entry["updatedAt"] = utc_now_iso()
-        self._write_meta(meta)
+            changes["archived"] = archived
+        if changes:
+            changes["updatedAt"] = utc_now_iso()
+        entry: dict[str, Any] = {}
+
+        def change_entry(meta: dict[str, Any]) -> dict[str, Any] | None:
+            nonlocal entry
+            entry = self._require_entry(meta, slug)
+            entry.update(changes)
+            return meta if changes else None
+
+        self._update_meta(change_entry)
         return {"name": entry["name"], "slug": slug, "archived": entry.get("archived", False)}
 
     def delete_project(self, slug: str, *, released: Released | None = None) -> dict[str, str]:
         """Delete the project's chats and catalog entry, recording its chats, files and stored documents in *released*."""
-        meta, _ = self._require(slug)
+        self._require(slug)
         if released is not None:
             released.refs.update(self.list_files(slug))
             released.refs.update(e.key for e in self._docs.list(project_document_prefix(slug), recursive=True) if not e.is_dir)
@@ -216,30 +251,46 @@ class ProjectStore:
                 self._chats.release_chats_under(project_dir(slug), slug, released)
             self._docs.delete(project_dir(slug), recursive=True)
             self._chats.invalidate_index()
-        meta["projects"] = [p for p in meta.get("projects", []) if p.get("slug") != slug]
-        self._write_meta(meta)
+        self._update_meta(lambda meta: {**meta, "projects": [p for p in meta.get("projects", []) if p.get("slug") != slug]})
         return {"status": "ok"}
 
     def _update_project(self, slug: str, change: Callable[[dict[str, Any]], dict[str, Any] | None]) -> None:
-        """Apply *change* to project *slug*'s `project.json`, guarded by the revision of the read it changes.
+        """Apply *change* to project *slug*'s `project.json`, rerun on its current state after a conflict (see `_update_json`)."""
+        self._update_json(project_json(slug), self._default_project(), change)
 
-        - *change* returns the new state, None for no change, and reruns on fresh state after a conflict
+    def _update_json(
+        self, key: str, default: dict[str, Any], change: Callable[[dict[str, Any]], dict[str, Any] | None]
+    ) -> None:
+        """Store what *change* returns for the JSON object at *key*, None for no change (see `_update_documents`)."""
+        def documents(data: dict[str, Any]) -> dict[str, dict[str, Any]]:
+            changed = change(data)
+            return {} if changed is None else {key: changed}
+
+        self._update_documents(key, default, documents)
+
+    def _update_documents(
+        self, key: str, default: dict[str, Any], change: Callable[[dict[str, Any]], dict[str, dict[str, Any]]]
+    ) -> None:
+        """Write the documents *change* returns for the JSON object at *key* (*default* when missing), all in one commit.
+
+        - Guarded by the revision of *key* that *change* was given
+        - *change* returns the new documents by key, none for no change, and reruns on fresh state after a conflict
+        - *change* raises StorageConflictError itself when it notices that its state is outdated
         - Another writer in between (tab autosave, cards, files, parallel uploads) retries, so no write is lost
+        - The write that first creates the file has no revision to guard it
         - Raises StorageConflictError when the file keeps changing
         """
-        key = project_json(slug)
-        for _ in range(_GUARDED_ATTEMPTS):
+        for _ in range(GUARDED_ATTEMPTS):
             try:
                 data, revision = self._docs.read_with_revision(key)
             except FileNotFoundError:
                 data, revision = None, None
             if not isinstance(data, dict):
-                data = self._default_project()
-            changed = change(data)
-            if changed is None:
-                return
+                data = default
             try:
-                self._docs.write(key, changed, expected=revision)
+                writes = change(data)
+                if writes:
+                    self._docs.apply(writes.items(), expected={key: revision} if revision else None)
             except StorageConflictError:
                 continue
             return
@@ -333,7 +384,7 @@ class ProjectStore:
 
     def forget_file_names(self, path: str) -> None:
         """Show *path* under its file name in every project that gives it a display name."""
-        for slug, data in self._projects():
+        for slug, data in self._projects(self._read_meta()):
             if _files_of(data).get(path) is not None:
                 self._mutate_files(slug, lambda files: {f: None if f == path else name for f, name in files.items()})
 

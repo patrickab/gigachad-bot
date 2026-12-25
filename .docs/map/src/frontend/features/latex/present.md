@@ -8,7 +8,7 @@ The present button in the LaTeX editor opens the presenter window as a popup wit
 
 ## Boundaries
 
-- The windows of a talk share only their address parameters and the broadcast channel, which connects windows of the same origin
+- The windows of a talk share their address parameters and the broadcast channel, which connects windows of the same origin; the presenter window also keeps a handle to the audience window it opened, to focus it and to notice that it was closed
 
 ## Where to change
 

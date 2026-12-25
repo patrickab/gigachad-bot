@@ -1,5 +1,6 @@
 // Chat attachment handling: normalizing stored URLs, the model-facing hidden content, and live reference re-reads.
 // - A persisted attachment URL is rebased onto the current API origin, keeping its path
+// - An app document loads from its `vaultPath` instead: a rename rewrites that key, not the stored URL
 import type { Attachment, ChatRequest, Message, ToolCallRecord } from "@/lib/domain/types"
 import { apiRoot, chatFileUrl, fileViewerRawUrl, ApiError, writeReference } from "@/lib/client"
 import { toolPayload } from "@/lib/toolCalls"
@@ -53,8 +54,14 @@ function rebaseOnApiOrigin(url: string): string | null {
   }
 }
 
+/** Whether `vaultPath` is the key of an app document (e.g. `project/<slug>/document/...`), not a file on disk or a library PDF. */
+function isAppDocumentKey(vaultPath: string): boolean {
+  return !vaultPath.startsWith("/") && !vaultPath.startsWith("PDFs/")
+}
+
 export function normalizeAttachment(a: Attachment, chatId: string | null, slug: string | null): Attachment {
   const active = a.active !== undefined ? a.active : !isImageAttachment(a)
+  if (a.vaultPath && isAppDocumentKey(a.vaultPath)) return { ...a, active, url: fileViewerRawUrl(a.vaultPath) }
   const rebased = a.url ? rebaseOnApiOrigin(a.url) : null
   const url = rebased ?? (a.vaultPath ? fileViewerRawUrl(a.vaultPath) : chatId ? chatFileUrl(chatId, a.name, slug) : a.url)
   return { ...a, active, url }

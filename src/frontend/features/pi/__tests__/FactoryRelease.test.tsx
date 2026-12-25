@@ -170,6 +170,35 @@ describe("FactoryReleaseRow's reads", () => {
     expect(statusReads()).toBe(readsAtEnd)
   })
 
+  it("starts one promotion however often the button is clicked until it ends, then says the new release is active", async () => {
+    let status: FactoryReleaseStatus = IDLE_BEHIND
+    let answerPromote: (promotion: typeof PROMOTION) => void = () => {}
+    api.callFactory.mockImplementation((action: string) =>
+      action === "release.promote" ? new Promise((resolve) => { answerPromote = resolve }) : Promise.resolve(status))
+    const clickPromote = () => fireEvent.click(screen.getByRole("button", { name: "Promote the factory release" }))
+    renderRow()
+    await advance(0)
+
+    clickPromote()
+    clickPromote()
+    expect(promoteCalls()).toHaveLength(1)
+
+    // Started, while the last status read still says a promotion can start
+    await act(async () => { answerPromote(PROMOTION) })
+    clickPromote()
+    expect(promoteCalls()).toHaveLength(1)
+
+    status = promoting
+    await advance(3_000)
+    clickPromote()
+    expect(promoteCalls()).toHaveLength(1)
+    expect(screen.queryByRole("status")).toBeNull()
+
+    status = promoted
+    await advance(3_000)
+    expect(screen.getByRole("status")).toHaveTextContent("The new release is active")
+  })
+
   it("polls on when the read after the promotion's start fails, without an earlier promotion's outcome", async () => {
     const earlier = { ...PROMOTION, state: "failed" as const, startedAt: "2026-12-14T21:00:00.000Z", error: "scenarios failed" }
     let isUnreadable = false

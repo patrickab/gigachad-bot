@@ -10,7 +10,7 @@
 //   harness/model/thinking winning over `places.deviations`; without it no global or project file is read
 // - Tool servers (contract `tool-server`): one grant per server of the resolved `serverTools`, issued before
 //   `createSession` (its MCP entry joins the definition after the role's own), bound to the session before the first
-//   `send`, revoked when `createSession` rejects; a server is used only through its `ToolServer` type
+//   `send`, revoked when `createSession`, a bind or that `send` rejects; a server is used only through its `ToolServer` type
 // - The turn's final message is the handoff; only when that is missing or invalid is the agent asked for it again
 //   (`awaitHandoff`), so a slip in the format does not lose the run's work
 // - `handoff` is marked handled at creation: a rejection the caller awaits late raises no unhandled rejection
@@ -26,7 +26,6 @@ import {
   type HarnessId,
   type JsonSchema,
   type SessionId,
-  type SessionSummary,
   type TranscriptItem,
   type TurnId,
   type TurnResult,
@@ -50,8 +49,8 @@ export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInpu
     ...place.definition,
     mcpServers: [...place.definition.mcpServers, ...grants.map((grant) => grant.mcpServer)],
   };
-  const session = await createSessionOrRevoke(grants, () =>
-    engine.createSession({
+  const { session, turn } = await revokeOnFailure(grants, async () => {
+    const session = await engine.createSession({
       agent,
       harness,
       model,
@@ -59,12 +58,13 @@ export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInpu
       ...(thinking === undefined ? {} : { thinking }),
       ...(run.title === undefined ? {} : { title: run.title }),
       ...(run.hooks === undefined ? {} : { hooks: run.hooks }),
-    }),
-  );
-  await Promise.all(grants.map((grant) => grant.bind(session.id)));
-  const turn = await engine.send(session.id, {
-    message: firstTurnMessage(run),
-    ...(role.handoffSchema === null ? {} : { outputSchema: role.handoffSchema }),
+    });
+    await Promise.all(grants.map((grant) => grant.bind(session.id)));
+    const turn = await engine.send(session.id, {
+      message: firstTurnMessage(run),
+      ...(role.handoffSchema === null ? {} : { outputSchema: role.handoffSchema }),
+    });
+    return { session, turn };
   });
 
   const handoff = settleHandoff<H>(engine, session.id, turn, role, run.onHandoffUsage);
@@ -118,15 +118,13 @@ function issueGrants(
   return servedTools.map(({ server, tools }) => server.issue({ role: roleName, tools }));
 }
 
-/** Revoke every grant when `createSession` rejects, then pass its rejection on unchanged. */
-async function createSessionOrRevoke(
-  grants: readonly ToolGrant[],
-  createSession: () => Promise<SessionSummary>,
-): Promise<SessionSummary> {
+/** Revoke every grant when `startRun` rejects, then pass its rejection on unchanged. */
+async function revokeOnFailure<Started>(grants: readonly ToolGrant[], startRun: () => Promise<Started>): Promise<Started> {
   try {
-    return await createSession();
+    return await startRun();
   } catch (error) {
-    await Promise.all(grants.map((grant) => grant.revoke()));
+    // Settled, not all: a revoke fails for the same reason as a bind (the state file), and would hide the cause.
+    await Promise.allSettled(grants.map((grant) => grant.revoke()));
     throw error;
   }
 }

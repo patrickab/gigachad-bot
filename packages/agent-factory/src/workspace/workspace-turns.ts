@@ -12,15 +12,20 @@
 import { mkdir } from "node:fs/promises";
 import { lockFile, unlockFile } from "../base/lock.ts";
 import { FactoryError, short } from "../base/util.ts";
+import { pinnedSlot } from "../pool/pi-slots.ts";
 import { listFolderHolders, turnLockPath, turnsDir, updateWorkspace, withWorkspace, type WorkspaceRecord } from "./workspaces.ts";
 
 /**
  * The workspace whose worktree is `root`, also a landed one whose folder is not freed yet; undefined when it is none.
- * One that has not landed comes first: a release cut short leaves a landed record on a slot another workspace then gets.
+ * A release cut short after the unpin leaves a record on a slot another workspace then gets: one that has not landed comes
+ * first, and among those the one the slot is pinned to.
  */
 export async function workspaceOfRoot(root: string): Promise<WorkspaceRecord | undefined> {
   const holders = (await listFolderHolders()).filter((record) => record.path === root);
-  return holders.find((record) => record.state !== "landed") ?? holders[0];
+  const unlanded = holders.filter((record) => record.state !== "landed");
+  const slots = await Promise.all(unlanded.map(({ id }) => pinnedSlot({ kind: "workspace", id })));
+  const pinHolder = unlanded.find((_, index) => slots[index]?.dir === root);
+  return pinHolder ?? unlanded[0] ?? holders[0];
 }
 
 /** From now on the sessions working in the workspace announce their turns. */

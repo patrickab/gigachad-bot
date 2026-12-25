@@ -216,7 +216,7 @@ test("a chain across two repositories (A: s1 and s3 on s2, B: s2 on s1) runs eve
   await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes" }, "user");
   const [firstStore, secondStore] = [`${basename(first)}/p`, `${basename(second)}/p`];
   const tagsOf = async (repo: string, store: string) => (await planWaves(repo, store)).map((wave) => wave.tag);
-  /** Commits `<name>.txt` in the store's plan worktree, marks the specification's wave merged and runs the plan stage. */
+  /** Commits `<name>.txt` in the central worktree of the store's plan, marks the specification's wave merged and runs the plan stage. */
   const mergeWave = async (repo: string, store: string, name: string) => {
     const { worktree } = (await readPlanState(store))!;
     writeFileSync(join(worktree, `${name}.txt`), `${name}\n`);
@@ -280,8 +280,8 @@ test("a cross-repository dependent's wave goal names the dependency's .deps path
   expect((await startApprovedPlan(first, "located", {})).updated).toEqual([]);
 });
 
-/** Commits `<name>.txt` on the store's plan branch through its worktree; answers the tips before and after, as a wave's merge records them. */
-async function commitOnPlanBranch(store: string, name: string): Promise<{ from: string; to: string }> {
+/** Commits `<name>.txt` on the central branch of the store's plan through its worktree; answers the tips before and after, as a wave's merge records them. */
+async function commitOnPlanCentral(store: string, name: string): Promise<{ from: string; to: string }> {
   const { worktree } = (await readPlanState(store))!;
   const from = git(worktree, "rev-parse", "HEAD");
   writeFileSync(join(worktree, `${name}.txt`), `${name}\n`);
@@ -299,7 +299,7 @@ async function mergeAndLand(waveId: string, merge: { from: string; to: string })
 
 test("a dependent wave's slots see the built-on repository's merged commit read-only at .deps, unmoved by later merges, and the plan lands on both targets", async () => {
   const { first, second, firstStore, secondStore, waveA } = await crossRepoPlan("linked");
-  const merged = await commitOnPlanBranch(firstStore, "built-on");
+  const merged = await commitOnPlanCentral(firstStore, "built-on");
   await mergeAndLand(waveA.id, merged);
   const [waveB] = await planWaves(second, secondStore);
   expect(waveB.dependencies).toEqual([{ repo: first, commit: merged.to }]);
@@ -318,13 +318,13 @@ test("a dependent wave's slots see the built-on repository's merged commit read-
 
   const seen = await dependencyInSlot();
   expect(seen).toEqual({ commit: merged.to, files: expect.arrayContaining(["built-on.txt"]), isWritable: false });
-  await commitOnPlanBranch(firstStore, "later");
+  await commitOnPlanCentral(firstStore, "later");
   await startApprovedPlan(first, "linked", {});
   const seenAfterLaterMerge = await dependencyInSlot();
   expect(seenAfterLaterMerge).toEqual(seen);
   expect(seenAfterLaterMerge.files).not.toContain("later.txt");
 
-  await mergeAndLand(waveB.id, await commitOnPlanBranch(secondStore, "dependent"));
+  await mergeAndLand(waveB.id, await commitOnPlanCentral(secondStore, "dependent"));
   expect([await isPlanLanded(firstStore), await isPlanLanded(secondStore)]).toEqual([true, true]);
   const [firstTarget, secondTarget] = [(await readPlanState(firstStore))!.landed!.target, (await readPlanState(secondStore))!.landed!.target];
   expect(git(first, "merge-base", merged.to, firstTarget)).toBe(merged.to);
@@ -333,13 +333,13 @@ test("a dependent wave's slots see the built-on repository's merged commit read-
 
 test("a two-repository plan whose built-on repository fails to land moves neither target", async () => {
   const { first, second, firstStore, secondStore, waveA } = await crossRepoPlan("unlanded");
-  await mergeAndLand(waveA.id, await commitOnPlanBranch(firstStore, "built-on"));
+  await mergeAndLand(waveA.id, await commitOnPlanCentral(firstStore, "built-on"));
   const [waveB] = await planWaves(second, secondStore);
   const targets = async () => [git(first, "rev-parse", (await readPlanState(firstStore))!.target), git(second, "rev-parse", (await readPlanState(secondStore))!.target)];
   const targetsBefore = await targets();
 
   writeFileSync(join((await readPlanState(firstStore))!.worktree, "dirt.txt"), "uncommitted\n");
-  await mergeAndLand(waveB.id, await commitOnPlanBranch(secondStore, "dependent"));
+  await mergeAndLand(waveB.id, await commitOnPlanCentral(secondStore, "dependent"));
   expect((await readPlanState(firstStore))!.landingFailure).not.toBeNull();
   expect([await isPlanLanded(firstStore), await isPlanLanded(secondStore)]).toEqual([false, false]);
   expect(await targets()).toEqual(targetsBefore);

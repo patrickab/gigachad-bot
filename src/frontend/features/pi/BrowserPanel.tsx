@@ -3,6 +3,7 @@
 // - Reports whether it is shown from its own size (a hidden pinned tab is `display: none`, so 0x0): the stream runs only then
 // - The page's viewport follows the panel's aspect (debounced), so the canvas fills it; a frame of another size is fitted
 // - The stream pauses on the last image while the agent is quiet (genai-host); the tab's dot shows it acting, also while hidden
+// - Without a running browser it says so and offers to start one: watching starts none
 // - Input is mapped to page coordinates
 //   (`x * deviceWidth / canvas CSS width`) and sent only while this view holds control
 "use client"
@@ -73,6 +74,7 @@ function StatusBar({ browser }: { browser: BrowserView }) {
   const tone: StatusTone = connection.state === "refused" ? "error" : !isOpen ? "idle" : status?.isAgentActing ? "active" : "ready"
   const connectionLabel = connection.state === "connecting" ? "Connecting…" : connection.state === "reconnecting" ? "Reconnecting…" : null
   const activity = status && agentActivity(status)
+  const canControl = isOpen && status?.isRunning === true
   return (
     <div className="flex flex-col gap-1 px-3 py-2 text-xs text-ink-muted">
       <div className="flex items-center gap-2">
@@ -81,7 +83,7 @@ function StatusBar({ browser }: { browser: BrowserView }) {
           {connectionLabel ?? (status ? controlLabel(status) : null)}
           {activity && <span className="text-ink-subtle"> · {activity}</span>}
         </span>
-        <button type="button" className={BUTTON_CLASS} disabled={!isOpen || !status} onClick={() => setControl(!status?.isHeldByYou)}>
+        <button type="button" className={BUTTON_CLASS} disabled={!canControl} onClick={() => setControl(!status?.isHeldByYou)}>
           {status?.isHeldByYou ? "Release control" : "Take control"}
         </button>
       </div>
@@ -182,17 +184,23 @@ export function BrowserPanel({ browser, onShownChange }: BrowserProps) {
     <section aria-label="Browser" className="flex min-h-0 flex-1 flex-col">
       <StatusBar browser={browser} />
       <OpenPages pages={browser.pages} />
-      <div ref={stageRef} className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
+      <div ref={stageRef} className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
         <BrowserCanvas browser={browser} stageSize={stageSize} />
+        {browser.status?.isRunning === false && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface text-xs text-ink-faint">
+            <span role="status">The browser is closed</span>
+            <button type="button" className={BUTTON_CLASS} onClick={browser.start}>Start browser</button>
+          </div>
+        )}
       </div>
     </section>
   )
 }
 
 /** The browser as a tab of the file panel. */
-export function BrowserTab({ isActing, ...props }: BrowserProps & { isActing: boolean }) {
+export function BrowserTab({ isActing, onClose, revealKey, ...props }: BrowserProps & { isActing: boolean; onClose: () => void; revealKey: string | null }) {
   return (
-    <PinnedPanel id="browser" label="Agent" icon={Globe} order={BROWSER_TAB_ORDER} isActive={isActing}>
+    <PinnedPanel id="browser" label="Agent" icon={Globe} order={BROWSER_TAB_ORDER} isActive={isActing} onClose={onClose} revealKey={revealKey}>
       <BrowserPanel {...props} />
     </PinnedPanel>
   )

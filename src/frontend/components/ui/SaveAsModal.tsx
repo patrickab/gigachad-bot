@@ -1,9 +1,11 @@
+// Dialog asking for one name to save something under. The caller closes it, so a failed save can keep it open with its `error`.
 "use client"
 
 import { useState, useRef, type ElementType } from "react"
 import { Save } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Dialog } from "./Dialog"
+import { ErrorText } from "./ErrorText"
 import { useResetOnOpen } from "@/hooks/useResetOnChange"
 
 interface SaveAsModalProps {
@@ -13,10 +15,12 @@ interface SaveAsModalProps {
   onSave: (name: string) => void
   title?: string
   icon?: ElementType
+  /** Why the last save failed, shown below the name. */
+  error?: string
 }
 
 /** Modal with one text input; Enter submits the trimmed value. */
-export function SaveAsModal({ open, onClose, onSave, title = "Save Chat", icon = Save }: SaveAsModalProps) {
+export function SaveAsModal({ open, onClose, onSave, title = "Save Chat", icon = Save, error }: SaveAsModalProps) {
   const [name, setName] = useState("")
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -46,6 +50,7 @@ export function SaveAsModal({ open, onClose, onSave, title = "Save Chat", icon =
           autoComplete="off"
           spellCheck={false}
         />
+        <ErrorText className="pt-2">{error}</ErrorText>
       </form>
     </Dialog>
   )

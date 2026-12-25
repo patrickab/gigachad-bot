@@ -1,3 +1,4 @@
+/** A plan's landing by `plans.finish` (`plan-landing.ts`): what refuses it, what stops it and its fix waves, over real git repos. */
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -6,7 +7,7 @@ import type { PlanState, WaveStage } from "../answers.ts";
 import { callAction } from "../core.ts";
 import { PLAN_FIX_WAVES } from "./plan-landing.ts";
 import { planNameOf } from "../wave/wave-store.ts";
-import { proofsDir, proofView } from "../wave/gates-prove.ts";
+import { proofsDir, proofView } from "../central/central.ts";
 import { readPlanState } from "./plan-state.ts";
 import { liveWaveRunners, appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-store.ts";
 
@@ -50,6 +51,18 @@ describe("plans.finish on a landing stop", () => {
     expect((await readPlanState(plan.plan))!.landingFailure?.reason).toContain(answer.fixWave!.tag);
   }
 
+  test("a plan with an open wave is refused: its merged work stays off the target, no landing is recorded", async () => {
+    const { plan } = await approvedPlanStore(await registeredRepo());
+    commit(plan.worktree, "planned.txt", "planned\n");
+    await endedWave(plan, "w1", "merged");
+    const openWave = await endedWave(plan, "w2", "merged");
+    await appendWaveEvent(openWave, { kind: "stage", stage: "building", reason: null });
+    const [centralBefore, targetBefore] = [headOf(plan, plan.branch), headOf(plan, plan.target)];
+    await expectError(finish(plan), "refused");
+    expect([headOf(plan, plan.branch), headOf(plan, plan.target)]).toEqual([centralBefore, targetBefore]);
+    expect(await readPlanState(plan.plan)).toMatchObject({ landed: null, landingFailure: null });
+  });
+
   test("a conflicting target declares the fix wave on the target merged into central with its markers", async () => {
     const plan = await conflictingPlan();
     const [centralBefore, targetTip] = [headOf(plan, plan.branch), headOf(plan, plan.target)];
@@ -61,7 +74,7 @@ describe("plans.finish on a landing stop", () => {
     expect(git(plan.repo, "show", `${markers}:a.txt`)).toContain("<<<<<<<");
   });
 
-  test("conflicting uncommitted changes of the plan's worktree are kept under their ref and merged onto the synced tip", async () => {
+  test("conflicting uncommitted changes of the plan's central worktree are kept under their ref and merged onto the synced tip", async () => {
     const { plan } = await approvedPlanStore(await registeredRepo());
     commit(plan.worktree, "planned.txt", "planned\n");
     await endedWave(plan, "w1", "merged");

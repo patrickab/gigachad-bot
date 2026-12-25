@@ -18,11 +18,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`utc_now_iso`](#interface-utc_now_iso) | function | ×2 | ×4 | Current UTC time as an ISO 8601 string. | `src/lib/clock.py:6-8` |
+| [`utc_now_iso`](#interface-utc_now_iso) | function | ×2 | ×3 | Current UTC time as an ISO 8601 string. | `src/lib/clock.py:6-8` |
 
 <a id="interface-utc_now_iso"></a>
 
-**`utc_now_iso`** · `src/lib/clock.py:6-8` · function · ×2 files · ×4 uses
+**`utc_now_iso`** · `src/lib/clock.py:6-8` · function · ×2 files · ×3 uses
 
 ```python
 def utc_now_iso() -> str

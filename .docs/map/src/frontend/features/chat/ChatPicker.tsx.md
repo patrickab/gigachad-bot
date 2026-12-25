@@ -29,6 +29,7 @@ Facts:
 
 - [`src/frontend/components/ui/CommandPicker.tsx`](../../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/components/ui/SessionCard.tsx`](../../components/ui/SessionCard.tsx.md)
 - [`src/frontend/contexts/ProjectContext.tsx`](../../contexts/ProjectContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/chat/ChatContainer.tsx`](ChatContainer.tsx.md)
@@ -47,12 +48,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatPicker`](#interface-ChatPicker) | function | ×1 | ×1 | Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's… | `src/frontend/features/chat/ChatPicker.tsx:72-75` |
+| [`ChatPicker`](#interface-ChatPicker) | function | ×1 | ×1 | Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's… | `src/frontend/features/chat/ChatPicker.tsx:68-71` |
 | [`groupByProject`](#interface-groupByProject) | function | ×0 | ×0 | One group per project (chats without one in "General"), groups ordered by their newest chat, chats newest first. | `src/frontend/features/chat/ChatPicker.tsx:30-43` |
 
 <a id="interface-ChatPicker"></a>
 
-**`ChatPicker`** · `src/frontend/features/chat/ChatPicker.tsx:72-75` · function · ×1 files · ×1 uses
+**`ChatPicker`** · `src/frontend/features/chat/ChatPicker.tsx:68-71` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatPicker({ onOpenChat }: { onOpenChat: OpenChat })

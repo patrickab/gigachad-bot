@@ -2,11 +2,13 @@
 
 Runs agents that explore a repository for problems and judge what was found, and remembers their jobs across aborts.
 
-An exploration is one named search through a repository whose findings are kept by the exploration plugin of memory-store; this directory keeps which agent worked on what. The rules the agents share have one home in `findings.ts`: the goal, what counts as a finding, its ranks, the form of the findings in a report, and that these agents only read the map and take none of its texts as proof.
+An exploration is one named search through a repository; its findings are kept by the exploration plugin of memory-store, while this directory keeps which agent worked on what. `repo-map populate` runs its three passes. The workflow pass has one agent list the main workflows and a fresh one follow each across all modules. The decoupling pass gives agents the folders that imports and git history show as coupled.
 
-Three passes, each a file of its own, send out the agents. The workflow pass has one agent list the workflows that matter most and then a fresh agent follow each of them across all modules. The decoupling pass looks for parts to separate: `coupling.ts` computes facts from the imports and the git history (import cycles, imports between folders or past a folder's public interface, files that change together), and agents examine the folders these facts name, in groups of neighbours. The judge pass gives every proposed finding to an agent that did not find it, which tries to refute it and settles it as confirmed, rejected or duplicate; a duplicate whose original is rejected is judged again, in further rounds of the same run or in a later one.
+The judge pass then hands each proposed finding to an agent told to refute it, which settles it as confirmed, rejected or duplicate. All three start their agents through `recorded-jobs.ts`, which logs each one in the map's store and closes the entry only after the pass has taken over the report or the agent ended without a usable one. An unusable or incomplete report gets one retry; a storage fault ends the run and leaves the entry open. In a later run of the same exploration each pass first collects its own open agents, and work whose agent may still run gets no second one. What is left to do follows from the log for workflows and folders, and from the stored findings for the judges.
 
-All three start their agents through `recorded-jobs.ts`, which uses the scout engine of the populate command and records each agent in a log in the map's store before waiting for it. When an agent ended, the calling pass takes over what its report holds, and then the log entry is closed. An unusable report, or one that leaves out part of its work, gets one more agent that is told the reason. When storing a report's content fails, the run ends and the entry stays open. A later run of the same exploration first collects the agents an earlier run left open; one that may still run stays open and its work gets no other agent in that run. What is left to do follows from the log for workflows and folders, and from the stored findings for the judges.
+## Boundaries
+
+- The exploration plugin of memory-store is imported by its package name, because the plugin boundary forbids a relative import
 
 ## Where to change
 
@@ -15,6 +17,7 @@ All three start their agents through `recorded-jobs.ts`, which uses the scout en
 - Change which workflows are listed, how many, or how an agent follows one: `packages/memory-store/ts/repo_map/explore/workflow-pass.ts`
 - Change which folders are examined for decoupling, how many one agent gets, or what it looks for: `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`
 - Change when a finding is confirmed or rejected, or how many one judge gets: `packages/memory-store/ts/repo_map/explore/judge-pass.ts`
+- Change how agents of an aborted run are collected, or when a failed job is retried: `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts`, `packages/memory-store/ts/repo_map/explore/records.ts`
 
 ## Parent
 

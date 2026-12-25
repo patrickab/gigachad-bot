@@ -1,14 +1,14 @@
 # `packages/memory-store/ts/repo_map/render`
 
-Writes a repository's map as linked markdown pages into its `.docs` folder.
+Writes a repository's map as linked markdown pages, by default into its `.docs` folder.
 
 This puts the stored map, which lives outside the repository, into documentation files people and agents can open there. A render reads the map once and builds the text of the module map and of one page per directory and file in memory. A sync then writes only the pages that changed and removes obsolete ones. An unchanged map renders to identical bytes, so the pages carry no versions, times or staleness marks. A failure is not caught; running the render again brings the folder up to date.
 
 ## Boundaries
 
 - Owns only `module-map.md` and `map/` in the output directory: other files there are never written or removed
-- Performs no git action and calls no model
-- What a directory shows and in which order is decided by the map views, not here
+- Runs git to read the repository but changes nothing in it, and calls no model
+- What a directory holds, its one-line summary and the order of its interface rows come from the map views; the order of children in the tree and in the contents table is set here
 
 ## Parent
 

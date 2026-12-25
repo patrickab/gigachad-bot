@@ -2,12 +2,12 @@
 
 Ready-made LaTeX slides for things that unfold over time: a sequence of steps and a project timeline.
 
-Each file is one example slide that the slide picker offers and the example deck shows. The slides only fill in content; the drawing is done by environments of the presentation theme.
+Each file is one example slide that the slide picker offers and the example deck shows. The slides fill in content and centre it in the frame; the drawing is done by environments of the presentation theme.
 
 ## Boundaries
 
 - Every file starts with a line `% <Label>: <purpose>` followed by exactly one frame, else it is skipped
-- The build script opens a deck subsection at each of the two files: renaming either stops the build
+- The build script opens a deck subsection at each of the two files: the build stops when either is skipped or renamed beyond its number
 
 ## Parent
 

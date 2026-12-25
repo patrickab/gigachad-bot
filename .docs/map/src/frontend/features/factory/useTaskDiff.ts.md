@@ -26,16 +26,17 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/factory/TaskView.tsx`](TaskView.tsx.md)
+- [`src/frontend/features/mobile/factory/TaskScreen.tsx`](../mobile/factory/TaskScreen.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTaskDiff`](#interface-useTaskDiff) | function | ×1 | ×1 | The files of task `taskId`'s diff, undefined until the first answer. | `src/frontend/features/factory/useTaskDiff.ts:14-40` |
+| [`useTaskDiff`](#interface-useTaskDiff) | function | ×2 | ×2 | The files of task `taskId`'s diff, undefined until the first answer. | `src/frontend/features/factory/useTaskDiff.ts:14-40` |
 
 <a id="interface-useTaskDiff"></a>
 
-**`useTaskDiff`** · `src/frontend/features/factory/useTaskDiff.ts:14-40` · function · ×1 files · ×1 uses
+**`useTaskDiff`** · `src/frontend/features/factory/useTaskDiff.ts:14-40` · function · ×2 files · ×2 uses
 
 ```ts
 export function useTaskDiff(taskId: string, revision: number, started: boolean): { files: BranchDiffFile[] | undefined; error: string }

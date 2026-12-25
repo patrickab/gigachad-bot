@@ -15,7 +15,7 @@ Invariants:
 - Mount it once per canvas: a changed key keeps showing the old document until the new one loads
 
 Facts:
-- A key starting with `/` is a disk canvas: read once, without live updates
+- A key starting with `/` is a disk canvas: read once, without live updates; one that is no valid canvas is a load error
 
 ## Directory
 

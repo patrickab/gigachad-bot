@@ -2,7 +2,7 @@
 
 The app's settings: model and reasoning choice, model providers, system prompts, theme, server address, Pi packages.
 
-Holds the controls with which the user decides which model answers, how much it reasons and how the app behaves. Two entry points lead to most of it: the settings menu in the sidebar, and the model picker that every chat and agent thread uses. The settings menu opens the prompt editor and the gallery of Pi packages (extensions for the Pi coding agent). The model picker switches in place to the "Manage models" view and holds that view's state: provider and model changes are saved at once, while edited default models are saved only when the picker closes.
+Holds the controls with which the user decides which model answers, how much it reasons and how the app behaves. Two entry points lead to most of it: the settings menu in the sidebar, and the model picker that the desktop's chats and agent threads use; the phone has pickers of its own. The settings menu opens the prompt editor and, for users with host access, the gallery of Pi packages (extensions for the Pi coding agent). The model picker switches in place to the "Manage models" view and holds that view's state: provider and model changes are saved at once, while edited default models are saved only when the picker closes. For an agent thread whose harness (agent program) brings only its own models, the caller puts a list of these in place of that view.
 
 ## Boundaries
 
@@ -13,7 +13,7 @@ Holds the controls with which the user decides which model answers, how much it 
 
 - Add a switch or option to the settings menu: `src/frontend/features/settings/SettingsMenu.tsx`
 - Change how providers or default models are edited and when they are saved: `src/frontend/features/settings/ModelSettingsPanel.tsx`, `src/frontend/features/settings/useModelSettings.tsx`
-- Change which models can be picked, or the choice of harness for an agent thread: `src/frontend/features/settings/ModelDropdown.tsx`
+- Change how the picker groups and lists models, or shows the harness choice its caller hands it: `src/frontend/features/settings/ModelDropdown.tsx`
 - Change which effort is sent when a model lacks the user's chosen level: `src/frontend/features/settings/ReasoningSelector.tsx`
 
 ## Parent
@@ -32,7 +32,7 @@ Holds the controls with which the user decides which model answers, how much it 
 | [`PromptEditor.tsx`](settings/PromptEditor.tsx.md)             | Window for managing system prompts: edit, create, reorder and delete them, and insert reusable text blocks. |
 | [`ReasoningSelector.tsx`](settings/ReasoningSelector.tsx.md)   | The control for how much a model should reason, and the rule for which effort level a model actually gets. |
 | [`ServerAddress.tsx`](settings/ServerAddress.tsx.md)           | The desktop app's server settings: the first-start prompt for the server address and the rows to change it or dev mode. |
-| [`SettingsMenu.tsx`](settings/SettingsMenu.tsx.md)             | The settings menu in the sidebar: system prompt, Deep Research options, display switches, desktop and host actions. |
+| [`SettingsMenu.tsx`](settings/SettingsMenu.tsx.md)             | The settings menu in the sidebar: system prompt, Deep Research and web search options, display switches, host actions. |
 | [`ThemeToggle.tsx`](settings/ThemeToggle.tsx.md)               | The button that switches the app between light and dark theme. |
 | [`useCompactLabel.ts`](settings/useCompactLabel.ts.md)         | Decides whether the model picker's name must collapse because it would cover the chat column. |
 | [`useModelSettings.tsx`](settings/useModelSettings.tsx.md)     | Holds the state of the "Manage models" view and saves its changes, with the line showing a failed save. |

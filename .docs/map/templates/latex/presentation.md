@@ -2,13 +2,13 @@
 
 LaTeX template for polished slide decks: the theme, ready-made slide patterns and the guide for using them.
 
-It keeps decks consistent: every slide starts from a ready pattern, called a primitive, instead of custom markup. A talk either starts here or moves here from the draft template once its content is settled.
+It keeps decks consistent: the style guide asks for every content slide to start from a ready pattern, called a primitive, instead of custom markup. A talk either starts here or moves here from the draft template once its content is settled.
 
 A new deck starts from the skeleton and gets its own copy of the theme file, which draws the agenda, chapter slides and footer from the deck's sections. The LaTeX chat agent reads the style guide to pick the pattern that fits what a slide should say; users choose the same patterns in the app's slide picker. The build script `templates/latex/render.py` puts all patterns into the skeleton to generate the example deck, whose PDF supplies the picker's preview images.
 
 ## Boundaries
 
-- Slide patterns supply only content; how they look comes from the theme
+- Slide patterns supply the content and a few layout choices, such as column widths and gaps; the rest of how they look comes from the theme
 - Rules shared by all LaTeX themes belong in the LaTeX agent's prompt, `templates/workbench/latex.md`, not in the style guide here
 - `example.tex` is generated and never edited by hand
 

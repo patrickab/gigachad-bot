@@ -2,7 +2,7 @@
  * Declaring a wave (`declareWave`) and adding its tasks (`addWaveTasks`), with the checks of their params.
  * - `declareWave` declares a wave in full or not at all: a step that fails leaves no branch, no record, no task
  * - A plan's wave that gets a gate proof starts on its central branch synced with the plan's target
- * - A wave without `after` starts at once on a base proof (`gates-prove.ts`); one with `after` waits in the queue (`wave-queue.ts`)
+ * - A wave without `after` starts at once on a base proof (`central/proof.ts`); one with `after` waits in the queue (`wave-queue.ts`)
  * - The plan's steps (`WavePlanSteps`) come from the caller in plan/ or actions/: plan/ lies above wave
  * - A declared wave records its `wave` run fact (contract run-facts) once it stands: it puts the wave into the covered
  *   waves; recording never fails the declaration
@@ -10,7 +10,7 @@
  *   declared without them gets its plan store's (`storeDependencies`)
  */
 import { realpath, rm } from "node:fs/promises";
-import { baseProof } from "./gates-prove.ts";
+import { cleanUpCentral, forkCentral, proveCentral } from "../central/central.ts";
 import { waveContracts } from "./contracts.ts";
 import { cancelTask, findTask } from "./wave-task-steps.ts";
 import { checkedOutBranch, git } from "../base/git.ts";
@@ -22,31 +22,33 @@ import type { PlanState, StoredSettings, ThinkingLevel, WaveDeclaration, WaveDep
 import { loadSettings, registeredRepos, resolveSettings, roleModel, coderModels } from "../base/settings.ts";
 import { requireConventionalTitle } from "../task/commitmsg.ts";
 import { FactoryError, isRecord, nonEmpty, oneLine, short } from "../base/util.ts";
-import { waveClosed, type NewWaveEvent, type WaveFold } from "./wave-record.ts";
+import { waveCentral, waveClosed, type NewWaveEvent, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvent, appendWaveEvents, createWave, findWave, listWaves, readWave, removeWave, planNameOf, pokeWaveRunner, stopWaveRunners, storeDependencies, waveDir, waveRecords } from "./wave-store.ts";
 import { unreachableKeys, validateTaskSpecs, checkFileOverlaps, type TaskStates } from "./wave-tasks.ts";
 import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
+import { isWaveMerge } from "./wave-proof-gate.ts";
 import { resolveAfter } from "./wave-queue.ts";
-import { detachOrphanedBranch } from "./wave-cancel.ts";
 
-/** The wave branch of `tag` on `target`: `<target>-<tag with "/" as "-">`. */
-export function waveBranchName(target: string, tag: string): string {
+/** The name of the central branch of a wave `tag` on `target`: `<target>-<tag with "/" as "-">`. */
+export function waveCentralBranchName(target: string, tag: string): string {
   return `${target}-${tag.replaceAll("/", "-")}`;
 }
 
-/** Free an existing wave branch that only cancelled waves name, so `waves.start` may declare its tag again.
- *  An empty branch is deleted; one with commits the target lacks is renamed after the newest of those waves. */
+/**
+ * Frees an existing central branch that only cancelled waves name, so `waves.start` may declare its tag again: deleted,
+ * or renamed after the newest of those waves when it has commits the target lacks.
+ */
 async function freeCancelledWavesBranch(repo: string, branch: string, target: string, tag: string): Promise<void> {
   const holders = (await listWaves({ repo, scope: "all" })).filter(({ fold }) => fold.branch === branch);
   if (holders.length === 0 || holders.some(({ fold }) => fold.stage !== "cancelled")) {
-    throw new FactoryError("refused", `${repo}: the wave branch ${branch} exists already (another wave of tag ${tag} on ${target}?)`);
+    throw new FactoryError("refused", `${repo}: the wave's central branch ${branch} exists already (another wave of tag ${tag} on ${target}?)`);
   }
-  await detachOrphanedBranch(repo, branch);
-  const isEmpty = (await runCommand(["git", "merge-base", "--is-ancestor", branch, target], { cwd: repo })).exitCode === 0;
-  const newest = holders.reduce((latest, wave) => (wave.fold.createdAt > latest.fold.createdAt ? wave : latest)).declaration.id;
-  const command = isEmpty ? ["git", "branch", "-D", branch] : ["git", "branch", "-m", branch, `${branch}-${newest.slice(0, 8)}`];
-  const freed = await runCommand(command, { cwd: repo });
-  if (freed.exitCode !== 0) throw new FactoryError("failed", `${repo}: freeing the wave branch ${branch} failed: ${oneLine(freed.output)}`);
+  const newest = holders.reduce((latest, wave) => (wave.fold.createdAt > latest.fold.createdAt ? wave : latest)).fold;
+  // Two waves can share a branch name on different targets: its commits are judged against the new wave's.
+  const { isBranchKept } = await cleanUpCentral({ ...waveCentral(newest), target });
+  if (!isBranchKept) return;
+  const renamed = await runCommand(["git", "branch", "-m", branch, `${branch}-${newest.id.slice(0, 8)}`], { cwd: repo });
+  if (renamed.exitCode !== 0) throw new FactoryError("failed", `${repo}: freeing the wave's central branch ${branch} failed: ${oneLine(renamed.output)}`);
 }
 
 /**
@@ -146,7 +148,7 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
   const plan = params.plan === undefined ? null : await planSteps.readPlan(params.plan);
   const target = plan?.branch ?? (await checkedOutBranch(runCommand, cwd));
   await requireTarget(repo, target);
-  const branch = waveBranchName(target, tag);
+  const branch = waveCentralBranchName(target, tag);
   if ((await runCommand(["git", "check-ref-format", "--branch", branch], { cwd: repo })).exitCode !== 0) {
     throw new FactoryError("invalid", `waves.start: ${branch} (target and tag) is no valid branch name`);
   }
@@ -156,12 +158,11 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
   if (plan !== null && after.length === 0) await planSteps.syncCentralBranch(plan);
   // Last of the checks: freeing changes git state, so a refused start leaves it as it was.
   if (await localBranchExists(repo, branch)) await freeCancelledWavesBranch(repo, branch, target, tag);
-  // A queued wave's branch moves to the target's tip when it starts (`startQueuedWave`); one without `after` starts at once, its tasks wait for the proof.
+  // A queued wave's central branch moves to the target's tip when it starts (`startQueuedWave`); one without `after` starts at once, its tasks wait for the proof.
   const base = await git(runCommand, repo, ["rev-parse", "--verify", `refs/heads/${target}^{commit}`]);
   // A wave after others starts on a tip their merge produced: known green.
   const proofDependencies = params.plan === undefined ? null : { plan: planNameOf(params.plan), dependencies };
-  const proof = after.length > 0 ? null : await baseProof(repo, target, base, origin ?? null, proofDependencies, env ?? process.env);
-  await git(runCommand, repo, ["branch", branch, base]);
+  const proof = after.length > 0 ? null : await proveCentral(repo, target, base, origin ?? null, env ?? process.env, { dependencies: proofDependencies, isWaveMerge });
   const declaration: WaveDeclaration = {
     id: crypto.randomUUID(),
     repo,
@@ -185,14 +186,16 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
     overrides,
   };
   // Declared in full or not at all: a step that fails leaves no branch, no record (and no task a runner started).
-  try {
-    await createWave(declaration);
-    if (specs.length > 0) await appendWaveEvent(declaration.id, { kind: "tasks", tasks: specs });
-    await pokeWaveRunner(declaration.id, env);
-  } catch (error) {
-    await undoWaveStart(declaration).catch(() => undefined);
-    throw error;
-  }
+  await forkCentral({ ...waveCentral(declaration), base }, async () => {
+    try {
+      await createWave(declaration);
+      if (specs.length > 0) await appendWaveEvent(declaration.id, { kind: "tasks", tasks: specs });
+      await pokeWaveRunner(declaration.id, env);
+    } catch (error) {
+      await undoWaveStart(declaration.id).catch(() => undefined);
+      throw error;
+    }
+  });
   await recordWaveFact(declaration);
   return { wave: (await lookWave(declaration.id)).view };
 }
@@ -251,11 +254,10 @@ async function recordWaveFact({ id, plan, repo, base, createdAt }: WaveDeclarati
   await recordRunFact({ fact: "wave", at: createdAt, wave: id, plan, repo, base, factoryYaml: factoryYamlHash });
 }
 
-/** Undoes a `waves.start` that failed midway: its runner, any task it started, its home, its record and its branch. */
-async function undoWaveStart(declaration: WaveDeclaration): Promise<void> {
-  await stopWaveRunners(declaration.id).catch(() => undefined);
-  for (const record of await waveRecords(declaration.id)) await deleteTask(record).catch(() => undefined);
-  await rm(await realpath(waveDir(declaration.id)), { recursive: true, force: true }).catch(() => undefined);
-  await removeWave(declaration.id);
-  await runCommand(["git", "branch", "-D", declaration.branch], { cwd: declaration.repo });
+/** Undoes a `waves.start` that failed midway: its runner, any task it started, its home and its record. */
+async function undoWaveStart(id: string): Promise<void> {
+  await stopWaveRunners(id).catch(() => undefined);
+  for (const record of await waveRecords(id)) await deleteTask(record).catch(() => undefined);
+  await rm(await realpath(waveDir(id)), { recursive: true, force: true }).catch(() => undefined);
+  await removeWave(id);
 }

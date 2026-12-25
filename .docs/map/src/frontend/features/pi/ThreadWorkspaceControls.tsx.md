@@ -54,20 +54,81 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/mobile/thread/ThreadChanges.tsx`](../mobile/thread/ThreadChanges.tsx.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](useThreadWorkspace.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadWorkspaceControls`](#interface-ThreadWorkspaceControls) | function | ×1 | ×1 | The thread's workspace state and actions; nothing while it has no workspace or before its first read. | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:136-199` |
+| [`ACTION_LABELS`](#interface-ACTION_LABELS) | constant | ×1 | ×1 |  | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:49` |
+| [`ACTION_REQUESTS`](#interface-ACTION_REQUESTS) | constant | ×1 | ×1 |  | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:44-47` |
+| [`LANDING_FAILURES`](#interface-LANDING_FAILURES) | constant | ×1 | ×1 | Why a landing failed, by the factory's `last_land.reason`. | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:52-58` |
+| [`ThreadWorkspaceControls`](#interface-ThreadWorkspaceControls) | function | ×1 | ×1 | The thread's workspace state and actions; nothing while it has no workspace or before its first read. | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:137-200` |
+| [`WorkspaceAction`](#interface-WorkspaceAction) | type | ×1 | ×2 |  | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:39` |
+| [`offeredActions`](#interface-offeredActions) | function | ×1 | ×2 | The actions the factory accepts in the workspace's state. | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:111-116` |
+| [`workspaceStatus`](#interface-workspaceStatus) | function | ×1 | ×1 | The one thing the owner must know first, as the bar's short label. | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:90-100` |
+
+<a id="interface-ACTION_LABELS"></a>
+
+**`ACTION_LABELS`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:49` · constant · ×1 files · ×1 uses
+
+```tsx
+export const ACTION_LABELS: Record<WorkspaceAction | "rename", string>
+```
+
+<a id="interface-ACTION_REQUESTS"></a>
+
+**`ACTION_REQUESTS`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:44-47` · constant · ×1 files · ×1 uses
+
+```tsx
+export const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Promise<ThreadWorkspaceState>>
+```
+
+<a id="interface-LANDING_FAILURES"></a>
+
+**`LANDING_FAILURES`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:52-58` · constant · ×1 files · ×1 uses
+
+```tsx
+export const LANDING_FAILURES: Record<string, string>
+```
+
+Why a landing failed, by the factory's `last_land.reason`.
 
 <a id="interface-ThreadWorkspaceControls"></a>
 
-**`ThreadWorkspaceControls`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:136-199` · function · ×1 files · ×1 uses
+**`ThreadWorkspaceControls`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:137-200` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceControlsProps)
 ```
 
 The thread's workspace state and actions; nothing while it has no workspace or before its first read.
+
+<a id="interface-WorkspaceAction"></a>
+
+**`WorkspaceAction`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:39` · type · ×1 files · ×2 uses
+
+```tsx
+export type WorkspaceAction
+```
+
+<a id="interface-offeredActions"></a>
+
+**`offeredActions`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:111-116` · function · ×1 files · ×2 uses
+
+```tsx
+export function offeredActions(workspace: ThreadWorkspace): WorkspaceAction[]
+```
+
+The actions the factory accepts in the workspace's state.
+
+<a id="interface-workspaceStatus"></a>
+
+**`workspaceStatus`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:90-100` · function · ×1 files · ×1 uses
+
+```tsx
+export function workspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus
+```
+
+The one thing the owner must know first, as the bar's short label.

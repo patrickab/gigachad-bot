@@ -2,19 +2,19 @@
 
 Hides the differences between web browser and Linux desktop app from the rest of the frontend.
 
-The same frontend runs in a normal browser and inside the desktop app, a native window around the page built with Tauri. Notifications, external links, file picking, the server address and the production or development mode work differently in each, so the rest of the frontend asks one platform object for them.
+The same frontend runs in a normal browser and inside the desktop app, a native window around the page built with Tauri. External links, the server address and the production or development mode work differently in each. The rest of the frontend asks one platform object for the address and the mode, and for the file chooser of workspace uploads; external links need no call, since the desktop version catches link clicks and `window.open` itself. The object also offers notifications, but the notifications about agent runs in `src/frontend/features/pi/notifications.ts` use the Notification API directly.
 
-The object is chosen once, when the module loads: the desktop version if Tauri's injected globals are present, otherwise the browser version, which also serves the static prerender. Choosing the desktop version starts work at once: it takes over external links and page zoom, moves an old stored server address to its new place and checks for an app update. Setting the server address or mode restarts the desktop app, so the caller only ever hears back about a refusal; in the browser these calls fail, so callers check the platform first.
+The object is chosen once, when the module loads: the desktop version if Tauri's injected globals are present, otherwise the browser version, which also serves the static prerender. Choosing the desktop version starts work at once: it takes over external links and page zoom, moves an old stored server address to its new place if none is set there, and checks for an app update if a server address is set. Setting the server address or mode restarts the desktop app, so the caller can count on an answer only for a refusal; in the browser these calls fail, so callers check the platform first.
 
 ## Boundaries
 
-- Tauri packages and globals are used only inside this directory; eslint enforces it
-- Any part of the frontend may use the platform object; the device settings registry also reads the desktop version's storage key names
+- Outside this directory eslint refuses Tauri packages and globals; the theme stylesheet script in `src/frontend/app/layout.tsx`, a string eslint does not check, reads the Tauri globals itself
+- Any part of the frontend except the data layer `src/frontend/lib/client` and the libraries in `src/frontend/packages` may use the platform object; the device settings registry also reads the desktop version's storage key names
 
 ## Where to change
 
 - Offer the frontend another capability that differs between browser and desktop app: `src/frontend/lib/platform/browser.ts`, `src/frontend/lib/platform/desktop.ts`, `src/frontend/lib/platform/index.ts`
-- Change how notifications or file picking work, in the desktop app too: `src/frontend/lib/platform/browser.ts`
+- Change how the file chooser of workspace uploads works, in the desktop app too: `src/frontend/lib/platform/browser.ts`
 
 ## Parent
 

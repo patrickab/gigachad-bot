@@ -1,6 +1,11 @@
+"""`lib.text_merge`: which side's text a merge keeps, and that a git that cannot merge raises instead of answering a text."""
+
+import subprocess
+
 import pytest
 
-from lib.text_merge import merge_theirs
+from lib import text_merge
+from lib.text_merge import TextMergeError, merge_theirs
 
 
 @pytest.mark.parametrize(
@@ -25,3 +30,22 @@ def test_a_final_newline_only_one_side_has_is_not_an_edit():
     assert merge_theirs("a\nb\nc\nd", "a\nb\nC\nd\n", "a\nb\nc\nd\ne") == "a\nb\nC\nd\ne\n"
     # The agent dropped the final newline and changed nothing else.
     assert merge_theirs("a\nb\nc\nd\n", "a\nb\nC\nd\n", "a\nb\nc\nd") == "a\nb\nC\nd\n"
+
+
+def git_is_missing(command: list[str], **_options: object) -> subprocess.CompletedProcess[bytes]:
+    raise FileNotFoundError(2, "No such file or directory", command[0])
+
+
+def git_times_out(command: list[str], **_options: object) -> subprocess.CompletedProcess[bytes]:
+    raise subprocess.TimeoutExpired(command, 10)
+
+
+def git_fails_after_partial_output(command: list[str], **_options: object) -> subprocess.CompletedProcess[bytes]:
+    return subprocess.CompletedProcess(command, 255, stdout=b"half a mer", stderr=b"error: cannot merge")
+
+
+@pytest.mark.parametrize("run_git", [git_is_missing, git_times_out, git_fails_after_partial_output])
+def test_a_git_that_cannot_merge_raises(monkeypatch: pytest.MonkeyPatch, run_git):
+    monkeypatch.setattr(text_merge.subprocess, "run", run_git)
+    with pytest.raises(TextMergeError):
+        merge_theirs("a\n", "ours\n", "theirs\n")

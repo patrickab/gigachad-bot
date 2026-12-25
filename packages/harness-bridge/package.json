@@ -9,7 +9,7 @@
     "./tools": "./src/tools/index.ts"
   },
   "scripts": {
-    "types": "tsc --noEmit",
+    "types": "../../node_modules/typescript-7/bin/tsc --noEmit",
     "test": "bun test"
   },
   "devDependencies": {

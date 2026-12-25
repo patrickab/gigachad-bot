@@ -1,19 +1,24 @@
 // One saved chat at phone width: its messages with the thread view's transcript parts, and the composer with the model picker.
 // - Tool calls of a reply show as one line each, above its text, and open their arguments and result on tap
+// - A model's reasoning is folded between the texts it wrote, as on the desktop (`splitAnswer`)
+// - A message on its way shows dimmed until its files arrived and the reply begins
 // - While a reply streams the composer offers only Stop: chats have no steer or follow-up
 // - Follows the bottom while the reader is there; scrolled up, streamed text does not move the view
 // - Fills its parent (`h-full`)
 "use client"
 
-import { memo, useLayoutEffect, useRef, useState } from "react"
+import { memo, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useResourceOnMount } from "@/hooks/useResource"
 import { modelsResource, type Json } from "@/lib/client"
+import { splitAnswer } from "@/lib/answerSegments"
 import type { Message, ToolCallRecord } from "@/lib/domain/types"
 import { rememberLastModel, useUserSetting } from "@/lib/settings/userSettings"
-import { MobileComposer } from "../MobileComposer"
-import { AssistantMessage, ToolCallRow, UserMessage } from "../thread/transcriptParts"
-import { ChatModelPicker } from "./ChatModelPicker"
+import { submitDraft, useDraft, type DraftMessage } from "../drafts"
+import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
+import { AssistantMessage, ReasoningBlock, ToolCallRow, UserMessage } from "../thread/transcriptParts"
+import { ChatModelPicker, servedModel } from "./ChatModelPicker"
+import { chatDraftKey, takeFirstModel } from "./newChat"
 import type { ChatSession } from "./useChatSession"
 
 /** How close to the bottom (px) still counts as reading the newest message. */
@@ -35,6 +40,7 @@ const ChatMessageView = memo(function ChatMessageView({ message, isStreaming }: 
     return <UserMessage text={message.content} contextLabels={attachmentNames} />
   }
   if (message.role !== "assistant") return null
+  const segments = splitAnswer(message.content, isStreaming)
   return (
     <div className="flex min-w-0 flex-col gap-1">
       {(message.tool_calls ?? []).map((call) => (
@@ -48,19 +54,22 @@ const ChatMessageView = memo(function ChatMessageView({ message, isStreaming }: 
           isRunning={call.status === "running"}
         />
       ))}
-      {(message.content || isStreaming) && <AssistantMessage text={message.content} streaming={isStreaming} />}
+      {segments.map((segment, index) => segment.kind === "reasoning"
+        ? <ReasoningBlock key={index} text={segment.text} />
+        : <AssistantMessage key={index} text={segment.text} streaming={isStreaming && index === segments.length - 1} />)}
+      {isStreaming && segments.length === 0 && <AssistantMessage text="" streaming />}
     </div>
   )
 })
 
-function ChatMessages({ messages, isStreaming }: { messages: Message[]; isStreaming: boolean }) {
+function ChatMessages({ messages, isStreaming, outgoing }: { messages: Message[]; isStreaming: boolean; outgoing: DraftMessage | null }) {
   const scrollerRef = useRef<HTMLDivElement>(null)
   const isFollowingRef = useRef(true)
 
   useLayoutEffect(() => {
     const scroller = scrollerRef.current
     if (scroller && isFollowingRef.current) scroller.scrollTop = scroller.scrollHeight
-  }, [messages])
+  }, [messages, outgoing])
 
   return (
     <div
@@ -74,39 +83,54 @@ function ChatMessages({ messages, isStreaming }: { messages: Message[]; isStream
             <ChatMessageView message={message} isStreaming={isStreaming && index === messages.length - 1} />
           </li>
         ))}
+        {outgoing && !isStreaming && (
+          <li className="opacity-50"><UserMessage text={outgoing.text} contextLabels={outgoing.files.map((file) => file.name)} /></li>
+        )}
       </ol>
     </div>
   )
 }
 
 export function ChatConversation({ session }: { session: ChatSession }) {
-  const { chat, messages, isStreaming, error, send, interrupt } = session
+  const { historyFile, chat, messages, isStreaming, error, send, interrupt } = session
   const catalog = useResourceOnMount(modelsResource)
   const [pickedModel, setPickedModel] = useState<string | null>(null)
   const [lastModel] = useUserSetting("last_model")
-  const model = pickedModel ?? lastModel
+  const model = pickedModel ?? servedModel(catalog.value, lastModel)
 
-  const sendWithModel = async (text: string) => {
+  const sendWithModel = async (text: string, _mode: ComposerSendMode, files: readonly File[]) => {
     if (!model) throw new Error("Pick a model first")
     rememberLastModel(model)
-    await send(text, model)
+    await send(text, model, files)
   }
 
   const stop = async () => {
     interrupt()
-    return []
+    return { text: "", files: [] }
   }
+
+  const draftKey = chatDraftKey(historyFile)
+  const { outgoing } = useDraft(draftKey)
+  // The first message of a chat begun on the new-session screen waits as this chat's draft
+  const sendFirst = useEffectEvent(() => {
+    const firstModel = takeFirstModel(historyFile)
+    if (firstModel) void submitDraft(draftKey, (first) => send(first.text, firstModel, first.files))
+  })
+  const isLoaded = chat !== null
+  useEffect(() => { if (isLoaded) sendFirst() }, [isLoaded])
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ErrorText className="px-3 py-1">{error ?? catalog.error}</ErrorText>
       {!chat && !error && <p className="px-3 py-2 text-sm text-ink-faint">Loading…</p>}
-      <ChatMessages messages={messages} isStreaming={isStreaming} />
+      <ChatMessages messages={messages} isStreaming={isStreaming} outgoing={outgoing} />
       <MobileComposer
         isRunning={isStreaming}
         disabled={!chat}
         onSend={sendWithModel}
         onInterrupt={stop}
+        accept="*/*"
+        draftKey={draftKey}
         controls={<ChatModelPicker catalog={catalog.value} current={model} onChange={setPickedModel} />}
       />
     </div>

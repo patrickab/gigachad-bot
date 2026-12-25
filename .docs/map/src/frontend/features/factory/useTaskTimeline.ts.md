@@ -40,12 +40,13 @@ Facts:
 - [`src/frontend/features/factory/TaskTimeline.tsx`](TaskTimeline.tsx.md)
 - [`src/frontend/features/factory/TaskView.tsx`](TaskView.tsx.md)
 - [`src/frontend/features/factory/useTaskSession.ts`](useTaskSession.ts.md)
+- [`src/frontend/features/mobile/factory/TaskScreen.tsx`](../mobile/factory/TaskScreen.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTaskTimeline`](#interface-useTaskTimeline) | function | ×2 | ×2 | The timeline of task `taskId`, in append order. | `src/frontend/features/factory/useTaskTimeline.ts:126-142` |
+| [`useTaskTimeline`](#interface-useTaskTimeline) | function | ×3 | ×3 | The timeline of task `taskId`, in append order. | `src/frontend/features/factory/useTaskTimeline.ts:126-142` |
 | [`TIMELINE_POLL_MS`](#interface-TIMELINE_POLL_MS) | constant | ×1 | ×1 | How often the timeline of a task a runner holds is read on: the coder's messages land in its session file. | `src/frontend/features/factory/useTaskTimeline.ts:11` |
 | [`TimelineMessage`](#interface-TimelineMessage) | type | ×1 | ×1 | A message of the round's conversation: the user's or the coder's text, or the coder's question to the user. | `src/frontend/features/factory/useTaskTimeline.ts:17` |
 | [`TimelineRound`](#interface-TimelineRound) | interface | ×1 | ×1 |  | `src/frontend/features/factory/useTaskTimeline.ts:19-28` |
@@ -55,7 +56,7 @@ Facts:
 
 <a id="interface-useTaskTimeline"></a>
 
-**`useTaskTimeline`** · `src/frontend/features/factory/useTaskTimeline.ts:126-142` · function · ×2 files · ×2 uses
+**`useTaskTimeline`** · `src/frontend/features/factory/useTaskTimeline.ts:126-142` · function · ×3 files · ×3 uses
 
 ```ts
 export function useTaskTimeline(taskId: string, revision: string, running: boolean): { entries: FactoryTimelineEntry[]; error: string }

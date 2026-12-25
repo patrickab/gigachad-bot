@@ -2,7 +2,7 @@
 
 Holds the desktop application of the memory-store package: a Linux window for browsing repository maps.
 
-The explorer itself is a web page that a repo-map server delivers. The app adds only the native window around it, a start page asking for the server's address, and the guard over which pages that window may show.
+The explorer itself is a web page that a repo-map server delivers. The app adds the native window around it, a start page asking for the server's address, a zoom for the pages shown, and the guard over which pages that window may show.
 
 ## Parent
 

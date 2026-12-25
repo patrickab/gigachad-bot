@@ -1,6 +1,6 @@
 // Task and wave lists of the factory repos, shared by the board and the task view, and the starts still on their way.
 // Consumes the shared factory reads (contract factory-read-client) and the core's `tasks.start` and `tasks.get`, provides
-// `useFactoryTasks`, `useFactoryTask`, `useTaskRepo`, `useFactoryLaunches`, `launchTask`, `retryLaunch` and `dismissLaunch`.
+// `useFactoryTasks`, `useFactoryTask`, `useTaskRepo`, `useFactoryLaunches`, `startTask`, `launchTask`, `retryLaunch` and `dismissLaunch`.
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { callFactory, factoryRead, heldFactoryAnswers, subscribeFactoryReads } from "@/lib/client"
@@ -25,12 +25,12 @@ function isAheadOfWaves(task: FactoryTask, waves: FactoryWave[]): boolean {
  * its waves.
  *
  * - Kept current by `useFactoryRead`, for every view of the repo together and only while one is visible
- * - Both lists stay empty until both were read, so no task of a wave shows outside it meanwhile
+ * - Both lists stay empty until both were read (`isRead`), so no task of a wave shows outside it meanwhile
  * - A running task whose wave is not listed yet is left out until the wave list has it, or failed to be read
  * - `refresh` reads both again, for a change this page made itself
  * - A failed read keeps the last tasks and waves and sets `error`, the next successful one clears it
  */
-export function useFactoryTasks(repo: string): { tasks: FactoryTask[]; waves: FactoryWave[]; error: string | null; refresh: () => Promise<void> } {
+export function useFactoryTasks(repo: string): { tasks: FactoryTask[]; waves: FactoryWave[]; error: string | null; isRead: boolean; refresh: () => Promise<void> } {
   const { answer: taskList, error: tasksError, refresh: refreshTasks } = useFactoryRead("tasks.list", { repo })
   const { answer: waveList, error: wavesError, refresh: refreshWaves } = useFactoryRead("waves.list", { repo })
   const isRead = taskList !== undefined && waveList !== undefined
@@ -42,7 +42,7 @@ export function useFactoryTasks(repo: string): { tasks: FactoryTask[]; waves: Fa
   }, [isRead, taskList, waveList, hasWavesFailure])
 
   const refresh = useCallback(async () => { await Promise.all([refreshTasks(), refreshWaves()]) }, [refreshTasks, refreshWaves])
-  return { tasks, waves: isRead ? waveList.waves : NO_WAVES, error: tasksError ?? wavesError, refresh }
+  return { tasks, waves: isRead ? waveList.waves : NO_WAVES, error: tasksError ?? wavesError, isRead, refresh }
 }
 
 function findTask(id: string): FactoryTask | undefined {
@@ -104,12 +104,17 @@ function setLaunches(repo: string, update: (current: FactoryLaunch[]) => Factory
   for (const listener of launchListeners) listener()
 }
 
+/** Start a task and wait for the core to accept it; rejects with its refusal. The list holds the task afterwards, if it can be read. */
+export async function startTask(body: FactoryTaskStart): Promise<void> {
+  await callFactory<FactoryTask>("tasks.start", { ...body })
+  await factoryRead("tasks.list", { repo: body.repo }).refresh()
+}
+
 async function runLaunch(launch: FactoryLaunch): Promise<void> {
   const { repo } = launch.body
   try {
-    await callFactory<FactoryTask>("tasks.start", { ...launch.body })
     // The list holds the task before its launch goes, so the card never blinks out.
-    await factoryRead("tasks.list", { repo }).refresh()
+    await startTask(launch.body)
     setLaunches(repo, (current) => current.filter((candidate) => candidate.id !== launch.id))
   } catch (cause) {
     const error = errorMessage(cause, "Could not start the task")

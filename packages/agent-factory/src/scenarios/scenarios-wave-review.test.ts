@@ -51,7 +51,7 @@ const taskReviewCalls = (c: { calls: { role: string; prompt: string }[] }) => c.
 const TASK_GATE_FAILS_ONCE = `task_gates:\n  - [sh, -c, 'f="$HOME/gate-$(basename "$PWD")"; n=$(cat "$f" 2>/dev/null || echo 0); echo $((n+1)) > "$f"; test "$n" -ge 2']\n`;
 
 scenario(
-  "S6 an approved task whose round changed nothing (gates failed, rebased onto the moved wave branch) merges unreviewed",
+  "S6 an approved task whose round changed nothing (gates failed, rebased onto the moved wave's central branch) merges unreviewed",
   writesNamed,
   async (c) => {
     await c.act("repos.add");

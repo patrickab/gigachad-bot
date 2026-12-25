@@ -1,15 +1,17 @@
 # `packages/memory-store/ts/repo_map/notes/versions.ts`
 
-Stores every version of each file's note in an append-only log per file, and reads them back.
+Stores every version of each file's note in an append-only log per file, and picks the one that fits a file's content.
 
-Notes live outside the repository, one log for each file path, so rewriting git history does not touch them. A confirmation is a version without text; reads fill in the text that was in force.
+Notes live outside the repository, one log for each file path, shared by all worktrees, so rewriting git history does not touch them. Because worktrees can hold different content of one file, a reader gets the newest version written for the content it has, and the newest of all when none matches. A confirmation is a version without text; reads fill in the text that was in force.
 
 Consumes:
 - The append-only log of memory-store and the store directory resolved by the caller
+- The content hash of each file, supplied by the caller that read the tree
 
 Provides:
-- The latest note of given paths, the full history of one path, and the notes whose file is gone
-- An append that decides under the log's lock whether the text is new or a confirmation
+- The one rule choosing a file's note among its versions, used by reads and confirms
+- The full history of a path, and the newest note of each path whose file is gone
+- An append that decides under the log's lock whether the text is stored or only confirmed
 
 Invariants:
 - The first version of a log holds text, else the read fails with store_malformed
@@ -21,6 +23,8 @@ State:
 - notes/<path>.jsonl under the store directory, one log per file path
 
 Facts:
+- An append compares its text with the last text in the log, not with the version its writer read: a version stored without text reads with exactly that last text
+- Notes of files that are gone are taken by newest version only, not chosen by content
 - The log is read before the append so that a damaged log fails as store_malformed before anything is written
 - Logs whose confirmations repeat the text and logs from before the entry line existed are still read by the same rule
 - A new text part must be added to the stored fields, the comparison list and the readers of a version, else a change in it is taken for a confirmation or lost

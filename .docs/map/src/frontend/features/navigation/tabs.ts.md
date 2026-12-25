@@ -1,23 +1,27 @@
 # `src/frontend/features/navigation/tabs.ts`
 
-The rules for tabs, free of UI: where an item opens, what renames and deletions do to tabs, and how tabs are restored.
+The rules for tabs, free of UI: where an item opens, what moves and deletions do to tabs, and how tabs are restored.
 
 The tab manager applies these functions to its state. The file also defines the shared tab strip context through which the tab picker reads and drives the tabs.
 
 Consumes:
 - The per-kind table for which items hold a file and how they are named
+- The storage key shapes `project/<slug>/…` and `note/…`, which name the project of a moved file
 
 Provides:
 - Lookup of the tab already showing a file, plugin or agent thread, preferring the front tab
-- Tabs after a project move, a file rename or a deletion, returning the same tab object when nothing applies
+- Tabs after a project rename, a file's rename or move, or a deletion, returning the same tab object when nothing applies
 - Saved tabs parsed with current defaults, null when malformed or empty
 - Names and screen reader labels for the visible surface of a tab
 
 Invariants:
 - Matching, moving and removal read the item a tab holds even when it is hidden behind its chat; names read only what is visible
+- A moved file's item takes the project of its new path, none for a loose note: editors save by project and file name and would otherwise write into the old project
 - A renamed workbench file keeps its editor session key; a moved project drops it, since the file is remounted
 
 Facts:
+- A file moved onto disk keeps the item's project, since a disk path names none
+- A tab whose chat covers the moved item keeps its own project, which is the chat's
 - A removal with an empty or root path is ignored, since it would close every tab
 - A tab holding a deleted file hidden behind its chat stays open and only lets go of the file
 - An image opened from a LaTeX workbench goes to a new tab, so the Neovim session and unsaved buffers survive

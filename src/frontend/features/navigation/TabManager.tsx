@@ -31,7 +31,8 @@ export interface TabManagerHandle {
   switchToTab: (tabId: string) => void
   getTabs: () => Tab[]
   openTab: (tab: Tab) => void
-  showChat: (historyFile: string) => void
+  /** Show the chat in the tab `tabId`, by default the one in front. */
+  showChat: (historyFile: string, tabId?: string) => void
   showItem: (item: WorkspaceItem) => void
   relocateHistories: (moves: ReadonlyMap<string, string>) => void
   /** Point every tab of project `oldSlug` at `newSlug`: files reload from the moved keys, a chat keeps its messages. */
@@ -173,8 +174,8 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
       setTabs((prev) => [...prev, tab])
       setActiveTab(tab.id)
     },
-    showChat: (historyFile) => {
-      updateTab(activeTab, (tab) => ({
+    showChat: (historyFile, tabId = activeTab) => {
+      updateTab(tabId, (tab) => ({
         projectSlug: parseHistoryFile(historyFile).slug,
         ...(tab.historyFile !== historyFile ? {
           historyFile, chatId: crypto.randomUUID(), title: null, workspaceItem: null, itemHidden: false,

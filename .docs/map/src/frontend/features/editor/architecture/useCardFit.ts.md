@@ -2,25 +2,31 @@
 
 Grows an architecture card to the text its user types and sets how small it can be resized.
 
-Diagrams must open exactly as saved, so this measures what the text needs but changes a card only after an edit or a resize.
+Diagrams must open exactly as saved, so this measures what the text needs but changes a card only after an edit or a resize. While the user types, only the diagram on the screen grows; the size is saved together with the text.
 
 Consumes:
-- The count of the user's text edits from the card's text editor
+- The count of the user's unsaved text edits from the card's text editor
 - The stylesheet rule for `data-measuring`, which lays the text out uncut while it is measured
+- React Flow's node changes, through which the local copy of the node is resized as by its own resizer
 
 Provides:
-- Growth of the card in width and height, saved as a size change, after the user edited its text
+- Growth of the card on the screen while its text is typed, which its connections follow
+- The size to save with an edited text, and a way back to the saved size when nothing is saved
 - The minimum height for resizing, and the height a resized card needs for its text
 
 Invariants:
-- Opening, selecting or measuring a card never reports a change
-- A card only grows by itself and never shrinks
+- This file never writes to the model: the card saves the size
+- A card is never shown or saved smaller than its saved size because of its text
 - The resize floor is never above the card's own height: React Flow would shrink a card that starts below it
+
+State:
+- Whether the card is currently shown larger than saved, per card
 
 Facts:
 - Measuring waits for the next frame, so a burst of keystrokes forces one layout
 - The width grows only until no word breaks; everything else wraps
-- Each growth while typing is one write to the server for an element that is already saved
+- New node data rebuilds the nodes at their saved size, so the growth is applied again when the data changes during an edit
+- A frame around a growing card grows only once the edit is saved, since frames are computed from the graph
 
 ## Directory
 

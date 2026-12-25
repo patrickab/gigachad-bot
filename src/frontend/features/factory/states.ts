@@ -81,3 +81,9 @@ export function taskTone(task: Pick<FactoryTask, "state" | "interrupted" | "runn
   const tone = statusTone(shownState(task))
   return tone === "active" ? "ready" : tone
 }
+
+/** What moves when the task's session grows: its state, its runner and its usage. */
+export function taskRevision(task: FactoryTask | undefined): string {
+  if (!task) return ""
+  return `${task.state ?? ""}|${task.round ?? ""}|${task.at ?? ""}|${Number(task.running)}|${task.usage?.output ?? ""}`
+}

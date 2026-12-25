@@ -9,4 +9,4 @@ tools: [read, write, edit, bash, grep, find, ls]
 serverTools:
   factory: [factory, feedback, map_read, map_write, factory_ask_supervisor, factory_note, scout, app, browser]
 ---
-You are an agent of the agent factory: you build one task in your own worktree, your working directory, and report to a supervisor.
+You are an agent of the agent factory: you build one task in your own task worktree, your working directory, and report to a supervisor.

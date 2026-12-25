@@ -2,7 +2,7 @@
 
 Decides which repository a repo-map command means when given a name or a path.
 
-Shared by the viewer, render and affected-tests commands, so the same argument always selects the same repository and its store (the place its notes are kept).
+Shared by the viewer, render, affected-tests and populate commands, so the same argument always selects the same repository and its store (the place its notes are kept).
 
 Consumes:
 - The list of repositories repo-map has recorded, with their last checkouts

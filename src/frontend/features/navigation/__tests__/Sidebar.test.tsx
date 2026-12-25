@@ -42,7 +42,7 @@ const api = vi.hoisted(() => ({
   listChatHistories: vi.fn<typeof import("@/lib/client/api").listChatHistories>(async () => ({ files: [] })),
   fetchBranchMeta: vi.fn<typeof import("@/lib/client/api").fetchBranchMeta>(async () => ({})),
   moveHistoryItem: vi.fn<typeof import("@/lib/client/api").moveHistoryItem>(),
-  writeDocument: vi.fn<typeof import("@/lib/client/api").writeDocument>(async (scope, name) => ({
+  createDocument: vi.fn<typeof import("@/lib/client/api").createDocument>(async (scope, name) => ({
     path: `project/${scope}/document/${name}`, name, mime: "text/plain",
   })),
   addRootFilesToProject: vi.fn<typeof import("@/lib/client/api").addRootFilesToProject>(async () => []),
@@ -661,7 +661,7 @@ describe("Project navigation", () => {
     fireEvent.change(project.getByLabelText("File name"), { target: { value: "draft" } })
     fireEvent.keyDown(project.getByLabelText("File name"), { key: "Enter" })
     await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "workbench", path: "project/proj/document/draft.md", projectSlug: "proj" }))
-    expect(api.writeDocument).toHaveBeenCalledWith("proj", "draft.md")
+    expect(api.createDocument).toHaveBeenCalledWith("proj", "draft.md")
   })
 
   it("merges a project with its linked mount: the mount's Pi sessions (worktrees included) sit under the project's Sessions", async () => {
@@ -841,7 +841,7 @@ describe("Project navigation", () => {
   })
 
   it("keeps a failed creation editable and navigates only after a successful retry", async () => {
-    api.writeDocument.mockRejectedValueOnce(new Error("Storage unavailable"))
+    api.createDocument.mockRejectedValueOnce(new Error("Storage unavailable"))
     const onItemOpen = vi.fn()
     const view = render(<Sidebar onItemOpen={onItemOpen} />)
     fireEvent.click(view.getByRole("button", { name: "Expand Proj" }))

@@ -12,7 +12,7 @@ import { loadSettings, resolveSettings, WAVE_TIERS } from "../base/settings.ts";
 import { orchestratorHome } from "../wave/orchestrator.ts";
 import { seedOrchestratorRecord, writeJsonl } from "../wave/wave-test-kit.ts";
 import { sessionWave } from "../pi/task-session.ts";
-import { failingProof, proofsDir, proofView } from "../wave/gates-prove.ts";
+import { failingProof, proofsDir, proofView } from "../central/central.ts";
 import { landHooksDir } from "../task/land-hook.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
@@ -542,7 +542,7 @@ describe("waves", () => {
       if (stage !== null) await appendWaveEvent(id, { kind: "stage", stage, reason: stage === "blocked" ? "gates" : null });
       await expectError(start(), "refused");
     }
-    // A queued wave's branch (it waits for this one) is the wave's too.
+    // A queued wave's central branch (it waits for this one) is the wave's too.
     const queuedCheckout = join(caseDir, "w10");
     git(repo, "worktree", "add", "--quiet", "-b", "main-factory-w10", queuedCheckout);
     await createWave({ id: waveId(2, 7), repo, tag: "factory/w10", plan: null, title: "feat: q", request: "r", branch: "main-factory-w10", target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:01.000Z", overrides: {}, after: [id] });
@@ -774,7 +774,7 @@ describe("waiting on waves and the wave actions", () => {
     expect(["wave.jsonl", ...records.map((record) => record.sessionId)].every((name) => home.some((file) => file.includes(name)))).toBe(true);
   }, 60_000);
 
-  test("waves.remove: refused for a waiting question and unmerged work without force; a merged wave's branch is deleted", async () => {
+  test("waves.remove: refused for a waiting question and unmerged work without force; a merged wave's central branch is deleted", async () => {
     const repo = makeRepo();
     git(repo, "branch", "main-factory-w1");
     const [a, b] = await writtenWave(repo, ["done", "waiting_answer"], "merged");
@@ -801,10 +801,10 @@ describe("waiting on waves and the wave actions", () => {
     expect(await listWaves({ scope: "all" })).toEqual([]);
   });
 
-  test("waves.remove detaches the wave branch in a pi-slot whose holder died, then deletes the branch", async () => {
+  test("waves.remove detaches the wave's central branch in a pi-slot whose holder died, then deletes the branch", async () => {
     const repo = makeRepo();
     git(repo, "branch", "main-factory-w1");
-    // Merged: `waves.remove` deletes only a merged or never-started wave's branch.
+    // Merged: `waves.remove` deletes only a merged or never-started wave's central branch.
     await writtenWave(repo, [], "merged");
     const script = join(caseDir, "hold-review-slot.ts");
     writeFileSync(

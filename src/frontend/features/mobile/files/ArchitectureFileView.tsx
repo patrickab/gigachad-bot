@@ -1,7 +1,7 @@
 // The phone's read-only view of an architecture window (`graph/<slug>/<source>.c4`): the view the source opens in, drawn
 // as positioned boxes and connections from `readArchitecture`'s view nodes and edges, with one-finger pan, pinch zoom
 // and a fit button.
-// - No LikeC4 editor: the desktop's diagram surface lives in `features/editor`, which the phone may not import
+// - No LikeC4 editor: the desktop's diagram surface is built for editing with a mouse, this one only shows
 // - A source the tree does not list, or an empty one, falls back like the desktop window: the first system's view
 // - Reads the workspace once; another device's later change shows after reopening
 "use client"

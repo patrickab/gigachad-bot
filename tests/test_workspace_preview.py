@@ -514,6 +514,46 @@ def test_an_idle_preview_stops_and_the_next_selection_starts_it_again(tmp_path):
     _wait_for("ws1", "ready")
 
 
+def test_a_prepared_preview_has_its_address_and_runs_nothing_until_selected(tmp_path):
+    worktree = _workspace(tmp_path, "ws1", _section(SERVER))
+    prepared = workspace_preview.prepare("ws1", tmp_path, worktree)
+    assert (prepared.state, _pids("ws1")) == ("stopped", [])
+    assert workspace_preview.keep("ws1").state == "stopped"
+    assert select("ws1", tmp_path, worktree).agent_url == prepared.agent_url
+    _wait_for("ws1", "ready")
+    assert workspace_preview.prepare("ws1", tmp_path, worktree).state == "ready"
+
+
+def test_a_kept_preview_is_not_idle_and_a_stopped_one_stays_stopped(tmp_path):
+    worktree = _workspace(tmp_path, "ws1", _section(SERVER))
+    select("ws1", tmp_path, worktree)
+    _wait_for("ws1", "ready")
+    _make_idle("ws1")
+    workspace_preview.keep("ws1")
+    assert workspace_preview.stop_idle() == 0
+    pids = _pids("ws1")
+    assert workspace_preview.stop("ws1").state == "stopped"
+    assert not still_running(pids, 5)
+    assert workspace_preview.keep("ws1").state == "stopped"
+
+
+def test_only_the_previews_own_address_starts_it_for_the_agent(tmp_path):
+    worktree = _workspace(tmp_path, "ws1", _section(SERVER))
+    assert workspace_preview.open_for_agent("ws1", tmp_path, worktree, "http://127.0.0.1:1/") is None
+    url = workspace_preview.prepare("ws1", tmp_path, worktree).agent_url
+    assert workspace_preview.open_for_agent("ws1", tmp_path, worktree, "http://127.0.0.1:1/") is None
+    assert status("ws1").state == "stopped"
+    address = url.replace("127.0.0.1", "localhost") + "/page"
+    assert workspace_preview.open_for_agent("ws1", tmp_path, worktree, address) is None
+    assert status("ws1").state == "ready"
+
+
+def test_the_agent_learns_why_the_preview_does_not_start(tmp_path):
+    worktree = _workspace(tmp_path, "ws1", _section("echo broken >&2; exit 3"))
+    url = workspace_preview.prepare("ws1", tmp_path, worktree).agent_url
+    assert "broken" in workspace_preview.open_for_agent("ws1", tmp_path, worktree, url)
+
+
 def test_an_idle_preview_an_agents_browser_has_open_keeps_running(tmp_path):
     worktree = _workspace(tmp_path, "ws1", _section(SERVER, review_gate=GATE))
     select("ws1", tmp_path, worktree)

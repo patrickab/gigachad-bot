@@ -79,10 +79,10 @@ A title in a card's header like a specification's row: its conventional prefix a
 export function PlanTree({ tree, planTitle, planHeader, belowPlanRow, onOpenSpecification }: {
   tree: PlanTreeModel
   planTitle: string
-  /** Replaces the plan row's status mark and plain title: the caller's title row with its controls (rename, delete,
-   * approval), starting with its status dot in a 12 px box (`PLAN_TEXT_PX`). */
+  /** Replaces the plan row's status mark and plain title: the caller's title row with its controls (rename,
+   * delete), starting with its status dot in a 12 px box (`PLAN_TEXT_PX`). */
   planHeader?: ReactNode
-  /** Shown under the plan row, outside it: the card's refusal and the open questions waiting on the owner. */
+  /** Shown under the plan row, outside it: an unstarted plan's approval controls, the card's refusal and the open questions waiting on the owner. */
   belowPlanRow?: ReactNode
   /** Makes a specification branch's title open that specification; minors branches stay inert. */
   onOpenSpecification?: (specification: BrainstormSpecification) => void

@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 import { useResource, useResourceOnMount } from "@/hooks/useResource"
-import type { Resource } from "@/lib/client"
+import { revalidateOnActivation, type Resource } from "@/lib/client"
 
 afterEach(cleanup)
 
@@ -78,5 +78,31 @@ describe("useResource", () => {
     const { result } = renderHook(() => useResource(null, resource))
     expect(result.current).toBe("held")
     expect(loads).toHaveLength(0)
+  })
+
+  it("repeats a failed unlabelled first read when a tab comes to the front, until one succeeds", async () => {
+    const { resource, loads } = deferredResource<string>(undefined)
+    const { result } = renderHook(() => useResource(null, resource))
+    await act(async () => {})
+    await act(async () => { loads[0].reject(new Error("offline")) })
+    expect(loads).toHaveLength(1)
+
+    await act(async () => revalidateOnActivation())
+    expect(loads).toHaveLength(2)
+    await act(async () => { loads[1].resolve("fresh") })
+    expect(result.current).toBe("fresh")
+
+    await act(async () => revalidateOnActivation())
+    expect(loads).toHaveLength(2)
+  })
+
+  it("does not repeat a failed unlabelled first read after unmount", async () => {
+    const { resource, loads } = deferredResource<string>(undefined)
+    const { unmount } = renderHook(() => useResource(null, resource))
+    await act(async () => {})
+    await act(async () => { loads[0].reject(new Error("offline")) })
+    unmount()
+    await act(async () => revalidateOnActivation())
+    expect(loads).toHaveLength(1)
   })
 })

@@ -7,17 +7,20 @@ Pi extensions can ask the user something or show a short message while they work
 Consumes:
 - The extension UI requests among Pi's events of every live session
 - The end of turns and of Pi processes, which leave open dialogs without an asker
+- The session registry's list of notices, which stores and announces each notice raised here
 
 Provides:
 - Open dialogs per session, each ended by one event: answered, cancelled or timed out; those open when the service crashes get none
-- One status item per key, updated in place, and one item per notice, appended after the conversation in the transcript
+- One status item per key, updated in place; the lines set now stand after the conversation and the notices in the transcript
+- One notice per extension notification, in the order raised among the service's own notices
 
 Invariants:
 - An answer that does not fit the dialog's kind is rejected and leaves the dialog open
 - Two kinds of extension request look like dialogs but are skipped here: tool approvals of a gated session and the engine extension's ask for held steers
+- Notices are not kept here: a second list would put them out of order with the service's own notices
 
 State:
-- Open dialogs, status lines and notices, all in the service's memory; a restart forgets them
+- Open dialogs and status lines, in the service's memory; a restart forgets them
 
 Facts:
 - Pi confirms no dialog answer, so the dialog counts as ended before the answer is written to Pi

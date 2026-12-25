@@ -29,12 +29,13 @@ Facts:
 - [`src/frontend/features/editor/diff/branchPatch.ts`](../features/editor/diff/branchPatch.ts.md)
 - [`src/frontend/features/editor/diff/review.ts`](../features/editor/diff/review.ts.md)
 - [`src/frontend/features/editor/diff/useRootDiff.ts`](../features/editor/diff/useRootDiff.ts.md)
+- [`src/frontend/features/mobile/review/DiffView.tsx`](../features/mobile/review/DiffView.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PatchLine`](#interface-PatchLine) | interface | ×5 | ×15 |  | `src/frontend/lib/diff.ts:1-6` |
+| [`PatchLine`](#interface-PatchLine) | interface | ×6 | ×18 |  | `src/frontend/lib/diff.ts:1-6` |
 | [`PatchFile`](#interface-PatchFile) | interface | ×2 | ×6 | One file of a unified patch: paths from its `---`/`+++` header (absent for a bare hunk list), its numbered lines. | `src/frontend/lib/diff.ts:9-13` |
 | [`parsePatch`](#interface-parsePatch) | function | ×2 | ×2 | Display lines of a unified patch with line numbers, every file's lines in order, file headers dropped. | `src/frontend/lib/diff.ts:70-72` |
 | [`parsePatchFiles`](#interface-parsePatchFiles) | function | ×1 | ×1 | The files of a unified patch with numbered display lines, the one parser for every diff view (K5). | `src/frontend/lib/diff.ts:29-67` |
@@ -42,7 +43,7 @@ Facts:
 
 <a id="interface-PatchLine"></a>
 
-**`PatchLine`** · `src/frontend/lib/diff.ts:1-6` · interface · ×5 files · ×15 uses
+**`PatchLine`** · `src/frontend/lib/diff.ts:1-6` · interface · ×6 files · ×18 uses
 
 ```ts
 export interface PatchLine

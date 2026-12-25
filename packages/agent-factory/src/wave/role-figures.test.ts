@@ -22,7 +22,7 @@ type Turn = WaveOrchestrator["turns"][number];
 const turn = (began: string, calls: Turn["calls"]): Turn => ({ calls, answer: "", usage: null, began, last: began });
 
 test("a merged task's lines changed are its commit's added and removed lines", async () => {
-  // The wave's branch: `a.txt` on main, then `b.txt` and `c.txt` of one line each.
+  // The wave's central branch: `a.txt` on main, then `b.txt` and `c.txt` of one line each.
   const repo = await waveRepo();
   const rounds = [
     { round: 1, trigger: "start" as const, coder: agent },

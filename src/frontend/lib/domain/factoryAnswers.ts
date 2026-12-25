@@ -471,7 +471,7 @@ const RUNTIME_BREAKDOWN: Spec<RuntimeBreakdown> = {
   fields: {
     wallMs: "number",
     parts: { fields: keyedFields(RUNTIME_PARTS, { fields: { ms: "number", share: NULLABLE_NUMBER } } as const) },
-    gates: { fields: keyedFields(GATE_KINDS, { optional: { fields: { runs: "number", queueMs: "number", runMs: "number" } } } as const) },
+    gates: { fields: keyedFields(GATE_KINDS, { optional: { fields: { runs: "number", failed: "number", queueMs: "number", runMs: "number" } } } as const) },
     steps: { array: { fields: { name: "string", runs: "number", ms: "number" } } },
   },
 }

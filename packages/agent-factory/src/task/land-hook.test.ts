@@ -42,6 +42,8 @@ describe("pushLanded", () => {
   type Remote = "tracked" | "untracked" | "refusing";
   const run = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 
+  const commitEmpty = (repo: string, message: string) => run(repo, "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "--allow-empty", "-m", message);
+
   /** A repo whose `main` landed one commit beyond its bare remote's `main`. */
   function landedRepo(remoteKind: Remote): { repo: string; remote: string; pushedBefore: string; commit: string } {
     const root = realpathSync(mkdtempSync(join(tmpdir(), "factory-push-test-")));
@@ -50,17 +52,39 @@ describe("pushLanded", () => {
     run(root, "init", "--quiet", "--bare", "-b", "main", remote);
     if (remoteKind === "refusing") writeFileSync(join(remote, "hooks", "pre-receive"), "#!/bin/sh\necho 'protected branch' >&2\nexit 1\n", { mode: 0o755 });
     run(root, "init", "--quiet", "-b", "main", repo);
-    const commit = (message: string) => run(repo, "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "--allow-empty", "-m", message);
-    commit("init");
+    commitEmpty(repo, "init");
     run(repo, "remote", "add", "origin", remote);
     const pushedBefore = run(repo, "rev-parse", "main");
     // The hook refuses every push, so the refusing remote gets its first commit by hand.
     run(remote, "fetch", "--quiet", repo, "main:main");
     run(repo, "fetch", "--quiet", "origin");
     if (remoteKind !== "untracked") run(repo, "branch", "--quiet", "--set-upstream-to=origin/main", "main");
-    commit("landed");
+    commitEmpty(repo, "landed");
     return { repo, remote, pushedBefore, commit: run(repo, "rev-parse", "main") };
   }
+
+  test("a commit made on the target after the landing is not pushed with it", async () => {
+    const { repo, remote, commit } = landedRepo("tracked");
+    commitEmpty(repo, "made after the landing");
+
+    const push = await pushLanded(repo, "main", commit, parseFactoryYaml("push: true\n"));
+
+    expect(push?.error).toBeNull();
+    expect(run(remote, "rev-parse", "main")).toBe(commit);
+  });
+
+  test("a landing whose commit a later landing's push took along counts as pushed", async () => {
+    const { repo, remote, commit } = landedRepo("tracked");
+    const config = parseFactoryYaml("push: true\n");
+    commitEmpty(repo, "a later landing");
+    const laterCommit = run(repo, "rev-parse", "main");
+    await pushLanded(repo, "main", laterCommit, config);
+
+    const push = await pushLanded(repo, "main", commit, config);
+
+    expect(push?.error).toBeNull();
+    expect(run(remote, "rev-parse", "main")).toBe(laterCommit);
+  });
 
   test.each([
     ["pushes the landed target to its upstream", "tracked", "push: true", "landed", false],

@@ -3,18 +3,17 @@
 Starts, checks and stops running previews of a factory task's code, each with its own ports, database and data.
 Entry: Review preview command the factory runs: python -m lib.factory_preview review-start|review-stop
 
-A preview lets the owner or a reviewer open a task's version of the app in the browser before it is merged. It exports the task's code into a folder of its own, runs the setup and processes that the repository's factory.yaml describes, and is reached through the preview gate, a proxy in front of its loopback ports. The factory runs the same file as a command for the review preview of a wave, and workspace live previews and the warm apps agents claim build on its internals.
+A preview lets the owner or a reviewer open a task's version of the app in the browser, before or after it is merged. It exports the task's code into a folder of its own, runs the setup and processes that the repository's factory.yaml describes, and is reached through the preview gate, a proxy in front of its loopback ports. The factory runs the same file as a command for the review preview of a wave, and workspace live previews and the warm apps agents claim build on its internals.
 
 Consumes:
 - The preview section of factory.yaml in the exported code; unknown keys are ignored
 - GIGACHAD_PREVIEW_DATABASE_URL, else the backend's own database, whose server holds every preview's database
-- GIGACHAD_PREVIEW_URL, where the browser reaches the preview gate; unset or empty, the machine settings' name and tailnet give the address, without a tailnet it is the gate's loopback address
-- The preview port range and the gate's ports from deploy/addresses.json
+- GIGACHAD_PREVIEW_URL, where the browser reaches the preview gate
 - Linux /proc for telling whether a recorded process still runs
 
 Provides:
-- Task previews that answer starting at once and are polled until ready or failed
-- Review previews that block until they serve, print one URL and leave nothing behind on failure
+- Task previews whose start answers starting once the export, the setup commands and the process starts are done, without waiting until they serve, and which are then polled until ready or failed
+- Review previews that block until they serve, print one URL and leave nothing behind on failure, unless their database cannot be dropped
 - The configuration model of the preview section, live variants and claimable apps included
 - The shared state, lock and port range for workspace live previews
 - The environment of every preview's processes, workspace previews and app slots included, with a database pool of 1 to 3 connections
@@ -23,27 +22,23 @@ Invariants:
 - Nothing runs in or writes to the task's worktree, which the factory may hand to another task
 - Starts and stops hold one file lock across all backend workers, so no two take the same port
 - A process group is signalled only when boot and process start time do not show a reused process id
-- Preview processes get only PATH, HOME, USER, LANG, PI_CODING_AGENT_DIR, XDG_STATE_HOME, the small pool sizes and the configured variables, never the rest of the backend's environment
-- A PI_CODING_AGENT_DIR that is an agent session's private folder (<agent folder>/harness-bridge/launch/<id>/agent) reaches a preview as <agent folder>; the private one has no engine, packages or sessions
+- Preview processes get only PATH, HOME, USER, LANG, PI_CODING_AGENT_DIR, XDG_STATE_HOME, the small pool sizes, the configured variables and FACTORY_SANDBOX_ENV, which names the configured ones; app slots add two systemd session variables, and only the process that copies a live preview's database gets the backend's whole environment
 - State keys starting with review- and live- are reserved for review and workspace previews
 
 State:
 - One directory per preview under the state directory's factory-previews: state.json, logs, checkout and data
 - A PostgreSQL database gigachad_preview_<key> per preview when the configuration asks for one
-- Per worker, the last reading of the machine's gate address or its error, reused for 30 seconds
 
 Facts:
-- Reading the machine settings starts a subprocess, so polls share one reading, failures included: a corrected machine file acts on the gate URL up to 30 seconds later
-- With GIGACHAD_PREVIEW_URL unset and unreadable machine settings, a task start fails before anything runs and polls of a running preview raise PreviewError
-- A review preview has a gate of its own and never needs the shared gate's address, so unreadable machine settings do not fail it
+- PATH starts with a folder of the preview's data directory that exists only once the preview was fed with the owner's plans: the factory command there keeps the preview off the real factory, so nothing may come before it
 - The pool limit does not bound a preview's connections: the backend's LISTEN connections are opened outside the pool
-- The configuration's env can override the pool sizes; the pool sizes are not named in FACTORY_SANDBOX_ENV
-- Previews outlive a backend reload, but not a stop or restart of the backend service: they get a session of their own and no systemd scope, so they stay in the service's cgroup
-- No code here ends a preview but an explicit stop, or a start that replaces it
+- The configuration's env can override the pool sizes; pool sizes it does not set are not named in FACTORY_SANDBOX_ENV
+- Previews the backend starts outlive its reload, but not a stop or restart of the backend service: they get a session of their own and no systemd scope, so they stay in the service's cgroup; review previews are started by the factory's runner, which has a scope of its own where a systemd user manager runs
+- No code here ends a preview but an explicit stop, a start that fails (a review start also when it is not ready in time) or a start that replaces it
 - A task start keeps a preview that is starting or ready; a review start always replaces the running one
 - When the database cannot be dropped, stopping fails and the state is kept for another try
-- Without a preview database URL the backend's PGPASSWORD is written into the preview's database URL, since its processes do not inherit it
-- A review start gives up 15 seconds before the factory's own timeout so its teardown still finishes
+- Without a preview database URL the backend's PGPASSWORD is written into the preview's database URL, since its processes do not inherit it, unless the backend's own URL already holds a password
+- A review start stops waiting for readiness 15 seconds before the factory's own timeout would end, counted from after the export, so its teardown can still finish; time spent on the lock and the export is not counted, a running setup command is not cut short, and without review_preview.ready_timeout_s the preview section's own timeout holds
 - Setup commands run while the lock is held, up to 300 seconds each, so other starts and stops wait
 - A process is ready on any answer below status 500
 
@@ -76,9 +71,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewError`](#interface-PreviewError) | class | ×5 | ×31 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/factory_preview.py:105-106` |
-| [`PreviewNotConfigured`](#interface-PreviewNotConfigured) | class | ×3 | ×6 | The workspace's `factory.yaml` has no `preview` section. | `src/lib/factory_preview.py:109-110` |
-| [`_locked`](#interface-_locked) | function | ×3 | ×14 | Hold the previews' lock: one start or stop at a time over all workers, so no two take the same port. | `src/lib/factory_preview.py:634-640` |
+| [`PreviewError`](#interface-PreviewError) | class | ×5 | ×32 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/factory_preview.py:105-106` |
+| [`PreviewNotConfigured`](#interface-PreviewNotConfigured) | class | ×3 | ×7 | The workspace's `factory.yaml` has no `preview` section. | `src/lib/factory_preview.py:109-110` |
+| [`_locked`](#interface-_locked) | function | ×3 | ×17 | Hold the previews' lock: one start or stop at a time over all workers, so no two take the same port. | `src/lib/factory_preview.py:634-640` |
 | [`_state_root`](#interface-_state_root) | function | ×3 | ×7 |  | `src/lib/factory_preview.py:625-626` |
 | [`_task_directory`](#interface-_task_directory) | function | ×3 | ×10 |  | `src/lib/factory_preview.py:629-630` |
 | [`PreviewConfig`](#interface-PreviewConfig) | class | ×2 | ×14 | The `preview` section of `factory.yaml`. | `src/lib/factory_preview.py:193-250` |
@@ -94,10 +89,10 @@ Facts:
 | [`_log_tail`](#interface-_log_tail) | function | ×2 | ×2 | The end of the log file *log* as a suffix for an error message, empty without output. | `src/lib/factory_preview.py:817-826` |
 | [`_new_state`](#interface-_new_state) | function | ×2 | ×2 | The record of a preview under *key* that runs nothing yet: its ports taken, its URLs filled, its database named but not… | `src/lib/factory_preview.py:437-453` |
 | [`_placeholder_values`](#interface-_placeholder_values) | function | ×2 | ×6 |  | `src/lib/factory_preview.py:465-470` |
-| [`_preview_config`](#interface-_preview_config) | function | ×2 | ×4 | The `preview` section of the workspace's `factory.yaml`, placeholders as written. | `src/lib/factory_preview.py:587-596` |
+| [`_preview_config`](#interface-_preview_config) | function | ×2 | ×5 | The `preview` section of the workspace's `factory.yaml`, placeholders as written. | `src/lib/factory_preview.py:587-596` |
 | [`_preview_processes`](#interface-_preview_processes) | function | ×2 | ×6 |  | `src/lib/factory_preview.py:432-434` |
 | [`_spawn`](#interface-_spawn) | function | ×2 | ×2 | Start *argv* in *workspace* as the leader of a new session, its output going to *log*. | `src/lib/factory_preview.py:710-720` |
-| [`_write_state`](#interface-_write_state) | function | ×2 | ×21 | Replace the task's `state.json` in one step: a reader never sees half a file. | `src/lib/factory_preview.py:658-661` |
+| [`_write_state`](#interface-_write_state) | function | ×2 | ×23 | Replace the task's `state.json` in one step: a reader never sees half a file. | `src/lib/factory_preview.py:658-661` |
 | [`preview_server_url`](#interface-preview_server_url) | function | ×2 | ×2 | The development database: its server holds every preview's database. The backend's own database when… | `src/lib/factory_preview.py:549-552` |
 | [`stop_preview`](#interface-stop_preview) | function | ×2 | ×2 | End the preview of *task_id*: its process groups (SIGTERM, then SIGKILL), its database, its directory. | `src/lib/factory_preview.py:522-531` |
 | [`AppConfig`](#interface-AppConfig) | class | ×1 | ×3 | An app agents can claim (`lib.app_slots`): *processes* of the section under a name, *description* is all they see. | `src/lib/factory_preview.py:175-187` |
@@ -112,7 +107,7 @@ Facts:
 | [`_process_environment`](#interface-_process_environment) | function | ×1 | ×2 | All a preview's process gets: few inherited variables, a small pool and the section's `env`, its names marked as… | `src/lib/factory_preview.py:473-481` |
 | [`_process_stat`](#interface-_process_stat) | function | ×1 | ×1 | State letter, process group and start time (clock ticks since boot) of *pid*, None when there is no such process. | `src/lib/factory_preview.py:734-742` |
 | [`_readable_state`](#interface-_readable_state) | function | ×1 | ×1 | The task's state, None when it cannot be read: one bad file must not block every other preview's start. | `src/lib/factory_preview.py:650-655` |
-| [`_reap`](#interface-_reap) | function | ×1 | ×5 | Collect the ended processes this worker started, so they do not stay behind as zombies. | `src/lib/factory_preview.py:723-727` |
+| [`_reap`](#interface-_reap) | function | ×1 | ×6 | Collect the ended processes this worker started, so they do not stay behind as zombies. | `src/lib/factory_preview.py:723-727` |
 | [`_responds`](#interface-_responds) | function | ×1 | ×1 |  | `src/lib/factory_preview.py:807-814` |
 | [`_run_setup`](#interface-_run_setup) | function | ×1 | ×1 | Run the setup *commands* in turn in *checkout*, output to *log*. `PreviewError` with the log tail on a failure. | `src/lib/factory_preview.py:570-584` |
 | [`_runs`](#interface-_runs) | function | ×1 | ×1 | Whether the recorded *process* itself still runs: same boot, same start time, not a zombie. | `src/lib/factory_preview.py:745-748` |
@@ -151,7 +146,7 @@ Facts:
 
 <a id="interface-PreviewError"></a>
 
-**`PreviewError`** · `src/lib/factory_preview.py:105-106` · class · ×5 files · ×31 uses
+**`PreviewError`** · `src/lib/factory_preview.py:105-106` · class · ×5 files · ×32 uses
 
 ```python
 class PreviewError(RuntimeError)
@@ -161,7 +156,7 @@ A preview could not be started or stopped, or `factory.yaml` is invalid. The mes
 
 <a id="interface-PreviewNotConfigured"></a>
 
-**`PreviewNotConfigured`** · `src/lib/factory_preview.py:109-110` · class · ×3 files · ×6 uses
+**`PreviewNotConfigured`** · `src/lib/factory_preview.py:109-110` · class · ×3 files · ×7 uses
 
 ```python
 class PreviewNotConfigured(LookupError)
@@ -171,7 +166,7 @@ The workspace's `factory.yaml` has no `preview` section.
 
 <a id="interface-_locked"></a>
 
-**`_locked`** · `src/lib/factory_preview.py:634-640` · function · ×3 files · ×14 uses
+**`_locked`** · `src/lib/factory_preview.py:634-640` · function · ×3 files · ×17 uses
 
 ```python
 def _locked() -> Iterator[None]
@@ -329,7 +324,7 @@ def _placeholder_values(state: PreviewState, paths: dict[str, str]) -> dict[str,
 
 <a id="interface-_preview_config"></a>
 
-**`_preview_config`** · `src/lib/factory_preview.py:587-596` · function · ×2 files · ×4 uses
+**`_preview_config`** · `src/lib/factory_preview.py:587-596` · function · ×2 files · ×5 uses
 
 ```python
 def _preview_config(workspace: Path) -> PreviewConfig
@@ -357,7 +352,7 @@ Start *argv* in *workspace* as the leader of a new session, its output going to 
 
 <a id="interface-_write_state"></a>
 
-**`_write_state`** · `src/lib/factory_preview.py:658-661` · function · ×2 files · ×21 uses
+**`_write_state`** · `src/lib/factory_preview.py:658-661` · function · ×2 files · ×23 uses
 
 ```python
 def _write_state(state: PreviewState) -> None
@@ -512,7 +507,7 @@ The task's state, None when it cannot be read: one bad file must not block every
 
 <a id="interface-_reap"></a>
 
-**`_reap`** · `src/lib/factory_preview.py:723-727` · function · ×1 files · ×5 uses
+**`_reap`** · `src/lib/factory_preview.py:723-727` · function · ×1 files · ×6 uses
 
 ```python
 def _reap() -> None

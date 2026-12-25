@@ -67,6 +67,8 @@ export type WorkspaceActions = {
   resumeMerge(session: SessionId): Promise<void>;
   /** Have a session that only reads the main checkout woken in a worktree with `task` once its turn ended; a second call replaces the task. */
   requestWorktree(session: SessionId, task: string): Promise<void>;
+  /** Start the workspace's app preview when `url` is its address, and wait until it answers; `error` says why it failed. */
+  openPreview(session: SessionId, url: string, signal: AbortSignal): Promise<{ error: string | null }>;
 };
 
 /** One version of a page `show_widget` shows; `widget` is its id in the thread. */
@@ -82,7 +84,14 @@ export type WidgetStore = {
 /** A UI-only part a tool publishes by itself, outside a call's result (so without a call id). */
 export type PublishedUiPart = { session: SessionId; role: string; tool: string; at: string; content: Json };
 
-export type KnownSession = { session: SessionId; title: string | null; workspace: string; status: "idle" | "running" | "failed" };
+export type KnownSession = {
+  session: SessionId;
+  title: string | null;
+  workspace: string;
+  status: "idle" | "running" | "failed";
+  /** ISO time of the last change. */
+  updatedAt: string;
+};
 
 export type SecretStore = {
   /** Open a request in the session's thread and wait for it; rejects for a session that is no gigachad thread. */

@@ -47,6 +47,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/modelSwitch.ts`](service/modelSwitch.ts.md)
 - [`packages/harness-bridge/src/pi/service/moveSession.ts`](service/moveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/protocol.ts`](service/protocol.ts.md)
+- [`packages/harness-bridge/src/pi/service/rename.ts`](service/rename.ts.md)
 - [`packages/harness-bridge/src/pi/service/search.ts`](service/search.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionDeletion.ts`](service/sessionDeletion.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](service/sessionMethods.ts.md)
@@ -63,11 +64,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:85-270` |
+| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:86-276` |
 
 <a id="interface-PiEngine"></a>
 
-**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:85-270` · class · ×1 files · ×1 uses
+**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:86-276` · class · ×1 files · ×1 uses
 
 ```ts
 export class PiEngine implements Engine

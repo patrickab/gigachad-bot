@@ -2,23 +2,23 @@
 
 The Pi adapter of harness-bridge: lets a program run, follow and read sessions of the Pi coding agent.
 
-harness-bridge drives any coding agent through one common engine interface, and this is its version for Pi. Sessions run in a long-lived background service, one per state directory, so they outlive the program that started them. A session with an agent definition (its prompt, tools, skills and MCP servers) loads exactly that and nothing from the user's own Pi setup.
+harness-bridge drives any coding agent through one common engine interface, and this is its version for Pi. Sessions run in a long-lived background service, one per state directory, so they outlive the program that started them, unless that program is a systemd unit whose stop ends every process of the unit. A session with an agent definition (its prompt, tools, skills and MCP servers) loads that definition and, from the user's own Pi setup, only the login, model files, managed binaries and what the definition lists; a session started in a terminal keeps loading what a terminal Pi loads.
 
-A program connects through `index.ts`; the client starts the service if none runs and swaps an outdated one once it is idle. The engine forwards each operation to the service, which has the agent definition checked, a private Pi config folder built and one Pi process started per live session. Conversations live only in Pi's session files: an extension loaded into Pi adds turn and rewind records there, while its answers to side questions go to a separate file and leave no trace. Stored files and live streams pass through the same transcript mapping, so both give identical items. Callbacks of the embedding program run on its own side of the connection, and a tool call that needs approval is blocked when the callback fails.
+A program connects through `index.ts`; the client starts the service if none runs and swaps an outdated one once it is idle, unless the program asked to use only a service another process starts. The engine forwards operations to the service, which runs one Pi process per live session and, for a session with a definition, checks it and rebuilds a private Pi config folder before each start. Pi's session files are the record of conversations, and the service's event log stores their items a second time as events: an extension loaded into Pi adds turn and rewind records to the session file, while its answers to side questions go to a separate file. Stored files and live streams pass through the same transcript mapping, so a finished message gives identical items from both. Callbacks of the embedding program run on its own side of the connection, and a tool call that needs approval is blocked when the callback fails.
 
 ## Boundaries
 
-- The two extension files Pi loads by path cannot import from this package, which does not resolve inside Pi's process: `toolHookExtension.ts` imports nothing, `piExtension.ts` only types and Pi's own packages
+- The extension files Pi loads by path run in Pi's own process and import nothing from this package: `toolHookExtension.ts` imports nothing, `piExtension.ts` and `shellDescriptionExtension.ts` at runtime only Pi's own packages and Node modules
 - The session index never writes below Pi's sessions directory, and the state directory must not lie inside it
 
 ## Where to change
 
 - Accept or refuse another setting in a Pi session's agent definition: `packages/harness-bridge/src/pi/agentDir.ts`, `packages/harness-bridge/src/pi/definition.ts`, `packages/harness-bridge/src/pi/launch.ts`
 - Add an operation to the Pi engine: `packages/harness-bridge/src/pi/engine.ts`, `packages/harness-bridge/src/pi/service`
-- Show a new kind of Pi record in the transcript: `packages/harness-bridge/src/pi/ids.ts`, `packages/harness-bridge/src/pi/sessionFile.ts`, `packages/harness-bridge/src/pi/transcriptItems.ts`
-- Record something new in the session file from inside Pi: `packages/harness-bridge/src/pi/piExtension.ts`, `packages/harness-bridge/src/pi/transcriptItems.ts`
-- Change how a side question or handoff is asked, or how its JSON answer is checked: `packages/harness-bridge/src/pi/piExtension.ts`, `packages/harness-bridge/src/pi/service`, `packages/harness-bridge/src/pi/structuredOutput.ts`
+- Record something new in the session file from inside Pi, or show another kind of Pi record in the transcript: `packages/harness-bridge/src/pi/ids.ts`, `packages/harness-bridge/src/pi/piExtension.ts`, `packages/harness-bridge/src/pi/sessionFile.ts`, `packages/harness-bridge/src/pi/transcriptItems.ts`
+- Change how a side question or handoff is asked, or how its JSON answer is checked: `packages/harness-bridge/src/pi/engine.ts`, `packages/harness-bridge/src/pi/piExtension.ts`, `packages/harness-bridge/src/pi/service`, `packages/harness-bridge/src/pi/structuredOutput.ts`
 - Change which tool calls wait for a program's approval: `packages/harness-bridge/src/pi/runHooks.ts`, `packages/harness-bridge/src/pi/toolHookExtension.ts`
+- Change how a read-only session is kept from writing to its workspace: `packages/harness-bridge/src/pi/launch.ts`, `packages/harness-bridge/src/pi/piProcess.ts`
 
 ## Parent
 

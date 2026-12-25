@@ -126,11 +126,29 @@ export function registerSessionListingSuite(subject: ConformanceSubject): void {
       TEST_TIMEOUT_MS,
     );
 
-    test("archive and pin of an unknown session reject not_found", async () => {
+    test(
+      "rename sets the title, seen by getSession and list, and a blank name rejects invalid_input",
+      async () => {
+        if (!harnessCapabilities().has("rename")) return;
+        const workspace = await subject.workspace();
+        const [session] = await createSessions(workspace, 1);
+
+        await engine().rename(session!.id, "  A chosen\nname ");
+        expect(await engine().getSession(session!.id)).toMatchObject({ title: "A chosen name", updatedAt: session!.updatedAt });
+        expect((await engine().list({ workspace })).items).toMatchObject([{ title: "A chosen name" }]);
+
+        await expect(engine().rename(session!.id, " \n ")).rejects.toMatchObject({ code: "invalid_input" });
+        expect((await engine().getSession(session!.id)).title).toBe("A chosen name");
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    test("archive, pin and rename of an unknown session reject not_found", async () => {
       // Each operation starts only when awaited: a rejection never waits unhandled behind the other one.
       const operations = [
         harnessCapabilities().has("archive") && (() => engine().archive(UNKNOWN_SESSION, true)),
         harnessCapabilities().has("pin") && (() => engine().pin(UNKNOWN_SESSION, true)),
+        harnessCapabilities().has("rename") && (() => engine().rename(UNKNOWN_SESSION, "A name")),
       ].filter((operation) => operation !== false);
       for (const operation of operations) {
         const error = await operation().then(

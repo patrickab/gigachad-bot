@@ -41,6 +41,8 @@
     (`thread_workspaces.follow_up_lock`, held by the Merge click too while it starts the landing)
   - A step with an effect (tell the agent, start the review or landing) is first claimed by `move_follow_up`, then run. Under the
     lock, a row found in a claimed step is one whose worker died in it: the effect is never repeated
+  - A merge paused for a message (`answering`) lost its worker once nobody holds the thread's continuation lock. It ends with
+    a notice: the agent may have the message, whose turn is unknown, so nothing tells when the merge could go on
   - A review's result that provably did not reach the engine is offered again, since the agent waits for it
 - Rounds overlap, so a slow send or factory call of one thread holds back no other. A turn that still runs is not awaited:
   each round asks for its outcome anew, without the lock since asking has no effect. The outcome, also a failed turn's,
@@ -130,6 +132,10 @@ FIX_REQUEST = (
 CONFLICT_HINT = (
     "Files with conflict markers are ready to resolve. If there are none, commit your work, run `git merge {target}` in this "
     "worktree and resolve what it reports."
+)
+MESSAGE_INTERRUPTED = (
+    "The merge was called off: the app stopped while it sent or took back a message of yours. Check whether that message is in "
+    "the session, then start the merge again."
 )
 _ENGINE_FAILURES = (engine.EngineRejected, engine.EngineUnavailable, engine.EngineBadResponse, engine.ThreadNotFound)
 # With `_ENGINE_CONFLICT`, the only failures that prove the engine did not take the text.
@@ -411,10 +417,23 @@ async def _advance_fix(
             await _act_on_landing_end(pool, thread_id, follow_up)
         case "asking":  # its worker died: the agent may have the message, so it is not sent again
             await _give_up_fix(pool, thread_id, "Asking the agent for a fix was interrupted, so the merge is not tried again.")
-        case "answering":  # a user's message is being sent: `resume_merge` has it wait for that turn
-            return
+        case "answering":
+            await _settle_interrupted_message(pool, thread_id)
         case "waiting" if outcome is not None:
             await _act_on_turn_end(pool, thread_id, follow_up, outcome)
+
+
+async def _settle_interrupted_message(pool: ConnectionPool, thread_id: str) -> None:
+    """End a merge whose worker died while a message paused it; one still at work holds the lock and resumes the merge."""
+    async with thread_workspaces.continuation_lock(pool, thread_id) as is_locked:
+        if not is_locked:
+            return
+        # Read again: the message may have resumed the merge before it freed the lock.
+        follow_up = (await asyncio.to_thread(thread_workspaces.pending_follow_ups, pool)).get(thread_id)
+        if follow_up is None or follow_up.step != "answering":
+            return
+        await thread_workspaces.tell(pool, thread_id, MESSAGE_INTERRUPTED)
+        await thread_workspaces.end_follow_up(pool, thread_id)
 
 
 async def _act_on_landing_end(pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp) -> None:

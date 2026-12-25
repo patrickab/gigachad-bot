@@ -94,6 +94,18 @@ describe('applyOperations', () => {
       .replace('include shop, bank', 'include shop'))
   })
 
+  it('deletes exactly the selected connection, not its twin between the same elements', async () => {
+    const source = SOURCE.replace("  shop.api -> bank 'charges'\n", "  shop.api -> bank 'charges'\n  shop.api -> bank 'refunds'\n  bank -> shop.api\n")
+    const { model } = await apply([], {}, source)
+    const edge = model.views.find((view) => view.id === 'shopView')!.edges.find((candidate) => candidate.source === 'shop.api')!
+    assert.equal(edge.relations.length, 2)
+
+    // Sources and ids are in the same order, so the first id is 'charges'.
+    const result = await apply([{ op: 'delete', elements: [], relations: [edge.relations[0]] }], {}, source)
+    assert.deepEqual(result.model.errors, [])
+    assert.equal(result.sources['model.c4'], source.replace("  shop.api -> bank 'charges'\n", ''))
+  })
+
   it('deletes the views and extend blocks of a deleted element', async () => {
     const source = `${SOURCE}`.replace('model {', "model {\n  extend shop {\n    cache = container 'Cache'\n    cache -> bank\n  }")
     const result = await apply([{ op: 'delete', elements: ['shop'], relations: [] }], {}, source)

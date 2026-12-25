@@ -83,6 +83,49 @@ describe("useCollaborativeCanvas", () => {
     expect(result.current.status).toBe("synced")
   })
 
+  describe("closing with edits queued behind a sent batch", () => {
+    async function closeWithQueuedEdit(firstAnswer: Promise<{ revision: number }>) {
+      api.submitCanvasMutations.mockReturnValueOnce(firstAnswer).mockResolvedValue({ revision: 2 })
+      const { result, unmount } = renderHook(() => useCollaborativeCanvas(SOURCE))
+      await flush()
+      await edit(result, [page("first")])
+      await edit(result, [page("first"), page("second")])
+      expect(api.submitCanvasMutations).toHaveBeenCalledTimes(1)
+      unmount()
+    }
+
+    it("sends them once the batch in flight is accepted", async () => {
+      const inFlight = Promise.withResolvers<{ revision: number }>()
+      await closeWithQueuedEdit(inFlight.promise)
+      expect(api.submitCanvasMutations).toHaveBeenCalledTimes(1)
+
+      inFlight.resolve({ revision: 1 })
+      await flush()
+      expect(api.submitCanvasMutations).toHaveBeenCalledTimes(2)
+      expect(sent(1).map((change) => change.id)).toEqual(["second"])
+    })
+
+    it("sends them at once when only the stream's confirmation is missing", async () => {
+      await closeWithQueuedEdit(Promise.resolve({ revision: 1 }))
+      await flush()
+      expect(api.submitCanvasMutations).toHaveBeenCalledTimes(2)
+      expect(sent(1).map((change) => change.id)).toEqual(["second"])
+    })
+
+    it("resends a batch that fails after closing with its original mutation IDs, ahead of them", async () => {
+      const inFlight = Promise.withResolvers<{ revision: number }>()
+      await closeWithQueuedEdit(inFlight.promise)
+
+      inFlight.reject(new api.ApiError("server restarting", 503))
+      await flush()
+      act(() => vi.advanceTimersByTime(250))
+      await flush()
+      expect(api.submitCanvasMutations).toHaveBeenCalledTimes(2)
+      expect(sent(1).map((change) => change.id)).toEqual(["first", "second"])
+      expect(sent(1)[0]!.mutationId).toBe(sent(0)[0]!.mutationId)
+    })
+  })
+
   it("rebases pending local edits over remote batches", async () => {
     const { result } = renderHook(() => useCollaborativeCanvas(SOURCE))
     await flush()

@@ -87,7 +87,7 @@ Follow the steps in order. Each says what is specific to a new machine and links
   - Change such a key in both files: with two different values, chats and threads use different keys.
   - A login stored in Pi's `auth.json` needs neither file.
 - `$ENV` must exist: the production units name it and do not start without it. Keys and rules: [Create the shared runtime configuration file](#create-the-shared-runtime-configuration-file).
-- `GIGACHAD_CORS_ORIGINS` is the owner's explicit list of pages that may act on the host. It needs `https://<tailnet-hostname>:8447` for development over the tailnet: without it that page's changes and terminals are refused.
+- `GIGACHAD_CORS_ORIGINS` is the owner's explicit list of pages that may act on the host. It needs `https://<tailnet-hostname>:8447` for development over the tailnet: without it every host request with an `Origin` from that page, and its terminals, are refused.
 - Databases: `"$REPO/scripts/setup-postgres.sh"` creates the development one and saves `POSTGRES_PASSWORD_DEV`. Add a `POSTGRES_PASSWORD_PROD` of your choice before production's first start. See [Database setup](database-setup.md).
 - Agents need the [code sandbox](#provision-the-code-sandbox) and the dependencies of the [agent factory](#provision-the-agent-factory).
 
@@ -280,7 +280,7 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 `gigachad-bot.service`:
 
 - Runs `run-backend.sh --prod`: loads credentials/config, starts or reuses production PostgreSQL, serves loopback Uvicorn without reload.
-- Keep restart handling and stop timeout.
+- Keep restart handling and stop timeout. `run-backend.sh` fails whenever the backend or a helper service ends unasked, also when uvicorn itself exits 0 after a failed startup; systemd then starts it again every 5 s until it stays up.
 - Runs the factory CLI per call (`src/lib/factory_cli.py`), so the unit has genai-host's `PATH` (`~/.local/bin/factory`, mise shims for `pi`, linuxbrew for `bun`; `run-backend.sh` adds the venv in front) and, like genai-host's unit, no `NoNewPrivileges`, `PrivateTmp` or `UMask`: the runners it starts inherit them and `systemd-run --scope` does not undo them.
 - The CLI and its runners get the backend's environment without its database and service variables (`BACKEND_ONLY_ENV`).
 - A backend restart (deploy, crash, dev reload) loses a factory call in flight: the caller gets no answer, the CLI is killed with the unit (a dev reload leaves it to finish unanswered). Runners already started live on in their own systemd scope; one started without a scope (no user manager reachable) sits in the backend's cgroup and dies with it.
@@ -359,6 +359,8 @@ A moved supervisor thread gets no factory notices:
 `redeploy.sh` and genai-host:
 
 - Full deploy (`redeploy.sh`, no arguments, also started by `POST /api/deploy/redeploy`): every area; each run writes a report (below). Usage error exits 2, a failed step 1.
+- Backend and preview gate each get 300 s to come up after their restart (`run-backend.sh` may need `npm ci` plus 30 s per helper service). One that does not is a failed step: the areas after it are still deployed, and the run exits 1 at its end. The next run would skip them as unchanged, since production's checkout has moved.
+  - The failed service itself is not retried by the next landed run without a backend change: fix it, then restart its unit or run a full deploy.
 - genai-host restart for a genai-host change is deferred: the backend restarts first and never waits for genai-host.
   - Requested when `genai-host/` changed, the installed `pi --version` differs from `/health`'s, or genai-host is down.
   - Request = `systemd-run --user --unit=gigachad-bot-genai-host-restart bash redeploy.sh restart-genai-host <report file>`; one job at a time (an active unit reports `deferred genai-host: already pending`).

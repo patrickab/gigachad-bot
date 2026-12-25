@@ -3,12 +3,14 @@
 
 import { useState, useEffect, useCallback, useRef } from "react"
 import { Plus, Trash2, Save, X, RefreshCw } from "lucide-react"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { cn, isModKey } from "@/lib/utils"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import {
-  fetchPromptList, fetchPromptBlocks, fetchPromptRaw, savePrompt, deletePrompt, savePromptOrder, fetchPrompts,
+  fetchPromptList, fetchPromptBlocks, fetchPromptRaw, createPrompt, savePrompt, deletePrompt, savePromptOrder, fetchPrompts,
   promptsResource,
 } from "@/lib/client"
 import type { PromptMeta } from "@/lib/domain/types"
@@ -115,17 +117,27 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
     setContent("")
     setDirty(false)
   }, [selected, prompts, schedule, reload])
-  const handleCreate = useCallback(async () => {
-    if (!newName.trim()) return
+
+  const { run: create, pending: savingNew, error: createError, setError: setCreateError } = useAsyncAction(async () => {
     const slug = slugify(newName)
     // Starting frontmatter for a new prompt
     const initial = `---\nname: ${newName.trim()}\nincludes:\n---\n\n`
-    await savePrompt(slug, initial)
+    await createPrompt(slug, initial)
     setCreating(false)
     setNewName("")
     await reload(true)
     await load(slug)
-  }, [newName, reload, load])
+  }, "Could not create the prompt")
+
+  const handleCreate = () => {
+    if (newName.trim() && !savingNew) void create()
+  }
+
+  const startCreating = () => {
+    setCreating(true)
+    setNewName("")
+    setCreateError("")
+  }
 
   const insertBlock = useCallback((blockName: string) => {
     setContent(prev => prev + `\n{{${blockName}}}`)
@@ -142,7 +154,7 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
           <div className="flex items-center justify-between p-3 border-b border-divider/50">
             <span className="text-xs font-medium text-ink-subtle">Prompts</span>
             <div className="flex gap-1">
-              <button aria-label="Create prompt" onClick={() => { setCreating(true); setNewName("") }} className="p-1 rounded hover:bg-hover text-ink-muted hover:text-ink">
+              <button aria-label="Create prompt" onClick={startCreating} className="p-1 rounded hover:bg-hover text-ink-muted hover:text-ink">
                 <Plus className="h-3.5 w-3.5" />
               </button>
               <button aria-label="Refresh prompts" onClick={() => void reload(false)} className="p-1 rounded hover:bg-hover text-ink-muted hover:text-ink">
@@ -152,18 +164,19 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
           </div>
 
           {creating && (
-            <div className="p-2 border-b border-divider/50 flex gap-1">
+            <div className="p-2 border-b border-divider/50 flex flex-wrap gap-1">
               <input
                 autoFocus
                 value={newName}
                 onChange={e => setNewName(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter") handleCreate() }}
                 placeholder="Prompt name..."
-                className="flex-1 rounded border border-divider bg-surface px-2 py-1 text-xs text-ink outline-none"
+                className="min-w-0 flex-1 rounded border border-divider bg-surface px-2 py-1 text-xs text-ink outline-none"
               />
               <button aria-label="Save new prompt" onClick={handleCreate} className="p-1 rounded hover:bg-hover text-ink-muted hover:text-ink">
                 <Save className="h-3.5 w-3.5" />
               </button>
+              <ErrorText className="w-full">{createError}</ErrorText>
             </div>
           )}
 

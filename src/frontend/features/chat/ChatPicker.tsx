@@ -4,18 +4,18 @@
 import { useEffect, useState } from "react"
 import { FloatingPicker, useAltKeyPicker, useProjectFilter, type PickerGroup } from "@/components/ui/CommandPicker"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { SESSION_TEXT_WIDTH, SessionCard } from "@/components/ui/SessionCard"
 import { useProject } from "@/contexts/ProjectContext"
 import { useTab } from "@/contexts/TabContext"
 import { useNowMs } from "@/hooks/useNowMs"
 import type { ChatListing, ChatSearchMatch } from "@/lib/client"
 import type { ChatRevealHit } from "./ChatContainer"
 import type { ProjectListItem } from "@/lib/domain/projects"
-import { cn, compactElapsed } from "@/lib/utils"
+import { cn } from "@/lib/utils"
 import { ChatPreview, prefetchChatPreviews } from "./ChatPreview"
 import { QUERY_MAX_LENGTH, useAllChats, useChatSearch } from "./useChatPicker"
 
 const GENERAL = "General"
-const ROW_TEXT_WIDTH = "max-w-[16rem]"
 
 /** A row: a chat, or one hit in it (`first`: the chat's first hit row, the one that names it). */
 interface Entry { chat: ChatListing; match?: ChatSearchMatch; first?: boolean }
@@ -51,14 +51,10 @@ function Snippet({ text, query }: { text: string; query: string }) {
 
 function ChatRow({ entry: { chat, match, first = true }, query, now }: { entry: Entry; query: string; now: number }) {
   if (match && !first) {
-    return <span className={cn("truncate py-0.5 text-[10px] text-ink-subtle", ROW_TEXT_WIDTH)}><Snippet text={match.snippet} query={query} /></span>
+    return <span className={cn("truncate py-0.5 text-[10px] text-ink-subtle", SESSION_TEXT_WIDTH)}><Snippet text={match.snippet} query={query} /></span>
   }
-  return <span className="flex min-w-0 flex-1 flex-col py-0.5">
-    <span className={cn("truncate leading-5", ROW_TEXT_WIDTH)}>{chat.title}</span>
-    <span className={cn("truncate text-[10px] text-ink-subtle", !match && "tabular-nums", ROW_TEXT_WIDTH)}>
-      {match ? <Snippet text={match.snippet} query={query} /> : compactElapsed(Date.parse(chat.updatedAt), now)}
-    </span>
-  </span>
+  return <SessionCard density="spacious" title={chat.title} at={Date.parse(chat.updatedAt)} now={now}
+    snippet={match && <Snippet text={match.snippet} query={query} />} />
 }
 
 /**

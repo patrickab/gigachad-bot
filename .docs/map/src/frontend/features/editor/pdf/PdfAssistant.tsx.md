@@ -17,6 +17,7 @@ Provides:
 
 Invariants:
 - Owners key the component by `path`: extraction state and chat are not reset when it changes
+- The text is asked for by the shown PDF's own path: a project PDF's library name can hold another project's PDF
 - The question card is rendered into the document body, so its key and pointer events do not reach the selection listeners
 
 State:
@@ -24,13 +25,13 @@ State:
 
 Facts:
 - Mounting it starts the extraction, whether or not the assistant is used: the attach call queues it on a cache miss, unless it failed within the last 10 minutes
-- Every poll of a mounted PDF makes the backend read and hash the whole file, also while the page is hidden
+- Every poll of a mounted or project PDF makes the backend read and hash the whole file, also while the page is hidden
 - A failed extraction, an extraction without text and a failed attach request each end the polling; only a remount asks again
 - Only a failed extraction is announced in the top bar; the other errors show in the built-in chat and the question card
 - A replacing chat does not get this component's extraction state and shows its own
 - The whole extracted document goes into the system prompt of every chat turn and every question
-- A PDF stored in a project shares the extraction of its library copy, looked up as `PDFs/<file name>`
 - Only mounted files, library PDFs and project PDFs have an extraction; for any other path the assistant shows an error
+- Images of the extracted text are loaded from the library by the PDF's file name
 - Copy in the empty question field copies the PDF selection, because focus has moved into the card
 
 ## Directory

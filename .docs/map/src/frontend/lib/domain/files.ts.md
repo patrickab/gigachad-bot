@@ -35,6 +35,7 @@ Facts:
 - [`src/frontend/features/editor/diff/useDiffScroll.ts`](../../features/editor/diff/useDiffScroll.ts.md)
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](../../features/editor/diff/useReviewSession.ts.md)
 - [`src/frontend/features/editor/diff/useRootDiff.ts`](../../features/editor/diff/useRootDiff.ts.md)
+- [`src/frontend/features/mobile/files/FileBrowser.tsx`](../../features/mobile/files/FileBrowser.tsx.md)
 - [`src/frontend/features/mobile/workbench/WorkbenchList.tsx`](../../features/mobile/workbench/WorkbenchList.tsx.md)
 - [`src/frontend/features/navigation/FileMountPicker.tsx`](../../features/navigation/FileMountPicker.tsx.md)
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../../features/navigation/useCodeMounts.ts.md)
@@ -52,7 +53,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileTreeNode`](#interface-FileTreeNode) | type | ×6 | ×13 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:11` |
+| [`FileTreeNode`](#interface-FileTreeNode) | type | ×7 | ×19 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:11` |
 | [`RootDiffFiles`](#interface-RootDiffFiles) | type | ×6 | ×8 |  | `src/frontend/lib/domain/files.ts:51` |
 | [`DiffStatus`](#interface-DiffStatus) | type | ×4 | ×5 |  | `src/frontend/lib/domain/files.ts:46` |
 | [`RootFile`](#interface-RootFile) | type | ×3 | ×5 |  | `src/frontend/lib/domain/files.ts:8` |
@@ -64,7 +65,7 @@ Facts:
 
 <a id="interface-FileTreeNode"></a>
 
-**`FileTreeNode`** · `src/frontend/lib/domain/files.ts:11` · type · ×6 files · ×13 uses
+**`FileTreeNode`** · `src/frontend/lib/domain/files.ts:11` · type · ×7 files · ×19 uses
 
 ```ts
 export type FileTreeNode

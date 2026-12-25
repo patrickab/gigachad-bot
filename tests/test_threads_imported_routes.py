@@ -163,6 +163,7 @@ def test_a_read_only_import_is_listed_and_fetched_from_its_file(fake, client, tm
         "parentThreadId": None,
         "harnessSessionId": None,
         "imported": {"source": "pi", "path": str(tmp_path / "old.jsonl"), "continuable": False},
+        "isSupervisor": False,
     }
     assert client.get(f"/api/threads/{READ_ONLY}/items").json() == {"items": []}
 

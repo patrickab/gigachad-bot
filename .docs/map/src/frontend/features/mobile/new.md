@@ -1,0 +1,45 @@
+# `src/frontend/features/mobile/new`
+
+?
+
+## Parent
+
+- [`src/frontend/features/mobile/`](../mobile.md)
+
+## Contents
+
+| Name                                      | Description |
+| ----------------------------------------- | --- |
+| [`NewSession.tsx`](new/NewSession.tsx.md) | The phone's new-session screen (`/m/new`): begin an agent session, a chat or a factory task from one composer. |
+
+## Imports from
+
+- [`src/frontend/components/ui/`](../../components/ui.md)
+- [`src/frontend/features/factory/`](../factory.md)
+- [`src/frontend/features/mobile/`](../mobile.md)
+- [`src/frontend/features/mobile/chat/`](chat.md)
+- [`src/frontend/features/mobile/factory/`](factory.md)
+- [`src/frontend/features/mobile/thread/`](thread.md)
+- [`src/frontend/features/pi/`](../pi.md)
+- [`src/frontend/features/threads/`](../threads.md)
+- [`src/frontend/hooks/`](../../hooks.md)
+- [`src/frontend/lib/`](../../lib.md)
+- [`src/frontend/lib/client/`](../../lib/client.md)
+- [`src/frontend/lib/domain/`](../../lib/domain.md)
+- [`src/frontend/lib/settings/`](../../lib/settings.md)
+
+## Imported by
+
+- [`src/frontend/app/m/new/`](../../app/m/new.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`NewSession`](new/NewSession.tsx.md#interface-NewSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/new/NewSession.tsx:62-83` |
+
+**`NewSession`** · `src/frontend/features/mobile/new/NewSession.tsx:62-83` · function · ×1 files · ×1 uses
+
+```tsx
+export function NewSession({ kind: firstKind, repo, text }: NewSessionProps)
+```

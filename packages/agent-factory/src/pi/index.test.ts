@@ -520,10 +520,10 @@ describe("a task and its target branch (B7)", () => {
 
 });
 
-describe("a wave task's worktree syncs its wave branch at turn boundaries", () => {
+describe("a wave task's worktree syncs its wave's central branch at turn boundaries", () => {
   const turnEnd = { outcome: "completed", entries: [], toolResults: [] };
 
-  /** A running task of a wave on `main` (its wave branch here) whose base holds `notes.txt` with five lines. */
+  /** A running task of a wave on `main` (its wave's central branch here) whose base holds `notes.txt` with five lines. */
   const runningWaveTask = async () => {
     writeFileSync(join(repo, "notes.txt"), "1\n2\n3\n4\n5\n");
     gitIn(repo, "add", "notes.txt");

@@ -131,6 +131,7 @@ export class FakeEngine implements Engine {
   search = unsupported<Engine["search"]>("search");
   archive = unsupported<Engine["archive"]>("archive");
   pin = unsupported<Engine["pin"]>("pin");
+  rename = unsupported<Engine["rename"]>("rename");
   interrupt = unsupported<Engine["interrupt"]>("interrupt");
   image = unsupported<Engine["image"]>("image");
   contextUsage = unsupported<Engine["contextUsage"]>("contextUsage");

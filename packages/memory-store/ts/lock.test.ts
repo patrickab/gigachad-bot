@@ -1,8 +1,10 @@
 /**
  * Tests of the pid locks in `lock.ts`: lock files, `withLock`'s queue of in-process callers, and exclusion across processes.
  * - Each test owns a temp directory; a live foreign holder is faked with pid 1's lock line
+ * - Takers racing for a stale lock are interleaved by hand: rivals run between two file operations of the first taker
  */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import * as fsPromises from "node:fs/promises";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -38,6 +40,34 @@ async function expectBusy(promise: Promise<unknown>, message?: string): Promise<
   if (message !== undefined) expect((error as MemoryStoreError).message).toBe(message);
 }
 
+const FILE_OPERATIONS = ["readFile", "writeFile", "link", "rename", "rm"] as const;
+
+/** Runs `act`; after its n-th file operation (from 1) `afterOperation(n)` runs to its end before `act` goes on. */
+async function interleave(act: () => Promise<void>, afterOperation: (operation: number) => Promise<void>): Promise<void> {
+  let operationCount = 0;
+  let isPaused = false;
+  const spies = FILE_OPERATIONS.map((name) => {
+    const original = fsPromises[name] as (...args: unknown[]) => Promise<unknown>;
+    const pausing = async (...args: unknown[]) => {
+      if (isPaused) return original(...args);
+      try {
+        return await original(...args);
+      } finally {
+        operationCount += 1;
+        isPaused = true;
+        await afterOperation(operationCount);
+        isPaused = false;
+      }
+    };
+    return spyOn(fsPromises, name).mockImplementation(pausing as never);
+  });
+  try {
+    await act();
+  } finally {
+    for (const spy of spies) spy.mockRestore();
+  }
+}
+
 describe("lockFile, lockHeld, unlockFile", () => {
   test("lock, busy, unlock, relock in a new directory", async () => {
     const path = join(directory, "nested", "a.pidlock");
@@ -62,6 +92,46 @@ describe("lockFile, lockHeld, unlockFile", () => {
     await writeFile(path, await content());
     await lockFile(path, "held");
     expect(await readFile(path, "utf8")).toBe(await ownLine());
+  });
+
+  test("of several takers of one stale lock exactly one holds it, wherever the others come in between", async () => {
+    const staleLine = `${await exitedPid()} 12345\n`;
+    const lockNames: string[] = [];
+    let firstRivalOperation = 1;
+    let operationCount = 0;
+    do {
+      const lockName = `${firstRivalOperation}.pidlock`;
+      const path = join(directory, lockName);
+      lockNames.push(lockName);
+      await writeFile(path, staleLine);
+      let holderCount = 0;
+      const take = async () => {
+        try {
+          await lockFile(path, "held");
+          holderCount += 1;
+        } catch (error) {
+          if (!(error instanceof MemoryStoreError)) throw error;
+        }
+      };
+      await interleave(take, async (operation) => {
+        operationCount = operation;
+        if (operation >= firstRivalOperation) await take();
+      });
+      expect({ firstRivalOperation, holderCount }).toEqual({ firstRivalOperation, holderCount: 1 });
+      expect(await readFile(path, "utf8")).toBe(await ownLine());
+      firstRivalOperation += 1;
+    } while (firstRivalOperation <= operationCount);
+    expect((await readdir(directory)).sort()).toEqual(lockNames.sort());
+  });
+
+  test("a takeover lock a crashed taker left behind does not block the takeover", async () => {
+    const path = join(directory, "a.pidlock");
+    const staleLine = `${await exitedPid()} 12345\n`;
+    await writeFile(path, staleLine);
+    await writeFile(`${path}.takeover`, staleLine);
+    await lockFile(path, "held");
+    expect(await readFile(path, "utf8")).toBe(await ownLine());
+    expect(await readdir(directory)).toEqual(["a.pidlock"]);
   });
 
   test("unlockFile leaves another live holder's lock", async () => {

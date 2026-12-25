@@ -18,14 +18,16 @@ from backend.routes.deps import get_file_roots, get_project_store, get_thread_im
 from lib import engine, git_worktree
 from lib import git as git_library
 from lib.attachment_materialize import sync_library_pdf
+from lib.changes import UserScope
 from lib.chat_store import ChatStore
 from lib.data_store import write_text
 from lib.disk_files import DiskFiles
 from lib.document_service import add_extraction
 from lib.file_roots import FileRoots
+from lib.file_roots_repository import PostgresFileRootRepository
 from lib.project_store import ProjectStore
 from lib.storage_namespace import library_images_prefix, library_markdown
-from tests.conftest import git
+from tests.conftest import create_user, git
 from tests.fakes import MemoryAssetStore, MemoryDataStore
 from tests.support.file_roots import mounted_roots
 from tests.support.routes import request_identity, route_client
@@ -381,6 +383,83 @@ def test_host_access_reaches_unmounted_home_files_but_never_credentials(tmp_path
     assert read_status(outside / "shadow") == 403
     for secret in secrets:
         assert read_status(secret) == 403, secret
+
+
+@pytest.mark.parametrize("secret", [
+    ".config/gigachad/secrets.env",
+    ".config/gigachad-bot/env",
+    ".config/gigachad-bot/env.bak-20261020",
+    ".local/state/gigachad-bot/genai-host.token",
+    ".local/state/gigachad-bot/pi-gateway.token",
+    ".local/state/gigachad-bot/tool-server.json",
+    ".local/state/gigachad-bot/factory-grants.json",
+    ".local/state/gigachad-bot/prod-tools/tool-server.json",
+    ".pi/agent/web-search.json",
+])
+def test_the_apps_own_secret_files_are_never_served(tmp_path, monkeypatch, secret):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    file, neighbour = tmp_path / secret, (tmp_path / secret).with_name("notes.md")
+    file.parent.mkdir(parents=True)
+    for path in (file, neighbour):
+        path.write_text("v1")
+    client = route_client(
+        fileviewer_route.router,
+        file_roots_route.router,
+        overrides={
+            fileviewer_route.get_file_roots: mounted_roots(host_access=True),
+            fileviewer_route.get_document_store: None,
+            get_user_scope: RecordingScope(),
+        },
+    )
+
+    def read_status(path: Path) -> int:
+        return client.get("/api/fileviewer/text", params={"path": str(path)}).status_code
+
+    saved = client.post("/api/fileroots/file", json={"path": str(file), "content": "v2"})
+
+    assert read_status(neighbour) == 200
+    assert read_status(file) == 403
+    assert saved.status_code == 400
+    assert file.read_text() == "v1"
+
+
+def test_renaming_moves_no_secret_file_into_reach_but_a_mounted_file_or_link(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    mounted, unmounted, outside = tmp_path / "mounted", tmp_path / "home" / "app", tmp_path / "outside.md"
+    for folder in (mounted, unmounted):
+        folder.mkdir(parents=True)
+        (folder / ".env").write_text("secret")
+    outside.write_text("elsewhere")
+    (mounted / "link.md").symlink_to(outside)
+    roots = mounted_roots(mounted, host_access=True)
+
+    with pytest.raises(ValueError):
+        roots.rename(str(unmounted / ".env"), "notes.md")
+    roots.rename(str(mounted / ".env"), "env.md")
+    roots.rename(str(mounted / "link.md"), "moved.md")
+
+    assert [path.name for path in unmounted.iterdir()] == [".env"]
+    assert sorted(path.name for path in mounted.iterdir()) == ["env.md", "moved.md"]
+    assert (mounted / "moved.md").is_symlink()
+    assert outside.exists()
+
+
+def test_a_mount_is_reached_and_removed_by_its_own_user_only(tmp_path, postgres_pool, clean_database):
+    note = tmp_path / "notes.md"
+    note.write_text("private")
+
+    def roots_of(user_id) -> FileRoots:
+        return FileRoots(repository=PostgresFileRootRepository(UserScope(postgres_pool, user_id)))
+
+    alice, bob = create_user(postgres_pool), create_user(postgres_pool)
+    roots_of(alice).add_root(str(tmp_path))
+
+    assert roots_of(alice).read(str(note)) == "private"
+    assert roots_of(bob).roots() == []
+    with pytest.raises(ValueError):
+        roots_of(bob).read(str(note))
+    roots_of(bob).remove_root(str(tmp_path))
+    assert roots_of(alice).roots() == [str(tmp_path)]
 
 
 def test_writing_a_file_records_a_document_change_keyed_by_its_resolved_path(tmp_path):

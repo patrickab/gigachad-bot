@@ -18,9 +18,10 @@ settings:
 hooks:
   # A worktree the factory adds itself (a wave's review worktree) does not come from `agent-worktree` and has no
   # `node_modules`: copy the main checkout's, each under a name outside the tree until it is whole, so a gate never sees
-  # half a copy and the worktree never holds an untracked folder.
+  # half a copy and the worktree never holds an untracked folder. An install of `after_merge` rewrites the source, so the
+  # copy waits for it (the lock file both take); a failed copy fails the hook.
   after_create:
-    - [bash, -c, 'main=$(git worktree list --porcelain | sed -n "1s/^worktree //p"); for d in src/frontend .; do [ -d "$d/node_modules" ] && continue; stage="$PWD.$(basename "$d").node_modules"; rm -rf "$stage"; cp -a --reflink=auto "$main/$d/node_modules" "$stage" && mv "$stage" "$d/node_modules"; done']
+    - [bash, -c, 'set -e; main=$(git worktree list --porcelain | sed -n "1s/^worktree //p"); exec 9>"$main/.git/packages.lock"; flock -s -w 240 9 || { echo "an install in $main still holds its packages" >&2; exit 1; }; for d in src/frontend .; do [ -d "$d/node_modules" ] && continue; stage="$PWD.$(basename "$d").node_modules"; rm -rf "$stage"; cp -a --reflink=auto "$main/$d/node_modules" "$stage"; mv "$stage" "$d/node_modules"; done']
   # Once a plan has landed: push it and deploy only what it changed (gigachad-bot's redeploy.sh, see its .docs/deployment.md).
   after_land:
     - [bash, -c, 'exec "$HOME/git/gigachad-bot/redeploy.sh" landed gigachad "$FACTORY_REPO" "$FACTORY_BRANCH" "$FACTORY_COMMIT"']
@@ -30,8 +31,8 @@ hooks:
   # `node_modules` first. `--no-save` keeps npm from writing `package-lock.json`.
   after_merge:
     - [uv, sync, --locked]
-    - [npm, install, --prefix, src/frontend, --no-save, --ignore-scripts, --prefer-offline, --no-audit, --no-fund]
-    - [bun, install, --frozen-lockfile]
+    - [flock, .git/packages.lock, npm, install, --prefix, src/frontend, --no-save, --ignore-scripts, --prefer-offline, --no-audit, --no-fund]
+    - [flock, .git/packages.lock, bun, install, --frozen-lockfile]
 # After every coder turn, and on a session's worktree before it lands, only the quick checks (lint, types) of what the
 # change reaches. --fix first repairs what ruff and eslint can in the changed files, so a coder gets back only the rest.
 # --reuse skips a step that passed on the same files.

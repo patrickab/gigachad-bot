@@ -3,7 +3,8 @@
 The factory CLI and the engine are faked."""
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 import json
 from pathlib import Path
 import time
@@ -982,6 +983,83 @@ def test_a_merge_shows_as_pending_while_a_message_is_sent(client, pool, factory,
     asyncio.run(thread_workspaces.pause_merge(pool, THREAD))
 
     assert _workspace(client)["follow_up"] == {"kind": "merge", "attempt": None, "waits_for": []}
+
+
+def test_a_merge_whose_worker_died_during_a_message_ends_with_a_notice_and_can_be_started_again(
+    client, pool, factory, fake_engine
+):
+    asyncio.run(thread_workspaces.merge_now(pool, THREAD))
+    asyncio.run(thread_workspaces.pause_merge(pool, THREAD))
+    _advance(pool, rounds=2)
+    [notice] = _notices(pool)
+    landings_before_the_click = factory.landing_count
+
+    assert "start the merge again" in str(notice)
+    assert (landings_before_the_click, fake_engine.messages, fake_engine.told) == (0, [], [])
+    assert thread_workspaces.pending_follow_ups(pool) == {}
+    assert _click_merge(client)["state"] == "landing"
+    assert factory.landing_count == 1
+
+
+@pytest.mark.parametrize("engine_call", ["send", "take_back_pending"])
+def test_a_round_leaves_a_merge_alone_while_a_message_is_sent_or_taken_back(
+    client, pool, factory, fake_engine, monkeypatch, database_url, engine_call
+):
+    fake_engine.status = "running"
+    asyncio.run(thread_workspaces.merge_now(pool, THREAD))
+    asyncio.run(thread_sends.send(pool, THREAD, "first", mode="followUp"))
+    steps_after_the_round: list[str] = []
+    answer = getattr(fake_engine, engine_call)
+
+    async def answer_after_a_round_of_another_worker(*args: object) -> object:
+        with ConnectionPool(database_url, min_size=1, max_size=2) as other_worker_pool:
+            await workspace_follow_ups.advance(other_worker_pool, is_foreign_thread)
+        pending = thread_workspaces.pending_follow_ups(pool).get(THREAD)
+        steps_after_the_round.append("ended" if pending is None else pending.step)
+        return await answer(*args)
+
+    monkeypatch.setattr(engine, engine_call, answer_after_a_round_of_another_worker)
+    if engine_call == "send":
+        asyncio.run(thread_sends.send(pool, THREAD, "second", mode="followUp"))
+    else:
+        asyncio.run(thread_sends.take_back(pool, THREAD, "p1"))
+
+    assert (steps_after_the_round, _notices(pool)) == (["answering"], [])
+    assert thread_workspaces.pending_follow_ups(pool)[THREAD].step == "waiting"
+
+
+def test_a_merge_resumed_just_before_the_round_judges_it_goes_on(client, pool, factory, fake_engine, monkeypatch):
+    asyncio.run(thread_workspaces.merge_now(pool, THREAD))
+    asyncio.run(thread_workspaces.pause_merge(pool, THREAD))
+    continuation_lock = thread_workspaces.continuation_lock
+
+    @asynccontextmanager
+    async def lock_freed_by_a_finished_send(own_pool: ConnectionPool, thread_id: str) -> AsyncIterator[bool]:
+        await thread_workspaces.resume_merge(own_pool, thread_id, USER_TURN)
+        async with continuation_lock(own_pool, thread_id) as is_locked:
+            yield is_locked
+
+    monkeypatch.setattr(thread_workspaces, "continuation_lock", lock_freed_by_a_finished_send)
+    _advance(pool)
+
+    assert _notices(pool) == []
+    assert thread_workspaces.pending_follow_ups(pool)[THREAD].step == "waiting"
+
+
+def test_a_take_back_refused_by_a_send_at_work_changes_nothing(client, pool, factory, fake_engine, monkeypatch):
+    async def take_back_during_a_send() -> None:
+        async with thread_workspaces.continuation_lock(pool, THREAD):
+            await thread_sends.take_back(pool, THREAD, "p1")
+
+    monkeypatch.setattr(thread_workspaces, "CONTINUATION_WAIT_SECONDS", 0)
+    fake_engine.status = "running"
+    asyncio.run(thread_workspaces.merge_now(pool, THREAD))
+    asyncio.run(thread_sends.send(pool, THREAD, "first", mode="followUp"))
+    with pytest.raises(thread_workspaces.SessionBusy, match="not taken back"):
+        asyncio.run(take_back_during_a_send())
+
+    assert len(fake_engine.messages) == 1
+    assert thread_workspaces.pending_follow_ups(pool)[THREAD].step == "waiting"
 
 
 def test_a_message_only_reads_from_the_moment_the_merge_starts(client, pool, factory, fake_engine):

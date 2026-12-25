@@ -18,7 +18,8 @@ State:
 
 Facts:
 - A correction made during the stream is lost: the next update writes the whole streamed text again
-- An error event is appended to the output as text, while a thrown error ends the stream silently
+- An error event and a thrown error become the last line of the output, so callers cannot tell a failure from recognized text; an abort adds nothing
+- A stream that closes without `done` or an error counts as complete
 - The old output stays until the new stream's first text, so callers clear it themselves
 
 ## Directory

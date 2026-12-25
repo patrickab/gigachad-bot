@@ -73,7 +73,8 @@ import { isOutputStopped, isStopDue, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL, t
 import { COMMIT_ASK_TYPE, isResting, rebuild, type Draft, type Snapshot } from "./state.ts";
 import { readTask } from "./tasks.ts";
 import { drainOutbox } from "./tool-outbox.ts";
-import { boundarySync, SYNC_MESSAGE_TYPE, worktreeRefusal, type SyncFacts } from "./worktree-sync.ts";
+import type { SyncRecords } from "../central/central.ts";
+import { boundarySync, SYNC_MESSAGE_TYPE, worktreeRefusal } from "./worktree-sync.ts";
 
 /** The commands that start from a resting state and must leave it before the runner may end. */
 export const LEAVES_REST = /^\/factory\s+(retry|reviewed)(\s|$)/;
@@ -99,8 +100,8 @@ export interface ThreadTaskInput {
   inboxPath: string;
   wave: OpsDeps["wave"];
   retitle: OpsDeps["retitle"];
-  /** The plan's facts the target sync of the worktree is built from. */
-  syncFacts: SyncFacts;
+  /** What the records of plans and waves tell of the commits a sync of the worktree brings in. */
+  syncRecords: SyncRecords;
   /** The follow-ups of the task's changed contracts for the coder's next run, null when none. */
   contractNotes: () => Promise<string | null>;
   /** The Pi events of each ended run, its usage on its first assistant message (contract thread-live-events). */
@@ -375,7 +376,7 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
   async function queueSyncNotice(current: Snapshot): Promise<boolean> {
     // A stopped coder may only write its handoff: no conflict to resolve is put before it.
     if (stoppedRound === current.round) return false;
-    const notice = await boundarySync(taskSession.runner.run, workspace, current.task, taskRecord, input.syncFacts);
+    const notice = await boundarySync(taskSession.runner.run, workspace, current.task, taskRecord, input.syncRecords);
     if (notice === null) return false;
     tell({ customType: SYNC_MESSAGE_TYPE, content: notice, display: true }, false);
     outgoing.push(notice);

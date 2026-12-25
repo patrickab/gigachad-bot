@@ -131,7 +131,7 @@ export const TASKS = namespace({
         "- Runs in the fast lane: a reduced prompt, no review, no gates in its rounds; merged on `gates` and `task_gates` (the tests its change reaches), red ones or a conflict go back to it",
         "- overrides: settings over the repository's stored ones, checked against the task settings",
         "- from: ids of ideas or decisions of the repo's brainstorm; tag default: the system user; thinking default: medium",
-        "- Refused when the target branch is an open wave's branch (give the work to the wave with waves.add), or a tier's model is unavailable",
+        "- Refused when the target branch is an open wave's central branch (give the work to the wave with waves.add), or a tier's model is unavailable",
       ].join("\n"),
       params: {
         repo: REPO,

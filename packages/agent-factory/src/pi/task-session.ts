@@ -14,7 +14,7 @@
  * - The coder's scouts (`scout-tool.ts`) are owed to it: its turn end waits for their reports
  * - Output limits (`task/output-limits.ts`), read from the branch: a turn end tells the agent to report or stop; after
  *   the stop every tool call is refused and terminates the run, and the round ends `blocked` without its pipeline
- * - The task's worktree: a system prompt section names it and the main checkout, and a file-writing tool (`write`,
+ * - The task worktree: a system prompt section names it and the main checkout, and a file-writing tool (`write`,
  *   `edit`, `hashline_edit`) is refused a path that resolves outside it (`task/worktree-sync.ts`, shared with thread
  *   coders). Reads go anywhere; `bash` is not guarded, the round's check of the main checkout (`task/pipeline.ts`) is
  *   what catches a change made there
@@ -44,7 +44,7 @@ import { obj, oneOf, opt, str, type Static } from "@earendil-works/pi-schema";
 import type { State } from "../answers.ts";
 import { withContractsLock } from "../wave/contracts.ts";
 import { snapshotCommit } from "../base/git.ts";
-import * as syncFacts from "../plan/sync-facts.ts";
+import { syncRecords } from "../plan/sync-facts.ts";
 import { boundarySync, SYNC_MESSAGE_TYPE, worktreeRefusal } from "../task/worktree-sync.ts";
 import { DONE_REFUSAL } from "../task/launch.ts";
 import { dueTelling, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL, tellingDraft } from "../task/output-limits.ts";
@@ -88,7 +88,7 @@ import { toolError, toolText } from "./tool.ts";
 
 /** Tag of the system prompt section that carries `.factory/agents/coder.md`. */
 const ROLE_SECTION = "factory_role";
-/** Tag of the system prompt section that names the task's worktree and the repository's main checkout. */
+/** Tag of the system prompt section that names the task worktree and the repository's main checkout. */
 const WORKTREE_SECTION = "factory_worktree";
 /** A `hashline_edit` input's file headers (`[PATH#TAG]`) and move targets (`MV PATH`); its body rows start with `+`. */
 const HASHLINE_TARGETS = /^(?:\[(.+)#[0-9A-Fa-f]{4}\]|MV\s+(.+?))\s*$/gm;
@@ -118,8 +118,8 @@ export const NOTE_PARAMS = obj({
 
 /**
  * The wave of the task in the Pi session `sessionId` (null: none) and why the task's merge must not land now
- * (`mergeRefusal`, null when it may; invariant 2): a task of a wave whose review began (`reviewBegan`) would bring commits onto the wave's branch that
- * its gates and reviewer never saw, or that are lost once it merged. The plugin asks right before a task merges, so
+ * (`mergeRefusal`, null when it may; invariant 2): a task of a wave whose review began (`reviewBegan`) would bring commits
+ * onto the wave's central branch that its gates and reviewer never saw, or that are lost once it merged. The plugin asks right before a task merges, so
  * no path (an action, a `/factory` command typed into the session, a resume) gets past it. A task outside a wave
  * merges as before. `testFiles`: the test files the wave's task names now, read at every call so a `tasks.update`
  * holds for the next round. `key` (null when the wave lists no such task) and `plan` name the task's gate runs and merge
@@ -259,7 +259,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
   const syncedMessage = async (ctx: ExtensionContext): Promise<CustomMessageEntryDraft | undefined> => {
     const current = session.snapshot;
     if (current?.state !== "running") return;
-    const content = await boundarySync(session.runner.run, ctx.cwd, current.task, await sessionRecord(ctx), syncFacts);
+    const content = await boundarySync(session.runner.run, ctx.cwd, current.task, await sessionRecord(ctx), syncRecords);
     if (content === null) return;
     return { type: "custom_message", customType: SYNC_MESSAGE_TYPE, content, display: true };
   };

@@ -13,6 +13,7 @@
 //   that none works, as the engine may not have answered
 // - The review is started by the thread's agent (its tool `review_fix_merge`), so the popover closes and the chat shows what follows; the backend
 //   hands the findings to the agent
+// - A successful merge with a `last_land.detail` left work on the branch: the details say so
 // - A double-click on the branch name renames the branch (Enter or leaving the field saves, Escape cancels) while the workspace is
 //   `open` or `conflict`: the factory refuses a taken or invalid name
 // - The icon turns red on a conflict, a failed merge or a failed full run after the merge: the state the owner must act on, not while
@@ -35,20 +36,20 @@ import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads
 import { cn, describeError } from "@/lib/utils"
 import { useAgentWindow } from "./agentWindow"
 
-type WorkspaceAction = "review" | "merge"
+export type WorkspaceAction = "review" | "merge"
 type FullRun = NonNullable<ThreadWorkspace["full_run"]>
 type FollowUp = NonNullable<ThreadWorkspace["follow_up"]>
 type WorkingSession = FollowUp["waits_for"][number]
 
-const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Promise<ThreadWorkspaceState>> = {
+export const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Promise<ThreadWorkspaceState>> = {
   review: reviewThreadWorkspace,
   merge: landThreadWorkspace,
 }
 
-const ACTION_LABELS: Record<WorkspaceAction | "rename", string> = { review: "Review, fix & merge", merge: "Merge now", rename: "Rename" }
+export const ACTION_LABELS: Record<WorkspaceAction | "rename", string> = { review: "Review, fix & merge", merge: "Merge now", rename: "Rename" }
 
 /** Why a landing failed, by the factory's `last_land.reason`. */
-const LANDING_FAILURES: Record<string, string> = {
+export const LANDING_FAILURES: Record<string, string> = {
   conflict: "conflicts with the target",
   gates: "the gates failed",
   empty: "nothing to merge",
@@ -86,13 +87,13 @@ interface Refusal {
 }
 
 /** The one thing the owner must know first, as the bar's short label. */
-function workspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
-  if (workspace.follow_up) return { label: workspace.follow_up.kind === "merge" ? "merge scheduled" : "fixing merge", tone: "active" }
+export function workspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
+  if (workspace.follow_up) return workspace.follow_up.kind === "merge" ? { label: "merge scheduled", tone: "landing" } : { label: "fixing merge", tone: "active" }
   switch (workspace.state) {
     case "landed": return workspace.full_run ? FULL_RUN_STATUS[workspace.full_run.state] : { label: "merged", tone: "done" }
     case "released": return { label: "parked", tone: "idle" }
-    case "landing": return { label: "merging", tone: "active" }
-    case "reviewing": return { label: "reviewing", tone: "active" }
+    case "landing": return { label: "merging", tone: "landing" }
+    case "reviewing": return { label: "reviewing", tone: "landing" }
     case "conflict": return { label: "conflict", tone: "error" }
     case "open": return openWorkspaceStatus(workspace)
   }
@@ -107,7 +108,7 @@ function openWorkspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
 }
 
 /** The actions the factory accepts in the workspace's state. */
-function offeredActions(workspace: ThreadWorkspace): WorkspaceAction[] {
+export function offeredActions(workspace: ThreadWorkspace): WorkspaceAction[] {
   if (workspace.follow_up) return []
   if (workspace.state === "open") return ["review", "merge"]
   if (workspace.state === "conflict") return ["merge"]
@@ -237,6 +238,7 @@ function WorkspaceDetails({ threadId, workspace, isReadOnly, refusal, onRename }
         </ul>}
       </div>}
       {lastLanding?.ok && lastLanding.commit && <p>Merged as <span className="font-mono text-ink">{lastLanding.commit.slice(0, SHORT_COMMIT_LENGTH)}</span></p>}
+      {lastLanding?.ok && lastLanding.detail && <p className="break-words text-ink">Not everything was merged: {lastLanding.detail}</p>}
       {lastLanding && !lastLanding.ok && <div>
         <p className="text-danger">Merge failed: {LANDING_FAILURES[lastLanding.reason ?? ""] ?? lastLanding.reason}</p>
         {lastLanding.detail && <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-elevated p-2 font-mono text-[11px] text-ink">{lastLanding.detail}</pre>}

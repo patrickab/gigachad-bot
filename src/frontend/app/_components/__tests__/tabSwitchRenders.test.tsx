@@ -16,13 +16,16 @@ import { TabStripContext, type TabStripValue } from "@/features/navigation/tabs"
 import type { Resource } from "@/lib/client"
 import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
 
-const { renders, mounts, openSurfaces, strip, saved, branchMeta, promptLists } = vi.hoisted(() => ({
+const { renders, mounts, openSurfaces, chatBodies, branching, strip, saved, branchMeta, promptLists } = vi.hoisted(() => ({
   /** Renders by piece; the surface's by tab id. */
   renders: new Map<string, number>(),
   /** Instances mounted now, by piece. */
   mounts: new Map<string, number>(),
   /** Ids of the tabs whose surface is mounted now, in mount order: a remounted one moves to the end. */
   openSurfaces: new Set<string>(),
+  /** The chat each tab hands its surface, by tab id. */
+  chatBodies: new Map<string, React.ReactElement<{ onBranch?: (qaIndex: number) => Promise<void> }>>(),
+  branching: vi.fn(async () => ({ status: "ok", child_file: "child.json", chat_id: "child" })),
   /** What the tab picker gets from the tab manager. */
   strip: { current: null as TabStripValue | null },
   saved: vi.fn(async () => {}),
@@ -50,13 +53,14 @@ function counted<P extends object>(name: string, Real: (props: P) => React.React
 }
 
 vi.mock("../WorkspaceSurface", () => ({
-  WorkspaceSurface: function CountedSurface() {
+  WorkspaceSurface: function CountedSurface({ chatBody }: { chatBody: React.ReactElement<{ onBranch?: (qaIndex: number) => Promise<void> }> }) {
     const { tab } = useTab()
     useMounted("WorkspaceSurface")
     useEffect(() => {
       openSurfaces.add(tab.id)
       return () => { openSurfaces.delete(tab.id) }
     }, [tab.id])
+    useEffect(() => { chatBodies.set(tab.id, chatBody) }, [tab.id, chatBody])
     bump(renders, tab.id)
     return null
   },
@@ -114,6 +118,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchBranchMeta: () => answerRead(branchMeta.current),
   loadChatHistory: () => answerRead({ messages: [] }),
   saveChat: saved,
+  createBranch: branching,
   fetchPromptList: promptLists,
   fetchPromptBlocks: async () => ({}),
   fetchPromptRaw: async () => ({ content: "old" }),
@@ -254,6 +259,24 @@ describe("chrome mounts, tab switch and chat save renders", () => {
     cleanup()
     branchMeta.current = {}
     reads.delayMs = 0
+  })
+
+  it("opens a branch in the tab that asked for it when another tab is in front by then", async () => {
+    let answer = () => {}
+    branching.mockImplementationOnce(() => new Promise((resolve) => {
+      answer = () => resolve({ status: "ok", child_file: "child.json", chat_id: "child" })
+    }))
+    act(() => { void chatBodies.get("a")!.props.onBranch!(0) })
+    await flush()
+    nextTabKey()
+    await flush()
+    expect(strip.current!.activeTabId).toBe("b")
+
+    answer()
+    await flush()
+
+    expect(strip.current!.tabs.map((shown) => shown.historyFile)).toEqual(["child.json", "b.json", "c.json"])
+    expect(strip.current!.activeTabId).toBe("b")
   })
 
   // Before the app's chrome every piece mounted 3 times, the sidebar until it joined the chrome.

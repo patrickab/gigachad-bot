@@ -5,9 +5,15 @@ The small coloured dot showing whether something is idle, working, waiting on th
 Provides:
 - One set of status meanings and colours for the places that use it; the plan tree's marks and the brainstorm's needs-you dot draw their own
 - A hollow variant that draws only the ring in the same colour
+- A large variant that marks a supervisor
+- An optional sign inside a dot, for places where colour alone must not tell the state
+
+Invariants:
+- The caller's `className` comes last in the merged classes, so that a size in it wins over the default and the large one
 
 Facts:
 - Hidden from screen readers: the state must also be given as text beside it
+- At its default size a sign inside is too small to read: give a larger size with it
 
 ## Directory
 
@@ -27,8 +33,16 @@ Facts:
 - [`src/frontend/features/factory/TaskView.tsx`](../../features/factory/TaskView.tsx.md)
 - [`src/frontend/features/factory/states.ts`](../../features/factory/states.ts.md)
 - [`src/frontend/features/latex/LatexBuildStatus.tsx`](../../features/latex/LatexBuildStatus.tsx.md)
+- [`src/frontend/features/mobile/factory/FactoryHome.tsx`](../../features/mobile/factory/FactoryHome.tsx.md)
+- [`src/frontend/features/mobile/factory/FactoryRows.tsx`](../../features/mobile/factory/FactoryRows.tsx.md)
+- [`src/frontend/features/mobile/factory/TaskScreen.tsx`](../../features/mobile/factory/TaskScreen.tsx.md)
+- [`src/frontend/features/mobile/factory/WaveScreen.tsx`](../../features/mobile/factory/WaveScreen.tsx.md)
 - [`src/frontend/features/mobile/sessions/SessionList.tsx`](../../features/mobile/sessions/SessionList.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadChanges.tsx`](../../features/mobile/thread/ThreadChanges.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](../../features/mobile/thread/ThreadConversation.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadFactory.tsx`](../../features/mobile/thread/ThreadFactory.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](../../features/mobile/thread/ThreadScreen.tsx.md)
+- [`src/frontend/features/mobile/thread/TranscriptList.tsx`](../../features/mobile/thread/TranscriptList.tsx.md)
 - [`src/frontend/features/notebook/NotebookToolbar.tsx`](../../features/notebook/NotebookToolbar.tsx.md)
 - [`src/frontend/features/pi/BrainstormCards.tsx`](../../features/pi/BrainstormCards.tsx.md)
 - [`src/frontend/features/pi/BrowserPanel.tsx`](../../features/pi/BrowserPanel.tsx.md)
@@ -42,22 +56,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StatusDot`](#interface-StatusDot) | function | ×14 | ×17 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:24-26` |
-| [`StatusTone`](#interface-StatusTone) | type | ×8 | ×11 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
+| [`StatusDot`](#interface-StatusDot) | function | ×22 | ×27 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:26-28` |
+| [`StatusTone`](#interface-StatusTone) | type | ×9 | ×12 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
 
 <a id="interface-StatusDot"></a>
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:24-26` · function · ×14 files · ×17 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:26-28` · function · ×22 files · ×27 uses
 
 ```tsx
-export function StatusDot({ tone, hollow = false }: { tone: StatusTone; hollow?: boolean })
+export function StatusDot({ tone, hollow = false, large = false }: { tone: StatusTone; hollow?: boolean; large?: boolean })
 ```
 
-Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure. `hollow` draws only its ring.
+Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring, `large` marks a supervisor.
 
 <a id="interface-StatusTone"></a>
 
-**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:3` · type · ×8 files · ×11 uses
+**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:3` · type · ×9 files · ×12 uses
 
 ```tsx
 export type StatusTone

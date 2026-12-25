@@ -436,6 +436,38 @@ async def test_write_fails_without_writing_when_the_changed_file_cannot_be_merge
         await drain
 
 
+@requires_nvim
+async def test_the_save_after_a_failed_merge_still_merges_with_the_changed_file(neovim_home, tmp_path, monkeypatch):
+    saved: asyncio.Queue[str] = asyncio.Queue()
+
+    async def save(path: str, text: str) -> str:
+        await saved.put(text)
+        return text
+
+    file = tmp_path / "notes.md"
+    file.write_text("a\nb\nc\n")
+    session = NeovimSession.spawn("notes.md", "a\nb\nc\n", rows=24, cols=80, cwd=neovim_home, disk_path=file)
+    drain = asyncio.create_task(_drain(session))
+    try:
+        await asyncio.wait_for(session.connect(save, lambda text: None), 15)
+        file.write_text("A\nb\nc\n")
+        session.write_input(b"Gox\x1b")
+        await _evaluates_to(session, "[getline('$'), mode()]", ["x", "n"])
+
+        with monkeypatch.context() as without_git:
+            without_git.setenv("PATH", str(tmp_path))
+            with pytest.raises(NeovimRpcError, match="could not merge with the changed file"):
+                await asyncio.wait_for(session._rpc.request("nvim_command", "w"), 10)
+        assert saved.empty()
+        assert file.read_text() == "A\nb\nc\n"
+
+        await asyncio.wait_for(session._rpc.request("nvim_command", "w"), 10)
+        assert saved.get_nowait() == "A\nb\nc\nx\n"
+    finally:
+        await session.close()
+        await drain
+
+
 def test_only_readable_absolute_documents_have_a_disk_file(tmp_path):
     (tmp_path / "notes.md").write_text("x")
     roots = mounted_roots(tmp_path)

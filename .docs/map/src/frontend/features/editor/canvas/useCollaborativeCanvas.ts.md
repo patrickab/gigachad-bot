@@ -49,12 +49,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCollaborativeCanvas`](#interface-useCollaborativeCanvas) | function | ×3 | ×3 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:74-230` |
-| [`CollaborativeCanvas`](#interface-CollaborativeCanvas) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:19-25` |
+| [`useCollaborativeCanvas`](#interface-useCollaborativeCanvas) | function | ×3 | ×3 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:76-233` |
+| [`CollaborativeCanvas`](#interface-CollaborativeCanvas) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:21-27` |
 
 <a id="interface-useCollaborativeCanvas"></a>
 
-**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:74-230` · function · ×3 files · ×3 uses
+**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:76-233` · function · ×3 files · ×3 uses
 
 ```ts
 export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeCanvas
@@ -65,7 +65,7 @@ the revision holding a batch; the gapless stream is the single source of content
 
 <a id="interface-CollaborativeCanvas"></a>
 
-**`CollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:19-25` · interface · ×0 files · ×0 uses
+**`CollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:21-27` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CollaborativeCanvas

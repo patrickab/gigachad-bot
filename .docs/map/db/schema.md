@@ -4,7 +4,7 @@ The PostgreSQL schema of the app's database, as numbered SQL steps that build on
 
 The database holds what users store (documents, files, settings, share links) and what the backend records about agent threads, questions to the owner and usage costs. The backend brings the schema up to date when it starts.
 
-Later steps change, replace or drop what earlier ones made, so a single file does not show the current state: some tables and columns created here no longer exist. Every write to user content adds a row to a change log, and a trigger announces it as a notification with metadata only, from which a user's other devices learn what to fetch. Most tables about agent threads hang off one row that names the thread's owner, and are deleted with it.
+Later steps change, replace or drop what earlier ones made, so a single file does not show the current state: some tables and columns created here no longer exist. When the backend writes a user's documents, assets or list of vault folders, it adds a row to a change log in the same transaction; settings, share links and refreshed derived data get none. The number a row gets when it is inserted is provisional: when the write commits, a trigger gives it the final one, so a user's changes are numbered in the order they become visible. The same trigger announces the row as a notification with metadata only, from which the user's other devices learn what to fetch; a row superseded within its own transaction is not announced. Most tables about agent threads hang off one row that names the thread's owner, and are deleted with it.
 
 ## Boundaries
 
@@ -12,7 +12,7 @@ Later steps change, replace or drop what earlier ones made, so a single file doe
 
 ## Where to change
 
-- Add a field to the change notification: a new step restates the whole function now in force: `db/schema/0015_change_operation.sql`
+- Add a field to the change notification: a new step restates the whole function now in force: `db/schema/0039_change_commit_order.sql`
 - Allow a new kind of stored asset: a new step repeats the full list of kinds: `db/schema/0003_sandbox_asset_kind.sql`
 - Make another kind of resource shareable by link: `db/schema/0020_share_links.sql`, `db/schema/0021_share_links_derived_access.sql`
 - Store something new about an agent thread, tied to its owner row: `db/schema/0022_agent_threads.sql`

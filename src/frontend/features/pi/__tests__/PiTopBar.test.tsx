@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { ModelsResponse } from "@/lib/domain/types"
-import { PiTopBar, piModelFor, type PiCatalogProps, type PiTopBarHeader, type PiTopBarSlots } from "../PiTopBar"
+import { PiTopBar, type PiCatalogProps, type PiTopBarHeader, type PiTopBarSlots } from "../PiTopBar"
 import type { PiModel } from "../types"
 
 vi.mock("@/lib/client/api", () => ({
@@ -125,20 +125,5 @@ describe("PiTopBar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to model selector" }))
     expect(screen.getByRole("menuitemradio", { name: "claude-opus-5-5" })).toBeInTheDocument()
     expect(screen.queryByRole("menuitemradio", { name: "claude-sonnet-5-5" })).toBeNull()
-  })
-})
-
-describe("piModelFor", () => {
-  const models: PiModel[] = [
-    { provider: "anthropic", id: "claude-opus-5" },
-    { provider: "gateway", id: "anthropic/claude-opus-5" },
-    { provider: "gateway", id: "openrouter/acme/model-x" },
-    { provider: "gateway", id: "google/gemini-3.5-flash" },
-  ]
-  it("prefers the session's own provider, else Pi's gateway provider", () => {
-    expect(piModelFor(models, "litellm_proxy/anthropic/claude-opus-5")).toEqual({ provider: "anthropic", id: "claude-opus-5" })
-    expect(piModelFor(models, "openrouter/acme/model-x")).toEqual({ provider: "gateway", id: "openrouter/acme/model-x" })
-    expect(piModelFor(models, "gemini/gemini-3.5-flash")).toEqual({ provider: "gateway", id: "google/gemini-3.5-flash" })
-    expect(piModelFor(models, "openrouter/acme/gone")).toBeNull()
   })
 })

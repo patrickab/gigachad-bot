@@ -29,6 +29,7 @@ Facts:
 - The fold index, the pruned index and the notice keys are recomputed from the whole transcript on each new items array
 - A tool call's run object is created on every render of its turn, so a memo comparing it by identity cannot skip a finished call's row
 - Thread items carry no message id: which reasoning belongs to a pruned call is inferred from the order of the items
+- A tool result's patch and card reach the tool renderers as `details.diff` and `details.card` of the run's result
 - A read call is never folded into the process details
 - An unregistered harness item shows nothing, except a Pi custom message not marked as hidden, which shows its text
 - A fold the user closes again stays closed under a search: its reveal opens folds only when it moves to another turn; a jump to a pruned call or a factory notice opens the folds over its turn each time

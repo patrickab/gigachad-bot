@@ -8,12 +8,14 @@ The app's backend starts a copy of the app for a task on demand, so that its res
 Consumes:
 - Previews on loopback ports reserved for the factory
 - The login and capability headers of Tailscale Serve
+- The check for unknown host names in `src/backend/websocket_origin.py`
 
 Provides:
 - `/preview/<port>/...` to a preview's frontend with the path kept, `/preview-api/<port>/...` to its backend with the prefix removed
 - Unbuffered HTTP and WebSocket forwarding
 
 Invariants:
+- A request or WebSocket with an unknown `Host` is refused before its login is read: sent straight to the loopback port, its identity headers can be forged
 - Only the development login, given only to a request for a loopback host name, or a login with the host capability passes; everyone else gets 403
 - It runs on an origin of its own, so preview code never shares one with the real backend
 - Identity headers are never forwarded to a preview

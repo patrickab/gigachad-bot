@@ -39,7 +39,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 | Client | For |
 | --- | --- |
 | `/` | The full workspace |
-| `/m` | The phone: sessions, threads, chats, canvases, files, workbench |
+| `/m` | The phone: start and follow agents, chats and factory tasks, review and land changes, answer open questions, browse and edit files, LaTeX and Markdown with their agent, canvases read-only |
 | Desktop app | The workspace in its own Linux window: [desktop](desktop.md) |
 
 ## Chats and projects
@@ -93,7 +93,7 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 
 - The factory panel's Decide list holds what needs you: open questions of a plan, plans to approve, decisions agents ask for. "Decided for you" lists what they chose on your behalf, with the option to overrule.
 - The factory panel beside a thread shows its waves, plan, documents and analytics.
-- Deleting a merged task reverts its commit. A conflicting revert refuses the delete.
+- Deleting a merged task reverts its commit. A revert that conflicts, also with uncommitted changes, or whose target branch is not checked out refuses the delete.
 - The checks and review rules come from the target branch, so a coder cannot change them for its own task.
 
 ## Files and documents

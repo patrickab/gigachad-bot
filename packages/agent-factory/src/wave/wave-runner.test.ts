@@ -1,19 +1,20 @@
 /**
  * The wave runner over real git repos in a temp dir: the wave's tasks are records whose sessions say `done`, their
- * work commits on the wave's branch, and the reviewer is a fake `pi` on PATH (`--mode json`, an approving `submit_verdict`
+ * work commits on the wave's central branch, and the reviewer is a fake `pi` on PATH (`--mode json`, an approving `submit_verdict`
  * call). `runWave` runs in this process; the poke tests start real detached runners.
  */
 import { describe, expect, spyOn } from "bun:test";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import * as spawns from "../base/spawn.ts";
 import { callAction } from "../core.ts";
 import { git, noted, runnerHolding, until } from "../task/core-test-kit.ts";
-import { liveWaveRunners, pokeWave, waveLockPath, wavePokePath, waveReviewsDir, appendWaveEvent } from "./wave-store.ts";
+import { liveWaveRunners, pokeWave, waveLockPath, wavePokePath, waveReviewsDir, appendWaveEvent, createWave, readWaveSyncs } from "./wave-store.ts";
 import { listTasks, writeTask } from "../task/tasks.ts";
 import { lookWave } from "./wave-views.ts";
 import { runWave } from "./wave-runner.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
-import { BRANCH, caseDir, commit, expectLandedAsOne, getWave, holding, waveHeldSlots, setState, taskId, taskRecord, timeline, useWaveFixture, WAVE, waveRepo, seedAgentRecord } from "./wave-test-kit.ts";
+import { BRANCH, caseDir, commit, declaration, expectLandedAsOne, getWave, holding, waveHeldSlots, setState, taskId, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveRepo, seedAgentRecord } from "./wave-test-kit.ts";
 import type { WaveView } from "../answers.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
@@ -55,6 +56,72 @@ describe("the wave runner", () => {
     expect([(await getWave()).running, (await getWave()).interrupted]).toEqual([true, false]);
   });
 
+});
+
+describe("a moved repository target", () => {
+  const ORIGIN = "origin-session";
+
+  /** A building wave of session `ORIGIN` whose one task still runs. */
+  const waveOfOrigin = async (): Promise<string> => {
+    const repo = join(caseDir, "repo");
+    mkdirSync(repo);
+    git(repo, "init", "--quiet", "-b", "main");
+    const base = commit(repo, "factory.yaml", "gates: []\n", "init");
+    git(repo, "branch", BRANCH);
+    const record = taskRecord(repo, "a", 1);
+    git(repo, "branch", record.branch);
+    await createWave(declaration(WAVE(), { repo, plan: null, branch: BRANCH, target: "main", base, origin: ORIGIN }));
+    await appendWaveEvent(WAVE(), { kind: "tasks", tasks: [{ key: "a", title: "feat: Task a", request: "do a", after: [], id: record.id, files: ["shared.txt"] }] });
+    await writeTask(record);
+    setState("a", "running");
+    await appendWaveEvent(WAVE(), { kind: "task", key: "a", taskId: record.id, sessionId: record.sessionId });
+    return repo;
+  };
+
+  /** The second look starts only once the first one ended. */
+  const lookTwice = async (): Promise<void> => {
+    for (let look = 0; look < 2; look++) {
+      await pokeWave(WAVE());
+      await until(() => !existsSync(wavePokePath(WAVE())));
+    }
+  };
+
+  test("is reported through the shared trigger with the wave's origin, and not again while nothing changed", async () => {
+    const repo = await waveOfOrigin();
+    // The kit's own stand-in, which runs the sync in this process.
+    const spawned = spyOn(spawns, "spawnDetached");
+    const reports = () => spawned.mock.calls.map(([argv]) => argv.slice(1)).filter(([entry]) => basename(entry) === "target-moved-runner.ts").map(([, ...args]) => args);
+    const report = [repo, "main", ORIGIN];
+
+    await pokeWave(WAVE());
+    await until(() => reports().length > 0);
+    await lookTwice();
+    expect(reports()).toEqual([report]);
+
+    const moved = commit(repo, "moved.txt", "moved\n", "feat: a commit made outside the factory");
+    await lookTwice();
+    await until(() => git(repo, "rev-parse", BRANCH) === moved);
+    // The sync moved the wave's own branch, which one more report covers.
+    await lookTwice();
+    const settled = reports();
+    await lookTwice();
+    expect(reports()).toEqual(settled);
+    expect(settled).toEqual([report, report, report]);
+  }, 30_000);
+
+  test("a task's merge into the wave's branch alone tells the orchestrator once which sibling tasks it affects", async () => {
+    const repo = await waveOfOrigin();
+    await lookTwice();
+    waveCommit(repo, "shared.txt", "merged\n", "feat: the merged task's change");
+
+    await lookTwice();
+    await until(async () => (await readWaveSyncs(WAVE())).length > 0);
+    await lookTwice();
+
+    const syncs = await readWaveSyncs(WAVE());
+    expect(syncs.map(({ commit }) => commit)).toEqual([git(repo, "rev-parse", BRANCH)]);
+    expect(syncs[0].message).toContain("- a: shared.txt");
+  }, 30_000);
 });
 
 describe("a wave never waits silently (invariant 8)", () => {
@@ -125,7 +192,7 @@ describe("a task after one that passed its review", () => {
   };
   const startStep = () => holding(() => startWaveTasks(WAVE()));
 
-  test("starts on a stack commit of a's reviewed change; the wave's branch stays", async () => {
+  test("starts on a stack commit of a's reviewed change; the wave's central branch stays", async () => {
     const repo = await approvedA();
     const tip = git(repo, "rev-parse", BRANCH);
     expect(await startStep()).toEqual(["c"]);
@@ -138,7 +205,7 @@ describe("a task after one that passed its review", () => {
     expect((await getWave()).tasks.find((task) => task.key === "a")?.state).toBe("reviewing");
   }, 30_000);
 
-  test("stays pending while a's change conflicts with the wave's branch", async () => {
+  test("stays pending while a's change conflicts with the wave's central branch", async () => {
     const repo = await approvedA();
     const work = join(caseDir, "work-extra");
     git(repo, "worktree", "add", "--quiet", work, BRANCH);

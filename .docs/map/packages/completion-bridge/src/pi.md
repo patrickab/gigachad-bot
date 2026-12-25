@@ -4,11 +4,11 @@ Adapter that serves chat completions, the model list and subscription quotas thr
 
 It is the package's always-available engine: it runs every completion that does not go through the OMP tool, and it alone answers which models exist and how much quota is left. It uses the same logins and model files as the Pi sessions on the machine, so a model added there appears without a restart.
 
-The first call loads Pi's runtime, and later calls reload it when Pi's files changed on disk. A completion looks up the model among the allowed providers, translates the OpenAI-style request for Pi's library and translates the answer back. An early refusal by the provider rejects with its HTTP status; a failure later in a stream arrives as the stream's last value. Quota readings are cached for 60 seconds, failures included.
+The first call loads Pi's runtime, and later calls reload it when `models.json` or `models-store.json` changed on disk; while `models.json` is malformed, the models loaded before stay. A completion looks up the model among the allowed providers, translates the OpenAI-style request for Pi's library and translates the answer back. A provider's refusal before the stream begins rejects with an HTTP status, the provider's own where the error text starts with it (Anthropic, OpenAI-compatible providers, Mistral) and 502 otherwise; a later failure arrives as the stream's last value. Quota readings are cached for 60 seconds, failures included, unless the caller asks for a refresh.
 
 ## Boundaries
 
-- The only part of the package that may import the Pi SDK
+- The only part of the package's `src/` that may import the Pi SDK
 - Writes none of Pi's files except `auth.json`, on a token refresh under Pi's own file lock
 
 ## Where to change
@@ -16,6 +16,7 @@ The first call loads Pi's runtime, and later calls reload it when Pi's files cha
 - Allow or hide a provider or model: `packages/completion-bridge/src/pi/models.ts`
 - Support another request option, or adapt one a provider refuses: `packages/completion-bridge/src/pi/request.ts`
 - Change what clients receive for reasoning, tool calls or token usage: `packages/completion-bridge/src/pi/response.ts`
+- Pass on the HTTP status of another provider's refusal: `packages/completion-bridge/src/pi/completions.ts`
 - Show the quota of another provider: `packages/completion-bridge/src/pi/pi-usage-meters.d.ts`, `packages/completion-bridge/src/pi/usage.ts`
 
 ## Parent

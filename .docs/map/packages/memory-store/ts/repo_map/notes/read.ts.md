@@ -8,7 +8,7 @@ Consumes:
 - The module tree, which decides which files belong to the map
 - File bytes from disk or from a commit's git blobs
 - The source analysis for import links, with its parse cache in the store directory
-- The stored note versions, including those under paths that no longer exist
+- The stored note versions and the rule choosing one by content, including versions under paths that no longer exist
 
 Provides:
 - Entries of some paths, or some or all files with their importers and interface rows; for all files also headers and parse diagnostics
@@ -27,9 +27,10 @@ State:
 - The parse cache persists in the store directory; the read of baselines resolves no store and uses the cache only when its caller passes that directory
 
 Facts:
+- Noted files are loaded and hashed before their imports, because the note, and with it the imports of its baseline, is chosen by the file's hash
 - Reading some notes whole still analyses every source file of the tree, because importers can only be found that way; notes, hashes and headers are read only for the asked files and what their state needs
 - A malformed note log fails a read of some files only when it belongs to an asked file, or to a path outside the tree while an asked file has no own note
-- A moved file carries an old note only when exactly one orphan note has its content hash; with several matches it carries none
+- A moved file carries an old note only when exactly one orphan note's newest version has its content hash; with several matches it carries none
 - Disk files are read one after the other so that a large tree does not open every file at once
 - Hashing a file that was only read up to its header throws: files to hash must be loaded whole first
 - An import without content is left out of the stored baseline, so the importing file shows as check until that import has content again and the note is confirmed, or until the import no longer resolves to it

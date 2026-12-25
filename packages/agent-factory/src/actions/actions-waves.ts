@@ -3,7 +3,7 @@
  * `wave-retry.ts`, `wave-cancel.ts`, `wave-remove.ts`, `wave-message.ts`); the answers of `views/wave-answers.ts`.
  * - `waves.start` parses the tag and the primary repo; it and `waves.update` hand the wave steps the plan's (`WAVE_PLAN_STEPS`)
  * - `waves.retry` hands `retryWave` the plan's step of its base (`waveRetryBase`): a plan's wave syncs the plan's target
- *   into its central branch before anything else, and a conflict blocks the wave
+ *   into the plan's central branch before anything else, and a conflict blocks the wave
  * - Both do their work in the current release (`startInRelease`, contract release-starts): this process may run an older one
  */
 import { arr, bool, oneOf, opt, str } from "@earendil-works/pi-schema";
@@ -43,8 +43,8 @@ export const WAVES = namespace({
   name: "waves",
   actions: {
     "waves.start": action({
-      summary: "Declare a wave: tasks, a goal its orchestrator works out, or both, on one new branch off the target, reviewed and merged once",
-      help: "- Branch: `<target>-<tag with / as ->`, cut off the target (a plan's central branch when plan is set, else the checked-out branch)\n- Needs tasks, a goal or both; each task starts once the tasks it names in after are done\n- With goal: the wave starts orchestrating; its orchestrator reads the code, writes contracts and the tasks beyond those given\n- With after: queued; its branch is cut and its tasks start once every wave in after has merged its tasks, on a stack commit holding the changes of those not yet merged; a conflict between them keeps it queued\n- Without after on a tip not known green: starts at once while its gate proof runs; its tasks start once the proof passed; a failing proof blocks it (`gates`) until waves.retry\n- With plan and without after: the plan's target is brought into its central branch first (fast-forward or one merge commit), so the wave branches off and proves that tip\n- Settings (rounds, models) are resolved once from the repository's over overrides and kept by the wave\n- Answers `{wave}`: the wave's view, stage queued or started\n- Refused (invalid): empty tag or title; a title not conventional; neither goal nor request; neither tasks nor goal; goal, specifications or contracts without plan; invalid tasks; a branch name git rejects\n- Refused: a repository not registered; a missing model; tasks whose files overlap with no after path between them; the branch exists and is not a cancelled wave's; merging the plan's target into its central branch conflicts (merge it in a temporary worktree, as the error describes)",
+      summary: "Declare a wave: tasks, a goal its orchestrator works out, or both, on one new central branch off the target, reviewed and merged once",
+      help: "- Central branch: `<target>-<tag with / as ->`, cut off the target (a plan's central branch when plan is set, else the checked-out branch)\n- Needs tasks, a goal or both; each task starts once the tasks it names in after are done\n- With goal: the wave starts orchestrating; its orchestrator reads the code, writes contracts and the tasks beyond those given\n- With after: queued; its central branch is cut and its tasks start once every wave in after has merged its tasks, on a stack commit holding the changes of those not yet merged; a conflict between them keeps it queued\n- Without after on a tip not known green: starts at once while its gate proof runs; its tasks start once the proof passed; a failing proof blocks it (`gates`) until waves.retry\n- With plan and without after: the plan's target is brought into the plan's central branch first (fast-forward or one merge commit), so the wave branches off and proves that tip\n- Settings (rounds, models) are resolved once from the repository's over overrides and kept by the wave\n- Answers `{wave}`: the wave's view, stage queued or started\n- Refused (invalid): empty tag or title; a title not conventional; neither goal nor request; neither tasks nor goal; goal, specifications or contracts without plan; invalid tasks; a branch name git rejects\n- Refused: a repository not registered; a missing model; tasks whose files overlap with no after path between them; the branch exists and is not a cancelled wave's; merging the plan's target into the plan's central branch conflicts (merge it in a temporary worktree, as the error describes)",
       params: {
         repo: REPO,
         tag: { ...TAG, description: "Its tasks carry it" },
@@ -136,8 +136,8 @@ export const WAVES = namespace({
       },
     }),
     "waves.retry": action({
-      summary: "Run a blocked or interrupted wave again, a plan's wave after merging the plan's target into its central branch",
-      help: "- A plan's wave: the plan's target is brought into its central branch first (fast-forward or one merge commit); a conflict blocks the wave (conflict) until the target is merged in a temporary worktree, as the conflict's text describes, and nothing more of the retry runs\n- Blocked with tasks not started or not finished: builds again; blocked otherwise: review and merge again from the rebase; blocked before its start: queued again; an orchestrator that ended without orchestration: its turn runs again\n- Blocked by a failed or interrupted gate proof: its branch moves to the target's tip, that tip is proven again, then it builds\n- Interrupted: resumes from its log\n- Also retries each interrupted task of the wave; a task's refusal keeps no other from its retry\n- Answers `{wave, commit, retried: task ids, refused: {id, why}[]}`; commit: the tip of the wave's target it works from\n- Refused: the wave is neither blocked nor interrupted",
+      summary: "Run a blocked or interrupted wave again, a plan's wave after merging the plan's target into the plan's central branch",
+      help: "- A plan's wave: the plan's target is brought into the plan's central branch first (fast-forward or one merge commit); a conflict blocks the wave (conflict) until the target is merged in a temporary worktree, as the conflict's text describes, and nothing more of the retry runs\n- Blocked with tasks not started or not finished: builds again; blocked otherwise: review and merge again from the rebase; blocked before its start: queued again; an orchestrator that ended without orchestration: its turn runs again\n- Blocked by a failed or interrupted gate proof: its central branch moves to the target's tip, that tip is proven again, then it builds\n- Interrupted: resumes from its log\n- Also retries each interrupted task of the wave; a task's refusal keeps no other from its retry\n- Answers `{wave, commit, retried: task ids, refused: {id, why}[]}`; commit: the tip of the wave's target it works from\n- Refused: the wave is neither blocked nor interrupted",
       params: { id: WAVE_ID },
       mutates: true,
       run: async (params, context) => startInRelease(await currentFactoryRoot(), "waves.retry", params, context, () => retryWave(params.id, context.env, waveRetryBase)),
@@ -149,7 +149,7 @@ export const WAVES = namespace({
     }),
     "waves.cancel": action({
       summary: "Stop a wave and cancel its unfinished tasks",
-      help: "- Stops its runner; its branch stays\n- Waves after it that have not started can never start; started ones stacked on it are told\n- Answers `{wave}`\n- Refused: the wave is merged or cancelled already\n- Failed: cancelled, but cleaning up its tasks or branch failed; the error names what to do by hand",
+      help: "- Stops its runner; its central branch stays\n- Waves after it that have not started can never start; started ones stacked on it are told\n- Answers `{wave}`\n- Refused: the wave is merged or cancelled already\n- Failed: cancelled, but cleaning up its tasks or central branch failed; the error names what to do by hand",
       params: { id: WAVE_ID },
       mutates: true,
       run: (params, { env }) => cancelWave(params.id, env),
@@ -158,7 +158,7 @@ export const WAVES = namespace({
     }),
     "waves.remove": action({
       summary: "Delete a wave's record and its tasks",
-      help: "- Tasks are removed as tasks.remove does; one with uncommitted work only with force\n- Its branch is deleted only when the wave is merged, or never started and empty, and no open wave holds it\n- Answers `{removed: id}`\n- Refused: the wave has a runner; one of its tasks is not removable; a wave comes after it (cancel or remove that first)",
+      help: "- Tasks are removed as tasks.remove does; one with uncommitted work only with force\n- Its central branch is deleted only when the wave is merged, or never started and empty, and no open wave holds it\n- Answers `{removed: id}`\n- Refused: the wave has a runner; one of its tasks is not removable; a wave comes after it (cancel or remove that first)",
       params: { id: WAVE_ID, force: opt(bool({ description: "Also drop its tasks' commits their target lacks and uncommitted changes" })) },
       mutates: true,
       run: (params) => removeWaveWithTasks(params.id, params.force === true),

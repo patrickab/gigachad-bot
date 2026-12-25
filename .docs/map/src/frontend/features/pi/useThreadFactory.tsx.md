@@ -35,8 +35,7 @@ Facts:
 - [`src/frontend/features/pi/FactorySidebar.tsx`](FactorySidebar.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](PiTopBar.tsx.md)
 - [`src/frontend/features/pi/agentWindow.ts`](agentWindow.ts.md)
-- [`src/frontend/features/pi/useSessionWaves.ts`](useSessionWaves.ts.md)
-- [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
+- [`src/frontend/features/pi/useThreadWork.ts`](useThreadWork.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -49,13 +48,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadFactory`](#interface-ThreadFactory) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useThreadFactory.tsx:28-35` |
-| [`useThreadFactory`](#interface-useThreadFactory) | function | ×1 | ×1 | The Factory panel and top bar fields of thread `threadId`, whose folder is `repo`. | `src/frontend/features/pi/useThreadFactory.tsx:64-120` |
-| [`importedPiSessionId`](#interface-importedPiSessionId) | function | ×0 | ×0 | The original Pi session id of a thread imported from a Pi session file, else null. | `src/frontend/features/pi/useThreadFactory.tsx:40-44` |
+| [`ThreadFactory`](#interface-ThreadFactory) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useThreadFactory.tsx:25-32` |
+| [`useThreadFactory`](#interface-useThreadFactory) | function | ×1 | ×1 | The Factory panel and top bar fields of thread `threadId`, whose folder is `repo`. | `src/frontend/features/pi/useThreadFactory.tsx:35-66` |
 
 <a id="interface-ThreadFactory"></a>
 
-**`ThreadFactory`** · `src/frontend/features/pi/useThreadFactory.tsx:28-35` · interface · ×1 files · ×1 uses
+**`ThreadFactory`** · `src/frontend/features/pi/useThreadFactory.tsx:25-32` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ThreadFactory
@@ -63,20 +61,10 @@ export interface ThreadFactory
 
 <a id="interface-useThreadFactory"></a>
 
-**`useThreadFactory`** · `src/frontend/features/pi/useThreadFactory.tsx:64-120` · function · ×1 files · ×1 uses
+**`useThreadFactory`** · `src/frontend/features/pi/useThreadFactory.tsx:35-66` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadFactory(threadId: string, repo: string): ThreadFactory
 ```
 
 The Factory panel and top bar fields of thread `threadId`, whose folder is `repo`.
-
-<a id="interface-importedPiSessionId"></a>
-
-**`importedPiSessionId`** · `src/frontend/features/pi/useThreadFactory.tsx:40-44` · function · ×0 files · ×0 uses
-
-```tsx
-export function importedPiSessionId(state: LiveThreadState): string | null
-```
-
-The original Pi session id of a thread imported from a Pi session file, else null.

@@ -1,9 +1,10 @@
 from uuid import uuid4
 
-from fastapi import HTTPException
+from fastapi import APIRouter, HTTPException
 import pytest
 
 from backend import identity
+from tests.support.routes import request_identity, route_client
 
 
 @pytest.fixture
@@ -23,6 +24,28 @@ def test_host_access_needs_the_granted_capability_except_for_the_local_dev_login
     monkeypatch.setenv("GIGACHAD_ENV", "development")
     assert identity.has_host_access("me", None)
     assert not identity.has_host_access("alice@example.test", None)
+
+
+@pytest.mark.parametrize(
+    ("method", "headers", "status"),
+    [
+        pytest.param("POST", {}, 200, id="script-or-service"),
+        pytest.param("POST", {"Origin": "http://localhost:2999", "Sec-Fetch-Site": "cross-site"}, 200, id="localhost-page"),
+        pytest.param("POST", {"Origin": "http://127.0.0.1:8100", "Sec-Fetch-Site": "same-origin"}, 200, id="preview-behind-its-gate"),
+        pytest.param("GET", {"Origin": "tauri://localhost", "Sec-Fetch-Site": "cross-site"}, 200, id="desktop-app"),
+        pytest.param("GET", {"Sec-Fetch-Site": "same-origin"}, 200, id="read-of-the-tailnet-page"),
+        pytest.param("POST", {"Origin": "https://evil.example"}, 403, id="foreign-page"),
+        pytest.param("GET", {"Origin": "https://evil.example"}, 403, id="foreign-read"),
+        pytest.param("POST", {"Sec-Fetch-Site": "cross-site"}, 403, id="foreign-change-without-origin"),
+        pytest.param("GET", {"Sec-Fetch-Site": "same-site"}, 403, id="page-of-a-sibling-origin"),
+    ],
+)
+def test_a_host_route_answers_the_app_and_scripts_but_no_page_of_another_site(method, headers, status):
+    router = APIRouter(dependencies=[identity.host_access_only("testing")])
+    router.add_api_route("/host", lambda: "done", methods=["GET", "POST"])
+    client = route_client(router, overrides={identity.get_request_identity: request_identity()})
+
+    assert client.request(method, "/host", headers=headers).status_code == status
 
 
 def test_postgres_identity_requires_tailscale_login(postgres_identity):

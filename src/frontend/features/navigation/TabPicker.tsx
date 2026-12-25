@@ -8,13 +8,14 @@
 import { useContext, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
 import { Plus, X } from "lucide-react"
 import { FloatingPicker, isRemoveRowKey, neighbourKey, useProjectFilter } from "@/components/ui/CommandPicker"
+import { SessionCard } from "@/components/ui/SessionCard"
 import { itemOf, piThreadOf, useTab, type Tab } from "@/contexts/TabContext"
 import { useDisplayName, useProject } from "@/contexts/ProjectContext"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { useNowMs } from "@/hooks/useNowMs"
 import { PATH_COLLATOR, shortPath } from "@/lib/paths"
-import { compactElapsed, isAltOnly, isEditableTarget } from "@/lib/utils"
+import { isAltOnly, isEditableTarget } from "@/lib/utils"
 import { piSessionFolder, piSessionRepository, usePiRepositories, usePiThreadUnread } from "@/features/pi/usePiSidebar"
 import { useSessionRows } from "@/features/threads/threadSessions"
 import { TabStripContext, tabLocation, type TabStripValue } from "./tabs"
@@ -149,17 +150,11 @@ export function TabPicker() {
       <Plus aria-hidden className="h-3.5 w-3.5" />
     </button>}
     renderItem={(entry) => <>
-      <span className="flex min-w-0 flex-1 flex-col py-0.5">
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="flex w-1.5 shrink-0 justify-center"><UnreadMark threadId={piThreadOf(entry.tab)} /></span>
-          <span className="truncate leading-5">{entry.title}</span>
-        </span>
-        <span className="ml-3.5 flex min-w-0 gap-2 text-[10px] tabular-nums text-ink-subtle">
-          <span className="w-6 shrink-0">{entry.at ? compactElapsed(entry.at, now) : ""}</span>
+      <SessionCard density="spacious" title={entry.title} mark={<UnreadMark threadId={piThreadOf(entry.tab)} />} at={entry.at || null} now={now}
+        place={<>
           <span className="min-w-0 truncate">{entry.detail}</span>
           {entry.tab.id === strip.activeTabId && <span className="shrink-0">current</span>}
-        </span>
-      </span>
+        </>} />
       {strip.isLoading(entry.tab) && <Spinner />}
       <button type="button" aria-label={`Close ${entry.project} / ${entry.category} / ${entry.title}`}
         onClick={(event) => { event.stopPropagation(); if (entry.tab.id === strip.activeTabId) setStayOpen(true); strip.close(entry.tab.id) }}

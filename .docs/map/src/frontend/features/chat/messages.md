@@ -2,7 +2,7 @@
 
 Draws the messages of a conversation: questions, answers with their reasoning, attachments and code results.
 
-The chat view uses these parts for its history, and the agent view reuses some of them. The model's reasoning arrives inside the answer text, one `<thought>` block per model round; `answerSegments.ts` in the parent directory splits the blocks off, and each shows here as a fold at its place in the text. A closed fold mounts nothing, so a search hit revealed in an answer opens its reasoning first.
+The chat view uses these parts for its history, and the agent view reuses some of them. The model's reasoning arrives inside the answer text, wrapped in `<thought>` blocks; `src/frontend/lib/answerSegments.ts` splits the blocks off, and each shows here as a fold at its place in the text, blocks with no text between them as one. A closed fold mounts nothing, so a search hit revealed in an answer opens its reasoning first.
 
 ## Boundaries
 

@@ -5,25 +5,28 @@ Reusable small assistant chat: streams model replies and shows the message list 
 Side assistants that need no stored thread use this: the backend keeps nothing, so the browser sends the whole history and the system prompt with every turn. It comes as a full chat, as a single question with one streamed answer, and as a shared send/stop button.
 
 Consumes:
-- The chat stream of the frontend's API client: `token` events carry text, `done` and `error` events end the reply
+- The chat stream of the frontend's API client: `token` events carry text, `done` completes the reply, an `error` event fails it
 - A model name and system prompt chosen by the host
 
 Provides:
 - A multi-turn chat whose state lives in the calling component, separate from the view that draws it
-- A one-question stream that either appends failures to the text or rejects, as the caller chooses
+- A one-question stream that reports a failure as the text's last line or as a separate error, as the caller chooses
 - At most one reply streams at a time per chat; a send during streaming is ignored
 - The pacing of streamed text, at most one update per 60 ms plus a last one as soon as the stream ends, which the editor's image-to-LaTeX stream uses too
 
 Invariants:
 - A running stream is aborted when its owner unmounts, and an abort is never reported as an error
+- A failed reply offers no host actions: its text is partial and ends with the error, so applying it would damage a document
 - The history sent excludes the new user message, which travels separately
 
 State:
 - Messages live in React state only and are lost when the owner unmounts
 
 Facts:
-- An `error` event inside the stream just ends the reply without an error line; only a thrown stream failure is shown or rejected
-- In the message list, a reply that an `error` event or a stop ends before any text stays a lone `…`
+- A stream that ends without `done` counts as failed, like an `error` event or a lost connection
+- A failed reply's text, error line included, goes to the model as history with the next turn
+- A reply the user stopped is not failed: its partial text still offers the host's actions
+- In the message list, a reply stopped before any text stays a lone `…`
 - Each request gets a fresh random chat id, also within one conversation
 - Tokens are collected in a mutable object and copied to state on a flush, so state lags the stream between flushes
 - Each flush replaces the last message of the list, which relies on nothing else being appended while a reply streams

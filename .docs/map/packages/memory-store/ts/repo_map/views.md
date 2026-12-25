@@ -2,11 +2,11 @@
 
 Computes what the map shows for the whole repository, a directory or a file, and formats it as text.
 
-A reader can ask for the index of all directories, or for single paths at three detail levels: summary, description and full. The text output, the rendered documentation pages and the browser viewer all build on these views, so they agree on a directory's state, children, entry points and imports. Views are computed as data first, from a fresh read or from one the caller already holds; the text form only formats them. The index without files and directory views below full read overviews and file headers only, every other directory answer needs the whole map. A path the map does not know is answered as unknown, while a damaged log that the read opens fails the whole call.
+A reader can ask for the index of all directories, or for single paths at three detail levels: summary, description and full. The text output, the rendered documentation pages and the browser viewer all build on these views, so they agree on a directory's state, children, entry points and imports. Views are computed as data first, from a fresh read or from one the caller already holds; the text form formats them. The index without files and directory views below full read overviews and file headers only, every other directory answer needs the whole map. A path the map does not know is answered as unknown, while a damaged log that the read opens fails the whole call.
 
 ## Boundaries
 
-- The text rendering decides nothing about content: filtering and ordering belong to the computing step
+- The computing step, not the text rendering, selects and orders files, subdirectories and interface rows; the text rendering puts the index parent first and leaves out a directory's imports and importers and the import and use counts of interface rows
 - The agent factory embeds the text output, so a view without interface rows must render as if they did not exist
 
 ## Where to change

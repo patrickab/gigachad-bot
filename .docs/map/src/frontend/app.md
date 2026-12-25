@@ -2,16 +2,16 @@
 
 The web frontend's pages by address: the main app, the phone UI, the presentation window and share links.
 
-Each page gives a part of the app its address and puts together views that are built in the frontend's features. The root layout wraps every page: before the first paint, its inline scripts apply the saved theme and load the user's colour scheme from the backend, and the global stylesheet turns both into the colours all components use. The main page `/` then sets up access to the backend and hands over to the app shell in `_components`, which joins sidebar, tabs, chats and editors into one window. The presentation window does not pass through the main page, so it sets up its backend access itself. A desktop app without a chosen server sends no request and asks for the server address first.
+Each page gives a part of the app its address and, apart from `/m`, which forwards to the sessions list, puts together views that are built in the frontend's features. The root layout wraps every page: before the first paint, its inline scripts apply the theme saved in the browser (dark without one) and load the user's colour scheme from the backend, if it has one. The global stylesheet turns the theme into the colours components use, while the scheme sets the colours of markdown and code. The main page `/` then sets up access to the backend and hands over to the app shell in `_components`, which joins sidebar, tabs, chats and editors into one window. The presentation window does not pass through the main page, so it sets up its backend access itself. A desktop app without a chosen server sends no request and asks for the server address first.
 
 ## Boundaries
 
 - The root layout must not depend on the request or the platform at render time: it is prerendered into the static export
-- Components never name raw colours: they use the purpose-named colour tokens of the global stylesheet
+- Components take their colours from the purpose-named colour tokens of the global stylesheet; some set raw ones, such as the black of the terminal window and the changed-file colour in the file tree
 
 ## Where to change
 
-- Add or change a theme colour, for dark and light: `src/frontend/app/globals.css`
+- Add a theme colour, for dark and light; most existing values are set in `src/frontend/packages/chat-ui/src/palette.css`: `src/frontend/app/globals.css`
 - Fix a wrong theme or a colour flash while a page loads: `src/frontend/app/layout.tsx`
 - Change how the backend address is chosen: the layout's head script repeats those rules: `src/frontend/app/layout.tsx`
 - Change how opening an item leads to a tab, or which view a tab shows: `src/frontend/app/_components`
@@ -56,7 +56,9 @@ Each page gives a part of the app its address and puts together views that are b
 - [`src/frontend/features/mobile/`](features/mobile.md)
 - [`src/frontend/features/mobile/canvas/`](features/mobile/canvas.md)
 - [`src/frontend/features/mobile/chat/`](features/mobile/chat.md)
+- [`src/frontend/features/mobile/factory/`](features/mobile/factory.md)
 - [`src/frontend/features/mobile/files/`](features/mobile/files.md)
+- [`src/frontend/features/mobile/new/`](features/mobile/new.md)
 - [`src/frontend/features/mobile/sessions/`](features/mobile/sessions.md)
 - [`src/frontend/features/mobile/thread/`](features/mobile/thread.md)
 - [`src/frontend/features/mobile/workbench/`](features/mobile/workbench.md)
@@ -67,7 +69,6 @@ Each page gives a part of the app its address and puts together views that are b
 - [`src/frontend/features/projects/`](features/projects.md)
 - [`src/frontend/features/settings/`](features/settings.md)
 - [`src/frontend/features/sharing/`](features/sharing.md)
-- [`src/frontend/features/threads/`](features/threads.md)
 - [`src/frontend/features/workbench/`](features/workbench.md)
 - [`src/frontend/hooks/`](hooks.md)
 - [`src/frontend/lib/`](lib.md)

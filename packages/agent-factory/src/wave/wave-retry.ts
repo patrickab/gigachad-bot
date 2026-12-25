@@ -14,7 +14,7 @@ import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import { isBlockedByGates, waveFinal, type NewWaveEvent, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvents, findWave, noteToSupervisor, pokeWaveRunner } from "./wave-store.ts";
 import { reproveWave } from "./wave-proof-gate.ts";
-import { proofsOfCommit, type ProofView } from "./gates-prove.ts";
+import { proofsOfCommit, type ProofView } from "../central/central.ts";
 import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { retryRestingTask } from "./wave-task-steps.ts";

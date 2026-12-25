@@ -58,6 +58,29 @@ describe("user settings", () => {
     expect(cache()).toEqual({ plan_tree_view: "timeline", neovim: true })
   })
 
+  it("shows the server's value again after a failed save", async () => {
+    vi.mocked(fetchUserSettings).mockResolvedValue({ diff_layout: "unified" })
+    await loadUserSettings()
+    const { result } = renderHook(() => useUserSetting("diff_layout"))
+    vi.mocked(updateUserSettings).mockRejectedValueOnce(new Error("offline"))
+    act(() => result.current[1]("split"))
+    expect(result.current[0]).toBe("split")
+    await waitFor(() => expect(result.current[0]).toBe("unified"))
+    expect(cache()).toEqual({ diff_layout: "unified" })
+  })
+
+  it("drops a change whose save failed while the load is in flight", async () => {
+    let answer: (value: object) => void = () => {}
+    vi.mocked(fetchUserSettings).mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    vi.mocked(updateUserSettings).mockRejectedValueOnce(new Error("offline"))
+    const loaded = loadUserSettings()
+    await act(async () => setUserSetting("plan_tree_view", "timeline"))
+    expect(updateUserSettings).toHaveBeenCalledOnce()
+    answer({ plan_tree_view: "figures" })
+    await loaded
+    expect(cache()).toEqual({ plan_tree_view: "figures" })
+  })
+
   it("uploads settings this browser kept before they moved to the server, once, and drops their keys", async () => {
     localStorage.setItem("theme", "light")
     localStorage.setItem("harness-models:claudeAgent", JSON.stringify(["claude-opus-5-5"]))

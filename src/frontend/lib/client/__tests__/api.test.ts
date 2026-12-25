@@ -100,6 +100,21 @@ describe("api.ts — saveChat", () => {
   })
 })
 
+describe("api.ts — gzip of JSON bodies", () => {
+  it("sends a large body gzipped, with its content unchanged", async () => {
+    const calls: Call[] = []
+    vi.stubGlobal("fetch", fetchRecorder(calls))
+    const content = "Grüße 🐸 ".repeat(10_000)
+    await api.saveChatHistory("chat.json", [{ role: "user", content }])
+
+    const { body, headers } = lastCall(calls).init
+    expect(new Headers(headers).get("Content-Encoding")).toBe("gzip")
+    expect(new Headers(headers).get("Content-Type")).toBe("application/json")
+    const inflated = new Blob([body as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip"))
+    expect((await new Response(inflated).json()).messages).toEqual([{ role: "user", content }])
+  })
+})
+
 describe("api.ts — an unreachable backend (hot reload, restart)", () => {
   const ok = () => new Response(JSON.stringify([]), { status: 200, headers: { "Content-Type": "application/json" } })
 

@@ -2,12 +2,12 @@
 
 Ready-made LaTeX slides whose message is a number or an equation: key figures, one large value, explained formulas.
 
-Each file is one example slide that the slide picker offers and the example deck shows. The slides only fill in content; their look comes from the macros and environments of the presentation theme.
+Each file is one example slide that the slide picker offers and the example deck shows. The slides fill in content, centre it in the frame and in one case set a gap; the rest of their look comes from the macros and environments of the presentation theme.
 
 ## Boundaries
 
 - Every file starts with a line `% <Label>: <purpose>` followed by exactly one frame, else it is skipped
-- The build script opens deck subsections at `01-hero.tex` and `03-keyequation.tex`: renaming either stops the build
+- The build script opens deck subsections at `01-hero.tex` and `03-keyequation.tex`: the build stops when either is skipped or renamed beyond its number
 
 ## Parent
 

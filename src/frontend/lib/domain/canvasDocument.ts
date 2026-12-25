@@ -1,6 +1,7 @@
 // The canvas document model shared by the desktop editor, PDF annotations, exports and the phone viewer: its entities,
 // the server's per-entity mutation protocol, loading of saved (and legacy) canvases, diffing and undo history.
 // - Every entity carries a stable `id`; mutations, diffs and history all match by it
+// - Text that is no canvas is refused with an error, never read as an empty canvas
 import type { EdgeStyle } from "./edgeRouting"
 import type { StrokeData } from "@/lib/drawing"
 
@@ -194,8 +195,21 @@ function migrateTexts(texts: LegacyText[] | undefined): CanvasText[] {
   return (texts ?? []).map((t) => ({ ...t, width: t.width ?? TEXT_DEFAULT_WIDTH, height: t.height ?? TEXT_DEFAULT_HEIGHT }))
 }
 
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+/** Refuse entity lists a save would drop or garble. */
+function checkCollections(document: LegacyDoc): void {
+  for (const name of [...CANVAS_COLLECTIONS, "pages", "imageEmbeds", "pdfEmbeds"] as const) {
+    const entities: unknown = document[name] ?? []
+    if (!Array.isArray(entities) || !entities.every(isJsonObject)) throw new Error(`The ${name} of this canvas are not a list of objects`)
+  }
+}
+
 /** Upgrade to the current shape. Unknown top-level fields stay, so a save never loses what a newer version stored. */
 function migrate(d: LegacyDoc): CanvasDocument {
+  checkCollections(d)
   const { pages, imageEmbeds, pdfEmbeds, ...kept } = d
   if (Array.isArray(d.frames)) {
     return {
@@ -213,13 +227,20 @@ function migrate(d: LegacyDoc): CanvasDocument {
   return { ...kept, frames, strokes: migrateStrokes(d.strokes), attachments, texts: migrateTexts(d.texts) }
 }
 
-/** Parse and migrate a saved canvas, returning an empty document for invalid JSON or unknown versions. */
+/**
+ * Parse and migrate a saved canvas; blank text is a new, empty one.
+ * Throws for anything else that is no version 1 canvas, like `canonical_snapshot` in `src/lib/canvas_store.py`: shown as empty, the next save would overwrite it.
+ */
 export function parseCanvasDoc(text: string): CanvasDocument {
+  if (!text.trim()) return emptyCanvasDoc()
+  let parsed: unknown
   try {
-    const parsed = JSON.parse(text) as LegacyDoc
-    if (parsed && parsed.version === 1) return migrate(parsed)
-  } catch { /* */ }
-  return emptyCanvasDoc()
+    parsed = JSON.parse(text)
+  } catch (cause) {
+    throw new Error("This canvas is not valid JSON", { cause })
+  }
+  if (!isJsonObject(parsed) || parsed.version !== 1) throw new Error("This canvas has an unsupported format or version")
+  return migrate(parsed as LegacyDoc)
 }
 
 export function serializeCanvasDoc(doc: CanvasDocument): string {

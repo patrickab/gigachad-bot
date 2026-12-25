@@ -88,6 +88,7 @@ def slots(tmp_path, monkeypatch):
     monkeypatch.setattr(app_slots, "_manager_environment", dict)
     monkeypatch.setattr(app_slots, "_available_memory_mb", lambda: 10**6)
     monkeypatch.setattr(app_slots, "_cpu_wait_percent", lambda: 0.0)
+    monkeypatch.setattr(app_slots, "_load", lambda: 0.0)
     monkeypatch.setattr(app_slots, "SHORTAGE_WAIT_SECONDS", 0.0)
     monkeypatch.setattr(app_slots, "POLL_SECONDS", 0.02)
     with socket.socket() as probe:
@@ -261,13 +262,20 @@ def test_an_idle_app_is_frozen_compressed_when_memory_is_short_and_wakes_for_the
     assert (_page(second.url), _pids()["web"]) == ("b", web)
 
 
-def test_without_memory_unused_apps_end_but_never_one_in_use(worktrees, monkeypatch, set_machine):
+@pytest.mark.parametrize(("probe", "value"), [("_available_memory_mb", 19_000), ("_load", 8.1)])
+def test_a_scarce_machine_ends_apps_unused_for_5_minutes_but_never_one_in_use(
+    worktrees, monkeypatch, set_machine, probe, value,
+):
     a, _ = worktrees
-    set_machine(appStopBelowMb=20_000)
+    set_machine(appStopBelowMb=18_000, cores=9)
     first = claim("main", "agent-a", a)
-    monkeypatch.setattr(app_slots, "_available_memory_mb", lambda: 19_000)
+    _age(301)
+    set_machine(appStopBelowMb=20_000, cores=8)
+    monkeypatch.setattr(app_slots, probe, lambda: value)
     assert maintain() == {}
     release("agent-a")
+    assert maintain() == {}
+    _age(301)
     assert maintain() == {first.slot: "stopped"}
 
 

@@ -16,7 +16,7 @@ Invariants:
 
 Facts:
 - Streamdown's `inlineCode` entry is not used: it wraps `code` in a new component whenever the component map changes
-- A code block starting with a Mermaid keyword is drawn as a Mermaid diagram whatever its language tag says, except a `markmap` block, which is drawn as a mind map
+- A block tagged `mermaid` in any case is drawn as a diagram; an untagged or `text` block only when it starts with a Mermaid keyword; `markmap` blocks are drawn as mind maps
 - An untagged block with at least 8 box-drawing characters over 3 lines is shown as plain text art
 
 ## Directory

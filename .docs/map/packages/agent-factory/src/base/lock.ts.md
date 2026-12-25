@@ -54,11 +54,12 @@ Facts:
 - [`packages/agent-factory/src/base/machine-sampler.ts`](machine-sampler.ts.md)
 - [`packages/agent-factory/src/base/release-users.ts`](release-users.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](settings.ts.md)
+- [`packages/agent-factory/src/central/proof.ts`](../central/proof.ts.md)
+- [`packages/agent-factory/src/central/sync.ts`](../central/sync.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
-- [`packages/agent-factory/src/plan/target-sync.ts`](../plan/target-sync.ts.md)
 - [`packages/agent-factory/src/pool/core-budget.ts`](../pool/core-budget.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host-runner.ts`](../pool/pi-slot-host-runner.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
@@ -71,7 +72,6 @@ Facts:
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](../wave/contracts.ts.md)
-- [`packages/agent-factory/src/wave/gates-prove.ts`](../wave/gates-prove.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator-session.ts`](../wave/orchestrator-session.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/wave-remove.ts`](../wave/wave-remove.ts.md)
@@ -90,10 +90,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`withLock`](#interface-withLock) | re-export | ×17 | ×19 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`unlockFile`](#interface-unlockFile) | re-export | ×14 | ×20 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`lockFile`](#interface-lockFile) | re-export | ×11 | ×11 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`withLock`](#interface-withLock) | re-export | ×18 | ×20 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`unlockFile`](#interface-unlockFile) | re-export | ×13 | ×19 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockHeld`](#interface-lockHeld) | re-export | ×11 | ×16 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`lockFile`](#interface-lockFile) | re-export | ×10 | ×10 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockRunner`](#interface-lockRunner) | function | ×5 | ×5 | The runner holding the lock file `path`: its pid when that process runs with `id` among its arguments, else null. | `packages/agent-factory/src/base/lock.ts:32-36` |
 | [`startRunner`](#interface-startRunner) | function | ×5 | ×6 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `runnerEnv` of `env` plus… | `packages/agent-factory/src/base/lock.ts:60-75` |
 | [`procStart`](#interface-procStart) | re-export | ×4 | ×4 |  | `packages/agent-factory/src/base/lock.ts:20` |
@@ -103,19 +103,19 @@ Facts:
 
 <a id="interface-withLock"></a>
 
-**`withLock`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×17 files · ×19 uses
+**`withLock`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×18 files · ×20 uses
 
 <a id="interface-unlockFile"></a>
 
-**`unlockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×14 files · ×20 uses
-
-<a id="interface-lockFile"></a>
-
-**`lockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×11 files · ×11 uses
+**`unlockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×13 files · ×19 uses
 
 <a id="interface-lockHeld"></a>
 
 **`lockHeld`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×11 files · ×16 uses
+
+<a id="interface-lockFile"></a>
+
+**`lockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×10 files · ×10 uses
 
 <a id="interface-lockRunner"></a>
 

@@ -4,7 +4,7 @@ Working with PDFs: drawing and highlighting on the pages, and an AI assistant th
 
 Two independent parts add to the app's plain PDF viewer: one lets a person write on the pages, the other lets them ask a model about the document. The PDF file itself is never changed.
 
-The annotating viewer asks the backend for the key of the PDF's annotation document, which all copies of that PDF share, and stores strokes there as a live-synced canvas document. `pdfInk.ts` places each stroke on its page independent of zoom, and `annotatedPdfExport.ts` draws the strokes into a copy when the user downloads it. When the annotations are unavailable, the PDF still shows without ink. The assistant waits for the Markdown text the backend extracts from the PDF and sends the whole of it along with every chat turn or question about a selected passage; its built-in chat is not stored.
+The annotating viewer asks the backend for the key of the PDF's annotation document, which all copies of that PDF share, and stores strokes there as a live-synced canvas document. `pdfInk.ts` places each stroke on its page independent of zoom, and `annotatedPdfExport.ts` draws the strokes into a copy when the user downloads it. When the annotations are unavailable, the PDF still shows without ink. The assistant waits for the Markdown text the backend extracts from the PDF and sends the whole of it along with every turn of its built-in chat or question about a selected passage; a chat the caller puts in place of the built-in one does not get the text from here, and the built-in chat is not stored.
 
 ## Boundaries
 

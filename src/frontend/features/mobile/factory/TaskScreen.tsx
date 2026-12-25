@@ -1,0 +1,104 @@
+// One factory task on the phone (`/m/task`): its session, brief, handoff and changes, with exactly the commands the core
+// accepts now (`FactoryTask.actions`) and a composer to its coder while it takes messages.
+"use client"
+
+import { useState } from "react"
+import { Ban, MoreHorizontal, RotateCw } from "lucide-react"
+import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
+import { ErrorText } from "@/components/ui/ErrorText"
+import { StatusDot } from "@/components/ui/StatusDot"
+import { shownState, taskRevision, taskStatusLine, taskTone } from "@/features/factory/states"
+import { taskBrief } from "@/features/factory/taskBrief"
+import { handoffOf } from "@/features/factory/TaskHandoff"
+import { useTaskReview } from "@/features/factory/taskReview"
+import { useFactoryTask, useFactoryTasks } from "@/features/factory/useFactoryTasks"
+import { useTaskDiff } from "@/features/factory/useTaskDiff"
+import { useTaskSession } from "@/features/factory/useTaskSession"
+import { useTaskTimeline } from "@/features/factory/useTaskTimeline"
+import { callFactory } from "@/lib/client"
+import type { FactoryTask } from "@/lib/domain/factory"
+import { describeError } from "@/lib/utils"
+import { MobileComposer } from "../MobileComposer"
+import { MobileScreen } from "../MobileScreen"
+import { DiffView } from "../review/DiffView"
+import { FACTORY_HREF } from "../routes"
+import { TranscriptItems } from "../thread/TranscriptList"
+import { BottomSheet, EmptyNote, ICON_BUTTON, Segments, SheetRow } from "../ui"
+
+type TaskPane = "session" | "brief" | "handoff" | "changes"
+
+/** The task's transcript. Mounted only once the task is known: `useTaskSession` reads the session it was mounted with. */
+function TaskSessionPane({ sessionId, revision, isRunning }: { sessionId: string; revision: string; isRunning: boolean }) {
+  const { transcript, error } = useTaskSession(sessionId, revision, isRunning)
+  if (transcript) return <TranscriptItems items={transcript.items} streaming={null} isRunning={isRunning} />
+  return error ? <EmptyNote>The session could not be read: {error}</EmptyNote> : <LoadingPlaceholder />
+}
+
+export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
+  const { error: listError, isRead, refresh } = useFactoryTasks(repo)
+  const task = useFactoryTask(taskId)
+  const revision = taskRevision(task)
+  const isRunning = task?.running ?? false
+  const timeline = useTaskTimeline(taskId, revision, isRunning)
+  const diff = useTaskDiff(taskId, timeline.entries.length, task !== undefined && task.state !== null)
+  const canMessage = task?.actions.includes("tasks.message") ?? false
+  const review = useTaskReview(taskId, task && shownState(task), canMessage, diff.files)
+  const handoff = isRunning ? undefined : handoffOf(timeline.entries)
+  const [chosen, setPane] = useState<TaskPane | null>(null)
+  const [isMenuOpen, setMenuOpen] = useState(false)
+  const [confirmsCancel, setConfirmsCancel] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  // A finished task opens on its outcome, a running one on what its agent does
+  const pane: TaskPane = chosen === null || (chosen === "handoff" && handoff === undefined) ? (handoff === undefined ? "session" : "handoff") : chosen
+
+  const closeMenu = () => { setMenuOpen(false); setConfirmsCancel(false) }
+  const run = async (command: "retry" | "cancel") => {
+    closeMenu()
+    setError(null)
+    try {
+      await callFactory<FactoryTask>(`tasks.${command}`, { id: taskId })
+      await refresh()
+    } catch (reason) {
+      setError(describeError(reason))
+    }
+  }
+  const canRetry = task?.actions.includes("tasks.retry") ?? false
+  const canCancel = task?.actions.includes("tasks.cancel") ?? false
+  const shownError = error || listError || timeline.error || diff.error
+
+  return (
+    <MobileScreen
+      title={task?.title ?? "Task"}
+      subtitle={task && <span className="flex items-center gap-1.5"><StatusDot tone={taskTone(task)} /><span className="truncate">{taskStatusLine(task)}</span></span>}
+      back={FACTORY_HREF}
+      actions={(canRetry || canCancel) && <button type="button" aria-label="Task actions" onClick={() => setMenuOpen(true)} className={ICON_BUTTON}><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></button>}
+    >
+      <div className="flex h-full flex-col">
+        <Segments label="Task view" value={pane} onChange={setPane} options={[
+          { value: "session", label: "Session" },
+          { value: "brief", label: "Brief" },
+          ...(handoff === undefined ? [] : [{ value: "handoff" as const, label: "Handoff" }]),
+          { value: "changes", label: "Changes", count: diff.files?.length },
+        ]} />
+        <ErrorText className="px-4 py-1">{shownError}</ErrorText>
+        {task?.question && <p className="mx-3 mb-2 rounded-2xl border border-divider bg-surface px-4 py-3 text-sm text-ink">{task.question}</p>}
+        {!task ? (isRead ? <EmptyNote>This task is no longer listed</EmptyNote> : !listError && <LoadingPlaceholder />)
+          : pane === "session" ? <TaskSessionPane key={task.sessionId} sessionId={task.sessionId} revision={revision} isRunning={isRunning} />
+          : <div className="min-h-0 flex-1 overflow-y-auto">
+            {pane === "changes" ? <DiffView files={diff.files} review={review} canSend={canMessage} />
+              : <article className="px-4 pb-6 text-sm">{pane === "brief" ? <LaTeXMarkdown content={taskBrief(task, timeline.entries)} /> : handoff ? <LaTeXMarkdown content={handoff} /> : <EmptyNote>No handoff</EmptyNote>}</article>}
+          </div>}
+        {canMessage && pane !== "changes" && (
+          <MobileComposer isRunning={false} draftKey={`task:${taskId}`} placeholder={task?.question ? "Answer" : "Message the coder"}
+            onSend={async (text) => { await callFactory("tasks.message", { id: taskId, text }); await refresh() }} />
+        )}
+      </div>
+      <BottomSheet title={confirmsCancel ? "Cancel this task?" : "Task"} isOpen={isMenuOpen} onClose={closeMenu}>
+        {canRetry && !confirmsCancel && <SheetRow icon={RotateCw} label="Retry" onClick={() => void run("retry")} />}
+        {canCancel && <SheetRow icon={Ban} danger label={confirmsCancel ? "Yes, cancel it" : "Cancel the task"} onClick={() => confirmsCancel ? void run("cancel") : setConfirmsCancel(true)} />}
+        {confirmsCancel && <SheetRow label="Keep it running" onClick={closeMenu} />}
+      </BottomSheet>
+    </MobileScreen>
+  )
+}

@@ -2,13 +2,13 @@
 
 Adapter that sends Anthropic chat completions through the locally installed OMP command-line tool.
 
-OMP sends subscription requests as its own client, which Pi's SDK alone does not, so Anthropic models go through it when it is installed. Without OMP or its stored logins, or when it is switched off, there is no such adapter.
+OMP sends subscription requests as its own client, which Pi's SDK alone does not, so models named `anthropic/<id>` go through it when it is installed. Without OMP or its stored logins, or when it is switched off, there is no such adapter.
 
-The first completion starts OMP's two local services, a broker that holds the credentials and then a gateway that serves them, or reuses ones already listening. The request goes to the gateway unchanged, and its event stream comes back as plain values. A stream that breaks off ends with a failure value instead of throwing. A failed start is tried again by the next call, and closing stops only the services this instance started.
+The first completion starts OMP's two local services, a broker that holds the credentials and then a gateway that serves them, or reuses whatever already listens on their addresses. The request goes to the gateway unchanged, and its event stream comes back as plain values. When the gateway refuses the connection, because the process that started it ended or it crashed, the services are started again and the request is sent once more. A stream that breaks off, or reports the provider's refusal, once the gateway opened it ends with a failure value instead of throwing, while an error status from the gateway rejects; one the caller aborts just ends. A failed start is tried again by the next call, and closing stops only the services this instance started.
 
 ## Boundaries
 
-- Must not import the Pi SDK: only the package's Pi adapter does
+- Must not import the Pi SDK: in the package's `src/` only the Pi adapter does
 - Passes request and answer through as they are: no field is validated, added or dropped
 
 ## Where to change

@@ -4,13 +4,14 @@ Rendering rules and in-place editing for markdown shown in the app: math, tables
 
 Markdown written by models or read from documents breaks a plain renderer: prices look like formulas, unknown tags vanish, equal headings clash across texts on one page. The markdown component one level up uses these parts to clean the text before and while it is parsed, to draw its elements, and to let a reader edit the result where it stands.
 
-Editing never touches the rendered output. A click on a block or table cell opens its markdown source in a text field over it (`BlockLayer.tsx`, `TableCellEditor.tsx`), and saving goes through the source side (`sourceBlocks.ts`, `markdownTables.ts`), which matches rendered elements to source text by their order and returns the whole new source to the host. Where the counts do not match, no edit is offered. If the text changed underneath in the meantime, the editor stays open so nothing typed is lost.
+Editing changes the markdown source, not the rendered text, and only where the host takes edits. A click on a block or table cell opens its markdown source in a text field over it (`BlockLayer.tsx`, `TableCellEditor.tsx`). Opening an editor matches rendered elements to source text by their order, and saving builds the whole new source (`sourceBlocks.ts`, `markdownTables.ts`), which the editor hands to the host. Where the counts do not match, no edit is offered. If the table row being edited changed in the source meanwhile, or the block's original text is no longer found there, the editor stays open on save so nothing typed is lost.
 
 ## Boundaries
 
 - The parsing extensions used to find blocks and tables in the source must match the renderer's, or edits land on the wrong text
-- The message box's live math (src/frontend/components/ui/composerEditor/liveMath.ts) takes the rule for which dollar closes a formula from here, so a change shows in drafts too
-- Features render markdown through the component in src/frontend/components/content; only the outline and the heading links are also used directly, by a chat answer that spans several texts
+- The address step, left out for texts with a document folder or file links, runs after the renderer's sanitizer and before the formula step: both rely on what the sanitizer removed
+- The message box's live math (src/frontend/components/ui/composerEditor/liveMath.ts) imports the single-dollar rule from `math.ts`, so a change to it reaches drafts too
+- Features render markdown through the component in src/frontend/components/content; chat messages also use the outline and the heading links directly, for an answer that spans several texts
 
 ## Where to change
 
@@ -49,6 +50,7 @@ Editing never touches the rendered output. A click on a block or table cell open
 ## Imported by
 
 - [`src/frontend/components/content/`](../content.md)
+- [`src/frontend/components/ui/composerEditor/`](../ui/composerEditor.md)
 - [`src/frontend/features/chat/messages/`](../../features/chat/messages.md)
 
 ## Interfaces
@@ -61,14 +63,15 @@ Editing never touches the rendered output. A click on a block or table cell open
 | [`EDITABLE_TABLE_COMPONENTS`](markdown/components.tsx.md#interface-EDITABLE_TABLE_COMPONENTS) | constant | ×1 | ×1 | Table elements of an editable document: focusable cells and the strips that add a row or a column (TableCellEditor.tsx… | `src/frontend/components/content/markdown/components.tsx:31-44` |
 | [`FORMULA_COMPONENTS`](markdown/formulas.tsx.md#interface-FORMULA_COMPONENTS) | constant | ×1 | ×1 |  | `src/frontend/components/content/markdown/formulas.tsx:78` |
 | [`TASK_CHECKBOX`](markdown/boxGlyphs.ts.md#interface-TASK_CHECKBOX) | constant | ×1 | ×1 | Selects task checkboxes, which have a `[ ]` in the source. | `src/frontend/components/content/markdown/boxGlyphs.ts:20` |
-| [`escapeCurrencyDollars`](markdown/math.ts.md#interface-escapeCurrencyDollars) | function | ×1 | ×1 | Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is preceded by a… | `src/frontend/components/content/markdown/math.ts:57-69` |
-| [`normalizeMathDelimiters`](markdown/math.ts.md#interface-normalizeMathDelimiters) | function | ×1 | ×1 | Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code spans and fences. | `src/frontend/components/content/markdown/math.ts:72-85` |
+| [`escapeCurrencyDollars`](markdown/math.ts.md#interface-escapeCurrencyDollars) | function | ×1 | ×1 | Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is preceded by a… | `src/frontend/components/content/markdown/math.ts:58-70` |
+| [`normalizeMathDelimiters`](markdown/math.ts.md#interface-normalizeMathDelimiters) | function | ×1 | ×1 | Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code spans and fences. | `src/frontend/components/content/markdown/math.ts:73-86` |
 | [`proseComponents`](markdown/components.tsx.md#interface-proseComponents) | function | ×1 | ×1 | Plain elements instead of Streamdown's Tailwind-styled defaults, so `markdown.css` styles them. Fenced code goes to… | `src/frontend/components/content/markdown/components.tsx:50-91` |
 | [`rehypeFormulas`](markdown/formulas.tsx.md#interface-rehypeFormulas) | function | ×1 | ×1 | Rehype plugin: marks every formula for `FORMULA_COMPONENTS` to draw. | `src/frontend/components/content/markdown/formulas.tsx:41-43` |
 | [`rehypeSafeAddresses`](markdown/addresses.ts.md#interface-rehypeSafeAddresses) | function | ×1 | ×1 | Rehype plugin: opens safe links in a new tab and shows links and images with any other address as blocked. | `src/frontend/components/content/markdown/addresses.ts:65-67` |
 | [`remarkBoxGlyphs`](markdown/boxGlyphs.ts.md#interface-remarkBoxGlyphs) | function | ×1 | ×1 | Remark plugin: box characters become read-only checkboxes. | `src/frontend/components/content/markdown/boxGlyphs.ts:69-71` |
-| [`remarkHtmlMath`](markdown/math.ts.md#interface-remarkHtmlMath) | function | ×1 | ×1 | Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `&lt;table>` cells). | `src/frontend/components/content/markdown/math.ts:129-131` |
+| [`remarkHtmlMath`](markdown/math.ts.md#interface-remarkHtmlMath) | function | ×1 | ×1 | Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `&lt;table>` cells). | `src/frontend/components/content/markdown/math.ts:130-132` |
 | [`remarkLiteralTags`](markdown/literalTags.ts.md#interface-remarkLiteralTags) | function | ×1 | ×1 | Remark plugin: raw HTML tags outside `allowedTags`, and unpaired allowed ones, render as literal text. | `src/frontend/components/content/markdown/literalTags.ts:82-92` |
+| [`singleDollarEnd`](markdown/math.ts.md#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:41-50` |
 | [`sourceTables`](markdown/markdownTables.ts.md#interface-sourceTables) | function | ×1 | ×1 | The pipe tables of `source` in document order. Empty when it also holds raw HTML tables: rendered tables could then not… | `src/frontend/components/content/markdown/markdownTables.ts:42-65` |
 | [`useTableEditing`](markdown/TableCellEditor.tsx.md#interface-useTableEditing) | function | ×1 | ×1 | Table editing of one markdown root: its event handlers, and the open cell editor as `editor`. | `src/frontend/components/content/markdown/TableCellEditor.tsx:44-167` |
 | [`withTask`](markdown/sourceBlocks.ts.md#interface-withTask) | function | ×1 | ×1 | `source` with task `index` checked or unchecked, or null when it does not hold the `count` tasks shown. | `src/frontend/components/content/markdown/sourceBlocks.ts:69-74` |
@@ -120,7 +123,7 @@ export const TASK_CHECKBOX
 
 Selects task checkboxes, which have a `[ ]` in the source.
 
-**`escapeCurrencyDollars`** · `src/frontend/components/content/markdown/math.ts:57-69` · function · ×1 files · ×1 uses
+**`escapeCurrencyDollars`** · `src/frontend/components/content/markdown/math.ts:58-70` · function · ×1 files · ×1 uses
 
 ```ts
 export function escapeCurrencyDollars(input: string): string
@@ -131,7 +134,7 @@ preceded by a non-space and, stricter than pandoc, not followed by a letter, dig
 Every other `$` becomes `\$`, so "costs $5 and $10" stays text.
 Code spans, fences and already escaped `\$` are untouched. Run before `normalizeMathDelimiters`.
 
-**`normalizeMathDelimiters`** · `src/frontend/components/content/markdown/math.ts:72-85` · function · ×1 files · ×1 uses
+**`normalizeMathDelimiters`** · `src/frontend/components/content/markdown/math.ts:73-86` · function · ×1 files · ×1 uses
 
 ```ts
 export function normalizeMathDelimiters(input: string): string
@@ -172,7 +175,7 @@ export function remarkBoxGlyphs()
 
 Remark plugin: box characters become read-only checkboxes.
 
-**`remarkHtmlMath`** · `src/frontend/components/content/markdown/math.ts:129-131` · function · ×1 files · ×1 uses
+**`remarkHtmlMath`** · `src/frontend/components/content/markdown/math.ts:130-132` · function · ×1 files · ×1 uses
 
 ```ts
 export function remarkHtmlMath()
@@ -189,6 +192,14 @@ export function remarkLiteralTags(allowedTags: string[])
 ```
 
 Remark plugin: raw HTML tags outside `allowedTags`, and unpaired allowed ones, render as literal text.
+
+**`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:41-50` · function · ×1 files · ×1 uses
+
+```ts
+export function singleDollarEnd(text: string, open: number): number
+```
+
+Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar.
 
 **`sourceTables`** · `src/frontend/components/content/markdown/markdownTables.ts:42-65` · function · ×1 files · ×1 uses
 

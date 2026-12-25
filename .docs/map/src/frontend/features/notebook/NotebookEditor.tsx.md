@@ -5,7 +5,7 @@ The notebook editor: JupyterLab's notebook panel wired to the app's files, kerne
 It joins the parts a notebook needs: the file hook loads and saves the content, the kernel hook has the backend start or reuse the Python (or other) process that runs cells, and the third-party notebook component renders and edits. It also hands the live notebook model to the text store, through which Neovim edits the same notebook in the workbench.
 
 Consumes:
-- The notebook component and global store of `@datalayer/jupyter-react`, where this notebook is registered under the tab id
+- The notebook component and page-wide store of `@datalayer/jupyter-react`, where this notebook is registered under a random id made per mounted editor
 - The backend's Jupyter proxy, through one service manager per editor
 
 Provides:
@@ -13,14 +13,17 @@ Provides:
 - Ctrl/Cmd+S inside the editor saves through the app's file API
 
 Invariants:
+- The notebook id is unique per mounted editor: two editors sharing one would overwrite each other's store entry, and closing one would remove the other's
 - `webpackGlobals` is imported before `@datalayer/jupyter-react`, else loading the library throws under Turbopack
 - The content passed to the library must not change after the first load: it reads it once per model, later disk changes arrive through the bound model
 - The open session is shut down before another kernel is started, because the backend replaces the kernel under it and the server then drops the session
 
 State:
 - The current model, session and file hook result live in refs, so library callbacks keep a stable identity
+- The notebook id lives in React state for the life of the mounted editor
 
 Facts:
+- The library derives the path of its Jupyter Server session from the notebook id, and the server keeps one session per path: an id that repeats across windows or reloads, such as React's `useId`, would adopt a foreign session
 - The service manager is disposed in a zero-delay timeout, so React's development remount does not kill a manager still in use
 - The library's own save command needs a Jupyter contents API the app does not expose, hence the captured shortcut
 - Restart falls back to starting a new kernel of the same spec when the kernel is dead or its restart request fails, for example because the server lost it, which also happens after a backend restart

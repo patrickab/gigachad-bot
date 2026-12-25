@@ -61,9 +61,12 @@ _DOCUMENT_ERRORS = (
 
 
 class WriteDocumentRequest(BaseModel):
+    """A text document to store. With `create` it is new, so a taken name is refused instead of overwritten."""
+
     slug: str
     name: str
     content: str = ""
+    create: bool = False
 
 
 class AddDocumentRequest(BaseModel):
@@ -192,10 +195,16 @@ def write_document(
     assets: AssetStore = Depends(get_asset_store),
 ) -> FileMeta:
     """Create or overwrite a document. Empty slug = non-project note,
-    otherwise the project's documents/ directory."""
+    otherwise the project's documents/ directory.
+
+    - With `create` a taken name answers 409 and the existing document stays as it is
+    """
     name = _safe_filename(req.name)
+    scope = DocumentScope(req.slug)
     with http_errors(*_DOCUMENT_ERRORS):
-        return file_meta(document_service.write(store, docs, assets, DocumentScope(req.slug), name, req.content))
+        if req.create:
+            return file_meta(document_service.create(store, docs, scope, name, req.content))
+        return file_meta(document_service.write(store, docs, assets, scope, name, req.content))
 
 
 @router.post("/write-binary", response_model=FileMeta)

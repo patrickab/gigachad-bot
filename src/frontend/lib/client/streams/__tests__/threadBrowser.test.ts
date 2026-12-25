@@ -116,6 +116,20 @@ describe("openThreadBrowser", () => {
     expect(socket.messages).toEqual([{ type: "gigachad.control", take: true }, { type: "gigachad.control", take: false }])
   })
 
+  it("asks for a start once, when the socket is open", () => {
+    const session = openThreadBrowser("thread-1", { onFrame: () => {}, onStatus: () => {}, onPages: () => {}, onConnection: () => {} })
+    sessions.push(session)
+    session.start()
+    const socket = FakeSocket.instances.at(-1)!
+    socket.open()
+    expect(socket.messages).toEqual([{ type: "gigachad.start" }])
+
+    socket.drop(1012)
+    vi.advanceTimersByTime(1000)
+    FakeSocket.instances[1].open()
+    expect(FakeSocket.instances[1].messages).toEqual([])
+  })
+
   it("sends the viewport as gigachad.viewport and again after a reconnect", () => {
     const { session, socket } = open()
 

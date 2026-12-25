@@ -1,7 +1,14 @@
 // Which dollars in a text are formulas and which are prices or code.
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { escapeCurrencyDollars as esc } from "@/components/content/markdown/math"
+import { markdown } from "@codemirror/lang-markdown"
+import { EditorState } from "@codemirror/state"
+import { EditorView } from "@codemirror/view"
+import remarkMath from "remark-math"
+import remarkParse from "remark-parse"
+import { unified } from "unified"
+import { escapeCurrencyDollars as esc, normalizeMathDelimiters } from "@/components/content/markdown/math"
+import { liveMath } from "@/components/ui/composerEditor/liveMath"
 
 describe("escapeCurrencyDollars", () => {
   it("escapes currency", () => {
@@ -39,6 +46,55 @@ describe("escapeCurrencyDollars", () => {
 
 it("leaves text between HTML tags", () => {
   expect(esc("<td>$5 and $10</td> $5")).toBe("<td>$5 and $10</td> \\$5")
+})
+
+/** Formulas the message box renders while `text` is drafted, the cursor at its end. */
+function draftFormulas(text: string): string[] {
+  const state = EditorState.create({ doc: text, selection: { anchor: text.length }, extensions: [markdown(), liveMath()] })
+  const formulas: string[] = []
+  for (const decorations of state.facet(EditorView.decorations)) {
+    if (typeof decorations === "function") continue
+    decorations.between(0, text.length, (_from, _to, decoration) => { formulas.push(decoration.spec.widget.tex.trim()) })
+  }
+  return formulas
+}
+
+interface MarkdownNode { type: string; value?: string; children?: MarkdownNode[] }
+
+function formulasIn(node: MarkdownNode): string[] {
+  const isFormula = node.type === "math" || node.type === "inlineMath"
+  return isFormula ? [(node.value ?? "").trim()] : (node.children ?? []).flatMap(formulasIn)
+}
+
+/** Formulas of `text` as a sent message, read the way `LaTeXMarkdown` does. */
+function sentFormulas(text: string): string[] {
+  return formulasIn(unified().use(remarkParse).use(remarkMath).parse(normalizeMathDelimiters(esc(text))))
+}
+
+describe("the draft and the sent message", () => {
+  it.each([
+    ["a formula", "see $x^2$ here", ["x^2"]],
+    ["a formula before punctuation", "$x$-axis, $y$.", ["x", "y"]],
+    ["shell variables", '"$HOME" "$PATH"', []],
+    ["a letter after the closing dollar", "the $n$th", []],
+    ["a non-ASCII letter after the closing dollar", "$x$ü", []],
+    ["an underscore after the closing dollar", "$a$_b", []],
+    ["a digit after the closing dollar", "$x$5", []],
+    ["prices", "costs $5 and $10", []],
+    ["a price beside a formula", "$x$ costs $5", ["x"]],
+    ["spaces inside the dollars", "$ 5 and $x$", ["x"]],
+    ["an escaped dollar", "a \\$x$ b", []],
+    ["a line break", "$a\nb$", ["a\nb"]],
+    ["a blank line", "$a\n\nb$", []],
+    ["display math in a line", "a $x$ and $$y$$ b", ["x", "y"]],
+    ["display math on its own lines", "$$\na+b\n$$\n", ["a+b"]],
+    ["inline code", "`$x$` and $y$", ["y"]],
+    ["a code fence", "```\n$x$\n```\n$y$", ["y"]],
+  ])("find the same formulas in %s", (_case, text, formulas) => {
+    // The trailing text keeps the cursor off every formula
+    const message = `${text} .`
+    expect({ draft: draftFormulas(message), sent: sentFormulas(message) }).toEqual({ draft: formulas, sent: formulas })
+  })
 })
 
 describe("escapeCurrencyDollars closing rule", () => {

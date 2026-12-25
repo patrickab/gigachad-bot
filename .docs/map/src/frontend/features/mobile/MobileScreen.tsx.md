@@ -25,6 +25,7 @@ Facts:
 
 - [`src/frontend/components/ui/ConnectionStatus.tsx`](../../components/ui/ConnectionStatus.tsx.md)
 - [`src/frontend/features/mobile/routes.ts`](routes.ts.md)
+- [`src/frontend/features/mobile/screenTrail.ts`](screenTrail.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/clientSetup.ts`](../../lib/clientSetup.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -37,22 +38,31 @@ Facts:
 - [`src/frontend/app/m/document/page.tsx`](../../app/m/document/page.tsx.md)
 - [`src/frontend/app/m/file/page.tsx`](../../app/m/file/page.tsx.md)
 - [`src/frontend/app/m/sessions/page.tsx`](../../app/m/sessions/page.tsx.md)
+- [`src/frontend/app/m/task/page.tsx`](../../app/m/task/page.tsx.md)
 - [`src/frontend/app/m/thread/page.tsx`](../../app/m/thread/page.tsx.md)
+- [`src/frontend/app/m/wave/page.tsx`](../../app/m/wave/page.tsx.md)
 - [`src/frontend/app/m/workbench/page.tsx`](../../app/m/workbench/page.tsx.md)
+- [`src/frontend/features/mobile/factory/FactoryHome.tsx`](factory/FactoryHome.tsx.md)
+- [`src/frontend/features/mobile/factory/TaskScreen.tsx`](factory/TaskScreen.tsx.md)
+- [`src/frontend/features/mobile/factory/WaveScreen.tsx`](factory/WaveScreen.tsx.md)
+- [`src/frontend/features/mobile/files/DiskFileScreen.tsx`](files/DiskFileScreen.tsx.md)
+- [`src/frontend/features/mobile/files/FileBrowser.tsx`](files/FileBrowser.tsx.md)
+- [`src/frontend/features/mobile/new/NewSession.tsx`](new/NewSession.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](thread/ThreadScreen.tsx.md)
 - [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](workbench/DocumentScreen.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MobileScreen`](#interface-MobileScreen) | function | ×9 | ×24 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:36-55` |
+| [`MobileScreen`](#interface-MobileScreen) | function | ×18 | ×44 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:48-90` |
 
 <a id="interface-MobileScreen"></a>
 
-**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:36-55` · function · ×9 files · ×24 uses
+**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:48-90` · function · ×18 files · ×44 uses
 
 ```tsx
-export function MobileScreen({ title, back, actions, children }: MobileScreenProps)
+export function MobileScreen({ title, subtitle, onTitle, back, actions, children }: MobileScreenProps)
 ```
 
 One phone page: header, a self-scrolling body, and the channel nav when it has no back link.

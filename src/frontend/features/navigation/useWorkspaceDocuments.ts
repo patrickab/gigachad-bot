@@ -9,8 +9,8 @@ import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import type { FileTreeCreateChoice } from "@/components/ui/file-tree/FileTree"
 import { useResource, useResourceFamily } from "@/hooks/useResource"
 import {
-  addRootFilesToProject, createArchitectureSource, createWorkbenchDocument, moveDocument, moveDocumentToFolder,
-  promoteToTexProject, removeDocument, writeBinaryDocument, writeDocument, announceFileRemoval, notesResource,
+  addRootFilesToProject, createArchitectureSource, createDocument, createWorkbenchDocument, moveDocument, moveDocumentToFolder,
+  promoteToTexProject, removeDocument, writeBinaryDocument, announceFileRemoval, notesResource,
   projectDocumentsResource, refreshProjectDocuments, templateSetsResource,
 } from "@/lib/client"
 import { isArchitecturePath } from "@/lib/domain/architecturePaths"
@@ -64,9 +64,9 @@ export function useWorkspaceDocuments({
     return { label: "File type", options: FILE_KINDS, initial: "Markdown", floating: true, then: templateNames.size ? { LaTeX: templates } : undefined }
   }, [workbench, templateNames])
 
-  /** Create `name` in `scope`, read its list again and hand the new path to `open`. */
+  /** Create `name` in `scope`, read its list again and hand the new path to `open`. Rejects when the name is taken. */
   const createAndOpen = async (scope: string, name: string, open: (path: string) => void) => {
-    const { path } = await writeDocument(scope, name)
+    const { path } = await createDocument(scope, name)
     await refreshProjectDocuments(scope)
     open(path)
   }

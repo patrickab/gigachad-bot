@@ -2,6 +2,8 @@
 
 - Tailscale Serve injects `Tailscale-User-Login` and, for granted users, `Tailscale-App-Capabilities` (`--accept-app-caps`)
 - Serve strips client-sent copies of both, and the backend listens on loopback only, so neither can be forged from the tailnet
+- The identity comes from the network, not a cookie: any page the user opens carries it, so `host_access_only` also refuses
+  requests of other sites (`backend.websocket_origin`)
 """
 
 from __future__ import annotations
@@ -13,7 +15,9 @@ from uuid import UUID
 
 from fastapi import Depends, Header, HTTPException
 from fastapi.params import Depends as DependsMarker
+from starlette.requests import HTTPConnection
 
+from backend.websocket_origin import CROSS_SITE_REFUSED, is_sent_by_another_site
 from config import is_development
 from lib.identity_store import resolve_user
 from lib.postgres_pool import get_postgres_pool
@@ -80,10 +84,13 @@ def host_denied(feature: str) -> str:
 
 
 def host_access_only(feature: str) -> DependsMarker:
-    """Router dependency refusing logins without the host capability, for features that act on the machine owner's host."""
+    """Router dependency for features that act on the machine owner's host: refuses logins without the host capability and
+    requests a page of another site sent."""
 
-    def require_host_access(identity: RequestIdentity = Depends(get_request_identity)) -> None:
+    def require_host_access(connection: HTTPConnection, identity: RequestIdentity = Depends(get_request_identity)) -> None:
         if not identity.has_host_access:
             raise HTTPException(status_code=403, detail=host_denied(feature))
+        if is_sent_by_another_site(connection):
+            raise HTTPException(status_code=403, detail=CROSS_SITE_REFUSED)
 
     return Depends(require_host_access)

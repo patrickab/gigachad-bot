@@ -63,7 +63,6 @@ Facts:
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
 - [`packages/agent-factory/src/plan/plan-views.ts`](../plan/plan-views.ts.md)
-- [`packages/agent-factory/src/plan/target-sync.ts`](../plan/target-sync.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
@@ -75,6 +74,7 @@ Facts:
 - [`packages/agent-factory/src/wave/role-figures.ts`](../wave/role-figures.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](../wave/wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-remove.ts`](../wave/wave-remove.ts.md)
+- [`packages/agent-factory/src/wave/wave-sync.ts`](../wave/wave-sync.ts.md)
 - [`packages/agent-factory/src/wave/wave-table.ts`](../wave/wave-table.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](../wave/wave-views.ts.md)
@@ -138,7 +138,7 @@ export function refusal(view: Omit<TaskView, "actions">, action: TaskActionName,
 Why the task refuses `action`, null when it takes it: the one check of each task action, which its handler throws and
 `TaskView.actions` lists. `wave`: what it reads of its wave. A task of a wave that left `building` takes no
 more work but the answer to its question (invariant 2): from its review on, the gates and the reviewer have seen the
-wave's branch, and a commit of the task would reach it unseen (or, once merged, be lost). A done task its wave still
+wave's central branch, and a commit of the task would reach it unseen (or, once merged, be lost). A done task its wave still
 counts on (neither merged, cancelled nor removed) is not removed: removed, it would count as cancelled and strand the
 tasks waiting for it; `waves.remove` removes it with its wave (`wave` null).
 

@@ -111,7 +111,7 @@ export function ComposerMicButton({ value, onValueChange, disabled }: { value: s
           </span>
         </div>
       )}
-      <button aria-label={isListening ? "Stop dictation" : isTranscribing ? "Transcribing" : "Start dictation"}
+      <button type="button" aria-label={isListening ? "Stop dictation" : isTranscribing ? "Transcribing" : "Start dictation"}
         onClick={() => void toggleListening()}
         disabled={(disabled && !isListening) || isTranscribing}
         className={cn(COMPOSER_ICON_BUTTON, isListening && "bg-danger-soft text-danger hover:bg-danger-soft hover:text-danger")}

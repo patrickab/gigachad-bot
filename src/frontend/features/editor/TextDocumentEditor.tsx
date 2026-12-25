@@ -121,7 +121,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
 
   const { run: save, pending: saving, error: saveError } = useAsyncAction(persist, "Save failed")
   const handleSave = () => {
-    if (content !== null && !saving) void save(content)
+    if (isLoaded && !loadError && !saving) void save(content)
   }
 
   /** An edit in the preview is an edit of the text. Neovim's buffer holds the text while it runs, so there it goes to disk and is merged like any change on disk. */

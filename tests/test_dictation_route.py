@@ -4,11 +4,14 @@ from pathlib import Path
 
 import pytest
 
+from backend.identity import get_request_identity
 from backend.routes import dictation
 from backend.routes.dictation import dictation_text, router
-from tests.support.routes import route_client
+from tests.support.routes import request_identity, route_client
 
 VOXTYPE_OUTPUT = 'Loading audio file: "/tmp/x.wav"\nProcessing 53248 samples (3.33s)...\n\nHello there.\n'
+
+SIGNED_IN = {get_request_identity: request_identity(has_host_access=False)}
 
 
 def _client(tmp_path: Path, monkeypatch, script: str):
@@ -16,7 +19,7 @@ def _client(tmp_path: Path, monkeypatch, script: str):
     voxtype.write_text(f"#!/bin/sh\n{script}\n")
     voxtype.chmod(0o755)
     monkeypatch.setattr(dictation.shutil, "which", lambda name: str(voxtype))
-    return route_client(router)
+    return route_client(router, overrides=SIGNED_IN)
 
 
 @pytest.mark.parametrize(
@@ -56,4 +59,5 @@ def test_a_failing_voxtype_answers_502_with_its_error(tmp_path, monkeypatch):
 def test_a_host_without_voxtype_answers_503(monkeypatch):
     monkeypatch.setattr(dictation.shutil, "which", lambda name: None)
 
-    assert route_client(router).post("/api/dictation", files={"file": ("speech.wav", b"x", "audio/wav")}).status_code == 503
+    client = route_client(router, overrides=SIGNED_IN)
+    assert client.post("/api/dictation", files={"file": ("speech.wav", b"x", "audio/wav")}).status_code == 503

@@ -8,6 +8,12 @@ export type MobileFileKind = "document" | "pdf" | "architecture"
 export const SESSIONS_HREF = "/m/sessions"
 export const CANVASES_HREF = "/m/canvases"
 export const WORKBENCH_HREF = "/m/workbench"
+export const FILES_HREF = "/m/files"
+export const FACTORY_HREF = "/m/factory"
+export const NEW_HREF = "/m/new"
+
+/** What the new-session screen starts. */
+export type NewSessionKind = "agent" | "chat" | "task"
 
 function withQuery(path: string, params: Record<string, string>): string {
   return `${path}?${new URLSearchParams(params)}`
@@ -31,6 +37,36 @@ export function canvasHref(key: string): string {
 /** One attachment's file view; the page reads `kind` and `path`. */
 export function fileHref(kind: MobileFileKind, path: string): string {
   return withQuery("/m/file", { kind, path })
+}
+
+/** One file of a file root by its disk path, shown by its type; the page reads `path`. */
+export function diskFileHref(path: string): string {
+  return withQuery("/m/file", { path })
+}
+
+/** One folder of a file root; the page reads `path`. */
+export function folderHref(path: string): string {
+  return withQuery(FILES_HREF, { path })
+}
+
+/** One project's documents; the page reads `project`. */
+export function projectHref(slug: string): string {
+  return withQuery(FILES_HREF, { project: slug })
+}
+
+/** One factory task; the page reads `repo` and `id`. */
+export function taskHref(repo: string, id: string): string {
+  return withQuery("/m/task", { repo, id })
+}
+
+/** One factory wave; the page reads `repo` and `id`. */
+export function waveHref(repo: string, id: string): string {
+  return withQuery("/m/wave", { repo, id })
+}
+
+/** The new-session screen, set up for a kind, a folder and a first text; the page reads `kind`, `repo` and `text`. */
+export function newSessionHref(setup: { kind?: NewSessionKind; repo?: string; text?: string }): string {
+  return withQuery(NEW_HREF, Object.fromEntries(Object.entries(setup).filter(([, value]) => value !== undefined)))
 }
 
 /** One workbench document by its listed path; the page reads `path`. */

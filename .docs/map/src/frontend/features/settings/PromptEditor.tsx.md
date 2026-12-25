@@ -16,7 +16,7 @@ State:
 
 Facts:
 - Opening another prompt discards unsaved edits without asking
-- A new prompt is stored under a slug of its name, and neither this window nor the backend checks for an existing one: a name with the same slug overwrites that prompt
+- A new prompt is stored under a slug of its name; the backend refuses a slug that is taken, and the typed name stays with the reason below it
 - Reordering previews while dragging and is saved once when the drag ends, also when it was cancelled; a failed order save is not reported
 - A deleted prompt is only hidden until the undo period ends
 - Inserting a block appends it at the end of the text, not at the cursor
@@ -27,8 +27,10 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../../contexts/UndoDeleteContext.tsx.md)
+- [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
@@ -42,11 +44,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PromptEditor`](#interface-PromptEditor) | function | ×0 | ×0 | Floating window to edit, reorder, create and delete prompt files, with `{{block}}` insertion. | `src/frontend/features/settings/PromptEditor.tsx:38-266` |
+| [`PromptEditor`](#interface-PromptEditor) | function | ×0 | ×0 | Floating window to edit, reorder, create and delete prompt files, with `{{block}}` insertion. | `src/frontend/features/settings/PromptEditor.tsx:40-279` |
 
 <a id="interface-PromptEditor"></a>
 
-**`PromptEditor`** · `src/frontend/features/settings/PromptEditor.tsx:38-266` · function · ×0 files · ×0 uses
+**`PromptEditor`** · `src/frontend/features/settings/PromptEditor.tsx:40-279` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PromptEditor({ open, onClose }: PromptEditorProps)

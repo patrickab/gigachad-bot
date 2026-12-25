@@ -90,8 +90,15 @@ describe("runtimeOf", () => {
   });
 
   test("gate times sum by kind and steps by name, most ms first", () => {
-    expect(waveA?.gates).toEqual({ task: { runs: 1, queueMs: 10_000, runMs: 10_000 }, landing: { runs: 1, queueMs: 2000, runMs: 6000 } });
+    expect(waveA?.gates).toEqual({ task: { runs: 1, failed: 0, queueMs: 10_000, runMs: 10_000 }, landing: { runs: 1, failed: 0, queueMs: 2000, runMs: 6000 } });
     expect(waveA?.steps).toEqual([{ name: "test", runs: 2, ms: 11_000 }, { name: "lint", runs: 1, ms: 4000 }]);
+  });
+
+  test("a failed count holds checks that failed, not killed runs or a broken environment, and batches apart from merges", () => {
+    const failedWith = (kind: GateFact["kind"], exit: number): GateFact => ({ ...gate(kind, "a", "p1", [0, 0, 1], []), passed: false, steps: [{ name: "test", durationMs: 1, exit }] });
+    const gates = [failedWith("merge", 1), failedWith("merge", 75), failedWith("merge", -1), failedWith("merge_batch", 1), gate("merge_batch", "a", "p1", [0, 0, 1], [["test", 1]])];
+    const counted = runtimeOf([WAVES[0]!], { ...FACTS, gates }, AT, "wave").total!.gates;
+    expect([counted.merge, counted.merge_batch]).toMatchObject([{ runs: 3, failed: 1 }, { runs: 2, failed: 1 }]);
   });
 
   test("total sums the covered waves and adds their plans' gates in scope all only", () => {
@@ -99,7 +106,7 @@ describe("runtimeOf", () => {
     expect(total.wallMs).toBe(160 * SECOND_MS);
     expect(partSeconds(total)).toEqual(seconds({ orchestrating: 60, agents: 40, gateQueue: 5, gateRun: 13, answerWait: 15, slotWait: 5, landing: 7, unaccounted: 15 }));
     expect(total.parts.orchestrating.share).toBe(60 / 160);
-    expect(total.gates).toEqual({ task: { runs: 1, queueMs: 10_000, runMs: 10_000 }, landing: { runs: 1, queueMs: 2000, runMs: 6000 }, plan: { runs: 1, queueMs: 1000, runMs: 2000 } });
+    expect(total.gates).toEqual({ task: { runs: 1, failed: 0, queueMs: 10_000, runMs: 10_000 }, landing: { runs: 1, failed: 0, queueMs: 2000, runMs: 6000 }, plan: { runs: 1, failed: 0, queueMs: 1000, runMs: 2000 } });
     expect(total.steps.map((step) => step.name)).toEqual(["test", "lint", "build"]);
 
     const waveScope = runtimeOf([WAVES[0]!], FACTS, AT, "wave");

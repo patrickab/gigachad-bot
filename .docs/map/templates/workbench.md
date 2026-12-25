@@ -4,7 +4,7 @@ Instructions for the AI agents that work beside an open document in the app, one
 
 The workbench is the app's view that shows a document next to an agent chat. Each prompt tells its agent what it may do with that type: the LaTeX, Markdown and notebook agents edit the files, while the PDF and canvas agents only answer questions, from the PDF's extracted text or from screenshots the user sends.
 
-A session starts with a first message from the app that names the document, and the prompt explains how to read it. For LaTeX, Markdown and notebooks, a selection arrives as a file and line range with the quoted lines. The user edits LaTeX and Markdown files in Neovim at the same time, so those agents must read a file again before each edit. The LaTeX agent never compiles, because the PDF rebuilds on a file change, and the notebook agent never runs code, because the user runs the cells in the browser.
+The app puts lines that name the document in front of the user's first message in a session, or of the next one if the first is a `/` command, and the prompt explains how to read them. For LaTeX, Markdown and notebooks, a selection arrives as a file and line range with the quoted lines; for a notebook the range counts the lines of its text form in Neovim, not of the `.ipynb` file. The user edits LaTeX and Markdown files in Neovim at the same time, so those agents must read a file again before each edit. The LaTeX agent is told never to compile, because the PDF rebuilds on a file change while the app shows the project, and the notebook agent is told never to run code, because the user runs the cells in the browser.
 
 ## Boundaries
 

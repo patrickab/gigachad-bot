@@ -18,6 +18,11 @@ const GIT_STDOUT_MAX_CHARS = 4_000_000;
 const PATCH_KEEP_CHARS = 1_000_000;
 /** `git patch-id` prints the id (40 hex), a space and a commit id. */
 const PATCH_ID_CHARS = 40;
+/** How many commit subjects `commitSubjects` names. */
+const SUBJECTS_SHOWN = 20;
+
+/** The changelog a landing writes into its commit. */
+export const CHANGELOG_FILE = "CHANGELOG.md";
 
 /** Lockfiles: their bodies are noise in a review and go last in a patch. A change to one makes a merge run `hooks.after_merge`. */
 export const LOCKFILES = ["uv.lock", "package-lock.json", "bun.lock", "bun.lockb"];
@@ -92,6 +97,17 @@ export async function mergeTrees(exec: Exec, cwd: string, base: string, ours: st
   return { tree, conflicts: result.exitCode === 1 ? [...new Set(paths)] : [] };
 }
 
+/**
+ * The commit merging `theirs` into `ours` (first parent `ours`), built without a worktree; null with the conflicting
+ * paths. `mergeBase` (a commit or tree) replaces the merge base git finds.
+ */
+export async function mergeCommit(exec: Exec, cwd: string, ours: string, theirs: string, message: string, mergeBase?: string): Promise<{ commit: string | null; conflicts: string[] }> {
+  const base = mergeBase ?? (await git(exec, cwd, ["merge-base", ours, theirs]));
+  const { tree, conflicts } = await mergeTrees(exec, cwd, base, ours, theirs);
+  if (conflicts.length > 0) return { commit: null, conflicts };
+  return { commit: await git(exec, cwd, ["commit-tree", "--no-gpg-sign", tree, "-p", ours, "-p", theirs, "-m", message]), conflicts: [] };
+}
+
 export type TaskGit = { branch: string; mainBranch: string; baseSha: string };
 
 /** Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). */
@@ -155,6 +171,14 @@ export async function taskGit(exec: Exec, cwd: string, target: string): Promise<
   }
   if (branch === target) throw new Error(`the worktree is on ${target} itself: a task works on a branch of its own`);
   return { branch, mainBranch: target, baseSha };
+}
+
+/** The subjects of `base..tip`'s commits on `files` as bullets, at most `SUBJECTS_SHOWN`. */
+export async function commitSubjects(exec: Exec, repo: string, base: string, tip: string, files: readonly string[]): Promise<string> {
+  const lines = (await git(exec, repo, ["log", "--no-merges", "--format=%s", `${base}..${tip}`, "--", ...files])).split("\n").filter(Boolean);
+  const shown = lines.slice(0, SUBJECTS_SHOWN).map((subject) => `- ${subject}`);
+  if (lines.length > SUBJECTS_SHOWN) shown.push(`- and ${lines.length - SUBJECTS_SHOWN} more`);
+  return shown.length === 0 ? "- (none on these files)" : shown.join("\n");
 }
 
 /** Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. */

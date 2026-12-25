@@ -18,7 +18,7 @@ Invariants:
 Facts:
 - Tolerant reads treat a malformed document like a missing one; use the strict read before overwriting based on content
 - Listing metadata can write: missing entries are derived from the documents and stored back with the hash of the content read
-- The multi-document write is atomic but unguarded, the last writer wins
+- The multi-document write is atomic; only documents given an expected revision are guarded, for the others the last writer wins
 
 ## Directory
 
@@ -40,12 +40,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`JsonDocs`](#interface-JsonDocs) | class | ×4 | ×7 | Read and write JSON values by storage key. | `src/lib/json_docs.py:17-91` |
+| [`JsonDocs`](#interface-JsonDocs) | class | ×4 | ×7 | Read and write JSON values by storage key. | `src/lib/json_docs.py:17-96` |
 | [`JsonValue`](#interface-JsonValue) | constant | ×0 | ×0 |  | `src/lib/json_docs.py:14` |
 
 <a id="interface-JsonDocs"></a>
 
-**`JsonDocs`** · `src/lib/json_docs.py:17-91` · class · ×4 files · ×7 uses
+**`JsonDocs`** · `src/lib/json_docs.py:17-96` · class · ×4 files · ×7 uses
 
 ```python
 class JsonDocs

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { connectPi } from "harness-bridge/pi";
 import type { HarnessId, ModelId } from "harness-bridge";
@@ -69,6 +69,7 @@ test(
     expect(git(repo, "show", "main:b.txt")).toBe("b");
     expect(git(repo, "show", "main:c.txt")).toBe("c");
     expect(landed).toMatchObject({ state: "landed", path: null, lastLand: { ok: true, commit: git(repo, "rev-parse", "main") } });
+    expect(landed.lastLand).not.toHaveProperty("detail");
     expect((await lookPiSlots()).slots.every(({ owner }) => owner === null)).toBe(true);
   },
   TEST_TIMEOUT_MS,
@@ -196,6 +197,52 @@ test.each(refusals)(
     expect(refused).toMatchObject({ state: "open", path: workspace.path, lastLand: { ok: false, reason } });
     for (const [file, content] of Object.entries(files)) expect(readFileSync(join(workspace.path!, file), "utf8")).toBe(content);
     expect(git(repo, "rev-parse", "main")).toBe(mainBefore);
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
+  "an uncommitted change to a protected path refuses the landing by name; committed, it lands with the rest",
+  async () => {
+    const repo = await registeredRepo();
+    const workspace = await openAgreed(repo);
+    const path = workspace.path!;
+    const protectedFile = ".factory/agents/coder.md";
+    mkdirSync(join(path, ".factory", "agents"), { recursive: true });
+    writeFileSync(join(path, protectedFile), "be brief\n");
+    writeFileSync(join(path, "b.txt"), "b\n");
+    const mainBefore = git(repo, "rev-parse", "main");
+
+    const refused = await land(workspace);
+
+    expect(refused).toMatchObject({ state: "open", path, lastLand: { ok: false, reason: "failed", detail: expect.stringContaining(protectedFile) } });
+    expect(git(repo, "rev-parse", "main")).toBe(mainBefore);
+    expect(readFileSync(join(path, protectedFile), "utf8")).toBe("be brief\n");
+
+    git(path, "add", protectedFile);
+    git(path, "commit", "-qm", "wip");
+    expect(await land(workspace)).toMatchObject({ state: "landed", lastLand: { ok: true } });
+    expect(git(repo, "show", `main:${protectedFile}`)).toBe("be brief");
+    expect(git(repo, "show", "main:b.txt")).toBe("b");
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
+  "an edit made while the workspace lands is kept on its branch, and the answer names that branch",
+  async () => {
+    const repo = await registeredRepo();
+    // The merge's gate runs after the work was committed: what it writes stands for an edit made meanwhile.
+    commitOnMain(repo, "factory.yaml", 'gates: []\ntask_gates: [["sh", "-c", "echo late > late.txt"]]\ngates_at_task_merge: false\n');
+    const workspace = await openAgreed(repo);
+    writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+
+    const landed = await land(workspace);
+
+    const commit = git(repo, "rev-parse", "main");
+    expect(landed).toMatchObject({ state: "landed", path: null, lastLand: { ok: true, commit, detail: expect.stringContaining(workspace.branch) } });
+    expect(git(repo, "diff", "--name-only", commit, workspace.branch)).toBe("late.txt");
+    expect(git(repo, "show", `${workspace.branch}:late.txt`)).toBe("late");
   },
   TEST_TIMEOUT_MS,
 );

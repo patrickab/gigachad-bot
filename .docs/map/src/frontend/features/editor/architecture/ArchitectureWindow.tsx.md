@@ -11,15 +11,16 @@ Consumes:
 
 Provides:
 - Navigation between files through `onNavigate`
-- `drawing` and `view` slots for the diagram surface's tools in either place, so the surface does not draw its own toolbar here
+- `drawing` and `view` slots for the diagram surface's tools in either place; the surface has no other place for them
 - The refused diagram and view edits, load failures and LikeC4's own complaints shown above the diagram; a refused text save, creation or deletion is shown where it was made
 
 Invariants:
 - It is rendered at real layout size: CSS scaling would desynchronise React Flow's handles from the pointer
 - Text saves go through the same write queue as diagram edits
+- The host's zoom reaches the diagram only while the window is not maximized, otherwise opening the details panel would move the camera
 
 State:
-- The user's choice to open or close the tree (null until made), and diagram or text mode; both are lost with the window
+- The user's choice to open or close the tree (null until made), diagram or text mode, and whether a selection shows its details; all are lost with the window
 
 Facts:
 - Narrow is decided by the window's own width, not the viewport's: the tree then lies over the diagram, starts closed unless there is nothing to draw yet, and closes when a file is picked

@@ -1,5 +1,6 @@
 // A tab's chat turns: send and edit pairs, building the request fields from the tab's config.
 // - An edit whose save fails keeps the pair and tells the reader
+// - Every answer that ends, completed, stopped or failed, is saved with its question; a failed save is told in `turnError`
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -23,6 +24,7 @@ import {
 } from "@/features/chat/attachments"
 import type { Attachment, ChatRequest, Message, Usage } from "@/lib/domain/types"
 import { rememberLastModel } from "@/lib/settings/userSettings"
+import { describeError } from "@/lib/utils"
 
 type BaseChatRequest = Omit<ChatRequest, "chat_id" | "user_msg" | "img_paths" | "project_slug">
 
@@ -57,11 +59,16 @@ function baseRequest(config: TabConfig, reasoningEffort: string, prompts: Record
 /** What the reader is told when an edit's cut could not be saved: the pair stays. */
 export const EDIT_UNSAVED = "The chat could not be saved, so the turn was not edited."
 
+/** What the reader is told when saving the chat to its file failed. */
+export const chatUnsaved = (reason: unknown) => `The chat could not be saved: ${describeError(reason)}`
+
 /**
  * Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal.
  *
- * - `save` writes the history file (a no-op without one) and rejects when it fails; `autosave` swallows that
- * - `turnError`: why the last edit left its pair in place, null once a later one (or a send) goes through
+ * - `save` writes the file the chat has by then (a no-op without one) and rejects when it fails; `saveUnfinished` also rejects when
+ *   another device continued the chat
+ * - `turnError`: why the last edit left its pair in place or the last autosave failed, null once a later edit or a send
+ *   goes through. The tab reports a failed branch or save there too (`setTurnError`)
  */
 export function useChatTurns({
   chat,
@@ -71,7 +78,7 @@ export function useChatTurns({
   reasoningEffort,
   prompts,
   save,
-  autosave,
+  saveUnfinished,
 }: {
   chat: ChatStore
   chatId: string
@@ -80,7 +87,7 @@ export function useChatTurns({
   reasoningEffort: string
   prompts: Record<string, string>
   save: (messages: Message[], usage: Usage) => Promise<void>
-  autosave: (messages: Message[], usage: Usage) => Promise<void>
+  saveUnfinished: (messages: Message[], usage: Usage) => Promise<void>
 }) {
   const [turnError, setTurnError] = useState<string | null>(null)
   const { schedule: scheduleDelete } = useUndoDelete()
@@ -94,6 +101,18 @@ export function useChatTurns({
   const chatIdRef = useRef(chatId)
   useEffect(() => { chatIdRef.current = chatId }, [chatId])
 
+  /** Save the chat after a turn and tell a failure. */
+  const autosave = useCallback(async ({ messages, usage }: ChatStreamCompletion, write: typeof save) => {
+    try {
+      await write(messages, usage)
+    } catch (reason) {
+      setTurnError(chatUnsaved(reason))
+    }
+  }, [])
+
+  /** Save the chat after a stopped or failed answer: the draft is cleared already, the question would be lost. */
+  const storeUnfinished = useCallback((partial: ChatStreamCompletion) => void autosave(partial, saveUnfinished), [autosave, saveUnfinished])
+
   /** Persist the turn's tool artifacts as documents, then autosave the chat. */
   const finishTurn = useCallback(async (completion: ChatStreamCompletion | null) => {
     if (!completion) return
@@ -103,8 +122,8 @@ export function useChatTurns({
     })
     const scope = projectSlug ?? ""
     await Promise.allSettled(artifacts.map((artifact) => writeDocument(scope, artifact.name, artifact.content)))
-    void autosave(completion.messages, completion.usage)
-  }, [projectSlug, autosave])
+    void autosave(completion, save)
+  }, [projectSlug, autosave, save])
 
   /**
    * Re-read the chat's live references and those of `draft`, patched into the latest chat for the next `send`.
@@ -140,7 +159,7 @@ export function useChatTurns({
         user_msg: text,
         img_paths: collectActiveImagePaths(history),
         project_slug: projectSlug,
-      }, answer)
+      }, answer, storeUnfinished)
       await finishTurn(completion)
       return completion !== null
     }
@@ -157,15 +176,17 @@ export function useChatTurns({
       baseParams,
     }, parseFiles).catch(() => null)
     if (!built) {
-      chat.update((current) => current.map((m) => m === answer ? { ...m, content: "Failed to parse attached documents. You can try again or re-upload the file." } : m))
+      const failure: Message = { ...answer, content: "Failed to parse attached documents. You can try again or re-upload the file." }
+      const messages = chat.update((current) => current.map((m) => m === answer ? failure : m))
+      if (messages.includes(failure)) storeUnfinished({ messages, usage: chat.get().usage })
       return false
     }
 
     chat.update((current) => current.map((m) => m === user ? withAttachments(m, built.enriched) : m))
-    const completion = await chat.send(built.request, answer)
+    const completion = await chat.send(built.request, answer, storeUnfinished)
     await finishTurn(completion)
     return completion !== null
-  }, [refreshForSend, finishTurn, chat, baseParams, chatId, projectSlug])
+  }, [refreshForSend, finishTurn, storeUnfinished, chat, baseParams, chatId, projectSlug])
 
   const handleToggleAttachmentActive = useCallback((messageIndex: number, attachmentName: string) => {
     chat.update((current) => withMessageAt(current, messageIndex, (msg) => withAttachment(msg, attachmentName, (a) => ({ ...a, active: !a.active }))))
@@ -247,5 +268,6 @@ export function useChatTurns({
     handleAttachmentContentChange,
     syncReferences,
     turnError,
+    setTurnError,
   }
 }

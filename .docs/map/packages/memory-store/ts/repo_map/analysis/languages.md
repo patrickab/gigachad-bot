@@ -2,11 +2,13 @@
 
 Per-language rules by which repo-map finds definitions, imports and doc comments in Python, Rust and TypeScript.
 
-Repo-map's source analysis is generic: what differs between languages is kept here as one unit per language, made of tree-sitter queries (patterns over the parsed syntax tree) and a few small pure functions. The TypeScript unit also reads JavaScript. A file in a language without a unit still appears in the map, but without imports and definitions. The analysis asks `index.ts` for the unit of a path by its last extension, runs that unit's queries itself and interprets the captures as `unit.ts` defines them. For each import the unit returns candidate files, from which dependency edges come. Results are cached under the unit's version, so a rule change without a version bump keeps serving old results.
+Repo-map's source analysis is generic: what differs between languages is kept here as one unit per language, made of tree-sitter queries (patterns over the parsed syntax tree) and a few small pure functions. `typescript.ts` builds four units from one set of rules: TypeScript, TSX, JavaScript and JSX. A file in a language without a unit still appears in the map, but without imports and definitions.
+
+The analysis asks `index.ts` for the unit of a path by its last extension, runs that unit's queries itself and interprets the captures as `unit.ts` defines them. For an import the unit returns candidate files, from which dependency edges come; a package imported by its name gives none in Rust, and in TypeScript only through a path alias. What the queries and functions extract from a file is cached under the unit's version, so changing them without a version bump keeps serving old results for unchanged files; import resolution is not cached and runs on every call.
 
 ## Boundaries
 
-- A language unit parses nothing, reads no file and does not touch the parser library: the generic analysis does that
+- A language unit parses no source code, reads no file and does not touch the parser library: the generic analysis does that; the TypeScript unit does parse the config text it is given
 - A language's new needs extend the shared contract only by an additive optional field
 
 ## Where to change

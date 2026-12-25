@@ -71,19 +71,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TurnControl`](#interface-TurnControl) | class | ×3 | ×4 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:147-429` |
-| [`PendingInput`](#interface-PendingInput) | type | ×1 | ×2 | `message`: the id of a pending message. | `packages/harness-bridge/src/pi/service/turnControl.ts:84` |
-| [`SendInput`](#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:75-81` |
-| [`TURN_CONTROL_METHODS`](#interface-TURN_CONTROL_METHODS) | constant | ×1 | ×7 | The service methods of the `Engine` operations of the same name. `send` takes `{ id, text, images, delivery?,… | `packages/harness-bridge/src/pi/service/turnControl.ts:61-69` |
-| [`WireImage`](#interface-WireImage) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:71` |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:134` |
-| [`isSteerOpening`](#interface-isSteerOpening) | function | ×1 | ×1 | Whether `event` is the engine's extension asking for the held steers, not a dialog for the user. | `packages/harness-bridge/src/pi/service/turnControl.ts:432-434` |
-| [`piImagesOf`](#interface-piImagesOf) | function | ×1 | ×1 | Pi takes images as base64. | `packages/harness-bridge/src/pi/service/turnControl.ts:143-145` |
-| [`Delivery`](#interface-Delivery) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:73` |
+| [`TurnControl`](#interface-TurnControl) | class | ×3 | ×4 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:148-431` |
+| [`PendingInput`](#interface-PendingInput) | type | ×1 | ×2 | `message`: the id of a pending message. | `packages/harness-bridge/src/pi/service/turnControl.ts:85` |
+| [`SendInput`](#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:76-82` |
+| [`TURN_CONTROL_METHODS`](#interface-TURN_CONTROL_METHODS) | constant | ×1 | ×7 | The service methods of the `Engine` operations of the same name. `send` takes `{ id, text, images, delivery?,… | `packages/harness-bridge/src/pi/service/turnControl.ts:62-70` |
+| [`WireImage`](#interface-WireImage) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:72` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:135` |
+| [`isSteerOpening`](#interface-isSteerOpening) | function | ×1 | ×1 | Whether `event` is the engine's extension asking for the held steers, not a dialog for the user. | `packages/harness-bridge/src/pi/service/turnControl.ts:434-436` |
+| [`piImagesOf`](#interface-piImagesOf) | function | ×1 | ×1 | Pi takes images as base64. | `packages/harness-bridge/src/pi/service/turnControl.ts:144-146` |
+| [`Delivery`](#interface-Delivery) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:74` |
 
 <a id="interface-TurnControl"></a>
 
-**`TurnControl`** · `packages/harness-bridge/src/pi/service/turnControl.ts:147-429` · class · ×3 files · ×4 uses
+**`TurnControl`** · `packages/harness-bridge/src/pi/service/turnControl.ts:148-431` · class · ×3 files · ×4 uses
 
 ```ts
 export class TurnControl
@@ -91,7 +91,7 @@ export class TurnControl
 
 <a id="interface-PendingInput"></a>
 
-**`PendingInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:84` · type · ×1 files · ×2 uses
+**`PendingInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:85` · type · ×1 files · ×2 uses
 
 ```ts
 export type PendingInput
@@ -101,7 +101,7 @@ export type PendingInput
 
 <a id="interface-SendInput"></a>
 
-**`SendInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:75-81` · type · ×1 files · ×1 uses
+**`SendInput`** · `packages/harness-bridge/src/pi/service/turnControl.ts:76-82` · type · ×1 files · ×1 uses
 
 ```ts
 export type SendInput
@@ -109,7 +109,7 @@ export type SendInput
 
 <a id="interface-TURN_CONTROL_METHODS"></a>
 
-**`TURN_CONTROL_METHODS`** · `packages/harness-bridge/src/pi/service/turnControl.ts:61-69` · constant · ×1 files · ×7 uses
+**`TURN_CONTROL_METHODS`** · `packages/harness-bridge/src/pi/service/turnControl.ts:62-70` · constant · ×1 files · ×7 uses
 
 ```ts
 export const TURN_CONTROL_METHODS
@@ -121,7 +121,7 @@ supported first); `outputSchema` goes to Pi inside the prompt (`../structuredOut
 
 <a id="interface-WireImage"></a>
 
-**`WireImage`** · `packages/harness-bridge/src/pi/service/turnControl.ts:71` · type · ×1 files · ×1 uses
+**`WireImage`** · `packages/harness-bridge/src/pi/service/turnControl.ts:72` · type · ×1 files · ×1 uses
 
 ```ts
 export type WireImage
@@ -129,11 +129,11 @@ export type WireImage
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/turnControl.ts:134` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/turnControl.ts:135` · unknown · ×1 files · ×1 uses
 
 <a id="interface-isSteerOpening"></a>
 
-**`isSteerOpening`** · `packages/harness-bridge/src/pi/service/turnControl.ts:432-434` · function · ×1 files · ×1 uses
+**`isSteerOpening`** · `packages/harness-bridge/src/pi/service/turnControl.ts:434-436` · function · ×1 files · ×1 uses
 
 ```ts
 export function isSteerOpening(event: PiRecord): boolean
@@ -143,7 +143,7 @@ Whether `event` is the engine's extension asking for the held steers, not a dial
 
 <a id="interface-piImagesOf"></a>
 
-**`piImagesOf`** · `packages/harness-bridge/src/pi/service/turnControl.ts:143-145` · function · ×1 files · ×1 uses
+**`piImagesOf`** · `packages/harness-bridge/src/pi/service/turnControl.ts:144-146` · function · ×1 files · ×1 uses
 
 ```ts
 export function piImagesOf(images: WireImage[]): PiImageBlock[]
@@ -153,7 +153,7 @@ Pi takes images as base64.
 
 <a id="interface-Delivery"></a>
 
-**`Delivery`** · `packages/harness-bridge/src/pi/service/turnControl.ts:73` · type · ×0 files · ×0 uses
+**`Delivery`** · `packages/harness-bridge/src/pi/service/turnControl.ts:74` · type · ×0 files · ×0 uses
 
 ```ts
 export type Delivery

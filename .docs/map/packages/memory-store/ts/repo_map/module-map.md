@@ -4,7 +4,7 @@ Builds the module map, a repository's file tree with one line per file, and deci
 
 The module map is the overview a reader starts from to find the file they need. The rule for what counts as a mapped file also lives here, and the rest of repo-map (notes, pages, views, the viewer) uses it, so all of them cover the same files.
 
-`tree.ts` takes git's tracked files, from the index or a past commit, and drops tests, submodules, the root's `.docs/` and whatever the default and the repository's own ignore lists exclude. Each remaining file gets its line from its note or, without one, from the comment at its top, together with a marker for the note's state. `render.ts` formats the result as an indented tree, for the whole repository or for some directories. Nothing is stored here: every read derives the map anew.
+`tree.ts` takes git's tracked files, from the index or a past commit, which repo-map's git helpers answer without submodules, and drops tests, the root's `.docs/` and whatever the default and the repository's own ignore lists exclude. Each remaining file gets its line from its note or, without one, from the comment at its top, together with a marker for the note's state; a file with neither gets just the marker for unexplored. `render.ts` formats the result as an indented tree, for the whole repository or for some directories. Nothing is stored here: every read derives the map anew.
 
 ## Boundaries
 
@@ -29,7 +29,7 @@ The module map is the overview a reader starts from to find the file they need. 
 | [`index.ts`](module-map/index.ts.md)                           | Produces the module map: the repository's file tree with one summary line and note state per file. |
 | [`module-lines.ts`](module-map/module-lines.ts.md)             | Reads the comment at the top of a file and shortens it to the one line the map shows. |
 | [`render.ts`](module-map/render.ts.md)                         | Formats the module map as an indented text tree and picks the lines of a map narrowed to some directories. |
-| [`test-support.ts`](module-map/test-support.ts.md)             | Test helpers that create throwaway git repositories and temporary directories for repo-map's tests. |
+| [`test-support.ts`](module-map/test-support.ts.md)             | Test helpers for repo-map: throwaway git repositories, temporary directories and commands played within the test. |
 | [`tree.ts`](module-map/tree.ts.md)                             | Decides which files and folders of a repository belong to its map and which are left out. |
 
 ## Imports from

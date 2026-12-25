@@ -75,6 +75,12 @@ describe("the gate fact", () => {
     });
     expect(fact.queuedAt <= fact.startedAt && fact.startedAt <= fact.endedAt).toBe(true);
   });
+
+  test("records a killed step as killed, also when its command answered the signal with an exit code", async () => {
+    const wave = crypto.randomUUID();
+    await runGates([["suite"]], fakeTree({ suite: [result(143, "", { killed: true })] }, { recordAs: { ...NO_RECORD, wave } }));
+    expect((await readRunFacts({ wave })).gates[0].steps).toEqual([{ name: "suite", durationMs: 5, exit: -1 }]);
+  });
 });
 
 describe("the command facts of a gate run", () => {
@@ -116,22 +122,25 @@ describe("the command facts of a gate run", () => {
     expect(gates.map((gate) => gate.steps.map((step) => step.name))).toEqual([[check, probe]]);
   });
 
-  test.each<[GateRecord["kind"], CoreRequest, CoreRequest]>([
-    ["task", { use: "check", by: "agent" }, { use: "probe", by: "agent" }],
-    ["merge", { use: "check", by: "merge" }, { use: "probe", by: "merge" }],
-    ["landing", { use: "check", by: "merge" }, { use: "suite", by: "merge" }],
-    ["plan", { use: "check", by: "merge" }, { use: "suite", by: "merge" }],
-    ["proof", { use: "check", by: "merge" }, { use: "suite", by: "merge" }],
-  ])("a gate run of kind %s books a step of the gates queue as %o, another as %o", async (kind, check, other) => {
+  test.each<[GateRecord["kind"], CoreRequest, CoreRequest, number | undefined]>([
+    ["task", { use: "check", by: "agent" }, { use: "probe", by: "agent" }, undefined],
+    ["merge", { use: "check", by: "merge" }, { use: "probe", by: "merge" }, undefined],
+    ["landing", { use: "check", by: "merge" }, { use: "suite", by: "merge" }, undefined],
+    ["plan", { use: "check", by: "merge" }, { use: "suite", by: "merge" }, undefined],
+    ["proof", { use: "check", by: "merge" }, { use: "suite", by: "merge" }, undefined],
+    ["merge", { use: "check", by: "merge" }, { use: "probe", by: "merge" }, 2],
+    ["landing", { use: "check", by: "merge" }, { use: "suite", by: "merge" }, 2],
+  ])("a gate run of kind %s books a step of the gates queue as %o, another as %o (merges in its batch: %p)", async (kind, check, other, merges) => {
     const wave = crypto.randomUUID();
     const held: CoreRequest[] = [];
     const exec = async () => {
       held.push(...(await lookCores()).held.map(({ use, by }) => ({ use, by })));
       return result(0);
     };
-    await runGates([["types"], ["tests"]], fakeTree({}, { exec, gatesQueue: [["types"]], recordAs: { kind, wave, plan: null, task: null } }));
+    await runGates([["types"], ["tests"]], fakeTree({}, { exec, gatesQueue: [["types"]], recordAs: { kind, wave, plan: null, task: null, merges } }));
     expect(held).toEqual([check, other]);
-    const { commands } = await readRunFacts({ wave });
+    const { commands, gates } = await readRunFacts({ wave });
+    expect(gates.map((gate) => gate.kind)).toEqual([merges === undefined ? kind : "merge_batch"]);
     const booked = (use: CoreRequest["use"], cores: number) => ({ use, booking: { cores, askedAt: expect.any(String), gotAt: expect.any(String) } });
     expect(commands.map(({ use, booking }) => ({ use, booking }))).toEqual([booked(check.use, 2), booked(other.use, 4)]);
   });

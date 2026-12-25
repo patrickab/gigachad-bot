@@ -5,7 +5,7 @@ Has scouts (read-only agents) write the directory overviews of a populate run, f
 This is the second half of filling the map, after the file notes. A directory's overview builds on those of its subdirectories, so each depth starts only when every scout of the one below has ended or the engine gave up waiting for it, and the texts written there can be shown to the next writers.
 
 Consumes:
-- The candidates, view texts and grouping of directories
+- The view texts of directories and their grouping by size
 - The scout engine, which calls the factory and handles concurrency and the retry
 
 Provides:
@@ -18,6 +18,8 @@ Invariants:
 - A directory counts as written when the map shows a structured, current overview; in a rewrite it must also have a new version
 
 Facts:
+- A free-prose overview counts as missing, like a stale one
+- The dry run's estimate adds every ancestor of a directory that needs an overview, because a written child makes its parent stale
 - The root is the empty path in the map but is sent to the factory as "."
 - Scouts are told to read only the prepared views and no source
 - With a scope, ancestors outside it are not rewritten, even when a written child makes them stale

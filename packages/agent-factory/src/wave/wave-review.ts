@@ -2,16 +2,17 @@
  * The wave runner's stages reviewing and merging: the wave review, its gates and suites, the merge as one commit.
  * The runner entry hands down the plan's steps (plan/ lies above wave): the recording of a merged wave's points in its
  * plan (`RecordPoints`) and the closing minors task of a plan's last wave (`ClosingMinorsTask`, contract minors-carry).
- * - The review and the merge bring the target into the wave's branch by the one rule of `integrateTarget` (`merge.ts`):
+ * - The review and the merge bring the target into the wave's central branch by the one rule of `integrateTarget` (`merge.ts`):
  *   a branch with merge commits of its own is never rebased, so a conflict solved there does not come back
  * - The final review (fit pass) runs for a wave given two or more tasks, with a task no reviewer judged (the default,
  *   without `review: true`), or whose UI check is due (`isUiCheckDue`: the
- *   wave branch's `review_preview` and its change against the target); its `review` event records its UI checks
+ *   central branch's `review_preview` and its change against the target); its `review` event records its UI checks
  * - The suite runs after the approval, once, never before a review
  * - The wave holds no pi-slot while its reviewer runs: the review folder is released before and taken again for the
  *   suite, which runs only while the branch's tip is still the reviewed commit
  * - A wave with its closing minors task passes `reviewing` with its target brought in and `merge_gates` only: no second closing
  *   task, and a final review only when a task no reviewer judged came after the last approval (a conflict or fix task)
+ * - What follows a landing (`followWaveLanding`) is the runner's next step after the `merge` event, never part of the merge
  * - Its suite and merge gates are recorded as `landing` gate facts; a landing records one `landing` span from right before
  *   the target's move, after every gate, to the merged result (contract run-facts); a landing found done on resume none
  */
@@ -20,15 +21,16 @@ import { join } from "node:path";
 import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
 import { isUiCheckDue } from "./review-preview.ts";
 import { git, taskBase, treeDiff, worktreeChanges } from "../base/git.ts";
+import { cleanUpCentral, followLanding, landCentral } from "../central/central.ts";
 import { failingTests, innerReruns, runGates, type GateStep } from "../task/gates.ts";
-import { integrateTarget, mergeTask, squashSubjects, type FailedGateRun, type MergedTask, type SquashLanding } from "../task/merge.ts";
+import { integrateTarget, squashSubjects, type FailedGateRun, type MergedTask, type SquashLanding } from "../task/merge.ts";
 import { lookWave, waveTaskViews } from "./wave-views.ts";
 import { conflictTask, REVIEWER_FIX_CAP, reviewerFixEvents } from "./wave-fixes.ts";
 import { fitFix, reviewFit } from "./review-each.ts";
 import { CONFLICT_TASKS, type GateData } from "../task/state.ts";
-import { errorText, ifMissing, oneLine, outputTail } from "../base/util.ts";
+import { errorText, ifMissing, oneLine } from "../base/util.ts";
 import { recordRunFact } from "../base/run-facts.ts";
-import { givenTaskCount, hasClosingMinorsTask, waveLanding, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { givenTaskCount, hasClosingMinorsTask, waveCentral, waveLanding, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { waveDir, appendWaveEvents, noteToSupervisor, readWave } from "./wave-store.ts";
 import { testFiles } from "../task/task-shape.ts";
 import type { PointsSummary, WaveDeclaration, WaveMerge, WaveReason, WaveView } from "../answers.ts";
@@ -298,12 +300,17 @@ async function landedSquash(fold: WaveFold): Promise<Landed | null> {
   return { from, to, ref, commits: subjects.length, subjects };
 }
 
-/** Deletes a landed wave's branch, its review folder released first (git refuses a branch checked out). Logs a failure. */
+/**
+ * Deletes a landed wave's central branch, its review folder released first (git refuses a branch checked out). Logs a
+ * failure. It runs to its end also once the runner is told to stop: the target has moved already.
+ */
 async function dropBranch(fold: WaveFold): Promise<void> {
   await releaseReviewSlot();
-  if ((await runner.cleanup(["git", "rev-parse", "--verify", "--quiet", `refs/heads/${fold.branch}`], { cwd: fold.repo })).exitCode !== 0) return;
-  const deleted = await runner.cleanup(["git", "branch", "-D", fold.branch], { cwd: fold.repo });
-  if (deleted.exitCode !== 0) log(fold.id, `the branch ${fold.branch} stays: ${outputTail(deleted.output)}`);
+  try {
+    await cleanUpCentral(waveCentral(fold), { isLanded: true });
+  } catch (error) {
+    log(fold.id, `the branch ${fold.branch} stays: ${errorText(error)}`);
+  }
 }
 
 /** A merged wave's points appended to its plan's list (`recordWavePoints`), answering their counts. */
@@ -315,7 +322,6 @@ export type RecordPoints = (view: WaveView, events: readonly WaveEvent[]) => Pro
  */
 export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise<Chooser | null> {
   const { id } = fold;
-  const task = waveTask(fold);
   /** The end of a landing: the branch gone, the `merge` event, the wave's points on its plan's list. */
   const landed = async (merge: Omit<WaveMerge, "at">, gate: NewWaveEvent[]) => {
     await dropBranch(fold);
@@ -328,7 +334,7 @@ export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise
     return null;
   });
   if (done !== null) return landed(done, []);
-  const landing: SquashLanding = { ref: waveCommitsRef(fold), message: (subjects) => squashMessage(fold, subjects), replaced: fold.conflicts.map((conflict) => conflict.head) };
+  const squash: SquashLanding = { ref: waveCommitsRef(fold), message: (subjects) => squashMessage(fold, subjects), replaced: fold.conflicts.map((conflict) => conflict.head) };
   let root: string;
   let config: FactoryConfig;
   try {
@@ -341,25 +347,27 @@ export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise
   }
   let before: string | null = null;
   let landingStartedAt: string | null = null;
-  const outcome = await mergeTask({
-    recordAs: { kind: "landing", wave: id, plan: fold.plan, task: null, taskId: null },
+  let renderError: string | null = null;
+  const outcome = await landCentral(waveCentral(fold), {
+    recordAs: { kind: "landing", wave: id, plan: fold.plan, task: null },
     exec: runner.run,
     cleanup: runner.cleanup,
     root,
-    round: fold.reviews.length,
-    task,
+    base: fold.base,
     config,
-    intent: (data) => {
-      before = data.before;
+    beforeMove: (move) => {
+      before = move.before;
       // Right before the move, after every gate: a retried move starts the landing again.
       landingStartedAt = new Date().toISOString();
     },
     status: (text) => log(id, `merge: ${text}`),
-    asIs: true,
+    renderFailed: (reason) => {
+      renderError = reason;
+    },
     acceptanceTests: fold.tasks.flatMap((task) => testFiles(task, ["acceptance"])),
-    gated: fold.gatedCommit,
+    provenCommit: fold.gatedCommit,
     stop: () => stopping,
-    squash: landing,
+    squash,
     // A plan's wave is in the changelog once its plan lands.
     ...(fold.plan === null ? { changelog: [waveLanding(await readWave(id))] } : {}),
   });
@@ -370,12 +378,13 @@ export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise
   switch (result.kind) {
     case "merged": {
       if (landingStartedAt !== null) await recordRunFact({ fact: "span", wave: id, kind: "landing", agent: null, startedAt: landingStartedAt, endedAt: new Date().toISOString() });
-      const range = { from: before ?? result.merge.commit ?? "", to: result.merge.commit ?? "" };
+      const range = { from: before ?? result.merge.commit, to: result.merge.commit };
       // The ref, the count and the subjects from git; a wave without commits sets no ref and lists none.
       const squashed = await landedSquash(fold).catch((error: unknown) => {
         log(id, `looking for a landing failed: ${errorText(error)}`);
         return null;
       });
+      if (renderError !== null) await noteToSupervisor(id, `The wave landed on ${fold.target} at ${result.merge.commit}, but ${renderError}`, null);
       const { files, config } = result.merge;
       return landed({ ...(squashed ?? { ...range, subjects: [] }), files, config }, gate);
     }
@@ -385,13 +394,34 @@ export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise
       return suiteFailed(fold, result.run, gate);
     case "dirty":
       return choice("blocked", "dirty", await dirtyDetail(root), gate);
-    // A wave lands `asIs`, which the stale-note check skips: its tasks were checked at their own merges.
+    // Does not occur: a central branch's landing checks no notes.
     case "stale_notes":
       return choice("blocked", "infra", `the merge found stale notes: ${result.files.join(", ")}`, gate);
     case "conflict_markers":
       return choice("blocked", "conflict", `the wave's change holds conflict markers in ${result.files.join(", ")}: resolve them on ${fold.branch} and waves.retry`, gate);
     case "failed":
       return choice("blocked", "infra", `the merge failed: ${oneLine(result.merge.error ?? "unknown")}`, gate);
+  }
+}
+
+/**
+ * What follows the wave's landing (`followLanding`), once its `merge` event is recorded: that makes the landed commit
+ * green without a proof. Nothing for a wave that had nothing to merge. The landing stands whatever fails here: the
+ * supervisor is told.
+ */
+export async function followWaveLanding(id: string): Promise<void> {
+  const { fold } = await readWave(id);
+  if (fold.merge === null) return;
+  const { repo, origin } = fold;
+  const { from, to: commit } = fold.merge;
+  try {
+    // The target's rules the landing ran under: they parsed, those the wave brought in may not.
+    const { config } = await loadTaskFiles(runner.cleanup, repo, from);
+    const push = await followLanding(waveCentral(fold), commit, { config, env: process.env, origin });
+    if (push !== null) log(id, push.line);
+  } catch (error) {
+    log(id, `what follows the landing: ${errorText(error)}`);
+    await noteToSupervisor(id, errorText(error), null);
   }
 }
 

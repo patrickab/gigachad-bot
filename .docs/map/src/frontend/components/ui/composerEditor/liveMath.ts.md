@@ -25,6 +25,10 @@ Facts:
 
 - [`src/frontend/components/ui/composerEditor/`](../composerEditor.md)
 
+## Imports
+
+- [`src/frontend/components/content/markdown/math.ts`](../../content/markdown/math.ts.md)
+
 ## Imported by
 
 - [`src/frontend/components/ui/ComposerEditor.tsx`](../ComposerEditor.tsx.md)
@@ -33,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`liveMath`](#interface-liveMath) | function | ×1 | ×1 | Render `$…$` and `$$…$$` math with KaTeX while no cursor or selection touches it. | `src/frontend/components/ui/composerEditor/liveMath.ts:149-151` |
+| [`liveMath`](#interface-liveMath) | function | ×1 | ×1 | Render `$…$` and `$$…$$` math with KaTeX while no cursor or selection touches it. | `src/frontend/components/ui/composerEditor/liveMath.ts:136-138` |
 
 <a id="interface-liveMath"></a>
 
-**`liveMath`** · `src/frontend/components/ui/composerEditor/liveMath.ts:149-151` · function · ×1 files · ×1 uses
+**`liveMath`** · `src/frontend/components/ui/composerEditor/liveMath.ts:136-138` · function · ×1 files · ×1 uses
 
 ```ts
 export function liveMath(): Extension

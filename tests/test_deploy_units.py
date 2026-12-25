@@ -1,8 +1,10 @@
-"""The repository's systemd units: their literal addresses, what the installer installs, and the explorer's allowed host.
+"""The repository's systemd units: their literal addresses, what the installer installs, how they restart, the exit status
+of the backend's launcher that decides about a restart, and the explorer's allowed host.
 
-systemctl and the explorer's server are fakes: no test touches the user's services.
+systemctl, the explorer's server and everything the launcher starts are fakes: no test touches the user's services.
 """
 
+from configparser import ConfigParser
 import os
 from pathlib import Path
 import re
@@ -72,6 +74,57 @@ def test_installer_installs_and_enables_only_the_units_of_its_profile(tmp_path: 
 
     assert set(os.listdir(tmp_path / "config/systemd/user")) == units
     assert set(os.listdir(enabled)) == units
+
+
+@pytest.mark.parametrize(
+    ("unit", "directive", "value"),
+    [
+        # Any other mode ends the engine and every running turn with its keeper
+        ("gigachad-bot-pi-engine.service", "KillMode", "process"),
+        ("gigachad-bot-pi-engine.service", "Restart", "on-failure"),
+        ("gigachad-bot.service", "Restart", "on-failure"),
+    ],
+)
+def test_unit_keeps_its_stop_and_restart_policy(unit: str, directive: str, value: str):
+    unit_file = ConfigParser(strict=False, interpolation=None)
+    unit_file.read(DEPLOY / unit, encoding="utf-8")
+
+    assert unit_file["Service"][directive] == value
+
+
+# Waits until the launcher sleeps in its wait for the services: before that it does not know the backend's pid yet
+STOP_LAUNCHER = 'until [[ "$(ps -o stat= -p "$PPID")" == S* ]]; do :; done; kill -TERM "$PPID"; exec sleep 60'
+
+
+@pytest.mark.parametrize(
+    ("backend", "status"),
+    [("exit 3", 3), ("kill -KILL $$", 137), ("exit 0", 1), (STOP_LAUNCHER, 0)],
+    ids=["failed", "killed", "uvicorn's 0 after a failed worker startup", "wanted stop"],
+)
+def test_backend_launcher_fails_unless_it_was_stopped(tmp_path: Path, backend: str, status: int):
+    checkout = tmp_path / "checkout"
+    shutil.copytree(DEPLOY, checkout / "deploy")
+    shutil.copy(REPOSITORY / "run-backend.sh", checkout)
+    # The launcher puts its own venv first on PATH
+    binaries = checkout / ".venv/bin"
+    binaries.mkdir(parents=True)
+    fake_command(binaries, "docker", "echo postgres\n")
+    fake_command(binaries, "npm", "")
+    fake_command(binaries, "curl", "")
+    fake_command(binaries, "node", "exec sleep 60\n")
+    fake_command(binaries, "uvicorn", f"[[ $1 == src.backend.server:app ]] || exec sleep 60\n{backend}\n")
+    environment = environment_with(
+        binaries,
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / "config"),
+        POSTGRES_PASSWORD_PROD="unused",
+        POSTGRES_PASSWORD_DEV="unused",
+    )
+
+    launcher = run_script(checkout / "run-backend.sh", environment, "--prod", timeout=30)
+
+    assert "Starting production backend" in launcher.stdout
+    assert launcher.returncode == status, launcher.stderr
 
 
 @pytest.fixture

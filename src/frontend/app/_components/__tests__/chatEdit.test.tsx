@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import type { ChatInputHandle } from "@/features/chat/composer/ChatInput"
-import type { SSEEvent, SSEStreamResult } from "@/lib/client"
+import { ApiError, type SSEEvent, type SSEStreamResult } from "@/lib/client"
 import type { ChatHistory } from "@/lib/domain/histories"
 import type { Attachment, ChatRequest, Message } from "@/lib/domain/types"
 import { useTabChat } from "../useTabChat"
@@ -13,26 +13,33 @@ import { useTabChat } from "../useTabChat"
 
 const { saveChat, streams, history, branches, undoDelete, enabledTools } = vi.hoisted(() => ({
   saveChat: vi.fn<(...args: unknown[]) => Promise<void>>(async () => {}),
-  streams: { requests: [] as unknown[], fail: false, gate: null as Promise<void> | null, beforeDone: null as Promise<void> | null },
+  streams: { requests: [] as unknown[], fail: false, stop: false, gate: null as Promise<void> | null, beforeDone: null as Promise<void> | null },
   history: { current: null as unknown },
   branches: {
     refreshAll: async () => {},
-    createBranch: async () => ({ childFile: "child.json", chatId: "child" }),
+    createBranch: vi.fn(async () => ({ childFile: "child.json", chatId: "child" })),
   },
   undoDelete: { schedule: () => {}, pending: () => false },
   enabledTools: { enabledTools: [], toggleTool: () => {} },
 }))
 
-/** Answers "edited answer" and completes (after `streams.beforeDone`), or fails before any event when `streams.fail`. */
+/** Answers "edited answer" and completes, fails before any event when `streams.fail`, or waits for its abort after the answer when `streams.stop`. The end, completed or failed, waits for `streams.beforeDone`. */
 function stubStream(req: unknown): SSEStreamResult {
   streams.requests.push(req)
   const token: SSEEvent = { event: "token", data: "edited answer" }
+  let abort = () => {}
+  const aborted = new Promise<never>((_, reject) => { abort = () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })) })
+  aborted.catch(() => {})
   return {
-    abort: () => {},
+    abort: () => abort(),
     async *[Symbol.asyncIterator]() {
-      if (streams.fail) throw new Error("model unavailable")
+      if (streams.fail) {
+        if (streams.beforeDone) await streams.beforeDone
+        throw new Error("model unavailable")
+      }
       if (streams.gate) await streams.gate
       yield token
+      if (streams.stop) await aborted
       if (streams.beforeDone) await streams.beforeDone
       yield { event: "done", data: "" }
     },
@@ -45,6 +52,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   createChatStream: (req: unknown) => stubStream(req),
   saveChat,
   writeDocument: async () => {},
+  parseFiles: async () => { throw new Error("parser down") },
 }))
 vi.mock("@/hooks/useResource", async (importOriginal) => ({
   useResourceOnMount: (await importOriginal<typeof import("@/hooks/useResource")>()).useResourceOnMount,
@@ -92,7 +100,8 @@ async function renderChat(historyFile: string | null) {
     setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: adopted, setTitle: noop,
   }
   const wrapper = ({ children }: { children: ReactNode }) => <TabContext.Provider value={tab}>{children}</TabContext.Provider>
-  const rendered = renderHook(() => useTabChat({ onOpenChat: noop, onOpenItem: noop }), { wrapper })
+  const onOpenChat = vi.fn()
+  const rendered = renderHook(() => useTabChat({ onOpenChat, onOpenItem: noop }), { wrapper })
   if (historyFile) await waitFor(() => expect(rendered.result.current.chat.get().messages).toHaveLength(messages.length))
   else act(() => { rendered.result.current.chat.update(() => messages) })
   let draft = ""
@@ -105,7 +114,7 @@ async function renderChat(historyFile: string | null) {
     rendered.rerender()
     await waitFor(() => expect(contents(rendered.result.current.chat.get().messages)).toEqual(contents(other)))
   }
-  return { ...rendered, draft: () => draft, openChat, adopted }
+  return { ...rendered, draft: () => draft, openChat, onOpenChat, adopted }
 }
 
 const contents = (list: Message[]) => list.map((m) => m.content)
@@ -114,8 +123,10 @@ const lastSaved = () => saveChat.mock.calls.at(-1)?.[2] as Message[]
 afterEach(() => {
   cleanup()
   saveChat.mockClear()
+  branches.createBranch.mockClear()
   streams.requests = []
   streams.fail = false
+  streams.stop = false
   streams.gate = null
   streams.beforeDone = null
 })
@@ -220,6 +231,49 @@ describe("editing a pair", () => {
   })
 })
 
+describe("branching at a pair", () => {
+  it("saves the pairs the file lacks before it branches at the chosen one and opens the branch", async () => {
+    const { result, onOpenChat } = await renderChat("c1.json")
+    streams.fail = true
+    saveChat.mockRejectedValueOnce(new Error("disk full"))
+    await act(async () => { await result.current.turns.handleSend("Unanswered question", []).catch(() => {}) })
+    expect(saveChat).toHaveBeenCalledOnce()
+    saveChat.mockClear()
+
+    await act(async () => { await result.current.onBranch?.(1) })
+
+    expect(onOpenChat).toHaveBeenCalledWith("child.json")
+    expect(saveChat.mock.calls[0][0]).toBe("c1.json")
+    expect(contents(lastSaved()).slice(0, 7)).toEqual([...contents(messages), "Unanswered question"])
+    expect(branches.createBranch).toHaveBeenCalledExactlyOnceWith("c1.json", 1)
+    expect(saveChat.mock.invocationCallOrder[0]).toBeLessThan(branches.createBranch.mock.invocationCallOrder[0])
+  })
+
+  it("leaves a file that holds more pairs than the tab, written by another device, as it is", async () => {
+    const { result, onOpenChat } = await renderChat("c1.json")
+    history.current = { ...history.current as ChatHistory, messages: [...messages, { role: "user", content: "From the phone" }, { role: "assistant", content: "Answer" }] }
+
+    await act(async () => { await result.current.onBranch?.(1) })
+
+    expect(onOpenChat).toHaveBeenCalledWith("child.json")
+    expect(saveChat).not.toHaveBeenCalled()
+  })
+
+  it("stays in the chat without a branch and says why when the chat cannot be saved", async () => {
+    const { result, onOpenChat } = await renderChat("c1.json")
+    const unsaved: Message[] = [...messages, { role: "user", content: "Unanswered question" }, { role: "assistant", content: "" }]
+    act(() => { result.current.chat.update(() => unsaved) })
+    saveChat.mockRejectedValueOnce(new Error("disk full"))
+
+    await act(async () => { await result.current.onBranch?.(1) })
+
+    expect(result.current.turns.turnError).toContain("disk full")
+    expect(branches.createBranch).not.toHaveBeenCalled()
+    expect(onOpenChat).not.toHaveBeenCalled()
+    expect(contents(result.current.chat.get().messages)).toEqual(contents(unsaved))
+  })
+})
+
 describe("saving", () => {
   it("quick saves the messages of the moment Alt+S is pressed", async () => {
     const { result } = await renderChat("c1.json")
@@ -247,6 +301,81 @@ describe("saving", () => {
     expect(adopted).toHaveBeenCalledWith("Notes.json")
   })
 
+  it.each([
+    ["its name belongs to another chat", new ApiError("Chat ID mismatch", 409)],
+    ["the backend is down", new TypeError("Failed to fetch")],
+  ])("leaves the chat unsaved in its tab and says why when %s", async (_case, refusal) => {
+    const { result, adopted } = await renderChat(null)
+    saveChat.mockRejectedValueOnce(refusal)
+
+    act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "s", altKey: true })) })
+    act(() => result.current.saveAs.onSave("Taken"))
+
+    await waitFor(() => expect(result.current.turns.turnError).toContain("Taken"))
+    expect(adopted).not.toHaveBeenCalled()
+    expect(result.current.saveAs.open).toBe(false)
+    expect(contents(result.current.chat.get().messages)).toEqual(contents(messages))
+  })
+
+  it("says why an autosave failed", async () => {
+    const { result } = await renderChat("c1.json")
+    saveChat.mockRejectedValueOnce(new Error("disk full"))
+
+    await act(async () => { await result.current.turns.handleSend("Question 3", []) })
+
+    await waitFor(() => expect(result.current.turns.turnError).toContain("disk full"))
+  })
+
+  it("stores a stopped answer with its question", async () => {
+    streams.stop = true
+    const { result } = await renderChat("c1.json")
+    let sent: Promise<boolean> = Promise.resolve(false)
+    act(() => { sent = result.current.turns.handleSend("Stopped question", []) })
+    await waitFor(() => expect(result.current.chat.get().messages.at(-1)?.content).toBe("edited answer"))
+
+    await act(async () => { result.current.chat.cancel(); await sent })
+
+    expect(saveChat).toHaveBeenCalledOnce()
+    expect(contents(lastSaved())).toEqual([...contents(messages), "Stopped question", "edited answer"])
+  })
+
+  it("stores a failed answer with its question", async () => {
+    streams.fail = true
+    const { result } = await renderChat("c1.json")
+
+    await act(async () => { await result.current.turns.handleSend("Failed question", []) })
+
+    expect(saveChat).toHaveBeenCalledOnce()
+    expect(contents(lastSaved()).slice(0, -1)).toEqual([...contents(messages), "Failed question"])
+    expect(contents(lastSaved()).at(-1)).toContain("model unavailable")
+  })
+
+  it.each([
+    ["more pairs", ["From the phone", "Answer", "Again", "Answer"]],
+    ["another last pair", ["From the phone", "Answer"]],
+  ])("leaves a file another device gave %s as it is when an answer fails, and says so", async (_case, added) => {
+    streams.fail = true
+    const { result } = await renderChat("c1.json")
+    const continued = added.map((content, i): Message => ({ role: i % 2 ? "assistant" : "user", content }))
+    history.current = { ...history.current as ChatHistory, messages: [...messages, ...continued] }
+
+    await act(async () => { await result.current.turns.handleSend("Failed question", []) })
+
+    await waitFor(() => expect(result.current.turns.turnError).toContain("another device"))
+    expect(saveChat).not.toHaveBeenCalled()
+    expect(contents(result.current.chat.get().messages)).toContain("Failed question")
+  })
+
+  it("stores a question whose attachments could not be read", async () => {
+    const { result } = await renderChat("c1.json")
+    const upload: Attachment = { name: "report.pdf", mime: "application/pdf", url: "/report.pdf", active: true }
+
+    await act(async () => { await result.current.turns.handleSend("Unread question", [upload]) })
+
+    expect(streams.requests).toHaveLength(0)
+    expect(contents(lastSaved()).at(-2)).toBe("Unread question")
+  })
+
   it("a reply keeps streaming and is saved when the chat is saved as while it streams", async () => {
     const { result } = await renderChat(null)
     // The file holds a copy of what was saved
@@ -267,6 +396,93 @@ describe("saving", () => {
     expect(contents(result.current.chat.get().messages).slice(-4)).toEqual(turns)
     expect(saveChat.mock.calls.at(-1)?.[0]).toBe("Notes.json")
     expect(contents(lastSaved()).slice(-4)).toEqual(turns)
+  })
+
+  describe("a chat named while its reply streams", () => {
+    /** An unnamed chat with a streaming reply, a disk that keeps what is saved, and a Save As to "Notes" that is written on `write()`. */
+    async function nameWhileStreaming() {
+      const chat = await renderChat(null)
+      const { result } = chat
+      const files: Record<string, string[]> = {}
+      const store = (args: unknown[]) => {
+        files[args[0] as string] = contents(args[2] as Message[])
+        history.current = { ...history.current as ChatHistory, messages: structuredClone(args[2] as Message[]) }
+      }
+      let write = () => {}
+      const written = new Promise<void>((resolve) => { write = resolve })
+      saveChat.mockImplementation(async (...args) => store(args))
+      saveChat.mockImplementationOnce(async (...args) => { await written; store(args) })
+      let complete = () => {}
+      streams.beforeDone = new Promise((resolve) => { complete = resolve })
+      let sent: Promise<boolean> = Promise.resolve(false)
+      act(() => { sent = result.current.turns.handleSend("Late question", []) })
+      await waitFor(() => expect(streams.requests).toHaveLength(1))
+      act(() => result.current.saveAs.onSave("Notes"))
+      await waitFor(() => expect(saveChat).toHaveBeenCalledOnce())
+      const endReply = () => act(async () => {
+        if (streams.stop) result.current.chat.cancel()
+        complete()
+        await sent
+      })
+      return { ...chat, files, endReply, write: () => act(async () => write()) }
+    }
+
+    afterEach(() => { saveChat.mockReset().mockImplementation(async () => {}) })
+
+    it.each([
+      ["completed", "after", "edited answer", {}],
+      ["completed", "before", "edited answer", {}],
+      ["stopped", "after", "edited answer", { stop: true }],
+      ["stopped", "before", "edited answer", { stop: true }],
+      ["failed", "after", "model unavailable", { fail: true }],
+      ["failed", "before", "model unavailable", { fail: true }],
+    ])("holds the whole %s reply when it ends %s the Save As is written", async (_ending, order, reply, stream) => {
+      Object.assign(streams, stream)
+      const { result, files, endReply, write, adopted } = await nameWhileStreaming()
+      if (streams.stop) await waitFor(() => expect(result.current.chat.get().messages.at(-1)?.content).toBe(reply))
+
+      for (const step of order === "after" ? [write, endReply] : [endReply, write]) await step()
+
+      await waitFor(() => expect(saveChat).toHaveBeenCalledTimes(2))
+      expect(Object.keys(files)).toEqual(["Notes.json"])
+      expect(files["Notes.json"].slice(0, -1)).toEqual([...contents(messages), "Late question"])
+      expect(files["Notes.json"].at(-1)).toContain(reply)
+      expect(adopted).toHaveBeenCalledExactlyOnceWith("Notes.json")
+    })
+
+    it("keeps the reply in its own file when the tab opens another chat before the Save As is written", async () => {
+      const { files, endReply, write, openChat, adopted } = await nameWhileStreaming()
+      await endReply()
+      await openChat("c2.json", [{ role: "user", content: "Other question" }, { role: "assistant", content: "Other answer" }])
+
+      await write()
+
+      await waitFor(() => expect(files["Notes.json"]?.slice(-2)).toEqual(["Late question", "edited answer"]))
+      expect(Object.keys(files)).toEqual(["Notes.json"])
+      expect(adopted).not.toHaveBeenCalled()
+    })
+
+    it("says why the reply could not be saved", async () => {
+      const { result, endReply, write } = await nameWhileStreaming()
+      saveChat.mockRejectedValueOnce(new Error("disk full"))
+      await endReply()
+
+      await write()
+
+      await waitFor(() => expect(result.current.turns.turnError).toContain("disk full"))
+      await waitFor(() => expect(result.current.saveAs.open).toBe(false))
+      expect(result.current.turns.turnError).toContain("disk full")
+    })
+  })
+
+  it("writes nothing for a chat that was never named", async () => {
+    const { result } = await renderChat(null)
+
+    await act(async () => { await result.current.turns.handleSend("Completed question", []) })
+    streams.fail = true
+    await act(async () => { await result.current.turns.handleSend("Failed question", []) })
+
+    expect(saveChat).not.toHaveBeenCalled()
   })
 
   it("writes two autosaves in flight in the order of their turns", async () => {

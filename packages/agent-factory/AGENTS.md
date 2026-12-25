@@ -141,9 +141,10 @@ a model or the network.
   | `src/pool/` | The machine-wide pools: the one pool, pi-slots and their host, reading folders and the pi-slot they borrow, the core budget |
   | `src/agents/` | What an agent starts with and what it costs: the role table, agent records, launch contexts (composing, records, map parts), prompts, the run of every read-only role child (`role-child.ts`), scouts, metrics, map use |
   | `src/task/` | One task: its state, record, round pipeline, gates, merge, merge queue, steps that need no wave, runner |
-  | `src/wave/` | One wave: its record, store and fold, declaration, queue, task start rules and task steps, gate proofs, the runner and its build and review stages, orchestrator, contracts, the wave's own fix tasks, the wave's look |
-  | `src/plan/` | One plan: its store and state, approval, landing and its fix waves, the wave runner's plan stage, architect, brainstorm, points, feedback |
-  | `src/workspace/` | The workspaces of outside agents: their records, sync, land and review steps, the full run after a landing and its fix task, and the runners of the land and review jobs |
+  | `src/central/` | What the central branches of plans, waves and workspaces share: fork and clean-up, sync with the target, gate proof, landing. Terms and the rules the kinds differ in: header and `RULES` of `central.ts` |
+  | `src/wave/` | One wave: its record, store and fold, declaration, queue, task start rules and task steps, what it hands to the shared sync, the runner and its build and review stages, orchestrator, contracts, the wave's own fix tasks, the wave's look |
+  | `src/plan/` | One plan: its store and state, approval, landing and its fix waves, what it hands to the shared sync, the wave runner's plan stage, architect, brainstorm, points, feedback |
+  | `src/workspace/` | The workspaces of outside agents: their records, when they sync and what their agents are told, land and review steps, the full run after a landing and its fix task, and the runners of the land, review and sync jobs |
   | `src/stats/` | What a run records for the retro: the plan report, cold resumes, tool failures |
   | `src/views/` | The view models every surface renders: cards, tree rows, widget, details, the agent's text, the answers built from waves and plans, the plan card |
   | `src/notify/` | Notices, their exactly-once delivery record, decisions |
@@ -153,13 +154,21 @@ a model or the network.
   | `src/scenarios/` | End-to-end scenario tests and their kit |
 
   A test file and a test kit live next to the module they test. A runner entry (`src/task/runner.ts`,
-  `src/wave/wave-runner.ts`, `src/agents/scout-runner.ts`, `src/plan/architect-runner.ts`,
-  `src/workspace/workspace-land-runner.ts`, `workspace-review-runner.ts`, `src/pool/pi-slot-host-runner.ts`) lives beside the module that spawns it: that module finds it through its own directory
+  `src/wave/wave-runner.ts`, `src/agents/scout-runner.ts`, `src/agents/tool-server-runner.ts`, `src/plan/architect-runner.ts`,
+  `src/workspace/workspace-land-runner.ts`, `src/workspace/workspace-review-runner.ts`, `src/pool/pi-slot-host-runner.ts`,
+  `src/base/machine-sampler-runner.ts`) lives beside the module that spawns it: that module finds it through its own directory.
+  Two are started by path from `src/central/`, which holds no entry since an entry knows all kinds:
+  `src/wave/gates-prove-runner.ts` (from `proof.ts`) and `src/workspace/target-moved-runner.ts` (from `sync.ts`)
 - Areas import in one direction (the table's order). A module imports only its own tier or a lower one; type-only and
   dynamic relative imports count. `src/area-order.test.ts` holds the tier table and enforces it:
 
-  `base` < `pool` < `agents` < `task` < `wave` < `plan` < `workspace` < `stats`, `views`, `notify` (one tier) < `actions` < `pi` and the entry points
+  `base` < `pool` < `agents` < `task`, `central` (one tier) < `wave` < `plan` < `workspace` < `stats`, `views`, `notify` (one tier) < `actions` < `pi` and the entry points
 
+  - `src/central/` knows no kind: what only plans, waves or workspaces know reaches it as a value or a hook on the call,
+    and a difference between them is a field of `CentralRules` with its reason, never a branch on `kind`. A new or
+    changed field also changes the table in `README.md` ("What plans, waves and workspaces differ in")
+  - A rule all three kinds share is tested in `src/central/kinds.test.ts`, once per kind, and nowhere else
+  - Code outside `src/central/` imports its operations from `src/central/central.ts` alone; the other files are internal
   - `src/answers.ts` imports nothing, so every tier may import it
   - Entry points are every `src/*.ts` but `answers.ts`, and the runner entries. A runner entry is its process's
     composition root: it may import every tier and hands the lower modules what they need; no module imports it

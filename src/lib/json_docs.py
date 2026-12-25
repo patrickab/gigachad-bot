@@ -37,14 +37,14 @@ class JsonDocs:
         return {key: _parse(stored[key][0], default) if key in stored else default for key in keys}
 
     def list_meta(
-        self, prefix: str, select: Callable[[str], bool], derive: Callable[[Any], Meta | None], *, require: str | None = None
+        self, prefix: str, select: Callable[[str], bool], derive: Callable[[Any], Meta | None], *, require: Sequence[str] = ()
     ) -> dict[str, Meta | None]:
         """Meta of each file under *prefix* that *select* accepts, in listing order.
 
-        Missing meta, or meta without the field *require* (stored by code predating that field), is derived and stored back.
+        Missing meta, or meta without one of the fields *require* (stored by code predating that field), is derived and stored back.
         """
         found = {key: meta for key, meta in self._store.list_meta(prefix).items() if select(key)}
-        missing = [key for key, meta in found.items() if meta is None or (require is not None and require not in meta)]
+        missing = [key for key, meta in found.items() if meta is None or any(name not in meta for name in require)]
         if not missing:
             return found
         found.update(dict.fromkeys(missing))
@@ -70,10 +70,15 @@ class JsonDocs:
         return overwrite_bytes(self._store, key, dump_json(data))
 
     def apply(
-        self, writes: Iterable[tuple[str, JsonValue]], deletes: Sequence[str] = (), *, meta: Mapping[str, Meta] | None = None
+        self, writes: Iterable[tuple[str, JsonValue]], deletes: Sequence[str] = (), *,
+        meta: Mapping[str, Meta] | None = None, expected: Mapping[str, Revision] | None = None,
     ) -> list[Revision]:
-        """Write (with ``meta[key]`` where given) and delete several documents in one unguarded transaction, the last writer wins."""
-        return self._store.apply([(key, dump_json(data), None) for key, data in writes], list(deletes), meta=meta)
+        """Write (with ``meta[key]`` where given) and delete several documents in one transaction.
+
+        A write is guarded by ``expected[key]`` where given, else the last writer wins.
+        """
+        expected = expected or {}
+        return self._store.apply([(key, dump_json(data), expected.get(key)) for key, data in writes], list(deletes), meta=meta)
 
     def mkdir(self, key: str) -> None:
         self._store.mkdir(key)

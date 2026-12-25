@@ -1,21 +1,21 @@
 # `deploy`
 
-Runs the app in production: its system services, their launch scripts, addresses and access over the private network.
+Runs the app in production: its system services, their launch scripts and access over the private network.
 
-Production runs from a git worktree of its own on the same machine as development, so its services use other ports and another tool state. `addresses.json` defines the ports and loopback addresses of both. Some shell helpers here also serve the development launchers and the checks, and one unit runs the development stack.
+Production runs from a git worktree of its own on the same machine as development, so its backend and genai-host use other ports and another tool state; the preview gate uses the same port in both. Some shell helpers here also serve the development launchers and the checks, and they decide which services a changed file causes to be redeployed.
 
-The install script copies and enables the production systemd units (service definitions) but starts nothing; the development unit is installed only on request, so a production host does not get it. Once started, the Pi engine, in which all agent threads run, comes up first, then genai-host, the service for models and agent tools, then the backend. The engine has a unit of its own and is shared with development, so running agent turns survive a redeploy of the other services. Secrets are loaded by the launch scripts and never stand in a unit file. Tailscale Serve then opens the backend, and the gate in front of factory previews, to the user's private network.
+The install script copies and enables the production systemd units (service definitions) but starts nothing. Once started, the Pi engine, in which the agent threads run, comes up first, then genai-host, the service for models and agent tools, then the backend. The engine has a unit of its own and is shared with development, so running agent turns survive a redeploy of the other services; while it is down, genai-host still answers chats. Tailscale Serve, set up by hand, then opens the backend, and the gate in front of factory previews, to the user's private network.
 
 ## Boundaries
 
-- Unit files hold no secrets: keys and tokens come from ~/.secrets through the launch scripts
-- Services are opened with Tailscale Serve only, never Funnel, which would make them public
+- Unit files hold no secrets: provider keys, the database password and terminal Pi's tool-server token come from ~/.secrets through the launch scripts, genai-host's own access tokens from files in the state folder
+- Services are opened with Tailscale Serve, not Funnel, which would make them public
 
 ## Where to change
 
-- Add a production service: `deploy/addresses.json`, `deploy/install-systemd-service.sh`, `deploy/lib.sh`
+- Add a production service: `deploy/install-systemd-service.sh`, `deploy/lib.sh`
 - Change which services a changed file causes to be redeployed: `deploy/lib.sh`
-- Move production's genai-host to another port: `deploy/addresses.json`, `deploy/gigachad-bot-genai-host.service`, `deploy/gigachad-bot.service`, `deploy/lib.sh`
+- Move production's genai-host to another port: `deploy/gigachad-bot-genai-host.service`, `deploy/gigachad-bot.service`, `deploy/lib.sh`
 - Change the programs that agents and factory runners find in production: `deploy/gigachad-bot-genai-host.service`, `deploy/gigachad-bot-pi-engine.service`, `deploy/gigachad-bot.service`
 
 ## Parent

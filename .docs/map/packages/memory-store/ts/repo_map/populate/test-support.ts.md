@@ -1,23 +1,25 @@
 # `packages/memory-store/ts/repo_map/populate/test-support.ts`
 
-Test helpers that replace the agent factory with a fake command and play the agents that write and check a map.
+Test helpers that play the agent factory and Repomix, and the agents that write and check a map.
 
-Tests of `repo-map populate` need agents that answer at once and without a model. The fake command is a real process per call, so starts, exit codes and concurrency are real, while a server inside the test decides each answer.
+Tests of `repo-map populate`, its checks and its exploration need agents that answer at once and without a model. Both commands are answered inside the test's process, which spares a process per call.
 
 Consumes:
 - The call contract of the factory command: `scouts.start` and `scouts.get`, params on stdin, JSON on stdout
+- The options and output of Repomix that populate relies on: the token count tree and the pack
 - The library functions that write notes and overviews
 
 Provides:
-- A fake factory command whose answers the test chooses per call
+- A played factory command whose answers the test chooses per call, and a played Repomix counting 100 tokens per file
 - Ready-made replies, verdicts and reports, and players that write notes and overviews except omitted ones
 
 Invariants:
-- The caller stops the fake factory, which holds an open local server
+- The caller runs the cleanup of the module-map test helpers, which ends the played commands
 
 Facts:
 - The helpers recognise requests by their wording and paths (`Check these`, `-retry/`, `part-<n>.txt`, the first list): rewording a request can break tests
 - A call fails when its reply is rejected, and a wait fails when the test gave no answer for waits
+- Both commands run as real processes in scout-rounds.test.ts (factory), measure.test.ts and pack.test.ts (Repomix) and the full run of populate.test.ts
 - A scout played in the test's process shares module state with the code under test; a test about reading what another process wrote needs a script of its own
 
 ## Directory

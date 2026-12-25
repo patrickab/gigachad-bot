@@ -14,12 +14,12 @@ Provides:
 Invariants:
 - Positions are computed from the values at the press plus total travel, never added up step by step
 - One drag at a time per canvas
+- A pointer release closes the open history gesture only when a drag session ran: a click inside an edited text note must not split its typing into two undo steps
 
 State:
 - The running session in a ref
 
 Facts:
-- Every pointer release in the window closes the open history gesture, also when nothing was dragged
 - Frames and PDFs keep their aspect ratio and only change width; text notes and fixed-height windows also change height
 - A press without movement writes nothing
 

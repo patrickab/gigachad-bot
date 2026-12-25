@@ -29,6 +29,8 @@ State:
 Facts:
 - Opening a stored project document moves it to a folder on disk; stored PDFs and canvases stay stored, and notes are refused with 400
 - A stored PDF is read from its library copy on disk, which is written again when missing; a PDF given by its disk path is read in place
+- Preparing a project PDF first brings the library and its disk copy to that document's bytes, because the library holds one PDF per name
+- Project PDFs of one name share the disk path of the library copy, so they also share the chat threads linked to it
 - Turning a LaTeX file into a project folder cannot be undone
 - Pasting an image into LaTeX can also edit the root file: `graphicx` is added when it is not loaded
 - A linked thread the user does not own is treated as lost: the active one is replaced, one asked for by id answers 404

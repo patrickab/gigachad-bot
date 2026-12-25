@@ -45,8 +45,7 @@
       "agent-factory/answer-samples": [
         "./lib/factory-answers/answer-samples.ts"
       ]
-    },
-    "baseUrl": "."
+    }
   },
   "include": [
     "next-env.d.ts",

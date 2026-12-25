@@ -1,4 +1,4 @@
-// The phone's model picker of an agent thread: a native select over the harness catalog's models, grouped by harness.
+// The phone's model picker of an agent thread: the harness catalog's models in the model sheet, grouped by harness.
 // - Only available harnesses with models are offered; a current model the catalog does not list still shows, unpickable
 // - A pick keeps the thinking level where the new model offers it (`modelRefFor`, shared with the desktop)
 "use client"
@@ -6,6 +6,7 @@
 import { useHarnessCatalog } from "@/features/threads/threadLists"
 import type { ModelRef } from "@/lib/client"
 import { modelRefFor, selectableHarnesses } from "@/lib/domain/threads"
+import { ModelSheet } from "../ModelSheet"
 
 function optionValue(harnessId: string, modelId: string): string {
   return JSON.stringify([harnessId, modelId])
@@ -14,8 +15,7 @@ function optionValue(harnessId: string, modelId: string): string {
 export function ThreadModelPicker({ current, onChange }: { current: ModelRef | null; onChange: (model: ModelRef) => void }) {
   const { harnesses } = useHarnessCatalog()
   const selectable = selectableHarnesses(harnesses)
-  const currentValue = current ? optionValue(current.harness, current.model) : ""
-  const isCurrentListed = selectable.some((harness) => harness.id === current?.harness && harness.models.some((model) => model.id === current?.model))
+  const listed = selectable.find((harness) => harness.id === current?.harness)?.models.find((model) => model.id === current?.model)
 
   const pick = (value: string) => {
     const [harnessId, modelId] = JSON.parse(value) as [string, string]
@@ -25,19 +25,15 @@ export function ThreadModelPicker({ current, onChange }: { current: ModelRef | n
   }
 
   return (
-    <select
-      aria-label="Model"
-      value={currentValue}
+    <ModelSheet
+      groups={selectable.map((harness) => ({ label: harness.label, models: harness.models.map((model) => ({ value: optionValue(harness.id, model.id), label: model.label })) }))}
+      value={current ? optionValue(current.harness, current.model) : ""}
+      label={listed?.label ?? current?.model ?? "Model"}
       disabled={!current}
-      onChange={(event) => pick(event.target.value)}
-      className="min-h-11 min-w-0 max-w-[55%] truncate rounded-md bg-transparent px-2 text-base text-ink-muted active:bg-hover disabled:opacity-40"
-    >
-      {current && !isCurrentListed && <option value={currentValue} disabled>{current.model}</option>}
-      {selectable.map((harness) => (
-        <optgroup key={harness.id} label={harness.label}>
-          {harness.models.map((model) => <option key={model.id} value={optionValue(harness.id, model.id)}>{model.label}</option>)}
-        </optgroup>
-      ))}
-    </select>
+      onChange={pick}
+      thinking={current?.thinking && listed && listed.thinkingLevels.length > 1
+        ? { levels: listed.thinkingLevels, value: current.thinking, onChange: (level) => onChange({ ...current, thinking: level as ModelRef["thinking"] }) }
+        : undefined}
+    />
   )
 }

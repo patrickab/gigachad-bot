@@ -11,19 +11,28 @@ from typing import Callable
 from lib import latex, latex_references
 from lib.asset_store import AssetStore
 from lib.attachment_materialize import sync_library_pdf
-from lib.data_store import DataStore, InvalidStorageKey, validate_key, write_text
+from lib.data_store import DataStore, InvalidStorageKey, create_text, validate_key, write_text
 from lib.disk_files import DiskFiles
 from lib.file_roots import FileRoots
 from lib.project_store import ProjectStore
 from lib.references import References, Released, is_project_document
 from lib.storage_namespace import (
-    GRAPH, NOTE, PDFS, library_pdf, project_attachment_prefix, project_document, project_document_prefix,
+    GRAPH,
+    NOTE,
+    PDFS,
+    library_pdf,
+    project_attachment_prefix,
+    project_document,
+    project_document_prefix,
 )
 
 logger = logging.getLogger(__name__)
 
 Relocate = Callable[[str, str], None]
-"""Point every reference to a stored key or disk path at its new key or path, then rekey or delete the stored one (`PostgresKeyRelocator.relocate`)."""
+"""Point every reference to a stored key or disk path at its new key or path, then rekey or delete the stored one.
+
+Implemented by `PostgresKeyRelocator.relocate`.
+"""
 
 
 class DocumentNotFound(Exception):
@@ -124,6 +133,28 @@ def is_stored(docs: DataStore, assets: AssetStore, key: str) -> bool:
     return docs.is_file(key) or bool(assets.list(key))
 
 
+def create(store: ProjectStore, docs: DataStore, scope: DocumentScope, name: str, content: str) -> str:
+    """Store the new text document *name* in *scope*, returning its key.
+
+    - A stored document of that name, listed or not, or another project file shown under it raises DocumentNameConflict
+    - A document its project cannot list is removed again, so a retry does not meet a name taken by an invisible file
+    """
+    scope.require(store)
+    key = project_document(scope.slug, name) if scope.slug else scope.key_for(name)
+    if is_name_taken(store, scope, key, name):
+        raise DocumentNameConflict(key)
+    try:
+        create_text(docs, key, content)
+    except FileExistsError as exc:
+        raise DocumentNameConflict(key) from exc
+    try:
+        scope.link(store, key)
+    except Exception:
+        docs.delete(key)
+        raise
+    return key
+
+
 def write(store: ProjectStore, docs: DataStore, assets: AssetStore, scope: DocumentScope, name: str, content: str) -> str:
     """Create or overwrite the text document *name* in *scope*, returning its key.
 
@@ -145,7 +176,10 @@ def write(store: ProjectStore, docs: DataStore, assets: AssetStore, scope: Docum
 
 
 def add_extraction(store: ProjectStore, docs: DataStore, slug: str, stem: str, markdown: str) -> None:
-    """List the MinerU *markdown* of a PDF in project *slug*'s files as `<stem>.md`, keeping a document already stored under that name."""
+    """List the MinerU *markdown* of a PDF in project *slug*'s files as `<stem>.md`.
+
+    A document already stored under that name is kept.
+    """
     key = project_document(slug, f"{stem}.md")
     if not docs.exists(key):
         write_text(docs, key, markdown)
@@ -262,7 +296,10 @@ def rename_on_disk(
 
 
 def _follow_in_tex_project(roots: FileRoots, files: DiskFiles, source: Path, target: Path) -> list[Path]:
-    """Rewrite the references to the renamed *source* in the tex project holding *target*, returning the files rewritten, never raising."""
+    """Rewrite the references to the renamed *source* in the tex project holding *target*.
+
+    Returns the files rewritten, never raises.
+    """
     try:
         project = latex.project_of(target, ceiling=roots.ceiling_of(target))
         if project.root is not None:

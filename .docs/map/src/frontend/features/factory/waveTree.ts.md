@@ -29,16 +29,28 @@ Facts:
 
 - [`src/frontend/features/factory/FactoryBoard.tsx`](FactoryBoard.tsx.md)
 - [`src/frontend/features/factory/WaveTree.tsx`](WaveTree.tsx.md)
+- [`src/frontend/features/mobile/factory/FactoryRows.tsx`](../mobile/factory/FactoryRows.tsx.md)
+- [`src/frontend/features/mobile/factory/WaveScreen.tsx`](../mobile/factory/WaveScreen.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`waveName`](#interface-waveName) | function | ×3 | ×3 | The last segment of a wave's tag: its name on its tasks' cards. | `src/frontend/features/factory/waveTree.ts:44-46` |
 | [`WaveGroup`](#interface-WaveGroup) | interface | ×2 | ×3 | One prefix of the waves' tags: `plugin` and `plugin/m1` of `plugin/m1/w1`, the root the empty prefix. | `src/frontend/features/factory/waveTree.ts:30-41` |
 | [`WaveColumn`](#interface-WaveColumn) | type | ×1 | ×3 | The board columns a wave's container sits in: Working holds only tasks. | `src/frontend/features/factory/waveTree.ts:7` |
 | [`treeOfWaves`](#interface-treeOfWaves) | function | ×1 | ×1 | The waves as a tree: a group per tag prefix, nested, each wave in the group of its prefix (a one-segment tag at the… | `src/frontend/features/factory/waveTree.ts:79-95` |
 | [`waveColumn`](#interface-waveColumn) | function | ×1 | ×1 | The column of a wave's container, null while it has none: a building wave shows only once a task of it is done.… | `src/frontend/features/factory/waveTree.ts:14-27` |
-| [`waveName`](#interface-waveName) | function | ×1 | ×1 | The last segment of a wave's tag: its name on its tasks' cards. | `src/frontend/features/factory/waveTree.ts:44-46` |
+
+<a id="interface-waveName"></a>
+
+**`waveName`** · `src/frontend/features/factory/waveTree.ts:44-46` · function · ×3 files · ×3 uses
+
+```ts
+export function waveName(wave: Pick<FactoryWave, "tag">): string
+```
+
+The last segment of a wave's tag: its name on its tasks' cards.
 
 <a id="interface-WaveGroup"></a>
 
@@ -82,13 +94,3 @@ export function waveColumn(wave: Pick<FactoryWave, "stage" | "interrupted">, has
 The column of a wave's container, null while it has none: a building wave shows only once a task of it is done.
 Interrupted and `blocked` (a rejected wave too, with reason `rejected`) waits, being built, reviewed,
 merged or queued behind other waves is the wave in Merging, `merged` and `cancelled` are finished.
-
-<a id="interface-waveName"></a>
-
-**`waveName`** · `src/frontend/features/factory/waveTree.ts:44-46` · function · ×1 files · ×1 uses
-
-```ts
-export function waveName(wave: Pick<FactoryWave, "tag">): string
-```
-
-The last segment of a wave's tag: its name on its tasks' cards.

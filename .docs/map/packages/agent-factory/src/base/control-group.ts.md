@@ -41,21 +41,20 @@ Facts:
 - [`packages/agent-factory/src/base/machine-usage.ts`](machine-usage.ts.md)
 - [`packages/agent-factory/src/base/spawn.ts`](spawn.ts.md)
 - [`packages/agent-factory/src/pool/agent-usage.ts`](../pool/agent-usage.ts.md)
-- [`packages/agent-factory/src/pool/core-budget.ts`](../pool/core-budget.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`sliceControlGroup`](#interface-sliceControlGroup) | function | ×4 | ×8 | The group of a factory slice of this user; a unit in it is the subdirectory of the unit's name. | `packages/agent-factory/src/base/control-group.ts:66-70` |
 | [`AGENTS_SLICE`](#interface-AGENTS_SLICE) | constant | ×3 | ×4 | Holds every runner `spawn.ts` starts, with the agents in them. | `packages/agent-factory/src/base/control-group.ts:16` |
 | [`STANDING_SLICE`](#interface-STANDING_SLICE) | constant | ×3 | ×3 | Lies inside the agents' slice and holds its standing runners, which stay up without work of their own. | `packages/agent-factory/src/base/control-group.ts:18` |
-| [`unitsInGroup`](#interface-unitsInGroup) | function | ×3 | ×4 | The names of the units directly inside a group, null when it does not exist. systemd removes an empty slice: with the… | `packages/agent-factory/src/base/control-group.ts:182-189` |
-| [`BROWSER_SLICE`](#interface-BROWSER_SLICE) | constant | ×2 | ×5 | Holds the scope of every agent-browser command that may start a browser; the browser lives on in it (`spawn.ts`). | `packages/agent-factory/src/base/control-group.ts:22` |
+| [`sliceControlGroup`](#interface-sliceControlGroup) | function | ×3 | ×6 | The group of a factory slice of this user; a unit in it is the subdirectory of the unit's name. | `packages/agent-factory/src/base/control-group.ts:66-70` |
 | [`HEAVY_SLICE`](#interface-HEAVY_SLICE) | constant | ×2 | ×5 | Holds one unit per measured command that runs now, nothing else. | `packages/agent-factory/src/base/control-group.ts:20` |
 | [`isUserManagerReachable`](#interface-isUserManagerReachable) | function | ×2 | ×2 | Whether a systemd user manager accepts connections of this process; says nothing about `systemd-run` on PATH. | `packages/agent-factory/src/base/control-group.ts:201-211` |
 | [`readCpuWeight`](#interface-readCpuWeight) | function | ×2 | ×2 | The group's share of a busy CPU next to its siblings (default 100). | `packages/agent-factory/src/base/control-group.ts:73-75` |
 | [`readGroupUsage`](#interface-readGroupUsage) | function | ×2 | ×3 | What the group used since it began, everything that ever ran in it included. | `packages/agent-factory/src/base/control-group.ts:78-87` |
+| [`unitsInGroup`](#interface-unitsInGroup) | function | ×2 | ×3 | The names of the units directly inside a group, null when it does not exist. systemd removes an empty slice: with the… | `packages/agent-factory/src/base/control-group.ts:182-189` |
+| [`BROWSER_SLICE`](#interface-BROWSER_SLICE) | constant | ×1 | ×3 | Holds the scope of every agent-browser command that may start a browser; the browser lives on in it (`spawn.ts`). | `packages/agent-factory/src/base/control-group.ts:22` |
 | [`FACTORY_SLICE`](#interface-FACTORY_SLICE) | constant | ×1 | ×2 | Holds all of the above, as systemd nests a slice by the dashes of its name: its CPU weight is the whole factory's. | `packages/agent-factory/src/base/control-group.ts:24` |
 | [`StalledTime`](#interface-StalledTime) | type | ×1 | ×1 | Time since the group (or the machine) began in which at least one process waited for a core, or for memory. | `packages/agent-factory/src/base/control-group.ts:31` |
 | [`countProcesses`](#interface-countProcesses) | function | ×1 | ×1 | How many processes run directly in the group, zombies not counted; null when it does not exist. | `packages/agent-factory/src/base/control-group.ts:192-198` |
@@ -66,16 +65,6 @@ Facts:
 | [`stalledShare`](#interface-stalledShare) | function | ×1 | ×1 | The share (0..1) of an interval that was stalled, from the stalled time at its two ends. | `packages/agent-factory/src/base/control-group.ts:166-171` |
 | [`trackMemoryPeak`](#interface-trackMemoryPeak) | function | ×1 | ×2 | Follows the group's memory peak from now on; `end` answers it in bytes, once, and must be called. A write to… | `packages/agent-factory/src/base/control-group.ts:121-149` |
 | [`usageBetween`](#interface-usageBetween) | function | ×1 | ×1 | What one group used between two readings of it. | `packages/agent-factory/src/base/control-group.ts:106-114` |
-
-<a id="interface-sliceControlGroup"></a>
-
-**`sliceControlGroup`** · `packages/agent-factory/src/base/control-group.ts:66-70` · function · ×4 files · ×8 uses
-
-```ts
-export function sliceControlGroup(slice: typeof FACTORY_SLICE | typeof AGENTS_SLICE | typeof HEAVY_SLICE | typeof BROWSER_SLICE): string
-```
-
-The group of a factory slice of this user; a unit in it is the subdirectory of the unit's name.
 
 <a id="interface-AGENTS_SLICE"></a>
 
@@ -97,26 +86,15 @@ export const STANDING_SLICE
 
 Lies inside the agents' slice and holds its standing runners, which stay up without work of their own.
 
-<a id="interface-unitsInGroup"></a>
+<a id="interface-sliceControlGroup"></a>
 
-**`unitsInGroup`** · `packages/agent-factory/src/base/control-group.ts:182-189` · function · ×3 files · ×4 uses
-
-```ts
-export function unitsInGroup(group: string): string[] | null
-```
-
-The names of the units directly inside a group, null when it does not exist.
-systemd removes an empty slice: with the user manager reachable, null for a factory slice means nothing runs in it.
-
-<a id="interface-BROWSER_SLICE"></a>
-
-**`BROWSER_SLICE`** · `packages/agent-factory/src/base/control-group.ts:22` · constant · ×2 files · ×5 uses
+**`sliceControlGroup`** · `packages/agent-factory/src/base/control-group.ts:66-70` · function · ×3 files · ×6 uses
 
 ```ts
-export const BROWSER_SLICE
+export function sliceControlGroup(slice: typeof FACTORY_SLICE | typeof AGENTS_SLICE | typeof HEAVY_SLICE | typeof BROWSER_SLICE): string
 ```
 
-Holds the scope of every agent-browser command that may start a browser; the browser lives on in it (`spawn.ts`).
+The group of a factory slice of this user; a unit in it is the subdirectory of the unit's name.
 
 <a id="interface-HEAVY_SLICE"></a>
 
@@ -157,6 +135,27 @@ export function readGroupUsage(group: string): MachineUsage
 ```
 
 What the group used since it began, everything that ever ran in it included.
+
+<a id="interface-unitsInGroup"></a>
+
+**`unitsInGroup`** · `packages/agent-factory/src/base/control-group.ts:182-189` · function · ×2 files · ×3 uses
+
+```ts
+export function unitsInGroup(group: string): string[] | null
+```
+
+The names of the units directly inside a group, null when it does not exist.
+systemd removes an empty slice: with the user manager reachable, null for a factory slice means nothing runs in it.
+
+<a id="interface-BROWSER_SLICE"></a>
+
+**`BROWSER_SLICE`** · `packages/agent-factory/src/base/control-group.ts:22` · constant · ×1 files · ×3 uses
+
+```ts
+export const BROWSER_SLICE
+```
+
+Holds the scope of every agent-browser command that may start a browser; the browser lives on in it (`spawn.ts`).
 
 <a id="interface-FACTORY_SLICE"></a>
 

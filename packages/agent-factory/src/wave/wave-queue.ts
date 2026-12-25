@@ -3,7 +3,7 @@
  * waits for or stacks on, a stalled or never-starting queued wave, the start of a queued wave and the pokes of the
  * waves after one that moved on.
  * - A queued wave starts on the target's tip, or on a stack commit of the waves it names that are not merged yet
- * - `cutWaveBranch` moves only a still empty wave branch; `wave-proof-gate.ts` uses it to prove a wave's base again
+ * - `cutCentralBranch` moves only a still empty central branch; `wave-proof-gate.ts` uses it to prove a wave's base again
  */
 import { git, targetMergeBase } from "../base/git.ts";
 import { type RunnerEnv, stackCommit } from "../task/launch.ts";
@@ -73,10 +73,10 @@ export async function recordNeverStart(fold: WaveFold): Promise<boolean> {
 }
 
 /**
- * The wave's runner on a queued wave: when every wave it names has its tasks merged it starts (its branch moved to the
+ * The wave's runner on a queued wave: when every wave it names has its tasks merged it starts (its central branch moved to the
  * target's tip, or to a stack commit of the changes of the waves not merged yet, then a `start` event with that commit
- * as `base`), else it rests, recording why when it never can. Its branch holding commits of its own, or the move
- * failing: `blocked`. A stack that cannot be built (a conflict, a stacked branch gone) rests until the next poke.
+ * as `base`), else it rests, recording why when it never can. Its central branch holding commits of its own, or the move
+ * failing: `blocked`. A stack that cannot be built (a conflict, a stacked wave's central branch gone) rests until the next poke.
  * Resolves with whether the wave moved on (look again).
  */
 export async function startQueuedWave(id: string): Promise<boolean> {
@@ -89,7 +89,7 @@ export async function startQueuedWave(id: string): Promise<boolean> {
     (await appendWaveEvents(id, (now) => (now.stage === "queued" ? [{ kind: "stage", stage: "blocked", reason, detail }] : null))) !== null;
   let base: string | null;
   try {
-    base = await cutWaveBranch(fold, stackedOn);
+    base = await cutCentralBranch(fold, stackedOn);
   } catch (error) {
     return block(`its branch ${fold.branch} cannot start on ${fold.target}: ${oneLine(errorText(error))}; waves.retry`);
   }
@@ -99,11 +99,11 @@ export async function startQueuedWave(id: string): Promise<boolean> {
 }
 
 /**
- * Moves the wave's still empty branch (at its base, or on the target) to the target's tip, or to a stack commit of
+ * Moves the wave's still empty central branch (at its base, or on the target) to the target's tip, or to a stack commit of
  * the changes of the waves `stackedOn` on it; resolves with that commit, null when the stack cannot be built yet.
- * Throws when the branch holds commits of its own or the move fails.
+ * Throws when the central branch holds commits of its own or the move fails.
  */
-export async function cutWaveBranch(fold: WaveFold, stackedOn: readonly string[]): Promise<string | null> {
+export async function cutCentralBranch(fold: WaveFold, stackedOn: readonly string[]): Promise<string | null> {
   const { repo, branch, target } = fold;
   const tip = await git(runCommand, repo, ["rev-parse", "--verify", `refs/heads/${target}^{commit}`]);
   // Still empty: its tip is its base (a stacked start's commit) or on the target.
@@ -116,13 +116,13 @@ export async function cutWaveBranch(fold: WaveFold, stackedOn: readonly string[]
   return base;
 }
 
-/** The stack commit on `target` of the changes of the waves `ids`, in order; null when they conflict or a branch is gone. */
+/** The stack commit on `target` of the changes of the waves `ids`, in order; null when they conflict or a central branch is gone. */
 async function waveStackCommit(repo: string, target: string, ids: readonly string[]): Promise<string | null> {
   const changes: { base: string; tree: string }[] = [];
   for (const stackedId of ids) {
     const stacked = (await readWave(stackedId)).fold;
     const read = await runCommand(["git", "rev-parse", "--verify", `refs/heads/${stacked.branch}^{commit}`], { cwd: repo });
-    // A wave's landing deletes its branch: the wave merges now, the next poke starts on the target.
+    // A wave's landing deletes its central branch: the wave merges now, the next poke starts on the target.
     if (read.exitCode !== 0) return null;
     const tip = read.output.trim();
     const base = await targetMergeBase(runCommand, repo, { mainBranch: stacked.target, baseSha: stacked.base }, tip);

@@ -212,6 +212,16 @@ test("a failed start revokes the issued factory grant", async () => {
   expect(factoryCalls.slice(1)).toEqual([{ action: "grants.revoke", params: { grant: "grant-1" } }]);
 });
 
+test("a failing bind revokes the issued grant, deletes the new session and fails the start", async () => {
+  const { factoryCalls, engineCalls, call, workspace } = startGrantBridge({ failingAction: "grants.bind" });
+
+  const started = await call("createSession", [{ role: "supervisor", workspace }]);
+
+  expect({ status: started.status, code: started.body.error?.code }).toEqual({ status: 503, code: "unavailable" });
+  expect(factoryCalls.slice(2)).toEqual([{ action: "grants.revoke", params: { grant: "grant-1" } }]);
+  expect(engineCalls.slice(1)).toEqual([{ method: "deleteSession", args: ["session-7"] }]);
+});
+
 test("a failed issue fails the start: no session is created and no gigachad grant issued", async () => {
   const { factoryCalls, engineCalls, gigachadIssues, call, workspace } = startGrantBridge({ failingAction: "grants.issue" });
 

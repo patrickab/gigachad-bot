@@ -89,10 +89,10 @@ export function useInProcessRunners(): InProcessRunners {
   };
 
   const spawnInProcess = async (...spawned: Parameters<typeof spawnDetached>): Promise<number | undefined> => {
-    const [, entry, repo, target] = spawned[0];
+    const [, entry, repo, target, origin] = spawned[0];
     const name = basename(entry);
     if (isIsolated || name !== "target-moved-runner.ts") return spawnDetached(...spawned);
-    run(name, syncMovedTarget(repo, target));
+    run(name, syncMovedTarget(repo, target, origin));
     return process.pid;
   };
 

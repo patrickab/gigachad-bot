@@ -42,11 +42,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RuntimeViews`](#interface-RuntimeViews) | function | ×1 | ×1 | Runtime breakdown with its gates, then effective parallelism. | `src/frontend/features/pi/InsightRuntime.tsx:40-53` |
+| [`RuntimeViews`](#interface-RuntimeViews) | function | ×1 | ×1 | Runtime breakdown with its gates, then effective parallelism. | `src/frontend/features/pi/InsightRuntime.tsx:41-54` |
 
 <a id="interface-RuntimeViews"></a>
 
-**`RuntimeViews`** · `src/frontend/features/pi/InsightRuntime.tsx:40-53` · function · ×1 files · ×1 uses
+**`RuntimeViews`** · `src/frontend/features/pi/InsightRuntime.tsx:41-54` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RuntimeViews({ runtime, parallelism, isAllWaves }: {

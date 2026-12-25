@@ -15,7 +15,7 @@ const config: FactoryConfig = {
   push: true,
   render_map: true,
   changelog: false,
-  gates_at_task_merge: true,
+  gates_at_task_merge: true, merge_batch: 1,
 };
 
 function snapshotOf(settings: Partial<Settings> = {}, round = 1, runFirstRound = 1): Snapshot {
@@ -246,6 +246,30 @@ describe("runRound", () => {
     const result = await runRound({ ...snapshotOf(), reason: trigger }, steps);
     expect(lastState(result.entries)).toEqual({ state: "done", round: 1, reason: "no_changes" });
     expect(kinds(result.entries)).not.toContain("factory-review");
+    expect(steps.calls).not.toContain("merge");
+    expect(result.continue).toBe(false);
+  });
+
+  test("a round without a change ends blocked when the main checkout changed, naming its paths", async () => {
+    const steps = fakeSteps({ diff: async () => ({ base: "tree", paths: [], patch: "" }), mainCheckoutChanges: async () => ["src/a.ts", "notes.txt"] });
+    const result = await runRound(snapshotOf(), steps);
+    const { state, reason } = lastState(result.entries)!;
+    expect(state).toBe("blocked");
+    expect(reason).toStartWith("main_checkout_changed: ");
+    expect(reason).toEndWith(": src/a.ts, notes.txt");
+    expect(steps.calls).not.toContain("merge");
+    expect(result.continue).toBe(false);
+  });
+
+  const brokenStep = async () => Promise.reject(new Error("git is broken"));
+  const brokenSteps: { step: string; overrides: Partial<PipelineSteps> }[] = [
+    { step: "the diff", overrides: { diff: brokenStep } },
+    { step: "the main checkout check of a round without a change", overrides: { diff: async () => ({ base: "tree", paths: [], patch: "" }), mainCheckoutChanges: brokenStep } },
+  ];
+  test.each(brokenSteps)("an unexpected error in $step ends the task blocked with its text, unmerged", async ({ overrides }) => {
+    const steps = fakeSteps(overrides);
+    const result = await runRound(snapshotOf(), steps);
+    expect(lastState(result.entries)).toEqual({ state: "blocked", round: 1, reason: "pipeline_error: git is broken" });
     expect(steps.calls).not.toContain("merge");
     expect(result.continue).toBe(false);
   });

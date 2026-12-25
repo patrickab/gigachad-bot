@@ -68,7 +68,8 @@ const CHAPTER = `${FOLDER}/chapters/intro.tex`
 const built = { ok: true, pdf_path: `${FOLDER}/.latex-build/main.pdf`, duration_ms: 100, errors: [], log_tail: "" } as unknown as LatexBuild
 
 /** The workbench of the file at `path`, the parts of its props the tests do not read left out. */
-const workbenchOf = (path: string) => <LatexWorkbench {...{ path, onTexFolder: vi.fn() } as unknown as WorkbenchOwnProps} />
+const workbenchOf = (path: string, props: Partial<WorkbenchOwnProps> = {}) =>
+  <LatexWorkbench {...{ path, onTexFolder: vi.fn(), ...props } as unknown as WorkbenchOwnProps} />
 
 const primitive = (name: string, label: string, summary: string): LatexPrimitive =>
   ({ id: `text/${name}`, group: "text", group_label: "Text", label, description: `${summary}, in full`, summary, text: `\\begin{frame}{${label}}\n\\end{frame}\n`, preview: 7 })
@@ -113,6 +114,22 @@ describe("LatexWorkbench", () => {
     act(() => follow.changed?.(`${FOLDER}/refs.bib`))
     await waitFor(() => expect(api.buildLatex).toHaveBeenCalledTimes(2))
     expect(api.buildLatex).toHaveBeenLastCalledWith(ROOT)
+  })
+
+  it("reports the project folder for the tab to remember, once per folder", async () => {
+    const onTexFolder = vi.fn()
+    api.loadTexProject.mockImplementation(async (path) => {
+      const folder = path.startsWith(FOLDER) ? FOLDER : "/home/me/talk"
+      return { folder, root: `${folder}/main.tex`, candidates: [] }
+    })
+    api.buildLatex.mockResolvedValue(built)
+    const view = render(workbenchOf(CHAPTER, { onTexFolder }))
+    await waitFor(() => expect(onTexFolder).toHaveBeenCalledExactlyOnceWith(FOLDER))
+
+    view.rerender(workbenchOf(ROOT, { onTexFolder, texFolder: FOLDER }))
+    await waitFor(() => expect(api.loadTexProject).toHaveBeenLastCalledWith(ROOT))
+    view.rerender(workbenchOf("/home/me/talk/main.tex", { onTexFolder, texFolder: FOLDER }))
+    await waitFor(() => expect(onTexFolder.mock.calls).toEqual([[FOLDER], ["/home/me/talk"]]))
   })
 
   it("lets the user choose the root of a file without one, writes the choice and builds it", async () => {

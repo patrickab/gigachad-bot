@@ -108,6 +108,19 @@ def chat_upload(chat_id: str, name: str, slug: str | None = None) -> str:
     return f"{chat_upload_prefix(chat_id, slug)}/{_part(name, 'attachment name')}"
 
 
+def upload_id(key: str) -> str | None:
+    """`<chat id>/<name>` of the chat upload at *key*, None for any other key.
+
+    It leaves out the project slug: a chat's message names the slug of upload time, also after the project was renamed.
+    """
+    match key.split("/"):
+        case ["attachment", "chat", chat_id, *name] if name:
+            return "/".join([chat_id, *name])
+        case ["attachment", "project", _, "chat", chat_id, *name] if name:
+            return "/".join([chat_id, *name])
+    return None
+
+
 def sandbox_scope(scope: str) -> str:
     return _part(scope, "sandbox scope")
 

@@ -97,6 +97,7 @@ async def test_a_session_summary_maps_to_a_thread_summary(monkeypatch, dialogs, 
         "parentThreadId": "thread-0",
         "harnessSessionId": "pi-session-1",
         "imported": None,
+        "isSupervisor": False,
     }
 
 
@@ -356,6 +357,29 @@ async def test_a_failed_request_tells_whether_it_may_have_arrived(monkeypatch, f
     with pytest.raises(engine.EngineUnavailable) as raised:
         await engine.interrupt(THREAD_ID)
     assert isinstance(raised.value, engine.EngineUnreached) == is_unreached
+
+
+async def test_a_dialog_pending_on_another_thread_is_refused_and_not_answered(monkeypatch):
+    def pending_dialogs(args: list) -> object:
+        return [{"requestId": "d1"}] if args == ["thread-2"] else []
+
+    fake = _fake(monkeypatch, {"pendingDialogs": pending_dialogs, "answerDialog": None})
+
+    with pytest.raises(engine.EngineRejected) as raised:
+        await engine.answer_dialog(THREAD_ID, "d1", True)
+
+    assert (raised.value.status, raised.value.code) == (404, "not_found")
+    assert fake.calls == [("pendingDialogs", [THREAD_ID])]
+
+
+async def test_a_change_of_harness_is_refused_and_not_sent(monkeypatch):
+    fake = _fake(monkeypatch, {"getSession": SESSION, "setModel": None})
+
+    with pytest.raises(engine.EngineRejected) as raised:
+        await engine.set_model(THREAD_ID, engine.ModelRef(harness="claudeCode", model="claude-sonnet"))
+
+    assert (raised.value.status, raised.value.code) == (400, "invalid_input")
+    assert fake.calls == [("getSession", [THREAD_ID])]
 
 
 async def test_context_usage_passes_the_engine_answer_through(monkeypatch):

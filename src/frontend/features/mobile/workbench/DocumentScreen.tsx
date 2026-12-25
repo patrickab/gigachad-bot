@@ -1,5 +1,5 @@
 // The phone's view of one workbench document (`/m/document`): prepared like the desktop's workbench (`prepareWorkbench`),
-// rendered read-only, with its chat as a bottom sheet. No editor.
+// rendered, its source to edit as a second view, and its agent in a panel below that leaves the document in sight.
 // - Markdown shows through `MarkdownFileView`, read again whenever the file changes on disk
 // - LaTeX shows the PDF of its project's root (`loadTexProject`, `useLatexBuild`): built on open and on every change in
 //   the project folder, the last good PDF stays while a build fails, the build's errors show above it
@@ -7,11 +7,11 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { MessageSquare } from "lucide-react"
-import { loadTexProject, prepareWorkbench } from "@/lib/client"
+import { Bot, ChevronDown } from "lucide-react"
+import { listRootFiles, loadTexProject, prepareWorkbench } from "@/lib/client"
 import type { LatexIssue, TexProject } from "@/lib/domain/latex"
 import { workbenchKindOf } from "@/lib/domain/workbench"
-import { baseName, relativeIn } from "@/lib/paths"
+import { baseName, isInside, PATH_COLLATOR, relativeIn } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 import { fileLead, projectLead } from "@/lib/workbenchLead"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
@@ -20,6 +20,8 @@ import { useLoaded } from "@/hooks/useLoaded"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { MobileScreen } from "../MobileScreen"
 import { MarkdownFileView, PdfFileView } from "../files"
+import { SourceEditor } from "../files/SourceEditor"
+import { BottomSheet, Segments, SheetRow } from "../ui"
 import { WORKBENCH_HREF } from "../routes"
 import { DocumentChatSheet } from "./DocumentChatSheet"
 
@@ -27,6 +29,14 @@ import { DocumentChatSheet } from "./DocumentChatSheet"
 interface DocumentChatTarget {
   chatKey: string
   namedLead: (cwd: string) => string
+}
+
+type DocumentView = "read" | "source"
+
+/** The LaTeX source files in the project `folder`. */
+async function listLatexSources(folder: string): Promise<string[]> {
+  const { files } = await listRootFiles()
+  return files.map((file) => file.path).filter((path) => isInside(path, folder) && workbenchKindOf(path) === "latex").sort(PATH_COLLATOR.compare)
 }
 
 function Notice({ children }: { children: string }) {
@@ -42,38 +52,63 @@ export function DocumentScreen({ listedPath }: { listedPath: string }) {
   const [isChatOpen, setChatOpen] = useState(false)
   const [hasChatOpened, setChatOpened] = useState(false)
 
+  const [view, setView] = useState<DocumentView>("read")
+  const [pickedSource, setPickedSource] = useState<string | null>(null)
+  const [isPickingSource, setPickingSource] = useState(false)
+  const { value: listing } = useLoaded(project.value ? project.value.folder : null, listLatexSources)
+  const sources = listing ?? []
+  const shownSource = pickedSource ?? diskPath
+
   const chatTarget: DocumentChatTarget | null =
     kind === "markdown" && diskPath ? { chatKey: diskPath, namedLead: (cwd) => fileLead(diskPath, cwd) }
     : project.value ? { chatKey: project.value.folder, namedLead: latexLeadOf(project.value) }
     : null
 
   const openChat = () => {
-    setChatOpen(true)
+    setChatOpen((open) => !open)
     setChatOpened(true)
   }
   const chatButton = (
     <button type="button" aria-label="Open chat" disabled={!chatTarget} onClick={openChat} className="flex h-11 w-11 items-center justify-center rounded-md text-ink-subtle active:bg-hover disabled:opacity-40">
-      <MessageSquare className="h-5 w-5" aria-hidden="true" />
+      <Bot className="h-5 w-5" aria-hidden="true" />
     </button>
   )
 
   const loadError = prepared.error ?? project.error
   return (
     <MobileScreen title={baseName(diskPath ?? listedPath)} back={WORKBENCH_HREF} actions={chatButton}>
-      {loadError ? <Notice>{errorMessage(loadError, "Could not open the document")}</Notice>
-        : !diskPath ? <LoadingPlaceholder />
-        : kind === "markdown" ? <FollowedMarkdown path={diskPath} />
-        : kind === "latex" ? (project.value ? <LatexPdf project={project.value} /> : <LoadingPlaceholder />)
-        : <Notice>This file does not open in the workbench</Notice>}
-      {chatTarget && (
-        <DocumentChatSheet
-          chatKey={chatTarget.chatKey}
-          namedLead={chatTarget.namedLead}
-          isOpen={isChatOpen}
-          hasOpened={hasChatOpened}
-          onClose={() => setChatOpen(false)}
-        />
-      )}
+      <div className="flex h-full flex-col">
+        {kind && (
+          <div className="flex shrink-0 items-center">
+            <Segments label="Document view" value={view} onChange={setView} className="flex-1" options={[{ value: "read", label: kind === "latex" ? "PDF" : "Read" }, { value: "source", label: "Source" }]} />
+            {view === "source" && sources.length > 1 && (
+              <button type="button" aria-label="Source file" onClick={() => setPickingSource(true)} className="flex min-h-11 max-w-[50%] items-center gap-1 px-3 text-xs text-ink-subtle">
+                <span className="truncate">{shownSource && baseName(shownSource)}</span><ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {loadError ? <Notice>{errorMessage(loadError, "Could not open the document")}</Notice>
+            : !diskPath ? <LoadingPlaceholder />
+            : view === "source" && shownSource ? <SourceEditor key={shownSource} path={shownSource} />
+            : kind === "markdown" ? <FollowedMarkdown path={diskPath} />
+            : kind === "latex" ? (project.value ? <LatexPdf project={project.value} /> : <LoadingPlaceholder />)
+            : <Notice>This file does not open in the workbench</Notice>}
+        </div>
+        {chatTarget && (
+          <DocumentChatSheet
+            chatKey={chatTarget.chatKey}
+            namedLead={chatTarget.namedLead}
+            isOpen={isChatOpen}
+            hasOpened={hasChatOpened}
+            onClose={() => setChatOpen(false)}
+          />
+        )}
+      </div>
+      <BottomSheet title="Source file" isOpen={isPickingSource} onClose={() => setPickingSource(false)}>
+        {sources.map((path) => <SheetRow key={path} label={project.value ? relativeIn(project.value.folder, path) : baseName(path)} selected={path === shownSource} onClick={() => { setPickedSource(path); setPickingSource(false) }} />)}
+      </BottomSheet>
     </MobileScreen>
   )
 }

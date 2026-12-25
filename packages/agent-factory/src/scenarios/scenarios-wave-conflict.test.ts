@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { bash, scenario, verdict, write, type Case, type Script } from "./scenario-kit.ts";
 
 /**
- * Task x writes `a.txt` and `b.txt`; the target gets a conflicting `a.txt` once x merged into the wave's branch, while
+ * Task x writes `a.txt` and `b.txt`; the target gets a conflicting `a.txt` once x merged into the wave's central branch, while
  * task y, which changes nothing, holds the wave from landing (`startConflicting`). The sync of the target into the
- * wave's branch then conflicts and is skipped, so the landing conflicts. The conflict task's coder resolves the markers
+ * wave's central branch then conflicts and is skipped, so the landing conflicts. The conflict task's coder resolves the markers
  * (`resolve`) or asks and waits (so the test can cancel it).
  */
 function conflicting(resolve: boolean): { script: Script; targetChanged: PromiseWithResolvers<void> } {
@@ -53,7 +53,7 @@ scenario("S6 a conflict with the target becomes a conflict task, whose resolutio
 });
 
 const askingConflict = conflicting(false);
-scenario("S6 a cancelled conflict task restores the wave's branch, the wave blocks, the target stays", askingConflict.script, async (c) => {
+scenario("S6 a cancelled conflict task restores the wave's central branch, the wave blocks, the target stays", askingConflict.script, async (c) => {
   const wave = await startConflicting(c, askingConflict.targetChanged);
   await c.wait({ wave: wave.id });
   const asking = (await c.act("waves.get", { id: wave.id })).wave.tasks.find((task: { key: string }) => task.key === "conflict-1");

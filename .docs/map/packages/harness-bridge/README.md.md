@@ -13,9 +13,11 @@ Provides:
 - The file formats and merge rules of role files and place files, with their validation errors
 - The consumer's duties: re-resolve a place only between turns, bind a tool grant before the first send, revoke tokens at a session's end, count the usage of `btw` and `handoff` itself
 - Who may start the Pi service: a consumer whose systemd unit ends its whole cgroup connects with `runningServiceOnly` and leaves the start to a long-lived process
+- That one Pi service serves a state dir until its shutdown is complete, and the limits of that: Linux only, one network namespace, a hanging shutdown blocks the state dir
 - What a read-only session needs on the machine (bubblewrap, GNU `env`, unprivileged user namespaces) and what its read-only mount does not cover
 - When to use a side question (`btw`) instead of a message: only for output the agent need not remember
 - The list of what the Pi engine cannot do or forgets when its service restarts
+- When a changed source replaces a running service (`replaceOutdatedSources`), why only one client per state dir may ask for it, and why that client has to be restarted after an update
 
 Facts:
 - It contradicts itself on `setAgent`: the setup section says an idle process keeps its old setup until it ends, the Pi engine section says `setAgent` closes an idle process at once

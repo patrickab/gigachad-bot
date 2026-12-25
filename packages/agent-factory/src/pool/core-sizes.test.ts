@@ -86,7 +86,7 @@ describe("a booking in a factory home", () => {
     for (const { machine: _thisMachine, ...run } of [...recorded, ...others]) await recordRunFact({ fact: "command", ...run });
 
     const bookings: CoreBooking[] = [];
-    await runBooked(argv, { use: "probe", by: "agent" }, { cwd: agentDir, command, browserGroup: join(agentDir, "browsers.slice"), onBooked: (booking) => bookings.push(booking) });
+    await runBooked(argv, { use: "probe", by: "agent" }, { cwd: agentDir, command, onBooked: (booking) => bookings.push(booking) });
     expect(bookings.map(({ cores }) => cores)).toEqual([6]);
   });
 });

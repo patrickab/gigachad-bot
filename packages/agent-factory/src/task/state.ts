@@ -383,6 +383,8 @@ export const MAX_MAP_ROUNDS = 2;
 
 /** Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix. */
 export const INFRA_EXIT = 75;
+/** The exit a gate fact holds for a step a signal ended. */
+export const KILLED_EXIT = -1;
 
 export function passed(result: CommandResult): boolean {
   return result.exitCode === 0 && !result.killed;

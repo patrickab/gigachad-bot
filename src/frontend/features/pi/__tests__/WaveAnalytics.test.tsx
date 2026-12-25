@@ -69,6 +69,25 @@ describe("WaveAnalytics", () => {
     expect(api.callFactory).not.toHaveBeenCalledWith("waves.table", expect.anything())
   })
 
+  it("reads the wave's agents once the table is opened and shows a row per agent", async () => {
+    api.callFactory.mockImplementation(async (action, params) => {
+      if (action === "waves.table") return SAMPLE
+      return params.wave ? SAMPLE_WAVE : SAMPLE_ALL
+    })
+    renderAnalytics()
+    fireEvent.click(screen.getByRole("button", { name: "Scope" }))
+    fireEvent.click(screen.getByRole("option", { name: "factory/w1" }))
+    const drillDown = screen.getByText("Agents of factory/w1").closest("details")!
+    expect(api.callFactory).not.toHaveBeenCalledWith("waves.table", expect.anything())
+
+    fireEvent.click(screen.getByText("Agents of factory/w1"))
+
+    const table = await within(drillDown).findByRole("table", { name: "Agents of analytics/x" })
+    expect(api.callFactory).toHaveBeenCalledWith("waves.table", { wave: WAVE_ID })
+    const agentRows = [...table.querySelectorAll("tbody tr")].map((agentRow) => [...agentRow.children].slice(0, 3).map((cell) => cell.textContent))
+    expect(agentRows).toEqual(SAMPLE.rows.map(({ role, name, id }) => [role, name, id]))
+  })
+
   it.each([
     ["an unknown version", () => api.callFactory.mockResolvedValue({ ...SAMPLE_ALL, version: 99 })],
     ["a failed call", () => api.callFactory.mockRejectedValue(new Error("unknown action insights"))],

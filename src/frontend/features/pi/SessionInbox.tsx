@@ -1,20 +1,34 @@
-// The sidebar's inbox: the sessions of the last hour and those waiting for the user, as the cards the Alt+A panel shows, each with an archive button.
+// The sidebar's inbox: the sessions of the last hour and older ones waiting, unread or under way, grouped by what they need, each with a rename and an archive button.
+// - Watches the workspace of every session it lists, to show its review or merge: one shared poll per thread, only while the sidebar is open
 import { useState } from "react"
-import { Archive } from "lucide-react"
+import { Archive, Pencil } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { InlineText } from "@/components/ui/InlineText"
+import { SessionCard } from "@/components/ui/SessionCard"
 import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
+import { useWatchedThreadWorkspace, useWorkspaceJobs } from "@/features/threads/threadWorkspace"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
-import { archiveSessionRow, type SessionRow } from "@/lib/client"
+import { archiveSessionRow, IDLE_SESSION_STATUS, renameSessionRow, type SessionRow, type SessionStatus } from "@/lib/client"
+import { shortPath } from "@/lib/paths"
 import { cn, errorMessage } from "@/lib/utils"
-import { SessionCard } from "./SessionCard"
-import { usePiRepositories } from "./usePiSidebar"
+import { PiStatusDot, piSessionRepository, usePiRepositories } from "./usePiSidebar"
 
-/** How long after its last change a session stays in the inbox, unless it waits for the user. */
+/** How long after its last change a session stays in the inbox, unless it waits for the user, is unread or is under way. */
 const INBOX_AGE_MS = 60 * 60_000
 
-/** Lists the sessions waiting for the user or changed within `INBOX_AGE_MS`, none archived, newest first; nothing without one. */
+const INBOX_GROUPS = ["Needs you", "Running", "Recent"] as const
+type InboxGroup = typeof INBOX_GROUPS[number]
+
+/** The group of a session; a review or merge runs without the user, so it counts as running. */
+function inboxGroup({ waiting, failed, running, workspaceJob }: SessionStatus): InboxGroup {
+  if (waiting) return "Needs you"
+  if (running || workspaceJob) return "Running"
+  return failed ? "Needs you" : "Recent"
+}
+
+/** Lists the sessions waiting for the user, unread, running, under review or merge, or changed within `INBOX_AGE_MS`, none archived, newest first in each group; nothing without one. */
 export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem) => void }) {
   const { rows: listed } = useSessionRows()
   const statuses = useSessionStatuses(listed)
@@ -26,7 +40,16 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
   const archived = new Set(listed.filter((row) => row.thread.archived).map((row) => row.key))
   useResetOnChange(JSON.stringify([...archived]), () => setArchiving((current) => new Set([...current].filter((key) => !archived.has(key)))))
   const [error, setError] = useState("")
-  const isDue = (row: SessionRow) => row.thread.status === "waiting" || now - Date.parse(row.updatedAt) < INBOX_AGE_MS
+  // Of every session, so one whose merge began in its tab is listed too, and watched from then on
+  const jobs = useWorkspaceJobs(listed.map((row) => row.key).sort())
+  const statusOf = (row: SessionRow): SessionStatus => ({ ...(statuses.get(row.key) ?? IDLE_SESSION_STATUS), workspaceJob: jobs.get(row.key) })
+  // The row whose name is being typed stays listed in the group it had: another list would remount it and lose the text
+  const [renaming, setRenaming] = useState<{ key: string; group: InboxGroup } | null>(null)
+  const groupOf = (row: SessionRow) => renaming?.key === row.key ? renaming.group : inboxGroup(statusOf(row))
+  const isDue = (row: SessionRow) => {
+    const { waiting, unread, running, workspaceJob } = statusOf(row)
+    return renaming?.key === row.key || waiting || unread || running || workspaceJob !== undefined || now - Date.parse(row.updatedAt) < INBOX_AGE_MS
+  }
   const rows = listed.filter((row) => !archived.has(row.key) && !archiving.has(row.key) && isDue(row))
   const release = (key: string) => setArchiving((current) => new Set([...current].filter((other) => other !== key)))
   const archive = async (row: SessionRow) => {
@@ -41,24 +64,72 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
       setError(errorMessage(cause, "Could not archive this session"))
     }
   }
+  /** False keeps the editor open with the typed name. */
+  const rename = async (row: SessionRow, title: string) => {
+    setError("")
+    try {
+      await renameSessionRow(row, title)
+      return true
+    } catch (cause) {
+      setError(errorMessage(cause, "Could not rename this session"))
+      return false
+    }
+  }
   if (rows.length === 0 && !error) return null
 
-  return <section aria-label="Inbox" className="max-h-[40%] shrink-0 overflow-y-auto px-2 pb-2">
+  const groups = Map.groupBy(rows, groupOf)
+  return <section aria-label="Inbox" className="max-h-[40%] shrink-0 space-y-2 overflow-y-auto px-2 pb-2">
     <ErrorText className="px-2 py-1">{error}</ErrorText>
-    <ul>
-      {rows.map((row) => {
-        const isFront = piThreadOf(tab) === row.key
-        return <li key={row.key} className={cn("group/card relative rounded-md text-xs transition-colors hover:bg-surface-elevated hover:text-ink", isFront ? "bg-surface-elevated text-ink" : "text-ink-muted")}>
-          <button onClick={() => onOpenItem?.(threadItem(row.thread, null))} aria-current={isFront || undefined}
-            className="flex w-full min-w-0 rounded-md py-1 pl-2 pr-7 text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
-            <SessionCard row={row} status={statuses.get(row.key)} repositories={repositories} now={now} />
-          </button>
-          <button onClick={() => void archive(row)} aria-label={`Archive ${row.title}`}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-ink-faint opacity-0 transition-colors hover:text-ink group-hover/card:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
-            <Archive className="h-3 w-3" />
-          </button>
-        </li>
-      })}
-    </ul>
+    {INBOX_GROUPS.map((group) => {
+      const members = groups.get(group)
+      return members && <section key={group} aria-label={group}>
+        <h2 className="flex h-7 items-center px-2 text-xs font-medium text-ink-subtle">{group}</h2>
+        <ul>
+          {members.map((row) => <InboxRow key={row.key} row={row} status={statusOf(row)} now={now} isFront={piThreadOf(tab) === row.key}
+            project={piSessionRepository(row, repositories)?.name ?? shortPath(row.cwd)}
+            onOpen={() => onOpenItem?.(threadItem(row.thread, null))} isRenaming={renaming?.key === row.key}
+            onStartRename={() => setRenaming({ key: row.key, group })} onRename={(title) => rename(row, title)}
+            onEndRename={() => setRenaming((current) => current?.key === row.key ? null : current)} onArchive={() => void archive(row)} />)}
+        </ul>
+      </section>
+    })}
   </section>
+}
+
+interface InboxRowProps {
+  row: SessionRow
+  status: SessionStatus
+  project: string
+  now: number
+  isFront: boolean
+  isRenaming: boolean
+  onOpen: () => void
+  onStartRename: () => void
+  onRename: (title: string) => Promise<boolean>
+  onEndRename: () => void
+  onArchive: () => void
+}
+
+const ROW_BUTTON_CLASS = "rounded p-1 text-ink-faint transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+
+/** A session on one line, on the grid of the project tree below; rename and archive cover its end on hover and focus. */
+function InboxRow({ row, status, project, now, isFront, isRenaming, onOpen, onStartRename, onRename, onEndRename, onArchive }: InboxRowProps) {
+  useWatchedThreadWorkspace(row.key)
+  const mark = <PiStatusDot status={status} isSupervisor={row.thread.isSupervisor} />
+  if (isRenaming) {
+    return <li className="flex h-7 items-center gap-2 px-2">
+      <span className="flex w-3 shrink-0 justify-center">{mark}</span>
+      <InlineText value={row.title} label={`Name of ${row.title}`} startEditing onSave={onRename} onDone={onEndRename} />
+    </li>
+  }
+  return <li className={cn("group/card relative rounded-md text-xs transition-colors hover:bg-surface-elevated hover:text-ink has-[:focus-visible]:bg-surface-elevated", isFront ? "bg-surface-elevated text-ink" : "text-ink-muted")}>
+    <button onClick={onOpen} aria-current={isFront || undefined}
+      className="flex h-7 w-full min-w-0 items-center rounded-md px-2 text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+      <SessionCard density="compact" title={row.title} mark={mark} place={project} at={Date.parse(row.updatedAt)} now={now} />
+    </button>
+    <span className="absolute right-1.5 top-1/2 flex -translate-y-1/2 rounded bg-surface-elevated pl-3 opacity-0 transition-opacity group-hover/card:opacity-100 group-has-[:focus-visible]/card:opacity-100">
+      <button onClick={onStartRename} aria-label={`Rename ${row.title}`} className={ROW_BUTTON_CLASS}><Pencil className="h-3 w-3" /></button>
+      <button onClick={onArchive} aria-label={`Archive ${row.title}`} className={ROW_BUTTON_CLASS}><Archive className="h-3 w-3" /></button>
+    </span>
+  </li>
 }

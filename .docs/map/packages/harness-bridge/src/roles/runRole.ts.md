@@ -52,12 +52,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`awaitHandoff`](#interface-awaitHandoff) | function | ×0 | ×0 | The result of a turn sent with `schema` as its output schema. A turn whose output is missing or invalid completes with… | `packages/harness-bridge/src/roles/runRole.ts:144-163` |
-| [`runRole`](#interface-runRole) | function | ×0 | ×0 |  | `packages/harness-bridge/src/roles/runRole.ts:43-73` |
+| [`awaitHandoff`](#interface-awaitHandoff) | function | ×0 | ×0 | The result of a turn sent with `schema` as its output schema. A turn whose output is missing or invalid completes with… | `packages/harness-bridge/src/roles/runRole.ts:142-161` |
+| [`runRole`](#interface-runRole) | function | ×0 | ×0 |  | `packages/harness-bridge/src/roles/runRole.ts:42-73` |
 
 <a id="interface-awaitHandoff"></a>
 
-**`awaitHandoff`** · `packages/harness-bridge/src/roles/runRole.ts:144-163` · function · ×0 files · ×0 uses
+**`awaitHandoff`** · `packages/harness-bridge/src/roles/runRole.ts:142-161` · function · ×0 files · ×0 uses
 
 ```ts
 export async function awaitHandoff(
@@ -75,7 +75,7 @@ either. `onUsage` gets what asking cost.
 
 <a id="interface-runRole"></a>
 
-**`runRole`** · `packages/harness-bridge/src/roles/runRole.ts:43-73` · function · ×0 files · ×0 uses
+**`runRole`** · `packages/harness-bridge/src/roles/runRole.ts:42-73` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInput): Promise<RoleRun<H>>

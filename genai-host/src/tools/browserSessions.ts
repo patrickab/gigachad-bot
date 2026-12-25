@@ -4,12 +4,14 @@
 // - A thread's agent-browser session is named from a hash of its id, so a restarted genai-host finds a running daemon
 //   again; its persistent Chrome profile lives under `$GIGACHAD_TOOLS_STATE_DIR/browser/<session name>`
 // - Every CLI call runs in its own systemd scope (as process.ts's tmux server): the daemon and Chrome it may start
-//   outlive a restart of genai-host's service. The scope is limited to 2 cores and lies in the slice whose browsers the
-//   agent factory counts against the machine's cores. Where no scope can be had (a preview), `releaseAll` ends them at shutdown
-// - The browser starts lazily on any command; a release, agent-browser's idle shutdown or a crash only means the next
+//   outlive a restart of genai-host's service. The scope is limited to 2 cores and lies in the slice that limits all
+//   browsers together. Where no scope can be had (a preview), `releaseAll` ends them at shutdown
+// - The browser starts lazily on any command and on `streamPort` (the user opened it), never on `runningStreamPort` or
+//   `setViewport`, which an open panel calls by itself; a release, agent-browser's idle shutdown or a crash only means the next
 //   command starts it again, so the stream port is read anew on every `streamPort` call
 // - Idle release: `releaseIdle` closes every browser nobody used for `idleReleaseMs` while no Browser panel watched it,
-//   keeping its profile (logins survive). A rendering headless Chrome costs whole cores, and agent-browser's own idle
+//   keeping its profile (logins survive). While the machine is scarce of CPU or memory, `scarceReleaseMs` is enough and
+//   a watching panel does not keep it; the agent acting or a human in control always does. A rendering headless Chrome costs whole cores, and agent-browser's own idle
 //   timer is not enough: one ran on for hours
 // - Browsers an earlier genai-host left running count as used when first seen. A profile under `profileRoot` marks them as
 //   ours: development and production share agent-browser's session list
@@ -20,6 +22,7 @@ import { accessSync, constants, existsSync, readdirSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
+import { isMachineScarce } from "../machineScarcity";
 import { childEnv, inBrowserScope } from "./childEnv";
 import { toolsStateDir } from "./process";
 
@@ -35,6 +38,8 @@ export type BrowserControl = {
 export type BrowserSessions = {
   /** Starts the session's browser when none runs; its stream port, read anew on every call (a restarted daemon has a new one). */
   streamPort(session: SessionId): Promise<number>;
+  /** The stream port of the session's browser if one runs; starts nothing. */
+  runningStreamPort(session: SessionId): Promise<number | undefined>;
   /** Human `holderId` (one stream socket) holds control from now on; the last taker wins. */
   takeControl(session: SessionId, holderId: string): void;
   /** Gives control back to the agent; no-op unless `holderId` holds it. */
@@ -42,16 +47,16 @@ export type BrowserSessions = {
   control(session: SessionId): BrowserControl;
   /** The id of the socket holding control, undefined while the agent holds it. */
   controlHolder(session: SessionId): string | undefined;
-  /** Called on every change of a session's `BrowserControl`; returns the unsubscribe. */
+  /** Called on every change of a session's `BrowserControl` and when its browser started; returns the unsubscribe. */
   onControl(listener: (session: SessionId, control: BrowserControl) => void): () => void;
-  /** Resizes the session's page viewport (CSS pixels), starting the browser when none runs. */
+  /** Resizes the session's page viewport (CSS pixels); without a running browser its next start applies it. */
   setViewport(session: SessionId, width: number, height: number): Promise<void>;
-  /** A Browser panel started or stopped watching the session: a watched browser is never released. */
+  /** A Browser panel started or stopped watching the session: a watched browser is released only while the machine is scarce. */
   viewerOpened(session: SessionId): void;
   viewerClosed(session: SessionId): void;
   /** The thread ended: close its browser, keep its profile; the next command starts it again. Idempotent. */
   release(session: SessionId): Promise<void>;
-  /** Release every browser idle for `idleReleaseMs` without a viewer; answers the agent-browser names released. */
+  /** Release every idle browser (file comment, "Idle release"); answers the agent-browser names released. */
   releaseIdle(): Promise<string[]>;
   /** The thread was deleted: close its browser, drop its state and its profile directory; idempotent. */
   close(session: SessionId): Promise<void>;
@@ -79,6 +84,10 @@ export type BrowserSessionsOptions = {
   profileRoot: string;
   /** How long a browser without a viewer may go unused before `releaseIdle` closes it. */
   idleReleaseMs?: number;
+  /** How long any browser may go unused while the machine is scarce. */
+  scarceReleaseMs?: number;
+  /** Whether CPU or memory is scarce now; default never. */
+  isScarce?: () => boolean;
   /** Clock in epoch milliseconds, for tests. */
   now?: () => number;
 };
@@ -97,6 +106,7 @@ const SESSION_NAME_PREFIX = "gc-";
 const SESSION_HASH_LENGTH = 16;
 const DEFAULT_VIEWPORT: Viewport = { width: 1440, height: 900 };
 const DEFAULT_IDLE_RELEASE_MS = 10 * 60_000;
+const DEFAULT_SCARCE_RELEASE_MS = 5 * 60_000;
 const BROWSER_SETTINGS = { AGENT_BROWSER_STREAM_QUALITY: "85", NO_COLOR: "1" };
 /** Headless Chrome draws on the CPU unless told otherwise: an animated page then costs several cores and streams at a third of the frames. */
 const GPU_CHROME_ARGS = ["--use-angle=gl-egl", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"];
@@ -109,6 +119,7 @@ type ControlState = { humanHolderId: string | undefined; actingCount: number; la
 export const browserSessions: AgentBrowser = createBrowserSessions({
   runner: scopedAgentBrowserRunner("agent-browser"),
   profileRoot: join(toolsStateDir, "browser"),
+  isScarce: isMachineScarce,
 });
 
 /** agent-browser's settings that let Chrome draw on the GPU; none where this user can open no render device. */
@@ -146,6 +157,8 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
   const leftoverSeenAtMs = new Map<string, number>();
   const viewerCounts = new Map<SessionId, number>();
   const idleReleaseMs = options.idleReleaseMs ?? DEFAULT_IDLE_RELEASE_MS;
+  const scarceReleaseMs = options.scarceReleaseMs ?? DEFAULT_SCARCE_RELEASE_MS;
+  const isScarce = options.isScarce ?? (() => false);
   const now = options.now ?? Date.now;
   let versionCheck: Promise<void> | undefined;
 
@@ -198,7 +211,9 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
     await ensureVersion();
     const data = await runJson(session, ["get", "url"], signal);
     const lifecycle = data.lifecycle as { launched?: boolean } | undefined;
-    if (lifecycle?.launched) await applyViewport(session, signal);
+    if (!lifecycle?.launched) return;
+    await applyViewport(session, signal);
+    notify(session);
   }
 
   async function applyViewport(session: SessionId, signal?: AbortSignal): Promise<void> {
@@ -206,8 +221,26 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
     await runJson(session, ["set", "viewport", String(width), String(height)], signal);
   }
 
+  async function runningNames(): Promise<string[]> {
+    const args = ["--json", "session", "list"];
+    return (parseJsonResponse(await options.runner(args), args) as { sessions: string[] }).sessions;
+  }
+
+  const isRunning = async (session: SessionId) => (await runningNames()).includes(sessionName(session));
+
   async function streamPort(session: SessionId): Promise<number> {
     await ensureStarted(session);
+    return readStreamPort(session);
+  }
+
+  async function runningStreamPort(session: SessionId): Promise<number | undefined> {
+    if (!(await isRunning(session))) return undefined;
+    // One an earlier genai-host started is this session's from now on.
+    if (!lastUsedAtMs.has(session)) lastUsedAtMs.set(session, now());
+    return readStreamPort(session);
+  }
+
+  async function readStreamPort(session: SessionId): Promise<number> {
     const status = await runJson(session, ["stream", "status"]);
     if (typeof status.port === "number") return status.port;
     const enabled = await runJson(session, ["stream", "enable"]);
@@ -247,8 +280,7 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
 
   async function setViewport(session: SessionId, width: number, height: number): Promise<void> {
     requestedViewports.set(session, { width, height });
-    await ensureStarted(session);
-    await applyViewport(session);
+    if (await isRunning(session)) await applyViewport(session);
   }
 
   function viewerOpened(session: SessionId): void {
@@ -263,10 +295,12 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
     if (lastUsedAtMs.has(session)) lastUsedAtMs.set(session, now());
   }
 
-  function isIdle(session: SessionId, usedAtMs: number): boolean {
-    const isWatched = viewerCounts.has(session);
-    const isAgentActing = (controlStates.get(session)?.actingCount ?? 0) > 0;
-    return !isWatched && !isAgentActing && now() - usedAtMs >= idleReleaseMs;
+  function isIdle(session: SessionId, usedAtMs: number, isMachineShort: boolean): boolean {
+    const { holder, isAgentActing } = control(session);
+    if (isAgentActing || holder === "human") return false;
+    const unusedMs = now() - usedAtMs;
+    if (isMachineShort && unusedMs >= scarceReleaseMs) return true;
+    return !viewerCounts.has(session) && unusedMs >= idleReleaseMs;
   }
 
   /** No running daemon is fine: closing is idempotent, so its exit code is not checked. */
@@ -282,20 +316,21 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
   /** Bring `leftoverSeenAtMs` up to date with the browsers running now. */
   async function trackLeftovers(): Promise<void> {
     if (!existsSync(options.profileRoot)) return;
-    const args = ["--json", "session", "list"];
-    const { sessions: runningNames } = parseJsonResponse(await options.runner(args), args) as { sessions: string[] };
+    const names = await runningNames();
     const usedNames = new Set([...lastUsedAtMs.keys()].map(sessionName));
     const isLeftover = (name: string) =>
       name.startsWith(SESSION_NAME_PREFIX) && !usedNames.has(name) && existsSync(join(options.profileRoot, name));
-    const leftovers = new Set(runningNames.filter(isLeftover));
+    const leftovers = new Set(names.filter(isLeftover));
     for (const name of leftoverSeenAtMs.keys()) if (!leftovers.has(name)) leftoverSeenAtMs.delete(name);
     for (const name of leftovers) if (!leftoverSeenAtMs.has(name)) leftoverSeenAtMs.set(name, now());
   }
 
   async function releaseIdle(): Promise<string[]> {
     await trackLeftovers();
-    const idleSessions = [...lastUsedAtMs].filter(([session, usedAtMs]) => isIdle(session, usedAtMs)).map(([session]) => session);
-    const idleLeftovers = [...leftoverSeenAtMs].filter(([, seenAtMs]) => now() - seenAtMs >= idleReleaseMs).map(([name]) => name);
+    const isMachineShort = isScarce();
+    const leftoverReleaseMs = isMachineShort ? Math.min(scarceReleaseMs, idleReleaseMs) : idleReleaseMs;
+    const idleSessions = [...lastUsedAtMs].filter(([session, usedAtMs]) => isIdle(session, usedAtMs, isMachineShort)).map(([session]) => session);
+    const idleLeftovers = [...leftoverSeenAtMs].filter(([, seenAtMs]) => now() - seenAtMs >= leftoverReleaseMs).map(([name]) => name);
     await Promise.all([...idleSessions.map(release), ...idleLeftovers.map(closeBrowser)]);
     return [...idleSessions.map(sessionName), ...idleLeftovers];
   }
@@ -314,6 +349,7 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
 
   return {
     streamPort,
+    runningStreamPort,
     takeControl,
     releaseControl,
     control,

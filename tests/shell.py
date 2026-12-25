@@ -22,11 +22,17 @@ def environment_with(binaries: Path, **variables: str) -> dict[str, str]:
 
 
 def run_script(
-    script: Path, environment: dict[str, str], *, input: str | None = None, timeout: float | None = None
+    script: Path, environment: dict[str, str], *arguments: str, input: str | None = None, timeout: float | None = None
 ) -> subprocess.CompletedProcess[str]:
-    """Run *script* with bash, capturing its output without raising on failure."""
+    """Run *script* with bash and *arguments*, capturing its output without raising on failure."""
     return subprocess.run(
-        ["bash", str(script)], input=input, text=True, capture_output=True, env=environment, timeout=timeout, check=False
+        ["bash", str(script), *arguments],
+        input=input,
+        text=True,
+        capture_output=True,
+        env=environment,
+        timeout=timeout,
+        check=False,
     )
 
 

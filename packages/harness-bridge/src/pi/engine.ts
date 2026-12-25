@@ -67,6 +67,7 @@ import { INJECTED_CONTEXT_METHODS } from "./service/injectedContext";
 import { MARK_METHODS, type ArchiveInput, type PinInput } from "./service/marks";
 import { MODEL_SWITCH_METHODS } from "./service/modelSwitch";
 import { SESSION_METHODS } from "./service/protocol";
+import { RENAME_METHODS, type RenameInput } from "./service/rename";
 import { SEARCH_METHODS, type SearchInput } from "./service/search";
 import { SESSION_DELETION_METHODS, type DeleteSessionInput } from "./service/sessionDeletion";
 import { PI_BARE_CAPABILITIES, type WireHarness } from "./service/sessionMethods";
@@ -143,6 +144,11 @@ export class PiEngine implements Engine {
   pin(id: SessionId, pinned: boolean): Promise<void> {
     const input: PinInput = { id, pinned };
     return this.connection.call<void>(MARK_METHODS.pin, input);
+  }
+
+  rename(id: SessionId, title: string): Promise<void> {
+    const input: RenameInput = { id, title };
+    return this.connection.call<void>(RENAME_METHODS.rename, input);
   }
 
   async send(id: SessionId, input: SendInput): Promise<TurnId> {

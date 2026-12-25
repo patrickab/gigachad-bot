@@ -104,7 +104,10 @@ def parse_usage(payload: object, now: float) -> dict[str, Any]:
                 {"provider": entry["provider"], "account": None, "no_limits": not windows, "windows": windows}
             )
         else:
-            reports.append({"provider": entry["provider"], "account": None, "unavailable": True, "windows": []})
+            # Not `no_limits`: the frontend hides providers without limits, a refused one has to stay visible.
+            reports.append(
+                {"provider": entry["provider"], "account": None, "no_limits": False, "unavailable": True, "windows": []}
+            )
     return {"generated_at": payload.get("fetchedAt"), "reports": reports}
 
 
@@ -125,7 +128,8 @@ def provider_usage(refresh: bool = False) -> dict[str, Any]:
 
     `{"generated_at", "reports": [{"provider", "account", "no_limits", "windows": [window]}]}`,
     a window being `{"id", "percent", "resets_in_minutes"}`; a provider whose quota could not be read
-    carries `"unavailable": true` instead, after its last good report has stood in for an hour.
+    additionally carries `"unavailable": true`, with `no_limits` false and no windows, after its last good report
+    has stood in for an hour.
     """
     with _lock:
         now = time.monotonic()

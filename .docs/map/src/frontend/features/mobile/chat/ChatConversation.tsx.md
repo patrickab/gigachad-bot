@@ -4,19 +4,24 @@ A saved chat on the phone: its messages, the message field and the choice of mod
 
 Consumes:
 - The chat session state, which loads, sends and saves
-- The phone thread view's message and tool-call pieces, so chats and agent threads look alike
+- The draft store: the message on its way, and the first message of a chat begun on the new-session screen
+- The phone thread view's message, reasoning and tool-call pieces, so chats and agent threads look alike
+- The shared split of an answer's stored content into reasoning and text
 - The user setting that remembers the last used model
 
 Provides:
 - Follows new text while the reader is at the bottom and leaves the view alone when scrolled up
+- Shows an answer's reasoning as closed folds and its text without the `<thought>` markup, in the order written, saved and while streaming
+- Shows a message on its way dimmed until its reply begins
+- Sends the waiting first message of a newly begun chat by itself once the chat is loaded
 
 State:
 - A model picked here, in component state; it becomes the remembered last model only on send
 
 Facts:
 - While a reply streams only Stop is available: chats cannot be steered or take follow-ups
-- Attachments of earlier messages show as name labels only
-- An answer's reasoning is not split off: its `<thought>` block shows as answer text, tags included
+- Attachments of messages show as name labels only
+- A remembered model the catalogue no longer serves counts as none, and sending then asks for a pick
 
 ## Directory
 
@@ -27,9 +32,12 @@ Facts:
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/features/mobile/MobileComposer.tsx`](../MobileComposer.tsx.md)
 - [`src/frontend/features/mobile/chat/ChatModelPicker.tsx`](ChatModelPicker.tsx.md)
+- [`src/frontend/features/mobile/chat/newChat.ts`](newChat.ts.md)
 - [`src/frontend/features/mobile/chat/useChatSession.ts`](useChatSession.ts.md)
+- [`src/frontend/features/mobile/drafts.ts`](../drafts.ts.md)
 - [`src/frontend/features/mobile/thread/transcriptParts.tsx`](../thread/transcriptParts.tsx.md)
 - [`src/frontend/hooks/useResource.ts`](../../../hooks/useResource.ts.md)
+- [`src/frontend/lib/answerSegments.ts`](../../../lib/answerSegments.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
 - [`src/frontend/lib/settings/userSettings.ts`](../../../lib/settings/userSettings.ts.md)
@@ -42,11 +50,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatConversation`](#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:82-114` |
+| [`ChatConversation`](#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:94-138` |
 
 <a id="interface-ChatConversation"></a>
 
-**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:82-114` · function · ×1 files · ×1 uses
+**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:94-138` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatConversation({ session }: { session: ChatSession })

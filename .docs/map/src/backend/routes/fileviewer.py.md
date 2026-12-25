@@ -18,6 +18,7 @@ Provides:
 Invariants:
 - Storage is asked before the disk, except for the text of an architecture source, which comes from its project's workspace: Postgres is authoritative, and disk would serve the last file write instead.
 - Host files outside the allowed roots are refused.
+- Raw files other than PDFs carry the sandbox policy, whole, as a range and as a 304, since stored HTML must not run script on the API origin.
 - Annotations are keyed by the PDF's SHA-256: copies share them, renames keep them, changed content starts an empty canvas.
 
 Facts:

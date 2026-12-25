@@ -41,11 +41,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DocumentChatSheet`](#interface-DocumentChatSheet) | function | ×1 | ×1 |  | `src/frontend/features/mobile/workbench/DocumentChatSheet.tsx:29-69` |
+| [`DocumentChatSheet`](#interface-DocumentChatSheet) | function | ×1 | ×1 |  | `src/frontend/features/mobile/workbench/DocumentChatSheet.tsx:30-74` |
 
 <a id="interface-DocumentChatSheet"></a>
 
-**`DocumentChatSheet`** · `src/frontend/features/mobile/workbench/DocumentChatSheet.tsx:29-69` · function · ×1 files · ×1 uses
+**`DocumentChatSheet`** · `src/frontend/features/mobile/workbench/DocumentChatSheet.tsx:30-74` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DocumentChatSheet({ chatKey, namedLead, isOpen, hasOpened, onClose }: DocumentChatSheetProps)

@@ -2,7 +2,7 @@
 
 Converts a notebook to one plain text with `# %%` cell markers for Neovim, and applies edited text back.
 
-Neovim edits a notebook as a single script in the percent format, which leaves out the outputs. On the way back the text's cells are matched in order to the existing ones, so that a lightly edited cell keeps its outputs, id and metadata, while a cell moved past others can be replaced by a new one without them.
+Neovim edits a notebook as a single script in the percent format, which leaves out the outputs. On the way back the text's cells are matched to the existing ones, so that a lightly edited cell and an unedited cell moved elsewhere keep their outputs, id and metadata.
 
 Consumes:
 - The merge and apply operations of `notebookSync.ts`, used to turn the new cell list into model changes
@@ -10,7 +10,7 @@ Consumes:
 Provides:
 - The percent text of the live model
 - The cell index for a line of the text, used to run the cell under the cursor
-- Cells untouched in the text keep their source byte for byte, though the text drops their trailing blank lines
+- Cells untouched in the text keep their source byte for byte, though the text drops their trailing blank lines; a code cell holding a marker-like line is the exception, it is split
 
 Invariants:
 - The marker pattern matches the one on the Lua side in `neovim_setup.lua`
@@ -18,8 +18,10 @@ Invariants:
 - The temporary `cell-<index>` ids used for matching never reach the model
 
 Facts:
-- A code line that looks like a marker starts a new cell when the text is read back; while the lines before it are unchanged the old cell also keeps its whole source, so each save adds another copy of the rest
-- Matching runs in three steps: identical cells, same-type cells with at least half their lines in common, then same-type cells at the same place in gaps of equal size
+- A code line that looks like a marker splits its cell on the first save: the first part keeps id, metadata and outputs, the other parts become new cells, and later saves change nothing
+- Matching compares the text's cells with the parts each model cell reads back as, not with the model's cells, so a split-off part never takes the outputs of a real cell
+- Matching runs in four steps: identical cells in order, identical cells anywhere, same-type cells with at least half their lines in common, then same-type cells at the same place in gaps of equal size
+- A cell that is both moved past an unchanged cell and edited in one save is replaced by a new one without outputs, as the last two steps only look between the cells matched in order
 - Non-blank text before the first marker becomes a code cell
 
 ## Directory

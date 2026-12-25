@@ -1,5 +1,9 @@
-/** Tests of the viewer command `repo-map [<name>|<path>]` with its own store root; every serving case runs it as a process. */
-import { afterEach, expect, test } from "bun:test";
+/**
+ * Tests of the viewer command `repo-map [<name>|<path>]` with its own store root.
+ * - A serving case runs it as a process, except where the browser launch is stubbed: there it runs in this process
+ */
+import { afterEach, expect, spyOn, test } from "bun:test";
+import * as childProcess from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { connect } from "node:net";
 import { basename, join } from "node:path";
@@ -310,6 +314,48 @@ test("outside an SSH session the printed URL is opened in the browser", async ()
     await untilFileExists(marker);
     expect(readFileSync(marker, "utf8")).toBe(url);
   }, browserEnvironment(root, marker, {}));
+});
+
+/** Serve on `host` in this process, outside an SSH session, and stop at once; launchedUrls: what a browser was started with. */
+async function serveBriefly(host: string): Promise<{ result: CommandRun; launchedUrls: string[] }> {
+  const { SSH_CONNECTION, SSH_TTY } = process.env;
+  delete process.env.SSH_CONNECTION;
+  delete process.env.SSH_TTY;
+  const launcher = { on: () => launcher, unref: () => {} };
+  const spawnSpy = spyOn(childProcess, "spawn").mockImplementation((() => launcher) as never);
+  // The command listens for signals before it serves; one received by then stops it only after its output and launch
+  const stopOnceListening = (event: string | symbol): void => {
+    if (event === "SIGTERM") queueMicrotask(() => process.emit("SIGTERM"));
+  };
+  process.on("newListener", stopOnceListening);
+  try {
+    const result = await runCommand(["--host", host, "--port", TEST_PORT], createTemporaryDirectory(), createTemporaryDirectory());
+    const launchedUrls = spawnSpy.mock.calls.map((call) => (call[1] as string[]).at(-1)!);
+    return { result, launchedUrls };
+  } finally {
+    process.off("newListener", stopOnceListening);
+    spawnSpy.mockRestore();
+    if (SSH_CONNECTION !== undefined) process.env.SSH_CONNECTION = SSH_CONNECTION;
+    if (SSH_TTY !== undefined) process.env.SSH_TTY = SSH_TTY;
+  }
+}
+
+test("a loopback --host prints the URL alone and opens it in the browser", async () => {
+  const { result, launchedUrls } = await serveBriefly("127.0.0.1");
+
+  expect(result.exitCode).toBe(EXIT_SUCCESS);
+  expect(result.stdout).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/\n$/);
+  expect(launchedUrls).toEqual([result.stdout.trimEnd()]);
+});
+
+test("a --host other than loopback warns that every machine can read the map and opens no browser", async () => {
+  const { result, launchedUrls } = await serveBriefly("0.0.0.0");
+
+  expect(result.exitCode).toBe(EXIT_SUCCESS);
+  const [warning, url] = result.stdout.split("\n");
+  expect(warning).toContain("readable by every machine that can reach 0.0.0.0");
+  expect(url).toMatch(/^http:\/\/0\.0\.0\.0:\d+\/$/);
+  expect(launchedUrls).toEqual([]);
 });
 
 test("with SSH_CONNECTION set no browser is opened and the URL is printed", async () => {

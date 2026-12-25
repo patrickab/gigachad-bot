@@ -2,7 +2,7 @@
 
 Library of ready-made example slides for LaTeX presentations, grouped by what a slide has to show.
 
-Each file is one complete slide with example content, meant as a starting point. The app's slide picker offers these slides, and the example deck shows them all in use. A slide supplies only content; how it looks comes from the macros, environments and chart styles of the presentation theme.
+Each file is one complete slide with example content, meant as a starting point. The app's slide picker offers these slides, and the example deck shows them all in use. A slide supplies the content and a few layout choices, such as frame options, gaps and column widths; the rest of how it looks comes from the macros, environments and chart styles of the presentation theme.
 
 ## Boundaries
 

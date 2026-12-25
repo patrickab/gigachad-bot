@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - Writers of one session in call order, those of different sessions side by side
 - A refusal that names the outside process and its folder
+- The record of the service's own writes, also for a run Pi started by itself, which is not checked because it is already under way
 
 Invariants:
 - The check runs once the lock is held, and anew for every writer that names the session on disk
@@ -18,12 +19,13 @@ Invariants:
 
 State:
 - The queue of writers per session, in memory
-- The modification time after each write made under the lock with the session on disk named, in own-writes.json in the state directory, so a restart still knows them
+- The modification time after each write made under the lock with the session's file named, in own-writes.json in the state directory, so a restart still knows them
 
 Facts:
 - The lock is not reentrant: a writer that waits for the same session's lock inside its own write never finishes
 - A writer that passes only a session id gets neither the outside check nor the record of its write
 - Any modification time other than the recorded one counts as a write from outside
+- The record holds only the file's last change: once a run Pi started by itself has ended, an earlier write by an outside Pi in the same file no longer counts against it
 
 ## Directory
 

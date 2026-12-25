@@ -6,11 +6,13 @@ Gives a reader the story of a task without its full session. The text appears in
 
 Consumes:
 - The task's timeline entries in append order, and its state and open question
+- The coder's last message as the factory answers it, passed in by the owner
 
 Provides:
 - Markdown with the brief, the final message once finished, an open question, then all messages oldest first
 
 Facts:
+- The final message is not taken from the timeline: its last coder entry can be a commit message the coder was asked for
 - The first user entry is skipped as a message because it is the request already shown as the brief
 - Of several coder messages in a row only the last one counts, as the one that ended the turn
 - Failed gates and reviews without an approval, also those that ended without a verdict, are listed as messages to the coder; a failed gate shows its last 15 lines
@@ -29,16 +31,17 @@ Facts:
 
 - [`src/frontend/features/factory/AgentWindow.tsx`](AgentWindow.tsx.md)
 - [`src/frontend/features/factory/TaskView.tsx`](TaskView.tsx.md)
+- [`src/frontend/features/mobile/factory/TaskScreen.tsx`](../mobile/factory/TaskScreen.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`taskBrief`](#interface-taskBrief) | function | ×2 | ×2 |  | `src/frontend/features/factory/taskBrief.ts:43-55` |
+| [`taskBrief`](#interface-taskBrief) | function | ×3 | ×3 |  | `src/frontend/features/factory/taskBrief.ts:43-55` |
 
 <a id="interface-taskBrief"></a>
 
-**`taskBrief`** · `src/frontend/features/factory/taskBrief.ts:43-55` · function · ×2 files · ×2 uses
+**`taskBrief`** · `src/frontend/features/factory/taskBrief.ts:43-55` · function · ×3 files · ×3 uses
 
 ```ts
 export function taskBrief(task: Pick<FactoryTask, "state" | "interrupted" | "question">, entries: readonly FactoryTimelineEntry[]): string

@@ -1,4 +1,4 @@
-// Tests of the transcript over neutral thread items: factory notices, codemode calls, UI parts, folded and pruned context, the
+// Tests of the transcript over neutral thread items: factory notices, the diff of a file edit, codemode calls, UI parts, folded and pruned context, the
 // skill fold of a prompt, and the row of an ended background process.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -67,6 +67,20 @@ describe("ThreadTranscript tool run time", () => {
     expect(container.querySelectorAll(".pi-activity-row")).toHaveLength(2)
     const durations = [...container.querySelectorAll(".pi-activity-row-duration")].map((element) => element.textContent)
     expect(durations).toEqual(["8.4s", ""])
+  })
+})
+
+describe("ThreadTranscript file edit", () => {
+  it("shows the patch the edit's result carries, with its line numbers and the lines around the change", () => {
+    const edit: ThreadItem = {
+      kind: "toolCall", itemId: "e1", callId: "e1", toolName: "edit", args: { path: "a.txt", edits: [{ oldText: "old", newText: "new" }] },
+      result: { content: "Successfully replaced 1 block(s)", isError: false, images: [], diff: "--- a.txt\n+++ a.txt\n@@ -41,2 +41,2 @@\n line before\n-old\n+new\n" },
+    }
+    const { container } = render(<ThreadTranscript transcript={transcriptOf([edit])} fileLinks={fileLinks} />)
+    fireEvent.click(screen.getByRole("button", { name: /^Process details/ }))
+    const diff = container.querySelector(".pi-code")
+    expect(diff).toHaveTextContent(/41\s*line before\s*42\D*old\s*42\D*new/)
+    expect(container.querySelector(".pi-activity-row-outcome")).toHaveTextContent("+1−1")
   })
 })
 

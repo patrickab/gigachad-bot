@@ -20,6 +20,8 @@ export type ToolServerOptions = {
   fixedTokens?: readonly FixedToken[];
   /** JSON file keeping the bound tokens across restarts of the consumer; left out: memory only. */
   statePath?: string;
+  /** How often a running call reports progress to its client, which else gives up on it; default 15 s. */
+  progressIntervalMs?: number;
   /** Gets every UI-only part a tool returns, of every session. */
   onUiOnly?(part: UiOnlyPart): void;
   /** Gets every status line and notice a tool sets or raises, of every session. */

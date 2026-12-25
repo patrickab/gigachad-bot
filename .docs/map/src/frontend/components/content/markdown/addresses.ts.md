@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - Links with a scheme, a root-relative path or a `#` target, opened in a new tab without opener or referrer
 - Images from http(s) or root-relative addresses; other links and images become a visible blocked note
+- Empty anchors with an id or name stay in place as jump targets
 
 Invariants:
 - It must run after the sanitizer: any scheme still present on a link counts as safe here
@@ -18,7 +19,7 @@ Invariants:
 
 Facts:
 - `//host` and `/\host` are blocked because browsers read them as another site; tabs and line breaks are removed before the check because browsers skip them
-- A link element without an address is blocked too
+- A link element without an address is blocked unless it is an empty named anchor: one with content cannot be told from a link whose unsafe address the sanitizer removed
 - One unsafe address in a `srcset` drops the whole `srcset`, while the image itself stays if its `src` is safe
 - It changes the tree in place
 

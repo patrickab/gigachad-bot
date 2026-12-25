@@ -10,8 +10,10 @@
 //   the live session ends the turn `TURN_LEFT_WITHOUT_END` (failed, in events, `awaitTurn` and the file's reading)
 // - Service crash: every turn handed to a Pi process is recorded in `<stateDir>/running-turns.json` (written
 //   synchronously before its marker is sent, removed as it ends). A service starting with entries there ends their
-//   Pi processes left behind (still running with the session file in their argv), then appends `turn.ended` with the
-//   turn's result as its file reads, an `error` notice and `session.updated`, before it answers any client
+//   Pi processes left behind (still running with the session file in their argv), then appends the empty
+//   `pending.updated`, `turn.ended` with the turn's result as its file reads, an `error` notice and
+//   `session.updated`, before it answers any client. Held messages and unread injected context died with the stopped
+//   service's memory: which ones waited is unknown, so the notice says that any unread message was lost
 // Trap: a turn recorded whose marker never reached the file (crash right before it) gets no `turn.ended`: no
 // `turn.started` named it. Works with `sessions.ts` (turn and live-session hooks, notices), `liveSession.ts` (exit)
 // and `turnControl.ts` (pending messages); listed in `OPERATION_GROUPS` of `sessionMethods.ts`.
@@ -42,7 +44,7 @@ const RUNNING_TURNS_FILE = "running-turns.json";
 const LEFTOVER_PI_GRACE_MS = 1000;
 const PROCESS_POLL_INTERVAL_MS = 25;
 const PI_CRASHED_TEXT = "The Pi process of this session ended during the turn, so the turn failed and any message still waiting was dropped; send again to continue";
-const SERVICE_CRASHED_TEXT = "The Pi service stopped during the turn, so the turn failed; send again to continue";
+const SERVICE_CRASHED_TEXT = "The Pi service stopped during the turn, so the turn failed and any message the agent had not read yet was lost; send again to continue";
 
 /** A turn handed to a Pi process: its id, that process and the session file it named. */
 type RecordedTurn = { turn: TurnId; piPid: number | null; file: string };
@@ -104,6 +106,7 @@ class PiProcessLifecycle {
   async endTurnsOfStoppedService(): Promise<void> {
     for (const [id, recorded] of this.runningTurns.entries()) {
       if (recorded.piPid !== null) await endLeftoverPi(recorded.piPid, recorded.file);
+      this.turnControl.announcePending(id);
       const result = await this.storedResultOf(recorded.turn);
       if (result !== null) {
         this.api.appendEvent({ type: "turn.ended", session: id, at: new Date().toISOString(), turn: recorded.turn, result });

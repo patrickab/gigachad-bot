@@ -12,14 +12,16 @@ from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import BaseModel
 
 from backend.http_plumbing import http_errors
+from backend.identity import get_request_identity
 from lib import ollama_models, pi_models, reasoning_levels
 from lib.model_provider_store import ModelProviderStore, providers_for_ui
-from lib.prompt_store import PromptStore
+from lib.prompt_store import PromptNameConflict, PromptStore
 from lib.provider_usage import UsageUnavailable, provider_usage
 
 from .deps import get_model_provider_store, get_prompt_store
 
-router = APIRouter(prefix="/api", tags=["models"])
+# The catalogue and usage routes take no user store, so the login is demanded here.
+router = APIRouter(prefix="/api", tags=["models"], dependencies=[Depends(get_request_identity)])
 
 Models = Annotated[ModelProviderStore, Depends(get_model_provider_store)]
 Prompts = Annotated[PromptStore, Depends(get_prompt_store)]
@@ -260,12 +262,16 @@ def set_prompt_order(body: OrderBody, store: Prompts) -> dict[str, bool]:
 
 
 class PromptSave(BaseModel):
+    """A prompt's text. With `create` the prompt is new, so a taken slug is refused instead of overwritten."""
+
     content: str
+    create: bool = False
 
 
 @router.put("/prompts/{slug}", response_model=SavedPrompt)
 def save_prompt(slug: Slug, body: PromptSave, store: Prompts) -> dict[str, str]:
-    name = store.save(slug, body.content)
+    with http_errors((PromptNameConflict, 409, None)):
+        name = store.create(slug, body.content) if body.create else store.save(slug, body.content)
     return {"slug": slug, "name": name}
 
 

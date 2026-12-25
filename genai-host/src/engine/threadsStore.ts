@@ -4,8 +4,8 @@
  *
  * - Consumes: harness-bridge's engine types and `EngineError`; `stateDir` of `../auth.ts` for the default directory;
  *   the file reads and writes of `../json.ts`
- * - Provides: `openThreadsStore`, read by genai-host's engine; nothing writes the store at runtime and nothing else knows
- *   its files
+ * - Provides: `openThreadsStore`, read by genai-host's engine, which at runtime writes only a renamed thread's title; nothing
+ *   else knows its files
  *
  * Files under the store directory, each written whole (temp file, then rename):
  * - `moved-threads.json`: `{ version: 1, moved }`, old thread id -> `MovedThread`
@@ -36,6 +36,7 @@ import { isRecord, readIfPresent, writeAtomically } from "../json.ts";
 /** One store for every genai-host of the host. */
 export const THREADS_STORE_DIRECTORY = `${stateDir}/threads`;
 
+/** `title`: blank once the thread was renamed, its Pi session's own title then counts. */
 export type MovedThread = { piSession: SessionId; title: string };
 export type FrozenHarness = { id: HarnessId; label: string };
 export type FrozenIndex = { harnesses: FrozenHarness[]; threads: SessionSummary[] };

@@ -18,10 +18,11 @@
 //   by `parentId`), so entries of an abandoned branch never show. A file whose entries name no parent at all is read
 //   in file order instead: Pi's `getBranch` follows `parentId` only (it chains such a file just when migrating a
 //   version 1 file), so this is the catalogue's own fallback, to still show facts for a hand-made unlinked file.
-//   Title = latest `session_info` name, a blank one (Pi's way to clear a name) counting as none, else the first
-//   line of the first user message; model / thinking = latest change entries; updatedAt = the timestamp of the last
+//   Title = latest `session_info` name of the whole file, whatever its branch, as Pi names a session (so a name
+//   outlives a rewind to before it), a blank one (Pi's way to clear a name) counting as none, else the first line
+//   of the first user message; model / thinking = latest change entries; updatedAt = the timestamp of the last
 //   entry that is conversation activity. Upkeep entries (`usage`: Pi's cache warmer appends them for up to 30
-//   minutes after a run) never move it, also when they are all a grown file appended
+//   minutes after a run; `session_info`: a rename) never move it, also when they are all a grown file appended
 // - Last turn: a user message or a turn marker (`harness-bridge.turn`) starts one; the last assistant message after it
 //   ends it (`error` -> failed, `toolUse` -> still without an end, any other stop reason -> ended); a turn-handled
 //   record (`harness-bridge.turn-handled`, a turn whose message Pi handled without a run) ends it too
@@ -108,7 +109,7 @@ type SessionRecord = FileRecord & { scan: ScanState };
 
 type PersistedIndex = { version: number; sessionsDirectory: string; records: FileRecord[] };
 
-const INDEX_VERSION = 6;
+const INDEX_VERSION = 7;
 const INDEX_FILE_NAME = "catalogue-index.json";
 /** How long a change waits for the index write that takes it in, with every other change until then. */
 export const INDEX_WRITE_INTERVAL_MS = 5000;
@@ -124,7 +125,7 @@ const THINKING_LEVELS: ReadonlySet<string> = new Set(["off", "minimal", "low", "
 /** Entry types whose payload the catalogue reads; all are small. */
 const FACT_ENTRY_TYPES: ReadonlySet<string> = new Set(["session_info", "model_change", "thinking_level_change"]);
 /** Entry types Pi writes without anything happening in the conversation; they do not count for `updatedAt`. */
-const UPKEEP_ENTRY_TYPES: ReadonlySet<unknown> = new Set(["usage"]);
+const UPKEEP_ENTRY_TYPES: ReadonlySet<unknown> = new Set(["usage", "session_info"]);
 
 const ENTRY_TYPE_PATTERN = /^\{"type":"([a-z_]+)"/;
 const MESSAGE_ROLE_PATTERN = /^\{"type":"message","id":"[^"]*","parentId":(?:"[^"]*"|null),"timestamp":"[^"]*","message":\{"role":"([A-Za-z]+)"/;
@@ -209,7 +210,19 @@ function scanWholeFile(bytes: Uint8Array): ScanResult {
   const entryLines = entryLinesOf(bytes, bodyLines);
   const isLinked = entryLines.some(hasParent);
   const state = new LineScanner(bytes, initial).scan(isLinked ? activeBranchOf(entryLines) : bodyLines);
-  return { state: { ...state, leafId: entryLines.at(-1)?.id ?? null, isLinked }, scannedBytes: scannedBytesOf(lines) };
+  const sessionName = latestSessionName(bytes, bodyLines);
+  return { state: { ...state, sessionName, leafId: entryLines.at(-1)?.id ?? null, isLinked }, scannedBytes: scannedBytesOf(lines) };
+}
+
+/** The name of the last `session_info` entry in file order, `null` when it is blank or there is none. */
+function latestSessionName(bytes: Uint8Array, lines: Line[]): string | null {
+  for (const line of lines.toReversed()) {
+    const type = ENTRY_TYPE_PATTERN.exec(linePrefix(bytes, line))?.[1];
+    if (type !== undefined && type !== "session_info") continue;
+    const entry = parseObject(lineText(bytes, line));
+    if (entry?.type === "session_info" && typeof entry.name === "string") return entry.name.trim() || null;
+  }
+  return null;
 }
 
 /**

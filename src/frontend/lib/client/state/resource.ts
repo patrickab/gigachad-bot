@@ -44,7 +44,7 @@ const resets = new Set<() => void>()
 const staleRetries = new Set<() => void>()
 const ignore = () => {}
 /** The startup read's bound: an outdated request older than this is aborted, it may hang on a dead connection. */
-const HUNG_REQUEST_MS = 15_000
+export const HUNG_REQUEST_MS = 15_000
 
 export interface ResourceOptions<T> {
   /** Whether a re-read's answer equals the held value, which then keeps its identity and notifies nobody. */

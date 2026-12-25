@@ -2,9 +2,9 @@
 
 Backend rules of the workbench: where its documents live on disk and which agent chats belong to each file.
 
-The workbench is where a user edits a document (LaTeX, Markdown, PDF, canvas or notebook) beside a chat with an agent. The code here lets a reopened document bring back its chat, and keeps files and chats together when a document or its project moves. The backend's routes call it.
+The workbench is where a user edits a document (LaTeX, Markdown, PDF, canvas or notebook) beside a chat with an agent. The code here lets a reopened document bring back its chat, and keeps files and chats together when a document or its project moves. The backend's routes call it, and so do the project rename and the cleanup after a delete.
 
-Each kind of document has one folder in which its chats run, and each document gets a folder of its own inside its project's folder. Renaming a project moves its folders of all kinds together, or puts back those already moved when one fails. The links from file to chats are stored per user in `workbench/chats.json`. When files are relocated, each linked chat is marked as still owed the new path, because an agent told the old path would go on editing there.
+Markdown, PDF and canvas each have one folder in which their chats run, while a LaTeX chat runs in the folder of its LaTeX project. A Markdown or LaTeX document stored in the workbench gets a folder of its own inside its project's folder; PDFs, canvases and files opened from elsewhere on disk stay where they are. Renaming a project moves its folders of all kinds together, or puts back those already moved when one fails, only logging a folder it cannot put back. The links from file to chats are stored per user in `workbench/chats.json`. When files are relocated, each linked chat is marked as still owed the new path, because an agent told the old path would go on editing there.
 
 ## Boundaries
 

@@ -1,139 +1,50 @@
 /**
- * The facts a target sync is built from (contract target-sync), deterministic and without a model: whether a target
- * commit may be synced, which files a sync changes and which of them matter to a branch's work, and the message an
- * affected coder or orchestrator reads. `target-sync.ts` and the task side's sync act on them.
- * - Gate: a plan's landed commit or a wave's merge is green without a proof (its merge ran the gates on that tree);
- *   else a gate proof of the commit decides. A commit whose proof failed stays failing and is never proven again
- * - Affected: the changed files a branch touched, plus the changed files a touched file imports (repo-map's import
- *   graph, direct imports only)
+ * What plans hand in for the syncs of central branches (`central/sync.ts`; contract target-sync).
+ * - `landedCommits`: what the target gate (`central/proof.ts`) cannot know itself, whether a wave's merge or a plan's
+ *   landing produced a commit. Its gates ran on that tree then, so it is green without a proof
+ * - `syncRecords`: that, and the specifications merged waves served, for whoever tells an agent of a sync
+ * - `syncedPlans`: the open central branches of plans; nobody is told of a new tip, a plan has no agent
  */
-import { listWaves } from "../wave/wave-store.ts";
-import { baseProof, needsProof, proofView, redProof, usableProof } from "../wave/gates-prove.ts";
-import { commitSubjects } from "../wave/wave-fixes.ts";
-import type { WaveFile } from "../wave/wave-record.ts";
-import { git, nulList, worktreeChangedPaths } from "../base/git.ts";
+import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
-import type { RunnerEnv } from "../base/spawn.ts";
-import { noteStates } from "memory-store/repo-map";
-import { readPlanState } from "./plan-state.ts";
+import type { CentralBranch, LandedCommits, SyncHooks, SyncRecords } from "../central/central.ts";
+import { isWaveMerge } from "../wave/wave-proof-gate.ts";
+import type { WaveFile } from "../wave/wave-record.ts";
+import { listWaves } from "../wave/wave-store.ts";
+import type { RecentWaves } from "../wave/wave-sync.ts";
 import { findBrainstorm } from "./brainstorm.ts";
+import { readPlanState } from "./plan-state.ts";
+import { isPlanLanded, planCentral } from "./plan-store.ts";
 
-export type TargetGate = { state: "green" } | { state: "pending"; proof: string } | { state: "failing"; proof: string; step: string };
+export const landedCommits: LandedCommits = { isWaveMerge, isPlanLanding };
 
-const GREEN: TargetGate = { state: "green" };
+export const syncRecords: SyncRecords = { landed: landedCommits, servedSpecifications };
 
-/** Lines of diff one sync message shows at most, over all its files. */
-export const SYNC_DIFF_LINES = 400;
+/** The hooks of the plans, found through the waves that name them. */
+export const syncedPlans = (recentWaves: RecentWaves): SyncHooks => ({
+  openBranches: async (repo) => openPlanCentrals(repo, await recentWaves(repo)),
+});
 
-/**
- * Whether `commit` of `target` may be synced. A commit no plan landed is proven (`baseProof`, which skips a wave's merge commit; a
- * passed, flaky or running proof reused) with `fallbackOrigin` told of its end: every commit the factory authored is
- * green already, so the author of an unproven commit is outside it.
- */
-export async function targetGate(repo: string, target: string, commit: string, fallbackOrigin: string | null, env: RunnerEnv): Promise<TargetGate> {
-  const recorded = await recordedTargetGate(repo, commit);
-  if (recorded !== null) return recorded;
-  const proofId = await baseProof(repo, target, commit, fallbackOrigin, null, env);
-  return proofId === null ? GREEN : gateOfProof(proofId);
+/** The plan stores `waves` name. */
+function planStoresOf(waves: readonly WaveFile[]): Set<string> {
+  return new Set(waves.flatMap(({ declaration }) => (declaration.plan === null ? [] : [declaration.plan])));
 }
 
-/** `targetGate` from what is recorded, starting nothing; null when only a new proof can tell. */
-export async function recordedTargetGate(repo: string, commit: string): Promise<TargetGate | null> {
-  const waves = await listWaves({ repo });
-  if (await isLandedByPlan(waves, commit)) return GREEN;
-  const red = await redProof(repo, commit);
-  if (red !== undefined) return { state: "failing", proof: red.id, step: red.failing?.step ?? "" };
-  if (!(await needsProof(repo, commit))) return GREEN;
-  const proofId = await usableProof(repo, commit);
-  return proofId === null ? null : gateOfProof(proofId);
+async function openPlanCentrals(repo: string, waves: readonly WaveFile[]): Promise<CentralBranch[]> {
+  const branches: CentralBranch[] = [];
+  for (const store of planStoresOf(waves)) {
+    const plan = await readPlanState(store);
+    if (plan !== null && plan.repo === repo && !(await isPlanLanded(store))) branches.push(planCentral(plan));
+  }
+  return branches;
 }
 
-async function gateOfProof(proofId: string): Promise<TargetGate> {
-  const proof = await proofView(proofId);
-  if (proof.state === "running") return { state: "pending", proof: proofId };
-  if (proof.state === "failing") return { state: "failing", proof: proofId, step: proof.failing?.step ?? "" };
-  return GREEN;
-}
-
-/** A plan of `waves` landed `commit` last. */
-async function isLandedByPlan(waves: readonly WaveFile[], commit: string): Promise<boolean> {
-  const stores = new Set(waves.flatMap((wave) => (wave.declaration.plan === null ? [] : [wave.declaration.plan])));
-  for (const store of stores) {
+/** Whether a plan of `repo`'s waves landed `commit` last. */
+async function isPlanLanding(repo: string, commit: string): Promise<boolean> {
+  for (const store of planStoresOf(await listWaves({ repo }))) {
     if ((await readPlanState(store))?.landed?.commit === commit) return true;
   }
   return false;
-}
-
-/** Files `from..to` changes, sorted. */
-export async function changedFiles(cwd: string, from: string, to: string): Promise<string[]> {
-  return nulList(await git(runCommand, cwd, ["diff", "--no-renames", "--name-only", "-z", from, to])).sort();
-}
-
-/** Files changed since `base` in `root`: committed plus uncommitted (tracked and untracked), sorted. */
-export async function touchedFiles(root: string, base: string): Promise<string[]> {
-  return (await worktreeChangedPaths(runCommand, root, base)).sort();
-}
-
-/**
- * The changed files that matter to the touched ones, sorted: changed ∩ touched, plus each changed file a touched file
- * imports (repo-map's imports, read at `commit` of `repo`, null = its working tree). Empty = unaffected.
- */
-export async function affectedFiles(repo: string, commit: string | null, changed: readonly string[], touched: readonly string[]): Promise<string[]> {
-  if (changed.length === 0 || touched.length === 0) return [];
-  const changedSet = new Set(changed);
-  const touchedEntries = await noteStates(repo, touched, commit === null ? {} : { commit });
-  const overlap = touched.filter((path) => changedSet.has(path));
-  const importedChanges = touchedEntries.flatMap((entry) => entry.imports).filter((path) => changedSet.has(path));
-  return [...new Set([...overlap, ...importedChanges])].sort();
-}
-
-export interface SyncMessageInput {
-  cwd: string;
-  from: string;
-  to: string;
-  files: string[];
-  conflicts: string[];
-}
-
-/**
- * The message of an affected sync: `conflicts` first (resolving them comes before one's own work), the waves merged
- * in `from..to` with the specifications they served, the subjects of the commits touching `files`, then each file's
- * diff, cut at `SYNC_DIFF_LINES` in total; a file cut or left out is named with the `git diff` that shows it.
- */
-export async function syncMessage({ cwd, from, to, files, conflicts }: SyncMessageInput): Promise<string> {
-  const range = `${from.slice(0, 8)}..${to.slice(0, 8)}`;
-  const sections = [`The commits ${range} of your source branch were merged into your branch; they change files your work touches or imports.`];
-  if (conflicts.length > 0) {
-    sections.push(`Conflicts: these files hold conflict markers. Resolving them is the first work, before your own:\n${bulletList(conflicts)}`);
-  }
-  const served = await servedSpecifications(cwd, from, to);
-  if (served.length > 0) sections.push(`Specifications the merged waves served:\n${bulletList(served)}`);
-  sections.push(`Changed files that matter to your work:\n${bulletList(files)}`);
-  sections.push(`Commits on them:\n${await commitSubjects(cwd, from, to, files)}`);
-  sections.push(await cappedDiffs(cwd, from, to, files));
-  return sections.join("\n\n");
-}
-
-function bulletList(lines: readonly string[]): string {
-  return lines.map((line) => `- ${line}`).join("\n");
-}
-
-/** Each file's `from..to` diff until `SYNC_DIFF_LINES` are shown; the rest named with its command. */
-async function cappedDiffs(cwd: string, from: string, to: string, files: readonly string[]): Promise<string> {
-  const shown: string[] = [];
-  const named: string[] = [];
-  let budget = SYNC_DIFF_LINES;
-  for (const file of files) {
-    const command = `git diff ${from} ${to} -- ${file}`;
-    const diffLines = (await git(runCommand, cwd, ["diff", "--no-color", "--no-ext-diff", from, to, "--", file])).split("\n");
-    const kept = diffLines.slice(0, budget);
-    budget -= kept.length;
-    if (kept.length > 0) shown.push(kept.join("\n"));
-    if (kept.length < diffLines.length) named.push(command);
-  }
-  const diff = shown.length === 0 ? "" : `Diff:\n${shown.join("\n")}`;
-  const rest = named.length === 0 ? "" : `Diff cut at ${SYNC_DIFF_LINES} lines; the rest:\n${bulletList(named)}`;
-  return [diff, rest].filter((part) => part !== "").join("\n\n");
 }
 
 /** `<id> <title> (full text: <specification log>)` of every specification a wave merged in `from..to` served. */

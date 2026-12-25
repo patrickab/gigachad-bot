@@ -4,7 +4,7 @@
   `factory.yaml` in its live variant (`PreviewConfig.live_variant`), plus its `review_gate` when it has one
 - `{repo_path}` is the primary checkout, `{worktree_path}` the workspace's folder; one throwaway database per preview
 - State lives beside the task previews' under key `live-<workspace id>`, with the same lock and port range. A preview
-  keeps its ports, `agent_url` and an empty-made database from its first selection until `forget`, also while stopped
+  keeps its ports, `agent_url` and an empty-made database from `prepare` or its first selection until `forget`, also while stopped
 - With `database: copy` (contract live-preview-database) every start but a crash's restart works on a fresh copy of the
   development database (`lib.database_copy`), and a stop or a failed copy or setup drops it (a preview that never
   became ready keeps it until the next select or stop). The copy runs outside the lock in a process of its
@@ -14,17 +14,19 @@
 - Warm set: per repository the most recently selected previews run, as many as the machine's `warm_previews`
   (`lib.machine_settings`) and always the selected one; a selection stops the least recently selected others of its
   repository only
-- Idle: `stop_idle` stops a running preview nobody selected for `IDLE_SECONDS`, unless an agent's browser holds a
-  connection to its own gate; the browser selects again every few minutes while its tab is in view
+- Only the user (`select`) and the agent (`open_for_agent`, its browser opening `agent_url`) start a preview: `prepare`
+  gives a new workspace its `agent_url` and runs nothing. One the user stopped (`stop`) stays so until one of the two
+- Idle: `stop_idle` stops a running preview nobody selected or kept (`keep`) for `IDLE_SECONDS`, unless an agent's
+  browser holds a connection to its own gate; the browser keeps it every few minutes while its tab is in view
 - After a preview was ready only a process that ended counts as a crash: one that runs but does not answer is
   reloading and reads `starting`. A crash restarts the preview on the next `status` or `select`, keeping its error;
   a preview that failed before it was ready stays `failed` until `select`
-- `select` raises `PreviewError` when a first selection gets no ports or empty database, the section is invalid or the
+- `prepare` and `select` raise `PreviewError` when a new preview gets no ports or empty database, the section is invalid or the
   machine's settings cannot be read (nothing is started or stopped then); a failed copy, setup or process leaves the
   preview `failed` instead. It also raises when the preview gate's address cannot be worked out
 - `status` answers `failed` without a URL and with the reason when a preview that starts or runs has no gate address.
   It stores nothing then: the preview reads normally again once the address resolves
-- All three may block on subprocesses, the database and HTTP: callers run them with `asyncio.to_thread`
+- All of them may block on subprocesses, the database and HTTP: callers run them with `asyncio.to_thread`
 """
 
 import os
@@ -77,6 +79,9 @@ IDLE_SECONDS = 15 * 60
 # No process of a section can have this name: a `PortName` holds no dash.
 COPY_PROCESS = "database-copy"
 TCP_ESTABLISHED = "01"
+# How long an agent's open waits for the app.
+OPEN_WAIT_SECONDS = 180.0
+OPEN_POLL_SECONDS = 0.5
 SOURCE_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -98,7 +103,8 @@ class LiveState(PreviewState):
     """What `state.json` keeps of a workspace's preview besides a task preview's fields.
 
     - `selected_at` orders the warm set of `repo`
-    - `is_stopped`: runs nothing (stopped by the warm set, or never started); ports, `agent_url` and an empty-made database stay
+    - `is_stopped`: runs nothing (stopped by the user, the warm set or idleness, or never started); ports, `agent_url` and
+      an empty-made database stay
     - `is_failed`: its last start failed; `error` says why
     - `was_ready`: every process answered since the last start, so a process that ends now crashed
     - `is_database_copied`: the last fresh start made `database` as a copy, which a stop or a failed copy or setup drops
@@ -114,6 +120,24 @@ class LiveState(PreviewState):
     was_ready: bool = False
     is_database_copied: bool = False
     error: str | None = None
+
+
+def prepare(workspace_id: str, repo: Path, worktree: Path) -> WorkspacePreview | None:
+    """Give the workspace its preview without starting it; one it already has is left as it is.
+
+    None when *worktree*'s `factory.yaml` has no `preview` section.
+    """
+    key = _key(workspace_id)
+    try:
+        config = _preview_config(worktree).live_variant()
+    except PreviewNotConfigured:
+        return None
+    with _locked():
+        if _read(key) is None:
+            state = _new_live_state(key, config, repo, worktree)
+            Path(state.data_dir).mkdir(parents=True, exist_ok=True)
+            _write_state(state)
+    return status(workspace_id)
 
 
 def select(workspace_id: str, repo: Path, worktree: Path) -> WorkspacePreview | None:
@@ -143,8 +167,60 @@ def select(workspace_id: str, repo: Path, worktree: Path) -> WorkspacePreview | 
     return None if state is None else _preview_of(state)
 
 
+def open_for_agent(workspace_id: str, repo: Path, worktree: Path, url: str) -> str | None:
+    """Start the workspace's preview when *url* is its address, and wait until it answers; why it does not, else None."""
+    state = _read(_key(workspace_id))
+    if state is None or _address(url) != _address(state.agent_url):
+        return None
+    try:
+        preview = select(workspace_id, repo, worktree)
+        deadline = time.monotonic() + OPEN_WAIT_SECONDS
+        while preview is not None and preview.state == "starting":
+            if time.monotonic() > deadline:
+                return f"it is still starting after {OPEN_WAIT_SECONDS:.0f} s, open it again"
+            time.sleep(OPEN_POLL_SECONDS)
+            preview = status(workspace_id)
+    except PreviewError as exc:
+        return str(exc)
+    if preview is None or preview.state == "ready":
+        return None
+    return preview.error or "it was stopped"
+
+
+def _address(url: str) -> tuple[str | None, int | None]:
+    try:
+        parts = urlsplit(url)
+        return "127.0.0.1" if parts.hostname == "localhost" else parts.hostname, parts.port
+    except ValueError:  # no valid port
+        return None, None
+
+
+def keep(workspace_id: str) -> WorkspacePreview | None:
+    """Count a running preview as used now, which starts nothing; its status."""
+    key = _key(workspace_id)
+    with _locked():
+        state = _read(key)
+        if state is not None and not (state.is_stopped or state.is_failed):
+            state.selected_at = time.time()
+            _write_state(state)
+    return status(workspace_id)
+
+
+def stop(workspace_id: str) -> WorkspacePreview | None:
+    """Stop the workspace's preview until it is selected again; its status."""
+    key = _key(workspace_id)
+    with _locked():
+        _reap()
+        state = _read(key)
+        if state is not None and not state.is_stopped:
+            state.is_failed = False
+            state.error = None
+            _stop(state)
+    return status(workspace_id)
+
+
 def status(workspace_id: str) -> WorkspacePreview | None:
-    """The workspace's preview; None when it was never selected or was forgotten."""
+    """The workspace's preview; None when it was never prepared or selected, or was forgotten."""
     state = _checked_state(_key(workspace_id))
     if state is None:
         return None

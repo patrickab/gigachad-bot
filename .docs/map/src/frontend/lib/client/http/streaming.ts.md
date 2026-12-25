@@ -1,22 +1,22 @@
 # `src/frontend/lib/client/http/streaming.ts`
 
-Turns the chat reply stream into the assistant message being shown, with its tool calls and errors.
+Decodes the chat reply stream and folds its text and tool calls into the assistant message being shown.
 
 Consumes:
 - The event names and JSON payloads of the backend's chat stream
 
 Provides:
-- Decoded events, their folding into a message, and closing tool calls the turn left open
+- Decoded events, the folding of text and tool calls into a message, and closing tool calls the turn left open
 
 Invariants:
 - Once a turn ends for any reason, running tool calls have to be settled as errors, or a saved chat reloads with a spinner
 
 Facts:
+- An error event is only decoded here: its text has to end open reasoning first, and the data layer may not import the code that knows the reasoning tags, so the chat turn appends it
 - The message is changed in place; the chat store publishes the copy
 - Unknown event names are ignored, so the backend can add events, while malformed JSON throws and fails the turn
 - A result for an unknown call id is dropped
 - Usage and the end of the stream are left to the caller
-- A stream error is appended to the message's text
 
 ## Directory
 

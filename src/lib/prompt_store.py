@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 import yaml
 
 import config
-from lib.data_store import DataStore, StorageNotFoundError, overwrite_text, read_text_or
+from lib.data_store import DataStore, StorageNotFoundError, create_text, overwrite_text, read_text_or
 from lib.storage_namespace import PROMPT
 
 if TYPE_CHECKING:
@@ -59,6 +59,10 @@ def seed_prompts(store: DataStore) -> None:
             store.mkdir(key)
         else:
             store.write_bytes(key, path.read_bytes())
+
+
+class PromptNameConflict(Exception):
+    """Another prompt already has the slug of the new one."""
 
 
 class PromptStore:
@@ -126,11 +130,24 @@ class PromptStore:
         """Return the raw (unresolved) file content for a prompt by filename slug."""
         return read_text_or(self._store, self._key(slug))
 
-    def save(self, slug: str, content: str) -> str:
-        """Write a prompt file. Returns the resolved name."""
-        overwrite_text(self._store, self._key(slug), content)
+    @staticmethod
+    def _name(slug: str, content: str) -> str:
+        """The name the frontmatter of *content* gives, else *slug*."""
         meta, _ = _parse_frontmatter(content)
         return str(meta.get("name", slug))
+
+    def create(self, slug: str, content: str) -> str:
+        """Write a new prompt file, raising PromptNameConflict when *slug* is taken. Returns the resolved name."""
+        try:
+            create_text(self._store, self._key(slug), content)
+        except FileExistsError as exc:
+            raise PromptNameConflict(f'A prompt is already stored as "{slug}", choose another name') from exc
+        return self._name(slug, content)
+
+    def save(self, slug: str, content: str) -> str:
+        """Create or overwrite a prompt file. Returns the resolved name."""
+        overwrite_text(self._store, self._key(slug), content)
+        return self._name(slug, content)
 
     def delete(self, slug: str) -> bool:
         key = self._key(slug)

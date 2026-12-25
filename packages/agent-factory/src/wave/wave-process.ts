@@ -113,7 +113,7 @@ export async function targetConfig(declaration: WaveDeclaration, root: string) {
 }
 
 /**
- * The review folder: the pi-slot this process holds for the wave, else one leased on the wave's branch. Null when the
+ * The review folder: the pi-slot this process holds for the wave, else one leased on the wave's central branch. Null when the
  * runner stops or the step is cancelled while queued. A rebase a dead run left in progress is aborted. No agent runs in it. Its gates see the
  * wave's cross-repository dependencies.
  */
@@ -126,7 +126,7 @@ export async function holdReviewSlot(fold: WaveFold): Promise<PiSlot | null> {
   return lease.slot;
 }
 
-/** Releases the held review folder, its HEAD detached so the branch is free; idempotent. */
+/** Releases the held review folder, its HEAD detached so the central branch is free; idempotent. */
 export async function releaseReviewSlot(): Promise<void> {
   const lease = reviewLease;
   reviewLease = null;

@@ -50,6 +50,7 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
   search: [({ engine }) => engine.search("capability check")],
   archive: [({ engine, session }) => engine.archive(session, true)],
   pin: [({ engine, session }) => engine.pin(session, true)],
+  rename: [({ engine, session }) => engine.rename(session, "Capability check")],
   checkpoints: [
     ({ engine, session }) => engine.checkpoints(session),
     ({ engine, session }) => engine.rewind(session, UNKNOWN_CHECKPOINT, { restoreFiles: false }),

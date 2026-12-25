@@ -10,6 +10,7 @@
  */
 import { RUNTIME_PARTS, type GateKind, type GateTime, type RuntimeBreakdown, type RuntimeInsight, type RuntimePart, type TimeShare } from "../answers.ts";
 import type { GateFact, RunFacts, RuntimeSpan, SpanKind } from "../base/run-facts.ts";
+import { INFRA_EXIT, KILLED_EXIT } from "../task/state.ts";
 import type { InsightWave } from "./insights.ts";
 
 const PART_OF_SPAN: Record<SpanKind, RuntimePart> = { agent: "agents", slot_wait: "slotWait", review_wait: "reviewWait", answer_wait: "answerWait", landing: "landing" };
@@ -103,13 +104,20 @@ function sharesOf(ms: Record<RuntimePart, number>, wallMs: number): Record<Runti
 function gateTimes(gates: readonly GateFact[]): Partial<Record<GateKind, GateTime>> {
   const times: Partial<Record<GateKind, GateTime>> = {};
   for (const gate of gates) {
-    const time = (times[gate.kind] ??= { runs: 0, queueMs: 0, runMs: 0 });
+    const time = (times[gate.kind] ??= { runs: 0, failed: 0, queueMs: 0, runMs: 0 });
     const startedMs = Date.parse(gate.startedAt);
     time.runs += 1;
+    if (failedCheck(gate)) time.failed += 1;
     time.queueMs += startedMs - Date.parse(gate.queuedAt);
     time.runMs += Date.parse(gate.endedAt) - startedMs;
   }
   return times;
+}
+
+/** Whether a check failed: a killed run or a broken environment says nothing about the change. */
+function failedCheck({ passed, steps }: GateFact): boolean {
+  const exit = steps.at(-1)?.exit;
+  return !passed && exit !== INFRA_EXIT && exit !== KILLED_EXIT;
 }
 
 function stepTimes(gates: readonly GateFact[]): RuntimeBreakdown["steps"] {

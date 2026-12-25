@@ -106,6 +106,11 @@ export function AppShell() {
     tabManagerRef.current?.showChat(historyFile)
   }, [])
 
+  // The tab that asked, not the one in front: the user may have switched tabs while the backend branched
+  const handleOpenBranch = useCallback((historyFile: string, tabId: string) => {
+    tabManagerRef.current?.showChat(historyFile, tabId)
+  }, [])
+
   const handleOpenItem = useCallback((item: WorkspaceItem, inNewTab = false) => {
     if (!inNewTab) {
       tabManagerRef.current?.showItem(item)
@@ -176,7 +181,7 @@ export function AppShell() {
                   </AppChrome>
                 )}
               >
-                <TabContent onOpenChat={handleOpenChat} onOpenItem={handleOpenItem} reveal={reveal} />
+                <TabContent onOpenChat={handleOpenBranch} onOpenItem={handleOpenItem} reveal={reveal} />
               </TabManager>
             </EnabledToolsProvider>
             {dashboardSlug && <LazyProjectDashboard key={dashboardSlug} slug={dashboardSlug} onClose={closeDashboard} />}

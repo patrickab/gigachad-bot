@@ -1,15 +1,13 @@
 /**
  * The machine's one budget of cores for heavy commands (contract core-budget): a command waits until its cores are free,
  * then runs measured and limited to them.
- * - `claimsToStart` alone decides who may start: pure, over the machine's budget, what is held, who waits and how many
- *   browsers live.
+ * - `claimsToStart` alone decides who may start: pure, over the machine's budget, what is held and who waits.
  *   `wantedCores` alone decides how many cores a request wants, for a check or probe by `core-sizes.ts`
  * - State under `<factory home>/core-budget`: one file per booking in `bookings/`, waiting until it has a `gotAt`,
  *   `budget.lock`, under which every booking gets its cores, and `sizes.json` (`core-sizes.ts`). A booking whose process died counts no more
  * - A waiter starts itself, at its next look. Every process orders the waiters alike (`startable` sorts by id first),
  *   else two of the same age could each wait for the other
- * - A browser is counted, never booked: the units of `BROWSER_SLICE` (`base/control-group.ts`), read at every look, take
- *   cores from what commands can book, as many as `base/spawn.ts` limits them to, but always leave those of one suite
+ * - A browser neither books nor takes cores from commands: `base/spawn.ts` limits all of them together
  * - Its size comes from the machine file (package `machine-settings`), read at every look: a waiter follows a changed
  *   file and fails on an invalid one
  * - A command inside a booked one (`FACTORY_SLOT_HELD` in the environment it would get) books nothing: waiting for cores
@@ -22,12 +20,10 @@ import { constants } from "node:os";
 import { join } from "node:path";
 import { machineSettings, type MachineSettings } from "machine-settings";
 import type { CommandUse, CoreBooking, MachineUsage } from "../answers.ts";
-import { BROWSER_SLICE, sliceControlGroup, unitsInGroup } from "../base/control-group.ts";
 import { procAlive, procStart, withLock } from "../base/lock.ts";
 import { commandName, runMeasured, type MeasuredOptions } from "../base/machine-usage.ts";
 import { runCommand, SLOT_HELD_ENV, TEST_JOBS_ENV, type CommandResult, type Exec } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
-import { CORES_PER_BROWSER, MAX_BROWSER_CORES } from "../base/spawn.ts";
 import { ifMissing, writeAtomic } from "../base/util.ts";
 import { recordedSize } from "./core-sizes.ts";
 
@@ -47,8 +43,6 @@ export type CoresLook = {
   reserved: number;
   held: (CoreRequest & { cores: number; pid: number; since: string })[];
   waiting: (CoreRequest & { pid: number; parentPid: number; since: string })[];
-  /** Live browsers and the cores counted for them. */
-  browsers: { live: number; cores: number };
 };
 
 export type BookedOptions = Omit<MeasuredOptions, "use" | "cores" | "booking"> & {
@@ -56,8 +50,6 @@ export type BookedOptions = Omit<MeasuredOptions, "use" | "cores" | "booking"> &
   stop?: () => boolean;
   /** Called once, when the cores are held and before the command starts; never inside a booked command. */
   onBooked?: (booking: CoreBooking) => void;
-  /** The control group whose units count as live browsers; default `BROWSER_SLICE`. */
-  browserGroup?: string;
 };
 
 /** What the decision sees of a booking: the cores it holds, or wants while it waits. */
@@ -91,14 +83,6 @@ async function wantedCores({ use }: CoreRequest, command: string, { suiteCores }
 
 const bookableCores = ({ cores, reserved }: MachineBudget): number => Math.max(1, cores - reserved);
 
-/** The cores live browsers take from commands: never so many that a suite could not start. */
-function browserCores(budget: MachineBudget, liveBrowsers: number): number {
-  const coresBesideOneSuite = Math.max(0, bookableCores(budget) - budget.suiteCores);
-  return Math.min(CORES_PER_BROWSER * liveBrowsers, MAX_BROWSER_CORES, coresBesideOneSuite);
-}
-
-const countLiveBrowsers = (browserGroup: string): number => unitsInGroup(browserGroup)?.length ?? 0;
-
 /**
  * The waiting claims that may start now, each with the cores it gets.
  * - Checks, then merges, then agents, the oldest first within each; one that cannot start lets the next ones pass
@@ -109,9 +93,8 @@ export function claimsToStart<Claim extends CoreClaim>(
   held: readonly CoreClaim[],
   waiting: readonly Claim[],
   nowMs: number,
-  liveBrowsers: number,
 ): Claim[] {
-  const commandCores = bookableCores(budget) - browserCores(budget, liveBrowsers);
+  const commandCores = bookableCores(budget);
   const queue = waiting.map((claim) => ({ ...claim, cores: Math.min(claim.cores, commandCores) })).sort(byTurn);
   const overdue = queue.filter((claim) => nowMs - askedMs(claim) > OVERTAKING_LIMIT_MS);
   const starting: Claim[] = [];
@@ -191,19 +174,19 @@ async function newBooking(request: CoreRequest, command: string): Promise<Bookin
 }
 
 /** `own` with the cores it may hold now, null when it must wait. */
-async function startable(own: Booking, browserGroup: string): Promise<Booking | null> {
+async function startable(own: Booking): Promise<Booking | null> {
   const others = (await readBookings()).filter(({ id }) => id !== own.id);
   const waiting = [...others.filter((booking) => !isHeld(booking)), own].sort((a, b) => a.id.localeCompare(b.id));
-  const starting = claimsToStart(machineSettings(), others.filter(isHeld), waiting, Date.now(), countLiveBrowsers(browserGroup));
+  const starting = claimsToStart(machineSettings(), others.filter(isHeld), waiting, Date.now());
   return starting.find(({ id }) => id === own.id) ?? null;
 }
 
 /** Holds the cores of `own` if it may start now. */
-async function tryToHold(own: Booking, browserGroup: string): Promise<HeldBooking | null> {
+async function tryToHold(own: Booking): Promise<HeldBooking | null> {
   // A look without the lock first, so that the many looks of waiting processes never queue for it.
-  if ((await startable(own, browserGroup)) === null) return null;
+  if ((await startable(own)) === null) return null;
   return withLock(join(stateDir(), "budget.lock"), "the machine's core budget is busy", LOCK_WAIT_MS, async () => {
-    const booking = await startable(own, browserGroup);
+    const booking = await startable(own);
     if (booking === null) return null;
     const held = { ...booking, gotAt: new Date().toISOString() };
     await writeBooking(held);
@@ -212,10 +195,10 @@ async function tryToHold(own: Booking, browserGroup: string): Promise<HeldBookin
 }
 
 /** Waits until the cores of `own` are held; null when `stop()` ended the wait. The caller removes the booking. */
-async function waitForCores(own: Booking, stop: () => boolean, browserGroup: string): Promise<HeldBooking | null> {
+async function waitForCores(own: Booking, stop: () => boolean): Promise<HeldBooking | null> {
   let isShownWaiting = false;
   while (!stop()) {
-    const held = await tryToHold(own, browserGroup);
+    const held = await tryToHold(own);
     if (held !== null) return held;
     if (!isShownWaiting) await writeBooking(own);
     isShownWaiting = true;
@@ -226,7 +209,7 @@ async function waitForCores(own: Booking, stop: () => boolean, browserGroup: str
 
 /** Runs `argv` measured on the cores of `request`, once they are free; at once and unbooked inside a booked command. */
 export async function runBooked(argv: string[], request: CoreRequest, options: BookedOptions): Promise<CommandResult & { usage: MachineUsage }> {
-  const { stop = () => false, onBooked, browserGroup = sliceControlGroup(BROWSER_SLICE), ...measuredOptions } = options;
+  const { stop = () => false, onBooked, ...measuredOptions } = options;
   const isInsideBooked = Boolean({ ...process.env, ...options.env }[SLOT_HELD_ENV]);
   if (isInsideBooked) {
     const { command, subject, exec = runCommand, ...commandOptions } = measuredOptions;
@@ -236,7 +219,7 @@ export async function runBooked(argv: string[], request: CoreRequest, options: B
   const command = options.command ?? commandName(argv);
   const own = await newBooking(request, command);
   try {
-    const held = await waitForCores(own, stop, browserGroup);
+    const held = await waitForCores(own, stop);
     if (held === null) return { ...KILLED, usage: NOTHING_MEASURED };
     const { cores, askedAt, gotAt } = held;
     const booking: CoreBooking = { cores, askedAt, gotAt };
@@ -276,18 +259,15 @@ export async function runBookedAttached(argv: string[], request: CoreRequest, fo
   }
 }
 
-/** Who holds cores, who waits for them and which browsers live now. */
-export async function lookCores(browserGroup = sliceControlGroup(BROWSER_SLICE)): Promise<CoresLook> {
-  const budget = machineSettings();
-  const { cores, reserved } = budget;
-  const liveBrowsers = countLiveBrowsers(browserGroup);
+/** Who holds cores and who waits for them now. */
+export async function lookCores(): Promise<CoresLook> {
+  const { cores, reserved } = machineSettings();
   const bookings = await readBookings();
   return {
     cores,
     reserved,
     held: bookings.filter(isHeld).map(({ use, by, cores, pid, gotAt }) => ({ use, by, cores, pid, since: gotAt })),
     waiting: bookings.filter((booking) => !isHeld(booking)).map(({ use, by, pid, parentPid, askedAt }) => ({ use, by, pid, parentPid, since: askedAt })),
-    browsers: { live: liveBrowsers, cores: browserCores(budget, liveBrowsers) },
   };
 }
 

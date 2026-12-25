@@ -4,7 +4,7 @@ Shows a chat attachment without leaving the conversation: a peek on hover, a ful
 
 The message box, sent messages and the agent view all let the user look into an attachment, and they share these views so it looks the same everywhere.
 
-Hovering opens a small scrollable card; a click opens images in a floating window and everything else in the tab's side panel. Text can be read rendered or edited in Neovim, a PDF switched to its extracted text. An edit is not stored here: it goes to the function the caller passed in, and if that rejects, the edit did not happen.
+Hovering opens a small scrollable card; a click opens images in a floating window and everything else in the tab's side panel. Text can be read rendered or, where Neovim is available, edited in it; a PDF can be switched to its extracted text when it has one. An edit is not stored here: it goes to the function the caller passed in, and if that rejects, the edit did not happen.
 
 ## Boundaries
 

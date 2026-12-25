@@ -11,22 +11,24 @@ Consumes:
 - The backend's answer whether a project has a plugin
 
 Provides:
-- A resolved place with a version that changes with the text of the place and role files, the thread's deviations and whether plugin tools apply, not with the content of files and folders they name
+- A resolved place with a version that changes with the text of the place and role files, the thread's deviations, whether plugin tools apply, the copied agent directory files (path and content) and the paths of the expanded skills
 - The thread's definition without tool access, and the same with fresh grants
 - Checked thread deviations: harness, model, thinking, hidden tools and extra context files
 
 Invariants:
 - All files are read anew on every call, so an edit applies to the next resolution without a restart; an existing thread takes it over only when the version changed too
+- Copied files and skill paths are sorted before they enter the version, so the order a folder lists them in does not change it
 - A role name must match a strict pattern before it becomes a file path
 - A place may name only the running tool server and `factory` as tool servers
 - Grants are issued last, the factory's first because its call may fail, so an earlier error leaks none; the caller binds or revokes them
 
 Facts:
+- The content of skills, context files and extensions is not part of the version
 - Plugin tools are left out unless the project has a plugin; with one the version gets a suffix, so running threads pick them up at their next turn
 - A failed plugin lookup counts as no plugin, so that a silent backend does not block thread starts
 - A listed folder of skills is replaced by the skills in it, because Claude accepts only folders with a SKILL.md
 - A relative extension path is resolved against the folder of the file that listed it
-- A missing file to copy from the agent directory is skipped, any other read error fails the thread start
+- A missing file to copy from the agent directory is skipped, any other read error fails the resolution, at a thread's start and at its refresh
 
 ## Directory
 

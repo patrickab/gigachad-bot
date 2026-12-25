@@ -1,6 +1,7 @@
 """Coordinate workspace snapshots and durable rich sandbox outputs.
 
-`invoke` stores a run's workspace, outputs and record when the run returns.
+- `invoke` stores a run's workspace, outputs and record when the run returns
+- A stored file stays while a sandbox record names it or a stored chat's messages show it (`lib.chat_store`)
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from pydantic import BaseModel, ConfigDict
 from lib.agent_sandbox_adapter import SandboxRunner
 from lib.asset_store import AssetStore
 from lib.async_utils import KeyedLocks
+from lib.chat_store import ChatStore
 from lib.data_store import DataStore, StorageNotFoundError
 from lib.sandbox_store import RunRecord, SandboxStore
 from lib.storage_namespace import DEFAULT_SANDBOX_SCOPE, sandbox_asset, sandbox_scope
@@ -472,22 +474,33 @@ class SandboxService:
         return tuple(texts)
 
     async def delete_chat_state(self, *, chat_id: str) -> None:
+        """Delete the chat's sandbox records and the files nothing uses without them."""
         chat_id = _validate_chat_id(chat_id)
         for scope_name in KNOWN_SANDBOX_SCOPES:
             async with self._slot(chat_id, scope_name) as slot, self._runtime.assets_lock:
                 # Store IO blocks on Postgres, so it runs off the event loop.
-                shas, still_referenced = await asyncio.to_thread(self._delete_durable_state, chat_id, slot)
-                if not shas:
-                    continue
-                # Keep assets still referenced by other chats or scopes. The deletes stay on the event loop under
-                # `assets_lock` so a run being stored cannot interleave with them.
-                for sha256 in shas:
-                    if sha256 not in still_referenced:
-                        with suppress(StorageNotFoundError):
-                            self._assets.delete(sandbox_asset(sha256))
+                shas = await asyncio.to_thread(slot.store.delete_chat_state, chat_id)
+                await self._delete_unused(shas)
 
-    @staticmethod
-    def _delete_durable_state(chat_id: str, slot: _Slot) -> tuple[set[str], set[str]]:
-        """Delete the chat's durable state, returning its asset shas and those other chats or scopes still reference."""
-        shas = slot.store.delete_chat_state(chat_id)
-        return shas, slot.store.referenced_shas(exclude_chat_id=chat_id, exclude_scope=slot.scope) if shas else set()
+    async def delete_unused_assets(self, shas: set[str]) -> None:
+        """Delete the files among *shas* that no sandbox record names and no stored chat shows."""
+        async with self._runtime.assets_lock:
+            await self._delete_unused(shas)
+
+    async def _delete_unused(self, shas: set[str]) -> None:
+        """The deletes stay on the event loop under the caller's `assets_lock`, so a run being stored cannot interleave with them."""
+        if not shas:
+            return
+        for sha256 in await asyncio.to_thread(self._unused, shas):
+            with suppress(StorageNotFoundError):
+                self._assets.delete(sandbox_asset(sha256))
+
+    def _unused(self, shas: set[str]) -> set[str]:
+        """Those of *shas* that nothing uses, none while a stored chat is unreadable: it could show any of them."""
+        chat_metas = ChatStore(data_store=self._data_store).tree_metas().values()
+        shown: set[str] = set()
+        for meta in chat_metas:
+            if meta is None:
+                return set()
+            shown.update(meta["sandbox_assets"])
+        return shas - shown - SandboxStore(self._data_store).referenced_shas()

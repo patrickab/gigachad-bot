@@ -19,6 +19,7 @@ Invariants:
 - The body of a nested canvas is passed down to the attachment window as a function: importing the editor there would create an import cycle
 - Frames and strokes share one transformed SVG group, so ink always lies over frame content
 - File-backed canvas windows stop opening at nesting depth 2, otherwise two canvases embedding each other would recurse forever
+- Undo, redo and typing belong to the innermost canvas around the event target, found by the `data-canvas-editor` attribute on each editor's root; undo and redo pressed outside every canvas go to the canvas at depth 0
 
 Facts:
 - Undo and redo drop the stroke selection, because a restore can bring back or remove strokes under the highlight

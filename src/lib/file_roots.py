@@ -9,17 +9,20 @@ Listings (flat list, tree, relocation) honor ``.gitignore`` files (``file_walk``
 are not filtered, only validated against the roots. A root that is a git clone also admits its worktrees (``git_worktree``).
 
 Root files are used as **live references**: attaching one to a chat stores its path, never a copy. Edits through the
-app write back to the actual file. All paths handed to the UI are absolute, and every read/write is validated to live
-under one of the roots. Logins with host access also reach their home directory outside the roots, except credential
-stores (``host_access``).
+app replace the actual file whole (``atomic_write``). All paths handed to the UI are absolute, and every read/write is
+validated to live under one of the roots. Logins with host access also reach their home directory outside the roots,
+except credential stores (``host_access``).
 """
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
+import stat
 from typing import TYPE_CHECKING
 
 from lib import git_worktree
+from lib.atomic_write import write_atomically
 from lib.file_walk import build_tree, walk_files
 from lib.git import GitError, remembered_main_checkout
 from lib.host_access import host_readable, linked_worktree_of
@@ -29,6 +32,18 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from lib.file_roots_repository import FileRootRepository
+
+
+def _writable_mode(file: Path) -> int | None:
+    """The permission bits of *file*, None when it does not exist yet. PermissionError when it is write-protected.
+
+    Replacing a file needs no write permission on it, so its protection is checked here.
+    """
+    if not file.exists():
+        return None
+    if not os.access(file, os.W_OK):
+        raise PermissionError(f"File is write-protected: {file}")
+    return stat.S_IMODE(file.stat().st_mode)
 
 
 class FileRoots:
@@ -220,9 +235,12 @@ class FileRoots:
         return self.resolve(path).read_text(encoding="utf-8")
 
     def write(self, path: str, content: str) -> Path:
-        """Overwrite a file-root file in place (validated under a file root), returning its resolved path."""
+        """Replace a file-root file whole or, on a failure, not at all (validated under a file root), returning its resolved path.
+
+        The file keeps its mode, and a symlink its place: the file it points to is replaced.
+        """
         target = self._root_for(path)
-        target.write_text(content, encoding="utf-8")
+        write_atomically(target, content.encode("utf-8"), mode=_writable_mode(target))
         return target
 
     def create(self, path: str, data: str | bytes) -> Path:
@@ -250,6 +268,9 @@ class FileRoots:
         target = folder / new_name
         self._root_for(str(target))
         entry = folder / source.name
+        # The entry itself, not what a symlink points at: renaming a credential store would make it readable
+        if not host_readable(entry) and not self._accessible_roots(entry):
+            raise ValueError(f"Path outside file roots: {path}")
         if not entry.is_file():
             raise FileNotFoundError(path)
         if target.exists() or target.is_symlink():

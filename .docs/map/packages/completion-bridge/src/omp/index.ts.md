@@ -11,13 +11,16 @@ Consumes:
 Provides:
 - A completion adapter, or nothing when OMP or its credential store is missing or it is switched off
 - Upstream errors with their status and their whole JSON body
+- A request whose connection the gateway refuses is sent once more after the services were started again
 
 Invariants:
 - Request and answer pass through as they are: no field is validated, added or dropped
 - An aborted call stops waiting for the services, but their start goes on for the next call
+- Only a refused connection leads to a second send; an abort, an error status or a connection lost later does not, as the provider may already have answered
 
 Facts:
 - The gateway answers 200 to a stream before it asks the provider, so a refused streamed request arrives as a role-only chunk and a failure without a status, not as a rejection
+- A refused connection is recognised by the error code `ECONNREFUSED` that Bun's fetch sets
 
 ## Directory
 

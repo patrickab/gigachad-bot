@@ -5,7 +5,7 @@ Passes database change notifications on to each user's open browser tabs, so dev
 A database trigger announces each change on a PostgreSQL channel. One listening connection per process receives them and hands each to the open event streams of the user concerned.
 
 Consumes:
-- PostgreSQL notifications on channel `gigachad_changes`: JSON metadata with the user id
+- PostgreSQL notifications on channel `gigachad_changes`: JSON metadata with the user id, in rising sequence order per user
 
 Provides:
 - A live stream of one user's changes, for as long as a subscriber holds it

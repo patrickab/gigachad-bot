@@ -1,6 +1,6 @@
 /**
  * A wave lands as one commit (`wave-review.ts` `merge`, `merge.ts` `squashCommit`), over real git repos in a
- * temp dir: the wave's tasks are records whose sessions say `done`, their work commits on the wave's branch, the
+ * temp dir: the wave's tasks are records whose sessions say `done`, their work commits on the wave's central branch, the
  * reviewer a fake `pi` on PATH that approves.
  */
 import { describe, expect } from "bun:test";

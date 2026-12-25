@@ -2,23 +2,24 @@
 
 Bare browser code editor: a text field over a syntax-highlighted backdrop, with line numbers.
 
-The lowest layer of the non-Neovim text editing. The visible text is the highlighted backdrop; the text field above it has transparent text: it takes the input and shows the caret and, while empty, the placeholder.
+The lowest layer of the non-Neovim text editing. The visible text is the highlighted backdrop, which also draws the line numbers; the text field above it has transparent text: it takes the input and shows the caret and, while empty, the placeholder.
 
 Consumes:
 - The chat-ui package's highlighter and its list-key handling, the latter for Markdown only
+- The `.shiki-wrapper` rules of `app/globals.css`, which lay out one block per line and draw its number as a CSS counter
 
 Provides:
-- Reports Ctrl/Cmd+I on a non-empty selection with its text, offsets and the pixel offset below its last line
-- Line height and padding constants from which others compute pixel positions in the text
+- Reports Ctrl/Cmd+I on a non-empty selection with its text, offsets and the editor's scroll position
+- With `fitContent`, an editor as high as its text without bottom padding, for a parent that scrolls it
 
 Invariants:
-- Font, size, line height, padding and wrapping of backdrop and text field must be equal, else the caret drifts from the visible text
-- The exported line height and padding must match the styles written in this file
+- Font, size, line height, padding, wrapping and width of backdrop and text field must be equal, else the caret drifts from the visible text
+- The markup shown before highlighting arrives has the highlighter's structure (one `.line` element per line), so numbers and layout stay when highlighting replaces it
 
 Facts:
-- Line numbers and pixel offsets count logical lines while the text soft-wraps, so a wrapped line shifts both against the text
-- Backdrop and gutter do not scroll themselves: they copy the text field's scroll position
-- Until highlighted HTML exists the raw value shows in the backdrop
+- The strip behind the numbers is only a background; the numbers belong to the lines, so soft wrapping cannot shift them
+- The backdrop does not scroll itself: it copies the text field's scroll position on scroll and again when new highlighting arrives, as it can be too short to follow until then
+- While typing, the backdrop shows the previous highlighted text until the new highlighting arrives
 
 ## Directory
 

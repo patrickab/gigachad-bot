@@ -13,7 +13,7 @@ import { scrub } from "./agent-view.ts";
 import type { ContractChange } from "../wave/contracts.ts";
 import type { Notice } from "../notify/notify.ts";
 import type { TaskView } from "../task/task-views.ts";
-import type { ProofView } from "../wave/gates-prove.ts";
+import type { ProofView } from "../central/central.ts";
 import type { Promotion, ReleaseStatus } from "../wave/release-promotion.ts";
 import {
   CONTEXT_PART_KINDS,
@@ -355,7 +355,9 @@ function workspaceNext(state: WorkspaceState): string[] {
 
 function lastLandText(lastLand: WorkspaceView["lastLand"]): string | null {
   if (lastLand === null) return null;
-  return lastLand.ok ? `landed ${short(lastLand.commit)}` : `refused (${lastLand.reason}): ${lastLand.detail}`;
+  if (!lastLand.ok) return `refused (${lastLand.reason}): ${lastLand.detail}`;
+  const landed = `landed ${short(lastLand.commit)}`;
+  return lastLand.detail === undefined ? landed : `${landed}; ${lastLand.detail}`;
 }
 
 function workspaceReviewText(review: WorkspaceView["review"]): string | null {
@@ -700,7 +702,7 @@ export function runtimeLines(runtime: RuntimeInsight): string[] {
   const { total } = runtime;
   const waveLines = runtime.waves.map(({ tag, breakdown }) => `  ${tag}: ${breakdown === null ? PREDATES_RUN_FACTS : breakdownText(breakdown)}`);
   if (total === null) return [`Runtime: ${PREDATES_RUN_FACTS}`, ...waveLines];
-  const gateTexts = Object.entries(total.gates).map(([kind, gate]) => `${kind} ${plural(gate!.runs, "run")} queued ${duration(gate!.queueMs)} ran ${duration(gate!.runMs)}`);
+  const gateTexts = Object.entries(total.gates).map(([kind, gate]) => `${kind} ${plural(gate!.runs, "run")}${gate!.failed > 0 ? ` (${gate!.failed} failed)` : ""} queued ${duration(gate!.queueMs)} ran ${duration(gate!.runMs)}`);
   const stepTexts = total.steps.slice(0, SHOWN_ITEMS).map(({ name, runs, ms }) => `${name} ${plural(runs, "run")} ${duration(ms)}`);
   return [
     `Runtime: ${breakdownText(total)}`,

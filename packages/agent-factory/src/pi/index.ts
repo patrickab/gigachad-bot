@@ -2,7 +2,7 @@
  * Agent factory's Pi extension: chooses the session's kind and runs the hooks of that kind only.
  * - Task (`task-session.ts`): a factory pi, a session whose branch holds a task, or one `/factory start` gave a task
  * - Supervisor (`supervisor-session.ts`): every other session; it ends for good once `/factory start` gives it a task
- * - Workspace (`workspace-session.ts`): beside the supervisor, while the session works in a workspace's worktree; it
+ * - Workspace (`workspace-session.ts`): beside the supervisor, while the session works in a workspace's central worktree; it
  *   ends a run that starts while that workspace lands
  * - Each Pi event is registered once here and runs the current kind's handler; `/factory` goes by its verb
  * - What serves both kinds stays here: the card renderers and the `factory` tool with the scout tracker

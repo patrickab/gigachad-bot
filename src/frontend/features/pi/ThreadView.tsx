@@ -31,7 +31,7 @@ import { ConversationColumn } from "@/features/conversation/ConversationColumn"
 import { TurnQuestion } from "@/features/conversation/TurnQuestion"
 import { useOpenFile } from "@/features/editor/FilePanel"
 import {
-  type LiveThreadState, type LiveNotice, type ContextUsage, type Dialog, type Harness, type Model, type ModelRef,
+  type LiveThreadState, type LiveNotice, type ContextUsage, type Dialog, type Harness, type ModelRef,
   type NoticeAction, type OutgoingImage, type TakenBackMessage, type ThreadCommand, type ThreadSummary, fetchThreadCommands, liveThread,
   type PiFileScope,
 } from "@/lib/client"
@@ -48,9 +48,10 @@ import { isBtwCommand, parseSideQuestion } from "./btw"
 import type { ContextBreakdown } from "./contextUsage"
 import { useLiveOpenFileRequests } from "./openFile"
 import { imageRefusal, PiComposer, returnedMessage, takenBackMessage, type Notice, type PiInsertion, type PiSubmit } from "./PiComposer"
+import { piModelOf } from "./piModels"
 import type { HarnessChoice, PiModelControls, PiTopBarHeader, PiUsageStats } from "./PiTopBar"
 import { ThreadTranscript, type ThreadTranscriptSearch, type ThreadTurnActions } from "./ThreadTranscript"
-import type { ExtensionDialog, PiCommand, PiModel } from "./types"
+import type { ExtensionDialog, PiCommand } from "./types"
 import { describeError } from "@/lib/utils"
 
 /** What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. */
@@ -73,13 +74,6 @@ const SHELL_REFUSAL = "Shell commands (!) are not available in this chat"
 const OFFLINE_NOTICE = "Disconnected, retrying"
 
 // ---- Model controls
-
-/** A harness model as the Pi model controls name it: Pi's slug `<provider>/<id>` split at its first slash. */
-export function piModelOf(harness: Harness, model: Model): PiModel {
-  const slash = model.id.indexOf("/")
-  if (slash <= 0) return { provider: harness.id, id: model.id, name: model.label }
-  return { provider: model.id.slice(0, slash), id: model.id.slice(slash + 1), name: model.label }
-}
 
 /** A started thread's harness, shown but not offered for a switch: the engine refuses to move a thread to another harness. */
 export function fixedHarness(choice: HarnessChoice): HarnessChoice {

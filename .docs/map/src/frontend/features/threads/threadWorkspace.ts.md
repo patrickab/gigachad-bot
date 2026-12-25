@@ -32,23 +32,48 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/mobile/thread/ThreadChanges.tsx`](../mobile/thread/ThreadChanges.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](../mobile/thread/ThreadConversation.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](../mobile/thread/ThreadScreen.tsx.md)
+- [`src/frontend/features/pi/SessionInbox.tsx`](../pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../pi/ThreadWorkspaceControls.tsx.md)
-- [`src/frontend/features/pi/useThreadPreview.tsx`](../pi/useThreadPreview.tsx.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../pi/useThreadWorkspace.tsx.md)
+- [`src/frontend/features/pi/useWorkspacePreview.ts`](../pi/useWorkspacePreview.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadWorkspaceState`](#interface-useThreadWorkspaceState) | function | ×4 | ×4 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:13-25` |
+| [`useThreadWorkspaceState`](#interface-useThreadWorkspaceState) | function | ×6 | ×6 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:13-17` |
+| [`useWatchedThreadWorkspace`](#interface-useWatchedThreadWorkspace) | function | ×1 | ×1 | Keeps the thread's workspace read and polled while the caller is mounted and in view. | `src/frontend/features/threads/threadWorkspace.ts:20-29` |
+| [`useWorkspaceJobs`](#interface-useWorkspaceJobs) | function | ×1 | ×1 | The review or merge of each of `threadIds` that has one, from what `useWatchedThreadWorkspace` read; reads nothing… | `src/frontend/features/threads/threadWorkspace.ts:39-45` |
 
 <a id="interface-useThreadWorkspaceState"></a>
 
-**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:13-25` · function · ×4 files · ×4 uses
+**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:13-17` · function · ×6 files · ×6 uses
 
 ```ts
 export function useThreadWorkspaceState(threadId: string): { state: ThreadWorkspaceState | null; error: string | null }
 ```
 
 The thread's workspace and preview, null until read (`error` says why when the first read failed).
+
+<a id="interface-useWatchedThreadWorkspace"></a>
+
+**`useWatchedThreadWorkspace`** · `src/frontend/features/threads/threadWorkspace.ts:20-29` · function · ×1 files · ×1 uses
+
+```ts
+export function useWatchedThreadWorkspace(threadId: string): void
+```
+
+Keeps the thread's workspace read and polled while the caller is mounted and in view.
+
+<a id="interface-useWorkspaceJobs"></a>
+
+**`useWorkspaceJobs`** · `src/frontend/features/threads/threadWorkspace.ts:39-45` · function · ×1 files · ×1 uses
+
+```ts
+export function useWorkspaceJobs(threadIds: readonly string[]): ReadonlyMap<string, WorkspaceJob>
+```
+
+The review or merge of each of `threadIds` that has one, from what `useWatchedThreadWorkspace` read; reads nothing itself.

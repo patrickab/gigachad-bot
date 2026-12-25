@@ -28,6 +28,7 @@ CHANGING_ROUTES = [
     ("POST", "/interrupt", None),
     ("PUT", "/model", {"model": {"harness": "pi", "model": "opus"}}),
     ("PUT", "/pin", {"pinned": True}),
+    ("PUT", "/title", {"title": "A name"}),
     ("POST", "/archive", {"archived": True}),
     ("DELETE", "", None),
     ("POST", "/command", {"name": "compact"}),
@@ -71,7 +72,8 @@ def effects(monkeypatch, tmp_path: Path) -> list[str]:
 
         monkeypatch.setattr(engine, name, call)
 
-    for name in ("send", "interrupt", "set_model", "set_pinned", "set_archived", "delete_thread", "command", "answer_dialog"):
+    changes = ("send", "interrupt", "set_model", "set_pinned", "rename_thread", "set_archived", "delete_thread", "command")
+    for name in (*changes, "answer_dialog"):
         fake_engine(name)
     fake_engine("inject", "t1")
     fake_engine("rewind")

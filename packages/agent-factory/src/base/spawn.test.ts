@@ -82,7 +82,7 @@ describe("browsers", () => {
   const COMMAND = ["agent-browser", "fill", "@e1", "costs $$5 ${HOME}"];
 
   test("the scope places the command, unchanged, in the browser slice with 2 cores", () => {
-    const { systemdRun } = browserWorld({ hasUserManager: true, hasSystemdRun: true, quota: "800.00%" });
+    const { systemdRun } = browserWorld({ hasUserManager: true, hasSystemdRun: true, quota: "400.00%" });
     const scope = browserScope(COMMAND);
     const separator = scope.indexOf("--");
     expect(scope[0]).toBe(systemdRun);
@@ -100,16 +100,16 @@ describe("browsers", () => {
 
   test.each([
     ["a missing quota", undefined],
-    ["another quota", "400.00%"],
+    ["another quota", "800.00%"],
   ])("%s is set on the slice before a browser is placed", async (_name, quota) => {
     const { called } = browserWorld({ hasUserManager: true, hasSystemdRun: true, quota });
     browserScope(COMMAND);
     await until(() => existsSync(called) && readFileSync(called, "utf8") !== "");
-    expect(readFileSync(called, "utf8")).toBe("--user set-property --runtime factory-browsers.slice CPUQuota=800%\n");
+    expect(readFileSync(called, "utf8")).toBe("--user set-property --runtime factory-browsers.slice CPUQuota=400%\n");
   });
 
   test.each([
-    ["a quota that holds", { hasUserManager: true, hasSystemdRun: true, quota: "800.00%" }],
+    ["a quota that holds", { hasUserManager: true, hasSystemdRun: true, quota: "400.00%" }],
     ["a missing user manager", { hasUserManager: false, hasSystemdRun: true }],
   ])("%s starts no process", (_name, world) => {
     browserWorld(world);

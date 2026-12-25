@@ -1,14 +1,15 @@
 // The canvas mode of a tab: the scratch canvas persisted from the last session, or the selected canvas document.
 "use client"
 
-import { useCallback, useEffect, useEffectEvent, useState } from "react"
+import { useEffect, useEffectEvent, useState } from "react"
 import { PenLine } from "lucide-react"
 import { CanvasEditor } from "./CanvasEditor"
 import { emptyCanvasDoc, parseCanvasDoc, serializeCanvasDoc, type CanvasDocument } from "@/lib/domain/canvasDocument"
 import { DocumentEditor } from "@/features/editor/DocumentEditor"
 import { SaveAsModal } from "@/components/ui/SaveAsModal"
-import { writeDocument } from "@/lib/client"
+import { createDocument } from "@/lib/client"
 import { useTabActive } from "@/contexts/TabContext"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useModeLabel } from "@/hooks/useModeLabel"
 import { readStorage, writeStorage } from "@/lib/storage"
@@ -60,24 +61,27 @@ export function CanvasWorkspace({ selected, slug, onCloseEditor, onCreated, onMo
 
   useModeLabel("new.canvas", !selected, onModeLabel)
 
+  const { run: saveAs, pending: saving, error: saveError, setError: setSaveError } = useAsyncAction(async (name: string) => {
+    const filename = name.endsWith(".canvas") ? name : `${name}.canvas`
+    const scope = slug ?? ""
+    const saved = await createDocument(scope, filename, serializeCanvasDoc(doc))
+    setSaveOpen(false)
+    setDoc(emptyCanvasDoc()) // content now lives in the named file, reset the scratch
+    onCreated({ path: saved.path, scope })
+  }, "Could not save the canvas")
+
+  const openSaveDialog = () => {
+    setSaveError("")
+    setSaveOpen(true)
+  }
+
   // Alt+S opens the save-as dialog for the scratch canvas
   useEventListener("document", "keydown", (e) => {
     if (e.altKey && e.key === "s") {
       e.preventDefault()
-      setSaveOpen(true)
+      openSaveDialog()
     }
   }, { active: !selected && isActive })
-
-  const handleSaveSubmit = useCallback(async (name: string) => {
-    const filename = name.endsWith(".canvas") ? name : `${name}.canvas`
-    const scope = slug ?? ""
-    try {
-      const saved = await writeDocument(scope, filename, serializeCanvasDoc(doc))
-      setSaveOpen(false)
-      setDoc(emptyCanvasDoc()) // content now lives in the named file, reset the scratch
-      onCreated({ path: saved.path, scope })
-    } catch { /* keep the dialog open so the user can retry */ }
-  }, [slug, doc, onCreated])
 
   if (selected) {
     return (
@@ -99,7 +103,8 @@ export function CanvasWorkspace({ selected, slug, onCloseEditor, onCreated, onMo
       <SaveAsModal
         open={saveOpen}
         onClose={() => setSaveOpen(false)}
-        onSave={handleSaveSubmit}
+        onSave={(name) => { if (!saving) void saveAs(name) }}
+        error={saveError}
         title="Save Canvas"
         icon={PenLine}
       />

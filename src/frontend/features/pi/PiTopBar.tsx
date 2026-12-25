@@ -19,13 +19,14 @@ import { TopBarExtra, useTopBarFit } from "@/components/ui/TopBarFit"
 import { ModelDropdown, type HarnessChoice } from "@/features/settings/ModelDropdown"
 export type { HarnessChoice }
 import { ReasoningSelector } from "@/features/settings/ReasoningSelector"
-import { catalogOffering, gatewayModelId, selectorIdOf } from "@/lib/models"
+import { catalogOffering, selectorIdOf } from "@/lib/models"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 import { formatKnown, type FactoryAgentRow, type MaybeKnown } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
 import { setUserSetting, useUserSetting } from "@/lib/settings/userSettings"
 import { cn } from "@/lib/utils"
 import type { ModelsResponse } from "@/lib/domain/types"
+import { piGatewayId, piModelFor } from "./piModels"
 import type { PiModel } from "./types"
 import type { ContextBreakdown } from "./contextUsage"
 import { ContextUsagePopover } from "./ContextUsagePopover"
@@ -55,21 +56,6 @@ export interface PiModelControls {
 
 /** The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. */
 export type PiCatalogProps = Omit<ComponentProps<typeof ModelDropdown>, "selectedModel" | "onSelect" | "pickModels" | "chatColumn">
-
-/**
- * The gateway's `<provider>/<id>` of a Pi model, how the catalog's selectors (`gatewayModelId`) name it. A model of Pi's provider `gateway`
- * (genai-host's gateway, for providers the session has no key for) is already named so: `gateway` + `openrouter/acme/x` is `openrouter/acme/x`.
- */
-export function piGatewayId(model: PiModel): string {
-  return model.provider === "gateway" ? model.id : `${model.provider}/${model.id}`
-}
-
-/** The model of `models` a catalog selector names, the session's own provider before `gateway`; null when the session offers none. */
-export function piModelFor(models: PiModel[], selector: string): PiModel | null {
-  const gatewayId = gatewayModelId(selector)
-  const matches = models.filter((model) => piGatewayId(model) === gatewayId)
-  return matches.find((model) => model.provider !== "gateway") ?? matches[0] ?? null
-}
 
 /** What a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness choice. */
 export interface PiPanelHeader {

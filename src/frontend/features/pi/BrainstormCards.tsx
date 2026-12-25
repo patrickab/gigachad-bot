@@ -378,16 +378,26 @@ export function RefusalNotice({ refusal, onDismiss }: { refusal: string; onDismi
   )
 }
 
-/** The title row's right side: the card's facts, an idea's plan references, an unstarted plan's approval controls. */
-function TitleRowFacts({ card, actions }: { card: OverviewCard; actions: OverviewActions }) {
+/** The wrapping line below an unstarted plan's title: its facts and approval controls, so that they never narrow its name. */
+function PlanApprovalLine({ card, actions }: { card: PlanCard; actions: OverviewActions }) {
   return (
-    <>
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 pl-[18px]">
       <CardFacts card={card} />
-      {card.kind === "idea" && card.plans.map((plan) => (
+      <ApprovalControls card={card} actions={actions} />
+    </div>
+  )
+}
+
+/** The wrapping line below an idea's title: its facts and plan references, so that many plans never narrow the title. */
+function IdeaFactsLine({ card, actions }: { card: IdeaCard; actions: OverviewActions }) {
+  if (ideaFacts(card) === "" && card.plans.length === 0) return null
+  return (
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 pl-3">
+      <CardFacts card={card} />
+      {card.plans.map((plan) => (
         <DocumentLink key={plan.id} target={{ documentId: plan.id, tab: OVERVIEW_TAB }} title={plan.title} actions={actions} />
       ))}
-      {card.kind === "plan" && !card.hasStarted && <ApprovalControls card={card} actions={actions} />}
-    </>
+    </div>
   )
 }
 
@@ -401,7 +411,7 @@ function DecideLink({ label, onShow }: { label: string; onShow: () => void }) {
   )
 }
 
-/** One idea or plan: its title row (the title opens its document; a plan's is its tree's root row), its refusal, a link to its open questions in the Decide inbox (below a plan's root row), a plan's tree, an idea's agents. */
+/** One idea or plan: its title row (the title opens its document; a plan's is its tree's root row), an unstarted plan's approval line, its refusal, a link to its open questions in the Decide inbox (below a plan's root row), a plan's tree, an idea's agents. */
 export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
   card: OverviewCard
   /** The core's message for the card's last failed action; null when none or dismissed. */
@@ -419,13 +429,15 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
       <Dot dot={card.dot} className={cn(card.kind === "plan" && "w-3 justify-center")} />
       {card.kind === "plan" && <TreeViewSwitch />}
       <button type="button" onClick={openDocument} className={cn(OPEN_CLASS, card.kind === "plan" && "flex-initial")}>
-        <span className={cn("min-w-0 font-semibold", card.kind === "plan" ? "block truncate text-[15px] text-ink-muted" : "break-words text-xs text-ink")}>{card.title}</span>
+        <span className={cn("min-w-0", card.kind === "plan" ? "block truncate text-[15px] font-semibold text-ink-muted" : "break-words text-xs font-medium text-ink-muted group-hover/row:text-ink")}>{card.title}</span>
       </button>
-      <TitleRowFacts card={card} actions={actions} />
+      {card.kind === "plan" && card.hasStarted && <CardFacts card={card} />}
     </RecordRow>
   )
+  const isUnstartedPlan = card.kind === "plan" && !card.hasStarted
   const belowTitle = (
     <>
+      {isUnstartedPlan && <PlanApprovalLine card={card} actions={actions} />}
       {refusal !== null && <RefusalNotice refusal={refusal} onDismiss={onDismissRefusal} />}
       {hasOpenQuestions && (
         <DecideLink label={`${plural(card.openQuestions.length, "open question")} · Decide`}
@@ -433,14 +445,14 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
       )}
     </>
   )
-  const hasBelowTitle = refusal !== null || hasOpenQuestions
+  const hasBelowTitle = isUnstartedPlan || refusal !== null || hasOpenQuestions
   return (
     <ElevatedContainer role="group" aria-label={card.title}
       className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-divider/40 px-3 py-2 text-[11px] text-ink-muted shadow-[var(--shadow-md)]">
       {card.kind === "plan"
         ? <PlanTree tree={card.tree} planTitle={card.title} planHeader={titleRow} belowPlanRow={hasBelowTitle ? belowTitle : undefined}
           onOpenSpecification={openSpecification} />
-        : <>{titleRow}{belowTitle}<AgentRows agents={card.agents} /></>}
+        : <>{titleRow}<IdeaFactsLine card={card} actions={actions} />{belowTitle}<AgentRows agents={card.agents} /></>}
     </ElevatedContainer>
   )
 }

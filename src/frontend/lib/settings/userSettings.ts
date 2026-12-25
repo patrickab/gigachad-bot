@@ -136,7 +136,11 @@ export function setUserSetting<K extends UserSettingName>(name: K, value: UserSe
   commit({ stored: { ...stored, [name]: value }, ready })
   Promise.resolve()
     .then(() => updateUserSettings({ [name]: value }))
-    .catch(() => { void loadUserSettings().catch(() => {}) })
+    .catch(() => {
+      // A load in flight must not keep the value that was not stored, unless a newer change replaced it
+      if (current().stored[name] === value) changedDuringLoad.delete(name)
+      void loadUserSettings().catch(() => {})
+    })
 }
 
 /** Records `model` as the user's most recently used model (`last_model`); a model already recorded stores nothing. */

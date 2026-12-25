@@ -53,6 +53,14 @@ describe("runReviewBrowser", () => {
     expect(runs).toEqual([]);
   });
 
+  // `constructor` and `toString` are found on every object: a lookup by plain property access would let them pass.
+  test.each(["eval", "cookies", "close", "", "constructor", "toString", "__proto__"])("refuses the command %p outside its list before agent-browser runs", async (command) => {
+    const { runs, exec } = fakeAgentBrowser();
+    const call = { command } as unknown as BrowserCall;
+    await expect(runReviewBrowser(call, reviewValues(PREVIEW_URL), exec, process.cwd())).rejects.toMatchObject({ code: "refused" });
+    expect(runs).toEqual([]);
+  });
+
   test("refuses every call without a preview URL value", async () => {
     const { runs, exec } = fakeAgentBrowser();
     await expect(runReviewBrowser({ command: "snapshot" }, reviewValues(undefined), exec, process.cwd())).rejects.toThrow();

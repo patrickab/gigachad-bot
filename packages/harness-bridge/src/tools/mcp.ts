@@ -5,6 +5,9 @@
 // - A tool runs only when the caller's token names it and the server has it; otherwise -32602 and nothing runs
 // - A fixed token's session comes from the call's `_meta`, else the connection's `Harness-Bridge-Session` header
 // - A result's `uiOnly` never reaches the MCP result: it goes to `onUiOnly` (see ./toolServer.ts)
+// - Answers are event streams: while a tool runs, a caller that sent a progress token gets a progress notification every
+//   `progressIntervalMs`. Clients end a silent request (Pi after 60 s) and restart that clock on progress, so a tool may
+//   take as long as it needs, while a server that died still times out
 // - A tool's context reaches the server's `wake`, `status` and `notice` for the call's session, also after it returned
 // Only modules under src/tools/ may import the SDK, so the other entries never load it.
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
@@ -48,6 +51,7 @@ export type McpServerSide = {
   notice(session: SessionId, notice: Omit<Notice, "origin">): void;
   /** Called once per tool that returned a result, before the result is answered. */
   onCallFinished(call: FinishedCall): void;
+  progressIntervalMs: number;
 };
 
 type JsonObject = { [key: string]: Json };
@@ -55,13 +59,11 @@ type JsonObject = { [key: string]: Json };
 /** Answers one `/mcp` request of an authenticated caller. */
 export async function handleMcpRequest(request: Request, caller: McpCaller, side: McpServerSide): Promise<Response> {
   const server = createMcpServer(caller, side);
-  const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
+  const transport = new WebStandardStreamableHTTPServerTransport();
   await server.connect(transport);
-  try {
-    return await transport.handleRequest(request);
-  } finally {
-    await server.close();
-  }
+  // Not closed here: the call still runs when the response starts. The transport ends the stream with the answer, and
+  // `caller.signal` aborts the call when the client leaves
+  return transport.handleRequest(request);
 }
 
 function createMcpServer(caller: McpCaller, side: McpServerSide): Server {
@@ -89,7 +91,16 @@ function createMcpServer(caller: McpCaller, side: McpServerSide): Server {
       status: (key, text) => side.status(session, key, text),
       notice: (notice) => side.notice(session, notice),
     };
-    const result = await runTool(tool, (request.params.arguments ?? {}) as JsonObject, context);
+    const progressToken = meta?.progressToken;
+    let progress = 0;
+    const reportProgress = () => {
+      if (progressToken === undefined) return;
+      progress += 1;
+      // The empty message keeps clients from showing a bare counter as the tool's output. A client that left misses it
+      extra.sendNotification({ method: "notifications/progress", params: { progressToken, progress, message: "" } }).catch(() => {});
+    };
+    const progressTimer = setInterval(reportProgress, side.progressIntervalMs);
+    const result = await runTool(tool, (request.params.arguments ?? {}) as JsonObject, context).finally(() => clearInterval(progressTimer));
     const toolCallId = stringMeta(meta, TOOL_CALL_ID_META_KEY);
     side.onCallFinished({ tool: name, session, role: caller.token.role, toolCallId, result });
     const images = (result.images ?? []).map((image) => ({ type: "image" as const, data: image.data, mimeType: image.mimeType }));

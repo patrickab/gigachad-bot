@@ -10,7 +10,7 @@ Provides:
 - Both answers are locked while the confirmed action runs
 
 Facts:
-- Enter is handled on the whole line, so Enter with the No button focused also answers yes; Space or a click answers no
+- Enter confirms only while the question itself has the focus; on a focused Yes or No the button's own click answers
 
 ## Directory
 

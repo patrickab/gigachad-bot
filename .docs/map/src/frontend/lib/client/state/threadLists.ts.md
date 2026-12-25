@@ -36,19 +36,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createThread`](#interface-createThread) | function | ×1 | ×1 | Start a thread, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:14-18` |
+| [`createThread`](#interface-createThread) | function | ×2 | ×2 | Start a thread, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:14-18` |
+| [`harnessesResource`](#interface-harnessesResource) | constant | ×2 | ×3 | Every harness and its models: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/lib/client/state/threadLists.ts:11` |
 | [`forkListedThread`](#interface-forkListedThread) | function | ×1 | ×1 | A new thread holding `threadId`'s transcript up to the checkpoint, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:21-25` |
-| [`harnessesResource`](#interface-harnessesResource) | constant | ×1 | ×2 | Every harness and its models: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/lib/client/state/threadLists.ts:11` |
 
 <a id="interface-createThread"></a>
 
-**`createThread`** · `src/frontend/lib/client/state/threadLists.ts:14-18` · function · ×1 files · ×1 uses
+**`createThread`** · `src/frontend/lib/client/state/threadLists.ts:14-18` · function · ×2 files · ×2 uses
 
 ```ts
 export async function createThread(thread: NewThread): Promise<ThreadSummary>
 ```
 
 Start a thread, registered to the current user.
+
+<a id="interface-harnessesResource"></a>
+
+**`harnessesResource`** · `src/frontend/lib/client/state/threadLists.ts:11` · constant · ×2 files · ×3 uses
+
+```ts
+export const harnessesResource
+```
+
+Every harness and its models: feeds the model picker, `capabilities` gate optional controls.
 
 <a id="interface-forkListedThread"></a>
 
@@ -59,13 +69,3 @@ export async function forkListedThread(threadId: string, checkpointId: Checkpoin
 ```
 
 A new thread holding `threadId`'s transcript up to the checkpoint, registered to the current user.
-
-<a id="interface-harnessesResource"></a>
-
-**`harnessesResource`** · `src/frontend/lib/client/state/threadLists.ts:11` · constant · ×1 files · ×2 uses
-
-```ts
-export const harnessesResource
-```
-
-Every harness and its models: feeds the model picker, `capabilities` gate optional controls.

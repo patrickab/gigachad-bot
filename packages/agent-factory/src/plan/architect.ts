@@ -10,7 +10,7 @@
  *   which holds `<architectDir>/lock`; a job is ended when its latest turn has an `end`
  * - Its records live in `<factory home>/architects/<store URI-encoded>/`: `log.jsonl` (turns and their ends), one
  *   directory per turn (its fresh Pi session and `brief.md`), `lock` and `runner.log`
- * - A turn runs in a reading folder at the central branch's tip (detached), released after the turn
+ * - A turn runs in a reading folder at the tip of the plan's central branch (detached), released after the turn
  */
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";

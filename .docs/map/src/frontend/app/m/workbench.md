@@ -1,6 +1,6 @@
 # `src/frontend/app/m/workbench`
 
-The phone page `/m/workbench`: lists each project's Markdown and LaTeX documents to open.
+The phone page `/m/workbench`: lists each active project's Markdown and LaTeX documents to open.
 
 It is how a phone user reaches a single document, which opens on `/m/document`. The list itself belongs to the mobile feature; this is only its address.
 

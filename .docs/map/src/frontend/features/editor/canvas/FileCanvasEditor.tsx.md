@@ -13,7 +13,9 @@ Provides:
 - A failed save is shown above the canvas until a later save succeeds
 
 Invariants:
-- A file whose read fails is never shown as an empty canvas, because autosave could then overwrite its content; a confirmed-missing file starts blank, but so does one with invalid JSON or an unknown version
+- A file that cannot be read or is no valid canvas shows a message instead of an empty canvas, because autosave could then overwrite its content; a confirmed-missing or blank file starts as an empty canvas
+- The save shortcut does nothing while that message shows: after a disk change the hook still holds the older drawing
+- Mounted once per path: kept across a path change, a pending drawing would be saved into the other file
 
 Facts:
 - A failed save is not retried by itself: the next edit, the save shortcut or closing writes again
@@ -28,6 +30,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../../components/ui/DocumentLoadState.tsx.md)
+- [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/contexts/ProjectContext.tsx`](../../../contexts/ProjectContext.tsx.md)
 - [`src/frontend/features/editor/EditorShell.tsx`](../EditorShell.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](CanvasEditor.tsx.md)
@@ -49,11 +52,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileCanvasEditor`](#interface-FileCanvasEditor) | function | ×0 | ×0 | Full-screen overlay for a file-root canvas: loads through the file viewer, autosaves to the same file. | `src/frontend/features/editor/canvas/FileCanvasEditor.tsx:34-63` |
+| [`FileCanvasEditor`](#interface-FileCanvasEditor) | function | ×0 | ×0 | Full-screen overlay for a file-root canvas: loads through the file viewer, autosaves to the same file. | `src/frontend/features/editor/canvas/FileCanvasEditor.tsx:37-71` |
 
 <a id="interface-FileCanvasEditor"></a>
 
-**`FileCanvasEditor`** · `src/frontend/features/editor/canvas/FileCanvasEditor.tsx:34-63` · function · ×0 files · ×0 uses
+**`FileCanvasEditor`** · `src/frontend/features/editor/canvas/FileCanvasEditor.tsx:37-71` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FileCanvasEditor({ path, slug, onClose, onModeLabel }: FileCanvasEditorProps)

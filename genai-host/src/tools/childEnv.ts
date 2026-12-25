@@ -1,6 +1,6 @@
 /**
  * What a tool process or genai-host's `pi --version` is started with: its environment, an allowlist over genai-host's own,
- * and the systemd scope that lets it outlive genai-host. A browser's scope also lies in the slice the agent factory counts.
+ * and the systemd scope that lets it outlive genai-host. A browser's scope also lies in the slice that limits all browsers together.
  *
  * - Consumes: genai-host's environment, extra names from the caller
  * - Provides: `childEnv`, `canUseUserScope`, `inUserScope`, `inBrowserScope`
@@ -65,7 +65,7 @@ export function inUserScope(command: string[], env: NodeJS.ProcessEnv = process.
 }
 
 /**
- * The agent factory counts the live units of this slice against the machine's core budget, 2 cores each. genai-host imports
+ * The agent factory limits this slice, all browsers together, by a CPU quota. genai-host imports
  * no factory code: the options must match `BROWSER_SLICE` and `browserScope` in `packages/agent-factory/src/base/`.
  * Without `--expand-environment=no` systemd-run expands `$` in the arguments, altering text an agent types into a page.
  */

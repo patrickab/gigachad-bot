@@ -145,6 +145,10 @@ export function pinThread(threadId: ThreadId, pinned: boolean): Promise<void> {
   return putVoid(threadPath(threadId, "/pin"), { pinned })
 }
 
+export function renameThread(threadId: ThreadId, title: string): Promise<void> {
+  return putVoid(threadPath(threadId, "/title"), { title })
+}
+
 export function archiveThread(threadId: ThreadId, archived: boolean): Promise<void> {
   return postVoid(threadPath(threadId, "/archive"), { archived })
 }

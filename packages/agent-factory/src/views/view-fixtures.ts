@@ -9,7 +9,7 @@ import type { Item } from "memory-store";
 import type { TaskView } from "../task/task-views.ts";
 import { ANSWER_VERSIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormLook, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkspacesListAnswer, type WorkspaceView } from "../answers.ts";
 import type { EndedFold } from "../wave/wave-record.ts";
-import type { ProofView } from "../wave/gates-prove.ts";
+import type { ProofView } from "../central/central.ts";
 import type { PlanStanding } from "../plan/plan-standing.ts";
 import { brainstormGraph, type GraphAgentInput, type GraphTaskInput } from "../plan/brainstorm-graph.ts";
 import { workGraph } from "../plan/work-graph.ts";
@@ -188,7 +188,7 @@ export const review = (verdict: "approved" | "rejected" | "failed", findings: Wa
 
 export const FINDINGS: WaveView["reviews"][number]["findings"] = [
   { severity: "major", file: "src/wave/wave-runner.ts", line: 309, text: "A wave whose tasks can never start\nstays building forever." },
-  { severity: "minor", file: "src/task/tasks.ts", line: null, text: "tasks.start can put a task onto a wave's branch." },
+  { severity: "minor", file: "src/task/tasks.ts", line: null, text: "tasks.start can put a task onto a wave's central branch." },
 ];
 
 const PROOF_ID = "9c1d2e3f-aaaa-4bbb-8ccc-dddddddddddd";

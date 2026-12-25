@@ -1,7 +1,7 @@
 // The Analytics tab's runtime views (contract insights-metrics-ui): where a scope's wall time went, and how parallel it ran.
 // - One stacked bar of the runtime parts (`runtime.total` of the `insights` answer) in the order of RUNTIME_PARTS, each
 //   part's time on hover; `runtime.total` null (no wave of the scope recorded) reads "not recorded"
-// - Gate time expands to its kinds with runs, queue and run time, then the gate steps summed by name
+// - Gate time expands to its kinds with runs, failed runs, queue and run time, then the gate steps summed by name
 // - Parallelism: one wave's own figures; over all waves the answer's median with its box plot, coders running not recorded
 // - Computes no figure; an unknown part or gate kind shows its raw name
 "use client"
@@ -25,6 +25,7 @@ const PART_LABELS: Record<string, string> = {
 const GATE_KIND_LABELS: Record<string, string> = {
   task: "task gate",
   merge: "merge gate",
+  merge_batch: "merge batch",
   plan: "plan gate",
   landing: "landing gate",
   proof: "proof gate",
@@ -76,7 +77,7 @@ function GateBreakdown({ runtime }: { runtime: RuntimeBreakdown }) {
           <table aria-label="Gate time by kind" className="border-collapse font-sans text-[12px]">
             <thead className="text-[10px] text-ink-faint">
               <tr>
-                {["gate", "runs", "queue", "run"].map((label) => (
+                {["gate", "runs", "failed", "queue", "run"].map((label) => (
                   <th key={label} scope="col" className={`${LABEL_CELL} font-normal`}>{label}</th>
                 ))}
               </tr>
@@ -86,6 +87,7 @@ function GateBreakdown({ runtime }: { runtime: RuntimeBreakdown }) {
                 <tr key={kind}>
                   <th scope="row" className={`${LABEL_CELL} font-normal text-ink`}>{labelOf(GATE_KIND_LABELS, kind)}</th>
                   <td className={FIGURE_CELL}>{gate.runs}</td>
+                  <td className={FIGURE_CELL}>{gate.failed}</td>
                   <td className={FIGURE_CELL}>{formatDuration(gate.queueMs)}</td>
                   <td className={FIGURE_CELL}>{formatDuration(gate.runMs)}</td>
                 </tr>
@@ -97,6 +99,7 @@ function GateBreakdown({ runtime }: { runtime: RuntimeBreakdown }) {
                   <tr key={step.name} className="text-ink-muted">
                     <td className={`${LABEL_CELL} pl-4 text-[10px]`}>{step.name}</td>
                     <td className={FIGURE_CELL}>{step.runs}</td>
+                    <td />
                     <td />
                     <td className={FIGURE_CELL}>{formatDuration(step.ms)}</td>
                   </tr>

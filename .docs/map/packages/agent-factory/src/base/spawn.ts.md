@@ -53,10 +53,10 @@ Facts:
 - [`packages/agent-factory/src/base/lock.ts`](lock.ts.md)
 - [`packages/agent-factory/src/base/machine-usage.ts`](machine-usage.ts.md)
 - [`packages/agent-factory/src/base/release-call.ts`](release-call.ts.md)
+- [`packages/agent-factory/src/central/land.ts`](../central/land.ts.md)
+- [`packages/agent-factory/src/central/proof.ts`](../central/proof.ts.md)
+- [`packages/agent-factory/src/central/sync.ts`](../central/sync.ts.md)
 - [`packages/agent-factory/src/pi/tool.ts`](../pi/tool.ts.md)
-- [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
-- [`packages/agent-factory/src/plan/target-sync.ts`](../plan/target-sync.ts.md)
-- [`packages/agent-factory/src/pool/core-budget.ts`](../pool/core-budget.ts.md)
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
@@ -64,14 +64,11 @@ Facts:
 - [`packages/agent-factory/src/task/land-hook.ts`](../task/land-hook.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/review-browser.ts`](../task/review-browser.ts.md)
-- [`packages/agent-factory/src/task/target-moved.ts`](../task/target-moved.ts.md)
-- [`packages/agent-factory/src/task/worktree-sync.ts`](../task/worktree-sync.ts.md)
-- [`packages/agent-factory/src/wave/gates-prove.ts`](../wave/gates-prove.ts.md)
 - [`packages/agent-factory/src/wave/release-promotion.ts`](../wave/release-promotion.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](../wave/wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
+- [`packages/agent-factory/src/wave/wave-sync.ts`](../wave/wave-sync.ts.md)
 - [`packages/agent-factory/src/workspace/runner-test-kit.ts`](../workspace/runner-test-kit.ts.md)
-- [`packages/agent-factory/src/workspace/sync-dependents.ts`](../workspace/sync-dependents.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-full-run.ts`](../workspace/workspace-full-run.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review.ts`](../workspace/workspace-review.ts.md)
@@ -81,20 +78,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RunnerEnv`](#interface-RunnerEnv) | type | ×35 | ×81 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:20` |
-| [`onPath`](#interface-onPath) | function | ×10 | ×12 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:23-25` |
-| [`stopProcesses`](#interface-stopProcesses) | function | ×6 | ×6 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:220-236` |
-| [`spawnDetached`](#interface-spawnDetached) | function | ×2 | ×2 | Starts `command` (through `runnerSpawn`) detached in `cwd` with `env`, output appended to `logPath`. Resolves with its… | `packages/agent-factory/src/base/spawn.ts:188-200` |
-| [`CORES_PER_BROWSER`](#interface-CORES_PER_BROWSER) | constant | ×1 | ×1 | The most cores one browser, and all browsers together, may use: their CPU quotas, and what the core budget counts. | `packages/agent-factory/src/base/spawn.ts:34` |
-| [`MAX_BROWSER_CORES`](#interface-MAX_BROWSER_CORES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/base/spawn.ts:35` |
-| [`browserScope`](#interface-browserScope) | function | ×1 | ×1 | The command line that runs `command`, which may start a browser, in a scope of its own in `BROWSER_SLICE`; the command… | `packages/agent-factory/src/base/spawn.ts:112-123` |
-| [`holdFactoryCpuWeight`](#interface-holdFactoryCpuWeight) | function | ×1 | ×1 | Makes `factory.slice` carry `RUNNER_CPU_WEIGHT` until logout; call it before placing a unit in one of its slices. | `packages/agent-factory/src/base/spawn.ts:83-86` |
-| [`holdBrowserCpuQuota`](#interface-holdBrowserCpuQuota) | function | ×0 | ×0 | Makes `BROWSER_SLICE` carry the quota of all browsers, under the rules of `holdFactoryCpuWeight`. | `packages/agent-factory/src/base/spawn.ts:103-106` |
-| [`signalRunner`](#interface-signalRunner) | function | ×0 | ×0 | Signals a runner's process group (it leads one), else the runner alone. | `packages/agent-factory/src/base/spawn.ts:203-214` |
+| [`RunnerEnv`](#interface-RunnerEnv) | type | ×33 | ×83 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:19` |
+| [`onPath`](#interface-onPath) | function | ×10 | ×12 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:22-24` |
+| [`stopProcesses`](#interface-stopProcesses) | function | ×6 | ×6 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:219-235` |
+| [`spawnDetached`](#interface-spawnDetached) | function | ×2 | ×2 | Starts `command` (through `runnerSpawn`) detached in `cwd` with `env`, output appended to `logPath`. Resolves with its… | `packages/agent-factory/src/base/spawn.ts:187-199` |
+| [`browserScope`](#interface-browserScope) | function | ×1 | ×1 | The command line that runs `command`, which may start a browser, in a scope of its own in `BROWSER_SLICE`; the command… | `packages/agent-factory/src/base/spawn.ts:111-122` |
+| [`holdFactoryCpuWeight`](#interface-holdFactoryCpuWeight) | function | ×1 | ×1 | Makes `factory.slice` carry `RUNNER_CPU_WEIGHT` until logout; call it before placing a unit in one of its slices. | `packages/agent-factory/src/base/spawn.ts:82-85` |
+| [`holdBrowserCpuQuota`](#interface-holdBrowserCpuQuota) | function | ×0 | ×0 | Makes `BROWSER_SLICE` carry the quota of all browsers, under the rules of `holdFactoryCpuWeight`. | `packages/agent-factory/src/base/spawn.ts:102-105` |
+| [`signalRunner`](#interface-signalRunner) | function | ×0 | ×0 | Signals a runner's process group (it leads one), else the runner alone. | `packages/agent-factory/src/base/spawn.ts:202-213` |
 
 <a id="interface-RunnerEnv"></a>
 
-**`RunnerEnv`** · `packages/agent-factory/src/base/spawn.ts:20` · type · ×35 files · ×81 uses
+**`RunnerEnv`** · `packages/agent-factory/src/base/spawn.ts:19` · type · ×33 files · ×83 uses
 
 ```ts
 export type RunnerEnv
@@ -104,7 +99,7 @@ The environment of the runners a caller starts (`process.env` when it gives none
 
 <a id="interface-onPath"></a>
 
-**`onPath`** · `packages/agent-factory/src/base/spawn.ts:23-25` · function · ×10 files · ×12 uses
+**`onPath`** · `packages/agent-factory/src/base/spawn.ts:22-24` · function · ×10 files · ×12 uses
 
 ```ts
 export function onPath(binary: string): string | null
@@ -114,7 +109,7 @@ export function onPath(binary: string): string | null
 
 <a id="interface-stopProcesses"></a>
 
-**`stopProcesses`** · `packages/agent-factory/src/base/spawn.ts:220-236` · function · ×6 files · ×6 uses
+**`stopProcesses`** · `packages/agent-factory/src/base/spawn.ts:219-235` · function · ×6 files · ×6 uses
 
 ```ts
 export async function stopProcesses(find: () => Promise<number[]>, what: string): Promise<void>
@@ -125,7 +120,7 @@ has not yet: a runner that appears meanwhile (a task's runner that ends pokes it
 
 <a id="interface-spawnDetached"></a>
 
-**`spawnDetached`** · `packages/agent-factory/src/base/spawn.ts:188-200` · function · ×2 files · ×2 uses
+**`spawnDetached`** · `packages/agent-factory/src/base/spawn.ts:187-199` · function · ×2 files · ×2 uses
 
 ```ts
 export async function spawnDetached(command: string[], env: RunnerEnv, logPath: string, cwd: string, slice: RunnerSlice = AGENTS_SLICE): Promise<number | undefined>
@@ -134,27 +129,9 @@ export async function spawnDetached(command: string[], env: RunnerEnv, logPath: 
 Starts `command` (through `runnerSpawn`) detached in `cwd` with `env`, output appended to `logPath`. Resolves with its
 pid. A scoped spawn that fails before it execs the runner (`scopeFails`) is replaced by the plain one.
 
-<a id="interface-CORES_PER_BROWSER"></a>
-
-**`CORES_PER_BROWSER`** · `packages/agent-factory/src/base/spawn.ts:34` · constant · ×1 files · ×1 uses
-
-```ts
-export const CORES_PER_BROWSER
-```
-
-The most cores one browser, and all browsers together, may use: their CPU quotas, and what the core budget counts.
-
-<a id="interface-MAX_BROWSER_CORES"></a>
-
-**`MAX_BROWSER_CORES`** · `packages/agent-factory/src/base/spawn.ts:35` · constant · ×1 files · ×1 uses
-
-```ts
-export const MAX_BROWSER_CORES
-```
-
 <a id="interface-browserScope"></a>
 
-**`browserScope`** · `packages/agent-factory/src/base/spawn.ts:112-123` · function · ×1 files · ×1 uses
+**`browserScope`** · `packages/agent-factory/src/base/spawn.ts:111-122` · function · ×1 files · ×1 uses
 
 ```ts
 export function browserScope(command: string[]): string[]
@@ -165,7 +142,7 @@ command as it is without a user manager or `systemd-run`. A browser it starts st
 
 <a id="interface-holdFactoryCpuWeight"></a>
 
-**`holdFactoryCpuWeight`** · `packages/agent-factory/src/base/spawn.ts:83-86` · function · ×1 files · ×1 uses
+**`holdFactoryCpuWeight`** · `packages/agent-factory/src/base/spawn.ts:82-85` · function · ×1 files · ×1 uses
 
 ```ts
 export function holdFactoryCpuWeight(env: RunnerEnv = process.env, factoryGroup = sliceControlGroup(FACTORY_SLICE)): boolean
@@ -177,7 +154,7 @@ Makes `factory.slice` carry `RUNNER_CPU_WEIGHT` until logout; call it before pla
 
 <a id="interface-holdBrowserCpuQuota"></a>
 
-**`holdBrowserCpuQuota`** · `packages/agent-factory/src/base/spawn.ts:103-106` · function · ×0 files · ×0 uses
+**`holdBrowserCpuQuota`** · `packages/agent-factory/src/base/spawn.ts:102-105` · function · ×0 files · ×0 uses
 
 ```ts
 export function holdBrowserCpuQuota(env: RunnerEnv = process.env): boolean
@@ -187,7 +164,7 @@ Makes `BROWSER_SLICE` carry the quota of all browsers, under the rules of `holdF
 
 <a id="interface-signalRunner"></a>
 
-**`signalRunner`** · `packages/agent-factory/src/base/spawn.ts:203-214` · function · ×0 files · ×0 uses
+**`signalRunner`** · `packages/agent-factory/src/base/spawn.ts:202-213` · function · ×0 files · ×0 uses
 
 ```ts
 export function signalRunner(pid: number, signal: NodeJS.Signals): void

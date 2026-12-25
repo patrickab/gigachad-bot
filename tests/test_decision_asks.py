@@ -1,6 +1,7 @@
 """Decision asks and "Decided for you" over `/api/decisions` (contract decision-asks-api), with a fake factory."""
 
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -72,6 +73,30 @@ def _ask(**changes: Any) -> dict[str, Any]:
 
 def _options(*recommended: bool, labels: tuple[str, ...] = ("A", "B")) -> list[dict[str, Any]]:
     return [{"label": label, "implications": "", "recommended": flag} for label, flag in zip(labels, recommended, strict=True)]
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        ("POST", "/asks", _ask()),
+        ("GET", "/asks", None),
+        ("GET", "/asks/00000000-0000-0000-0000-000000000000", None),
+        ("POST", "/asks/00000000-0000-0000-0000-000000000000/answer", {"option": 0}),
+        ("POST", "/decided", {"what": "Used Postgres", "decidedBy": "pi", "decider": {"task": "t"}}),
+        ("GET", f"/decided?origin={SESSION}", None),
+        ("POST", "/decided/overrule", {"id": "factory:x", "correction": "Use files", "decider": {"task": "t"}}),
+    ],
+)
+def test_a_login_without_host_access_is_refused_before_anything_is_read_or_written(monkeypatch, factory, method, path, body):
+    pool = MagicMock()
+    monkeypatch.setattr("lib.decision_asks.get_postgres_pool", lambda: pool)
+    outsider = route_client(router, overrides={get_request_identity: request_identity(has_host_access=False)})
+
+    response = outsider.request(method, f"/api/decisions{path}", json=body)
+
+    assert response.status_code == 403
+    assert pool.mock_calls == []
+    assert factory.calls == []
 
 
 @pytest.mark.parametrize(

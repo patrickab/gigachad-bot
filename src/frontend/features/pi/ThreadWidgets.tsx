@@ -19,7 +19,7 @@ import { PinnedPanel, useRevealPanelTab } from "@/features/editor/FilePanel"
 import { registerUiPartRenderer } from "@/features/threads/renderers"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { liveThread, reportWidgetError, threadWidgetPageUrl, type LiveThreadState } from "@/lib/client"
-import { filePreviewOf, PREVIEW_UI_PART_TOOL, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, widgetErrorOf, widgetOf, type ShownFilePreview, type ThreadWidget, type UiPart } from "@/lib/domain/threads"
+import { filePreviewOf, newestWidgets, PREVIEW_UI_PART_TOOL, shownFiles, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, widgetErrorOf, widgetOf, type UiPart } from "@/lib/domain/threads"
 
 // Loaded with the first file shown: Neovim and the notebook sync stay out of the start page's bundle.
 const LazyFilePreview = dynamic(
@@ -42,18 +42,6 @@ const WidgetContext = createContext<WidgetActions | null>(null)
 const widgetTab = (widget: string) => `widget-${widget}`
 const fileTab = (file: string) => `shown-file-${file}`
 const selectUiParts = (state: LiveThreadState) => state.thread.uiParts
-
-/** The newest version of every widget, by id. */
-function newestWidgets(parts: readonly UiPart[]): Map<string, ThreadWidget> {
-  const widgets = parts.flatMap((part) => (part.tool === WIDGET_UI_PART_TOOL ? widgetOf(part.content) ?? [] : []))
-  return new Map(widgets.map((widget) => [widget.widget, widget]))
-}
-
-/** The files the agent showed, each with its newest title. */
-function shownFiles(parts: readonly UiPart[]): ShownFilePreview[] {
-  const previews = parts.flatMap((part) => (part.tool === PREVIEW_UI_PART_TOOL ? filePreviewOf(part.content) ?? [] : []))
-  return [...new Map(previews.map((preview) => [preview.file, preview])).values()]
-}
 
 /** The tab a part belongs to, null for a part that shows nothing in the panel. */
 function tabOf(part: UiPart): string | null {

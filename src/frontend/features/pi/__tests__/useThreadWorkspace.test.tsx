@@ -114,6 +114,68 @@ describe("useThreadWorkspace", () => {
     expect(api.readThreadWorkspace).toHaveBeenCalled()
   })
 
+  it("reads again after a failed first read, and then at the pace of the answer", async () => {
+    vi.useFakeTimers()
+    const landing = { workspace: { ...OPEN, state: "landing" }, preview: null }
+    api.readThreadWorkspace.mockRejectedValueOnce(new Error("503")).mockImplementation(async () => structuredClone(landing))
+    const unwatch = watchThreadWorkspace("flaky")
+    await vi.advanceTimersByTimeAsync(9_000)
+    expect(api.readThreadWorkspace).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1_000)
+    const read = threadWorkspaceResource("flaky").get()
+    expect(read).toEqual(landing)
+    // Unchanged answers keep the value's identity and the poll goes on
+    await vi.advanceTimersByTimeAsync(4_000)
+    unwatch()
+    expect(api.readThreadWorkspace).toHaveBeenCalledTimes(4)
+    expect(threadWorkspaceResource("flaky").get()).toBe(read)
+  })
+
+  it("waits for a first read slower than the poll instead of dropping its answer", async () => {
+    vi.useFakeTimers()
+    api.readThreadWorkspace.mockImplementation(() => new Promise((resolve) => { setTimeout(() => resolve({ workspace: OPEN, preview: null }), 12_000) }))
+    const unwatch = watchThreadWorkspace("slow")
+    await vi.advanceTimersByTimeAsync(12_000)
+    unwatch()
+    expect(api.readThreadWorkspace).toHaveBeenCalledTimes(1)
+    expect(threadWorkspaceResource("slow").get()?.workspace).toEqual(OPEN)
+  })
+
+  it("takes the answers of re-reads slower than the fast pace", async () => {
+    vi.useFakeTimers()
+    const reviewing: ThreadWorkspace = { ...OPEN, state: "reviewing" }
+    api.readThreadWorkspace.mockResolvedValue({ workspace: reviewing, preview: null })
+    const unwatch = watchThreadWorkspace("busy")
+    await vi.advanceTimersByTimeAsync(0)
+    api.readThreadWorkspace.mockImplementation(() => new Promise((resolve) => { setTimeout(() => resolve({ workspace: OPEN, preview: null }), 5_000) }))
+    await vi.advanceTimersByTimeAsync(7_000)
+    unwatch()
+    expect(threadWorkspaceResource("busy").get()?.workspace).toEqual(OPEN)
+  })
+
+  it("gives up a first read that hangs and reads again", async () => {
+    vi.useFakeTimers()
+    api.readThreadWorkspace.mockImplementationOnce(() => new Promise(() => {})).mockResolvedValue({ workspace: OPEN, preview: null })
+    const unwatch = watchThreadWorkspace("hung")
+    await vi.advanceTimersByTimeAsync(30_000)
+    unwatch()
+    expect(threadWorkspaceResource("hung").get()?.workspace).toEqual(OPEN)
+  })
+
+  it("reads at once for a second watcher, also of a thread that had no workspace", async () => {
+    vi.useFakeTimers()
+    api.readThreadWorkspace.mockResolvedValue({ workspace: null, preview: null })
+    const unwatchInbox = watchThreadWorkspace("shared")
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(api.readThreadWorkspace).toHaveBeenCalledTimes(1)
+    api.readThreadWorkspace.mockResolvedValue({ workspace: OPEN, preview: null })
+    const unwatchTab = watchThreadWorkspace("shared")
+    await vi.advanceTimersByTimeAsync(0)
+    expect(threadWorkspaceResource("shared").get()?.workspace).toEqual(OPEN)
+    unwatchInbox()
+    unwatchTab()
+  })
+
   it("reads a thread behind another tab only once its tab comes to the front", async () => {
     vi.useFakeTimers()
     api.readThreadWorkspace.mockResolvedValue({ workspace: OPEN, preview: null })

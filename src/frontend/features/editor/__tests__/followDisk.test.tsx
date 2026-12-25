@@ -1,11 +1,14 @@
 // Editors following their file: changes on disk reach the text, Neovim, the file panel and the rendered preview.
+// - What the user typed or drew stays through them, and a file that could not be read is never written
 // - The watch socket is faked, the follow code behind it is real; every test closes its editors so the next starts without a socket
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { FilePanelProvider, FilePanelSlot, useOpenFile } from "../FilePanel"
 import { ArchitectureSourceEditor, TextDocumentEditor } from "../TextDocumentEditor"
-import { architectureResource } from "@/lib/client"
+import { DocumentEditor } from "../DocumentEditor"
+import { architectureResource, type ChangeEvent } from "@/lib/client"
+import type { CanvasDocument } from "@/lib/domain/canvasDocument"
 
 const api = vi.hoisted(() => ({
   loadFileViewerText: vi.fn<(path: string) => Promise<string>>(),
@@ -14,11 +17,18 @@ const api = vi.hoisted(() => ({
   writeDocument: vi.fn(),
   writeArchitectureSource: vi.fn(),
   ApiError: class ApiError extends Error {
-    status = 500
+    constructor(message = "", public status = 500) { super(message) }
   },
 }))
 vi.mock("@/lib/client/api", () => api)
-vi.mock("@/lib/client/streams/changes", () => ({ syncCursorReady: () => Promise.resolve(), subscribeToChanges: () => () => {} }))
+const changeFeed = vi.hoisted(() => ({ listeners: new Set<(event: ChangeEvent) => void>() }))
+vi.mock("@/lib/client/streams/changes", () => ({
+  syncCursorReady: () => Promise.resolve(),
+  subscribeToChanges: (listener: (event: ChangeEvent) => void) => {
+    changeFeed.listeners.add(listener)
+    return () => changeFeed.listeners.delete(listener)
+  },
+}))
 
 // The follow primitive is real, from the watch socket's `changed` frame to the editor: only the WebSocket is faked.
 vi.mock("@/lib/client/urls", () => ({ fileWatchUrl: () => "ws://backend/files/watch" }))
@@ -71,6 +81,12 @@ vi.mock("../AssistedConsoleEditor", () => ({
 vi.mock("@/components/content/LaTeXMarkdown", () => ({
   LaTeXMarkdown: ({ content }: { content: string }) => <output data-testid="rendered-markdown">{content}</output>,
 }))
+// The drawing surface has its own tests; here a click stands for a drawn page
+vi.mock("../canvas/CanvasEditor", () => ({
+  CanvasEditor: ({ doc, onChange }: { doc: CanvasDocument; onChange: (next: CanvasDocument) => void }) => (
+    <button onClick={() => onChange({ ...doc, frames: [...doc.frames, { id: "drawn", kind: "page", x: 0, y: 0, width: 794 }] })}>draw on {doc.frames.length} pages</button>
+  ),
+}))
 vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 
 const PATH = "/repo/notes.md"
@@ -89,6 +105,15 @@ async function changeOnDisk(path: string, text: string) {
   await act(async () => { socket.onmessage?.({ data: JSON.stringify({ type: "changed", path }) }) })
 }
 
+/** Another device changed the stored document `key`. */
+async function changeStored(key: string) {
+  await act(async () => { changeFeed.listeners.forEach((listener) => listener({ resource_kind: "document", resource_key: key } as ChangeEvent)) })
+}
+
+const documentText = () => screen.findByRole("textbox", { name: "Document text" })
+const type = (textbox: HTMLElement, value: string) => fireEvent.change(textbox, { target: { value } })
+const pressSave = () => fireEvent.keyDown(document, { key: "s", ctrlKey: true })
+
 function OpenButton() {
   const openFile = useOpenFile()
   return <button onClick={() => openFile(PATH)}>open file</button>
@@ -103,6 +128,9 @@ beforeEach(() => {
   vi.stubGlobal("WebSocket", FakeSocket)
   neovim.enabled = false
   neovim.setContent.mockReset()
+  api.writeRootFile.mockReset().mockResolvedValue(undefined)
+  api.writeDocument.mockReset().mockResolvedValue(undefined)
+  api.writeArchitectureSource.mockReset()
   api.loadFileViewerText.mockReset().mockResolvedValue("one")
   api.readFileRootRendered.mockReset().mockReturnValue(new Promise(() => {}))
 })
@@ -134,6 +162,121 @@ it("a dirty plain editor keeps its text, and follows again once saved", async ()
   await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledWith(PATH, "mine"))
   await changeOnDisk(PATH, "theirs again")
   expect(textbox).toHaveValue("theirs again")
+})
+
+it.each([
+  ["new text", "mine and more"],
+  ["the text from before the save", "one"],
+])("%s typed while a save runs survives the next outside change", async (_case, typed) => {
+  const write = Promise.withResolvers<void>()
+  api.writeRootFile.mockReturnValueOnce(write.promise)
+  render(<TextDocumentEditor path={PATH} slug="" onClose={vi.fn()} />)
+  const textbox = await documentText()
+  type(textbox, "mine")
+  pressSave()
+  await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledWith(PATH, "mine"))
+
+  type(textbox, typed)
+  await act(async () => { write.resolve() })
+  await changeOnDisk(PATH, "theirs")
+  expect(textbox).toHaveValue(typed)
+})
+
+it.each([
+  ["arrives", (read: PromiseWithResolvers<string>) => read.resolve("theirs")],
+  ["fails", (read: PromiseWithResolvers<string>) => read.reject(new api.ApiError())],
+])("text typed while a stored document is read again stays when that read %s", async (_case, finish) => {
+  const key = "project/proj/document/notes.md"
+  render(<TextDocumentEditor path={key} slug="proj" onClose={vi.fn()} />)
+  const textbox = await documentText()
+  const read = Promise.withResolvers<string>()
+  api.loadFileViewerText.mockReturnValueOnce(read.promise)
+  await changeStored(key)
+  await waitFor(() => expect(api.loadFileViewerText).toHaveBeenCalledTimes(2))
+
+  type(textbox, "mine")
+  await act(async () => { finish(read) })
+  expect(await documentText()).toHaveValue("mine")
+})
+
+it("a clean stored document shows what another device saved", async () => {
+  const key = "project/proj/document/notes.md"
+  render(<TextDocumentEditor path={key} slug="proj" onClose={vi.fn()} />)
+  const textbox = await documentText()
+  api.loadFileViewerText.mockResolvedValue("theirs")
+  await changeStored(key)
+  await waitFor(() => expect(textbox).toHaveValue("theirs"))
+})
+
+it.each([
+  ["replaces the saved text", null, "stored"],
+  ["leaves text typed meanwhile", "typed later", "typed later"],
+])("the read-back after an architecture save %s", async (_case, typedMeanwhile, shown) => {
+  api.writeArchitectureSource.mockResolvedValue({ created: [], model: { errors: [], kinds: [], elements: [], views: [], tree: [] } })
+  render(<ArchitectureSourceEditor path="graph/proj/backend.c4" slug="proj" onClose={vi.fn()} />)
+  const textbox = await documentText()
+  const readBack = Promise.withResolvers<string>()
+  api.loadFileViewerText.mockReturnValueOnce(readBack.promise)
+  type(textbox, "saved")
+  pressSave()
+  await waitFor(() => expect(api.loadFileViewerText).toHaveBeenCalledTimes(2))
+
+  if (typedMeanwhile !== null) type(textbox, typedMeanwhile)
+  await act(async () => { readBack.resolve("stored") })
+  expect(textbox).toHaveValue(shown)
+})
+
+it.each([
+  ["text", PATH, 500],
+  ["text", PATH, 403],
+  ["canvas", "/repo/board.canvas", 500],
+  ["canvas", "/repo/board.canvas", 403],
+])("a %s file (%s) whose load fails with %i is not written by saving or closing", async (_kind, path, status) => {
+  api.loadFileViewerText.mockRejectedValue(new api.ApiError("", status))
+  const { unmount } = render(<DocumentEditor path={path} slug="" onClose={vi.fn()} />)
+  expect(await screen.findByRole("alert")).toHaveTextContent("left untouched")
+  await act(async () => { pressSave() })
+  unmount()
+  await act(async () => {})
+  expect(api.writeRootFile).not.toHaveBeenCalled()
+})
+
+it("the text of one file is not saved into the next one, whose load failed", async () => {
+  const { rerender } = render(<DocumentEditor path={PATH} slug="" onClose={vi.fn()} />)
+  await documentText()
+  api.loadFileViewerText.mockRejectedValue(new api.ApiError())
+  rerender(<DocumentEditor path="/repo/other.md" slug="" onClose={vi.fn()} />)
+  await screen.findByRole("alert")
+  await act(async () => { pressSave() })
+  expect(api.writeRootFile).not.toHaveBeenCalled()
+})
+
+it("a drawing not saved yet goes to its own canvas when another one opens", async () => {
+  api.loadFileViewerText.mockResolvedValue("")
+  const { rerender } = render(<DocumentEditor path="/repo/first.canvas" slug="" onClose={vi.fn()} />)
+  fireEvent.click(await screen.findByText("draw on 0 pages"))
+  rerender(<DocumentEditor path="/repo/second.canvas" slug="" onClose={vi.fn()} />)
+  await screen.findByText("draw on 0 pages")
+  pressSave()
+  await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledTimes(2))
+  expect(api.writeRootFile).toHaveBeenCalledWith("/repo/first.canvas", expect.stringContaining("drawn"))
+  expect(api.writeRootFile).toHaveBeenCalledWith("/repo/second.canvas", expect.not.stringContaining("drawn"))
+})
+
+it("a canvas that becomes unreadable on disk is refused, not overwritten, and shown again once repaired", async () => {
+  const path = "/repo/board.canvas"
+  const readable = JSON.stringify({ version: 1, frames: [] })
+  api.loadFileViewerText.mockResolvedValue(readable)
+  render(<DocumentEditor path={path} slug="" onClose={vi.fn()} />)
+  await screen.findByText("draw on 0 pages")
+
+  await changeOnDisk(path, JSON.stringify({ version: 2 }))
+  expect(await screen.findByRole("alert")).toHaveTextContent("left untouched")
+  await act(async () => { pressSave() })
+  expect(api.writeRootFile).not.toHaveBeenCalled()
+
+  await changeOnDisk(path, readable)
+  expect(await screen.findByText("draw on 0 pages")).toBeInTheDocument()
 })
 
 it("a Neovim document gets the followed text through setContent", async () => {

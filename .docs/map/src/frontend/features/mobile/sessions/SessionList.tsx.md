@@ -26,7 +26,10 @@ Facts:
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../../components/ui/StatusDot.tsx.md)
 - [`src/frontend/features/mobile/routes.ts`](../routes.ts.md)
+- [`src/frontend/features/mobile/sessions/OpenAsks.tsx`](OpenAsks.tsx.md)
+- [`src/frontend/features/mobile/sessions/SessionActions.tsx`](SessionActions.tsx.md)
 - [`src/frontend/features/mobile/sessions/sessionEntries.ts`](sessionEntries.ts.md)
+- [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../threads/threadSessions.ts.md)
 - [`src/frontend/hooks/useDebouncedSearch.ts`](../../../hooks/useDebouncedSearch.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../../hooks/useNowMs.ts.md)
@@ -41,14 +44,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionList`](#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats, newest first, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:79-103` |
+| [`SessionList`](#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:107-149` |
 
 <a id="interface-SessionList"></a>
 
-**`SessionList`** · `src/frontend/features/mobile/sessions/SessionList.tsx:79-103` · function · ×1 files · ×1 uses
+**`SessionList`** · `src/frontend/features/mobile/sessions/SessionList.tsx:107-149` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionList()
 ```
 
-Agent sessions and chats, newest first, searchable across both.
+Agent sessions and chats under their groups, newest first in each, searchable across both.

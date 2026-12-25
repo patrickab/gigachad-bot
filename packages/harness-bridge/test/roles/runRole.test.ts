@@ -383,6 +383,45 @@ describe("tool servers", () => {
     expect(grants.map((grant) => grant.binding)).toEqual([null, null]);
   });
 
+  const failingStarts: { name: string; breakStart: (setup: ReturnType<typeof setUp>, failure: Error) => void }[] = [
+    {
+      name: "bind",
+      breakStart: ({ memory }, failure) => {
+        const issue = memory.issue;
+        memory.issue = (grant) => ({ ...issue(grant), bind: () => Promise.reject(failure) });
+      },
+    },
+    {
+      name: "bind whose server cannot revoke either",
+      breakStart: ({ memory }, failure) => {
+        const issue = memory.issue;
+        memory.issue = (grant) => {
+          const issued = issue(grant);
+          const revoke = () => issued.revoke().then(() => Promise.reject(new Error("the state file is read-only")));
+          return { ...issued, bind: () => Promise.reject(failure), revoke };
+        };
+      },
+    },
+    {
+      name: "first send",
+      breakStart: ({ engine }, failure) => {
+        engine.send = () => Promise.reject(failure);
+      },
+    },
+  ];
+  test.each(failingStarts)("a rejecting $name revokes every grant and passes its rejection on", async ({ breakStart }) => {
+    const setup = setUp();
+    const failure = new EngineError("unavailable", "connection closed");
+    breakStart(setup, failure);
+
+    const run = runRole(setup.engine, toolRole, { workspace, task: "t", toolServers: setup.toolServers });
+
+    await expect(run).rejects.toBe(failure);
+    const grants = [...setup.factory.grants, ...setup.memory.grants];
+    expect(grants.map((grant) => grant.isRevoked)).toEqual([true, true]);
+    expect(setup.engine.sendCalls).toEqual([]);
+  });
+
   test("a role without serverTools issues nothing", async () => {
     const { engine, memory, factory, unused, toolServers } = setUp();
     await runRole(engine, plainRole, { workspace, task: "t", toolServers });

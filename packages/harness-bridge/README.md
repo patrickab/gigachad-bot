@@ -570,6 +570,7 @@ const engine = await connectPi({
 **Durability**
 - Restarting a consumer never ends a running turn; `events(scope, from)` with an earlier cursor continues with the next event, without gap or duplicate
 - A crash of a Pi process or of the service ends the running turn `failed` / `error` with an `error` notice (at the latest when the service is up again); the session reads `failed`, and the next `send` continues it
+  - Messages still waiting are lost with either, unread injected context only with the service: the notice says so, and `pending.updated` announces the empty list
 - Cursors stay valid across service restarts, or reject `cursor_expired`
 - `events({ all: true })` carries `session.updated`, `session.deleted`, `dialog.requested` and `dialog.ended` of every session, so one stream tells which sessions wait for a dialog. A service of protocol version 3 or lower sends no dialog event there
 - `events()` called without a cursor holds a subscription on the service from the call ("from now" is the call's now) until the stream is iterated and ended or the connection closes: a stream never iterated is held until `close()`
@@ -612,6 +613,7 @@ Declared by `pi-bare`, one operation group each under `src/pi/service/`; each pa
 | `dialogs`, `statusItems` | `dialogs.ts` | `pendingDialogs`, `answerDialog`; extensions' status lines and notices as `status` / `notice` items |
 | `commands` | `commands.ts` | `commands`, `runCommand`: Pi's extension commands, prompt templates and skills |
 | `modelSwitch` | `modelSwitch.ts` | `setModel` |
+| `rename` | `rename.ts` | `rename`: Pi's own session name, also shown by a terminal Pi |
 | `contextUsage` | `contextUsage.ts` | `contextUsage`, `contextBreakdown` |
 | `contextFold`, `contextPrune` | `contextEdits.ts` | `context_folded` / `context_pruned` items, live and stored |
 | `injectContext`, `idleContext` | `injectedContext.ts` | `injectContext` (see "On Pi" under "Session setup and injected context") |
@@ -765,6 +767,9 @@ What a tool gets and returns:
 
 - A `call` that throws answers `isError: true` with the error's message as text
 - The server sets no idle or request timeout: a call may block as long as its tool waits
+- A client may still give up on a long call by its own timeout (Pi's MCP client after 60 s)
+  - The server sends it a progress notification every `progressIntervalMs` (option of `createToolServer`, default 15 s), but only when the client passed a progress token with the call
+  - The client's timeout must restart on progress, as Pi's does
 - `createToolServer` rejects with `EngineError` `invalid_input` for two tools of one name, a fixed token naming a tool not in `tools`, two equal fixed tokens, or an unreadable or malformed `statePath` file
 
 ### Name a role's tools and run it
@@ -795,7 +800,7 @@ What `runRole` does with them, before the first `send`:
 1. Every server name in `serverTools` must be the `name` of one of `toolServers`; otherwise `EngineError` `invalid_input` naming the server, and no session is created
 2. One `server.issue({ role: role.name, tools })` per server; an unknown tool rejects `runRole` with that `invalid_input` unchanged
 3. The definition's `mcpServers`: the role's own, then one `grant.mcpServer` per server in the order of the file
-4. After `createSession`: `grant.bind(session.id)` on every grant. When `createSession` rejects, every grant is revoked and the rejection passes unchanged
+4. After `createSession`: `grant.bind(session.id)` on every grant. When `createSession`, a bind or the first `send` rejects, every grant is revoked and the rejection passes unchanged
 
 The definition stays identical per role and harness except for the token in the entries' headers, which never reaches the model: the prompt prefix stays cacheable.
 
@@ -814,7 +819,7 @@ await grant.bind(session.id); // before the first send: an unbound token is refu
 
 - `grant.mcpServer` is `{ name: <server.name>, url: "<server.url>/mcp", headers: { Authorization: "Bearer <token>" } }`
 - A token is 32 random bytes as lowercase hex
-- `grant.revoke()` drops the token, bound or not; call it when `createSession` rejects
+- `grant.revoke()` drops the token, bound or not; call it when `createSession`, the bind or the first `send` rejects
 
 ### End a session
 
@@ -994,6 +999,7 @@ runConformance({
 - Always: `name`, `connect`, `harness`, `model`, `workspace`, `toolNames`, `reportsTurnUsage`, and the scenarios `slowReply`, `reasoning`, `toolCall`, `writeFile`, `fail`, `busy`, `reportUsage`, `reply`, `loadedDefinition`
   - A scenario is the text of one user message that makes the subject's harness run a scripted turn
 - Optional, each needed by the suite or capability its doc comment names (e.g. `readFile` with `toolHooks`, `commands` with `commands`); without one that suite's checks are skipped
+  - The Pi subject is typed to provide every optional part, so one lost by accident fails the type check
 
 | Optional part | Used by | Without it |
 | --- | --- | --- |

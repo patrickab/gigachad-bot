@@ -20,23 +20,25 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/features/mobile/ModelSheet.tsx`](../ModelSheet.tsx.md)
 - [`src/frontend/features/threads/threadLists.ts`](../../threads/threadLists.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../../lib/domain/threads.ts.md)
 
 ## Imported by
 
+- [`src/frontend/features/mobile/new/NewSession.tsx`](../new/NewSession.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](ThreadConversation.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadModelPicker`](#interface-ThreadModelPicker) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:14-43` |
+| [`ThreadModelPicker`](#interface-ThreadModelPicker) | function | ×2 | ×2 |  | `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:15-39` |
 
 <a id="interface-ThreadModelPicker"></a>
 
-**`ThreadModelPicker`** · `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:14-43` · function · ×1 files · ×1 uses
+**`ThreadModelPicker`** · `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:15-39` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ThreadModelPicker({ current, onChange }: { current: ModelRef | null; onChange: (model: ModelRef) => void })

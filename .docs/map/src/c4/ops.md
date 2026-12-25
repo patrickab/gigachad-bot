@@ -4,7 +4,7 @@ Turns edits a user makes in an architecture diagram into changes of the diagram'
 
 Diagrams are stored as hand-editable text in the LikeC4 language, so drawing, renaming or deleting something must rewrite that text without disturbing its formatting or leaving broken references.
 
-The diagram editor sends a list of named operations, defined in `operation.ts`. `apply.ts` takes them one at a time: `plan.ts` hands each to its planner, which returns text edits and changes to saved positions; the edits are applied and the sources parsed again before the next operation. A planner can also ask for a follow-up, for example when a view still does not show an added element. Any failure or new parse error refuses the whole batch, and since nothing is stored here the caller keeps its old sources.
+The list of named operations, defined in `operation.ts`, comes from the diagram editor, or from the backend itself when source text was saved or a source file deleted. `apply.ts` takes them one at a time: `plan.ts` hands each to its planner, which returns text edits and changes to saved positions; the edits are applied and the sources parsed again before the next operation. After each operation `apply.ts` also asks `plan-views.ts` whether a follow-up is needed, for example when a view still does not show an added element. Any failure or new parse error refuses the whole batch, and since nothing is stored here the caller keeps its old sources.
 
 ## Boundaries
 

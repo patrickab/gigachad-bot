@@ -12,6 +12,7 @@ Provides:
 - The three core methods every service version answers: greeting, replacement and stop
 - The protocol version by which a client recognises an older service
 - A splitter that turns text chunks into complete, non-empty lines
+- The greeting's optional source fingerprint, by which a client that asks for it recognises a service running other code; services from before the field send none
 
 Invariants:
 - The core methods never change shape, since clients of other versions depend on them

@@ -260,10 +260,10 @@ export async function appendWaveEvents(id: string, events: NewWaveEvent[] | ((fo
   return appended.map((action) => action.data as unknown as WaveEvent);
 }
 
-/** A move of the wave's branch its tasks sync to (contract target-sync). */
+/** A move of the wave's central branch its tasks sync to (contract target-sync). */
 export interface WaveSync {
   at: string;
-  /** The wave branch's tip the record is about (moved by a merge of its source or of a task): tasks of the wave merge exactly this commit. */
+  /** The central branch's tip the record is about (moved by a merge of its source or of a task): tasks of the wave merge exactly this commit. */
   commit: string;
   /** The orchestrator's message (syncMessage plus the affected task keys with their files and predicted conflicts); null: no task affected, silent. */
   message: string | null;
@@ -444,7 +444,7 @@ async function waveFileOf(state: NonNullable<WaveState> & { seq: number }, log: 
   return { declaration: state.declaration, fold: state.fold, events };
 }
 
-/** Removes the wave's link, its index entry, its runner log, its lock, its change and poke markers. Its home, tasks and branch stay. */
+/** Removes the wave's link, its index entry, its runner log, its lock, its change and poke markers. Its home, tasks and central branch stay. */
 export async function removeWave(id: string): Promise<void> {
   if (!isWaveId(id)) return;
   // Every index: a wave whose home is gone no longer tells its repository.

@@ -16,6 +16,7 @@ const AREA_TIERS: Record<string, number> = {
   pool: 1,
   agents: 2,
   task: 3,
+  central: 3,
   wave: 4,
   plan: 5,
   workspace: 6,
@@ -93,6 +94,7 @@ test("a violation names the importing file and the imported path", () => {
     [{ importer: "base/util.ts", imported: "wave/wave-record.ts" }, "base/util.ts (tier 0) imports wave/wave-record.ts (tier 4)"],
     [{ importer: "answers.ts", imported: "base/util.ts" }, "answers.ts (tier -1) imports base/util.ts (tier 0)"],
     [{ importer: "core.ts", imported: "task/runner.ts" }, "core.ts imports task/runner.ts: no module imports a runner entry"],
+    [{ importer: "central/sync.ts", imported: "wave/wave-store.ts" }, "central/sync.ts (tier 3) imports wave/wave-store.ts (tier 4)"],
     [{ importer: "stats/plan-report.ts", imported: "views/cards.ts" }, null],
     [{ importer: "wave/wave-runner.ts", imported: "pi/tool.ts" }, null],
   ];

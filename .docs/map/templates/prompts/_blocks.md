@@ -1,8 +1,8 @@
 # `templates/prompts/_blocks`
 
-Text passages shared by several chat prompts: teaching style, answer format, emoji use and wiki structure.
+Text passages that chat prompts insert: teaching style, answer format, emoji use and wiki structure.
 
-A prompt inserts a passage by writing its file name in double braces, such as `{{didactics}}`, so a rule is worded once for every prompt that uses it. A change here reaches only prompts that insert the passage: the tutor and Feynman prompts state their own answer format.
+A prompt inserts a passage by writing its file name in double braces, such as `{{didactics}}`, so a rule is worded once for every prompt that uses it. The files here are defaults: the backend copies them into a user's own prompt collection once, when that user has none yet, so a change here reaches only collections created afterwards. In those it reaches only prompts that insert the passage: the tutor and Feynman prompts state their own answer format.
 
 ## Where to change
 

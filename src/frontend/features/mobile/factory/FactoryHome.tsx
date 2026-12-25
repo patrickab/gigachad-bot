@@ -1,0 +1,152 @@
+// The phone's factory channel (`/m/factory`) of one repository: what waits for the user or the supervisor, what works, the
+// supervisor sessions behind it, and the finished waves and tasks.
+// - The repository is the user's last pick on this device; without one that of the newest session
+// - A task of a wave shows inside its wave only; it surfaces here while it waits
+// - Finished work grows without end: `FINISHED_PAGE` entries at a time
+"use client"
+
+import Link from "next/link"
+import { useEffect, useState } from "react"
+import { ChevronDown, Plus } from "lucide-react"
+import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
+import { ErrorText } from "@/components/ui/ErrorText"
+import { StatusDot } from "@/components/ui/StatusDot"
+import { FINISHED_STATES, shownState, WAITING_STATES } from "@/features/factory/states"
+import { useFactoryTasks } from "@/features/factory/useFactoryTasks"
+import { piSessionRepository, usePiRepositoriesRead } from "@/features/pi/usePiSidebar"
+import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
+import { useFactoryRead } from "@/hooks/useFactoryRead"
+import { useNowMs } from "@/hooks/useNowMs"
+import { callFactory } from "@/lib/client"
+import { baseName, shortPath } from "@/lib/paths"
+import { readStorage, writeStorage } from "@/lib/storage"
+import { describeError } from "@/lib/utils"
+import { MobileScreen } from "../MobileScreen"
+import { newSessionHref, threadHref } from "../routes"
+import { BottomSheet, EmptyNote, LinkRow, QUIET_BUTTON, SectionHeading, SheetRow } from "../ui"
+import { isWaveFinal, TaskRow, WaveRow } from "./FactoryRows"
+
+const REPO_KEY = "mobile-factory-repo"
+const FINISHED_PAGE = 15
+
+/** The repositories the factory knows, null until read. */
+function useFactoryRepos(): { repos: string[] | null; error: string | null } {
+  const [repos, setRepos] = useState<string[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    let isCurrent = true
+    callFactory<{ repos: string[] }>("repos.list", {}).then(
+      (answer) => { if (isCurrent) setRepos(answer.repos) },
+      (reason: unknown) => { if (isCurrent) setError(describeError(reason)) },
+    )
+    return () => { isCurrent = false }
+  }, [])
+  return { repos, error }
+}
+
+/** The repository in view: the last pick on this device, else the newest session's, else the first; null until known. */
+export function useFactoryRepo() {
+  const { repos, error } = useFactoryRepos()
+  const [picked, setPicked] = useState(() => readStorage(REPO_KEY))
+  const { repositories, isSettled: areRepositoriesSettled } = usePiRepositoriesRead()
+  const { rows, loading } = useSessionRows()
+  const newest = rows.map((row) => piSessionRepository(row, repositories)?.path).find((path) => path !== undefined && repos?.includes(path))
+  const isSettled = !loading && (rows.length === 0 || areRepositoriesSettled)
+  const repo = picked && repos?.includes(picked) ? picked : isSettled ? newest ?? repos?.[0] ?? null : null
+  const pick = (path: string) => {
+    writeStorage(REPO_KEY, path)
+    setPicked(path)
+  }
+  return { repos, repo, error, pick }
+}
+
+export function FactoryHome() {
+  const { repos, repo, error, pick: pickRepo } = useFactoryRepo()
+  const [isPicking, setPicking] = useState(false)
+  const pick = (path: string) => { pickRepo(path); setPicking(false) }
+  return (
+    <MobileScreen title="Factory" actions={repo && (
+      <button type="button" aria-label={`Repository: ${baseName(repo)}`} onClick={() => setPicking(true)} className="flex min-h-11 max-w-[50vw] items-center gap-1 rounded-full px-3 text-sm text-ink-subtle active:bg-hover">
+        <span className="truncate">{baseName(repo)}</span><ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </button>
+    )}>
+      <ErrorText className="px-4 py-2">{error}</ErrorText>
+      {repo ? <RepoFactory key={repo} repo={repo} /> : !error && (repos?.length === 0 ? <EmptyNote>The factory has no repository yet</EmptyNote> : <LoadingPlaceholder />)}
+      <BottomSheet title="Repository" isOpen={isPicking} onClose={() => setPicking(false)}>
+        {repos?.map((path) => <SheetRow key={path} label={baseName(path)} detail={shortPath(path)} selected={path === repo} onClick={() => pick(path)} />)}
+      </BottomSheet>
+    </MobileScreen>
+  )
+}
+
+function RepoFactory({ repo }: { repo: string }) {
+  const { tasks, waves, error } = useFactoryTasks(repo)
+  const { answer } = useFactoryRead("waves.list", { repo })
+  const [finishedShown, setFinishedShown] = useState(FINISHED_PAGE)
+
+  const needsYou = tasks.filter((task) => WAITING_STATES.includes(shownState(task)))
+  const working = tasks.filter((task) => task.wave === null && !needsYou.includes(task) && !FINISHED_STATES.includes(shownState(task)))
+  const waitingWaves = waves.filter((wave) => wave.attention && !isWaveFinal(wave))
+  const workingWaves = waves.filter((wave) => !wave.attention && !isWaveFinal(wave))
+  const finished = [
+    ...waves.filter(isWaveFinal).map((wave) => ({ key: wave.id, at: wave.merge?.at ?? wave.reviews.at(-1)?.at ?? "", row: <WaveRow wave={wave} /> })),
+    ...tasks.filter((task) => task.wave === null && FINISHED_STATES.includes(shownState(task))).map((task) => ({ key: task.id, at: task.at ?? task.createdAt, row: <TaskRow task={task} /> })),
+  ].sort((left, right) => right.at.localeCompare(left.at))
+
+  if (answer === undefined && !error) return <LoadingPlaceholder />
+  const waitingCount = waitingWaves.length + needsYou.length
+  const workingCount = workingWaves.length + working.length
+  return (
+    <div className="pb-6">
+      <ErrorText className="px-4 py-2">{error}</ErrorText>
+      {waitingCount > 0 && <>
+        <SectionHeading count={waitingCount}>Waiting</SectionHeading>
+        {waitingWaves.map((wave) => <WaveRow key={wave.id} wave={wave} />)}
+        {needsYou.map((task) => <TaskRow key={task.id} task={task} />)}
+      </>}
+      {workingCount > 0 && <>
+        <SectionHeading count={workingCount}>Working</SectionHeading>
+        {workingWaves.map((wave) => <WaveRow key={wave.id} wave={wave} />)}
+        {working.map((task) => <TaskRow key={task.id} task={task} />)}
+      </>}
+      {waitingCount + workingCount === 0 && (
+        <p className="px-6 pb-3 pt-10 text-center text-sm text-ink-faint">Nothing is running</p>
+      )}
+      <div className="flex justify-center px-4 py-2">
+        <LinkButton href={newSessionHref({ kind: "task", repo })} />
+      </div>
+      <Supervisors repo={repo} />
+      {finished.length > 0 && <>
+        <SectionHeading count={finished.length}>Finished</SectionHeading>
+        {finished.slice(0, finishedShown).map(({ key, row }) => <div key={key}>{row}</div>)}
+        {finished.length > finishedShown && (
+          <button type="button" onClick={() => setFinishedShown((count) => count + FINISHED_PAGE)} className="min-h-11 w-full text-sm text-ink-subtle active:bg-hover">Show more</button>
+        )}
+      </>}
+    </div>
+  )
+}
+
+function LinkButton({ href }: { href: string }) {
+  return <Link href={href} className={QUIET_BUTTON}><Plus className="h-4 w-4" aria-hidden="true" />New task</Link>
+}
+
+/** The agent sessions that started factory work in `repo`, newest first. */
+function Supervisors({ repo }: { repo: string }) {
+  const { answer } = useFactoryRead("tasks.list", { repo })
+  const { rows } = useSessionRows()
+  const statuses = useSessionStatuses(rows)
+  const nowMs = useNowMs()
+  const origins = new Set(answer?.tasks.flatMap((task) => (task as { origin?: string | null }).origin ?? []))
+  const supervisors = rows.filter(({ thread }) => origins.has(thread.threadId) || (thread.harnessSessionId != null && origins.has(thread.harnessSessionId)))
+  if (supervisors.length === 0) return null
+  return <>
+    <SectionHeading count={supervisors.length}>Supervisors</SectionHeading>
+    {supervisors.map((row) => {
+      const status = statuses.get(row.key)
+      const mark = status ? sessionStatusMark(status, nowMs) : null
+      return <LinkRow key={row.key} href={threadHref(row.thread.threadId)} label={row.title} detail={mark?.label ?? "Idle"}
+        trailing={mark ? <StatusDot tone={mark.tone} hollow={mark.hollow} /> : undefined} />
+    })}
+  </>
+}

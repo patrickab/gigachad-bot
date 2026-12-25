@@ -28,7 +28,7 @@ reserved: 8
 | `appStartMb` | integer from 1 | 8000 | memory an app slot may take while it starts |
 | `appReserveMb` | integer from 0 | 2000 | memory kept free beside a starting app |
 | `appCompressBelowMb` | integer from 0 | 12000 | available memory below which frozen apps are compressed |
-| `appStopBelowMb` | integer from 0 | 5000 | available memory below which unused apps end |
+| `appStopBelowMb` | integer from 0 | 5000 | available memory below which apps and thread browsers unused for 5 minutes end |
 | `warmPreviews` | integer from 0 | 2 | warm live previews per repository |
 
 - A name of digits alone needs quotes (`name: "42"`), else YAML reads a number

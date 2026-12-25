@@ -1,0 +1,236 @@
+// The phone's new-session screen (`/m/new`): begin an agent session, a chat or a factory task from one composer.
+// - The folder picked last on this device is offered first; the sheet lists the folders by their newest session
+// - An agent starts on the user's most recently used model unless the project sets one, as on the desktop: a model is sent
+//   only when it is the user's own (`shownModel` may be the backend's default)
+// - A thread created for a message that could not be sent is kept, so sending again uses it instead of leaving empty ones
+// - Each kind replaces this screen by what it started, so Back leads to where the user came from; left before, it starts
+//   in the background and the kind stays put until then
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { ChevronDown, Folder, GitBranch, Shapes } from "lucide-react"
+import { ErrorText } from "@/components/ui/ErrorText"
+import { withImages } from "@/features/factory/requestImages"
+import { startTask } from "@/features/factory/useFactoryTasks"
+import { piModelFor, piModelOf } from "@/features/pi/piModels"
+import { piSessionRepository, usePiRepositories } from "@/features/pi/usePiSidebar"
+import { useHarnessCatalog } from "@/features/threads/threadLists"
+import { useSessionRows } from "@/features/threads/threadSessions"
+import { useLoaded } from "@/hooks/useLoaded"
+import { useResourceOnMount } from "@/hooks/useResource"
+import { createThread, fetchThreadBranches, fetchThreadDefaults, harnessesResource, modelsResource, projectsResource, sendToThread, uploadFactoryImage, type ModelRef } from "@/lib/client"
+import type { Harness, ThreadDefaults } from "@/lib/domain/threads"
+import { modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
+import { baseName, shortPath } from "@/lib/paths"
+import { rememberLastModel, useUserSetting } from "@/lib/settings/userSettings"
+import { readStorage, writeStorage } from "@/lib/storage"
+import { ChatModelPicker, servedModel } from "../chat/ChatModelPicker"
+import { beginChat, chatTitleOf } from "../chat/newChat"
+import { isImageFile, oneByOne, outgoingImages, scaledPhoto } from "../composerFiles"
+import { useFactoryRepo } from "../factory/FactoryHome"
+import { seedDraft, useDraft } from "../drafts"
+import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
+import { MobileScreen } from "../MobileScreen"
+import { chatHref, FACTORY_HREF, SESSIONS_HREF, threadHref, type NewSessionKind } from "../routes"
+import { dropQueryParam, useReplaceScreen } from "../screenTrail"
+import { ThreadModelPicker } from "../thread/ThreadModelPicker"
+import { BottomSheet, FIELD, Segments, SheetRow } from "../ui"
+
+/** One draft for all kinds: switching the kind keeps what was typed. */
+const DRAFT_KEY = "new"
+const FOLDER_KEY = "mobile-new-folder"
+/** From this many folders on, the sheet offers a search. */
+const SEARCHABLE_COUNT = 8
+
+const KINDS: { value: NewSessionKind; label: string }[] = [
+  { value: "agent", label: "Agent" },
+  { value: "chat", label: "Chat" },
+  { value: "task", label: "Factory task" },
+]
+const HEADLINES: Record<NewSessionKind, string> = {
+  agent: "What should we build?",
+  chat: "What's on your mind?",
+  task: "What should the factory do?",
+}
+
+interface NewSessionProps {
+  kind: NewSessionKind
+  repo: string | null
+  text: string
+}
+
+export function NewSession({ kind: firstKind, repo, text }: NewSessionProps) {
+  const [kind, setKind] = useState(() => {
+    if (text) seedDraft(DRAFT_KEY, text)
+    return firstKind
+  })
+  const isStarting = useDraft(DRAFT_KEY).outgoing !== null
+  // The text is in the draft now: a reload must not bring it back over the user's edit
+  useEffect(() => dropQueryParam("text"), [])
+  return (
+    <MobileScreen title="New" back={SESSIONS_HREF}>
+      <div className="flex h-full flex-col">
+        <Segments label="What to start" options={KINDS} value={kind} onChange={setKind} disabled={isStarting} className="pt-1" />
+        <div className="flex min-h-0 flex-1 items-center justify-center px-6">
+          <h2 className="text-balance text-center text-2xl font-medium tracking-tight text-ink">{HEADLINES[kind]}</h2>
+        </div>
+        {kind === "agent" && <NewAgent repo={repo} />}
+        {kind === "chat" && <NewChat />}
+        {kind === "task" && <NewTask repo={repo} />}
+      </div>
+    </MobileScreen>
+  )
+}
+
+interface Choice {
+  value: string
+  label: string
+  detail?: string
+}
+
+/** A pill naming the current choice; a tap opens the choices in a sheet. */
+function ChoicePill({ label, icon: Icon, choices, value, onChange }: { label: string; icon: typeof Folder; choices: readonly Choice[]; value: string | null; onChange: (value: string) => void }) {
+  const [isOpen, setOpen] = useState(false)
+  const [query, setQuery] = useState("")
+  const current = choices.find((choice) => choice.value === value)
+  const matching = choices.filter((choice) => `${choice.label} ${choice.detail ?? ""}`.toLowerCase().includes(query.trim().toLowerCase()))
+  const close = () => { setOpen(false); setQuery("") }
+  return <>
+    <button type="button" aria-label={`${label}: ${current?.label ?? "none"}`} onClick={() => setOpen(true)} className="flex min-h-11 min-w-0 items-center">
+      <span className="flex min-w-0 items-center gap-1.5 rounded-full border border-divider bg-surface px-3 py-1.5 text-sm text-ink-muted active:bg-hover">
+        <Icon className="h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
+        <span className="max-w-40 truncate">{current?.label ?? label}</span>
+        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-faint" aria-hidden="true" />
+      </span>
+    </button>
+    <BottomSheet title={label} isOpen={isOpen} onClose={close}>
+      {choices.length >= SEARCHABLE_COUNT && (
+        <div className="sticky top-0 z-10 bg-surface px-2 pb-2"><input type="search" aria-label={`Search ${label.toLowerCase()}`} placeholder="Search" value={query} onChange={(event) => setQuery(event.target.value)} className={FIELD} /></div>
+      )}
+      {matching.map((choice) => <SheetRow key={choice.value} label={choice.label} detail={choice.detail} selected={choice.value === value} onClick={() => { onChange(choice.value); close() }} />)}
+      {matching.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-faint">No matches</p>}
+    </BottomSheet>
+  </>
+}
+
+/** The checkouts an agent can work in, that of the newest session first. */
+function useFolders(): string[] {
+  const repositories = usePiRepositories()
+  const { rows } = useSessionRows()
+  const recent = rows.flatMap((row) => piSessionRepository(row, repositories)?.path ?? [])
+  return [...new Set([...recent, ...repositories.map((repository) => repository.path)])]
+}
+
+/** The user's last model as Pi's part of the catalog serves it, null when it does not. */
+function lastUsedIn(harnesses: readonly Harness[], lastModel: string): ModelRef | null {
+  const pi = selectableHarnesses([...harnesses]).find((harness) => harness.id === PI_HARNESS)
+  if (!pi) return null
+  const models = pi.models.map((model) => piModelOf(pi, model))
+  const last = piModelFor(models, lastModel)
+  return last ? modelRefFor(pi, pi.models[models.indexOf(last)], null) : null
+}
+
+function NewAgent({ repo }: { repo: string | null }) {
+  const showStarted = useReplaceScreen()
+  const folders = useFolders()
+  const [pickedFolder, setPickedFolder] = useState(() => repo ?? readStorage(FOLDER_KEY))
+  const folder = pickedFolder ?? folders[0] ?? null
+  const choices = folder && !folders.includes(folder) ? [folder, ...folders] : folders
+
+  const { harnesses, isSettled: isCatalogRead } = useHarnessCatalog()
+  const { value: defaults } = useLoaded(folder, fetchThreadDefaults)
+  const { value: branches } = useLoaded(folder, fetchThreadBranches)
+  const [pickedBranch, setPickedBranch] = useState<string | null>(null)
+  const [pickedModel, setPickedModel] = useState<ModelRef | null>(null)
+  const [lastModel] = useUserSetting("last_model")
+  /** The model to send, given the folder's defaults and the catalog: none where the project sets its own. */
+  const ownModelFor = (read: ThreadDefaults | null | undefined, catalog: readonly Harness[]) =>
+    pickedModel ?? (read?.modelPlace === "project" || read?.modelPlace === "thread" ? null : lastModel ? lastUsedIn(catalog, lastModel) : null)
+  const ownModel = ownModelFor(defaults, harnesses)
+  const shownModel = ownModel ?? (defaults ? { harness: defaults.harness, model: defaults.model, thinking: defaults.thinking } : null)
+  /** Created, but its first message was refused. */
+  const created = useRef<{ setup: string; threadId: string } | null>(null)
+
+  const start = async (message: string, _mode: ComposerSendMode, files: readonly File[]) => {
+    if (!folder) throw new Error("Pick a project first")
+    if (!files.every(isImageFile)) throw new Error("An agent takes images only")
+    const images = await outgoingImages(files)
+    // Sent before the branches, defaults or models were read: read them, so the thread starts as this screen would show it
+    const [offered, folderDefaults, catalog] = await Promise.all([
+      branches === undefined ? fetchThreadBranches(folder).catch(() => null) : branches,
+      // Unread they would hide that the project sets its own model, so then nothing starts
+      pickedModel ? null : defaults ?? fetchThreadDefaults(folder),
+      // Unread it would hide the user's last model
+      pickedModel || (isCatalogRead && harnesses.length > 0) ? harnesses : harnessesResource.load(),
+    ])
+    const model = ownModelFor(folderDefaults, catalog)
+    const branch = pickedBranch ?? offered?.current
+    const setup = JSON.stringify([folder, branch, model])
+    if (created.current?.setup !== setup) {
+      const thread = await createThread({ cwd: folder, ...(model && { model }), ...(branch && { branch }) })
+      created.current = { setup, threadId: thread.threadId }
+    }
+    const { threadId } = created.current
+    await sendToThread(threadId, message, images, "prompt")
+    writeStorage(FOLDER_KEY, folder)
+    showStarted(threadHref(threadId))
+  }
+
+  return <>
+    <div className="flex shrink-0 gap-2 overflow-x-auto px-3 [scrollbar-width:none]">
+      <ChoicePill label="Project" icon={Folder} value={folder} choices={choices.map((path) => ({ value: path, label: baseName(path), detail: shortPath(path) }))}
+        onChange={(path) => { setPickedFolder(path); setPickedBranch(null) }} />
+      {branches && branches.branches.length > 0 && (
+        <ChoicePill label="Branch" icon={GitBranch} value={pickedBranch ?? branches.current} choices={branches.branches.map((branch) => ({ value: branch, label: branch }))} onChange={setPickedBranch} />
+      )}
+    </div>
+    <MobileComposer isRunning={false} minRows={2} accept="image/*" draftKey={DRAFT_KEY} onSend={start}
+      controls={<ThreadModelPicker current={shownModel} onChange={setPickedModel} />} />
+  </>
+}
+
+const NO_PROJECT = ""
+
+function NewChat() {
+  const showStarted = useReplaceScreen()
+  const { value: projects } = useResourceOnMount(projectsResource)
+  const catalog = useResourceOnMount(modelsResource)
+  const [project, setProject] = useState(NO_PROJECT)
+  const [pickedModel, setPickedModel] = useState<string | null>(null)
+  const [lastModel] = useUserSetting("last_model")
+  const model = pickedModel ?? servedModel(catalog.value, lastModel)
+  const choices = [{ value: NO_PROJECT, label: "No project" }, ...(projects ?? []).filter((listed) => !listed.archived).map((listed) => ({ value: listed.slug, label: listed.name }))]
+  const start = async (message: string, _mode: ComposerSendMode, files: readonly File[]) => {
+    if (!model) throw new Error("Pick a model first")
+    rememberLastModel(model)
+    showStarted(chatHref(await beginChat({ text: message, files }, model, project || null)))
+  }
+  return <>
+    <div className="shrink-0 px-3"><ChoicePill label="Project" icon={Shapes} value={project} choices={choices} onChange={setProject} /></div>
+    <ErrorText className="px-4">{catalog.error}</ErrorText>
+    <MobileComposer isRunning={false} minRows={2} accept="*/*" draftKey={DRAFT_KEY} onSend={start}
+      controls={<ChatModelPicker catalog={catalog.value} current={model} onChange={setPickedModel} />} />
+  </>
+}
+
+function NewTask({ repo }: { repo: string | null }) {
+  const showStarted = useReplaceScreen()
+  const { repos, repo: lastRepo, error, pick } = useFactoryRepo()
+  const [picked, setPicked] = useState(repo)
+  const shown = picked && repos?.includes(picked) ? picked : lastRepo
+  const start = async (request: string, _mode: ComposerSendMode, files: readonly File[]) => {
+    if (!shown) throw new Error("Pick a repository first")
+    if (!request) throw new Error("A task needs a text")
+    if (!files.every(isImageFile)) throw new Error("A task takes images only")
+    const paths = await oneByOne(files, async (file) => uploadFactoryImage(await scaledPhoto(file)))
+    // Awaited, unlike the desktop's launch: until the factory has accepted it, the request stays this device's draft
+    await startTask({ repo: shown, title: chatTitleOf(request), request: withImages(request, paths) })
+    pick(shown)
+    showStarted(FACTORY_HREF)
+  }
+  return <>
+    <div className="shrink-0 px-3"><ChoicePill label="Repository" icon={Folder} value={shown} choices={(repos ?? []).map((path) => ({ value: path, label: baseName(path), detail: shortPath(path) }))} onChange={setPicked} /></div>
+    <ErrorText className="px-4">{error}</ErrorText>
+    <MobileComposer isRunning={false} minRows={2} accept="image/*" draftKey={DRAFT_KEY} onSend={start} />
+  </>
+}

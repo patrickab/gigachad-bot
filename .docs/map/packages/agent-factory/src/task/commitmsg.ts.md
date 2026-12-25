@@ -5,6 +5,7 @@ Defines the rules for the factory's commit messages and changelog entries: forma
 Task merges, wave and task declarations and workspace landings all need the same idea of a valid commit message. Messages a model writes are held to a strict conventional format and carry the change's changelog entry below them; a message the user agreed to is only checked for what a commit can carry. The file is pure: no git, no agent, no I/O.
 
 Consumes:
+- The title pattern from the published answers module, which clients check titles with too
 - memory-store's changelog text cleanup, which decides whether an entry is empty
 - The factory's error type, to refuse a bad title or agreed message as `invalid`
 
@@ -20,13 +21,13 @@ Invariants:
 - In a model's message the changelog entry is split off at the `## Changelog` line and never becomes part of the commit text
 
 Facts:
+- The list of commit types stands twice, in the title pattern in src/answers.ts and in the format text here: change both
 - A model's message needs a body of `- ` bullets: a title-only answer is rejected
 - An invalid message of a task's coder still yields its changelog entry: the fallback to the task title keeps it; a workspace landing reads its answers with the parser alone and loses the entry
 - Without a written entry the commit body serves as the changelog text
 - An agreed message is not split at `## Changelog`: such a section would be committed as body
 - Only a code fence around the whole answer is dropped, since a changelog entry may hold a fence of its own
 - The control-character check covers tabs and carriage returns too, so an agreed message with a tab is refused
-- The list of commit types stands twice, in the title pattern and in the format text: change both
 - The conventional-title check has no length limit; only the parser and the agreed-message check enforce one
 
 ## Directory
@@ -41,6 +42,7 @@ Facts:
 
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/actions-workspaces.ts`](../actions/actions-workspaces.ts.md)
+- [`packages/agent-factory/src/central/land.ts`](../central/land.ts.md)
 - [`packages/agent-factory/src/plan/plan-startable.ts`](../plan/plan-startable.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](commit-writer.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
@@ -59,7 +61,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CommitMessage`](#interface-CommitMessage) | interface | ×4 | ×7 |  | `packages/agent-factory/src/task/commitmsg.ts:28-34` |
+| [`CommitMessage`](#interface-CommitMessage) | interface | ×5 | ×8 |  | `packages/agent-factory/src/task/commitmsg.ts:28-34` |
 | [`requireConventionalTitle`](#interface-requireConventionalTitle) | function | ×4 | ×4 | Refuses a wave or task title that is no conventional commit subject; `what` names it in the refusal. | `packages/agent-factory/src/task/commitmsg.ts:41-43` |
 | [`commitMessageFallback`](#interface-commitMessageFallback) | function | ×3 | ×4 | The message of a task whose title is used as it is: a conventional title, or the fallback of an invalid answer. | `packages/agent-factory/src/task/commitmsg.ts:46-48` |
 | [`isConventionalTitle`](#interface-isConventionalTitle) | function | ×3 | ×4 |  | `packages/agent-factory/src/task/commitmsg.ts:36-38` |
@@ -78,7 +80,7 @@ Facts:
 
 <a id="interface-CommitMessage"></a>
 
-**`CommitMessage`** · `packages/agent-factory/src/task/commitmsg.ts:28-34` · interface · ×4 files · ×7 uses
+**`CommitMessage`** · `packages/agent-factory/src/task/commitmsg.ts:28-34` · interface · ×5 files · ×8 uses
 
 ```ts
 export interface CommitMessage

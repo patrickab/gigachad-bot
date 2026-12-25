@@ -1,15 +1,15 @@
 # `packages/memory-store/ts/repo_map/populate/types.ts`
 
-The data shapes the steps of a populate run hand to each other: sizes, groups, packs and scout outcomes.
+The data shapes only the steps of a populate run share: the outcome of a notes group and the names of the passes.
+
+Consumes:
+- The group and scout run shapes of the scouting directory, as types
 
 Provides:
-- The shared vocabulary of measuring, splitting, packing, running scouts and reporting
+- The pass names the command line accepts with `--only` and the report prints
 
 Invariants:
 - Types only, no behaviour
-- A scout run without a failure means that the factory answered it in state done, not that its notes were written
-- Only a scout run without a failure carries a report
-- A run marked as maybe still running always has a failure; a failure alone does not mean that the scout ended
 
 Facts:
 - The comment on a group's outcome defines written by file state alone; the check also requires that a note exists and, in a rewrite, that its version is new

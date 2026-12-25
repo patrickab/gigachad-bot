@@ -5,13 +5,13 @@ Runs `repo-map populate`: has a map's pages written and checked, the code explor
 The command line calls this to have scouts (read-only agents) write what the map lacks and other scouts check the stored pages against the source. Notes are written and checked first, then overviews, because overviews are written from notes. With a named exploration, a stored collection of findings about the code, scouts then follow workflows and examine folder boundaries, and judges settle what was found. At the end the map is rendered into the repository's docs and the result reported. A run can be limited to one pass, to some paths or, for the check, to single pages.
 
 Consumes:
-- A repository path, or the name of a repository the map knows
+- The absolute top level of the repository's worktree, which the caller has resolved
 - The repomix command when the notes pass or the check runs, and the factory command unless it is a dry run
 - The exploration plugin of memory-store for the findings' rendered report
 
 Provides:
 - The report text, ending with the exploration's report in an exploring run that is no dry run, and whether the run was complete
-- A distinct error for usage and prerequisite problems, raised before any scout starts
+- A distinct error for usage and prerequisite problems, among them a repository without a commit, raised before any scout starts
 
 Invariants:
 - The order is notes, check of notes, overviews, check of overviews, workflows, decoupling, judges
@@ -24,6 +24,7 @@ State:
 - A temporary work directory outside the repository, removed after a complete run and after a prerequisite error, otherwise kept and named in the report or error
 
 Facts:
+- Given a subdirectory instead of the top level, the notes pass skips every file and the render lands in that subdirectory's .docs; nothing here checks for it
 - The commands are looked up on the PATH environment variable
 - Complete means that no file and no directory asked of a scout was missed, no page left unchecked, the workflow list came about and no workflow, folder or finding was left over; files skipped by Repomix or too large do not make a run incomplete
 - Findings that stay proposed because the judge pass did not run do not make a run incomplete

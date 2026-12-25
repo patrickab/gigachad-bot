@@ -2,7 +2,7 @@
 
 Shows a project's plugins, small apps with a page and backend actions of their own, each in a tab of the app.
 
-Plugins are often written while they are shown, so an open tab keeps its plugin running, reloads the page when its files change and contains errors in it. The tab asks the backend for the page and gets either React code, compiled there and run inside the app with the app's full rights, or plain HTML, run in a sandboxed frame that reaches the app only through messages. Both kinds can call their own plugin's backend actions and are told when the plugin's data changed. A page that fails to load is replaced by the error with a retry, and every load starts without the old page's state.
+Plugins are often written while they are shown, so an open tab keeps its plugin running, reloads the page when its files change and contains errors in it. The tab asks the backend for the page and gets either React code, compiled there and run inside the app with the app's full rights, or plain HTML, run in a sandboxed frame that reaches the app only through messages. Both kinds can call their own plugin's backend actions. When the plugin's data changed, an HTML page is told, while for a React page the app reads the action results it shows again. A page that fails to load is replaced by the error with a retry, and every load starts without the old page's state.
 
 ## Boundaries
 
@@ -11,7 +11,7 @@ Plugins are often written while they are shown, so an open tab keeps its plugin 
 
 ## Where to change
 
-- Offer plugin pages a new app function or component (React and HTML pages share no code, so each needs its own part): `src/frontend/features/plugins/HtmlPage.tsx`, `src/frontend/features/plugins/hostApi.ts`
+- Offer plugin pages a new app function or component (what React pages and HTML pages are given is written separately, so each needs its own part): `src/frontend/features/plugins/HtmlPage.tsx`, `src/frontend/features/plugins/hostApi.ts`
 - Change live reload or how a broken plugin is shown: `src/frontend/features/plugins/PluginTab.tsx`
 
 ## Parent

@@ -7,6 +7,7 @@ A writer passes back the content hash it read, so a note about an older version 
 Consumes:
 - The working tree's current content and import hashes of the files, read once per call through the store's parse cache
 - The author check shared with overview writes and the map's line cut
+- The rule choosing a file's note by its content, shared with reads
 
 Provides:
 - A stored note version, answered as the file's new current entry
@@ -16,6 +17,7 @@ Provides:
 Invariants:
 - In a batch write a refused note stores nothing and blocks no other; an invalid author or a failed read of the working tree rejects the call before anything is written
 - A confirm checks every path before the first append, so a refusal stores nothing for any path
+- A confirm takes the text a read of the same checkout shows, also when another worktree wrote a newer version for other content
 - Each success appends exactly one version to that file's own log
 - Summary and entry are one line within the line cut; every list item is one non-empty line
 
@@ -24,7 +26,7 @@ Facts:
 - A file edited during a batch is stored with the baseline read at the start, so the next read shows its note stale
 - A confirm takes no content hash: it accepts the content as it is at that moment, also for a stale note
 - Confirming a moved file's note stores its text under the new path; the log of the old path is never written
-- A write whose text equals the text in force is stored as a confirmation
+- A confirm or write is stored without text only when its text equals the last text in the log, else with it
 - Notes are checked against the working tree, never against a commit
 - The answered entry is built from what was stored, so an import without content is missing from its import list
 

@@ -8,6 +8,7 @@ import hashlib
 import logging
 from pathlib import Path, PurePosixPath
 import tempfile
+import threading
 from typing import Literal
 
 from pydantic import BaseModel
@@ -116,6 +117,10 @@ def _sidecar_key(key: str) -> str:
     return str(path.with_name(f"{path.stem}.md"))
 
 
+# A free name is found by listing the taken ones: uploads sent together must not find the same one
+_STORE_LOCK = threading.Lock()
+
+
 class ChatUploads:
     """The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey."""
 
@@ -157,6 +162,10 @@ class ChatUploads:
         A PDF is mirrored into the library at once: it must reach Nextcloud whether or not
         the user ever sends or parses it, and MinerU needs a real file to read.
         """
+        with _STORE_LOCK:
+            return self._store(filename, content, mime, overwrite=overwrite)
+
+    def _store(self, filename: str, content: bytes, mime: str, *, overwrite: bool) -> AttachResult:
         if overwrite:
             name = filename
         elif kind_of(filename, mime) == "image":

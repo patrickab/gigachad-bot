@@ -37,6 +37,7 @@ Facts:
 - [`src/frontend/features/chat/ChatContainer.tsx`](../features/chat/ChatContainer.tsx.md)
 - [`src/frontend/features/chat/messages/ChatMessage.tsx`](../features/chat/messages/ChatMessage.tsx.md)
 - [`src/frontend/features/editor/useOcrStream.ts`](../features/editor/useOcrStream.ts.md)
+- [`src/frontend/features/mobile/chat/ChatConversation.tsx`](../features/mobile/chat/ChatConversation.tsx.md)
 - [`src/frontend/lib/chatTurn.ts`](chatTurn.ts.md)
 
 ## Interfaces
@@ -45,8 +46,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`answerText`](#interface-answerText) | function | ×4 | ×5 | The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too. | `src/frontend/lib/answerSegments.ts:77-79` |
 | [`appendAnswerLine`](#interface-appendAnswerLine) | function | ×2 | ×2 | `content` followed by `line` as answer text: reasoning that was cut off ends first, else the line would count as… | `src/frontend/lib/answerSegments.ts:82-87` |
+| [`splitAnswer`](#interface-splitAnswer) | function | ×2 | ×2 | The answer's segments, never empty ones; reasoning blocks with nothing between them are one segment. | `src/frontend/lib/answerSegments.ts:28-57` |
 | [`segmentsHead`](#interface-segmentsHead) | function | ×1 | ×1 | The first segments, up to a collapsed card's share of answer text; reasoning does not count. | `src/frontend/lib/answerSegments.ts:60-74` |
-| [`splitAnswer`](#interface-splitAnswer) | function | ×1 | ×1 | The answer's segments, never empty ones; reasoning blocks with nothing between them are one segment. | `src/frontend/lib/answerSegments.ts:28-57` |
 | [`AnswerSegment`](#interface-AnswerSegment) | interface | ×0 | ×0 |  | `src/frontend/lib/answerSegments.ts:12-17` |
 
 <a id="interface-answerText"></a>
@@ -69,6 +70,16 @@ export function appendAnswerLine(content: string, line: string): string
 
 `content` followed by `line` as answer text: reasoning that was cut off ends first, else the line would count as reasoning.
 
+<a id="interface-splitAnswer"></a>
+
+**`splitAnswer`** · `src/frontend/lib/answerSegments.ts:28-57` · function · ×2 files · ×2 uses
+
+```ts
+export function splitAnswer(content: string, isStreaming = false): AnswerSegment[]
+```
+
+The answer's segments, never empty ones; reasoning blocks with nothing between them are one segment.
+
 <a id="interface-segmentsHead"></a>
 
 **`segmentsHead`** · `src/frontend/lib/answerSegments.ts:60-74` · function · ×1 files · ×1 uses
@@ -78,16 +89,6 @@ export function segmentsHead(segments: readonly AnswerSegment[]): AnswerSegment[
 ```
 
 The first segments, up to a collapsed card's share of answer text; reasoning does not count.
-
-<a id="interface-splitAnswer"></a>
-
-**`splitAnswer`** · `src/frontend/lib/answerSegments.ts:28-57` · function · ×1 files · ×1 uses
-
-```ts
-export function splitAnswer(content: string, isStreaming = false): AnswerSegment[]
-```
-
-The answer's segments, never empty ones; reasoning blocks with nothing between them are one segment.
 
 <a id="interface-AnswerSegment"></a>
 

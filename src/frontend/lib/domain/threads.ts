@@ -334,10 +334,10 @@ export type UiPart = Omit<Schemas["UiPartView"], "content"> & { content: Json }
 /**
  * A thread as lists and headers show it; `role` is null or absent for a plain coding thread.
  * `harnessSessionId` is the harness's own id of the session (Pi's, Claude's), null or absent until the harness started it; the factory files a
- * thread's work under it.
+ * thread's work under it. `isSupervisor`: it started a factory wave.
  * `imported` is set for a thread made from an old Pi or OMP session (contract imported-threads): its old history comes from `/history`.
  */
-export type ThreadSummary = Omit<WithPresent<Schemas["ThreadSummary"], "role" | "parentThreadId" | "imported">, "model"> & { model: ModelRef }
+export type ThreadSummary = Omit<WithPresent<Schemas["ThreadSummary"], "role" | "parentThreadId" | "imported">, "model" | "isSupervisor"> & { model: ModelRef; isSupervisor?: boolean }
 
 /** The original session file (absolute `path`); `continuable` false: the engine refused it, so no engine action works on the thread. */
 export type ImportedFrom = Schemas["ImportedFrom"]
@@ -518,6 +518,18 @@ export function widgetOf(content: unknown): ThreadWidget | null {
   const { widget, title, html } = content
   const isWidget = typeof widget === "string" && typeof title === "string" && typeof html === "string"
   return isWidget ? { widget, title, html } : null
+}
+
+/** The newest version of every widget, by id. */
+export function newestWidgets(parts: readonly UiPart[]): Map<string, ThreadWidget> {
+  const widgets = parts.flatMap((part) => (part.tool === WIDGET_UI_PART_TOOL ? widgetOf(part.content) ?? [] : []))
+  return new Map(widgets.map((widget) => [widget.widget, widget]))
+}
+
+/** The files the agent showed, each with its newest title. */
+export function shownFiles(parts: readonly UiPart[]): ShownFilePreview[] {
+  const previews = parts.flatMap((part) => (part.tool === PREVIEW_UI_PART_TOOL ? filePreviewOf(part.content) ?? [] : []))
+  return [...new Map(previews.map((preview) => [preview.file, preview])).values()]
 }
 
 /** The tool name of the UI-only parts of the `terminal` tool, among them each ended background process's `processExit` part. */

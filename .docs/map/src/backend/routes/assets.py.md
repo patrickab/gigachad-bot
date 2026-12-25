@@ -5,7 +5,7 @@ Serves the bytes of a user's stored binary files, such as images, by their stora
 Consumes:
 - The requesting user's asset store, which holds only that user's assets.
 - The host's Nextcloud copy of images MinerU (the PDF parser) extracted, as a fallback source.
-- The file viewer's stored-asset response, which handles revalidation and byte ranges.
+- The file viewer's stored-asset response, which handles revalidation, byte ranges and the sandbox policy.
 
 Provides:
 - Asset content with the media type stored for the asset, not one guessed from its name.
@@ -14,6 +14,7 @@ Provides:
 Invariants:
 - Another user's asset, an invalid key and a missing asset all answer the same 404, also with a matching ETag, so assets stay undiscoverable.
 - Only logins with host access trigger a restore from the host's Nextcloud copy.
+- Assets other than PDFs carry the sandbox policy, decided by the stored media type, since an uploaded HTML file must not run script on the API origin.
 
 Facts:
 - The ETag is the content hash, because an asset's version restarts at 1 after a delete and re-create.

@@ -2,13 +2,13 @@
 
 The desktop workspace for editing a file: Neovim, the rendered result and an agent chat side by side.
 
-Markdown files, Jupyter notebooks and LaTeX projects are edited here together with an agent; files that are only viewed, such as PDFs and canvases, get the same chat without an editor. Neovim and agents need a real file, so the backend first moves a document stored in the app to disk and the tab takes over its new path. The Neovim session then follows the file: the rendered pane shows the text Neovim and the disk last agreed on, and the backend merges outside changes, from an agent or the preview, into unsaved edits. A notebook works the other way round: it stays the source of truth, and Neovim edits a text form of it that never exists on disk. The chat starts a thread only once its drawer is open, and each file or project keeps its own linked threads.
+Markdown files, Jupyter notebooks and LaTeX projects are edited here together with an agent; PDFs and saved canvases, which open in views of other features, get the same chat without Neovim if the user has host access. Neovim and agents need a real file, so the backend first moves a Markdown or LaTeX document stored in the app to disk and the tab takes over its new path; a stored PDF is read from its copy on disk, and a stored canvas stays in the app. The Neovim session then follows the file: the rendered pane of a Markdown file shows the text Neovim and the disk last agreed on, that of a LaTeX project its built PDF, and the backend merges outside changes, from an agent or the preview, into unsaved edits. A notebook works the other way round: it stays the source of truth, and Neovim edits a text form of it that never exists on disk. The chat starts a thread only once its drawer is open, and each file or project keeps its own linked threads.
 
 ## Boundaries
 
 - Start-page code reaches the Markdown and notebook workbenches and the file chat only through the on-demand loader: a static import puts them into the start page's bundle
 - The LaTeX feature builds its editing view on the shared workbench here and draws the rendered pane itself
-- The shared workbench must not be remounted per file: a later path switches the buffer of the running Neovim session
+- The shared workbench must not be remounted for another file of the same LaTeX project or for a renamed file: the running Neovim session takes the later path. Another Markdown file gets a new workbench and session
 
 ## Where to change
 

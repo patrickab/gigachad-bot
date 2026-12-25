@@ -12,6 +12,7 @@ Consumes:
 Provides:
 - A stable per-tab context with that tab's state and actions, and a separate one for the chrome bound to the front tab
 - Item placement: switch to a tab already holding the file, else a new tab beside a LaTeX workbench for images, else a buffer of the tab holding that LaTeX project, else the front tab
+- A chat shown in the tab the caller names, by default the front one
 - An announcement when the last tab holding a file lets go of it, so state outside the tab such as a notebook's kernel can end
 - Tab shortcuts: Alt+T opens, Alt+W closes, Tab and Shift+Tab cycle outside text fields and file trees
 
@@ -58,12 +59,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TabManager`](#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:138-364` |
-| [`TabManagerHandle`](#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:30-41` |
+| [`TabManager`](#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:139-365` |
+| [`TabManagerHandle`](#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:30-42` |
 
 <a id="interface-TabManager"></a>
 
-**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:138-364` · function · ×1 files · ×2 uses
+**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:139-365` · function · ×1 files · ×2 uses
 
 ```tsx
 export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, defaultConfig = DEFAULT_TAB_CONFIG, ref }: TabManagerProps)
@@ -71,7 +72,7 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
 
 <a id="interface-TabManagerHandle"></a>
 
-**`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:30-41` · interface · ×1 files · ×1 uses
+**`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:30-42` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface TabManagerHandle

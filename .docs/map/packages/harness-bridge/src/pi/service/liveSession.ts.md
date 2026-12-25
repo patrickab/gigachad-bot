@@ -68,6 +68,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/lifecycle.ts`](lifecycle.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveProgress.ts`](liveProgress.ts.md)
 - [`packages/harness-bridge/src/pi/service/modelSwitch.ts`](modelSwitch.ts.md)
+- [`packages/harness-bridge/src/pi/service/recordedChange.ts`](recordedChange.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 - [`packages/harness-bridge/src/pi/service/toolHooks.ts`](toolHooks.ts.md)
@@ -77,7 +78,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveSession`](#interface-LiveSession) | class | ×12 | ×43 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:144-584` |
+| [`LiveSession`](#interface-LiveSession) | class | ×13 | ×44 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:144-584` |
 | [`TurnPrompt`](#interface-TurnPrompt) | type | ×3 | ×13 | What a user message gives Pi: its text and its images. | `packages/harness-bridge/src/pi/service/liveSession.ts:97` |
 | [`PromptDisposition`](#interface-PromptDisposition) | type | ×1 | ×2 | What Pi did with a prompt (`data.disposition` of its response): `handled` started no run. | `packages/harness-bridge/src/pi/service/liveSession.ts:94` |
 | [`TurnListener`](#interface-TurnListener) | type | ×1 | ×2 | What the owner of a running turn hears of it. | `packages/harness-bridge/src/pi/service/liveSession.ts:106-113` |
@@ -87,7 +88,7 @@ Facts:
 
 <a id="interface-LiveSession"></a>
 
-**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:144-584` · class · ×12 files · ×43 uses
+**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:144-584` · class · ×13 files · ×44 uses
 
 ```ts
 export class LiveSession

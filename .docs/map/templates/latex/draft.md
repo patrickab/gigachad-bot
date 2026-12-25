@@ -8,7 +8,7 @@ A new draft deck starts from the skeleton and gets its own copy of the theme fil
 
 ## Boundaries
 
-- Title, agenda and sections of a draft must also work in the presentation theme, since a deck moves there unchanged
+- Title, agenda and sections of a draft must also work in the presentation theme, since they move there unchanged
 
 ## Where to change
 

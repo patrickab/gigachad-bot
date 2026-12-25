@@ -179,7 +179,7 @@ const RUNTIME: RuntimeBreakdown = {
     landing: share(0), gateRun: share(150_000), orchestrating: share(0), agents: share(400_000), gateQueue: share(0),
     reviewWait: share(0), answerWait: share(0), slotWait: share(0), unaccounted: share(50_000),
   },
-  gates: { task: { runs: 2, queueMs: 30_000, runMs: 100_000 }, nightly: { runs: 1, queueMs: 0, runMs: 50_000 } } as RuntimeBreakdown["gates"],
+  gates: { task: { runs: 2, failed: 0, queueMs: 30_000, runMs: 100_000 }, merge_batch: { runs: 5, failed: 1, queueMs: 0, runMs: 50_000 }, nightly: { runs: 1, failed: 0, queueMs: 0, runMs: 50_000 } } as RuntimeBreakdown["gates"],
   steps: [{ name: "lint", runs: 2, ms: 40_000 }, { name: "types", runs: 2, ms: 60_000 }],
 }
 const WAVE_PARALLELISM: ParallelismInsight = {
@@ -214,6 +214,8 @@ describe("RuntimeViews", () => {
     ])
     fireEvent.click(screen.getByRole("button", { name: "Gate time by kind" }))
     expect(screen.getByRole("rowheader", { name: "nightly" })).toBeTruthy()
+    const batchRow = screen.getByRole("rowheader", { name: "merge batch" }).closest("tr")!
+    expect([...batchRow.querySelectorAll("td")].slice(0, 2).map((cell) => cell.textContent)).toEqual(["5", "1"])
   })
 
   it("lists gate kinds, then the steps, once expanded", () => {
@@ -224,7 +226,7 @@ describe("RuntimeViews", () => {
 
     const table = screen.getByRole("table", { name: "Gate time by kind" })
     const rowLabels = within(table).getAllByRole("row").slice(1).map((row) => row.firstElementChild!.textContent)
-    expect(rowLabels).toEqual(["task gate", "nightly", "lint", "types"])
+    expect(rowLabels).toEqual(["task gate", "merge batch", "nightly", "lint", "types"])
   })
 })
 

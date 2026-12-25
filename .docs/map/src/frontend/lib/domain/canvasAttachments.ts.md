@@ -1,8 +1,8 @@
 # `src/frontend/lib/domain/canvasAttachments.ts`
 
-Defines how each kind of window on a canvas behaves: its title, default size, resizing, renaming and export
+Defines how each kind of window on a canvas behaves: its title, default size, resizing and renaming
 
-A canvas can hold live windows onto a PDF, another canvas, an architecture diagram or a document. One table here holds how these kinds differ in title, default size, resizing, renaming and export; what a window shows is chosen by kind where it is drawn.
+A canvas can hold live windows onto a PDF, another canvas, an architecture diagram or a document. One table here holds how these kinds differ in title, default size, resizing and renaming; what a window shows is chosen by kind where it is drawn.
 
 Consumes:
 - The attachment kinds and default aspects of the canvas document model
@@ -14,7 +14,6 @@ Provides:
 Facts:
 - Architecture sources have no rename: renaming such a window changes only its title, while the other kinds rename the backing file when the window has one
 - An architecture window without a title shows the generic name, never its file name
-- The image a chat gets of a canvas leaves out PDF windows; the files of other windows are tried as images, and one that does not decode is skipped
 
 ## Directory
 

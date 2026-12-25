@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promis
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { ModelRole, StoredSettings, TaskRole, Tier } from "../answers.ts";
-import { agentConfig, checkSettings, committedSettings, factoryExtensions, factoryHome, loadDefaults, registeredRepos, registerRepo, resolveSettings, roleModel, taskCoderTier } from "./settings.ts";
+import { agentConfig, checkSettings, committedSettings, factoryExtensions, factoryHome, loadDefaults, registeredRepos, registerRepo, resolveSettings, roleModel, taskCoderTier, threadHarness } from "./settings.ts";
 import { FactoryError } from "./util.ts";
 import { commitSettings, git, GIT_ENV, restoreEnv } from "../task/core-test-kit.ts";
 
@@ -171,6 +171,16 @@ test("engine takes agents and the optional Pi engine dirs and command, a ~/ path
   expect(agentConfig().engine).toEqual({ agents: true, agentDir: join(homedir(), "pi"), stateDir: "/state", piCommand: ["bun", "fake-pi.ts"] });
 });
 
+test("threadHarness: the harness agents.yaml names for a role's tier; pi-bare for a tier it leaves out and without the key or the file", async () => {
+  const { roles } = loadDefaults();
+  expect(threadHarness(roles.scout)).toBe("pi-bare");
+  await writeAgentsFile("readingTools: []\n");
+  expect(threadHarness(roles.scout)).toBe("pi-bare");
+  await writeAgentsFile(`harnesses:\n  ${roles.scout}: other-harness\n`);
+  expect(threadHarness(roles.scout)).toBe("other-harness");
+  expect(threadHarness(roles.reviewer)).toBe("pi-bare");
+});
+
 test("an unknown key or a relative path in the machine file fails naming the file and the key", async () => {
   const invalid: [string, string][] = [
     ["readTools: [read]\n", "readTools"],
@@ -182,6 +192,10 @@ test("an unknown key or a relative path in the machine file fails naming the fil
     ["engine:\n  agents: true\n  url: http://127.0.0.1:8310\n", "engine: url"],
     ["engine:\n  agents: true\n  piCommand: []\n", "engine.piCommand"],
     ["engine:\n  agents: true\n  agentDir: pi\n", "engine.agentDir"],
+    ["harnesses: pi-bare\n", "harnesses must be a map of tier"],
+    ["harnesses:\n  scout: pi-bare\n", "harnesses must be a map of tier"],
+    ["harnesses:\n  small: 1\n", "harnesses must be a map of tier"],
+    ["harnesses:\n  small: ''\n", "harnesses must be a map of tier"],
   ];
   for (const [text, key] of invalid) {
     await writeAgentsFile(text);

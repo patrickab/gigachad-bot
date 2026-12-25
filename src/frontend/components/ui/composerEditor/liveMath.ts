@@ -1,7 +1,7 @@
 // Composer live math: `$…$` and `$$…$$` render with KaTeX in place while no cursor or selection touches them,
 // and show their source while one does (Obsidian-style live preview). Rendering never changes the document.
-// - Which `$` open and close inline math is the message renderer's Pandoc rule (`singleDollarEnd` in
-//   components/content/markdown/math.ts), kept here as an own copy: change both together
+// - Which `$` open and close inline math is the message renderer's rule (`singleDollarEnd` in
+//   components/content/markdown/math.ts), so the draft shows the formulas the sent message will
 // - Inline code and code fences (from the markdown syntax tree) are never math: assumes the markdown language
 // - Decorations come from a state field, not a view plugin: replace decorations that span line breaks must come from a state field
 // - Standalone extension; ComposerEditor wires it in next to markdownEditing() and composerHighlighting()
@@ -9,6 +9,7 @@ import { syntaxTree } from "@codemirror/language"
 import { type EditorState, type Extension, RangeSetBuilder, StateField } from "@codemirror/state"
 import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view"
 import katex from "katex"
+import { singleDollarEnd } from "@/components/content/markdown/math"
 
 /** Markdown syntax nodes whose text is code, never math. */
 const CODE_NODE_NAMES = new Set(["InlineCode", "FencedCode", "CodeBlock"])
@@ -19,20 +20,6 @@ interface MathRange {
   to: number
   tex: string
   isDisplay: boolean
-}
-
-const isSpace = (character: string | undefined) => character === undefined || /\s/.test(character)
-
-/** Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. */
-function singleDollarEnd(text: string, open: number): number {
-  if (isSpace(text[open + 1])) return -1
-  for (let index = open + 1; index < text.length; index++) {
-    const character = text[index]
-    if (character === "\\") index++
-    else if (character === "\n" && text[index + 1] === "\n") return -1
-    else if (character === "$" && !isSpace(text[index - 1]) && !/\d/.test(text[index + 1] ?? "")) return index
-  }
-  return -1
 }
 
 /** Math ranges of `text`, a stretch of the document without code, offset by `start`. */

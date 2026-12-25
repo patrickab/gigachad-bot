@@ -1,5 +1,6 @@
-"""Which steps and tests factory/gates.sh selects for a change, read from its dry run, how it judges flaky tests, that
-a run leaves nothing behind, what it takes from the machine file, and the test times a full run records.
+"""Which steps and tests factory/gates.sh selects for a change, read from its dry run, how it judges flaky tests, which
+skipped tests it names, that a run leaves nothing behind, what it takes from the machine file and the main checkout, and
+the test times a full run records.
 
 Runs in a committed copy of this working tree, so the import graph and the selected test files are the real ones. Only
 the sources of UNREAD_PARTS are emptied there: no test may expect an import between them.
@@ -20,7 +21,7 @@ import pytest
 from tests.conftest import still_running
 from tests.shell import REPOSITORY, environment_with, fake_command
 
-STEPS = "lint|types|python|frontend|genai-host|packages|openapi|desktop"
+STEPS = "lint|types|python|frontend|genai-host|packages|openapi|c4|desktop"
 STEP_OUTPUT = re.compile(rf"^-- ({STEPS})\n(.*?)(?=^-- [a-z-]+$|^all passed)", re.M | re.S)
 # Half of the repository's code, whose imports no test here asks about: parsing it would take most of this file's time.
 UNREAD_PARTS = ("src/frontend/", "packages/agent-factory/")
@@ -174,6 +175,15 @@ def test_a_package_runs_the_test_files_on_disk(repository_copy, selected_steps) 
 
     assert "./test/places/new.test.ts" in steps["packages"]
     assert "./test/places/merge.test.ts" not in steps["packages"]
+
+
+@pytest.mark.parametrize("mode", ["--changed", "--affected"])
+def test_a_change_to_the_diagram_service_runs_its_tests_and_the_python_tests_that_start_it(selected_steps, mode) -> None:
+    steps = selected_steps("src/c4/workspace.ts", mode)
+
+    assert "node --test" in steps["c4"]
+    assert "-m pytest" in steps["python"]
+    assert not {"frontend", "genai-host"} & set(steps)
 
 
 def test_a_change_of_no_known_part_checks_every_package(selected_steps) -> None:
@@ -376,6 +386,108 @@ def test_genai_host_test_files_that_fail_again_are_all_the_rerun_line_names(repo
 
     assert run.returncode == 1
     assert run.stderr.splitlines()[-1] == f"rerun: factory/gates.sh {samples[1]} {samples[2]}"
+
+
+SKIPPING_PYTEST = """
+import pytest
+
+@pytest.fixture
+def tool() -> None: pytest.skip("no tool")
+
+def test_runs() -> None: pass
+def test_first(tool) -> None: pass
+@pytest.mark.parametrize("case", ["a - b"])
+def test_second(tool, case) -> None: pass
+@pytest.mark.skipif(True, reason="no network")
+def test_third() -> None: pass
+"""
+SKIPPING_BUN = """
+import { describe, test } from "bun:test";
+test("fails", () => { throw new Error("always"); });
+describe("group", () => { test.skip("off", () => {}); });
+"""
+SKIPPING_VITEST = """
+import { describe, test } from "vitest";
+test("runs", () => {});
+describe("group", () => { test.skip("off", () => {}); });
+"""
+SKIPPING_NODE = """
+import { test } from "node:test";
+test("runs", () => {});
+test("off (really)", { skip: "no layout" }, () => {});
+test("silent", { skip: true }, () => {});
+"""
+PASSING_BUN = 'import { test } from "bun:test";\ntest("runs", () => {});\n'
+
+
+@pytest.fixture
+def skipping_tests(repository_copy: Path) -> Iterator[list[str]]:
+    """A test file per step: all but genai-host's skip tests, the package's fails too."""
+    samples = {
+        "tests/test_skipping.py": SKIPPING_PYTEST,
+        "src/frontend/skipping.test.ts": SKIPPING_VITEST,
+        "genai-host/skipping.test.ts": PASSING_BUN,
+        "packages/memory-store/skipping.test.ts": SKIPPING_BUN,
+        "src/c4/skipping.test.ts": SKIPPING_NODE,
+    }
+    links = [repository_copy / "src/frontend/node_modules", repository_copy / "src/c4/node_modules"]
+    links[0].symlink_to(REPOSITORY / "src/frontend/node_modules")
+    links[1].symlink_to(repository_copy)  # the sample imports no package
+    for path, source in samples.items():
+        (repository_copy / path).write_text(source)
+    yield list(samples)
+    for path in [*links, *(repository_copy / sample for sample in samples)]:
+        path.unlink()
+
+
+def test_skipped_tests_are_named_with_their_reason_below_a_passed_or_failed_step(repository_copy, skipping_tests) -> None:
+    run = gates_result(repository_copy, *skipping_tests)
+
+    assert run.returncode == 1
+    verdicts = run.stdout.split("\n-- python\n")[0]
+    skipped_by_step = {
+        step: re.findall(r"^skipped: (.*)$", lines, re.M)
+        for step, lines in re.findall(r"^== (\S+): (?:passed|failed)\n((?:(?!==).*\n?)*)", verdicts, re.M)
+    }
+    python_file = "tests/test_skipping.py"
+    assert skipped_by_step == {
+        "python": [
+            f"2 tests (no tool): {python_file} > test_first, {python_file} > test_second[a - b]",
+            f"1 test (no network): {python_file} > test_third",
+        ],
+        "frontend": ["1 test: src/frontend/skipping.test.ts > group > off"],
+        "genai-host": [],
+        "packages": ["1 test: packages/memory-store/skipping.test.ts > group > off"],
+        "c4": ["1 test (no layout): off (really)", "1 test: silent"],
+    }
+
+
+def test_a_reused_pass_still_names_its_skipped_tests(repository_copy) -> None:
+    sample = repository_copy / "tests/test_skipping.py"
+    sample.write_text(SKIPPING_PYTEST)
+    outputs = [run_gates(repository_copy, "--reuse", "tests/test_skipping.py") for _ in range(2)]
+    sample.unlink()
+
+    assert "passed before on these files" in outputs[1]
+    first, reused = (re.findall(r"^skipped: .*$", output, re.M) for output in outputs)
+    assert first == reused != []
+
+
+def test_a_worktree_takes_the_diagram_services_packages_from_the_main_checkout(repository_copy, tmp_path) -> None:
+    packages = repository_copy / "src/c4/node_modules"
+    (packages / "layout").mkdir(parents=True)
+    (packages / "layout/index.js").write_text('module.exports = "main checkout"')
+    worktree = tmp_path / "worktree"
+    git(repository_copy, "worktree", "add", "-q", "--detach", str(worktree))
+    (worktree / "src/c4/packages.test.ts").write_text('import layout from "layout";\nif (layout !== "main checkout") throw layout;\n')
+
+    run = gates_result(worktree, "src/c4/packages.test.ts", FACTORY_TEST_JOBS="1")
+
+    in_main_checkout = sorted(path.name for path in packages.rglob("*"))
+    git(repository_copy, "worktree", "remove", "--force", str(worktree))
+    shutil.rmtree(packages)
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert in_main_checkout == ["index.js", "layout"]
 
 
 PYTEST_TIMES = """

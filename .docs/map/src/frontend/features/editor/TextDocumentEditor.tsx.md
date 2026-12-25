@@ -14,9 +14,10 @@ Provides:
 - Changes on disk are merged into Neovim's unsaved edits
 - A saved architecture source updates the model every window of the project shows
 - After a save, or a change on disk while the browser editor has no unsaved edits, the preview shows the new text; the previous rendered copy stays until the new one arrives
+- In the browser editor a mounted file's save is merged with changes made on disk since, and the merged text shown; one that touches the same lines is refused with a message, and a further save replaces the file
 
 Invariants:
-- Text of another path must never show or save. The view and the Neovim session check that the loaded path equals the shown path; the save shortcut checks only that some text is loaded
+- Text of another path must never show or save. The view, the Neovim session and the save shortcut check that the loaded path equals the shown path; the shortcut also does nothing after a failed load
 - While Neovim runs it holds the text, so changes from elsewhere must also be sent to its buffer
 - The Neovim session belongs to the editor's hook, not to the terminal view: switching to the preview keeps unsaved edits, unmounting this editor loses them
 - The rendered copy is requested only while the preview shows a .md or .markdown file with wiki links or images: for a linked name not found beside the file the backend walks whole mounted folders
@@ -28,8 +29,9 @@ Facts:
 - The preview is editable only without wiki links or images, because otherwise the shown text is not the source
 - With Neovim on, an edit in the preview is saved to disk at once
 - A missing document opens blank, while a failed or binary load shows an error and leaves the stored content alone
-- Architecture saves are read back, since the server prunes uses of removed elements
+- Architecture saves are read back, since the server prunes uses of removed elements; text typed during that read stays
 - The save shortcut works only in the active tab and with Neovim off
+- With Neovim on, saves carry no base: its session merged the file into the text already
 
 ## Directory
 

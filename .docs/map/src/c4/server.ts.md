@@ -46,11 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createC4Server`](#interface-createC4Server) | constant | ×0 | ×0 |  | `src/c4/server.ts:110-116` |
+| [`createC4Server`](#interface-createC4Server) | constant | ×0 | ×0 |  | `src/c4/server.ts:111-117` |
 
 <a id="interface-createC4Server"></a>
 
-**`createC4Server`** · `src/c4/server.ts:110-116` · constant · ×0 files · ×0 uses
+**`createC4Server`** · `src/c4/server.ts:111-117` · constant · ×0 files · ×0 uses
 
 ```ts
 export const createC4Server

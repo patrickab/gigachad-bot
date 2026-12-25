@@ -26,7 +26,7 @@ import { acquireSlot, lookPiSlots, type PiSlot } from "../pool/pi-slots.ts";
 import { isAssistantEnd, recordLaunch, startAgent, type AgentRun, type Assignment, type PiEvent, type SlotWait } from "../pool/pi-slot-host.ts";
 import { agentEngine } from "../base/engine.ts";
 import { retitleSessionTask, sessionWave } from "../pi/task-session.ts";
-import * as syncFacts from "../plan/sync-facts.ts";
+import { syncRecords } from "../plan/sync-facts.ts";
 import { LEAVES_REST, runThreadTask } from "./thread-task.ts";
 import { lastSlotDir } from "../base/session-move.ts";
 import { readTask } from "./tasks.ts";
@@ -168,7 +168,7 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
           inboxPath,
           wave: () => sessionWave(sessionId),
           retitle: (title) => retitleSessionTask(sessionId, title),
-          syncFacts,
+          syncRecords,
           contractNotes: () => contractNotes(sessionId),
           onRunEvents: (events) => events.forEach(observeLaunch),
           signal: threadStop.signal,

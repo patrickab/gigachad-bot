@@ -6,7 +6,7 @@ A skill is a folder with a `SKILL.md` instruction text. The library is the sourc
 
 ## Boundaries
 
-- Skills found here are never announced to a model or loaded into an agent session; only a person calls them by name
+- The code here announces no skill to a model and loads none into an agent session; the backend puts a skill's text into a thread's message when that message opens with `/skill:<name>`
 
 ## Parent
 

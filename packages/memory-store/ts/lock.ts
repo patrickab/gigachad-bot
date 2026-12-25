@@ -1,16 +1,19 @@
 /**
  * Pid locks of the store and the logs: one writer process at a time per lock file. Linux only (`/proc`).
  * - A lock file holds `<pid> <start time>\n`; a holder that no longer runs leaves a stale lock the next `lockFile` takes over
+ * - Takers of one stale lock take turns through a second lock file, `<path>.takeover`, held only while the stale one is
+ *   removed. It is a lock like any other, so one a crashed taker left behind is taken over the same way
  * - The lock is per process, so `withLock` queues the callers of this process per path, in call order: two callers of
  *   one process would otherwise race, a waiter taking the file for stale in the instant its holder replaces it
  * - `waitMs` bounds only the wait on the lock file from the caller's turn; an abort ends a wait, never a running `act`
  */
-import { link, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { link, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { ifMissing, isBusy, MemoryStoreError } from "./util.ts";
 
 const RETRY_INTERVAL_MS = 20;
 const LINK_ATTEMPTS = 2;
+const TAKEOVER_SUFFIX = ".takeover";
 
 async function lockOwner(pid: number): Promise<string> {
   return `${pid} ${(await procStart(pid)) ?? "0"}\n`;
@@ -40,36 +43,36 @@ export async function lockHeld(path: string): Promise<boolean> {
   return isHolderAlive(text);
 }
 
+async function lockState(path: string): Promise<"missing" | "held" | "stale"> {
+  const text = await ifMissing(readFile(path, "utf8"), null);
+  if (text === null) return "missing";
+  return (await isHolderAlive(text)) ? "held" : "stale";
+}
+
 /**
- * Clears the way for another link attempt after one failed on the existing lock `path`; false while a live holder has it.
- * - A file that vanished is not removed: its holder released it, and a removal could delete a lock another process
- *   linked in that instant, giving two holders
- * - Only a file that exists and names no live holder is removed
- * - The stale file is first renamed to a unique name and its content checked again: a rename moves whatever is at
- *   `path` now, so a lock another process linked after our read is detected (and put back) instead of deleted blindly
+ * Clears the way for another link attempt after one failed on the existing lock `path`; false while a live holder has
+ * it or another taker is removing it.
+ * - Only a file that exists and names no live holder is removed, and only under the takeover lock
+ * - The file is read again under that lock: another taker may have replaced the stale lock since the first read, and
+ *   removing its live one would give two holders. A lock still stale then stays so, as nobody else may remove it
  */
 async function clearStaleLock(path: string): Promise<boolean> {
-  const text = await ifMissing(readFile(path, "utf8"), null);
-  if (text === null) return true;
-  if (await isHolderAlive(text)) return false;
-  const claimed = `${path}.${process.pid}.${crypto.randomUUID()}.stale`;
+  const state = await lockState(path);
+  if (state !== "stale") return state === "missing";
+  const takeoverPath = `${path}${TAKEOVER_SUFFIX}`;
   try {
-    await rename(path, claimed);
+    await lockFile(takeoverPath, `${path} is being taken over`);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return true;
+    if (isBusy(error)) return false;
     throw error;
   }
-  const claimedText = await readFile(claimed, "utf8");
-  if (!(await isHolderAlive(claimedText))) {
-    await rm(claimed, { force: true });
-    return true;
+  try {
+    const currentState = await lockState(path);
+    if (currentState === "stale") await rm(path, { force: true });
+    return currentState !== "held";
+  } finally {
+    await unlockFile(takeoverPath);
   }
-  // A live holder linked in between: give its lock back unless yet another lock took the place.
-  await link(claimed, path).catch((error) => {
-    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-  });
-  await rm(claimed, { force: true });
-  return false;
 }
 
 /** Takes the lock file `path` for this process; throws MemoryStoreError("busy", busy) while a live process holds it. */
