@@ -1,16 +1,15 @@
 // The lines that tell a document chat's agent which file it is about, and when a message still owes them.
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import type { OpenedWorkbenchChat } from "@/lib/client"
-import type { ThreadSummary } from "@/lib/domain/threads"
-import { fileLead, isLeadOwed, projectLead, withLead, workbenchLead } from "@/lib/workbenchLead"
+import { loadThreadState, type OpenedWorkbenchChat } from "@/lib/client"
+import type { ThreadItem, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
+import { fileLead, holdsUserMessage, isLeadOwed, projectLead, withLead, workbenchLead } from "@/lib/workbenchLead"
 
 const THREAD_ID = "thread-1"
 
 function openedChat(overrides: Partial<OpenedWorkbenchChat>): OpenedWorkbenchChat {
   return {
     thread: { threadId: THREAD_ID } as ThreadSummary,
-    hasUserMessage: false,
     link: { active: THREAD_ID, sessionIds: [THREAD_ID], moved: [] },
     kind: "markdown",
     cwd: "/work/notes",
@@ -50,20 +49,20 @@ describe("workbench lead text", () => {
 })
 
 describe("whether the lead is owed", () => {
-  it.each([
-    ["a thread without user message", openedChat({ hasUserMessage: false }), true],
-    ["a thread with a user message", openedChat({ hasUserMessage: true }), false],
-    [
-      "a thread the file moved away from",
-      openedChat({ hasUserMessage: true, link: { active: THREAD_ID, sessionIds: [THREAD_ID], moved: [THREAD_ID] } }),
-      true,
-    ],
-    [
-      "a thread when only another thread was moved from",
-      openedChat({ hasUserMessage: true, link: { active: THREAD_ID, sessionIds: [THREAD_ID, "other"], moved: ["other"] } }),
-      false,
-    ],
-  ])("%s", (_case, chat, expected) => {
-    expect(isLeadOwed(chat)).toBe(expected)
+  const at = "2026-01-01T00:00:00Z"
+  const userItem: TranscriptItem = { id: "u1", turn: "turn-1", at, type: "user", content: [{ type: "text", text: "hi" }] }
+  const assistantItem: TranscriptItem = { id: "a1", turn: "turn-1", at, type: "assistant", text: "hello" }
+  const importedUserItem: ThreadItem = { kind: "user", itemId: "history:u1", text: "hi", images: [], contextLabels: [] }
+  const movedFrom = (threadId: string) => openedChat({ link: { active: THREAD_ID, sessionIds: [THREAD_ID, "other"], moved: [threadId] } })
+
+  it.each<[string, TranscriptItem[], ThreadItem[], OpenedWorkbenchChat, boolean]>([
+    ["a thread without user message", [assistantItem], [], openedChat({}), true],
+    ["a thread with a user message", [userItem], [], openedChat({}), false],
+    ["an imported thread with a user message in its history", [], [importedUserItem], openedChat({}), false],
+    ["a thread the file moved away from", [userItem], [], movedFrom(THREAD_ID), true],
+    ["a thread when only another thread was moved from", [userItem], [], movedFrom("other"), false],
+  ])("%s", (_case, items, history, chat, expected) => {
+    const transcript = loadThreadState(THREAD_ID, items, "idle", [], history).transcript
+    expect(isLeadOwed(chat, holdsUserMessage(transcript.items))).toBe(expected)
   })
 })

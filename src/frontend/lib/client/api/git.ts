@@ -3,8 +3,9 @@ import { apiClient, dataOf } from "../http/request"
 import type { components } from "../generated/openapi"
 import type { RootDiffFiles, RootFile, WorktreeList } from "@/lib/domain/files"
 
-export async function fetchWorktrees(root: string): Promise<WorktreeList> {
-  return dataOf(apiClient.GET("/api/fileroots/worktrees", { params: { query: { root } } }))
+/** The clone's worktrees, with counts for those the sidebar shows; `checkout` names the selected one. */
+export async function fetchWorktrees(root: string, checkout?: string): Promise<WorktreeList> {
+  return dataOf(apiClient.GET("/api/fileroots/worktrees", { params: { query: { root, checkout } } }))
 }
 
 /** Pull `base`, then branch worktree `name` off it, returns the new worktree's path. */

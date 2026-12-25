@@ -1,10 +1,8 @@
 // Workbench preparation, chat and image routes (`backend/routes/workbench.py`, contract workbench-chat).
 // - A workbench chat is an agent thread of role `workbench-<kind>`; the link's ids are thread ids, its wire keys keep their session names
-// - Opening a chat also reads whether its thread already holds a user message (items, plus an imported thread's history): the lead depends on it
 // - Typed by the backend's schema through `apiClient`; the image's multipart form comes from a body serializer over a placeholder body
 import type { components } from "../generated/openapi"
 import { apiClient, dataOf, fileForm } from "../http/request"
-import { fetchThreadHistory, fetchThreadItems } from "./threads"
 import type { StoredImage } from "@/lib/domain/latex"
 import type { ModelRef, ThreadSummary } from "@/lib/domain/threads"
 
@@ -55,8 +53,6 @@ export type WorkbenchPdfText = { state: "ready"; path: string } | { state: "pend
 /** An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute folder of the template sets. */
 export interface OpenedWorkbenchChat {
   thread: ThreadSummary
-  /** The thread holds a user message, so it already got the lead naming the file. */
-  hasUserMessage: boolean
   link: WorkbenchChatLink
   kind: WorkbenchChatKind
   cwd: string
@@ -83,18 +79,8 @@ export async function openWorkbenchChat({ path, threadId, new: fresh = false, mo
   const pdfText: WorkbenchPdfText | null = !pdf ? null : pdf.state === "ready" && pdf.path ? { state: "ready", path: pdf.path } : { state: pdf.state === "failed" ? "failed" : "pending" }
   // The domain's thread summary is narrower than the schema's (`lib/domain/threads.ts` names why)
   const thread = opened.thread as ThreadSummary
-  const hasUserMessage = await threadHasUserMessage(thread)
   const templates = opened.templates ?? null
-  return { thread, hasUserMessage, link: toChatLink(opened.link), kind: opened.kind, cwd: opened.cwd, pdfText, templates }
-}
-
-/** Whether *thread* holds a user message: in its items, or for a thread imported from a Pi session in the history before the import. */
-async function threadHasUserMessage(thread: ThreadSummary): Promise<boolean> {
-  const items = await fetchThreadItems(thread.threadId)
-  if (items.some((item) => item.type === "user")) return true
-  if (!thread.imported) return false
-  const history = await fetchThreadHistory(thread.threadId)
-  return history.items.some((item) => item.kind === "user")
+  return { thread, link: toChatLink(opened.link), kind: opened.kind, cwd: opened.cwd, pdfText, templates }
 }
 
 /** The file's chat link and its linked unarchived threads the user owns and the engine still has, in link order. */

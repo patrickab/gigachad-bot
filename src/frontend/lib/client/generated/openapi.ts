@@ -1684,7 +1684,10 @@ export interface paths {
         };
         /**
          * List Worktrees
-         * @description Worktrees of the clone mounted at *root*, each with its uncommitted files and commits ahead/behind the base.
+         * @description Worktrees of the clone mounted at *root*.
+         *
+         *     Uncommitted files and commits ahead/behind the base are read only for the worktrees the sidebar shows:
+         *     the clone, the default branch's checkout, file mounts and *checkout*, the one the page has selected.
          */
         get: operations["list_worktrees_api_fileroots_worktrees_get"];
         put?: never;
@@ -7080,7 +7083,10 @@ export interface components {
             /** Branches */
             branches: string[];
         };
-        /** WorktreeEntry */
+        /**
+         * WorktreeEntry
+         * @description The counts are null for a worktree the sidebar does not show, whose status is not read.
+         */
         WorktreeEntry: {
             /** Path */
             path: string;
@@ -7089,11 +7095,11 @@ export interface components {
             /** Is Main */
             is_main: boolean;
             /** Changed Files */
-            changed_files: number;
+            changed_files?: number | null;
             /** Ahead */
-            ahead: number;
+            ahead?: number | null;
             /** Behind */
-            behind: number;
+            behind?: number | null;
         };
         /** WorktreeListResponse */
         WorktreeListResponse: {
@@ -10513,6 +10519,7 @@ export interface operations {
         parameters: {
             query: {
                 root: string;
+                checkout?: string | null;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;

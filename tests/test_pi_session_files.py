@@ -239,6 +239,44 @@ def test_find_by_file_name_or_by_header(tmp_path):
     assert pi_session_files.find_session_file("unknown", roots) is None
 
 
+LIVE_FILE = f"sessions/-repo/t_{SESSION_ID}.jsonl"
+ARCHIVED_FILE = f"sessions-archive/-repo/t_{SESSION_ID}.jsonl"
+UNNAMED_FILE = "sessions/-repo/run.jsonl"
+# Walked before `LIVE_FILE`: a folder's own files come before those of its subfolders
+ROOT_LEVEL_FILE = f"sessions/t_{SESSION_ID}.jsonl"
+
+
+# `changes` run between two lookups, in order: (path, id its header then carries; None deletes the file)
+@pytest.mark.parametrize(
+    ("first_files", "changes", "expected_file"),
+    [
+        pytest.param([], [(LIVE_FILE, SESSION_ID)], LIVE_FILE, id="appears late"),
+        pytest.param([LIVE_FILE], [(LIVE_FILE, None), (ARCHIVED_FILE, SESSION_ID)], ARCHIVED_FILE, id="archived"),
+        pytest.param([ARCHIVED_FILE], [(ARCHIVED_FILE, None), (LIVE_FILE, SESSION_ID)], LIVE_FILE, id="unarchived"),
+        pytest.param([LIVE_FILE], [(LIVE_FILE, None)], None, id="deleted"),
+        pytest.param([LIVE_FILE], [(LIVE_FILE, None), (LIVE_FILE, SESSION_ID)], LIVE_FILE, id="written again"),
+        pytest.param([LIVE_FILE], [(LIVE_FILE, "other")], None, id="replaced by another session"),
+        pytest.param([ARCHIVED_FILE], [(LIVE_FILE, SESSION_ID)], LIVE_FILE, id="copy in an earlier root"),
+        pytest.param([LIVE_FILE], [(ROOT_LEVEL_FILE, SESSION_ID)], ROOT_LEVEL_FILE, id="copy earlier in the same root"),
+        pytest.param([UNNAMED_FILE], [(ARCHIVED_FILE, SESSION_ID)], ARCHIVED_FILE, id="named file beats unnamed"),
+    ],
+)
+def test_lookup_follows_what_happened_to_the_files(tmp_path, first_files, changes, expected_file):
+    roots = [tmp_path / "sessions", tmp_path / "sessions-archive"]
+    for file in first_files:
+        _write(tmp_path / file, PI_ENTRIES)
+    pi_session_files.find_session_file(SESSION_ID, roots)
+
+    for file, session_id in changes:
+        if session_id is None:
+            (tmp_path / file).unlink()
+        else:
+            _write(tmp_path / file, [{**PI_ENTRIES[0], "id": session_id}])
+
+    expected_path = None if expected_file is None else tmp_path / expected_file
+    assert pi_session_files.find_session_file(SESSION_ID, roots) == expected_path
+
+
 def test_listing_is_newest_first_with_archived_state(tmp_path):
     live_root, archive_root = tmp_path / "sessions", tmp_path / "sessions-archive"
     older = _write(archive_root / "-repo" / "older.jsonl", [{**PI_ENTRIES[0], "id": "older"}])

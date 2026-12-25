@@ -1,7 +1,8 @@
 // One file of a diff, unified or split, with its review comments under their lines; built into ./DiffViewer and ./BranchDiff.
 // - Memoized: callers pass primitives or stable references, or every poll renders the large line lists again
 // - The `data-*` attributes of a code cell are what ./diffSelection turns a text selection into a comment with
-import { Fragment, memo, useMemo } from "react"
+// - A unified section is skipped off screen: a changed header, list padding or line height goes into `offScreenStyle` too
+import { Fragment, memo, useMemo, type CSSProperties } from "react"
 import { toSplitRows, type PatchLine } from "@/lib/diff"
 import { cn } from "@/lib/utils"
 import { ResizeEdges, type ResizeStart } from "@/components/ui/columnResize"
@@ -24,6 +25,22 @@ const LINE_CLASS: Record<PatchLine["kind"], string> = {
 const SIGN: Partial<Record<PatchLine["kind"], string>> = { added: "+", removed: "-" }
 
 const NUMBER_CLASS = "w-12 shrink-0 select-none pr-2 text-right tabular-nums text-ink-faint"
+
+/** The unified section's parts: the header with its border, the line list's `py-2` and one `leading-5` line. */
+const HEADER_HEIGHT_PX = 33
+const LIST_PADDING_PX = 16
+const LINE_HEIGHT_PX = 20
+
+/**
+ * Let the browser skip style, layout and paint of an off-screen section, reserving its exact height.
+ * Only where the height is known. Split lines wrap, and WebKit then jumps when the guess is wrong
+ * (bugs.webkit.org 335846). Review notes are as tall as their text.
+ */
+export function offScreenStyle({ lineCount, split, hasNotes }: { lineCount: number | null; split: boolean; hasNotes: boolean }): CSSProperties | undefined {
+  if (lineCount === null || split || hasNotes) return undefined
+  const height = HEADER_HEIGHT_PX + LIST_PADDING_PX + lineCount * LINE_HEIGHT_PX
+  return { contentVisibility: "auto", containIntrinsicBlockSize: `auto ${height}px` }
+}
 
 function LineNumbers({ numbers }: { numbers: (number | null)[] }) {
   return <>{numbers.map((number, column) => <span key={column} className={NUMBER_CLASS}>{number}</span>)}</>
@@ -98,7 +115,8 @@ export const FileSection = memo(function FileSection({ path, added, removed, pat
 }) {
   const lines = patch?.lines ?? null
   const placed = useMemo(() => placeNotes(notes, draft, lines ?? []), [notes, draft, lines])
-  return <section aria-label={`Diff for ${path}`} ref={(element) => register(path, element)} className="relative min-h-24 shrink-0 rounded-xl border border-divider/50 bg-surface-elevated shadow-[var(--shadow-lg)] [overflow:clip] last:min-h-full">
+  const style = offScreenStyle({ lineCount: lines?.length ?? null, split, hasNotes: notes.length > 0 || draft !== null })
+  return <section aria-label={`Diff for ${path}`} ref={(element) => register(path, element)} style={style} className="relative min-h-24 shrink-0 rounded-xl border border-divider/50 bg-surface-elevated shadow-[var(--shadow-lg)] [overflow:clip] last:min-h-full">
     <h3 className="sticky left-0 top-0 z-10 flex items-center gap-2 rounded-t-xl border-b border-divider/50 bg-surface px-3 py-2 font-mono text-xs text-ink-muted">
       <span className="min-w-0 flex-1 truncate">{path}</span>
       {added !== null && removed !== null && <span aria-label={`Line changes in ${path}`} className="flex shrink-0 gap-2 tabular-nums">

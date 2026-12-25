@@ -766,6 +766,29 @@ def test_listing_threads_mounts_each_thread_repository_once_with_its_project(tmp
     assert [(project["name"], project["linked_root"]) for project in projects.list_projects()] == [("repo_map", str(repository))]
 
 
+def test_worktree_listing_reads_the_status_only_of_the_worktrees_the_sidebar_shows(tmp_path):
+    clone = tmp_path / "clone"
+    git(tmp_path, "init", "-q", "-b", "main", str(clone))
+    git(clone, "commit", "-q", "--allow-empty", "-m", "init")
+    git(clone, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk")
+    worktrees = {branch: tmp_path / branch for branch in ("trunk", "mounted", "selected", "hidden")}
+    for branch, path in worktrees.items():
+        git(clone, "worktree", "add", "-q", "-b", branch, str(path))
+    roots = mounted_roots(clone, worktrees["mounted"])
+    client = route_client(file_git_route.router, overrides={file_git_route.get_file_roots: roots})
+
+    params = {"root": str(clone), "checkout": str(worktrees["selected"])}
+    listing = client.get("/api/fileroots/worktrees", params=params).json()
+
+    listed = {entry["branch"]: entry for entry in listing["worktrees"]}
+    assert {branch: entry["changed_files"] for branch, entry in listed.items()} == {
+        "main": 0, "trunk": 0, "mounted": 0, "selected": 0, "hidden": None,
+    }
+    assert listed["hidden"] == {
+        "path": str(worktrees["hidden"]), "branch": "hidden", "is_main": False, "changed_files": None, "ahead": None, "behind": None,
+    }
+
+
 @pytest.fixture
 def git_folders(tmp_path, monkeypatch) -> list[Path]:
     """The folders git was started in through `lib.git`, with *tmp_path* as home so its repositories are mountable."""

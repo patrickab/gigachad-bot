@@ -90,8 +90,14 @@ export const allDocumentsResource = createResource(() => listAllDocuments())
 /** The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. */
 export const rootTreeResource = resourceFamily(async (worktrees, signal) => (await fileRootTree(worktrees.split("\n").filter(Boolean), signal)).tree, KEEP_EQUAL)
 
-/** Worktrees of each mount, by mount path. */
-export const worktreesResource = resourceFamily((mount) => fetchWorktrees(mount), KEEP_EQUAL)
+/** The key of `worktreesResource`: a mount and the checkout selected for it, whose status is read too. */
+export const worktreesKey = (mount: string, checkout?: string): string => checkout ? `${mount}\n${checkout}` : mount
+
+/** Worktrees of each mount, by `worktreesKey`. */
+export const worktreesResource = resourceFamily((key) => {
+  const [mount, checkout] = key.split("\n")
+  return fetchWorktrees(mount, checkout)
+}, KEEP_EQUAL)
 
 /** The LaTeX template sets a new file can start from. */
 export const templateSetsResource = createResource(() => loadTemplateSets())

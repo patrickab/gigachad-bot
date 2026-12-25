@@ -197,7 +197,7 @@ def test_worktree_routes_refuse_unmounted_roots_and_report_conflicts(clone):
 
     created = client.post("/api/fileroots/worktrees", json={"root": str(clone.repository), "name": "feature", "base": "dev"}).json()
     (Path(created["path"]) / "draft.md").write_text("wip\n")
-    listing = client.get("/api/fileroots/worktrees", params={"root": str(clone.repository)}).json()
+    listing = client.get("/api/fileroots/worktrees", params={"root": str(clone.repository), "checkout": created["path"]}).json()
     dirty = client.delete("/api/fileroots/worktrees", params={"root": str(clone.repository), "path": created["path"]})
     unmounted = client.get("/api/fileroots/worktrees", params={"root": str(clone.upstream)})
 

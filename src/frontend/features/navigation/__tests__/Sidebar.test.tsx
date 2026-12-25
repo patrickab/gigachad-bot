@@ -587,6 +587,37 @@ describe("Project navigation", () => {
     }
   })
 
+  it("asks for a newly selected worktree's status at once and shows its counts", async () => {
+    const listWorktrees = api.fetchWorktrees.getMockImplementation()
+    const listTree = api.fileRootTree.getMockImplementation()
+    api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [
+      { path: "/source", name: "source", type: "root", children: [] },
+      { path: "/wt/feature", name: "feature-mount", type: "root", children: [] },
+    ] }))
+    // Counts only for the clone, the default branch and the named checkout
+    api.fetchWorktrees.mockImplementation(async (mount, checkout) => mount !== "/source" ? { is_clone: false, default_base: null, branches: [], worktrees: [] } : { is_clone: true, default_base: "dev", default_branch: "dev", branches: ["dev", "feature", "main"], worktrees: [
+      { path: "/source", branch: "main", is_main: true, changed_files: 1, ahead: 0, behind: 0 },
+      { path: "/wt/dev", branch: "dev", is_main: false, changed_files: 0, ahead: 0, behind: 3 },
+      { path: "/wt/feature", branch: "feature", is_main: false, ...(checkout === "/wt/feature" ? { changed_files: 2, ahead: 1, behind: 0 } : {}) },
+    ] })
+    try {
+      const view = render(<Sidebar />)
+      const fileMounts = within(view.getByLabelText("Projects"))
+      fireEvent.click(await fileMounts.findByRole("button", { name: "source" }))
+      fireEvent.click(await fileMounts.findByRole("button", { name: /^Worktrees/ }))
+
+      fireEvent.click(fileMounts.getByRole("button", { name: "feature" }))
+
+      expect(await fileMounts.findByRole("button", { name: "feature 2 changed ↑1" })).toHaveAttribute("aria-current", "page")
+      expect(api.fetchWorktrees).toHaveBeenCalledWith("/source", "/wt/feature")
+      expect(fileMounts.getByRole("button", { name: "main 1 changed" })).toBeInTheDocument()
+      expect(fileMounts.getByRole("button", { name: "dev ↓3" })).toBeInTheDocument()
+    } finally {
+      api.fetchWorktrees.mockImplementation(listWorktrees!)
+      api.fileRootTree.mockImplementation(listTree!)
+    }
+  })
+
   it("lists a renamed project file under its display name while it keeps its key", async () => {
     api.listProjectDocuments.mockImplementation(async (slug) => slug === "proj"
       ? [{ path: "project/proj/document/plan.md", name: "Roadmap.md", mime: "text/markdown" }]

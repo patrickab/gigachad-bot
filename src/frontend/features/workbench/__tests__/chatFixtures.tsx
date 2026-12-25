@@ -1,3 +1,4 @@
+// Threads and opened workbench chats for the workbench chat tests.
 import type { OpenedWorkbenchChat, WorkbenchChatKind, WorkbenchPdfText } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
 
@@ -26,15 +27,14 @@ export function threadSummary({ id, cwd, title = null, updatedAt = "2026-01-01T0
   }
 }
 
-/** An opened workbench chat of thread `id` in `cwd`: new (no user message) unless `hasUserMessage` says otherwise. */
-export function openedChat({ id, cwd, kind = "markdown", hasUserMessage = false, moved = [], pdfText = null, templates = null }: {
+/** An opened workbench chat of thread `id` in `cwd`. */
+export function openedChat({ id, cwd, kind = "markdown", moved = [], pdfText = null, templates = null }: {
   id: string
   cwd: string
   kind?: WorkbenchChatKind
-  hasUserMessage?: boolean
   moved?: string[]
   pdfText?: WorkbenchPdfText | null
   templates?: string | null
 }): OpenedWorkbenchChat {
-  return { thread: threadSummary({ id, cwd }), hasUserMessage, link: { active: id, sessionIds: [id], moved }, kind, cwd, pdfText, templates }
+  return { thread: threadSummary({ id, cwd }), link: { active: id, sessionIds: [id], moved }, kind, cwd, pdfText, templates }
 }

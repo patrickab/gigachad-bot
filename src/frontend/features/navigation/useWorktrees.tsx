@@ -8,10 +8,10 @@ import { WorktreesIcon } from "@/components/ui/WorktreesIcon"
 import { useResourceFamily } from "@/hooks/useResource"
 import { useStoredJson } from "@/hooks/useStoredJson"
 import {
-  ApiError, createWorktree, deleteWorktreeBranch, openDefaultWorktree, removeWorktree, worktreesResource,
-  refresh,
+  ApiError, createWorktree, deleteWorktreeBranch, openDefaultWorktree, removeWorktree, revalidateMounts,
+  worktreesKey, worktreesResource,
 } from "@/lib/client"
-import type { Worktree } from "@/lib/domain/files"
+import type { Worktree, WorktreeList } from "@/lib/domain/files"
 import { baseName } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 
@@ -63,13 +63,16 @@ function worktreeStatus(worktree: Worktree): string | undefined {
 
 /** Worktrees of every clone mount: which one each mount shows, and its sidebar "Worktrees" folder. Every tab shares the lists. */
 export function useWorktrees(mounts: string[]) {
+  const [active, updateActive] = useStoredJson(ACTIVE_STORAGE_KEY, parseActive)
+  const keyOf = (mount: string) => worktreesKey(mount, active[mount])
   // A mount whose worktrees fail to load shows no "Worktrees" folder, the next tab switch tries again.
-  const lists = useResourceFamily(null, worktreesResource, mounts)
+  const loaded = useResourceFamily(null, worktreesResource, mounts.map(keyOf))
+  // The list read for another checkout replaces the shown one once it arrives, so picking a worktree never empties the folder.
+  const [shownLists, setShownLists] = useState<Record<string, WorktreeList | undefined>>({})
+  const lists = Object.fromEntries(mounts.map((mount) => [mount, loaded[keyOf(mount)] ?? shownLists[mount]]))
+  if (mounts.some((mount) => lists[mount] !== shownLists[mount])) setShownLists(lists)
   const [removal, setRemoval] = useState<Removal | null>(null)
   const [defaultError, setDefaultError] = useState<{ mount: string; error: string } | null>(null)
-  const [active, updateActive] = useStoredJson(ACTIVE_STORAGE_KEY, parseActive)
-
-  const load = (mount: string) => refresh(worktreesResource(mount))
 
   const setActive = (mount: string, path: string | null) => updateActive((latest) => {
     const next = { ...latest }
@@ -84,26 +87,33 @@ export function useWorktrees(mounts: string[]) {
     return worktrees.find((worktree) => worktree.path === active[mount]) ?? worktrees.find((worktree) => worktree.is_main)
   }
 
+  /** Select a checkout that may be new to the shown list, once a list holding it is read. */
+  const readThenSelect = async (mount: string, path: string) => {
+    const checkout = path === mount ? null : path
+    // A failed read keeps the shown list, the next tab switch tries again.
+    await worktreesResource(worktreesKey(mount, checkout ?? undefined)).load().catch(() => {})
+    setActive(mount, checkout)
+  }
+
   const selectDefault = async (mount: string) => {
     setDefaultError(null)
     try {
       const checkout = await openDefaultWorktree(mount)
-      setActive(mount, checkout.path === mount ? null : checkout.path)
-      await load(mount)
+      await readThenSelect(mount, checkout.path)
     } catch (error) {
       setDefaultError({ mount, error: errorText(error) })
     }
   }
 
-  const finish = (mount: string) => {
+  const finish = () => {
     setRemoval(null)
-    void load(mount)
+    revalidateMounts()
   }
 
   const removed = (current: Removal) => {
     if (active[current.mount] === current.worktree.path) setActive(current.mount, null)
     if (current.worktree.branch) setRemoval({ ...current, step: "branch", error: "" })
-    else finish(current.mount)
+    else finish()
   }
 
   const startRemoval = async (mount: string, worktree: Worktree) => {
@@ -118,7 +128,7 @@ export function useWorktrees(mounts: string[]) {
   }
 
   const answer = async (current: Removal, yes: boolean) => {
-    if (!yes || !current.step) return finish(current.mount)
+    if (!yes || !current.step) return finish()
     setRemoval({ ...current, step: null, error: "" })
     try {
       if (current.step === "force") {
@@ -126,7 +136,7 @@ export function useWorktrees(mounts: string[]) {
         return removed(current)
       }
       await deleteWorktreeBranch(current.mount, current.worktree.branch ?? "", current.step === "unmerged")
-      finish(current.mount)
+      finish()
     } catch (error) {
       setRemoval(current.step === "branch" && isConflict(error) ? { ...current, step: "unmerged" } : { ...current, error: errorText(error) })
     }
@@ -138,7 +148,7 @@ export function useWorktrees(mounts: string[]) {
       onYes={() => void answer(current, true)} onNo={() => void answer(current, false)}
     />}
     {!current.step && !current.error && <p className="py-0.5 text-[11px] text-ink-faint">Removing…</p>}
-    {current.error && <DismissibleError message={current.error} onDismiss={() => finish(current.mount)} />}
+    {current.error && <DismissibleError message={current.error} onDismiss={finish} />}
   </>
 
   const folder = (mount: string): FileTreeItem<string> | null => {
@@ -176,8 +186,7 @@ export function useWorktrees(mounts: string[]) {
         choice: { label: "from", options: list.branches, initial: base },
         onSubmit: async (name, from) => {
           const created = await createWorktree(mount, name, from ?? base)
-          setActive(mount, created.path)
-          await load(mount)
+          await readThenSelect(mount, created.path)
         },
       } : undefined,
       children,
