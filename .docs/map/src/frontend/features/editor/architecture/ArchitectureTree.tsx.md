@@ -7,6 +7,7 @@ It shows a project's LikeC4 files by what they declare: a system as a folder of 
 Consumes:
 - The workspace's tree entries and their roles as the server classified them
 - The app's undo-delete context, which delays each delete until its undo window closes
+- The row markup of the shared file tree (its `group/row` class, labelled icon buttons), which the touch sizes select
 
 Provides:
 - Creation of systems, modules and views, opening the file the server created
@@ -20,7 +21,7 @@ State:
 - Expanded folders, remembered on the device under the architecture tree setting
 
 Facts:
-- The header comment mentions renaming, but the tree wires only create, open and delete
+- Closed, it stays mounted and inert
 - A deleted row disappears at once, while its file and diagram remain until the delete commits
 - A module whose system has no file of its own is listed under "Other files"
 - A refused name throws, which keeps the name field open with the server's reason

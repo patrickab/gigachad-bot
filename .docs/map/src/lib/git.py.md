@@ -7,7 +7,9 @@ Consumes:
 - The `.git` markers on disk, read directly to notice that a folder's repository changed
 
 Provides:
-- Command output as text, with a failed command, a timeout and an OS error turned into one error carrying the message; output that cannot be decoded raises `UnicodeDecodeError` instead
+- Command output as text, with a failed command, a timeout and an OS error turned into one error carrying the message
+- Output that is not UTF-8 raises `UnicodeDecodeError`, unless the caller names another way to decode it
+- Reading status or diffs neither locks nor rewrites a checkout's index, so an agent's commit at that moment does not fail on it
 - A yes/no probe for commands that may fail
 - The top of a work tree, and the primary checkout that all worktrees of a repository share
 - The primary checkout from memory, without a git process while the folder still belongs to the same git dir
@@ -20,7 +22,9 @@ State:
 - Remembered primary checkouts per folder, in the memory of each worker process, never evicted
 
 Facts:
+- Leaving the index alone takes both an environment variable (for `git status`) and a setting (for `git diff`): each command ignores the other's
 - The default timeout is 10 seconds, so network operations must pass a longer one
+- Naming a decoding for bytes output turns it into text, as `subprocess` does
 - The raw runner raises subprocess errors; only the text variant converts them to `GitError`
 - The probes answer None or False for any `GitError`, a timeout included, not only outside a repository
 - For that reason a None from git is never remembered; a folder with no `.git` above it answers None without git

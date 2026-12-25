@@ -166,13 +166,14 @@ Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken env
 
 ## Core budget
 
-Every gate step, `factory slot` and `factory borrow` command books cores from one budget per machine (`src/pool/core-budget.ts`), waits until they are free and cannot use more. It gets their number as `FACTORY_TEST_JOBS`; a command inside a booked one books nothing.
+Every gate step, `factory slot` and `factory borrow` command books cores from one budget per machine (`src/pool/core-budget.ts`), waits until they are free and cannot use more (see **Limit**). It gets their number as `FACTORY_TEST_JOBS`; a command inside a booked one books nothing.
 
 - **Machine file**: `~/.config/gigachad-bot/machine.yaml` (`GIGACHAD_MACHINE_FILE` names another) sizes the budget and the pi-slots: `cores`, `reserved`, `suiteCores`, `suites`, `agentSlots`. Path rules, entries and defaults: [`packages/machine-settings/README.md`](../machine-settings/README.md)
 - `suiteCores` is what a `suite` or `measurement` books and the most a `check` or `probe` does
 - The file is optional. A change acts at once on commands, waiting ones too; on pi-slots from the next lease on, not on one already queued
 - An invalid file fails every booking, waiting ones too, and every use of a pi-slot, with an error naming the file and the entry; a gate run then throws and gives no verdict
 - **Uses**: `check` a step of `gates`; `suite` the other steps of a wave's or plan's landing and of a proof; `probe` those of a task's merge, and `factory slot` without `--use`; `measurement` runs with no other booked command beside it
+- **Limit**: the CPU quota of a systemd user scope, also for a command started with `XDG_RUNTIME_DIR` unset or empty (then `/run/user/<uid>` is tried). Without a reachable user manager, `systemd-run` or the kernel's CPU controller the command still books, waits and gets `FACTORY_TEST_JOBS`, but nothing stops it from using more cores; `factory slot` and `factory borrow` then say so on stderr when it ended, a gate step only in its `command` fact (`limited: false`)
 - `--use <use>` counts only as the first argument of `factory slot`; `--use=<use>` is not supported
 - **Order**: checks, then merges, then agents, the oldest first in each. A later one passes only on cores those ahead cannot use now, and not where it would delay an older one that waited over 10 minutes
 - **Browsers** book nothing and take no cores from commands: a CPU quota limits each to 2 cores, all together to 4

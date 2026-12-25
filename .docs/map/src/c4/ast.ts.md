@@ -9,9 +9,8 @@ Consumes:
 - LikeC4's `langium` member, protected in TypeScript but reachable at runtime, reached through a cast
 
 Provides:
-- Type guards and narrow node types for elements, relations, extends, views, view rules and the names in element references
+- Type guards and narrow node types for elements, connections, extends, views and view rules
 - The definition of which view expressions the UI may edit: the wildcard and element references, with or without a selector
-- The dotted name of an element reference as the source writes it, also when it does not resolve
 
 Invariants:
 - Every grammar type string used by the service lives in this file
@@ -19,7 +18,7 @@ Invariants:
 Facts:
 - The compiler cannot check these shapes against LikeC4: a version bump of the package needs them verified by hand or test
 - A predicate's comma list is linked from its last entry backwards, so it is reversed to get source order
-- A dotted reference is a chain of name nodes linked from the last name to its parent; `extend` uses another node type for it than connections and views, with the reference under another property
+- A dotted reference is a chain of name nodes linked from the last name to its parent
 
 ## Directory
 

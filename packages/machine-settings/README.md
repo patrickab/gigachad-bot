@@ -20,7 +20,7 @@ reserved: 8
 |---|---|---|---|
 | `name` | DNS label, lower case | the host name up to its first dot, lower-cased | the machine's name, also its node name in the tailnet |
 | `tailnet` | DNS name of at least two labels, without the node | unset: no tailnet address | the tailnet through which the machine is reached |
-| `cores` | integer from 1 | the hardware's logical cores | cores of the machine |
+| `cores` | integer from 1 | the machine's logical cores, whatever CPU quota or affinity the reading process has | cores of the machine |
 | `reserved` | integer from 0 | 4 | cores never booked |
 | `suiteCores` | integer from 1 | 8 | cores of one test suite |
 | `suites` | integer from 1 | 2 | suites at once |

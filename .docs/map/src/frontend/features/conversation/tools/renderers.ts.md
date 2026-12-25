@@ -2,20 +2,21 @@
 
 The registry through which a feature gives a tool its own display in chat and agent transcripts.
 
-Tools such as codemode, factory and memory register a renderer by name, and the transcripts ask the registry before showing the default tool row.
+Tools such as codemode, factory and memory register a renderer by name, and the desktop transcripts ask the registry before showing the default tool row; the phone's transcripts do not ask it. A second registry does the same for a tool's text output by kind.
 
 Provides:
 - A tool renderer can replace the default row, wrap it, or pass on a single call by returning next()
+- Output renderers are tried in registration order and end in the caller's fallback
 
 Invariants:
 - Registration happens as a side effect of importing the registering module: a renderer that is not imported does not exist
-- A later registration under the same name replaces the earlier one
+- A later registration under the same name or kind replaces the earlier one; an output kind keeps its place in the order
 
 State:
-- A module-level map of tool renderers that lasts as long as the page
+- Two module-level maps, for tool renderers and for output renderers, that last as long as the page
 
 Facts:
-- The registry covers the whole call only: a tool's text output has no renderers of its own
+- No tool row runs its output through the output renderers: only tests call that half, so registering an output renderer has no visible effect in the app
 - Tool names match exactly, including case
 
 ## Directory

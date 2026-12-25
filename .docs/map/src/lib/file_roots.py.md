@@ -13,9 +13,9 @@ Provides:
 - A path check (roots, their worktrees, with host access also home) that raises ValueError for anything outside
 - Ignore-aware flat lists and trees of the mounted files, with absolute paths
 - Following a moved file by its name inside the root that held it
-- Mounting the primary checkout of the git repositories that hold given folders, one mount per repository; worktrees of a bare clone are mounted one by one
+- Mounting the primary checkout of the git repositories that hold given folders, one mount per repository; worktrees of a bare clone are mounted one by one; one the user unmounted is skipped until it is mounted by hand
 - Wiki links, embeds and relative images in markdown rewritten to links to root files
-- Writes that leave the old file whole when they fail, and keep its permission bits and a symlink to it
+- Writes that leave the old file whole when they fail, and keep its permission bits, its CRLF line endings and a symlink to it
 
 Invariants:
 - Read, write and create resolve symlinks first and check and use the resolved path
@@ -24,10 +24,11 @@ Invariants:
 - Relocation answers only when exactly one visible file has the name; several matches count as not found
 
 State:
-- The root list lives in memory per instance and is saved whole on every change
+- The root list lives in memory per instance, as loaded plus its own changes; each mount or unmount writes only its own folder, so another request's changes stay stored but are not seen by this object
 - The worktree listing is cached per instance, so worktrees created later are not seen by the same object
 
 Facts:
+- `read` turns CRLF into LF, so `write` restores CRLF when every line ending on disk is CRLF; a file with mixed endings is written as sent and so loses its CRLF when the text came from `read`
 - A path inside a mounted root is admitted even where the host access rules would refuse it
 - Adding a root by hand checks only that it is a folder; mounting repositories skips checkouts host access cannot read
 - The picker lists a file under nested roots once, but every root is still walked: an outer root's `.gitignore` can hide files the inner root shows

@@ -9,6 +9,7 @@ Consumes:
 - The state directory shared by all backends of the host user, for the `created-threads` file
 
 Provides:
+- A notification to every worker of each registered, adopted or archived imported thread, sent by the write's own transaction, so a rolled back write announces nothing
 - One error, `ThreadNotOwned`, for unknown and foreign threads alike, so a thread's existence never leaks
 - The thread ids lists may show, without side questions and factory sessions
 - The ids of threads any backend of this host created, which adoption must skip
@@ -24,6 +25,8 @@ State:
 - `created-threads` in the state directory, one thread id per line, mode 0600
 
 Facts:
+- Side questions are notified too, though lists hide them: a listener must check `is_listed` before it tells a browser
+- Registering a thread its user already owns notifies nobody
 - Development and production have separate databases but share one engine and one Pi agent directory: without the file, one backend would adopt the other's threads as terminal sessions
 - A thread created before the file existed, or through a genai-host no backend drove, has no line and is adopted like a terminal session
 - The file is written inside the registration's transaction: a failed write also undoes the ownership record

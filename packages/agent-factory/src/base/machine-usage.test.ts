@@ -1,5 +1,6 @@
 /**
  * `runMeasured` with and without a systemd user manager; the tests of a reachable one are skipped where there is none.
+ * In a gate run the test process has no `XDG_RUNTIME_DIR`: they run there too.
  * Works with `run-facts.ts` for the recorded fact, in a factory home of each test's own.
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -51,6 +52,7 @@ async function onlyCommandFact(): Promise<CommandFact> {
 const RESULT_CASES: [string, string[], Partial<MeasuredOptions>][] = [
   ["an exit code and output", shell("echo out; sleep 0.1; echo err >&2; exit 3"), { maxStdoutChars: 100 }],
   ["variables and arguments", ["sh", "-c", 'echo "$GREETING" "$1" \'$HOME\'', "sh", "a  b"], { env: { GREETING: "hi" } }],
+  ["the caller's runtime directory, or none", shell("echo ${XDG_RUNTIME_DIR-unset}"), {}],
   ["a command its own signal ends", shell("kill -9 $$"), {}],
   ["a timeout", shell("echo begun; exec sleep 30"), { timeoutMs: 300 }],
   ["a command that does not exist", ["no-such-command-here"], {}],

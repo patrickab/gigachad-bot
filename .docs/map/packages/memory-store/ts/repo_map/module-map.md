@@ -29,7 +29,7 @@ The module map is the overview a reader starts from to find the file they need. 
 | [`index.ts`](module-map/index.ts.md)                           | Produces the module map: the repository's file tree with one summary line and note state per file. |
 | [`module-lines.ts`](module-map/module-lines.ts.md)             | Reads the comment at the top of a file and shortens it to the one line the map shows. |
 | [`render.ts`](module-map/render.ts.md)                         | Formats the module map as an indented text tree and picks the lines of a map narrowed to some directories. |
-| [`test-support.ts`](module-map/test-support.ts.md)             | Test helpers that create throwaway git repositories and temporary directories for repo-map's tests. |
+| [`test-support.ts`](module-map/test-support.ts.md)             | Test helpers for repo-map: throwaway git repositories, temporary directories and commands played within the test. |
 | [`tree.ts`](module-map/tree.ts.md)                             | Decides which files and folders of a repository belong to its map and which are left out. |
 
 ## Imports from

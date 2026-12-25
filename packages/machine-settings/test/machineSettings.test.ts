@@ -1,7 +1,7 @@
 // The TypeScript reader over machine files of its own: values, sources, the file's path and what is refused.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { hostname, tmpdir, totalmem } from "node:os";
+import { cpus, hostname, tmpdir, totalmem } from "node:os";
 import { dirname, join } from "node:path";
 import { agentSlotsByMemory } from "../src/entries";
 import { MachineFileError, type MachineSettings, machineSettings, machineSettingSources } from "../src/index";
@@ -13,7 +13,7 @@ const originalPaths = PATH_VARIABLES.map((variable) => [variable, process.env[va
 const WITHOUT_FILE: MachineSettings = {
   name: hostname().split(".")[0].toLowerCase(),
   tailnet: null,
-  cores: navigator.hardwareConcurrency,
+  cores: cpus().length,
   reserved: 4,
   suiteCores: 8,
   suites: 2,
@@ -61,6 +61,13 @@ function setVariable(variable: string, value: string | undefined): void {
 test("a missing file gives every entry's value without it", () => {
   expect(machineSettings()).toEqual(WITHOUT_FILE);
   expect(machineSettingSources()).toEqual(SOURCES_WITHOUT_FILE);
+});
+
+test("a process that may use only one core counts the machine's cores", () => {
+  const printCores = `import { machineSettings } from "${join(import.meta.dir, "../src/index.ts")}"; console.log(machineSettings().cores);`;
+  const limited = Bun.spawnSync(["taskset", "-c", "0", process.execPath, "-e", printCores], { env: process.env });
+  expect(limited.stderr.toString()).toBe("");
+  expect(Number(limited.stdout.toString())).toBe(cpus().length);
 });
 
 test.each(["", "# nothing set\n"])("an empty file (%j) is like a missing one", (content) => {

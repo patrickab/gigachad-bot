@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { listTasks, lockTask, removeTask, taskLockPath, taskLogPath, tasksDir, writeTask, type TaskRecord } from "./tasks.ts";
+import { listTasks, lockTask, removeTask, taskLockPath, taskLogPath, tasksDir, taskStart, writeTask, type TaskRecord } from "./tasks.ts";
 import { unlockFile } from "../base/lock.ts";
 import { restoreEnv } from "./core-test-kit.ts";
 
@@ -64,6 +64,22 @@ describe("task records", () => {
     await removeTask(ONE);
     expect(readdirSync(tasksDir())).toEqual([]);
     await removeTask(ONE);
+  });
+});
+
+describe("task start command", () => {
+  const command = '/factory start {"title":"feat: a"}';
+  const { start: _start, ...withoutStart } = record(ONE);
+
+  test("an inline field and a start file answer the same command", async () => {
+    expect(await taskStart(record(ONE, { start: command }))).toBe(command);
+    mkdirSync(tasksDir(), { recursive: true });
+    writeFileSync(join(tasksDir(), `${ONE}.start`), command);
+    expect(await taskStart(withoutStart)).toBe(command);
+  });
+
+  test("with neither it fails and names the task", async () => {
+    await expect(taskStart(withoutStart)).rejects.toThrow(ONE);
   });
 });
 

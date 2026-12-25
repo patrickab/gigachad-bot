@@ -46,7 +46,7 @@ Facts:
 - A booked part that ends without its exit codes file makes the run 75, also when `factory slot` answers 0
 - `factory slot` runs in the background under `wait`, so that a signal to the run ends it at once instead of after the steps
 - The booking is a `suite` when the run executes more than half of the test files of the Python tests, the frontend or packages/agent-factory, else a `probe`; lint, types, openapi and a dry run book nothing
-- Test steps run one after another, and so do the packages within their step; lint, types and openapi run beside them, desktop after all. `run_steps` alone holds the order of the steps
+- All steps but desktop run in parallel, and agent-factory's suite beside the other packages, although each runner starts as many workers as cores are booked: measured on 8 booked cores, the test steps one after another took about 20 percent longer. `run_steps` alone holds the order of the steps
 - Named Python tests of a single file run without xdist, whose loadfile distribution could not spread them
 - Every process whose TMPDIR is the run's folder is killed when the run ends: a daemon that must outlive it needs another TMPDIR
 - The clean environment drops PI_CODING_AGENT_DIR and XDG_RUNTIME_DIR: a `factory slot` started from here uses the factory home below ~/.pi/agent, and agent-factory's tests that need a systemd user manager skip

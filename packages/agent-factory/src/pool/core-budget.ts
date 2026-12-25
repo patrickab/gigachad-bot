@@ -12,7 +12,8 @@
  *   file and fails on an invalid one
  * - A command inside a booked one (`FACTORY_SLOT_HELD` in the environment it would get) books nothing: waiting for cores
  *   its parent holds could deadlock
- * - Works with `base/machine-usage.ts`, which enforces the cores and records the wait as the command's `booking`
+ * - Works with `base/machine-usage.ts`, which enforces the cores and records the wait as the command's `booking`. Where
+ *   it cannot enforce them the command runs all the same; only one on the caller's own streams says so, on stderr
  */
 import { randomUUID } from "node:crypto";
 import { readdir, readFile, rm } from "node:fs/promises";
@@ -21,7 +22,7 @@ import { join } from "node:path";
 import { machineSettings, type MachineSettings } from "machine-settings";
 import type { CommandUse, CoreBooking, MachineUsage } from "../answers.ts";
 import { procAlive, procStart, withLock } from "../base/lock.ts";
-import { commandName, runMeasured, type MeasuredOptions } from "../base/machine-usage.ts";
+import { commandName, runMeasured, type MeasuredOptions, type MeasuredResult } from "../base/machine-usage.ts";
 import { runCommand, SLOT_HELD_ENV, TEST_JOBS_ENV, type CommandResult, type Exec } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
 import { ifMissing, writeAtomic } from "../base/util.ts";
@@ -208,19 +209,19 @@ async function waitForCores(own: Booking, stop: () => boolean): Promise<HeldBook
 }
 
 /** Runs `argv` measured on the cores of `request`, once they are free; at once and unbooked inside a booked command. */
-export async function runBooked(argv: string[], request: CoreRequest, options: BookedOptions): Promise<CommandResult & { usage: MachineUsage }> {
+export async function runBooked(argv: string[], request: CoreRequest, options: BookedOptions): Promise<MeasuredResult> {
   const { stop = () => false, onBooked, ...measuredOptions } = options;
   const isInsideBooked = Boolean({ ...process.env, ...options.env }[SLOT_HELD_ENV]);
   if (isInsideBooked) {
     const { command, subject, exec = runCommand, ...commandOptions } = measuredOptions;
-    return { ...(await exec(argv, commandOptions)), usage: NOTHING_MEASURED };
+    return { ...(await exec(argv, commandOptions)), usage: NOTHING_MEASURED, limited: false };
   }
   // Named here for the fact too: a size is looked up by the name the runs are recorded under.
   const command = options.command ?? commandName(argv);
   const own = await newBooking(request, command);
   try {
     const held = await waitForCores(own, stop);
-    if (held === null) return { ...KILLED, usage: NOTHING_MEASURED };
+    if (held === null) return { ...KILLED, usage: NOTHING_MEASURED, limited: false };
     const { cores, askedAt, gotAt } = held;
     const booking: CoreBooking = { cores, askedAt, gotAt };
     onBooked?.(booking);
@@ -231,10 +232,14 @@ export async function runBooked(argv: string[], request: CoreRequest, options: B
   }
 }
 
-/** `runBooked` for a command line, on this process's own streams and in `folder` (absent: the caller's): the command's exit code, 128 + the signal that ended it. */
+/**
+ * `runBooked` for a command line, on this process's own streams and in `folder` (absent: the caller's): the command's exit code, 128 + the signal that ended it.
+ * When the booked cores were not enforced, a line on stderr says so once the command ended: only then it is known.
+ */
 export async function runBookedAttached(argv: string[], request: CoreRequest, folder?: string): Promise<number> {
   let signal = null as NodeJS.Signals | null;
   let child: ReturnType<typeof Bun.spawn> | null = null;
+  let bookedCores: number | null = null;
   const runAttached: Exec = async (command, { cwd, env, spawnAs }) => {
     if (signal !== null) return KILLED;
     const startedMs = Date.now();
@@ -252,7 +257,15 @@ export async function runBookedAttached(argv: string[], request: CoreRequest, fo
   for (const name of signals) process.on(name, forward);
   try {
     const env = folder === undefined ? undefined : { PWD: folder };
-    const { exitCode } = await runBooked(argv, request, { cwd: folder ?? process.cwd(), env, exec: runAttached, stop: () => signal !== null });
+    const { exitCode, limited } = await runBooked(argv, request, {
+      cwd: folder ?? process.cwd(),
+      env,
+      exec: runAttached,
+      stop: () => signal !== null,
+      onBooked: ({ cores }) => (bookedCores = cores),
+    });
+    const hasRunUnlimited = bookedCores !== null && child !== null && !limited;
+    if (hasRunUnlimited) console.error(`factory: the ${bookedCores} booked cores are not enforced, the command could use more: no systemd scope with a CPU quota`);
     return exitCode ?? 128 + constants.signals[signal ?? "SIGTERM"];
   } finally {
     for (const name of signals) process.off(name, forward);
