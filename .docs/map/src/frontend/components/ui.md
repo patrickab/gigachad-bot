@@ -142,14 +142,14 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`StyledSelect`](ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×11 | ×16 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
 | [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×9 | ×18 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
 | [`StatusTone`](ui/StatusDot.tsx.md#interface-StatusTone) | type | ×9 | ×12 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
-| [`SidePanelScroll`](ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×7 | ×14 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:204-283` |
+| [`SidePanelScroll`](ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×7 | ×14 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:203-282` |
+| [`ViewSwitch`](ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×7 | ×9 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:10-35` |
 | [`Collapse`](ui/Collapse.tsx.md#interface-Collapse) | function | ×6 | ×12 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
 | [`Dialog`](ui/Dialog.tsx.md#interface-Dialog) | function | ×6 | ×12 | Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades… | `src/frontend/components/ui/Dialog.tsx:25-60` |
 | [`ErrorBoundary`](ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×6 | ×14 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
 | [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×6 | ×26 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
 | [`MenuPopover`](ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×6 | ×14 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the… | `src/frontend/components/ui/MenuPopover.tsx:98-143` |
 | [`PillTabs`](ui/PillTabs.tsx.md#interface-PillTabs) | function | ×6 | ×6 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
-| [`ViewSwitch`](ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×6 | ×8 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:4-29` |
 | [`CommandPicker`](ui/CommandPicker.tsx.md#interface-CommandPicker) | function | ×5 | ×5 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:344-372` |
 | [`SidePanel`](ui/SidePanel.tsx.md#interface-SidePanel) | function | ×5 | ×10 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:132-183` |
 | [`usePillPopover`](ui/PillPopover.tsx.md#interface-usePillPopover) | function | ×5 | ×5 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:49-71` |
@@ -158,7 +158,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
 | [`FloatingPicker`](ui/CommandPicker.tsx.md#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:428-437` |
 | [`InlineConfirm`](ui/InlineConfirm.tsx.md#interface-InlineConfirm) | function | ×4 | ×5 | One-line yes/no question: Enter on the question answers yes, Escape no, both answers are also buttons. | `src/frontend/components/ui/InlineConfirm.tsx:12-34` |
-| [`PanelToggleButton`](ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:11-28` |
+| [`PanelToggleButton`](ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
 | [`PickerGroup`](ui/CommandPicker.tsx.md#interface-PickerGroup) | interface | ×4 | ×6 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:27` |
 | [`PopoverSelector`](ui/PopoverSelector.tsx.md#interface-PopoverSelector) | function | ×4 | ×4 |  | `src/frontend/components/ui/PopoverSelector.tsx:75-168` |
 | [`SelectionBubble`](ui/SelectionBubble.tsx.md#interface-SelectionBubble) | function | ×4 | ×4 | Speech bubble button whose tip touches the lower-left corner of a text selection's `bounds`. Pressing it keeps the… | `src/frontend/components/ui/SelectionBubble.tsx:6-28` |
@@ -183,6 +183,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`NO_TOP_BAR_FIT`](ui/TopBarFit.tsx.md#interface-NO_TOP_BAR_FIT) | constant | ×2 | ×5 |  | `src/frontend/components/ui/TopBarFit.tsx:18` |
 | [`Placement`](ui/TreeGuides.tsx.md#interface-Placement) | interface | ×2 | ×7 | Where a row sits in the tree: its depth, whether it is its parent's last child, and which guides of the levels above… | `src/frontend/components/ui/TreeGuides.tsx:30` |
 | [`ROOT_PLACEMENT`](ui/TreeGuides.tsx.md#interface-ROOT_PLACEMENT) | constant | ×2 | ×3 |  | `src/frontend/components/ui/TreeGuides.tsx:32` |
+| [`ROW_SWITCH_CLASSES`](ui/ViewSwitch.tsx.md#interface-ROW_SWITCH_CLASSES) | constant | ×2 | ×3 | The look of a switch at the end of a panel's tab row. | `src/frontend/components/ui/ViewSwitch.tsx:4-7` |
 | [`ResizeEdges`](ui/columnResize.tsx.md#interface-ResizeEdges) | function | ×2 | ×2 | Drag strips on a card's side edges, lit on hover like the sidebars' (`SidePanel`); the card's wrapper must be… | `src/frontend/components/ui/columnResize.tsx:72-82` |
 | [`ResizeStart`](ui/columnResize.tsx.md#interface-ResizeStart) | type | ×2 | ×2 |  | `src/frontend/components/ui/columnResize.tsx:13` |
 | [`SESSION_TEXT_WIDTH`](ui/SessionCard.tsx.md#interface-SESSION_TEXT_WIDTH) | constant | ×2 | ×2 | Widest a spacious card's lines get, one value so their edges line up. | `src/frontend/components/ui/SessionCard.tsx:7` |
@@ -228,7 +229,6 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`PreviewControls`](ui/CommandPicker.tsx.md#interface-PreviewControls) | function | ×1 | ×2 | The clickable part of a picker's preview, which lets the pointer through elsewhere: a press on it keeps the picker open… | `src/frontend/components/ui/CommandPicker.tsx:153-156` |
 | [`SIDEBAR_CARD_CLASS`](ui/SidePanel.tsx.md#interface-SIDEBAR_CARD_CLASS) | constant | ×1 | ×1 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the… | `src/frontend/components/ui/SidePanel.tsx:31` |
 | [`TREE_META_TEXT`](ui/TreeGuides.tsx.md#interface-TREE_META_TEXT) | constant | ×1 | ×1 | The meta columns' text: small, monospace, tabular. | `src/frontend/components/ui/TreeGuides.tsx:27` |
-| [`TopBarPanelButton`](ui/PanelToggleButton.tsx.md#interface-TopBarPanelButton) | function | ×1 | ×1 | Shows one panel from a pill of a bar: `isShown` marks the panel in view, `isActive` puts a dot on one something works… | `src/frontend/components/ui/PanelToggleButton.tsx:33-40` |
 | [`TreeActionButton`](ui/file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×5 | A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`. | `src/frontend/components/ui/file-tree/FileTree.tsx:137-149` |
 | [`TreeContinuingGuides`](ui/TreeGuides.tsx.md#interface-TreeContinuingGuides) | function | ×1 | ×1 | The guides of the levels above that run on, over the full height of the enclosing `relative` box. | `src/frontend/components/ui/TreeGuides.tsx:48-50` |
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Hierarchy glyph: one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
@@ -301,11 +301,12 @@ Modal overlay with a panel centered over the content area. Backdrop click and Es
 export type StatusTone
 ```
 
-**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:204-283` · function · ×7 files · ×14 uses
+**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:203-282` · function · ×7 files · ×14 uses
 
 ```tsx
-export function SidePanelScroll({ className, scrollerRef: outerScrollerRef, children }: {
+export function SidePanelScroll({ className, hasTopLine = true, scrollerRef: outerScrollerRef, children }: {
   className?: string
+  hasTopLine?: boolean
   scrollerRef?: Ref<HTMLDivElement>
   children: ReactNode
 })
@@ -313,10 +314,28 @@ export function SidePanelScroll({ className, scrollerRef: outerScrollerRef, chil
 
 The vertical scroll area of a sidebar, without the native scrollbar.
 
-- Content clipped at an edge fades out there, deeper the more is clipped, up to `EDGE_FADE_PX`
+- Content is cut at its edges: at the top by a thin line, unless `hasTopLine` is false (nothing above it in the card), at the bottom by
+  the card or the line of the section below
 - A thin overlay thumb shows while hovered or scrolling and can be dragged, it takes no width from the content
 - `className` styles the scrolling element (padding, gaps)
 - `scrollerRef` receives the scrolling element, e.g. to save and restore `scrollTop`
+
+**`ViewSwitch`** · `src/frontend/components/ui/ViewSwitch.tsx:10-35` · function · ×7 files · ×9 uses
+
+```tsx
+export function ViewSwitch<T extends string | boolean>({ label = "Show as", value, onChange, options, className = "flex gap-px rounded-md bg-surface p-0.5", buttonClass = "rounded px-2 py-0.5 text-xs transition-colors", activeClass = "bg-surface-elevated text-ink", inactiveClass = "text-ink-subtle hover:text-ink" }: {
+  label?: string
+  value: T
+  onChange: (value: T) => void
+  options: readonly (readonly [T, string])[]
+  className?: string
+  buttonClass?: string
+  activeClass?: string
+  inactiveClass?: string
+})
+```
+
+A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`.
 
 **`Collapse`** · `src/frontend/components/ui/Collapse.tsx:18-38` · function · ×6 files · ×12 uses
 
@@ -391,23 +410,6 @@ A row of rounded pill buttons choosing one of `options`.
   - ArrowRight/ArrowLeft focus and select the next/previous enabled tab, wrapping at the ends; Home/End the first/last
 - Without it the pills are plain buttons
 - An option with `close` gets a close button right after its pill
-
-**`ViewSwitch`** · `src/frontend/components/ui/ViewSwitch.tsx:4-29` · function · ×6 files · ×8 uses
-
-```tsx
-export function ViewSwitch<T extends string | boolean>({ label = "Show as", value, onChange, options, className = "flex gap-px rounded-md bg-surface p-0.5", buttonClass = "rounded px-2 py-0.5 text-xs transition-colors", activeClass = "bg-surface-elevated text-ink", inactiveClass = "text-ink-subtle hover:text-ink" }: {
-  label?: string
-  value: T
-  onChange: (value: T) => void
-  options: readonly (readonly [T, string])[]
-  className?: string
-  buttonClass?: string
-  activeClass?: string
-  inactiveClass?: string
-})
-```
-
-A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`.
 
 **`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:344-372` · function · ×5 files · ×5 uses
 
@@ -511,7 +513,7 @@ export function InlineConfirm({ question, busy, onYes, onNo }: {
 
 One-line yes/no question: Enter on the question answers yes, Escape no, both answers are also buttons.
 
-**`PanelToggleButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:11-28` · function · ×4 files · ×7 uses
+**`PanelToggleButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:9-26` · function · ×4 files · ×7 uses
 
 ```tsx
 export function PanelToggleButton({ open, onClick, openLabel, closeLabel, side = "right" }: {
@@ -781,6 +783,14 @@ Where a row sits in the tree: its depth, whether it is its parent's last child, 
 ```tsx
 export const ROOT_PLACEMENT: Placement
 ```
+
+**`ROW_SWITCH_CLASSES`** · `src/frontend/components/ui/ViewSwitch.tsx:4-7` · constant · ×2 files · ×3 uses
+
+```tsx
+export const ROW_SWITCH_CLASSES
+```
+
+The look of a switch at the end of a panel's tab row.
 
 **`ResizeEdges`** · `src/frontend/components/ui/columnResize.tsx:72-82` · function · ×2 files · ×2 uses
 
@@ -1193,14 +1203,6 @@ export const TREE_META_TEXT
 ```
 
 The meta columns' text: small, monospace, tabular.
-
-**`TopBarPanelButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:33-40` · function · ×1 files · ×1 uses
-
-```tsx
-export function TopBarPanelButton({ icon: Icon, label, isShown, isActive = false, onClick }: { icon: LucideIcon; label: string; isShown: boolean; isActive?: boolean; onClick: () => void })
-```
-
-Shows one panel from a pill of a bar: `isShown` marks the panel in view, `isActive` puts a dot on one something works in.
 
 **`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:137-149` · function · ×1 files · ×5 uses
 

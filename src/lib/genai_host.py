@@ -6,6 +6,7 @@
 - Provides the gateway URL and tokens
 - Provides `put_secret_value`: a thread's secret answered by value goes to genai-host's tool server, which holds it in
   memory (contract gigachad-tool-server); the value travels only in the request body, which nothing here logs
+- Provides `renew_login`: Pi renews one of its logins ahead of time, for the exchange between hosts (`lib.login_sync`)
 - Provides `running_terminal`: the tmux server and session a thread's `terminal` tool processes run in, which only genai-host knows
 - Provides the Memory window's calls (`memory_tree`, `memory_topic`, `memory_edit`): genai-host's `/memory/*` routes on
   memory-store's user memory plugin (contract user-memory-wiring); a refusal keeps genai-host's `{code, message}` body
@@ -17,6 +18,8 @@
 - The disk scan for where a session may start is not genai-host's: it lives in `repository_index`
 """
 
+from collections.abc import Mapping
+from datetime import timedelta
 import logging
 import os
 from pathlib import Path
@@ -203,7 +206,7 @@ async def _send(
     path: str,
     *,
     json: object = None,
-    params: dict[str, str | int] | None = None,
+    params: Mapping[str, str | int | list[str]] | None = None,
     timeout: float = TIMEOUT_SECONDS,
 ) -> httpx.Response:
     """One authenticated request, `GenaiHostRejected` for an error status. A failure and a slow answer are logged with
@@ -237,7 +240,7 @@ async def _request[Result](
     result: type[Result],
     *,
     json: object = None,
-    params: dict[str, str | int] | None = None,
+    params: Mapping[str, str | int | list[str]] | None = None,
     timeout: float = TIMEOUT_SECONDS,
 ) -> Result:
     response = await _send(method, path, json=json, params=params, timeout=timeout)
@@ -250,6 +253,12 @@ async def _request[Result](
 async def put_secret_value(request_id: str, thread_id: str, value: str) -> None:
     """Hand genai-host the value answering the thread's secret request *request_id*."""
     await _send("PUT", f"/tools/secret-values/{request_id}", json={"threadId": thread_id, "value": value})
+
+
+async def renew_login(provider: str, min_validity: timedelta) -> None:
+    """Have Pi renew its login for *provider* unless it stays valid for *min_validity*."""
+    body = {"provider": provider, "minValidityMs": int(min_validity.total_seconds() * 1000)}
+    await _send("POST", "/logins/renew", json=body)
 
 
 async def running_terminal(thread_id: str) -> RunningTerminal | None:
@@ -287,14 +296,14 @@ class FindingsOverview(BaseModel):
     markdown: str
 
 
-async def explorations(repository: str) -> Explorations:
-    """The explorations of *repository*, the name of its memory_store."""
-    return await _request("GET", "/explorations", Explorations, params={"repository": repository})
+async def explorations(repository: str, sessions: list[str] | None) -> Explorations:
+    """The explorations of *repository*, the name of its memory_store; with *sessions* those holding a finding of one."""
+    return await _request("GET", "/explorations", Explorations, params={"repository": repository, "session": sessions or []})
 
 
-async def findings_overview(path: str) -> FindingsOverview:
-    """The findings of the exploration at *path*: open ones by priority, then what was closed or settled."""
-    return await _request("GET", "/explorations/overview", FindingsOverview, params={"path": path})
+async def findings_overview(path: str, sessions: list[str] | None) -> FindingsOverview:
+    """The findings of the exploration at *path*, only those of *sessions* if any: open ones by priority, then the rest."""
+    return await _request("GET", "/explorations/overview", FindingsOverview, params={"path": path, "session": sessions or []})
 
 
 async def open_browser_stream(thread_id: str) -> ClientConnection:

@@ -114,8 +114,13 @@ def test_findings_are_read_from_the_repository_a_worktree_belongs_to(monkeypatch
     monkeypatch.setattr("backend.routes.pi.git.main_checkout", lambda _folder: tmp_path / "shop")
 
     listed = _client().get("/api/pi/findings", params={"repo": "/worktrees/shop/slot-1"})
-    overview = _client().get("/api/pi/findings/overview", params={"path": "shop/explorations/locking"})
+    overview = _client().get(
+        "/api/pi/findings/overview", params={"path": "shop/explorations/locking", "session": ["harness-1", "thread-1"]}
+    )
 
     assert listed.json() == {"explorations": ["shop/explorations/locking"]}
     assert overview.json() == {"markdown": "# Findings"}
-    assert [dict(request.url.params) for request in host.requests] == [{"repository": "shop"}, {"path": "shop/explorations/locking"}]
+    assert [request.url.params.multi_items() for request in host.requests] == [
+        [("repository", "shop")],
+        [("path", "shop/explorations/locking"), ("session", "harness-1"), ("session", "thread-1")],
+    ]

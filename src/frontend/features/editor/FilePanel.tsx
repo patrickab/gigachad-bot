@@ -2,8 +2,8 @@
 // - `FilePanelProvider` holds the state, `FilePanelSlot` is the panel, `FilePanel` and `PinnedPanel` render into it through
 //   portals; all of them and the hooks throw without the provider
 // - One `FilePanel` owns the panel at a time: a new one closes the previous one through its `onClose`
-// - A `PanelLauncher` puts a button for one pinned tab into the panel's own bar, there whether or not the tab is open. With one the
-//   panel opens empty too; a launched tab is named by its button and leaves the tab row
+// - A `PanelLauncher` keeps the tab of one pinned panel in the row whether or not that panel is open. With one the side panel opens
+//   empty too; the launcher names the tab
 // - Collapsing or switching tabs only hides: the content stays mounted (Neovim keeps running) and goes on loading unless it asks
 //   `usePanelTabShown`, which knows nothing of a hidden app tab or page
 // - The slot must directly follow the tab's main surface: the panel measures its previous sibling for the width the two share
@@ -15,11 +15,10 @@ import { DEVICE_SETTINGS, readDeviceSetting, useDeviceSetting } from "@/lib/sett
 import { createPortal } from "react-dom"
 import dynamic from "next/dynamic"
 import { X, type LucideIcon } from "lucide-react"
-import { PanelToggleButton, TopBarPanelButton } from "@/components/ui/PanelToggleButton"
+import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
 import { PillTabs } from "@/components/ui/PillTabs"
 import { SidePanel } from "@/components/ui/SidePanel"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
-import { TopBarPill } from "@/features/navigation/TopBar"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { kindOf } from "@/lib/paths"
 import { StatusDot } from "@/components/ui/StatusDot"
@@ -48,12 +47,12 @@ interface PinnedTab {
   onClose?: () => void
 }
 
-/** A button of the panel's bar for the pinned tab `id`. */
+/** The lasting tab of the pinned panel `id`. */
 interface Launcher {
   id: string
   label: string
   icon: LucideIcon
-  /** Buttons sort by it, ascending. */
+  /** These tabs sort by it, ascending, before every other. */
   order: number
   onOpen: () => void
 }
@@ -290,9 +289,8 @@ interface HeaderOwner {
   actions?: ReactNode
 }
 
-function PinnedTabLabel({ tab }: { tab: PinnedTab }) {
-  const Icon = tab.icon
-  return <><Icon className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{tab.label}</span>{tab.isActive && <StatusDot tone="active" />}</>
+function PinnedTabLabel({ label, icon: Icon, isActive, isShown }: { label: string; icon: LucideIcon; isActive: boolean; isShown: boolean }) {
+  return <><Icon className="h-3.5 w-3.5 shrink-0" /><span className={cn("truncate", !isShown && "@max-lg:sr-only")}>{label}</span>{isActive && <StatusDot tone="active" />}</>
 }
 
 function CloseButton({ label, onClick }: { label: string; onClick: () => void }) {
@@ -303,59 +301,49 @@ function CloseButton({ label, onClick }: { label: string; onClick: () => void })
   )
 }
 
-/** The launchers as one pill, as the top bar has its controls. A click shows the tab when it is open and runs `onOpen` either way. */
-function LauncherPill() {
-  const { launchers, pinnedTabs, shownTab, showTab } = useFilePanelContext()
-  if (launchers.length === 0) return null
-  return (
-    <TopBarPill>
-      {launchers.map(({ id, label, icon, onOpen }) => {
-        const tab = pinnedTabs.find((pinned) => pinned.id === id)
-        const open = () => {
-          if (tab) showTab(id)
-          onOpen()
-        }
-        return <TopBarPanelButton key={id} icon={icon} label={label} isShown={tab !== undefined && shownTab === id} isActive={tab?.isActive} onClick={open} />
-      })}
-    </TopBarPill>
-  )
-}
-
 /**
- * The panel's header: collapse toggle, then the tabs, or the name of the only thing open, then the owner's actions, close and the launchers.
- * A tab with a launcher is not in the tab row; while it shows, its close button stands before the launchers.
+ * The panel's header: collapse toggle, then the tabs, or the owner's name when it is all there is, then the owner's actions and close.
+ *
+ * - The launchers' tabs come first and stay, their panel open or not; a click opens it. Then the other pinned tabs and the owner's
+ * - In a narrow panel only the shown tab keeps its label beside the icon
  */
 function PanelHeader({ owner }: { owner: HeaderOwner | null }) {
   const { pinnedTabs, launchers, shownTab, showTab, panelId, toggleExpanded } = useFilePanelContext()
-  const isLaunched = (id: string) => launchers.some((launcher) => launcher.id === id)
-  const launchedTab = pinnedTabs.find((tab) => tab.id === shownTab && isLaunched(tab.id))
-  const launchedLabel = launchedTab && launchers.find(({ id }) => id === launchedTab.id)?.label
+  const launcherOf = (id: string) => launchers.find((launcher) => launcher.id === id)
+  const tabOption = ({ id, label, icon, isActive = false, onClose }: { id: string; label: string; icon: LucideIcon; isActive?: boolean; onClose?: () => void }) => ({
+    value: id,
+    label: <PinnedTabLabel label={label} icon={icon} isActive={isActive} isShown={id === shownTab} />,
+    close: onClose && { label: `Close ${label}`, onClick: onClose },
+  })
+  const options = [
+    ...launchers.map((launcher) => {
+      const pinned = pinnedTabs.find(({ id }) => id === launcher.id)
+      return tabOption({ ...launcher, isActive: pinned?.isActive, onClose: pinned?.onClose })
+    }),
+    ...pinnedTabs.filter(({ id }) => !launcherOf(id)).map(tabOption),
+  ]
   const ownerTab = owner && { value: OWNER_TAB, label: <span className="truncate">{owner.label}</span>, close: { label: "Close panel", onClick: owner.onClose } }
-  const pinnedOptions = pinnedTabs.filter((tab) => !isLaunched(tab.id)).map((tab) => ({
-    value: tab.id,
-    label: <PinnedTabLabel tab={tab} />,
-    close: tab.onClose && { label: `Close ${tab.label}`, onClick: tab.onClose },
-  }))
-  // The owner alone needs no tab, unless a launched tab can cover it
-  const hasTabs = pinnedOptions.length > 0 || (owner !== null && pinnedTabs.length > 0)
+  const hasTabs = options.length > 0
+  const pick = (id: PanelTab) => {
+    showTab(id)
+    launcherOf(id)?.onOpen()
+  }
   return (
     // Insets mirror the left sidebar's header
-    <div className="flex h-10 shrink-0 items-center gap-2 pl-4 pr-2 text-[11px] text-ink-subtle">
+    <div className="@container flex h-10 shrink-0 items-center gap-2 pl-4 pr-2 text-[11px] text-ink-subtle">
       <PanelToggleButton open onClick={toggleExpanded} openLabel="Open file panel" closeLabel="Close file panel" />
       {hasTabs ? (
         <PillTabs
-          options={ownerTab ? [...pinnedOptions, ownerTab] : pinnedOptions}
+          options={ownerTab ? [...options, ownerTab] : options}
           value={shownTab}
-          onChange={showTab}
+          onChange={pick}
           tabs={{ label: "Panel tabs", idPrefix: panelId, panelId }}
           className="min-w-0 flex-1"
           pillClassName="flex min-w-0 items-center gap-1.5 px-2"
         />
-      ) : <span className="min-w-0 flex-1 truncate">{owner?.label ?? launchedLabel}</span>}
+      ) : <span className="min-w-0 flex-1 truncate">{owner?.label}</span>}
       {owner?.actions}
       {owner && !hasTabs && <CloseButton label="Close panel" onClick={owner.onClose} />}
-      {launchedTab?.onClose && <CloseButton label={`Close ${launchedLabel}`} onClick={launchedTab.onClose} />}
-      <LauncherPill />
     </div>
   )
 }
@@ -444,7 +432,7 @@ export function PinnedPanel({ id, label, icon, order, isActive = false, onClose,
   )
 }
 
-/** Keep a button for pinned tab `id` in the panel's bar while mounted. `onOpen` runs on every click, also while the tab is open; an open tab is shown by the bar itself. */
+/** Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on every click, also while the panel is open; an open one is shown by the row itself. */
 export function PanelLauncher({ id, label, icon, order, onOpen }: Launcher) {
   const { addLauncher } = useFilePanelContext()
   const open = useRef(onOpen)

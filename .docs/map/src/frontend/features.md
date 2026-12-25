@@ -125,9 +125,9 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`DocumentScreen`](features/mobile/workbench/DocumentScreen.tsx.md#interface-DocumentScreen) | function | ×1 | ×1 | One workbench document by its listed path (stored key or disk path). | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:48-115` |
 | [`EnabledToolsProvider`](features/chat/EnabledToolsContext.tsx.md#interface-EnabledToolsProvider) | function | ×1 | ×2 |  | `src/frontend/features/chat/EnabledToolsContext.tsx:70-111` |
 | [`FactoryHome`](features/mobile/factory/FactoryHome.tsx.md#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:65-74` |
-| [`FilePanelProvider`](features/editor/FilePanel.tsx.md#interface-FilePanelProvider) | function | ×1 | ×2 | Own one tab's right file panel, which shares the width with the chat. | `src/frontend/features/editor/FilePanel.tsx:138-222` |
-| [`FilePanelSlot`](features/editor/FilePanel.tsx.md#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself, placed right after the tab's main surface: the right `SidePanel`. | `src/frontend/features/editor/FilePanel.tsx:232-277` |
-| [`FilePanelToggle`](features/editor/FilePanel.tsx.md#interface-FilePanelToggle) | function | ×1 | ×1 | Top bar toggle opening the collapsed or empty file panel. Expanded, the panel's own corner holds the toggle. | `src/frontend/features/editor/FilePanel.tsx:280-284` |
+| [`FilePanelProvider`](features/editor/FilePanel.tsx.md#interface-FilePanelProvider) | function | ×1 | ×2 | Own one tab's right file panel, which shares the width with the chat. | `src/frontend/features/editor/FilePanel.tsx:137-221` |
+| [`FilePanelSlot`](features/editor/FilePanel.tsx.md#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself, placed right after the tab's main surface: the right `SidePanel`. | `src/frontend/features/editor/FilePanel.tsx:231-276` |
+| [`FilePanelToggle`](features/editor/FilePanel.tsx.md#interface-FilePanelToggle) | function | ×1 | ×1 | Top bar toggle opening the collapsed or empty file panel. Expanded, the panel's own corner holds the toggle. | `src/frontend/features/editor/FilePanel.tsx:279-283` |
 | [`FileViewer`](features/editor/FileViewer.tsx.md#interface-FileViewer) | function | ×1 | ×1 | File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in… | `src/frontend/features/editor/FileViewer.tsx:93-180` |
 | [`FilesHome`](features/mobile/files/FileBrowser.tsx.md#interface-FilesHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:83-100` |
 | [`FolderScreen`](features/mobile/files/FileBrowser.tsx.md#interface-FolderScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:117-123` |
@@ -526,7 +526,7 @@ export function EnabledToolsProvider({ children }: { children: ReactNode })
 export function FactoryHome()
 ```
 
-**`FilePanelProvider`** · `src/frontend/features/editor/FilePanel.tsx:138-222` · function · ×1 files · ×2 uses
+**`FilePanelProvider`** · `src/frontend/features/editor/FilePanel.tsx:137-221` · function · ×1 files · ×2 uses
 
 ```tsx
 export function FilePanelProvider({ children }: { children: ReactNode })
@@ -539,7 +539,7 @@ Own one tab's right file panel, which shares the width with the chat.
 - `openFile` shows a file root path, e.g. a file link in a Pi answer. With Neovim a text file opened while one is shown becomes another buffer of its session
 - Collapsing hides the panel and keeps its content (Neovim keeps running), opening something expands it
 
-**`FilePanelSlot`** · `src/frontend/features/editor/FilePanel.tsx:232-277` · function · ×1 files · ×1 uses
+**`FilePanelSlot`** · `src/frontend/features/editor/FilePanel.tsx:231-276` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilePanelSlot()
@@ -552,7 +552,7 @@ The panel itself, placed right after the tab's main surface: the right `SidePane
 - The owner's slot comes before the pinned tabs': while a pinned tab shows, only the owner's header stays in it
 - Without an owner the header is the slot's own, so a button in it keeps the focus while the tabs change
 
-**`FilePanelToggle`** · `src/frontend/features/editor/FilePanel.tsx:280-284` · function · ×1 files · ×1 uses
+**`FilePanelToggle`** · `src/frontend/features/editor/FilePanel.tsx:279-283` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilePanelToggle()

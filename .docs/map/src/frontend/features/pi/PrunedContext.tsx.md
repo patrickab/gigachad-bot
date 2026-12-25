@@ -47,7 +47,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`holdInPlace`](#interface-holdInPlace) | function | ×2 | ×2 | Keeps `element` at its place on screen while content above it opens or closes, by moving its scroll container frame by… | `src/frontend/features/pi/PrunedContext.tsx:211-229` |
-| [`PrunedBox`](#interface-PrunedBox) | function | ×1 | ×2 | Pruned calls brought back while their summary is open: one dashed box per run. | `src/frontend/features/pi/PrunedContext.tsx:280-287` |
+| [`PrunedBox`](#interface-PrunedBox) | function | ×1 | ×4 | Pruned calls brought back while their summary is open: one dashed box per run. | `src/frontend/features/pi/PrunedContext.tsx:280-287` |
 | [`PrunedProvider`](#interface-PrunedProvider) | function | ×1 | ×2 |  | `src/frontend/features/pi/PrunedContext.tsx:174-176` |
 | [`PrunedState`](#interface-PrunedState) | interface | ×1 | ×3 | A pruned call as an answer shows it: hidden while its summary is closed, boxed while open. | `src/frontend/features/pi/PrunedContext.tsx:129-131` |
 | [`PrunedStore`](#interface-PrunedStore) | interface | ×1 | ×1 |  | `src/frontend/features/pi/PrunedContext.tsx:133-142` |
@@ -76,7 +76,7 @@ frame until the layout settles; a wheel, touch or key of the reader ends it.
 
 <a id="interface-PrunedBox"></a>
 
-**`PrunedBox`** · `src/frontend/features/pi/PrunedContext.tsx:280-287` · function · ×1 files · ×2 uses
+**`PrunedBox`** · `src/frontend/features/pi/PrunedContext.tsx:280-287` · function · ×1 files · ×4 uses
 
 ```tsx
 export function PrunedBox({ callIds, children }: { callIds: string[]; children: ReactNode })

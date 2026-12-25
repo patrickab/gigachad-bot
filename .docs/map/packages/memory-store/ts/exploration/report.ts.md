@@ -43,7 +43,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`kindCounts`](#interface-kindCounts) | function | ×1 | ×1 | One line per kind among `counted`: how many are unresolved and resolved, judged by all `findings` of the exploration.… | `packages/memory-store/ts/exploration/report.ts:92-101` |
-| [`overviewMarkdown`](#interface-overviewMarkdown) | function | ×1 | ×1 | The findings of `exploration` by phase: what is open to decide on, what waits for a judge, what was settled or closed. | `packages/memory-store/ts/exploration/report.ts:239-266` |
+| [`overviewMarkdown`](#interface-overviewMarkdown) | function | ×1 | ×1 | The findings of `exploration` by phase: what is open to decide on, what waits for a judge, what was settled or closed;… | `packages/memory-store/ts/exploration/report.ts:239-268` |
 | [`reportMarkdown`](#interface-reportMarkdown) | function | ×1 | ×1 | The report of `exploration` over `findings`, given in the order they were added; `all` shows the resolved ones too. | `packages/memory-store/ts/exploration/report.ts:194-209` |
 
 <a id="interface-kindCounts"></a>
@@ -59,13 +59,13 @@ With `showsConfirmed` also how many of the unresolved ones are confirmed, which 
 
 <a id="interface-overviewMarkdown"></a>
 
-**`overviewMarkdown`** · `packages/memory-store/ts/exploration/report.ts:239-266` · function · ×1 files · ×1 uses
+**`overviewMarkdown`** · `packages/memory-store/ts/exploration/report.ts:239-268` · function · ×1 files · ×1 uses
 
 ```ts
-export function overviewMarkdown(exploration: Exploration, findings: readonly Finding[]): string
+export function overviewMarkdown(exploration: Exploration, findings: readonly Finding[], { sessions }: { sessions?: readonly string[] } = {}): string
 ```
 
-The findings of `exploration` by phase: what is open to decide on, what waits for a judge, what was settled or closed.
+The findings of `exploration` by phase: what is open to decide on, what waits for a judge, what was settled or closed; with `sessions` only what these recorded.
 
 <a id="interface-reportMarkdown"></a>
 

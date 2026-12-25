@@ -9,7 +9,7 @@ It is separate from harness-bridge, which runs agent threads: neither package im
 | Entry | Provides | May import |
 |---|---|---|
 | `completion-bridge` | The contract (`Completer`, `CompletionBridge`, the wire types, `CompletionError`) and `routeCompletions` | Nothing of Pi or OMP |
-| `completion-bridge/pi` | `createPiBridge`: completions, model catalogue and provider quota over the Pi SDK | Pi SDK, `pi-usage-meters` |
+| `completion-bridge/pi` | `createPiBridge`: completions, model catalogue and provider quota over the Pi SDK. `renewLogin`: renews a login of Pi before Pi itself would | Pi SDK, `pi-usage-meters` |
 | `completion-bridge/omp` | `createOmpBridge`: completions through `omp auth-gateway` | No Pi SDK |
 | `completion-bridge/conformance` | `runConformance`, the `bun:test` suite every adapter passes | The root entry, `bun:test` |
 

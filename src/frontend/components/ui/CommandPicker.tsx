@@ -333,7 +333,7 @@ function PickerList<T>({
       {searchAction?.(close)}
     </div>
     {header && <div className="flex min-w-0 items-center gap-1.5 border-b border-divider px-3 py-1.5 text-[10px] text-ink-faint">{header}</div>}
-    {renderPreview && shownItems.length > 0 ? <SidePanelScroll>{list}</SidePanelScroll> : list}
+    {renderPreview && shownItems.length > 0 ? <SidePanelScroll hasTopLine={false}>{list}</SidePanelScroll> : list}
     {renderPreview && present && <PickerPreview finder={root?.parentElement ?? null} aspect={previewAspect ?? window.innerWidth / window.innerHeight} hasControls={previewHasControls} onClose={close}>
       {activeItem !== undefined ? renderPreview(activeItem, neighbours) : null}
     </PickerPreview>}

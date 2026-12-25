@@ -96,7 +96,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0038_thread_workspace_worktree_request.sql  Database step that stores a read-only agent's pending request for a worktree of its own to make changes in.
 │       ├── 0039_change_commit_order.sql          Number a user's changes in the order they become visible, so a device that reads on from the last `seq` it saw misses…
 │       ├── 0040_removed_mounts.sql               Folders the user unmounted, which listing threads must not mount again; mounting one by hand deletes its row. Apart…
-│       └── 0041_setting_changes.sql              When each synced setting last changed, for the exchange between the user's hosts (`lib/settings_sync.py`, the only…
+│       ├── 0041_setting_changes.sql              When each synced setting last changed, for the exchange between the user's hosts (`lib/settings_sync.py`, the only…
+│       ├── 0042_usage_hosts.sql                  Usage of every host of the network: each host keeps a copy of the others' records (`lib/usage_sync.py`), so a request…
+│       └── 0043_login_changes.sql                When each synced Pi login of this machine last changed (`lib/login_sync.py`): the newest wins on every host. digest: of…
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            ?
 │   ├── gigachad-bot-catch-up.service             Deploys what other hosts landed (redeploy.sh catch-up); started by its timer
@@ -1486,7 +1488,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── useThreadBrowser.tsx          Shows the web browser an agent is using as a live panel tab that the user can watch and take control of.
 │   │   │   │   ├── useThreadContextBreakdown.ts  Loads what fills an agent thread's context window, for the popover in the top bar.
 │   │   │   │   ├── useThreadFactory.tsx          Connects an agent thread to the agent factory: its Factory panel, the top bar's button, active agents and cost.
-│   │   │   │   ├── useThreadFindings.tsx         The findings of a thread's repository in the Pi tab: the pinned panel and its button in the file panel's bar.
+│   │   │   │   ├── useThreadFindings.tsx         The findings of a thread or its whole repository in the Pi tab: the pinned panel and its lasting tab in the file panel.
 │   │   │   │   ├── useThreadPreview.tsx          Shows the running preview of a thread's code changes in a panel tab or as a whole-window app.
 │   │   │   │   ├── useThreadRoster.tsx           Shows the subagents an agent thread started and fetches the details of the one the user inspects.
 │   │   │   │   ├── useThreadSideQuestion.tsx     Handles `/btw` side questions: asks them on a hidden copy of the thread, so the main conversation stays untouched.
@@ -1798,6 +1800,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── latex_references.py                   Updates the references in a LaTeX project's sources after one of its files was renamed.
 │       ├── latex_templates.py                    Loads the LaTeX template sets that new documents and presentation slides are made from.
 │       ├── llm_json.py                           Pulls the JSON object out of a model's answer that wraps it in code fences or prose.
+│       ├── login_sync.py                         Pi's logins, the same on every host of the network: the newest login of a provider wins.
 │       ├── machine_settings.py                   This machine's settings for Python code: the values of `packages/machine-settings`, asked through its shell reader.
 │       ├── machines.py                           The machines whose compute this gigachad may use, and the choice of one for a task.
 │       ├── mime.py                               Guesses the content type of a file from its name and lists which file endings count as images.
@@ -1859,6 +1862,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── ttl_cache.py                          A small in-memory cache that keeps one computed value for a fixed number of seconds.
 │       ├── upstream.py                           Shared HTTP client for the backend's calls to other services such as genai-host, C4 and the repo-map explorer.
 │       ├── usage_report.py                       Collects token usage and cost from all coding agents' session files and builds the usage dashboard's report.
+│       ├── usage_sync.py                         Token usage of the user's other hosts: each host copies the others' records, so the usage dashboard counts them all.
 │       ├── user_settings.py                      Stores each user's app settings (theme, editor, last model, enabled tools) so they follow the user to every device.
 │       ├── web_search.py                         Web search for chats: turns a request into a search query and fetches citable evidence from the Brave search API.
 │       ├── wiki_links.py                         Converts Obsidian-style wiki links and embeds in Markdown into standard links and images the app can open.

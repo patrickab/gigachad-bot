@@ -1,5 +1,5 @@
 // A thread's browser in the Pi tab (contract session-browser, "Frontend panel"): the `Agent` pinned tab of the file panel.
-// - Closed until the agent calls the `browser` tool or the user clicks its button in the panel's bar, which is there once the thread called it. Closed by
+// - Closed until the agent calls the `browser` tool or the user clicks its tab, which is there once the thread called it. Closed by
 //   the user during a turn it stays closed until a later turn's call or the click; closing leaves the browser to its idle shutdown
 // - The stream (`@/lib/client` `openThreadBrowser`) is open only while the tab is shown: the panel reports a size (no hidden app tab)
 //   and the file panel shows the tab, not collapsed (`usePanelTabShown`)
@@ -15,7 +15,12 @@ import {
   openThreadBrowser, type BrowserConnection, type BrowserFrame, type BrowserInput, type BrowserPage, type BrowserStatus, type LiveThreadState,
   type ThreadBrowserSession,
 } from "@/lib/client"
+<<<<<<< 4a22df148fcc7fd70e9b649e6435edc86637f824
 import { PanelLauncher, usePanelTabShown } from "@/features/editor/FilePanel"
+=======
+import { isBrowserTool } from "@/lib/domain/threads"
+import { PanelLauncher } from "@/features/editor/FilePanel"
+>>>>>>> e2a2b20ec79f34b605b9d29f41151028d5d82932
 import { useThreadSelector } from "@/features/threads/useThread"
 import { BROWSER_TAB_ID, BrowserTab } from "./BrowserPanel"
 
@@ -43,21 +48,19 @@ export interface BrowserView {
   start: () => void
 }
 
-/** In the file panel's bar after the findings (0). */
+/** Among the file panel's lasting tabs after the findings (0). */
 const BROWSER_LAUNCHER_ORDER = 1
 
-/** The tool's name however a harness prefixes it: `browser`, `mcp__gigachad__browser`, `gigachad.browser`. */
-const BROWSER_TOOL_NAME = /(^|__|[.:/])browser$/
 const CONNECTING: BrowserConnection = { state: "connecting", closeReason: null }
 
 const selectHasBrowserCall = (state: LiveThreadState) =>
-  state.thread.transcript.items.some((item) => item.kind === "toolCall" && BROWSER_TOOL_NAME.test(item.toolName))
+  state.thread.transcript.items.some((item) => item.kind === "toolCall" && isBrowserTool(item.toolName))
 
 /** A browser call of the running turn has no result yet; read from the thread, since the stream is closed while the tab is hidden. */
 const selectIsBrowserCallRunning = (state: LiveThreadState) => {
   if (state.summary?.status !== "running") return false
   const lastCall = state.thread.transcript.items.findLast((item) => item.kind === "toolCall")
-  return lastCall !== undefined && BROWSER_TOOL_NAME.test(lastCall.toolName) && !lastCall.result
+  return lastCall !== undefined && isBrowserTool(lastCall.toolName) && !lastCall.result
 }
 
 /** Draw `frame` into `canvas`, sized to the frame's pixels; the canvas's CSS size fits it to the panel. */
@@ -158,7 +161,7 @@ function ThreadBrowserTab({ threadId, opener, setOpener }: { threadId: string; o
   return <OpenBrowserTab threadId={threadId} isActing={isActing} opener={opener} onClose={close} />
 }
 
-/** The browser's button in the file panel's bar, there once the thread called the browser tool. */
+/** The browser's tab in the file panel, there once the thread called the browser tool. */
 function BrowserLauncher({ threadId, onOpen }: { threadId: string; onOpen: () => void }) {
   const hasBrowserCall = useThreadSelector(threadId, selectHasBrowserCall)
   return hasBrowserCall ? <PanelLauncher id={BROWSER_TAB_ID} label="Browser" icon={Globe} order={BROWSER_LAUNCHER_ORDER} onOpen={onOpen} /> : null

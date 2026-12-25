@@ -95,32 +95,31 @@ function LaunchedTab() {
   )
 }
 
-it("launches a panel from the empty side panel, which stays open once it is closed again", () => {
+it("keeps a launched panel's tab in the empty side panel, and the panel open once it is closed again", () => {
   render(<FilePanelProvider><LaunchedTab /></FilePanelProvider>)
-  expect(screen.queryByRole("button", { name: "Findings" })).toBeNull()
-
-  fireEvent.click(screen.getByRole("button", { name: "Open file panel" }))
-  fireEvent.click(screen.getByRole("button", { name: "Findings" }))
-  expect(screen.getByText("findings body")).toBeVisible()
   expect(screen.queryByRole("tab")).toBeNull()
 
+  fireEvent.click(screen.getByRole("button", { name: "Open file panel" }))
+  fireEvent.click(screen.getByRole("tab", { name: "Findings" }))
+  expect(screen.getByText("findings body")).toBeVisible()
+  expect(screen.getAllByRole("tab")).toHaveLength(1)
+  expect(screen.getByRole("tab", { name: "Findings" })).toHaveAttribute("aria-selected", "true")
+
   fireEvent.click(screen.getByRole("button", { name: "Close Findings" }))
-  expect(screen.getByRole("button", { name: "Findings" })).toHaveAttribute("aria-pressed", "false")
+  expect(screen.getByRole("tab", { name: "Findings" })).toHaveAttribute("aria-selected", "false")
   fireEvent.click(screen.getByRole("button", { name: "Close file panel" }))
-  expect(screen.queryByRole("button", { name: "Findings" })).toBeNull()
+  expect(screen.queryByRole("tab")).toBeNull()
 })
 
 it("switches between a launched panel and an opened file", async () => {
   render(<FilePanelProvider><LaunchedTab /></FilePanelProvider>)
   fireEvent.click(screen.getByRole("button", { name: "Open file panel" }))
-  fireEvent.click(screen.getByRole("button", { name: "Findings" }))
+  fireEvent.click(screen.getByRole("tab", { name: "Findings" }))
   fireEvent.click(screen.getByRole("button", { name: "open file" }))
   expect(await screen.findByRole("tab", { name: "/repo/plot.png" })).toHaveAttribute("aria-selected", "true")
   expect(screen.getByText("findings body")).toBeInTheDocument()
-  expect(screen.getByRole("button", { name: "Findings" })).toHaveAttribute("aria-pressed", "false")
 
-  fireEvent.click(screen.getByRole("button", { name: "Findings" }))
+  fireEvent.click(screen.getByRole("tab", { name: "Findings" }))
+  expect(screen.getByRole("tab", { name: "Findings" })).toHaveAttribute("aria-selected", "true")
   expect(screen.getByRole("tab", { name: "/repo/plot.png" })).toHaveAttribute("aria-selected", "false")
-  fireEvent.click(screen.getByRole("tab", { name: "/repo/plot.png" }))
-  expect(screen.getByRole("button", { name: "Findings" })).toHaveAttribute("aria-pressed", "false")
 })

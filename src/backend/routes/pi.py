@@ -231,17 +231,22 @@ async def post_memory_edit(request: MemoryEditRequest) -> genai_host.EditResults
 
 
 @http_router.get("/findings", response_model=genai_host.Explorations)
-async def get_explorations(repo: str) -> genai_host.Explorations | JSONResponse:
-    """The explorations of the repository at folder *repo*, a worktree's under the repository it belongs to."""
+async def get_explorations(repo: str, session: Annotated[list[str] | None, Query()] = None) -> genai_host.Explorations | JSONResponse:
+    """The explorations of the repository at folder *repo*, a worktree's under the repository it belongs to.
+
+    With *session* ids only those holding a finding one of these agent sessions recorded.
+    """
     folder = Path(repo)
     checkout = await asyncio.to_thread(git.main_checkout, folder) or folder
-    return await _relayed_store(genai_host.explorations(checkout.name))
+    return await _relayed_store(genai_host.explorations(checkout.name, session))
 
 
 @http_router.get("/findings/overview", response_model=genai_host.FindingsOverview)
-async def get_findings_overview(path: str) -> genai_host.FindingsOverview | JSONResponse:
-    """The findings of the exploration at *path* as Markdown."""
-    return await _relayed_store(genai_host.findings_overview(path))
+async def get_findings_overview(
+    path: str, session: Annotated[list[str] | None, Query()] = None
+) -> genai_host.FindingsOverview | JSONResponse:
+    """The findings of the exploration at *path* as Markdown, with *session* ids only those these recorded."""
+    return await _relayed_store(genai_host.findings_overview(path, session))
 
 
 router.include_router(http_router)

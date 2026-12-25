@@ -245,7 +245,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`listChatHistories`](api/chat.ts.md#interface-listChatHistories) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:40-42` |
 | [`listChatHistories`](api/chat.ts.md#interface-listChatHistories) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:5` |
 | [`listDecided`](api/decisions.ts.md#interface-listDecided) | function | ×1 | ×1 | Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first. | `src/frontend/lib/client/api/decisions.ts:21-25` |
-| [`listExplorations`](api/findings.ts.md#interface-listExplorations) | function | ×1 | ×1 | The paths of the explorations kept for the repository at folder `repo`, the last changed first. | `src/frontend/lib/client/api/findings.ts:5-8` |
+| [`listExplorations`](api/findings.ts.md#interface-listExplorations) | function | ×1 | ×1 | The paths of the explorations kept for the repository at folder `repo`, the last changed first; with `sessions` only… | `src/frontend/lib/client/api/findings.ts:5-8` |
 | [`listNotes`](api/documents.ts.md#interface-listNotes) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:29-31` |
 | [`listNotes`](api/documents.ts.md#interface-listNotes) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:10` |
 | [`listPlugins`](api/plugins.ts.md#interface-listPlugins) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/plugins.ts | `src/frontend/lib/client/api/index.ts:15` |
@@ -254,7 +254,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`listProjectDocuments`](api/documents.ts.md#interface-listProjectDocuments) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:10` |
 | [`listProjects`](api/projects.ts.md#interface-listProjects) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/api/index.ts:14` |
 | [`listProjects`](api/projects.ts.md#interface-listProjects) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:13-16` |
-| [`loadFindingsOverview`](api/findings.ts.md#interface-loadFindingsOverview) | function | ×1 | ×1 | The findings of the exploration at `path` as Markdown. | `src/frontend/lib/client/api/findings.ts:11-14` |
+| [`loadFindingsOverview`](api/findings.ts.md#interface-loadFindingsOverview) | function | ×1 | ×1 | The findings of the exploration at `path` as Markdown, with `sessions` only those these recorded. | `src/frontend/lib/client/api/findings.ts:11-14` |
 | [`loadLatexTemplates`](api/latex.ts.md#interface-loadLatexTemplates) | function | ×1 | ×1 | The template set of the LaTeX root at absolute *root*, `theme` null when it is not a presentation. | `src/frontend/lib/client/api/latex.ts:52-54` |
 | [`loadPluginPage`](api/plugins.ts.md#interface-loadPluginPage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/plugins.ts:14-16` |
 | [`loadProject`](api/projects.ts.md#interface-loadProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:21-23` |
@@ -1528,10 +1528,10 @@ Recorded entries, plus the factory's decisions of the Pi session `origin` when g
 **`listExplorations`** · `src/frontend/lib/client/api/findings.ts:5-8` · function · ×1 files · ×1 uses
 
 ```ts
-export async function listExplorations(repo: string): Promise<string[]>
+export async function listExplorations(repo: string, sessions: readonly string[] = []): Promise<string[]>
 ```
 
-The paths of the explorations kept for the repository at folder `repo`, the last changed first.
+The paths of the explorations kept for the repository at folder `repo`, the last changed first; with `sessions` only those holding a finding these agent sessions recorded.
 
 **`listNotes`** · `src/frontend/lib/client/api/documents.ts:29-31` · function · ×1 files · ×1 uses
 
@@ -1578,10 +1578,10 @@ export async function listProjects(signal?: AbortSignal): Promise<ProjectListIte
 **`loadFindingsOverview`** · `src/frontend/lib/client/api/findings.ts:11-14` · function · ×1 files · ×1 uses
 
 ```ts
-export async function loadFindingsOverview(path: string): Promise<string>
+export async function loadFindingsOverview(path: string, sessions: readonly string[] = []): Promise<string>
 ```
 
-The findings of the exploration at `path` as Markdown.
+The findings of the exploration at `path` as Markdown, with `sessions` only those these recorded.
 
 **`loadLatexTemplates`** · `src/frontend/lib/client/api/latex.ts:52-54` · function · ×1 files · ×1 uses
 

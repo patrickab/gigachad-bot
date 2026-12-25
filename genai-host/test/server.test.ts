@@ -4,6 +4,9 @@
  * Access: what the gateway token opens and that a request with an Origin is refused, with every fake behind the routes seeing no call.
  */
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { EngineError, type Engine, type SessionId } from "harness-bridge";
 import { CALL_PATH, createEngineBridge, EVENTS_PATH } from "../src/engine/index.ts";
 import { completionBridge } from "../src/gateway/completionBridge.ts";
@@ -65,6 +68,7 @@ describe("access", () => {
     ["GET", "/health"],
     ["GET", "/usage"],
     ["POST", CALL_PATH],
+    ["POST", "/logins/renew"],
     ["GET", "/memory/tree"],
     ["PUT", "/tools/secret-values/request-1"],
     ["GET", "/v1"],
@@ -213,4 +217,53 @@ test("the event-loop watch logs a tick that came late by more than a second, and
   } finally {
     stop();
   }
+});
+
+describe("POST /logins/renew", () => {
+  const realFetch = globalThis.fetch;
+  const savedAgentDir = process.env.PI_CODING_AGENT_DIR;
+  let agentDir: string;
+
+  beforeEach(async () => {
+    agentDir = await mkdtemp(join(tmpdir(), "genai-host-logins-"));
+    process.env.PI_CODING_AGENT_DIR = agentDir;
+    const login = { type: "oauth", access: "sk-ant-oat-old", refresh: "refresh-old", expires: Date.now() + 40 * 60_000 };
+    await writeFile(join(agentDir, "auth.json"), JSON.stringify({ anthropic: login }));
+  });
+
+  afterEach(async () => {
+    globalThis.fetch = realFetch;
+    if (savedAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+    else process.env.PI_CODING_AGENT_DIR = savedAgentDir;
+    await rm(agentDir, { recursive: true, force: true });
+  });
+
+  /** The route's answer while the provider's token endpoint answers `renewal`. */
+  async function renew(renewal: Response): Promise<{ status: number; body: string }> {
+    const server = startServer({ hostname: "127.0.0.1", port: 0, tokens: TOKENS, health: { ok: true, piVersion: "0" } });
+    globalThis.fetch = (async () => renewal) as unknown as typeof fetch;
+    try {
+      const answer = await realFetch(`http://127.0.0.1:${server.port}/logins/renew`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${TOKENS.full}` },
+        body: JSON.stringify({ provider: "anthropic", minValidityMs: 60 * 60_000 }),
+      });
+      return { status: answer.status, body: await answer.text() };
+    } finally {
+      server.stop(true);
+    }
+  }
+
+  test("renews the login and answers without it", async () => {
+    const answer = await renew(Response.json({ access_token: "sk-ant-oat-new", refresh_token: "refresh-new", expires_in: 28_800 }));
+
+    expect(answer).toEqual({ status: 200, body: '{"ok":true}' });
+    expect(await Bun.file(join(agentDir, "auth.json")).json()).toMatchObject({ anthropic: { refresh: "refresh-new" } });
+  });
+
+  test("a refused renewal answers 502 without the provider's words", async () => {
+    const answer = await renew(new Response("refresh-old is revoked", { status: 400 }));
+
+    expect(answer).toEqual({ status: 502, body: '{"error":"The login for anthropic could not be renewed"}' });
+  });
 });

@@ -53,8 +53,8 @@ function knownCost(factories: readonly SessionFactory[]): number | null {
 
 const isGoodRead = (id: string | null, factory: SessionFactory) => id === null || (factory.isRead && factory.error === null)
 
-/** The factory work recorded under any id of thread `threadId`; empty for a thread that supervises none. */
-export function useThreadWork(threadId: string): ThreadWork {
+/** The ids under which thread `threadId`'s work may be recorded; one equal to an earlier one is null. */
+function useOwnIds(threadId: string) {
   const harnessSessionId = useThreadSelector(threadId, selectHarnessSessionId)
   const importedSessionId = useThreadSelector(threadId, importedPiSessionId)
   const origin = harnessSessionId ?? threadId
@@ -62,6 +62,18 @@ export function useThreadWork(threadId: string): ThreadWork {
   const otherThreadId = origin === threadId ? null : threadId
   const otherImportedId = importedSessionId === origin || importedSessionId === threadId ? null : importedSessionId
   const otherOwnIds = useMemo(() => [otherThreadId, otherImportedId].filter((id) => id !== null), [otherThreadId, otherImportedId])
+  return { origin, otherThreadId, otherImportedId, otherOwnIds }
+}
+
+/** Every id under which thread `threadId`'s work may be recorded, the harness's own first. */
+export function useThreadSessionIds(threadId: string): string[] {
+  const { origin, otherOwnIds } = useOwnIds(threadId)
+  return useMemo(() => [origin, ...otherOwnIds], [origin, otherOwnIds])
+}
+
+/** The factory work recorded under any id of thread `threadId`; empty for a thread that supervises none. */
+export function useThreadWork(threadId: string): ThreadWork {
+  const { origin, otherThreadId, otherImportedId, otherOwnIds } = useOwnIds(threadId)
   const own = useSessionWaves(origin)
   const thread = useSessionWaves(otherThreadId)
   const imported = useSessionWaves(otherImportedId)

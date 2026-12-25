@@ -45,7 +45,6 @@ Facts:
 - [`src/frontend/components/ui/InlineText.tsx`](../components/ui/InlineText.tsx.md)
 - [`src/frontend/components/ui/MenuPopover.tsx`](../components/ui/MenuPopover.tsx.md)
 - [`src/frontend/components/ui/ModalBackdrop.tsx`](../components/ui/ModalBackdrop.tsx.md)
-- [`src/frontend/components/ui/PanelToggleButton.tsx`](../components/ui/PanelToggleButton.tsx.md)
 - [`src/frontend/components/ui/PillPopover.tsx`](../components/ui/PillPopover.tsx.md)
 - [`src/frontend/components/ui/PillTabs.tsx`](../components/ui/PillTabs.tsx.md)
 - [`src/frontend/components/ui/PopoverSelector.tsx`](../components/ui/PopoverSelector.tsx.md)
@@ -261,7 +260,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×125 | ×358 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`cn`](#interface-cn) | function | ×124 | ×359 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](#interface-errorMessage) | function | ×60 | ×84 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
 | [`describeError`](#interface-describeError) | function | ×42 | ×56 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
 | [`isRecord`](#interface-isRecord) | function | ×18 | ×66 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:61-63` |
@@ -275,7 +274,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×125 files · ×358 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×124 files · ×359 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])

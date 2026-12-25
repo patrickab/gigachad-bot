@@ -57,7 +57,7 @@ function threadTab(isActive: boolean) {
 /** Open the empty side panel and give its Preview button. */
 async function previewButton() {
   fireEvent.click(await screen.findByRole("button", { name: "Open file panel" }))
-  return screen.getByRole("button", { name: "Preview" })
+  return screen.getByRole("tab", { name: "Preview" })
 }
 
 const renderThreadTab = (isActive = true) => render(threadTab(isActive))
@@ -84,7 +84,7 @@ describe("useThreadPreview", () => {
     renderThreadTab()
     await waitFor(() => expect(api.readThreadWorkspace).toHaveBeenCalled())
     await Promise.resolve()
-    expect(screen.queryByRole("button", { name: "Preview", hidden: true })).not.toBeInTheDocument()
+    expect(screen.queryByRole("tab", { name: "Preview", hidden: true })).not.toBeInTheDocument()
     expect(screen.queryByTitle("Workspace preview")).not.toBeInTheDocument()
   })
 
@@ -104,11 +104,11 @@ describe("useThreadPreview", () => {
     api.stopThreadPreview.mockResolvedValue({ workspace: OPEN_WORKSPACE, preview: preview({ state: "stopped", url: null }) })
     fireEvent.click(await previewButton())
     await screen.findByTitle("Workspace preview")
-    expect(screen.getByRole("button", { name: "Preview" })).toHaveAttribute("aria-pressed", "true")
-    fireEvent.click(screen.getByRole("button", { name: "Preview" }))
+    expect(screen.getByRole("tab", { name: "Preview" })).toHaveAttribute("aria-selected", "true")
+    fireEvent.click(screen.getByRole("tab", { name: "Preview" }))
 
     fireEvent.click(screen.getByRole("button", { name: "Close Preview" }))
-    await waitFor(() => expect(screen.getByRole("button", { name: "Preview" })).toHaveAttribute("aria-pressed", "false"))
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Preview" })).toHaveAttribute("aria-selected", "false"))
     expect(api.stopThreadPreview).toHaveBeenCalledWith(threadId)
     view.rerender(threadTab(false))
     view.rerender(threadTab(true))

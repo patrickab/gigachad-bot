@@ -15,6 +15,8 @@
 //   them as one row before the next shown turn; a search revealing a hidden turn opens the folds over it
 // - Pruned context (`PrunedContext.tsx`, `contextPruned` items of any harness): calls a prune summary covers, and the reasoning
 //   of their message, hide while the summary is closed and show boxed while open; "Show in N answers" jumps to the first call
+// - Browser screenshots never hide: closed "Process details" and a collapsed turn show them below their counts, and those of a
+//   pruned call stay in a pruned box while its summary is closed
 // - Injected context (`InjectedContext.tsx`, `contextInjected` items, e.g. an ended background process): one thin row where it
 //   happened in its turn's answer, never a prompt or a turn of its own
 // - A prompt opening with an expanded skill block (`<skill name=…>…</skill>`) shows it as a "Skill · name" fold, any harness;
@@ -60,7 +62,7 @@ import "./ThreadWidgets"
 import "./SubagentMessages"
 import "./VideoPreview"
 import { isSilentShellNotice } from "./ShellNotices"
-import { piCustomText } from "@/lib/domain/threads"
+import { isBrowserTool, piCustomText } from "@/lib/domain/threads"
 import type { Attachment } from "@/lib/domain/types"
 import { useSmoothText } from "@/hooks/useSmoothText"
 import { resolveLocalFileHref } from "@/lib/fileLinks"
@@ -225,9 +227,15 @@ function assistantMessageKeys(items: readonly ThreadItem[]): Map<string, string>
   return keys
 }
 
+/** The screenshots a browser call returned, none for every other item. */
+function screenshotsOf(item: ThreadItem): ThreadImage[] {
+  return item.kind === "toolCall" && isBrowserTool(item.toolName) ? item.result?.images ?? [] : []
+}
+
 /**
  * The agent's view of `items`: a pruned call and the reasoning of its message are left out while their
- * summary is closed; open, they stay and `pruned` names them, so they render boxed.
+ * summary is closed; open, they stay and `pruned` names them, so they render boxed. A left out call with browser
+ * screenshots stays too, as `isHiddenCall`: only its screenshots show.
  */
 function usePrunedItems(items: ThreadItem[]): { items: ThreadItem[]; pruned: PrunedItems } {
   const callIds = items.flatMap((item) => (item.kind === "toolCall" ? [item.callId] : []))
@@ -247,7 +255,12 @@ function usePrunedItems(items: ThreadItem[]): { items: ThreadItem[]; pruned: Pru
     const state = item.kind === "reasoning" ? stateByMessage.get(messageKeys.get(item.itemId)!) : undefined
     if (state) pruned.set(item.itemId, state)
   }
-  return { items: items.filter((item) => pruned.get(item.itemId)?.open !== false), pruned }
+  return { items: items.filter((item) => !isHiddenCall(item, pruned) || screenshotsOf(item).length > 0), pruned }
+}
+
+/** The item is pruned and its summary closed. */
+function isHiddenCall(item: ThreadItem, pruned: PrunedItems): boolean {
+  return pruned.get(item.itemId)?.open === false
 }
 
 /** `items` rendered in order, each run of pruned items of one summary in a dashed box. */
@@ -276,6 +289,16 @@ const PreviewContext = createContext<(attachment: Attachment) => void>(() => {})
 function ItemImages({ attachments }: { attachments: Attachment[] }) {
   const open = useContext(PreviewContext)
   return attachments.length > 0 ? <MessageAttachments attachments={attachments} onClick={open} /> : null
+}
+
+/** The browser screenshots of `items` in one strip, those of pruned calls in one box per summary. */
+function Screenshots({ items, pruned }: { items: readonly ThreadItem[]; pruned: PrunedItems }) {
+  const callsBySummary = Map.groupBy(items.filter((item) => screenshotsOf(item).length > 0), (item) => pruned.get(item.itemId)?.summary)
+  return [...callsBySummary].map(([summary, calls]) => {
+    const strip = <div className="mb-2"><ItemImages attachments={imageAttachments(calls.flatMap(screenshotsOf), "screenshot")} /></div>
+    if (summary === undefined) return <Fragment key="shown">{strip}</Fragment>
+    return <PrunedBox key={summary} callIds={calls.flatMap((call) => pruned.get(call.itemId)?.callId ?? [])}>{strip}</PrunedBox>
+  })
 }
 
 /** A folded block: its icon and label, `children` on expand. */
@@ -347,27 +370,38 @@ function processCounts(items: ThreadItem[]): { messageCount: number; toolCallCou
   return { messageCount: Math.max(1, items.length - toolCallCount), toolCallCount }
 }
 
-/** The answer: text stays visible, each run of activity folds into "Process details"; a live turn keeps its last run open. */
+/** The answer: text and browser screenshots stay visible, each run of activity folds into "Process details"; a live turn keeps its last run open. */
 function ThreadAnswer({ items: allItems, context }: { items: ThreadItem[]; context: ItemContext }) {
   const { items, pruned } = usePrunedItems(allItems)
   const render = (item: ThreadItem) => renderItem(item, context)
   const rendered: ReactNode[] = []
   let activity: ThreadItem[] = []
+  let hiddenCalls: ThreadItem[] = []
   const flush = (isLast: boolean) => {
     const group = activity
+    const hidden = hiddenCalls
     activity = []
-    if (group.length === 0) return
-    if (context.live && isLast) {
-      rendered.push(...renderBoxed(group, pruned, render))
-      return
+    hiddenCalls = []
+    if (group.length > 0 && context.live && isLast) rendered.push(...renderBoxed(group, pruned, render))
+    else if (group.length > 0) {
+      rendered.push(
+        <ProcessDetails
+          key={`activity-${group[0].itemId}`}
+          {...processCounts(group)}
+          forceOpen={group.some((item) => pruned.has(item.itemId))}
+          folded={<Screenshots items={group} pruned={pruned} />}
+        >
+          {() => renderBoxed(group, pruned, render)}
+        </ProcessDetails>,
+      )
     }
-    rendered.push(
-      <ProcessDetails key={`activity-${group[0].itemId}`} {...processCounts(group)} forceOpen={group.some((item) => pruned.has(item.itemId))}>
-        {() => renderBoxed(group, pruned, render)}
-      </ProcessDetails>,
-    )
+    if (hidden.length > 0) rendered.push(<Screenshots key={`screenshots-${hidden[0].itemId}`} items={hidden} pruned={pruned} />)
   }
   for (const item of items) {
+    if (isHiddenCall(item, pruned)) {
+      hiddenCalls.push(item)
+      continue
+    }
     if (isActivity(item)) {
       activity.push(item)
       continue
@@ -389,12 +423,13 @@ function answerText(items: ThreadItem[]): string {
 }
 
 const ThreadTurnPreview = memo(function ThreadTurnPreview({ turn, fileLinks }: { turn: ThreadTurn; fileLinks: FileLinks }) {
-  const { items } = usePrunedItems(turn.items)
-  const process = items.filter(isActivity)
+  const { items, pruned } = usePrunedItems(turn.items)
+  const process = items.filter((item) => isActivity(item) && !isHiddenCall(item, pruned))
   const text = answerText(items)
   return (
     <TurnPreview tools={[]}>
       {process.length > 0 && <ProcessSummary {...processCounts(process)} />}
+      <Screenshots items={items} pruned={pruned} />
       {text && <LaTeXMarkdown content={previewHead(text, PREVIEW_HEAD_CHARS)} fileLinks={fileLinks} />}
     </TurnPreview>
   )

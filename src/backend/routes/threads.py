@@ -132,6 +132,7 @@ from lib import (
     thread_shell,
     thread_workspaces,
     usage_report,
+    usage_sync,
 )
 from lib.factory_supervisors import supervisor_session_ids
 from lib.file_roots import FileRoots
@@ -946,13 +947,19 @@ async def get_usage_report(
     granularity: usage_report.Granularity = "daily",
     refresh: bool = False,
 ) -> dict[str, Any]:
-    """Tokens and cost of every harness's sessions on this machine, for the usage dashboard (`lib.usage_report`).
+    """Tokens and cost of every harness's sessions on every host of the network, for the usage dashboard (`lib.usage_report`).
 
-    The backend refreshes the data every few minutes; `refresh` reads changed session files first.
+    The backend refreshes the data every few minutes; `refresh` reads this host's changed session files first.
     """
     if refresh:
         await asyncio.to_thread(usage_report.refresh, get_postgres_pool())
     return await asyncio.to_thread(usage_report.usage_report, get_postgres_pool(), time_range, granularity)
+
+
+@http_router.get("/usage/changes")
+def get_usage_changes(after: Annotated[int, Query(ge=0)] = 0, feed: UUID | None = None) -> usage_sync.UsageChanges:
+    """This host's usage records that another host of the user does not hold yet (`lib.usage_sync`)."""
+    return usage_sync.changes_after(get_postgres_pool(), feed, after)
 
 
 @http_router.get("/{thread_id}")
