@@ -12,6 +12,8 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
 - **Stable**: adding a control must not shift or resize existing ones.
 - **Shared primitives**: reuse the components in `src/frontend/components/ui/` before writing custom markup. Extend a primitive if it falls short, rather than forking a one-off.
 - **Sidebars**: every sidebar is a `SidePanel` with a `SidePanelScroll` for its scrolling content. No hand-rolled `<aside>` panels.
+  - One surface; sections are parted by the thin line (`SIDEBAR_LINE_CLASS`), which also cuts scrolling content. No fades.
+  - What the right sidebar can open is a tab in its row, there before it is opened (`PanelLauncher`).
 - **Accessible**: icon-only buttons have an `aria-label`. Keyboard focus is always visible.
 
 ## Hints

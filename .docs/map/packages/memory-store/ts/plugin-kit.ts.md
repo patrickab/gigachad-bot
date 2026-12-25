@@ -53,7 +53,7 @@ Facts:
 | [`MemoryStoreError`](util.ts.md#interface-MemoryStoreError) | re-export | ×10 | ×23 | from packages/memory-store/ts/util.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`Log`](log/records.ts.md#interface-Log) | re-export | ×8 | ×18 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`record`](log/records.ts.md#interface-record) | re-export | ×7 | ×9 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
-| [`line`](log/records.ts.md#interface-line) | re-export | ×6 | ×22 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
+| [`line`](log/records.ts.md#interface-line) | re-export | ×6 | ×23 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`ifMissing`](util.ts.md#interface-ifMissing) | re-export | ×5 | ×6 | from packages/memory-store/ts/util.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`text`](log/records.ts.md#interface-text) | re-export | ×5 | ×13 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
 | [`Item`](log/records.ts.md#interface-Item) | re-export | ×4 | ×7 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:9` |
@@ -105,7 +105,7 @@ Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interfa
 
 <a id="interface-line"></a>
 
-**`line`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×6 files · ×22 uses
+**`line`** · `packages/memory-store/ts/plugin-kit.ts:9` · re-export · ×6 files · ×23 uses
 
 Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-line)
 

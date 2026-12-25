@@ -268,6 +268,11 @@ export interface ToolResult {
   durationMs?: number
 }
 
+/** The browser tool's name however a harness prefixes it: `browser`, `mcp__gigachad__browser`, `gigachad.browser`. */
+const BROWSER_TOOL_NAME = /(^|__|[.:/])browser$/
+
+export const isBrowserTool = (toolName: string) => BROWSER_TOOL_NAME.test(toolName)
+
 /** A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. */
 export interface NestedToolCall {
   callId: string

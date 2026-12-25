@@ -212,7 +212,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`AttachResult`](lib/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:37-45` |
 | [`CanvasBatch`](lib/canvas_store.py.md#interface-CanvasBatch) | class | ×2 | ×5 |  | `src/lib/canvas_store.py:79-89` |
 | [`ChatStore`](lib/chat_store.py.md#interface-ChatStore) | class | ×2 | ×15 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/chat_store.py:93-611` |
-| [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×2 | ×52 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:83-86` |
+| [`ContractModel`](lib/genai_host.py.md#interface-ContractModel) | class | ×2 | ×52 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:84-87` |
 | [`Deviations`](lib/thread_configs.py.md#interface-Deviations) | class | ×2 | ×4 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/thread_configs.py:41-64` |
 | [`DocumentNameConflict`](lib/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/document_service.py:56-57` |
 | [`DocumentNotFound`](lib/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/document_service.py:52-53` |
@@ -697,7 +697,7 @@ class ChatStore
 
 Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
-**`ContractModel`** · `src/lib/genai_host.py:83-86` · class · ×2 files · ×52 uses
+**`ContractModel`** · `src/lib/genai_host.py:84-87` · class · ×2 files · ×52 uses
 
 ```python
 class ContractModel(BaseModel)

@@ -2279,6 +2279,8 @@ export interface paths {
         /**
          * Get Explorations
          * @description The explorations of the repository at folder *repo*, a worktree's under the repository it belongs to.
+         *
+         *     With *session* ids only those holding a finding one of these agent sessions recorded.
          */
         get: operations["get_explorations_api_pi_findings_get"];
         put?: never;
@@ -2298,7 +2300,7 @@ export interface paths {
         };
         /**
          * Get Findings Overview
-         * @description The findings of the exploration at *path* as Markdown.
+         * @description The findings of the exploration at *path* as Markdown, with *session* ids only those these recorded.
          */
         get: operations["get_findings_overview_api_pi_findings_overview_get"];
         put?: never;
@@ -11957,6 +11959,7 @@ export interface operations {
         parameters: {
             query: {
                 repo: string;
+                session?: string[] | null;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;
@@ -11992,6 +11995,7 @@ export interface operations {
         parameters: {
             query: {
                 path: string;
+                session?: string[] | null;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;

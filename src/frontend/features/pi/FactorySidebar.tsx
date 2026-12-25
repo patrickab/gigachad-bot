@@ -48,7 +48,7 @@ import { ArrowLeft, ChevronRight, Factory } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { PillTabs } from "@/components/ui/PillTabs"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
-import { ViewSwitch } from "@/components/ui/ViewSwitch"
+import { ROW_SWITCH_CLASSES, ViewSwitch } from "@/components/ui/ViewSwitch"
 import { PinnedPanel, usePanelTabShown } from "@/features/editor/FilePanel"
 import { useTabActive } from "@/contexts/TabContext"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
@@ -103,12 +103,6 @@ const PANEL_TABS = [
 const PLAN_SCOPES = [["local", "Local"], ["global", "Global"]] as const
 const PLAN_VIEWS = [["tree", "Tree"], ["graph", "Graph"]] as const
 type PlanView = (typeof PLAN_VIEWS)[number][0]
-
-/** The look of the switches in the tab row. */
-const ROW_SWITCH_CLASSES = {
-  className: "flex shrink-0 gap-px rounded-full bg-surface p-0.5 font-sans",
-  buttonClass: "rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted",
-}
 
 type PanelTab = (typeof PANEL_TABS)[number]["value"]
 
@@ -238,7 +232,7 @@ export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, r
       </FactoryReleaseRow>
       {error && <ErrorText className="px-3 py-1">Factory panel not updated: {error}</ErrorText>}
       {/* A grid stretches its content to the panel's height, which the plan graph fills */}
-      <SidePanelScroll className="grid grid-cols-[minmax(0,1fr)] px-2 pb-3" scrollerRef={scroller}>
+      <SidePanelScroll className="grid grid-cols-[minmax(0,1fr)] px-2 py-2" scrollerRef={scroller}>
         <FactoryTabPanel {...panelProps("plans")}>
           {brainstorm
             // Keyed by store so the open document never carries over to another brainstorm.

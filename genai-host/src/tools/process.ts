@@ -27,7 +27,8 @@
 //   its workspace, every op that could write through a process is refused (`OPERATIONS_REFUSED_WHILE_READING`)
 // - Where a session's processes run is known here only: the backend asks for it (`runningTerminal`) to attach the user's
 //   floating terminal, and `start`'s answer names the same tmux server and session
-// - A process's environment is genai-host's child allowlist (childEnv.ts) plus its own secrets: the tmux server
+// - A process gets `MEMORY_STORE_SESSION`, the calling session, so a finding recorded by a search run here names it
+// - A process's environment is genai-host's child allowlist (childEnv.ts) plus that and its own secrets: the tmux server
 //   is started with that allowlist and the runner filters again, so no genai-host token or provider key reaches it
 // - genai-host additionally masks the values it holds in memory (lost on restart) in everything it sends, which also
 //   catches a value that escape sequences split in the raw log
@@ -799,7 +800,7 @@ async function runInWindow(directory: string, name: string): Promise<void> {
 
   const heldFifo = await pipePaneToFifo(paths.fifo, pane);
   const outputCaptured = writeMaskedLog(paths, heldFifo, replacementsOf(secrets));
-  const exitCode = await runCommand(record.command, secrets);
+  const exitCode = await runCommand(record.command, { MEMORY_STORE_SESSION: record.session, ...secrets });
   process.stdout.write(`\n[process exited ${exitCode}]\n`);
   await Bun.sleep(PIPE_FLUSH_MS);
   spawnSync("tmux", ["pipe-pane", "-t", pane]);
@@ -861,8 +862,8 @@ async function writeMaskedLog(paths: RunPaths, heldFifo: number, replacements: R
   await rm(paths.fifo, { force: true });
 }
 
-async function runCommand(command: string, secrets: Record<string, string>): Promise<number> {
-  const child = spawn("bash", ["-o", "pipefail", "-c", command], { stdio: "inherit", env: { ...childEnv([]), ...secrets } });
+async function runCommand(command: string, values: Record<string, string>): Promise<number> {
+  const child = spawn("bash", ["-o", "pipefail", "-c", command], { stdio: "inherit", env: { ...childEnv([]), ...values } });
   return new Promise((resolveExit) => {
     child.on("error", (error) => {
       process.stderr.write(`could not start bash: ${error.message}\n`);

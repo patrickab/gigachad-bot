@@ -44,7 +44,7 @@ it("reveals the Factory panel on the click that loads the panel", async () => {
   expect(await screen.findByRole("tab", { name: "Other" })).toHaveAttribute("aria-selected", "true")
   await screen.findByText("7") // The read answered: only then does the click open a brainstorm
 
-  fireEvent.click(screen.getByRole("button", { name: "Factory" }))
+  fireEvent.click(screen.getByRole("tab", { name: "Factory" }))
   expect(await screen.findByRole("region", { name: "Factory" }, { timeout: 5_000 })).toBeVisible()
-  expect(screen.getByRole("button", { name: "Factory" })).toHaveAttribute("aria-pressed", "true")
+  expect(screen.getByRole("tab", { name: "Factory" })).toHaveAttribute("aria-selected", "true")
 })

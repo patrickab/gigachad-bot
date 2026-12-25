@@ -1,5 +1,5 @@
-// The factory part of a Pi tab's thread (contract thread-tab-parts): the Factory panel and its button in the file
-// panel's bar for `ThreadView`'s `aside`, and the top bar's active agents.
+// The factory part of a Pi tab's thread (contract thread-tab-parts): the Factory panel and its tab in the file
+// panel for `ThreadView`'s `aside`, and the top bar's active agents.
 // - The thread's factory work, under every id it may be recorded by, comes from `useThreadWork`
 // - `header.cost` is what the factory ran for the thread (under any of these ids) cost, null while no read knows it
 // - Shown only under an agent window host; the button always, the panel only while the thread has factory work (brainstorm or waves) or an error
@@ -25,7 +25,7 @@ const LazyFactorySidebar = dynamic(
   { ssr: false },
 )
 
-/** Last in the file panel's bar, after the preview (2). */
+/** Last of the file panel's lasting tabs, after the preview (2). */
 const FACTORY_LAUNCHER_ORDER = 3
 
 export interface ThreadFactory {

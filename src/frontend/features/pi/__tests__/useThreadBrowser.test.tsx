@@ -64,7 +64,7 @@ it("stays closed for an earlier browser call and opens, starting the browser, on
   expect(fake.open).not.toHaveBeenCalled()
 
   fireEvent.click(screen.getByRole("button", { name: "Open file panel" }))
-  fireEvent.click(screen.getByRole("button", { name: "Browser" }))
+  fireEvent.click(screen.getByRole("tab", { name: "Browser" }))
   expect(panel()).toBeInTheDocument()
   expect(fake.start).toHaveBeenCalled()
 })

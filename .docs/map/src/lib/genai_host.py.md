@@ -56,42 +56,42 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContractModel`](#interface-ContractModel) | class | ×3 | ×82 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:83-86` |
-| [`DEFAULT_URL`](#interface-DEFAULT_URL) | constant | ×0 | ×0 |  | `src/lib/genai_host.py:46` |
-| [`EditApplied`](#interface-EditApplied) | class | ×0 | ×0 |  | `src/lib/genai_host.py:119-121` |
-| [`EditFailed`](#interface-EditFailed) | class | ×0 | ×0 |  | `src/lib/genai_host.py:124-127` |
-| [`EditResults`](#interface-EditResults) | class | ×0 | ×0 |  | `src/lib/genai_host.py:130-131` |
-| [`Explorations`](#interface-Explorations) | class | ×0 | ×0 | The explorations kept for a repository as memory_store paths, the last changed first. | `src/lib/genai_host.py:278-281` |
-| [`FindingsOverview`](#interface-FindingsOverview) | class | ×0 | ×0 | The findings of one exploration as Markdown. | `src/lib/genai_host.py:284-287` |
-| [`GenaiHostBadResponse`](#interface-GenaiHostBadResponse) | class | ×0 | ×0 | genai-host answered with a shape this adapter does not know, the message names the field. | `src/lib/genai_host.py:71-72` |
-| [`GenaiHostRejected`](#interface-GenaiHostRejected) | class | ×0 | ×0 | genai-host refused the request: `status` and `body` (its JSON, else its text) are its own. | `src/lib/genai_host.py:75-80` |
-| [`GenaiHostUnavailable`](#interface-GenaiHostUnavailable) | class | ×0 | ×0 | genai-host does not answer, or its token file is missing (it never started). | `src/lib/genai_host.py:63-64` |
-| [`GenaiHostUnreached`](#interface-GenaiHostUnreached) | class | ×0 | ×0 | The request never got to genai-host, so it had no effect there. | `src/lib/genai_host.py:67-68` |
-| [`LABEL`](#interface-LABEL) | constant | ×0 | ×0 |  | `src/lib/genai_host.py:51` |
-| [`MemoryModel`](#interface-MemoryModel) | class | ×0 | ×0 | The user memory's shapes (contract user-memory-plugin), mirrored so the frontend's client is typed. | `src/lib/genai_host.py:89-95` |
-| [`RunningTerminal`](#interface-RunningTerminal) | class | ×0 | ×0 | The tmux server (its socket) and session that hold a thread's running processes. | `src/lib/genai_host.py:134-138` |
-| [`RunningTerminalAnswer`](#interface-RunningTerminalAnswer) | class | ×0 | ×0 |  | `src/lib/genai_host.py:141-142` |
-| [`SLOW_SECONDS`](#interface-SLOW_SECONDS) | constant | ×0 | ×0 |  | `src/lib/genai_host.py:48` |
-| [`Topic`](#interface-Topic) | class | ×0 | ×0 |  | `src/lib/genai_host.py:113-116` |
-| [`TopicFact`](#interface-TopicFact) | class | ×0 | ×0 |  | `src/lib/genai_host.py:105-110` |
-| [`TopicNode`](#interface-TopicNode) | class | ×0 | ×0 |  | `src/lib/genai_host.py:98-102` |
-| [`base_url`](#interface-base_url) | function | ×0 | ×0 | Base URL the backend reaches genai-host at (`GIGACHAD_GENAI_HOST_URL`). | `src/lib/genai_host.py:145-147` |
-| [`explorations`](#interface-explorations) | function | ×0 | ×0 | The explorations of *repository*, the name of its memory_store. | `src/lib/genai_host.py:290-292` |
-| [`findings_overview`](#interface-findings_overview) | function | ×0 | ×0 | The findings of the exploration at *path*: open ones by priority, then what was closed or settled. | `src/lib/genai_host.py:295-297` |
-| [`gateway_token`](#interface-gateway_token) | function | ×0 | ×0 | The gateway-only token (`/v1/*`) genai-host wrote on first start, for sandboxed callers. `GenaiHostUnavailable` when… | `src/lib/genai_host.py:178-187` |
-| [`gateway_url`](#interface-gateway_url) | function | ×0 | ×0 | Base URL of genai-host's OpenAI-compatible completion gateway. | `src/lib/genai_host.py:150-152` |
-| [`logger`](#interface-logger) | constant | ×0 | ×0 |  | `src/lib/genai_host.py:50` |
-| [`memory_edit`](#interface-memory_edit) | function | ×0 | ×0 | Apply the Memory window's *edits* as the user; genai-host's plugin validates them. | `src/lib/genai_host.py:273-275` |
-| [`memory_topic`](#interface-memory_topic) | function | ×0 | ×0 | The user memory's topic *path* with its facts. | `src/lib/genai_host.py:267-270` |
-| [`memory_tree`](#interface-memory_tree) | function | ×0 | ×0 | The user memory's topics below *path*, the whole tree without it. | `src/lib/genai_host.py:261-264` |
-| [`open_browser_stream`](#interface-open_browser_stream) | function | ×0 | ×0 | genai-host's stream socket of the thread's browser (`/browser/stream`), `GenaiHostUnavailable` when it cannot be opened. | `src/lib/genai_host.py:300-306` |
-| [`put_secret_value`](#interface-put_secret_value) | function | ×0 | ×0 | Hand genai-host the value answering the thread's secret request *request_id*. | `src/lib/genai_host.py:250-252` |
-| [`running_terminal`](#interface-running_terminal) | function | ×0 | ×0 | Where the thread's running `terminal` processes can be attached to, None when none runs. | `src/lib/genai_host.py:255-258` |
-| [`token`](#interface-token) | function | ×0 | ×0 | The shared bearer token genai-host wrote on first start, `GenaiHostUnavailable` when there is none. | `src/lib/genai_host.py:161-175` |
+| [`ContractModel`](#interface-ContractModel) | class | ×3 | ×82 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/genai_host.py:84-87` |
+| [`DEFAULT_URL`](#interface-DEFAULT_URL) | constant | ×0 | ×0 |  | `src/lib/genai_host.py:47` |
+| [`EditApplied`](#interface-EditApplied) | class | ×0 | ×0 |  | `src/lib/genai_host.py:120-122` |
+| [`EditFailed`](#interface-EditFailed) | class | ×0 | ×0 |  | `src/lib/genai_host.py:125-128` |
+| [`EditResults`](#interface-EditResults) | class | ×0 | ×0 |  | `src/lib/genai_host.py:131-132` |
+| [`Explorations`](#interface-Explorations) | class | ×0 | ×0 | The explorations kept for a repository as memory_store paths, the last changed first. | `src/lib/genai_host.py:279-282` |
+| [`FindingsOverview`](#interface-FindingsOverview) | class | ×0 | ×0 | The findings of one exploration as Markdown. | `src/lib/genai_host.py:285-288` |
+| [`GenaiHostBadResponse`](#interface-GenaiHostBadResponse) | class | ×0 | ×0 | genai-host answered with a shape this adapter does not know, the message names the field. | `src/lib/genai_host.py:72-73` |
+| [`GenaiHostRejected`](#interface-GenaiHostRejected) | class | ×0 | ×0 | genai-host refused the request: `status` and `body` (its JSON, else its text) are its own. | `src/lib/genai_host.py:76-81` |
+| [`GenaiHostUnavailable`](#interface-GenaiHostUnavailable) | class | ×0 | ×0 | genai-host does not answer, or its token file is missing (it never started). | `src/lib/genai_host.py:64-65` |
+| [`GenaiHostUnreached`](#interface-GenaiHostUnreached) | class | ×0 | ×0 | The request never got to genai-host, so it had no effect there. | `src/lib/genai_host.py:68-69` |
+| [`LABEL`](#interface-LABEL) | constant | ×0 | ×0 |  | `src/lib/genai_host.py:52` |
+| [`MemoryModel`](#interface-MemoryModel) | class | ×0 | ×0 | The user memory's shapes (contract user-memory-plugin), mirrored so the frontend's client is typed. | `src/lib/genai_host.py:90-96` |
+| [`RunningTerminal`](#interface-RunningTerminal) | class | ×0 | ×0 | The tmux server (its socket) and session that hold a thread's running processes. | `src/lib/genai_host.py:135-139` |
+| [`RunningTerminalAnswer`](#interface-RunningTerminalAnswer) | class | ×0 | ×0 |  | `src/lib/genai_host.py:142-143` |
+| [`SLOW_SECONDS`](#interface-SLOW_SECONDS) | constant | ×0 | ×0 |  | `src/lib/genai_host.py:49` |
+| [`Topic`](#interface-Topic) | class | ×0 | ×0 |  | `src/lib/genai_host.py:114-117` |
+| [`TopicFact`](#interface-TopicFact) | class | ×0 | ×0 |  | `src/lib/genai_host.py:106-111` |
+| [`TopicNode`](#interface-TopicNode) | class | ×0 | ×0 |  | `src/lib/genai_host.py:99-103` |
+| [`base_url`](#interface-base_url) | function | ×0 | ×0 | Base URL the backend reaches genai-host at (`GIGACHAD_GENAI_HOST_URL`). | `src/lib/genai_host.py:146-148` |
+| [`explorations`](#interface-explorations) | function | ×0 | ×0 | The explorations of *repository*, the name of its memory_store; with *sessions* those holding a finding of one. | `src/lib/genai_host.py:291-293` |
+| [`findings_overview`](#interface-findings_overview) | function | ×0 | ×0 | The findings of the exploration at *path*, only those of *sessions* if any: open ones by priority, then the rest. | `src/lib/genai_host.py:296-298` |
+| [`gateway_token`](#interface-gateway_token) | function | ×0 | ×0 | The gateway-only token (`/v1/*`) genai-host wrote on first start, for sandboxed callers. `GenaiHostUnavailable` when… | `src/lib/genai_host.py:179-188` |
+| [`gateway_url`](#interface-gateway_url) | function | ×0 | ×0 | Base URL of genai-host's OpenAI-compatible completion gateway. | `src/lib/genai_host.py:151-153` |
+| [`logger`](#interface-logger) | constant | ×0 | ×0 |  | `src/lib/genai_host.py:51` |
+| [`memory_edit`](#interface-memory_edit) | function | ×0 | ×0 | Apply the Memory window's *edits* as the user; genai-host's plugin validates them. | `src/lib/genai_host.py:274-276` |
+| [`memory_topic`](#interface-memory_topic) | function | ×0 | ×0 | The user memory's topic *path* with its facts. | `src/lib/genai_host.py:268-271` |
+| [`memory_tree`](#interface-memory_tree) | function | ×0 | ×0 | The user memory's topics below *path*, the whole tree without it. | `src/lib/genai_host.py:262-265` |
+| [`open_browser_stream`](#interface-open_browser_stream) | function | ×0 | ×0 | genai-host's stream socket of the thread's browser (`/browser/stream`), `GenaiHostUnavailable` when it cannot be opened. | `src/lib/genai_host.py:301-307` |
+| [`put_secret_value`](#interface-put_secret_value) | function | ×0 | ×0 | Hand genai-host the value answering the thread's secret request *request_id*. | `src/lib/genai_host.py:251-253` |
+| [`running_terminal`](#interface-running_terminal) | function | ×0 | ×0 | Where the thread's running `terminal` processes can be attached to, None when none runs. | `src/lib/genai_host.py:256-259` |
+| [`token`](#interface-token) | function | ×0 | ×0 | The shared bearer token genai-host wrote on first start, `GenaiHostUnavailable` when there is none. | `src/lib/genai_host.py:162-176` |
 
 <a id="interface-ContractModel"></a>
 
-**`ContractModel`** · `src/lib/genai_host.py:83-86` · class · ×3 files · ×82 uses
+**`ContractModel`** · `src/lib/genai_host.py:84-87` · class · ×3 files · ×82 uses
 
 ```python
 class ContractModel(BaseModel)
@@ -101,7 +101,7 @@ genai-host JSON is camelCase and passes through to the browser as camelCase (the
 
 <a id="interface-DEFAULT_URL"></a>
 
-**`DEFAULT_URL`** · `src/lib/genai_host.py:46` · constant · ×0 files · ×0 uses
+**`DEFAULT_URL`** · `src/lib/genai_host.py:47` · constant · ×0 files · ×0 uses
 
 ```python
 DEFAULT_URL
@@ -109,7 +109,7 @@ DEFAULT_URL
 
 <a id="interface-EditApplied"></a>
 
-**`EditApplied`** · `src/lib/genai_host.py:119-121` · class · ×0 files · ×0 uses
+**`EditApplied`** · `src/lib/genai_host.py:120-122` · class · ×0 files · ×0 uses
 
 ```python
 class EditApplied(MemoryModel)
@@ -117,7 +117,7 @@ class EditApplied(MemoryModel)
 
 <a id="interface-EditFailed"></a>
 
-**`EditFailed`** · `src/lib/genai_host.py:124-127` · class · ×0 files · ×0 uses
+**`EditFailed`** · `src/lib/genai_host.py:125-128` · class · ×0 files · ×0 uses
 
 ```python
 class EditFailed(MemoryModel)
@@ -125,7 +125,7 @@ class EditFailed(MemoryModel)
 
 <a id="interface-EditResults"></a>
 
-**`EditResults`** · `src/lib/genai_host.py:130-131` · class · ×0 files · ×0 uses
+**`EditResults`** · `src/lib/genai_host.py:131-132` · class · ×0 files · ×0 uses
 
 ```python
 class EditResults(MemoryModel)
@@ -133,7 +133,7 @@ class EditResults(MemoryModel)
 
 <a id="interface-Explorations"></a>
 
-**`Explorations`** · `src/lib/genai_host.py:278-281` · class · ×0 files · ×0 uses
+**`Explorations`** · `src/lib/genai_host.py:279-282` · class · ×0 files · ×0 uses
 
 ```python
 class Explorations(BaseModel)
@@ -143,7 +143,7 @@ The explorations kept for a repository as memory_store paths, the last changed f
 
 <a id="interface-FindingsOverview"></a>
 
-**`FindingsOverview`** · `src/lib/genai_host.py:284-287` · class · ×0 files · ×0 uses
+**`FindingsOverview`** · `src/lib/genai_host.py:285-288` · class · ×0 files · ×0 uses
 
 ```python
 class FindingsOverview(BaseModel)
@@ -153,7 +153,7 @@ The findings of one exploration as Markdown.
 
 <a id="interface-GenaiHostBadResponse"></a>
 
-**`GenaiHostBadResponse`** · `src/lib/genai_host.py:71-72` · class · ×0 files · ×0 uses
+**`GenaiHostBadResponse`** · `src/lib/genai_host.py:72-73` · class · ×0 files · ×0 uses
 
 ```python
 class GenaiHostBadResponse(UpstreamContractError)
@@ -163,7 +163,7 @@ genai-host answered with a shape this adapter does not know, the message names t
 
 <a id="interface-GenaiHostRejected"></a>
 
-**`GenaiHostRejected`** · `src/lib/genai_host.py:75-80` · class · ×0 files · ×0 uses
+**`GenaiHostRejected`** · `src/lib/genai_host.py:76-81` · class · ×0 files · ×0 uses
 
 ```python
 class GenaiHostRejected(UpstreamRequestFailed)
@@ -173,7 +173,7 @@ genai-host refused the request: `status` and `body` (its JSON, else its text) ar
 
 <a id="interface-GenaiHostUnavailable"></a>
 
-**`GenaiHostUnavailable`** · `src/lib/genai_host.py:63-64` · class · ×0 files · ×0 uses
+**`GenaiHostUnavailable`** · `src/lib/genai_host.py:64-65` · class · ×0 files · ×0 uses
 
 ```python
 class GenaiHostUnavailable(UpstreamUnavailable)
@@ -183,7 +183,7 @@ genai-host does not answer, or its token file is missing (it never started).
 
 <a id="interface-GenaiHostUnreached"></a>
 
-**`GenaiHostUnreached`** · `src/lib/genai_host.py:67-68` · class · ×0 files · ×0 uses
+**`GenaiHostUnreached`** · `src/lib/genai_host.py:68-69` · class · ×0 files · ×0 uses
 
 ```python
 class GenaiHostUnreached(GenaiHostUnavailable)
@@ -193,7 +193,7 @@ The request never got to genai-host, so it had no effect there.
 
 <a id="interface-LABEL"></a>
 
-**`LABEL`** · `src/lib/genai_host.py:51` · constant · ×0 files · ×0 uses
+**`LABEL`** · `src/lib/genai_host.py:52` · constant · ×0 files · ×0 uses
 
 ```python
 LABEL
@@ -201,7 +201,7 @@ LABEL
 
 <a id="interface-MemoryModel"></a>
 
-**`MemoryModel`** · `src/lib/genai_host.py:89-95` · class · ×0 files · ×0 uses
+**`MemoryModel`** · `src/lib/genai_host.py:90-96` · class · ×0 files · ×0 uses
 
 ```python
 class MemoryModel(ContractModel)
@@ -213,7 +213,7 @@ Fields the plugin adds later pass through to the browser unchanged.
 
 <a id="interface-RunningTerminal"></a>
 
-**`RunningTerminal`** · `src/lib/genai_host.py:134-138` · class · ×0 files · ×0 uses
+**`RunningTerminal`** · `src/lib/genai_host.py:135-139` · class · ×0 files · ×0 uses
 
 ```python
 class RunningTerminal(ContractModel)
@@ -223,7 +223,7 @@ The tmux server (its socket) and session that hold a thread's running processes.
 
 <a id="interface-RunningTerminalAnswer"></a>
 
-**`RunningTerminalAnswer`** · `src/lib/genai_host.py:141-142` · class · ×0 files · ×0 uses
+**`RunningTerminalAnswer`** · `src/lib/genai_host.py:142-143` · class · ×0 files · ×0 uses
 
 ```python
 class RunningTerminalAnswer(ContractModel)
@@ -231,7 +231,7 @@ class RunningTerminalAnswer(ContractModel)
 
 <a id="interface-SLOW_SECONDS"></a>
 
-**`SLOW_SECONDS`** · `src/lib/genai_host.py:48` · constant · ×0 files · ×0 uses
+**`SLOW_SECONDS`** · `src/lib/genai_host.py:49` · constant · ×0 files · ×0 uses
 
 ```python
 SLOW_SECONDS
@@ -239,7 +239,7 @@ SLOW_SECONDS
 
 <a id="interface-Topic"></a>
 
-**`Topic`** · `src/lib/genai_host.py:113-116` · class · ×0 files · ×0 uses
+**`Topic`** · `src/lib/genai_host.py:114-117` · class · ×0 files · ×0 uses
 
 ```python
 class Topic(MemoryModel)
@@ -247,7 +247,7 @@ class Topic(MemoryModel)
 
 <a id="interface-TopicFact"></a>
 
-**`TopicFact`** · `src/lib/genai_host.py:105-110` · class · ×0 files · ×0 uses
+**`TopicFact`** · `src/lib/genai_host.py:106-111` · class · ×0 files · ×0 uses
 
 ```python
 class TopicFact(MemoryModel)
@@ -255,7 +255,7 @@ class TopicFact(MemoryModel)
 
 <a id="interface-TopicNode"></a>
 
-**`TopicNode`** · `src/lib/genai_host.py:98-102` · class · ×0 files · ×0 uses
+**`TopicNode`** · `src/lib/genai_host.py:99-103` · class · ×0 files · ×0 uses
 
 ```python
 class TopicNode(MemoryModel)
@@ -263,7 +263,7 @@ class TopicNode(MemoryModel)
 
 <a id="interface-base_url"></a>
 
-**`base_url`** · `src/lib/genai_host.py:145-147` · function · ×0 files · ×0 uses
+**`base_url`** · `src/lib/genai_host.py:146-148` · function · ×0 files · ×0 uses
 
 ```python
 def base_url() -> str
@@ -273,27 +273,27 @@ Base URL the backend reaches genai-host at (`GIGACHAD_GENAI_HOST_URL`).
 
 <a id="interface-explorations"></a>
 
-**`explorations`** · `src/lib/genai_host.py:290-292` · function · ×0 files · ×0 uses
+**`explorations`** · `src/lib/genai_host.py:291-293` · function · ×0 files · ×0 uses
 
 ```python
-async def explorations(repository: str) -> Explorations
+async def explorations(repository: str, sessions: list[str] | None) -> Explorations
 ```
 
-The explorations of *repository*, the name of its memory_store.
+The explorations of *repository*, the name of its memory_store; with *sessions* those holding a finding of one.
 
 <a id="interface-findings_overview"></a>
 
-**`findings_overview`** · `src/lib/genai_host.py:295-297` · function · ×0 files · ×0 uses
+**`findings_overview`** · `src/lib/genai_host.py:296-298` · function · ×0 files · ×0 uses
 
 ```python
-async def findings_overview(path: str) -> FindingsOverview
+async def findings_overview(path: str, sessions: list[str] | None) -> FindingsOverview
 ```
 
-The findings of the exploration at *path*: open ones by priority, then what was closed or settled.
+The findings of the exploration at *path*, only those of *sessions* if any: open ones by priority, then the rest.
 
 <a id="interface-gateway_token"></a>
 
-**`gateway_token`** · `src/lib/genai_host.py:178-187` · function · ×0 files · ×0 uses
+**`gateway_token`** · `src/lib/genai_host.py:179-188` · function · ×0 files · ×0 uses
 
 ```python
 def gateway_token() -> str
@@ -303,7 +303,7 @@ The gateway-only token (`/v1/*`) genai-host wrote on first start, for sandboxed 
 
 <a id="interface-gateway_url"></a>
 
-**`gateway_url`** · `src/lib/genai_host.py:150-152` · function · ×0 files · ×0 uses
+**`gateway_url`** · `src/lib/genai_host.py:151-153` · function · ×0 files · ×0 uses
 
 ```python
 def gateway_url() -> str
@@ -313,7 +313,7 @@ Base URL of genai-host's OpenAI-compatible completion gateway.
 
 <a id="interface-logger"></a>
 
-**`logger`** · `src/lib/genai_host.py:50` · constant · ×0 files · ×0 uses
+**`logger`** · `src/lib/genai_host.py:51` · constant · ×0 files · ×0 uses
 
 ```python
 logger
@@ -321,7 +321,7 @@ logger
 
 <a id="interface-memory_edit"></a>
 
-**`memory_edit`** · `src/lib/genai_host.py:273-275` · function · ×0 files · ×0 uses
+**`memory_edit`** · `src/lib/genai_host.py:274-276` · function · ×0 files · ×0 uses
 
 ```python
 async def memory_edit(edits: list[object]) -> EditResults
@@ -331,7 +331,7 @@ Apply the Memory window's *edits* as the user; genai-host's plugin validates the
 
 <a id="interface-memory_topic"></a>
 
-**`memory_topic`** · `src/lib/genai_host.py:267-270` · function · ×0 files · ×0 uses
+**`memory_topic`** · `src/lib/genai_host.py:268-271` · function · ×0 files · ×0 uses
 
 ```python
 async def memory_topic(path: str | None) -> Topic
@@ -341,7 +341,7 @@ The user memory's topic *path* with its facts.
 
 <a id="interface-memory_tree"></a>
 
-**`memory_tree`** · `src/lib/genai_host.py:261-264` · function · ×0 files · ×0 uses
+**`memory_tree`** · `src/lib/genai_host.py:262-265` · function · ×0 files · ×0 uses
 
 ```python
 async def memory_tree(path: str | None) -> list[TopicNode]
@@ -351,7 +351,7 @@ The user memory's topics below *path*, the whole tree without it.
 
 <a id="interface-open_browser_stream"></a>
 
-**`open_browser_stream`** · `src/lib/genai_host.py:300-306` · function · ×0 files · ×0 uses
+**`open_browser_stream`** · `src/lib/genai_host.py:301-307` · function · ×0 files · ×0 uses
 
 ```python
 async def open_browser_stream(thread_id: str) -> ClientConnection
@@ -361,7 +361,7 @@ genai-host's stream socket of the thread's browser (`/browser/stream`), `GenaiHo
 
 <a id="interface-put_secret_value"></a>
 
-**`put_secret_value`** · `src/lib/genai_host.py:250-252` · function · ×0 files · ×0 uses
+**`put_secret_value`** · `src/lib/genai_host.py:251-253` · function · ×0 files · ×0 uses
 
 ```python
 async def put_secret_value(request_id: str, thread_id: str, value: str) -> None
@@ -371,7 +371,7 @@ Hand genai-host the value answering the thread's secret request *request_id*.
 
 <a id="interface-running_terminal"></a>
 
-**`running_terminal`** · `src/lib/genai_host.py:255-258` · function · ×0 files · ×0 uses
+**`running_terminal`** · `src/lib/genai_host.py:256-259` · function · ×0 files · ×0 uses
 
 ```python
 async def running_terminal(thread_id: str) -> RunningTerminal | None
@@ -381,7 +381,7 @@ Where the thread's running `terminal` processes can be attached to, None when no
 
 <a id="interface-token"></a>
 
-**`token`** · `src/lib/genai_host.py:161-175` · function · ×0 files · ×0 uses
+**`token`** · `src/lib/genai_host.py:162-176` · function · ×0 files · ×0 uses
 
 ```python
 def token() -> str

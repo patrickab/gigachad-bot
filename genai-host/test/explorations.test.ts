@@ -1,6 +1,6 @@
 /** The Findings view's routes: the explorations of a repository, the overview of one, and the refusal of an unknown one. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { startExploration } from "memory-store/exploration";
+import { addFindings, startExploration } from "memory-store/exploration";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -24,6 +24,16 @@ test("lists a repository's explorations and shows the overview of one", async ()
   const { status, body } = await get("/explorations/overview?path=shop/explorations/locking");
   expect(status).toBe(200);
   expect(body.markdown).toContain("Find lost writes");
+});
+
+test("a session's request answers only explorations holding a finding it recorded", async () => {
+  await addFindings("shop/explorations/locking", [{
+    title: "Lock leaks", kind: "bug", area: "store", file: "store.ts", line: 1, evidence: "e", proposed_change: "p", expected_gain: "g",
+    added_complexity: "none", rank: "high", boundary: [],
+  }], "scout:1", { root });
+  expect((await get("/explorations?repository=shop&session=absent&session=other")).body).toEqual({ explorations: [] });
+  expect((await get("/explorations/overview?path=shop/explorations/locking&session=absent")).body.markdown).toContain("0 found");
+  expect((await get("/explorations/overview?path=shop/explorations/locking")).body.markdown).toContain("1 found");
 });
 
 test("an unknown exploration is 404, any other path is not answered here", async () => {

@@ -1,8 +1,8 @@
 // Sidebar primitives: `SidePanel`, a floating card anchored to a window edge whose width eases open and closed and can be
-// dragged, and `SidePanelScroll`, its scroll area with edge fades and an overlay thumb instead of the native scrollbar.
+// dragged, and `SidePanelScroll`, its scroll area with a thin line at its top edge and an overlay thumb instead of the native scrollbar.
 // - With `sheet` the same mounted panel lies at the bottom of its column and eases its height instead (components/diagram/DiagramDetails.tsx)
 // - Every sidebar is a SidePanel with a SidePanelScroll for its scrolling content (.docs/ui.md)
-// - The scroller's fades and thumb are written to the DOM directly, so scrolling never re-renders the content
+// - The scroller's thumb is written to the DOM directly, so scrolling never re-renders the content
 // - `scrollerRef` hands out the scrolling element itself (e.g. the Brainstorm panel saves and restores its `scrollTop`)
 "use client"
 
@@ -182,27 +182,27 @@ export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WID
   )
 }
 
-/** Height of the fade at a clipped edge, reached once that much content is clipped. */
-const EDGE_FADE_PX = 24
 const THUMB_MIN_PX = 24
 /** The thumb stays this long after the last scroll. */
 const THUMB_LINGER_MS = 800
 
-const SCROLLER_STYLE: CSSProperties = {
-  scrollbarWidth: "none",
-  maskImage: "linear-gradient(to bottom, transparent, #000 var(--fade-top, 0px), #000 calc(100% - var(--fade-bottom, 0px)), transparent)",
-}
+const SCROLLER_STYLE: CSSProperties = { scrollbarWidth: "none" }
+
+/** The thin line between a sidebar's sections. */
+export const SIDEBAR_LINE_CLASS = "border-t border-divider/50"
 
 /**
  * The vertical scroll area of a sidebar, without the native scrollbar.
  *
- * - Content clipped at an edge fades out there, deeper the more is clipped, up to `EDGE_FADE_PX`
+ * - Content is cut at its edges: at the top by a thin line, unless `hasTopLine` is false (nothing above it in the card), at the bottom by
+ *   the card or the line of the section below
  * - A thin overlay thumb shows while hovered or scrolling and can be dragged, it takes no width from the content
  * - `className` styles the scrolling element (padding, gaps)
  * - `scrollerRef` receives the scrolling element, e.g. to save and restore `scrollTop`
  */
-export function SidePanelScroll({ className, scrollerRef: outerScrollerRef, children }: {
+export function SidePanelScroll({ className, hasTopLine = true, scrollerRef: outerScrollerRef, children }: {
   className?: string
+  hasTopLine?: boolean
   scrollerRef?: Ref<HTMLDivElement>
   children: ReactNode
 }) {
@@ -221,8 +221,6 @@ export function SidePanelScroll({ className, scrollerRef: outerScrollerRef, chil
     if (!scroller || !thumb) return
     const { scrollTop, scrollHeight, clientHeight } = scroller
     const overflow = scrollHeight - clientHeight
-    scroller.style.setProperty("--fade-top", `${Math.min(EDGE_FADE_PX, scrollTop)}px`)
-    scroller.style.setProperty("--fade-bottom", `${Math.min(EDGE_FADE_PX, Math.max(0, overflow - scrollTop))}px`)
     thumb.hidden = overflow <= 0
     if (overflow <= 0) return
     const height = Math.max(THUMB_MIN_PX, (clientHeight * clientHeight) / scrollHeight)
@@ -266,6 +264,7 @@ export function SidePanelScroll({ className, scrollerRef: outerScrollerRef, chil
 
   return (
     <div className="group/scroll relative flex min-h-0 flex-1 flex-col">
+      {hasTopLine && <div aria-hidden className={cn("mx-2 shrink-0", SIDEBAR_LINE_CLASS)} />}
       <div ref={scrollerRef} onScroll={onScroll} style={SCROLLER_STYLE} className={cn("min-h-0 flex-1 overflow-y-auto", className)}>
         <div ref={contentRef}>{children}</div>
       </div>
