@@ -1,6 +1,27 @@
 # `packages/harness-bridge/src/pi/service/recordedChange.ts`
 
-A change to a session that Pi records as entries in the session file, made through whoever may write the file:
+Makes a change that Pi records in the session file, such as a new model or name, through whoever may write the file.
+
+Changing the model and renaming a session both go through here, so they share one rule for who writes the file and when the writer lock is taken.
+
+Consumes:
+- The session's running Pi process when there is one, else the session file
+- The per-session writer lock, which refuses a session open in another Pi and records the service's own writes
+
+Provides:
+- The change recorded the way Pi records it, and the session's new summary, announced
+
+Invariants:
+- With a running Pi process the change goes through it, since that process is the file's writer; the file is written directly only without one
+- Outside a turn running in Pi the change holds the writer lock, and a Pi process that lacks entries of the file is restarted before it takes the change; otherwise the other writer's turns drop off the active branch
+- The change through Pi has to send Pi a request: the lock then outlasts the start-up entries of a process started for it
+
+Facts:
+- While a turn runs in Pi the change takes no lock: the turn holds it until its end, so waiting would delay the change past the turn
+- A change that arrives while a turn is still on its way to Pi waits for that turn's end
+- For a process started while waiting for the lock, the change calls liveSessionHoldingFile of the sessions, since writeThroughPi takes the lock itself and would deadlock
+- Without a process none is started: the next one reads the change from the file
+- The entries appended directly hang on the file's last entry
 
 ## Directory
 

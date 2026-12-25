@@ -2,7 +2,7 @@
 
 The rules of the plan graph: which plans, waves and tasks are shown, what connects them, and how states are worded.
 
-Keeps the decisions about the factory's work graph (its plans, waves and tasks with their dependencies) apart from the drawing. The graph's surface, cards and details strip only show what is answered here.
+Keeps the decisions about the factory's work graph (its plans, waves and tasks with their dependencies) apart from the drawing. The graph's surface, cards and details panel only show what is answered here.
 
 Consumes:
 - The factory's work graph; parents, dependencies and states are taken from it as given
@@ -13,7 +13,8 @@ Provides:
 - The chain to highlight for a card: what it waits for and what waits for it, transitively, with their holders and contents
 - A node's direct links both ways, also to plans not shown
 - The plans a plan may still link to without closing a loop, and the link lines the factory accepts
-- Words and a tone for each state
+- The one rule for a node's state in words and tone, used by card, plan counts and details
+- The blocked nodes that hold up a node stuck only behind others, over any number of nodes between
 - What a card says of its node in finished words: state or phase, the most pressing issue or what runs or is waited for, progress and figures
 - The facts of each node: its agents, the roles at work and the issues on it or below it, its running parts, time, cost and progress
 - The number of shown plans per group: need the owner, blocked, running, waiting; each plan once
@@ -25,7 +26,8 @@ Invariants:
 - An ended node has no issues and hides those below it from its holders
 
 Facts:
-- With facts a node stuck only behind another reads as waiting, on its card and in the plan counts alike; without them the state alone decides, as it does for the bare words of a state
+- With facts a node stuck only behind another reads as waiting wherever it is named; without them the state alone decides, as it does for the bare words of a state
+- A running node reads as its phase, or as that of its only running part
 - Finished and cancelled plans are hidden by default, except those a shown plan still to start links to directly
 - The count of ended plans is the same whether they are shown or hidden
 - A connection is drawn only when both of its cards are visible, and counts as moving while its source runs
