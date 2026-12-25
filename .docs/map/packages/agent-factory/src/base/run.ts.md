@@ -114,7 +114,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`runCommand`](#interface-runCommand) | constant | ×51 | ×253 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:187` |
 | [`Exec`](#interface-Exec) | type | ×17 | ×96 |  | `packages/agent-factory/src/base/run.ts:83` |
-| [`CommandResult`](#interface-CommandResult) | interface | ×6 | ×16 |  | `packages/agent-factory/src/base/run.ts:67-81` |
+| [`CommandResult`](#interface-CommandResult) | interface | ×6 | ×15 |  | `packages/agent-factory/src/base/run.ts:67-81` |
 | [`isSandboxCall`](#interface-isSandboxCall) | function | ×4 | ×4 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:33-35` |
 | [`CommandRunner`](#interface-CommandRunner) | class | ×3 | ×4 |  | `packages/agent-factory/src/base/run.ts:189-219` |
 | [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:88-90` |
@@ -148,7 +148,7 @@ export type Exec
 
 <a id="interface-CommandResult"></a>
 
-**`CommandResult`** · `packages/agent-factory/src/base/run.ts:67-81` · interface · ×6 files · ×16 uses
+**`CommandResult`** · `packages/agent-factory/src/base/run.ts:67-81` · interface · ×6 files · ×15 uses
 
 ```ts
 export interface CommandResult

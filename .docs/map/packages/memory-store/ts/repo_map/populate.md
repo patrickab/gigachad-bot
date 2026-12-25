@@ -28,7 +28,7 @@ A run first finds the files that need a note, has their size measured and divide
 | [`overview-pass.ts`](populate/overview-pass.ts.md) | Has scouts (read-only agents) write the directory overviews of a populate run, from the deepest level up. |
 | [`populate.ts`](populate/populate.ts.md)           | Runs `repo-map populate`: has a map's pages written and checked, the code explored on request, and the map rendered. |
 | [`report.ts`](populate/report.ts.md)               | Formats what `repo-map populate` prints: the preview of a dry run and the final report of a run. |
-| [`test-support.ts`](populate/test-support.ts.md)   | Test helpers that replace the agent factory with a fake command and play the agents that write and check a map. |
+| [`test-support.ts`](populate/test-support.ts.md)   | Test helpers that play the agent factory and Repomix, and the agents that write and check a map. |
 | [`types.ts`](populate/types.ts.md)                 | The data shapes only the steps of a populate run share: the outcome of a notes group and the names of the passes. |
 
 ## Imports from

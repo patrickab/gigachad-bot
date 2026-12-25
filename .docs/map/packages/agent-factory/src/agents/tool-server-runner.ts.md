@@ -3,7 +3,7 @@
 Background process, one per machine, that serves the factory's tools to agent threads and to supervisor threads.
 Entry: Machine-wide tool server process: `bun tool-server-runner.ts`, started on demand by its client
 
-Agents running as engine threads reach the factory's tools over MCP, the protocol for offering tools to a model. This process hosts two such servers, one for agents and one for supervisors, and also delivers factory notices to supervisor threads. Its client starts it on demand and it stays up until told to stop.
+Agents running as engine threads reach the factory's tools over MCP, the protocol for offering tools to a model. This process hosts two such servers, one for agents and one for supervisors, and also delivers factory notices to supervisor threads and to sessions whose own Pi process has ended. Its client starts it on demand and it stays up until told to stop.
 
 Consumes:
 - The agent engine, to wake sessions and to read a supervisor's workspace
@@ -13,7 +13,7 @@ Consumes:
 Provides:
 - Tool calls restricted to what a thread's token was granted
 - Supervisor bindings, written when a supervisor grant is bound
-- Delivery of notices to bound supervisor threads
+- Delivery of notices to bound supervisor threads, and to recorded engine sessions while they have no Pi process
 
 Invariants:
 - Agents and supervisors need separate servers: one server lists one schema per tool name, and the supervisor's `factory` schema would otherwise reach every thread
@@ -27,8 +27,9 @@ State:
 
 Facts:
 - Each tool call runs in a child process of the code in this process's own checkout or release folder: a tool changed there works at once, but changed names or schemas, and a newly promoted release in another folder, need a restart
-- Without an engine the process releases its lock and exits with code 1
-- A wake request reaches only agent threads; supervisors are woken by the notice delivery
+- Without a reachable engine the process releases its lock and exits with code 1
+- The control socket checks no role: that `grants.issue` serves the role supervisor only is the action's schema
+- A wake request reaches only agent threads; supervisors and recorded sessions are woken by the notice delivery
 
 ## Directory
 

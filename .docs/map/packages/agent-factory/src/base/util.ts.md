@@ -199,14 +199,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×94 | ×323 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`FactoryError`](#interface-FactoryError) | class | ×95 | ×324 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](#interface-errorText) | function | ×71 | ×157 |  | `packages/agent-factory/src/base/util.ts:53-55` |
 | [`short`](#interface-short) | function | ×39 | ×181 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:116-118` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×30 | ×37 |  | `packages/agent-factory/src/base/util.ts:14` |
-| [`ifMissing`](#interface-ifMissing) | re-export | ×26 | ×57 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`ifMissing`](#interface-ifMissing) | re-export | ×26 | ×58 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`isRecord`](#interface-isRecord) | function | ×22 | ×61 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`oneLine`](#interface-oneLine) | function | ×16 | ×31 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:98-100` |
-| [`nonEmpty`](#interface-nonEmpty) | function | ×14 | ×24 |  | `packages/agent-factory/src/base/util.ts:172-174` |
+| [`nonEmpty`](#interface-nonEmpty) | function | ×14 | ×26 |  | `packages/agent-factory/src/base/util.ts:172-174` |
 | [`outputTail`](#interface-outputTail) | function | ×11 | ×21 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:62-64` |
 | [`plural`](#interface-plural) | function | ×11 | ×47 |  | `packages/agent-factory/src/base/util.ts:102-104` |
 | [`isBusy`](#interface-isBusy) | re-export | ×10 | ×11 |  | `packages/agent-factory/src/base/util.ts:14` |
@@ -234,7 +234,7 @@ Facts:
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×94 files · ×323 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×95 files · ×324 uses
 
 ```ts
 export class FactoryError extends Error
@@ -266,7 +266,7 @@ An id as the views show it: its first 8 characters.
 
 <a id="interface-ifMissing"></a>
 
-**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×26 files · ×57 uses
+**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×26 files · ×58 uses
 
 <a id="interface-isRecord"></a>
 
@@ -288,7 +288,7 @@ One line: each newline with the whitespace around it becomes one space (git outp
 
 <a id="interface-nonEmpty"></a>
 
-**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:172-174` · function · ×14 files · ×24 uses
+**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:172-174` · function · ×14 files · ×26 uses
 
 ```ts
 export function nonEmpty(value: unknown): string | undefined

@@ -1,18 +1,19 @@
 # `src/frontend/hooks/useEscapeLayer.ts`
 
-React hook that gives the Escape key to the innermost open modal, form or overlay only
+React hooks that give the Escape key to the innermost open modal, form, panel or overlay only
 
-Modals and inline forms can be open inside each other. Each registers as a layer when it activates, and Escape closes only the most recent one while nothing underneath sees the key.
+Modals, forms and panels can be open inside each other. Each registers as a layer when it activates, and Escape closes only the most recent one while nothing underneath sees the key. A box that handles Escape with its own key handlers, such as a diagram with its details panel, registers a layer that only keeps the key from what lies beneath.
 
 Consumes:
 - Whether the surrounding workspace tab is the active one
 
 Provides:
-- Exactly one layer handles an Escape press, and handlers below it never fire
+- At most one layer handles an Escape press, and layers below it never see it
+- A layer bound to a box counts only for a key pressed inside that box, and leaves the event to the elements there
 
 Invariants:
 - The listener sits on the window in the capture phase, ahead of document and React handlers
-- Layers in a hidden tab are unregistered, so Escape reaches the visible tab only
+- Layers of a hidden tab are skipped but keep their place: a child's effects run before its parent's, so registering them anew would put the parent's layer on top
 
 State:
 - A module-level stack of active layers shared by the whole page, the innermost last
@@ -20,6 +21,7 @@ State:
 Facts:
 - Escape is left alone while a terminal has focus or an input method is composing
 - Turning a layer off and on moves it to the top of the stack
+- A box is judged by the DOM: a key pressed in a panel portaled out of it goes to the layers beneath
 
 ## Directory
 

@@ -9,14 +9,15 @@ Consumes:
 - The server's validation of each write against the model as it is then; a refusal carries the reason
 
 Provides:
-- The graph to draw: the server's view, local drafts and any edit still in flight, sized to fit its labels
+- The graph to draw: the server's view, local drafts and any edit still in flight, with frames grown around children outside them
 - A write queue that the window's file tree and text editor use too, so the writes of a project's architecture windows stay ordered; a source saved elsewhere, such as in the document editor, bypasses it
 - One error line for the window: a refused edit, or else a failed load
 
 Invariants:
 - Writes sent through this hook run one after another per project, across all its architecture windows on the page
 - The optimistic graph is cleared only when this window's queue is empty, so an earlier answer never wipes a later edit
-- An edit is compared with the fitted graph the user saw, so the automatic fitting itself is not saved as a change
+- The optimistic graph is drawn instead of the server's view and the drafts, so an edit without operations has to update it too while it is set, or a new draft stays invisible until the write ends
+- An edit is compared with the graph the user saw, so a frame's automatic growth itself is not saved as a change
 
 State:
 - The write queues, one per project, at module level
@@ -25,7 +26,7 @@ State:
 Facts:
 - The first time an editable view without saved positions is drawn, an empty layout operation is sent, which saves LikeC4's layout so later edits do not move what the user has seen
 - A change from another device during a write invalidates the answer, which may predate that change
-- The graph is recomputed once fonts have loaded, because label widths measured before were wrong
+- Queued writes are lost when the page is closed or reloaded before they were sent
 
 ## Directory
 
