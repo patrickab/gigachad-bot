@@ -232,7 +232,6 @@ describe('applyOperations', () => {
     assert.doesNotMatch(cleared.sources['model.c4'], /description/)
   })
 
-<<<<<<< 72811ed0106e1ac2e86c9e9bf08d1dfbc4ac9a0d
   it('sets and clears the label of a connection between nested elements', async () => {
     const unlabelled = SOURCE.replace("    api = container 'API'\n", "    api = container 'API'\n    db = container 'DB'\n    api -> shop.db\n")
     const labelled = unlabelled.replace('api -> shop.db', "api -> shop.db 'reserves stock'")
@@ -245,7 +244,8 @@ describe('applyOperations', () => {
     }
     assert.equal(await relabel(unlabelled, 'reserves stock'), labelled)
     assert.equal(await relabel(labelled, ''), unlabelled)
-=======
+  })
+
   for (const property of ["technology 'x'", '#old', "title 'DB'"]) {
     it(`describes an element with the one-line body { ${property} }`, async () => {
       const source = SOURCE
@@ -263,7 +263,6 @@ describe('applyOperations', () => {
     const source = SOURCE.replace("bank = system 'Bank'", `bank = system 'Bank' ${body}`)
     const result = await apply([{ op: 'setDescription', element: 'bank', description: 'Keeps money' }], {}, source)
     assert.equal(result.sources['model.c4'], source.replace('// chosen\n', "// chosen\n    description 'Keeps money'\n"))
->>>>>>> de0128199121e055d945f1afde7457d91657df8f
   })
 
   it('marks views built from element includes and excludes as editable', async () => {

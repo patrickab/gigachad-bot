@@ -2,7 +2,7 @@
 // - Escape pressed inside a menu's box ends there, so a panel or dialog around it stays open; pressed anywhere else, the
 //   document listener of the open menu closes it
 // - The trigger must render one element and the menu be the one after it: placement and fading address the second child
-// Used by the menus of the features; PillPopover and StyledSelect share `closeMenuOnEscape`.
+// Used by the menus of the features; PillPopover shares `closeMenuOnEscape`.
 "use client"
 
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react"

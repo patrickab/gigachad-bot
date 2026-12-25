@@ -1,21 +1,12 @@
-<<<<<<< 72811ed0106e1ac2e86c9e9bf08d1dfbc4ac9a0d
-// The app's select list: a trigger, boxed or as plain text, and the list of options under it.
-// Escape inside its box closes an open list and reaches nothing around it (components/ui/MenuPopover.tsx).
-=======
 // The app's own dropdown select, as a boxed form field or as plain inline text.
-// - An open list is an escape layer (hooks/useEscapeLayer.ts): Escape closes it and nothing around it, e.g. its dialog
+// - An open list is an escape layer (hooks/useEscapeLayer.ts): Escape closes it and nothing around it, e.g. its dialog,
+//   and focus inside the select returns to the trigger
 // - The list is no portal, so a clipping ancestor cuts it off
->>>>>>> de0128199121e055d945f1afde7457d91657df8f
 "use client"
 
 import { Check, ChevronDown } from "lucide-react"
 import { useRef, useState } from "react"
-<<<<<<< 72811ed0106e1ac2e86c9e9bf08d1dfbc4ac9a0d
-import { closeMenuOnEscape } from "@/components/ui/MenuPopover"
-import { useEventListener } from "@/hooks/useEventListener"
-=======
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
->>>>>>> de0128199121e055d945f1afde7457d91657df8f
 import { useOutsidePress } from "@/hooks/useOutsidePress"
 import { cn } from "@/lib/utils"
 
@@ -40,12 +31,11 @@ export function StyledSelect({ options, value, onChange, ariaLabel = "Select opt
   const selected = options.find((option) => option.value === value)
   const close = () => setOpen(false)
   useOutsidePress(ref, close, { active: open })
-  useEscapeLayer(close, open && !disabled)
-
-  const closeToTrigger = () => {
-    ref.current?.querySelector("button")?.focus()
+  useEscapeLayer(() => {
+    const isFocusInside = ref.current?.contains(document.activeElement)
+    if (isFocusInside) ref.current?.querySelector("button")?.focus()
     close()
-  }
+  }, open && !disabled)
 
   const select = (next: string) => { onChange(next); setOpen(false) }
   const move = (direction: 1 | -1) => {
@@ -63,7 +53,7 @@ export function StyledSelect({ options, value, onChange, ariaLabel = "Select opt
     " ": toggle,
   }
 
-  return <div ref={ref} className={cn("relative", inline && "inline-block")} onKeyDown={open ? (event) => closeMenuOnEscape(event, closeToTrigger) : undefined}>
+  return <div ref={ref} className={cn("relative", inline && "inline-block")}>
     <button type="button" aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open} disabled={disabled} onClick={toggle} onKeyDown={(event) => {
       const action = keyActions[event.key]
       if (!action || disabled) return
