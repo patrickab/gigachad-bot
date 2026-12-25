@@ -1,7 +1,9 @@
 // The web worker that routes connections with libavoid (WebAssembly):
 // right-angled routes that keep clear of every card a connection does not
 // join, with parallel stretches nudged apart so lines never run on top of
-// each other. Answers the requests of edgeRouting.ts in the order they come.
+// each other. With sides "rightward", connections that share an end stay
+// together: those to one card form a trunk into its single entry.
+// Answers the requests of edgeRouting.ts in the order they come.
 // - Trap: page code imports only types from here, else libavoid lands in its bundle
 // - Trap: imports only types from edgeRouting.ts, which starts it: `next build` never ends on a loop
 import { AvoidLib } from "libavoid-js"
@@ -40,9 +42,9 @@ interface Avoid {
 
 // Shape connection pin class shared by every pin so ConnEnd can pick any free one.
 const PIN_CLASS = 1
-// With sides "rightward": the pin a card's outgoing connections share, and the one its incoming connections share.
-const LEAVING_PIN_CLASS = 2
-const ENTERING_PIN_CLASS = 3
+// With sides "rightward": the pin a card's incoming connections share, and the first class of its outgoing connections' own pins.
+const ENTERING_PIN_CLASS = 2
+const FIRST_LEAVING_PIN_CLASS = 3
 // libavoid's ConnDirFlags: the direction a connection leaves a pin in.
 const DIR_UP = 1
 const DIR_DOWN = 2
@@ -50,6 +52,8 @@ const DIR_LEFT = 4
 const DIR_RIGHT = 8
 
 const DEFAULT_ROUTING: RoutingStyle = { sides: "any", clearance: 16, nudgeGap: 12 }
+
+const toHundredth = (value: number) => Math.round(value * 100) / 100
 
 let avoid: Avoid | null = null
 let loading: Promise<void> | null = null
@@ -100,13 +104,16 @@ export function routeEdges(cards: readonly RouteCard[], edges: readonly RouteEdg
   try {
     router.setRoutingParameter(lib.RoutingParameter.shapeBufferDistance, style.clearance)
     router.setRoutingParameter(lib.RoutingParameter.idealNudgingDistance, style.nudgeGap)
-    // A bend costs 50 and a crossing 200, so routes cross only to avoid several bends
-    router.setRoutingParameter(lib.RoutingParameter.segmentPenalty, 50)
-    router.setRoutingParameter(lib.RoutingParameter.crossingPenalty, 200)
-    router.setRoutingOption(lib.RoutingOption.nudgeOrthogonalSegmentsConnectedToShapes, true)
-    router.setRoutingOption(lib.RoutingOption.nudgeSharedPathsWithCommonEndPoint, true)
-    // Each connection end takes its own exclusive pin; with sides "any" libavoid picks the side.
     const isRightward = style.sides === "rightward"
+    // A bend costs 50 and a crossing 200, so routes cross only to avoid several bends. Rightward a crossing is nearly free,
+    // else a route that would cross a bundle of lines runs back around the card it leaves. Not 0: routes to different
+    // cards then lie on each other
+    router.setRoutingParameter(lib.RoutingParameter.segmentPenalty, 50)
+    router.setRoutingParameter(lib.RoutingParameter.crossingPenalty, isRightward ? 1 : 200)
+    router.setRoutingOption(lib.RoutingOption.nudgeOrthogonalSegmentsConnectedToShapes, true)
+    // Off, connections that share an end run on top of each other up to where they part
+    router.setRoutingOption(lib.RoutingOption.nudgeSharedPathsWithCommonEndPoint, !isRightward)
+    // With sides "any" each connection end takes its own exclusive pin and libavoid picks the side.
     const degree = new Map<string, number>()
     for (const edge of routable) for (const end of [edge.source, edge.target]) degree.set(end, (degree.get(end) ?? 0) + 1)
     const shapes = new Map<string, ShapeRef>()
@@ -115,8 +122,6 @@ export function routeEdges(cards: readonly RouteCard[], edges: readonly RouteEdg
       const shape = new lib.ShapeRef(router, value(new lib.Rectangle(point(card), point({ x: card.x + card.width, y: card.y + card.height }))))
       shapes.set(card.id, shape)
       if (isRightward) {
-        // Shared pins: nudging spreads the ends that meet at one, and a pin per end makes the search many times slower
-        new lib.ShapeConnectionPin(shape, LEAVING_PIN_CLASS, 1, 0.5, true, 0, DIR_RIGHT).setExclusive(false)
         new lib.ShapeConnectionPin(shape, ENTERING_PIN_CLASS, 0, 0.5, true, 0, DIR_LEFT).setExclusive(false)
         continue
       }
@@ -129,6 +134,18 @@ export function routeEdges(cards: readonly RouteCard[], edges: readonly RouteEdg
         }
       }
     }
+    // Rightward, each outgoing connection leaves from a pin of its own, so that connections to different cards never lie on
+    // each other. A pin class per connection leaves libavoid nothing to search, which keeps this fast
+    const leavingPinClasses = new Map<string, number>()
+    for (const [id, shape] of isRightward ? shapes : []) {
+      const targetY = (edge: RouteEdge) => byId.get(edge.target)!.y
+      const leaving = routable.filter((edge) => edge.source === id).sort((a, b) => targetY(a) - targetY(b))
+      leaving.forEach((edge, index) => {
+        const pinClass = FIRST_LEAVING_PIN_CLASS + index
+        new lib.ShapeConnectionPin(shape, pinClass, 1, (index + 1) / (leaving.length + 1), true, 0, DIR_RIGHT).setExclusive(false)
+        leavingPinClasses.set(edge.id, pinClass)
+      })
+    }
     // A frame has no shape: attach at its given point, else the top-centre
     const end = (id: string, at: Point | undefined, pinClass: number) => {
       const shape = shapes.get(id)
@@ -137,7 +154,7 @@ export function routeEdges(cards: readonly RouteCard[], edges: readonly RouteEdg
       return value(new lib.ConnEnd(point(at ?? { x: card.x + card.width / 2, y: card.y })))
     }
     const connectors = routable.map((edge) => {
-      const connector = new lib.ConnRef(router, end(edge.source, edge.sourcePoint, isRightward ? LEAVING_PIN_CLASS : PIN_CLASS), end(edge.target, edge.targetPoint, isRightward ? ENTERING_PIN_CLASS : PIN_CLASS))
+      const connector = new lib.ConnRef(router, end(edge.source, edge.sourcePoint, leavingPinClasses.get(edge.id) ?? PIN_CLASS), end(edge.target, edge.targetPoint, isRightward ? ENTERING_PIN_CLASS : PIN_CLASS))
       if (edge.bend) {
         const checkpoints = value(new lib.CheckpointVector())
         checkpoints.push_back(value(new lib.Checkpoint(point(bendPoint(byId.get(edge.source)!, byId.get(edge.target)!, edge.bend)))))
@@ -152,7 +169,8 @@ export function routeEdges(cards: readonly RouteCard[], edges: readonly RouteEdg
       const points: Point[] = []
       for (let index = 0; index < line.size(); index += 1) {
         const at = line.at(index)
-        points.push({ x: at.x, y: at.y })
+        // Rounded, so that connections that share a stretch agree on it to the last digit
+        points.push(isRightward ? { x: toHundredth(at.x), y: toHundredth(at.y) } : { x: at.x, y: at.y })
       }
       if (points.length >= 2) routes.set(id, points)
     }

@@ -344,7 +344,7 @@ function brainstormSample(look: BrainstormLook): BrainstormAnswer {
     ["plan-2", { state: "waiting", why: `it waits for plan-1 (${PLAN_NAME})`, after: [{ id: "plan-1", reason: WAITING_REASON, fulfilled: false }], isStarted: false }],
   ]);
   const workTasks = building.view.tasks.map((row) => ({ ...row, failure: null }));
-  const work = workGraph({ logs: look.logs, standings, waves: [{ ...building.view, isStarted: true, tasks: workTasks }], otherWaves: new Map() });
+  const work = workGraph({ logs: look.logs, standings, waves: [{ ...building.view, isStarted: true, isProofRunning: false, tasks: workTasks }], otherWaves: new Map() });
   return { ...look, version: ANSWER_VERSIONS["brainstorm.get"], graph, work };
 }
 

@@ -306,8 +306,9 @@ Deeper behavior from here on.
     task, review or workspace preview or a claimed app; `start` feeds the review preview, a failure is only reported
     - To see them: start a thread (role `coding`) in the folder the command prints, `<data dir>/plans/repositories/gigachad-bot`,
       which the composer's project picker lists; then Factory, Plans, Graph, Global
-    - The brainstorm and its plans' and waves' logs are a copy; waves, agents and costs are read live from the real factory.
-      A wave declared after the feeding is missing until the preview is fed again, which also drops changes to the copy
+    - The brainstorm and its plans' and waves' logs are a copy; tasks, running processes and agents are read live from the
+      real factory. A wave's own events after the feeding, and a wave declared since, are missing until the preview is fed
+      again, which also drops changes to the copy
     - Invariant: a fed preview never changes the real factory. `factory/preview_factory.py` stands in for its `factory` command and
       lets through only what the factory's catalogue marks `mutates: false`; approving a plan or changing links writes the
       copy and starts nothing. Everything else is refused, `grants.*` too: a supervisor thread does not start there
@@ -592,10 +593,11 @@ A task keeps the settings it started with; a wave resolves its settings once at 
     and the chain of records a plan came from
   - The accent dot only marks what needs the owner
   - The owner renames, edits texts in place, deletes (cards and question, decision, specification lines) and parks or
-    unparks an idea; every edit takes an optional Reason stored on the log line
+    unparks an idea, or a plan where its `work` node offers it (a parked plan stands under Parked and waits on nobody);
+    every edit takes an optional Reason stored on the log line
   - A Local/Global switch lists the session's own work (default) or every session's in the repo, also records without an
-    owner; the core refuses changes to another session's record, except parking, unparking
-    and deleting an idea, which stays with its session
+    owner; the core refuses changes to another session's record, except parking and unparking
+    an idea or plan, and deleting an idea, which stays with its session
   - A Tree/Graph switch (per device, Graph first) shows the plans in scope as this list or as a graph (`planGraph/`) that opens
     plans into waves and tasks; an answer without `work` (older release) has only the list
   - A selected card's details panel answers its open decisions, approves or links a plan and leads to its related cards and

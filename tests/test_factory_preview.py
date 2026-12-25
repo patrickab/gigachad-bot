@@ -602,6 +602,7 @@ def test_a_review_stop_frees_what_its_start_took_spares_the_ui_preview_and_may_r
 
 PLAN_STORE = "app/faster-start"
 WAVE_LOG = Path(PLAN_STORE, "run", "waves", "faster-start", "1", "0a1b2c3d", "wave.jsonl")
+WAVE_ID = "0a1b2c3d-0000-4000-8000-000000000000"
 REAL_FACTORY = """
 import json, os, sys
 with open(os.environ["FACTORY_CALLS"], "a") as calls:
@@ -642,6 +643,7 @@ def owner(tmp_path, monkeypatch) -> preview_plans.PlanSource:
     agent_dir = tmp_path / "owner" / "agent"
     (agent_dir / "factory" / "waves").mkdir(parents=True)
     (agent_dir / "factory" / "brainstorm-sessions").mkdir()
+    (agent_dir / "factory" / "waves" / WAVE_ID).symlink_to(stores / WAVE_LOG.parent)
     real_factory = tmp_path / "owner" / "factory.py"
     real_factory.write_text(REAL_FACTORY)
     monkeypatch.setenv("FACTORY_CALLS", str(tmp_path / "calls.jsonl"))
@@ -721,6 +723,21 @@ def test_a_fed_preview_reads_the_real_factory_and_changes_its_copy_without_reach
     assert (Path(read_call["home"]) / "factory" / "waves").exists()
     assert os.listdir(Path(change_call["home"]) / "factory") == ["brainstorm-sessions"]
     assert os.listdir(change_call["path"]) == ["git"]
+
+
+def test_the_fed_factory_home_links_each_copied_wave_to_its_home_in_the_previews_store(tmp_path, owner):
+    before = _files(tmp_path / "owner")
+    data_dir = tmp_path / "data"
+    folders = preview_plans.FedFolders(data_dir, data_dir / "memory_store")
+
+    preview_plans.write_fed_data(owner, folders)
+    _call_stand_in(folders, "waves.get", "{}", "--json")
+
+    (read_call,) = _real_calls()
+    fed_link = Path(read_call["home"], "factory", "waves", WAVE_ID)
+    assert fed_link.resolve() == (folders.stores / WAVE_LOG.parent).resolve()
+    assert (owner.agent_dir / "factory" / "waves" / WAVE_ID).resolve() == (owner.stores / WAVE_LOG.parent).resolve()
+    assert _files(tmp_path / "owner") == before
 
 
 def test_a_preview_whose_backend_does_not_use_the_stand_in_keeps_nothing_it_was_fed(tmp_path, owner, monkeypatch):

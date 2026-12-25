@@ -5,18 +5,22 @@
  * - A wave hangs under the first plan record that claims its store; a wave of no plan record is left out
  * - A wave or task not started is judged by what it waits for; a dependency that is no sibling is only named in `why`
  * - A started wave's links stay fulfilled, also when the wave it is stacked on is blocked later
+ * - A started wave or task waits (`waitingFor`) while its base's gate proof runs, or it waits for cores or a pi-slot
+ *   and nothing is at work. Of a wave only its tasks' own runners count: a reviewer or orchestrator counts as running
+ *   also while it queues for its pi-slot
  * Pure: `brainstormAnswer` (`views/brainstorm-answer.ts`) gathers the input, the looks its relation graph is built from.
  */
-import type { BrainstormItem, BrainstormLook, WaveStage, WaveView, WorkAction, WorkGraph, WorkLink, WorkNode } from "../answers.ts";
+import type { BrainstormItem, BrainstormLook, SlotWait, WaveStage, WaveView, WorkAction, WorkGraph, WorkLink, WorkNode } from "../answers.ts";
 import { short } from "../base/util.ts";
 import { waveTasksMerged } from "../wave/wave-record.ts";
 import { waveTitle } from "./brainstorm-graph.ts";
 import type { PlanStanding } from "./plan-standing.ts";
 
 /** `failure`: why the task is blocked (`TaskView.failure`), null when unknown. */
-export type WorkTaskInput = Pick<WaveView["tasks"][number], "key" | "id" | "title" | "after" | "state" | "interrupted"> & { failure: string | null };
+export type WorkTaskInput = Pick<WaveView["tasks"][number], "key" | "id" | "title" | "after" | "state" | "interrupted"> & { failure: string | null; waitingForSlot?: SlotWait };
 type WaveFields = "id" | "tag" | "title" | "plan" | "specifications" | "stage" | "reason" | "detail" | "after" | "interrupted" | "stuck" | "counts";
-export type WorkWaveInput = Pick<WaveView, WaveFields> & { isStarted: boolean; tasks: WorkTaskInput[] };
+/** `isProofRunning`: its tasks may not start yet, the gate proof of its base runs. */
+export type WorkWaveInput = Pick<WaveView, WaveFields | "waitingForSlot"> & { isStarted: boolean; isProofRunning: boolean; tasks: WorkTaskInput[] };
 /** What is known of a wave outside the plan of the wave that names it. */
 export type OtherWave = { tag: string; stage: WaveStage };
 /**
@@ -25,7 +29,7 @@ export type OtherWave = { tag: string; stage: WaveStage };
  */
 export type WorkGraphInput = { logs: Pick<BrainstormLook["logs"], "plan" | "specification">; standings: ReadonlyMap<string, PlanStanding>; waves: WorkWaveInput[]; otherWaves: ReadonlyMap<string, OtherWave> };
 
-type Judgement = Pick<WorkNode, "state" | "why">;
+type Judgement = Pick<WorkNode, "state" | "why" | "waitingFor">;
 /** A dependency that still holds a node back; `gone`: it was removed. */
 type Awaited = { name: string; state: WorkNode["state"] | "gone" };
 /** A wave or task among its siblings. `own`: its judgement once it started or ended, else null: what it waits for decides. */
@@ -33,6 +37,19 @@ type Sibling = { key: string; name: string; own: Judgement | null; awaitedSiblin
 
 const claimedStores = (plan: BrainstormItem) => plan.factory_plans as string[];
 const link = (id: string, fulfilled: boolean): WorkLink => ({ id, reason: null, fulfilled });
+
+const WAITING_WHY: Record<NonNullable<WorkNode["waitingFor"]>, string> = {
+  proof: "its tasks start once the gate proof of its base passed",
+  cores: "it waits for free cores",
+  "pi-slot": "it waits for a free work folder",
+};
+const waitingFor = (what: NonNullable<WorkNode["waitingFor"]>): Judgement => ({ state: "waiting", why: WAITING_WHY[what], waitingFor: what });
+
+/** Its coder or its merge is under way; a task under review is the wave reviewer's work. */
+function isTaskAtWork({ state, interrupted, waitingForSlot }: WorkTaskInput): boolean {
+  const isOwnStep = state === "running" || state === "merging";
+  return isOwnStep && !interrupted && waitingForSlot === undefined;
+}
 
 /** The judgement of a node that waits for `awaited`: stuck behind one that does not go on by itself. */
 function judgeWaiting(awaited: readonly Awaited[]): Judgement {
@@ -68,7 +85,9 @@ function progressOf(done: number, total: number, state: WorkNode["state"]): Work
 
 function planActions({ state, isStarted }: PlanStanding): WorkAction[] {
   if (isStarted) return [];
-  return [state === "draft" ? "approve" : "withdraw", "edit_links"];
+  if (state === "parked") return ["unpark"];
+  if (state === "draft") return ["approve", "edit_links", "park"];
+  return ["withdraw", "edit_links"];
 }
 
 function planNode(plan: BrainstormItem, input: WorkGraphInput): WorkNode {
@@ -84,13 +103,15 @@ function planNode(plan: BrainstormItem, input: WorkGraphInput): WorkNode {
 }
 
 /** A wave's judgement by itself; null while it is queued. */
-function judgeWave({ stage, reason, detail, interrupted, stuck }: WorkWaveInput): Judgement | null {
+function judgeWave({ stage, reason, detail, interrupted, stuck, isProofRunning, waitingForSlot, tasks }: WorkWaveInput): Judgement | null {
   if (stage === "merged") return { state: "done", why: null };
   if (stage === "cancelled") return { state: "cancelled", why: null };
   if (interrupted) return { state: "stuck", why: "its runner ended: the wave needs a retry" };
   if (stage === "queued") return null;
   if (stage === "blocked") return { state: "stuck", why: `it is blocked: ${detail ?? reason ?? "no reason is recorded"}` };
   if (stuck) return { state: "stuck", why: "its remaining tasks wait for a cancelled one: they can never start" };
+  if (isProofRunning) return waitingFor("proof");
+  if (waitingForSlot !== undefined && !tasks.some(isTaskAtWork)) return waitingFor(waitingForSlot);
   return { state: "running", why: null };
 }
 
@@ -118,14 +139,14 @@ function waveNodes(planId: string, waves: readonly WorkWaveInput[], otherWaves: 
     awaitedOthers: wave.after.filter((id) => !byId.has(id)).flatMap((id) => awaitedOtherWave(wave, id, otherWaves)),
   })));
   return waves.map((wave) => {
-    const { state, why } = judgements.get(wave.id)!;
+    const judgement = judgements.get(wave.id)!;
     const after = siblingIds(wave).map((id) => link(id, isFulfilled(wave, id)));
-    return { kind: "wave", id: wave.id, title: waveTitle(wave), state, why, progress: progressOf(wave.counts.done, wave.counts.total, state), parent: planId, after, actions: [] };
+    return { kind: "wave", id: wave.id, title: waveTitle(wave), ...judgement, progress: progressOf(wave.counts.done, wave.counts.total, judgement.state), parent: planId, after, actions: [] };
   });
 }
 
 /** A task's judgement by itself; null while it has not started in a wave that goes on. */
-function judgeTask({ state, interrupted, failure }: WorkTaskInput, stage: WaveStage): Judgement | null {
+function judgeTask({ state, interrupted, failure, waitingForSlot }: WorkTaskInput, stage: WaveStage): Judgement | null {
   if (state === "done") return { state: "done", why: null };
   const isDropped = state === "pending" && stage === "cancelled";
   if (state === "cancelled" || isDropped) return { state: "cancelled", why: null };
@@ -133,6 +154,7 @@ function judgeTask({ state, interrupted, failure }: WorkTaskInput, stage: WaveSt
   if (interrupted) return { state: "stuck", why: "its runner ended: the task needs a retry" };
   // The first line names what failed, the rest is its output.
   if (state === "blocked") return { state: "stuck", why: `it is blocked: ${failure?.split("\n")[0] ?? "it gave up after its rounds"}` };
+  if (waitingForSlot !== undefined) return waitingFor(waitingForSlot);
   return { state: "running", why: null };
 }
 
@@ -149,9 +171,8 @@ function taskNodes({ id: waveId, stage, tasks }: WorkWaveInput): WorkNode[] {
     awaitedOthers: task.after.filter((key) => !byKey.has(key)).map((key) => ({ name: `the task ${key}`, state: "gone" as const })),
   })));
   return tasks.map((task) => {
-    const { state, why } = judgements.get(task.key)!;
     const after = siblingKeys(task).map((key) => link(byKey.get(key)!.id, isMerged(key)));
-    return { kind: "task", id: task.id, title: task.title, state, why, progress: null, parent: waveId, after, actions: [] };
+    return { kind: "task", id: task.id, title: task.title, ...judgements.get(task.key)!, progress: null, parent: waveId, after, actions: [] };
   });
 }
 

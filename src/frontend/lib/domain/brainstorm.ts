@@ -36,7 +36,7 @@ export interface BrainstormFields extends Record<BrainstormRecordName, object> {
   decision: { title: string; text: string; priority: number; from: string[] }
   plan: {
     plan_name: string; approved: "yes" | "no"; architect: "yes" | "no"; factory_plans: string[]; priority: number; from: string[]
-    after: string[]
+    after: string[]; parked: "yes" | "no"
   }
   specification: {
     plan_name: string; title: string; repo: string; today: string[]; requirements: string[]; constraints: string[]

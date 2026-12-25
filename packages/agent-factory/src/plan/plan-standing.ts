@@ -1,6 +1,6 @@
 /**
- * The standing of a brainstorm's plans: whether each is a draft, waits, may start, runs, landed, was cancelled or is
- * stuck, and why (contract work-graph, the states of a plan). The one place that decides it: the start, the notes and
+ * The standing of a brainstorm's plans: whether each is a draft, is parked, waits, may start, runs, landed, was cancelled
+ * or is stuck, and why (contract work-graph, the states of a plan). The one place that decides it: the start, the notes and
  * every answer read it here.
  * - A plan has started once its record names a store; a dependency is fulfilled once every store of it recorded a
  *   landing, also when a later wave reopened it
@@ -208,7 +208,7 @@ export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook
   };
 
   const judgeUnstarted = async (plan: Item, links: PlanLink[], after: WorkLink[]): Promise<Judgement> => {
-    if (plan.approved !== "yes") return { state: "draft", why: null };
+    if (plan.approved !== "yes") return { state: plan.parked === "yes" ? "parked" : "draft", why: null };
     const deletedIds = links.map((link) => link.id).filter((id) => !plans.has(id));
     if (deletedIds.length > 0) return { state: "stuck", why: `it waits for ${deletedIds.join(", ")}, which was deleted: change its links` };
     const unfulfilled = after.filter((link) => !link.fulfilled).map((link) => plans.get(link.id)!);
@@ -221,7 +221,8 @@ export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook
     const awaited = await Promise.all(dependencies.map(async (plan) => ({ name: `${plan.id} (${plan.plan_name})`, state: (await standingOf(plan)).state })));
     const blockers = awaited.filter(({ state }) => state === "cancelled" || state === "stuck");
     if (blockers.length > 0) return { state: "stuck", why: `it waits for ${blockers.map(({ name, state }) => `${name}, which is ${state}`).join("; ")}` };
-    const named = awaited.map(({ name, state }) => (state === "draft" ? `${name}, which needs approval` : name));
+    const notes: Partial<Record<WorkState, string>> = { draft: ", which needs approval", parked: ", which is parked" };
+    const named = awaited.map(({ name, state }) => `${name}${notes[state] ?? ""}`);
     return { state: "waiting", why: `it waits for ${named.join("; ")}` };
   };
 

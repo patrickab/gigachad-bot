@@ -1,5 +1,6 @@
 // The one line of a diagram connection, drawn along given points inside a feature's React Flow edge type.
 // - Emphasis, pattern and activity are told apart by width, dashes and dots, not by colour alone; the looks live in DiagramLine.css
+// - Dashes are counted from the head, so that dashed lines sharing their last stretch fill the same places
 // - Pressable only where React Flow lets elements be selected, i.e. on a surface in `edit` mode
 // - The label is HTML in React Flow's label layer, above every line and card, so no crossing line runs through it.
 //   Its events still bubble to the edge through React
@@ -69,12 +70,14 @@ export function DiagramLine({ points, shape = "elbow", emphasis = "normal", sele
   const detail = useDiagramDetail()
   const labelScale = isLabelEdited ? editingScale : LABEL_SCALE[detail]
   if (points.length < 2) return null
-  const path = roundedPath(points, shape === "curved" ? CURVE_RADIUS : CORNER_RADIUS)
+  const radius = shape === "curved" ? CURVE_RADIUS : CORNER_RADIUS
+  const path = roundedPath(points, radius)
+  const strokePath = pattern === "dashed" ? roundedPath(points.toReversed(), radius) : path
 
   return <>
     <g className="diagram-line" data-look={lineLook(emphasis, selected)} data-pattern={pattern} style={lineVariables(zoom, color)}>
       <path className="diagram-line-halo" d={path} />
-      <path className="diagram-line-stroke" d={path} />
+      <path className="diagram-line-stroke" d={strokePath} />
       {isActive && <path className="diagram-line-dots" d={path} />}
       {arrow && <path className="diagram-line-arrow" d={arrowHeadPath(points[points.length - 1], points[points.length - 2])} />}
       {isPressable && <path className="diagram-line-reach react-flow__edge-interaction" d={path} />}

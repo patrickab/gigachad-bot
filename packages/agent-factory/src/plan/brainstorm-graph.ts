@@ -3,7 +3,7 @@
  * comes from (`from`, one relation kind over the record links, the specifications a wave serves and tasks' `from`).
  * Every node gets one `status`: a question's open or answered (answered while a live decision closes it), a plan's its
  * plan's status from its stores (`GraphPlanInput`), any other node's derived for its subtree; `needsOwner` marks an open
- * question or an unapproved plan. A link to an id of no node is listed in the node's `missing`. Ideas, decisions and
+ * question or an unapproved plan that is not parked. A parked idea or plan has the status `parked`. A link to an id of no node is listed in the node's `missing`. Ideas, decisions and
  * specifications get a cost from the agents of the work items they lead to; plans, waves and tasks from the agents
  * below them: each the `runsUsage` (metrics.ts) of those agents' runs, every run once, null while none is known.
  * Work in a subtree: a started plan's records (landed with their plan, so records above an approved plan without waves
@@ -72,7 +72,7 @@ export function brainstormGraph(input: BrainstormGraphInput): BrainstormGraph {
   const draft: { node: GraphNode; parents: string[]; work: WorkItem | null }[] = [];
   const newNode = (kind: GraphNodeKind, id: string, title: string, state: string | null, status: GraphStatus = "decided", needsOwner = false): GraphNode => ({ kind, id, title, state, status, cost: null, tokens: null, from: [], missing: [], needsOwner });
   const taskNode = (task: GraphTaskInput): GraphNode => ({ ...newNode("task", task.id, task.title, task.state), span: task.span, ...(task.commit ? { commit: task.commit } : {}) });
-  const parkedIdeas = new Set<string>();
+  const parkedIds = new Set<string>();
   const workStatusItems = new Map<string, WorkItem>();
   for (const name of BRAINSTORM_RECORDS) {
     for (const item of input.logs[name].items) {
@@ -80,8 +80,9 @@ export function brainstormGraph(input: BrainstormGraphInput): BrainstormGraph {
       const isOpenQuestion = name === "question" && !answeredQuestions.has(item.id);
       const questionStatus = isOpenQuestion ? "open" : "answered";
       const status = name === "question" ? questionStatus : "decided";
-      const needsOwner = isOpenQuestion || (name === "plan" && item.approved !== "yes");
-      if (name === "idea" && item.parked === "yes") parkedIdeas.add(item.id);
+      const isParked = item.parked === "yes";
+      const needsOwner = isOpenQuestion || (name === "plan" && item.approved !== "yes" && !isParked);
+      if (isParked) parkedIds.add(item.id);
       if (name === "plan") {
         const planStatus = planStatusOf(String(item.plan_name));
         planRecordStatuses.set(item.id, planStatus);
@@ -171,7 +172,7 @@ export function brainstormGraph(input: BrainstormGraphInput): BrainstormGraph {
   const statusOf = (node: GraphNode, subtree: GraphNode[]): GraphStatus => {
     if (node.kind === "question") return node.status;
     if (node.kind === "agent") return nodeById.get(node.from[0] ?? "")?.status ?? "decided";
-    if (parkedIdeas.has(node.id)) return "parked";
+    if (parkedIds.has(node.id)) return "parked";
     if (subtree.some((member) => member.kind === "question" && member.status === "open")) return "open";
     const planStatus = planRecordStatuses.get(node.id);
     if (planStatus !== undefined) return planStatus;

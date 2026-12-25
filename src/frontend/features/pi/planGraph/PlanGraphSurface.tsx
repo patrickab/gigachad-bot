@@ -1,16 +1,18 @@
 // The plan graph on the shared diagram surface: plans from left to right, each opening in place into its waves and tasks, to look at and not to edit.
 // - planGraphModel decides what is visible, planGraphLayout where it lies, components/diagram draws the surface, the frames and the lines
-//   and routes the connections; this joins them and holds what is open and the ended switch
+//   and routes the connections; this joins them and holds what is open and the ended and parked switches
+// - The waves of a plan open and close together: what is open is held by `openKey`, so that a wave of a later answer joins them
+// - Connections are painted in the order of `edges`: those of the selected card's chain come last, on top of stretches they share
 // - Every size is a constant, so nodes carry their measurements from the start: the first frame is final,
 //   and there is no copy of the nodes to keep in step with `work`
 // - Routes arriving, a new answer and the clock each rebuild every node and edge. `useUnchangedItems` keeps those with the same content
 //   the same objects, and cards and lines compare only their `data`: so only what changed renders again, with 1000 cards too
-// - A selection from outside whose card is hidden (a link in the details) opens the cards that hold it, and shows ended plans for one of them.
-//   Only a new selection does: a new answer never opens again what the owner closed
-// - Opening a card and the ended switch tell the camera first which card to hold; a selected or focused card is brought into view
+// - A selection from outside whose card is hidden (a link in the details) opens the cards that hold it, and shows ended or parked plans
+//   for one of them. Only a new selection does: a new answer never opens again what the owner closed
+// - Opening a card and either switch tell the camera first which card to hold; a selected or focused card is brought into view
 "use client"
 
-import { memo, useEffect, useMemo, useRef, useState, type ReactElement } from "react"
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type ReactElement, type SetStateAction } from "react"
 import type { Edge, EdgeProps } from "@xyflow/react"
 import { DiagramLine } from "@/components/diagram/DiagramLine"
 import { DiagramSurface, type DiagramSurfaceHandle } from "@/components/diagram/DiagramSurface"
@@ -22,7 +24,7 @@ import { cn } from "@/lib/utils"
 import type { WorkGraph, WorkNode } from "agent-factory/answers"
 import { CardActionsContext, PlanGraphCard, type CardActions, type PlanGraphCardNode } from "./PlanGraphCard"
 import { CARD_SIZE, FRAME_PADDING, layoutPlanGraph } from "./planGraphLayout"
-import { cardSummary, chainOf, planCounts, visibleGraph, type GraphChain, type NodeFacts, type PlanCount, type VisibleGraph } from "./planGraphModel"
+import { cardSummary, chainOf, isParked, planCounts, visibleGraph, type GraphChain, type NodeFacts, type PlanCount, type VisibleGraph } from "./planGraphModel"
 import { StateDot } from "./StateDot"
 
 interface PlanGraphSurfaceProps {
@@ -60,9 +62,12 @@ const TOOLBAR_BUTTON_CLASS = "h-7 rounded-md px-1.5 text-xs transition-colors ho
 
 /** The plans of `shownPlanIds` as a graph; fills its parent's box. */
 export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selectedId, onSelect }: PlanGraphSurfaceProps): ReactElement {
-  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set())
+  const [openKeys, setOpenKeys] = useState<ReadonlySet<string>>(new Set())
   const [areEndedShown, setAreEndedShown] = useState(false)
-  const graph = useMemo(() => visibleGraph(work, { shownPlanIds, openIds, areEndedShown, factsById }), [work, shownPlanIds, openIds, areEndedShown, factsById])
+  const [areParkedShown, setAreParkedShown] = useState(false)
+  const openIds = useMemo(() => new Set(work.nodes.filter((node) => openKeys.has(openKey(node))).map(({ id }) => id)), [work, openKeys])
+  const graph = useMemo(() => visibleGraph(work, { shownPlanIds, openIds, areEndedShown, areParkedShown, factsById }),
+    [work, shownPlanIds, openIds, areEndedShown, areParkedShown, factsById])
   const placedCards = useMemo(() => layoutPlanGraph(graph.cards, graph.connections), [graph])
   const routes = useFrameRoutes(placedCards, graph.connections, FRAME_PADDING)
   const chain = useMemo(() => selectedId === null ? null : chainOf(graph, selectedId), [graph, selectedId])
@@ -76,12 +81,13 @@ export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selecte
   const [followedId, setFollowedId] = useState(selectedId)
   if (selectedId !== followedId) {
     setFollowedId(selectedId)
-    const [planId, ...innerIds] = pathTo(selectedId, nodeById).map(({ id }) => id)
-    if (shownPlanIds.has(planId)) {
-      const isPlanDrawn = graph.cards.some(({ id }) => id === planId)
-      if (!isPlanDrawn) setAreEndedShown(true)
-      const holderIds = [planId, ...innerIds].slice(0, -1)
-      if (holderIds.some((id) => !openIds.has(id))) setOpenIds(new Set([...openIds, ...holderIds]))
+    const path = pathTo(selectedId, nodeById)
+    const plan = path.at(0)
+    if (plan && shownPlanIds.has(plan.id)) {
+      const isPlanDrawn = graph.cards.some(({ id }) => id === plan.id)
+      if (!isPlanDrawn) (isParked(plan) ? setAreParkedShown : setAreEndedShown)(true)
+      const holderKeys = path.slice(0, -1).map(openKey)
+      if (holderKeys.some((key) => !openKeys.has(key))) setOpenKeys(new Set([...openKeys, ...holderKeys]))
     }
   }
 
@@ -103,23 +109,30 @@ export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selecte
   useEffect(() => {
     if (selectedId !== null) surfaceRef.current?.reveal(selectedId, CARD_SIZE)
   }, [selectedId])
+  // A ref, so that `cardActions` stays the same object across answers
+  const nodeByIdRef = useRef(nodeById)
+  useLayoutEffect(() => {
+    nodeByIdRef.current = nodeById
+  }, [nodeById])
   const cardActions = useMemo<CardActions>(() => ({
     onSelect,
     onToggle: (id) => {
       surfaceRef.current?.hold(id)
-      setOpenIds((current) => toggled(current, id))
+      const key = openKey(nodeByIdRef.current.get(id)!)
+      setOpenKeys((current) => toggled(current, key))
     },
     // Of an open card only the header, where its buttons are: its whole frame can be larger than the box
     onReach: (id) => surfaceRef.current?.reveal(id, CARD_SIZE),
   }), [onSelect])
-  const toggleEnded = () => {
+  const toggleSwitch = (setAreShown: Dispatch<SetStateAction<boolean>>) => {
     surfaceRef.current?.hold(selectedId)
-    setAreEndedShown((current) => !current)
+    setAreShown((current) => !current)
   }
 
   const counts = useMemo(() => planCounts(work, shownPlanIds, factsById), [work, shownPlanIds, factsById])
-  const agentCount = [...shownPlanIds].reduce((count, id) => count + (factsById.get(id)?.agentCount ?? 0), 0)
-  const hasToolbar = counts.length > 0 || agentCount > 0 || graph.endedPlanCount > 0
+  const countedPlanIds = [...shownPlanIds].filter((id) => nodeById.get(id)?.state !== "parked")
+  const agentCount = countedPlanIds.reduce((count, id) => count + (factsById.get(id)?.agentCount ?? 0), 0)
+  const hasToolbar = counts.length > 0 || agentCount > 0 || graph.endedPlanCount > 0 || graph.parkedPlanCount > 0
 
   return (
     <CardActionsContext.Provider value={cardActions}>
@@ -129,15 +142,8 @@ export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selecte
         toolbar={hasToolbar && <div className="@container flex min-w-0 flex-1 flex-wrap items-center gap-1">
           {counts.map((count) => <CountButton key={count.tone} count={count} selectedId={selectedId} onSelect={onSelect} />)}
           {agentCount > 0 && <span className="px-1.5 text-xs tabular-nums text-ink-subtle">{agentCount} {agentCount === 1 ? "agent" : "agents"}</span>}
-          {graph.endedPlanCount > 0 && (
-            // In a narrow panel "79 ended", marked while they are shown, so that the counts stay one row
-            <button type="button" onClick={toggleEnded}
-              className={cn(TOOLBAR_BUTTON_CLASS, "min-w-0 truncate text-ink-subtle", areEndedShown && "@max-md:bg-hover @max-md:text-ink")}>
-              <span className="@max-md:sr-only">{areEndedShown ? "Hide " : "Show "}</span>
-              {graph.endedPlanCount} ended
-              <span className="@max-md:sr-only">{graph.endedPlanCount === 1 ? " plan" : " plans"}</span>
-            </button>
-          )}
+          <PlanSwitch kind="ended" planCount={graph.endedPlanCount} areShown={areEndedShown} onToggle={() => toggleSwitch(setAreEndedShown)} />
+          <PlanSwitch kind="parked" planCount={graph.parkedPlanCount} areShown={areParkedShown} onToggle={() => toggleSwitch(setAreParkedShown)} />
         </div>}
       />
     </CardActionsContext.Provider>
@@ -158,6 +164,22 @@ function CountButton({ count: { tone, label, planIds }, selectedId, onSelect }: 
   )
 }
 
+/** Shows or hides the plans of one kind; nothing without such plans. */
+function PlanSwitch({ kind, planCount, areShown, onToggle }: {
+  kind: "ended" | "parked"; planCount: number; areShown: boolean; onToggle: () => void
+}) {
+  if (planCount === 0) return null
+  // In a narrow panel "79 ended", marked while they are shown, so that the counts stay one row
+  return (
+    <button type="button" onClick={onToggle}
+      className={cn(TOOLBAR_BUTTON_CLASS, "min-w-0 truncate text-ink-subtle", areShown && "@max-md:bg-hover @max-md:text-ink")}>
+      <span className="@max-md:sr-only">{areShown ? "Hide " : "Show "}</span>
+      {planCount} {kind}
+      <span className="@max-md:sr-only">{planCount === 1 ? " plan" : " plans"}</span>
+    </button>
+  )
+}
+
 /** The node and all that hold it, its plan first; empty for no node. */
 function pathTo(id: string | null, nodeById: ReadonlyMap<string, WorkNode>): WorkNode[] {
   const path: WorkNode[] = []
@@ -165,9 +187,14 @@ function pathTo(id: string | null, nodeById: ReadonlyMap<string, WorkNode>): Wor
   return path
 }
 
-function toggled(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
-  const next = new Set(ids)
-  if (!next.delete(id)) next.add(id)
+/** What opens and closes a card: the waves of one plan share it, every other card has its own. */
+function openKey({ kind, id, parent }: WorkNode): string {
+  return kind === "wave" ? `waves of ${parent}` : id
+}
+
+function toggled(keys: ReadonlySet<string>, key: string): ReadonlySet<string> {
+  const next = new Set(keys)
+  if (!next.delete(key)) next.add(key)
   return next
 }
 
@@ -181,7 +208,7 @@ function cardEmphasis(id: string, chain: GraphChain | null, linkedCardIds: Reado
 function flowEdges(graph: VisibleGraph, routes: ReadonlyMap<string, Point[]>, chain: GraphChain | null): PlanGraphLineEdge[] {
   const titleById = new Map(graph.cards.map((card) => [card.id, card.node.title]))
   const isDimming = chain !== null && chain.cardIds.size > 0
-  return graph.connections.flatMap(({ id, source, target, fulfilled, isMoving }) => {
+  const edges = graph.connections.flatMap(({ id, source, target, fulfilled, isMoving }) => {
     const points = routes.get(id)
     if (!points) return []
     const emphasis = !isDimming ? "normal" as const : chain.connectionIds.has(id) ? "lit" as const : "dimmed" as const
@@ -191,4 +218,6 @@ function flowEdges(graph: VisibleGraph, routes: ReadonlyMap<string, Point[]>, ch
       data: { points, isFulfilled: fulfilled, isMoving, emphasis },
     }]
   })
+  // Painted in this order: the chain on top
+  return edges.sort((a, b) => Number(a.data.emphasis === "lit") - Number(b.data.emphasis === "lit"))
 }

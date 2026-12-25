@@ -77,6 +77,12 @@ describe("brainstormGraph", () => {
     });
   });
 
+  test("a parked plan has the status parked and does not need the owner", () => {
+    const logs = logsOf({ plan: items({ id: "plan-1", plan_name: "p", approved: "no", parked: "yes" }) });
+    const graph = brainstormGraph({ logs, plans: [], waves: [], tasks: [], agents: [] });
+    expect(nodeOf(graph, "plan-1")).toMatchObject({ status: "parked", needsOwner: false, needsOwnerCount: 0 });
+  });
+
   describe("a cancelled plan is no live work above it", () => {
     const landedAndCancelled = logsOf({
       idea: items({ id: "idea-1", title: "i" }),
