@@ -1,3 +1,5 @@
+// Tests of the diagram's operations through `applyOperations`, on real LikeC4 parses: the source text
+// they leave, the model and its errors, and saved positions.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readPins, snapshotPath, type Pins } from './layout.ts'
@@ -39,6 +41,10 @@ views {
 const apply = (ops: Operation[], pins: Pins = {}, source = SOURCE) =>
   applyOperations({ 'model.c4': source }, pins, ops, 'model.c4')
 
+/** What saving `edited` over `before` leaves. */
+const prune = (before: string, edited: string) =>
+  applyOperations({ 'model.c4': edited }, {}, [{ op: 'pruneDangling', before: { 'model.c4': before } }], 'model.c4')
+
 describe('idFromTitle', () => {
   it('builds lowerCamelCase ASCII ids', () => {
     assert.equal(idFromTitle('Payment Service'), 'paymentService')
@@ -69,10 +75,61 @@ describe('applyOperations', () => {
 
   it('prunes connections and view entries left naming a removed element', async () => {
     const edited = SOURCE.replace("  bank = system 'Bank'\n", '')
-    const result = await applyOperations({ 'model.c4': edited }, {}, [{ op: 'pruneDangling' }], 'model.c4')
+    const result = await prune(SOURCE, edited)
     assert.deepEqual(result.model.errors, [])
     assert.doesNotMatch(result.sources['model.c4'], /bank/)
     assert.match(result.sources['model.c4'], /include shop\n/)
+  })
+
+  const NESTED = SOURCE
+    .replace("api = container 'API'\n", "api = container 'API' {\n      db = component 'DB'\n    }\n    web = container 'Web'\n    web -> db 'reads'\n")
+    .replace('model {', "model {\n  extend shop {\n    cache = container 'Cache'\n    cache -> db 'fills'\n  }")
+    .replace('view shopView of shop {\n    include *', 'view shopView of shop {\n    include *, db')
+    .replace('view custom {', 'view inherited extends shopView {\n    include web, db\n  }\n  view custom {')
+
+  it('prunes uses naming a removed nested element by its short name', async () => {
+    const result = await prune(NESTED, NESTED.replace("      db = component 'DB'\n", ''))
+    assert.deepEqual(result.model.errors, [])
+    assert.equal(result.sources['model.c4'], NESTED
+      .replace("      db = component 'DB'\n", '')
+      .replace("    web -> db 'reads'\n", '')
+      .replace("    cache -> db 'fills'\n", '')
+      .replace('include *, db', 'include *')
+      .replace('include web, db', 'include web'))
+  })
+
+  it('prunes the uses of an element whose id changed', async () => {
+    const result = await prune(SOURCE, SOURCE.replace("api = container 'API'", "gateway = container 'API'"))
+    assert.deepEqual(result.model.errors, [])
+    assert.doesNotMatch(result.sources['model.c4'], /shop\.api/)
+    assert.match(result.sources['model.c4'], /gateway = container 'API'/)
+  })
+
+  it('keeps references that never named a removed element and reports them', async () => {
+    const tagged = SOURCE.replace("  element component\n", "  element component\n  relationship async\n  tag old\n")
+    const cases: Array<{ typo: string, from: string, to: string }> = [
+      { typo: 'bnak', from: "shop.api -> bank 'charges'", to: "shop.api -> bnak 'charges'" },
+      { typo: 'apii', from: "shop.api -> bank 'charges'", to: "shop.apii -> bank 'charges'" },
+      { typo: '#odl', from: "shop.api -> bank 'charges'", to: "shop.api -> bank 'charges' { #odl }" },
+      { typo: 'asnyc', from: "shop.api -> bank 'charges'", to: "shop.api -[asnyc]-> bank 'charges'" },
+      { typo: 'bnak', from: 'include shop, bank', to: 'include shop, bnak' },
+      { typo: 'shpo', from: 'view shopView of shop', to: 'view shopView of shpo' },
+      { typo: 'shpo', from: "  bank = system 'Bank'\n", to: "  bank = system 'Bank'\n  extend shpo {\n    cache = container 'Cache'\n  }\n" },
+    ]
+    for (const { typo, from, to } of cases) {
+      const edited = tagged.replace(from, to)
+      const result = await prune(tagged, edited)
+      assert.equal(result.sources['model.c4'], edited, to)
+      assert.ok(result.model.errors.some((error) => error.message.includes(`'${typo}'`)), `${to}: ${JSON.stringify(result.model.errors)}`)
+    }
+  })
+
+  it('keeps a typo beside the pruned uses of a removed element', async () => {
+    const edited = SOURCE.replace("  bank = system 'Bank'\n", '').replace('view shopView of shop', 'view shopView of shpo')
+    const result = await prune(SOURCE, edited)
+    assert.doesNotMatch(result.sources['model.c4'], /bank/)
+    assert.match(result.sources['model.c4'], /view shopView of shpo/)
+    assert.ok(result.model.errors.every((error) => error.message.includes("'shpo'")))
   })
 
   it('creates top-level elements and connections in the model block', async () => {
@@ -175,6 +232,7 @@ describe('applyOperations', () => {
     assert.doesNotMatch(cleared.sources['model.c4'], /description/)
   })
 
+<<<<<<< 72811ed0106e1ac2e86c9e9bf08d1dfbc4ac9a0d
   it('sets and clears the label of a connection between nested elements', async () => {
     const unlabelled = SOURCE.replace("    api = container 'API'\n", "    api = container 'API'\n    db = container 'DB'\n    api -> shop.db\n")
     const labelled = unlabelled.replace('api -> shop.db', "api -> shop.db 'reserves stock'")
@@ -187,6 +245,25 @@ describe('applyOperations', () => {
     }
     assert.equal(await relabel(unlabelled, 'reserves stock'), labelled)
     assert.equal(await relabel(labelled, ''), unlabelled)
+=======
+  for (const property of ["technology 'x'", '#old', "title 'DB'"]) {
+    it(`describes an element with the one-line body { ${property} }`, async () => {
+      const source = SOURCE
+        .replace('specification {', 'specification {\n  tag old')
+        .replace("bank = system 'Bank'", `bank = system 'Bank' { ${property} }`)
+      const result = await apply([{ op: 'setDescription', element: 'bank', description: 'Keeps money' }], {}, source)
+      assert.deepEqual(result.model.errors, [])
+      assert.equal(result.model.elements.find((element) => element.id === 'bank')!.description, 'Keeps money')
+      assert.ok(result.sources['model.c4'].includes(`bank = system 'Bank' { ${property}\n    description 'Keeps money' }\n`))
+    })
+  }
+
+  it('keeps the trailing comment of the last property when describing an element', async () => {
+    const body = "{\n    technology 'x' // chosen\n  }"
+    const source = SOURCE.replace("bank = system 'Bank'", `bank = system 'Bank' ${body}`)
+    const result = await apply([{ op: 'setDescription', element: 'bank', description: 'Keeps money' }], {}, source)
+    assert.equal(result.sources['model.c4'], source.replace('// chosen\n', "// chosen\n    description 'Keeps money'\n"))
+>>>>>>> de0128199121e055d945f1afde7457d91657df8f
   })
 
   it('marks views built from element includes and excludes as editable', async () => {

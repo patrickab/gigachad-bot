@@ -56,7 +56,7 @@ Except for the agent browser's stream, each one supplies how to open its connect
 | --- | --- | --- | --- | --- | --- |
 | [`ConnectionState`](streams/connection.ts.md#interface-ConnectionState) | type | ×5 | ×7 |  | `src/frontend/lib/client/streams/connection.ts:11` |
 | [`syncCursorReady`](streams/changes.ts.md#interface-syncCursorReady) | function | ×5 | ×5 | Resolve once the change feed knows the head it starts from, opening the feed if needed. | `src/frontend/lib/client/streams/changes.ts:108-114` |
-| [`subscribeToChanges`](streams/changes.ts.md#interface-subscribeToChanges) | function | ×4 | ×6 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:117-127` |
+| [`subscribeToChanges`](streams/changes.ts.md#interface-subscribeToChanges) | function | ×3 | ×5 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:117-127` |
 | [`BrowserPage`](streams/threadBrowser.ts.md#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:37-42` |
 | [`BrowserStatus`](streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as genai-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:16-26` |
 | [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×2 | ×2 | Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the… | `src/frontend/lib/client/streams/threadSocket.ts:217-227` |
@@ -64,7 +64,6 @@ Except for the agent browser's stream, each one supplies how to open its connect
 | [`BrowserConnection`](streams/threadBrowser.ts.md#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:57-61` |
 | [`BrowserFrame`](streams/threadBrowser.ts.md#interface-BrowserFrame) | interface | ×1 | ×1 | One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. | `src/frontend/lib/client/streams/threadBrowser.ts:29-34` |
 | [`BrowserInput`](streams/threadBrowser.ts.md#interface-BrowserInput) | type | ×1 | ×2 | Owner input in page coordinates, the shapes agent-browser's stream takes. | `src/frontend/lib/client/streams/threadBrowser.ts:47-52` |
-| [`ChangeEvent`](streams/changes.ts.md#interface-ChangeEvent) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/changes.ts:12-22` |
 | [`MouseButton`](streams/threadBrowser.ts.md#interface-MouseButton) | type | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:44` |
 | [`ThreadBrowserSession`](streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:73-84` |
 | [`connectionState`](streams/connection.ts.md#interface-connectionState) | function | ×1 | ×1 | The worst state among streams with subscribers, `open` when none has any. | `src/frontend/lib/client/streams/connection.ts:73-77` |
@@ -93,7 +92,7 @@ Resolve once the change feed knows the head it starts from, opening the feed if 
 - Await it before reading state that change events refresh: every change after the read then arrives as an event
 - Resolves at once without EventSource (tests, server rendering), and after a failed or slow first connection
 
-**`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:117-127` · function · ×4 files · ×6 uses
+**`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:117-127` · function · ×3 files · ×5 uses
 
 ```ts
 export function subscribeToChanges(listener: Listener, { ownDevice = false }: { ownDevice?: boolean } = {}): () => void
@@ -160,12 +159,6 @@ export type BrowserInput
 ```
 
 Owner input in page coordinates, the shapes agent-browser's stream takes.
-
-**`ChangeEvent`** · `src/frontend/lib/client/streams/changes.ts:12-22` · interface · ×1 files · ×1 uses
-
-```ts
-export interface ChangeEvent
-```
 
 **`MouseButton`** · `src/frontend/lib/client/streams/threadBrowser.ts:44` · type · ×1 files · ×1 uses
 

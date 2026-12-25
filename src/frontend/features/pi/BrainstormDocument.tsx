@@ -5,6 +5,7 @@
 // - Sections follow `documentHeadings` exactly, each under a real heading; nothing is drawn for a section it leaves out
 // - Every editable piece is a card component of ./BrainstormCards with the caller's `actions`, so its refusal lands on the card id
 // - Points and feedback are read only; tab, drafts and scroll survive a re-read since nothing here is keyed by the answer
+// - The tab panel is keyed by its tab: an open editor ends with its tab, or its draft would be saved into the next specification
 // Consumes ./brainstormDocument (model, headings) and ./BrainstormCards (record pieces); FactorySidebar.tsx renders it.
 "use client"
 
@@ -256,7 +257,7 @@ export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDism
       {document.kind === "plan" ? (
         <>
           <SpecificationTabs document={document} tab={shownTab} onSelectTab={onSelectTab} idPrefix={idPrefix} panelId={panelId} />
-          <div role="tabpanel" id={panelId} aria-labelledby={`${idPrefix}-${shownTab}`} className="flex min-w-0 flex-col gap-3">
+          <div key={shownTab} role="tabpanel" id={panelId} aria-labelledby={`${idPrefix}-${shownTab}`} className="flex min-w-0 flex-col gap-3">
             {shownSpecification !== null && <SpecificationHead line={shownSpecification} actions={actions} />}
             {sections}
           </div>

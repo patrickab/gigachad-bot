@@ -10,7 +10,7 @@ Provides:
 - Both answers are locked while the confirmed action runs
 
 Facts:
-- Enter is handled on the whole line, so Enter with the No button focused also answers yes; Space or a click answers no
+- Enter confirms only while the question itself has the focus; on a focused Yes or No the button's own click answers
 
 ## Directory
 
@@ -31,11 +31,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InlineConfirm`](#interface-InlineConfirm) | function | ×4 | ×5 | One-line yes/no question: Enter answers yes, Escape no, both answers are also buttons. | `src/frontend/components/ui/InlineConfirm.tsx:9-30` |
+| [`InlineConfirm`](#interface-InlineConfirm) | function | ×4 | ×5 | One-line yes/no question: Enter on the question answers yes, Escape no, both answers are also buttons. | `src/frontend/components/ui/InlineConfirm.tsx:12-34` |
 
 <a id="interface-InlineConfirm"></a>
 
-**`InlineConfirm`** · `src/frontend/components/ui/InlineConfirm.tsx:9-30` · function · ×4 files · ×5 uses
+**`InlineConfirm`** · `src/frontend/components/ui/InlineConfirm.tsx:12-34` · function · ×4 files · ×5 uses
 
 ```tsx
 export function InlineConfirm({ question, busy, onYes, onNo }: {
@@ -46,4 +46,4 @@ export function InlineConfirm({ question, busy, onYes, onNo }: {
 })
 ```
 
-One-line yes/no question: Enter answers yes, Escape no, both answers are also buttons.
+One-line yes/no question: Enter on the question answers yes, Escape no, both answers are also buttons.

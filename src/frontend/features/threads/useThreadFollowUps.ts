@@ -1,5 +1,5 @@
 // Messages the engine could not take (it must be replaced first, or was unreachable), held by the browser: each is sent as
-// a `prompt` once a turn ends, one per turn, oldest first. `ThreadView` takes them as `followUps`. Steers and follow-ups
+// a `prompt` once a turn ends, one per turn, oldest first. `features/pi`'s `ThreadView` takes them as `followUps`. Steers and follow-ups
 // the engine took wait in its own queue (`PendingMessages`).
 // - Held per thread at module level, not per view: they survive a tab switch while the page stays open and still go out
 //   while no view of the thread is mounted; a thread with held follow-ups is kept live (`liveThread`) until they are gone
@@ -11,9 +11,9 @@
 //   which happens once no session runs) and one that failed while a service was unreachable
 //   - The latter may have arrived all the same: it is repeated only once the thread's items show that it did not
 // - Any other failure is final: the text waits for the next turn end or for `takeBack`
-// - `takeBack` returns the unsent texts and forgets them (an interrupt puts them into the composer)
+// - `takeBack` returns the unsent messages, text and images, and forgets them (an interrupt puts them into the composer)
 import { useMemo, useSyncExternalStore } from "react"
-import { ApiError, fetchThreadItems, sendToThread, liveThread, type LiveThreadState, type OutgoingImage } from "@/lib/client"
+import { ApiError, fetchThreadItems, sendToThread, liveThread, type LiveThreadState, type OutgoingImage, type TakenBackMessage } from "@/lib/client"
 import { createStore, type Store } from "@/lib/store"
 import { describeError } from "@/lib/utils"
 
@@ -32,17 +32,17 @@ function isUnreachable(reason: unknown): boolean {
   return reason instanceof TypeError // fetch's network failure
 }
 
-/** The shape `ThreadView` takes as `followUps` (`features/pi` may not be imported from here). */
+/** Messages the engine could not take yet, listed above the composer and sent once it can. */
 export interface HeldFollowUps {
   /** The held texts, oldest first. */
   texts: string[]
   /** Why the oldest text did not go out and whether it is repeated, as shown to the user; null when no send failed. */
   waiting: string | null
-  /** A send is in flight: `takeBack` cannot return its text. */
+  /** A send is in flight: `takeBack` cannot return its message. */
   isSending: boolean
   hold: (text: string, images: OutgoingImage[]) => void
-  /** Hand every unsent text back and forget it. */
-  takeBack: () => string[]
+  /** Hand every unsent message back, oldest first, and forget it. */
+  takeBack: () => TakenBackMessage[]
 }
 
 interface HeldFollowUp {
@@ -176,7 +176,7 @@ function createFollowUpQueue(threadId: string): FollowUpQueue {
       // The notice stays with a text in flight: a refusal lists it again
       update({ held: [], waiting: sending ? waiting : null })
       if (!sending) stopWatching()
-      return held.map((followUp) => followUp.text)
+      return held.map(({ text, images }) => ({ text, images }))
     },
   }
 }

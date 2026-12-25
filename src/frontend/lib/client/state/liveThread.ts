@@ -3,6 +3,9 @@
 //   stays registered, so a view that keeps it across a remount and a newcomer share one subscriber
 // - A reload (first subscribe, resync, reconnect without cursor, `reread`) reads summary, items and checkpoints; events
 //   arriving meanwhile are held and applied after them, replacing items by id, so nothing is lost or doubled
+// - A reload that failed with a 5xx or without a connection is tried again with a growing, capped delay until it succeeds, a
+//   newer reload starts or the last holder leaves. Events stay held meanwhile: no read answers the activity they tell.
+//   A refusal (4xx) is final
 // - Checkpoints are read again after each applied `turn.ended`, so the finished turn's items get their `checkpointId`;
 //   a harness without checkpoints answers 409 and the thread has none
 // - The thread's usage sums (`threadUsage.ts`) count each `turn.ended` on arrival, not with its batch, so a held event is
@@ -75,6 +78,9 @@ const CAPABILITY_UNSUPPORTED_STATUS = 409
 
 /** How long a live notice shows: the old Pi tab's toast time. */
 export const NOTICE_DURATION_MS = 6_000
+/** Delay before a failed reload is tried again, doubled per failure in a row up to the maximum. */
+const RELOAD_RETRY_INITIAL_MS = 500
+const RELOAD_RETRY_MAX_MS = 15_000
 /** The longest `error` shown, in characters. */
 const MAX_ERROR_LENGTH = 160
 
@@ -114,6 +120,11 @@ async function readUnlessUnsupported<T>(read: () => Promise<T[]>): Promise<T[]> 
     if (isUnsupported) return []
     throw error
   }
+}
+
+/** Whether a read failed for a passing reason: the backend answered 5xx or was unreachable (fetch's TypeError). */
+function isTransientFailure(error: unknown): boolean {
+  return error instanceof ApiError ? error.status >= 500 : error instanceof TypeError
 }
 
 /** The thread's checkpoints; none when its harness has no checkpoint capability. */
@@ -171,6 +182,8 @@ function createLiveThread(threadId: string): LiveThread {
   /** Per shown notice its removal timer. */
   const noticeTimers = new Map<string, ReturnType<typeof setTimeout>>()
   let pendingEvents: EngineEvent[] = []
+  let reloadRetryTimer: ReturnType<typeof setTimeout> | undefined
+  let reloadRetryDelayMs = RELOAD_RETRY_INITIAL_MS
   /** `error` holds the socket's failure of this thread's subscription, cleared once the thread reads again. */
   let hasStreamError = false
   let cancelFlush: (() => void) | null = null
@@ -222,10 +235,26 @@ function createLiveThread(threadId: string): LiveThread {
     return { summary, thread: { ...thread, pending, contextUsage }, historyItems }
   }
 
+  const resetReloadRetry = () => {
+    clearTimeout(reloadRetryTimer)
+    reloadRetryDelayMs = RELOAD_RETRY_INITIAL_MS
+  }
+
+  const scheduleReloadRetry = () => {
+    reloadRetryTimer = setTimeout(load, reloadRetryDelayMs)
+    reloadRetryDelayMs = Math.min(reloadRetryDelayMs * 2, RELOAD_RETRY_MAX_MS)
+  }
+
   const reload = (): Promise<void> => {
+    resetReloadRetry()
+    pendingEvents = []
+    return load()
+  }
+
+  /** One attempt of a reload; the events held so far are applied once an attempt succeeds. */
+  const load = (): Promise<void> => {
     const generation = ++reloadGeneration
     checkpointGeneration += 1
-    pendingEvents = []
     cancelFlush?.()
     cancelFlush = null
     update({ isLoaded: false })
@@ -248,6 +277,7 @@ function createLiveThread(threadId: string): LiveThread {
       (error: unknown) => {
         if (generation !== reloadGeneration) return
         update({ error: messageOf(error) })
+        if (isTransientFailure(error)) scheduleReloadRetry()
       },
     )
   }
@@ -353,6 +383,7 @@ function createLiveThread(threadId: string): LiveThread {
     if (holders > 0) return
     unsubscribe?.()
     unsubscribe = null
+    resetReloadRetry()
     reloadGeneration += 1
     summaryGeneration += 1
     checkpointGeneration += 1

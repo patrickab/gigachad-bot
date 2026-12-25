@@ -4,13 +4,19 @@ Shows a document file read-only on the phone: formatted Markdown, or a chart for
 
 Consumes:
 - The file's text through the backend's file viewer
+- Change notices for the shown file
 
 Provides:
 - Relative image links resolve against the document's own folder
+- A changed file is read again and replaces the shown content in place, so the reader's scroll position stays
+
+Invariants:
+- The shown content stays mounted while a change is read: the page scrolls outside this view, and a shorter placeholder would send it to the top
 
 Facts:
 - A `.plot.json` file renders as its Plotly figure, a malformed one as an error
-- The file is read once per path; a caller that follows changes has to remount it
+- A failed read shows its error above the last content read of the same path, if there is any
+- Another path shows the loading placeholder until its own content is read
 
 ## Directory
 
@@ -21,7 +27,9 @@ Facts:
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/content/PlotElement.tsx`](../../../components/content/PlotElement.tsx.md)
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../../components/ui/DocumentLoadState.tsx.md)
+- [`src/frontend/hooks/useFollowFiles.ts`](../../../hooks/useFollowFiles.ts.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../../hooks/useLoaded.ts.md)
+- [`src/frontend/hooks/useResetOnChange.ts`](../../../hooks/useResetOnChange.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
@@ -35,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MarkdownFileView`](#interface-MarkdownFileView) | function | ×3 | ×2 | A document at full width: rendered markdown, or the figure of a plot document. | `src/frontend/features/mobile/files/MarkdownFileView.tsx:31-41` |
+| [`MarkdownFileView`](#interface-MarkdownFileView) | function | ×3 | ×2 | A document at full width: rendered markdown, or the figure of a plot document. | `src/frontend/features/mobile/files/MarkdownFileView.tsx:51-59` |
 
 <a id="interface-MarkdownFileView"></a>
 
-**`MarkdownFileView`** · `src/frontend/features/mobile/files/MarkdownFileView.tsx:31-41` · function · ×3 files · ×2 uses
+**`MarkdownFileView`** · `src/frontend/features/mobile/files/MarkdownFileView.tsx:51-59` · function · ×3 files · ×2 uses
 
 ```tsx
 export function MarkdownFileView({ path }: { path: string })

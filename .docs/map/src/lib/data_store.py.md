@@ -34,6 +34,7 @@ Facts:
 - [`src/backend/routes/file_attach.py`](../backend/routes/file_attach.py.md)
 - [`src/backend/routes/files.py`](../backend/routes/files.py.md)
 - [`src/backend/routes/fileviewer.py`](../backend/routes/fileviewer.py.md)
+- [`src/backend/routes/histories.py`](../backend/routes/histories.py.md)
 - [`src/backend/routes/projects.py`](../backend/routes/projects.py.md)
 - [`src/backend/routes/share_links.py`](../backend/routes/share_links.py.md)
 - [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
@@ -64,12 +65,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StorageNotFoundError`](#interface-StorageNotFoundError) | class | ×18 | ×37 | A requested storage key does not exist. | `src/lib/data_store.py:29-30` |
+| [`StorageNotFoundError`](#interface-StorageNotFoundError) | class | ×18 | ×38 | A requested storage key does not exist. | `src/lib/data_store.py:29-30` |
+| [`DataStore`](#interface-DataStore) | class | ×15 | ×49 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError. | `src/lib/data_store.py:64-101` |
 | [`validate_key`](#interface-validate_key) | function | ×15 | ×42 | Normalize a logical key and reject paths outside the storage root. | `src/lib/data_store.py:136-153` |
-| [`DataStore`](#interface-DataStore) | class | ×14 | ×47 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError. | `src/lib/data_store.py:64-101` |
-| [`InvalidStorageKey`](#interface-InvalidStorageKey) | class | ×12 | ×16 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/data_store.py:33-34` |
-| [`StorageConflictError`](#interface-StorageConflictError) | class | ×11 | ×21 | A file changed after the caller read the revision it is trying to save. | `src/lib/data_store.py:25-26` |
-| [`Revision`](#interface-Revision) | class | ×5 | ×27 | Opaque content revision; a digest of the stored bytes. | `src/lib/data_store.py:38-41` |
+| [`InvalidStorageKey`](#interface-InvalidStorageKey) | class | ×13 | ×17 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/data_store.py:33-34` |
+| [`StorageConflictError`](#interface-StorageConflictError) | class | ×12 | ×23 | A file changed after the caller read the revision it is trying to save. | `src/lib/data_store.py:25-26` |
+| [`Revision`](#interface-Revision) | class | ×5 | ×28 | Opaque content revision; a digest of the stored bytes. | `src/lib/data_store.py:38-41` |
 | [`Entry`](#interface-Entry) | class | ×4 | ×18 | Listing item. `size` and `revision` are None for directories, `modified` (last write) is set for files where it is… | `src/lib/data_store.py:45-51` |
 | [`Meta`](#interface-Meta) | constant | ×4 | ×20 |  | `src/lib/data_store.py:18` |
 | [`read_text`](#interface-read_text) | function | ×3 | ×6 |  | `src/lib/data_store.py:104-106` |
@@ -83,13 +84,23 @@ Facts:
 
 <a id="interface-StorageNotFoundError"></a>
 
-**`StorageNotFoundError`** · `src/lib/data_store.py:29-30` · class · ×18 files · ×37 uses
+**`StorageNotFoundError`** · `src/lib/data_store.py:29-30` · class · ×18 files · ×38 uses
 
 ```python
 class StorageNotFoundError(StorageError, FileNotFoundError)
 ```
 
 A requested storage key does not exist.
+
+<a id="interface-DataStore"></a>
+
+**`DataStore`** · `src/lib/data_store.py:64-101` · class · ×15 files · ×49 uses
+
+```python
+class DataStore(ByteStore, Protocol)
+```
+
+Key-addressed byte store. A stale `expected` revision raises StorageConflictError.
 
 <a id="interface-validate_key"></a>
 
@@ -101,19 +112,9 @@ def validate_key(key: str, *, allow_empty: bool = False) -> str
 
 Normalize a logical key and reject paths outside the storage root.
 
-<a id="interface-DataStore"></a>
-
-**`DataStore`** · `src/lib/data_store.py:64-101` · class · ×14 files · ×47 uses
-
-```python
-class DataStore(ByteStore, Protocol)
-```
-
-Key-addressed byte store. A stale `expected` revision raises StorageConflictError.
-
 <a id="interface-InvalidStorageKey"></a>
 
-**`InvalidStorageKey`** · `src/lib/data_store.py:33-34` · class · ×12 files · ×16 uses
+**`InvalidStorageKey`** · `src/lib/data_store.py:33-34` · class · ×13 files · ×17 uses
 
 ```python
 class InvalidStorageKey(ValueError)
@@ -123,7 +124,7 @@ A caller supplied an absolute or traversal-containing storage key.
 
 <a id="interface-StorageConflictError"></a>
 
-**`StorageConflictError`** · `src/lib/data_store.py:25-26` · class · ×11 files · ×21 uses
+**`StorageConflictError`** · `src/lib/data_store.py:25-26` · class · ×12 files · ×23 uses
 
 ```python
 class StorageConflictError(StorageError)
@@ -133,7 +134,7 @@ A file changed after the caller read the revision it is trying to save.
 
 <a id="interface-Revision"></a>
 
-**`Revision`** · `src/lib/data_store.py:38-41` · class · ×5 files · ×27 uses
+**`Revision`** · `src/lib/data_store.py:38-41` · class · ×5 files · ×28 uses
 
 ```python
 class Revision

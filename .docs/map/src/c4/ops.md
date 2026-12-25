@@ -50,17 +50,17 @@ The list of named operations, defined in `operation.ts`, comes from the diagram 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Operation`](ops/operation.ts.md#interface-Operation) | type | ×1 | ×1 |  | `src/c4/ops/operation.ts:7-23` |
-| [`OperationError`](ops/operation.ts.md#interface-OperationError) | class | ×1 | ×9 | A request the current model cannot honour; the message is shown to the user. | `src/c4/ops/operation.ts:43` |
+| [`Operation`](ops/operation.ts.md#interface-Operation) | type | ×1 | ×1 |  | `src/c4/ops/operation.ts:7-24` |
+| [`OperationError`](ops/operation.ts.md#interface-OperationError) | class | ×1 | ×9 | A request the current model cannot honour; the message is shown to the user. | `src/c4/ops/operation.ts:44` |
 | [`applyOperations`](ops/apply.ts.md#interface-applyOperations) | function | ×1 | ×1 | Applies `operations` in order, all or nothing. `home` is the file new top-level elements are written into (the window's… | `src/c4/ops/apply.ts:83-99` |
 
-**`Operation`** · `src/c4/ops/operation.ts:7-23` · type · ×1 files · ×1 uses
+**`Operation`** · `src/c4/ops/operation.ts:7-24` · type · ×1 files · ×1 uses
 
 ```ts
 export type Operation
 ```
 
-**`OperationError`** · `src/c4/ops/operation.ts:43` · class · ×1 files · ×9 uses
+**`OperationError`** · `src/c4/ops/operation.ts:44` · class · ×1 files · ×9 uses
 
 ```ts
 export class OperationError extends Error

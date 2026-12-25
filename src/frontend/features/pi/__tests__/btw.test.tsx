@@ -115,6 +115,21 @@ describe("sideQuestionThread", () => {
     expect(thread?.followUps).toMatchObject([{ question: "and?", answer: "more", status: "done" }])
   })
 
+  it.each([{ askedQuestion: undefined }, { askedQuestion: "why?" }])("reads a question led by the backend's reading note, asked as $askedQuestion", ({ askedQuestion }) => {
+    const readingNote = "You are in the repository's main checkout `/repo`, which you can read but not change."
+    const items = [user("u1", `${readingNote}\n\n${sideQuestionText("why?")}`), assistant("a1", "because")]
+
+    const thread = sideQuestionThread(fork, transcript(items), askedQuestion, undefined)
+
+    expect(thread).toMatchObject({ question: "why?", answer: "because", status: "done", followUps: [] })
+  })
+
+  it("takes no message that only mentions the mark inside a line for a question", () => {
+    const items = [user("u1", `What does this do:\n\nthe text ${sideQuestionText("why?")}`), assistant("a1", "It marks a question")]
+
+    expect(sideQuestionThread(fork, transcript(items), undefined, undefined)).toBeNull()
+  })
+
   it("streams the running answer into the newest exchange", () => {
     const items = [user("u1", sideQuestionText("why?")), assistant("a1", "because"), user("u2", sideQuestionText("and?"))]
 

@@ -1,9 +1,10 @@
 # `src/frontend/features/settings/SettingsMenu.tsx`
 
-The settings menu in the sidebar: system prompt, Deep Research options, display switches, desktop and host actions.
+The settings menu in the sidebar: system prompt, Deep Research and web search options, display switches, host actions.
 
 Consumes:
 - The current tab's configuration, changed through the owner's callback
+- Which of Deep Research and web search the front tab's chat has enabled, from the owner
 - Per-user settings for the glass look and the animated background
 - What the backend reports about host access and Neovim, through the settings context
 
@@ -13,9 +14,10 @@ Provides:
 
 Invariants:
 - The Neovim and host-access rows appear only once the backend has reported them; server address and dev mode appear only in the desktop app
+- The Deep Research and Web Search sections each show only while their own tool is enabled
 
 Facts:
-- Deep Research options show only while that tool is on; the domain filter and system instructions among them are read by the web search tool, not by Deep Research
+- The domain filter and system instructions belong to web search: the backend's Deep Research tool does not read them
 - Once started, the redeploy button stays disabled for as long as the component lives
 - The entrance animation comes from the popover, framer-motion animates only the exit
 
@@ -49,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SettingsMenu`](#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:71-279` |
+| [`SettingsMenu`](#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:74-293` |
 
 <a id="interface-SettingsMenu"></a>
 
-**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:71-279` · function · ×1 files · ×1 uses
+**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:74-293` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SettingsMenu({
@@ -64,5 +66,6 @@ export function SettingsMenu({
   onOpenPackages,
   models,
   researchEnabled,
+  searchEnabled,
 }: SettingsMenuProps)
 ```

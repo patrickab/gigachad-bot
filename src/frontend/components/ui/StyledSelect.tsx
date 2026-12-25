@@ -1,11 +1,21 @@
+<<<<<<< 72811ed0106e1ac2e86c9e9bf08d1dfbc4ac9a0d
 // The app's select list: a trigger, boxed or as plain text, and the list of options under it.
 // Escape inside its box closes an open list and reaches nothing around it (components/ui/MenuPopover.tsx).
+=======
+// The app's own dropdown select, as a boxed form field or as plain inline text.
+// - An open list is an escape layer (hooks/useEscapeLayer.ts): Escape closes it and nothing around it, e.g. its dialog
+// - The list is no portal, so a clipping ancestor cuts it off
+>>>>>>> de0128199121e055d945f1afde7457d91657df8f
 "use client"
 
 import { Check, ChevronDown } from "lucide-react"
 import { useRef, useState } from "react"
+<<<<<<< 72811ed0106e1ac2e86c9e9bf08d1dfbc4ac9a0d
 import { closeMenuOnEscape } from "@/components/ui/MenuPopover"
 import { useEventListener } from "@/hooks/useEventListener"
+=======
+import { useEscapeLayer } from "@/hooks/useEscapeLayer"
+>>>>>>> de0128199121e055d945f1afde7457d91657df8f
 import { useOutsidePress } from "@/hooks/useOutsidePress"
 import { cn } from "@/lib/utils"
 
@@ -30,7 +40,7 @@ export function StyledSelect({ options, value, onChange, ariaLabel = "Select opt
   const selected = options.find((option) => option.value === value)
   const close = () => setOpen(false)
   useOutsidePress(ref, close, { active: open })
-  useEventListener("document", "keydown", (e) => { if (e.key === "Escape") close() }, { active: open })
+  useEscapeLayer(close, open && !disabled)
 
   const closeToTrigger = () => {
     ref.current?.querySelector("button")?.focus()

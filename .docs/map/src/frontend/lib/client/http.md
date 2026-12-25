@@ -28,7 +28,7 @@ Chat replies and text recognition come back as event streams from a POST request
 | [`deviceId.ts`](http/deviceId.ts.md)   | Creates and keeps the id that identifies this installation to the backend. |
 | [`request.ts`](http/request.ts.md)     | The data layer's one HTTP client to the backend, with typed calls, retries while it restarts and uniform errors. |
 | [`sse.ts`](http/sse.ts.md)             | Reads a server-sent event stream from a POST request, for chat replies and text recognition. |
-| [`streaming.ts`](http/streaming.ts.md) | Turns the chat reply stream into the assistant message being shown, with its tool calls and errors. |
+| [`streaming.ts`](http/streaming.ts.md) | Decodes the chat reply stream and folds its text and tool calls into the assistant message being shown. |
 
 ## Imports from
 
@@ -46,9 +46,9 @@ Chat replies and text recognition come back as event streams from a POST request
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×20 | ×159 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
-| [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×20 | ×157 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
-| [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×17 | ×21 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
+| [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×20 | ×158 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
+| [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×20 | ×156 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
+| [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×18 | ×24 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`fetchBytes`](http/bytes.ts.md#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`; rejects with `ApiError` on a non-2xx. | `src/frontend/lib/client/http/bytes.ts:13-15` |
 | [`fileForm`](http/request.ts.md#interface-fileForm) | function | ×6 | ×6 |  | `src/frontend/lib/client/http/request.ts:207-212` |
 | [`currentConnectionPool`](http/request.ts.md#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
@@ -58,14 +58,14 @@ Chat replies and text recognition come back as event streams from a POST request
 | [`post`](http/request.ts.md#interface-post) | function | ×2 | ×2 | `retryOffline`: the POST is safe to repeat, so it waits out an unreachable backend like an idempotent request. | `src/frontend/lib/client/http/request.ts:203-205` |
 | [`requestVoid`](http/request.ts.md#interface-requestVoid) | function | ×2 | ×4 | Like `request` for endpoints whose response body is not read. | `src/frontend/lib/client/http/request.ts:183-185` |
 | [`sseStream`](http/request.ts.md#interface-sseStream) | function | ×2 | ×2 | POSTs `body` as JSON and streams the SSE response; a non-2xx rejects with ApiError. | `src/frontend/lib/client/http/request.ts:193-200` |
-| [`applyChatStreamEvent`](http/streaming.ts.md#interface-applyChatStreamEvent) | function | ×1 | ×2 | Mutates `msg` in place; the chat store publishes the copy. | `src/frontend/lib/client/http/streaming.ts:70-88` |
+| [`applyChatStreamEvent`](http/streaming.ts.md#interface-applyChatStreamEvent) | function | ×1 | ×1 | Mutates `msg` in place; the chat store publishes the copy. | `src/frontend/lib/client/http/streaming.ts:70-85` |
 | [`decodeChatStreamEvent`](http/streaming.ts.md#interface-decodeChatStreamEvent) | function | ×1 | ×1 | Malformed JSON throws: the stream loop's catch treats it as a failed turn, not a skipped event. | `src/frontend/lib/client/http/streaming.ts:17-36` |
 | [`deviceHeaders`](http/deviceId.ts.md#interface-deviceHeaders) | function | ×1 | ×1 |  | `src/frontend/lib/client/http/deviceId.ts:15-18` |
 | [`jsonInit`](http/request.ts.md#interface-jsonInit) | function | ×1 | ×2 | `body` as a JSON request; the transport gzips it when large. | `src/frontend/lib/client/http/request.ts:188-190` |
 | [`request`](http/request.ts.md#interface-request) | function | ×1 | ×1 |  | `src/frontend/lib/client/http/request.ts:178-180` |
-| [`settleRunningToolCalls`](http/streaming.ts.md#interface-settleRunningToolCalls) | function | ×1 | ×1 | Terminal sweep for tool records the turn never resolved (abort, transport failure, SSE error or stream end). Marked… | `src/frontend/lib/client/http/streaming.ts:93-111` |
+| [`settleRunningToolCalls`](http/streaming.ts.md#interface-settleRunningToolCalls) | function | ×1 | ×1 | Terminal sweep for tool records the turn never resolved (abort, transport failure, SSE error or stream end). Marked… | `src/frontend/lib/client/http/streaming.ts:90-108` |
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×20 files · ×159 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×20 files · ×158 uses
 
 ```ts
 export const apiClient
@@ -73,7 +73,7 @@ export const apiClient
 
 The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`.
 
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×20 files · ×157 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×20 files · ×156 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
@@ -81,7 +81,7 @@ export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
 
 The body of a 2xx answer; any other status rejects with ApiError.
 
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×17 files · ×21 uses
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×18 files · ×24 uses
 
 ```ts
 export class ApiError extends Error
@@ -159,7 +159,7 @@ export function sseStream(path: string, body: Record<string, unknown>): SSEStrea
 
 POSTs `body` as JSON and streams the SSE response; a non-2xx rejects with ApiError.
 
-**`applyChatStreamEvent`** · `src/frontend/lib/client/http/streaming.ts:70-88` · function · ×1 files · ×2 uses
+**`applyChatStreamEvent`** · `src/frontend/lib/client/http/streaming.ts:70-85` · function · ×1 files · ×1 uses
 
 ```ts
 export function applyChatStreamEvent(msg: Message, event: MessageStreamEvent): void
@@ -195,7 +195,7 @@ export async function jsonInit(method: string, body: unknown): Promise<RequestIn
 export async function request<T>(path: string, options: ApiInit = {}): Promise<T>
 ```
 
-**`settleRunningToolCalls`** · `src/frontend/lib/client/http/streaming.ts:93-111` · function · ×1 files · ×1 uses
+**`settleRunningToolCalls`** · `src/frontend/lib/client/http/streaming.ts:90-108` · function · ×1 files · ×1 uses
 
 ```ts
 export function settleRunningToolCalls(msg: Message, reason: string): void

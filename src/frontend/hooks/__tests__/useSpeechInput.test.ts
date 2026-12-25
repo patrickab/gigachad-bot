@@ -1,7 +1,7 @@
-// How speech input cuts sound into segments and which words two passes agree on.
-// @vitest-environment node
-import { describe, expect, it } from "vitest"
-import { agree, Segmenter } from "../useSpeechInput"
+// How speech input cuts sound into segments, which words two passes agree on, and the wait for the microphone.
+import { act, renderHook } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { agree, Segmenter, useSpeechInput } from "../useSpeechInput"
 
 const block = (level: number) => new Float32Array(2048).fill(level)
 const feed = (segmenter: Segmenter, levels: number[]) => levels.map((level) => segmenter.push(block(level))).filter(Boolean)
@@ -29,6 +29,58 @@ describe("Segmenter", () => {
     feed(segmenter, [0.001, 0.2, 0.2, 0.2])
 
     expect(segmenter.flush()).toHaveLength(4)
+  })
+})
+
+describe("waiting for the microphone", () => {
+  const stopTrack = vi.fn()
+  const getUserMedia = vi.fn<() => Promise<MediaStream>>()
+  const createAudioContext = vi.fn()
+  let grantMicrophone: () => void
+
+  class FakeAudioContext {
+    destination = {}
+    constructor() { createAudioContext() }
+    createScriptProcessor() { return { connect: vi.fn() } }
+    createMediaStreamSource() { return { connect: vi.fn() } }
+    close() { return Promise.resolve() }
+  }
+
+  beforeEach(() => {
+    const stream = { getTracks: () => [{ stop: stopTrack }] } as unknown as MediaStream
+    getUserMedia.mockImplementation(() => new Promise((resolve) => { grantMicrophone = () => resolve(stream) }))
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } })
+    vi.stubGlobal("AudioContext", FakeAudioContext)
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.clearAllMocks()
+  })
+
+  it("asks for it once when toggled twice before it answers", async () => {
+    const { result, unmount } = renderHook(() => useSpeechInput("", vi.fn()))
+
+    await act(async () => {
+      const toggles = [result.current.toggleListening(), result.current.toggleListening()]
+      grantMicrophone()
+      await Promise.all(toggles)
+    })
+
+    expect(getUserMedia).toHaveBeenCalledOnce()
+    expect(result.current.isListening).toBe(true)
+    unmount()
+  })
+
+  it("turns it off and records nothing when unmounted before it answers", async () => {
+    const { result, unmount } = renderHook(() => useSpeechInput("", vi.fn()))
+
+    const toggle = result.current.toggleListening()
+    unmount()
+    grantMicrophone()
+    await toggle
+
+    expect(stopTrack).toHaveBeenCalledOnce()
+    expect(createAudioContext).not.toHaveBeenCalled()
   })
 })
 

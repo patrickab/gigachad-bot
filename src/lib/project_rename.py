@@ -6,7 +6,7 @@ kind of reference must name it literally or percent-encoded.
 """
 from __future__ import annotations
 
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator
 from urllib.parse import quote
@@ -306,7 +306,7 @@ class PostgresKeyRelocator:
           and the paths a JSON document uses as object keys (the chat links of workbench files)
         - A disk path `new` makes `old` a mounted file everywhere, so it is read from disk from then on
         - A disk path `old` has no row to rekey, it is renamed on disk by the caller and only its references and change events move
-        - Renaming within one directory records where `old` went (`moved_to`), so devices showing it follow
+        - The change event of `old` records where it went (`moved_to`), so devices showing it follow
         """
         refs = KeyReference(old, new)
         user_id = self._scope.user_id
@@ -336,7 +336,7 @@ class PostgresKeyRelocator:
                     self._scope.record(connection, kind="document", key=new, operation="move")
                 elif Path(new).is_absolute():
                     connection.execute("DELETE FROM documents WHERE user_id = %s AND key = %s", (user_id, old))
-                    self._scope.record(connection, kind="document", key=old, operation="move")
+                    self._scope.record(connection, kind="document", key=old, operation="move", moved_to=new)
                 else:
                     # Canvas shares and log keys follow the document FK ON UPDATE CASCADE.
                     version = connection.execute(
@@ -344,8 +344,7 @@ class PostgresKeyRelocator:
                         " WHERE user_id = %s AND key = %s RETURNING version",
                         (new, user_id, old),
                     ).fetchone()[0]
-                    renamed = PurePosixPath(old).parent == PurePosixPath(new).parent
-                    self._scope.record(connection, kind="document", key=old, operation="move", moved_to=new if renamed else None)
+                    self._scope.record(connection, kind="document", key=old, operation="move", moved_to=new)
                     self._scope.record(connection, kind="document", key=new, operation="move", version=version)
         except UniqueViolation as exc:
             raise StorageConflictError(f"Destination already exists: {new}") from exc

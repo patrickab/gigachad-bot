@@ -17,12 +17,13 @@ from pydantic import BaseModel
 from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
 from backend.routes.deps import get_disk_files, get_file_roots
-from backend.routes.schemas import FileContent, OkResponse, RootFile
+from backend.routes.schemas import FileContent, OkResponse, RootFile, RootFileWrite, RootFileWritten
 from lib import git_worktree, repository_index
 from lib.disk_files import DiskFiles
 from lib.file_roots import FileRoots
 from lib.git import GitError
 from lib.host_access import list_directories
+from lib.text_merge import TextMergeConflict, TextMergeError
 
 router = APIRouter(prefix="/api/fileroots", tags=["fileroots"])
 
@@ -129,12 +130,24 @@ def browse_directories(path: Annotated[str, Query()] = "~") -> DirectoryListing:
     return DirectoryListing(path=str(directory), parent=parent, directories=names)
 
 
-@router.post("/file", response_model=OkResponse)
-def write_file(body: FileContent, files: Annotated[DiskFiles, Depends(get_disk_files)]) -> dict[str, bool]:
-    """Overwrite a file-root file and record the change for the user's other devices."""
-    with http_errors(((OSError, ValueError), 400, None)):
-        files.write(body.path, body.content)
-    return {"ok": True}
+_CHANGED_ON_DISK = "The file changed on disk in the same lines, so your text was not saved. Save again to replace the file with it."
+
+
+@router.post("/file", response_model=RootFileWritten)
+def write_file(body: RootFileWrite, files: Annotated[DiskFiles, Depends(get_disk_files)]) -> RootFileWritten:
+    """Write a file-root file and record the change for the user's other devices.
+
+    With a `base` the changes the file got since are merged in, 409 and nothing written when they touch the same lines.
+    """
+    with http_errors(
+        (TextMergeConflict, 409, _CHANGED_ON_DISK),
+        (TextMergeError, 500, None),
+        ((OSError, ValueError), 400, None),
+    ):
+        if body.base is None:
+            files.write(body.path, body.content)
+            return RootFileWritten(ok=True)
+        return RootFileWritten(ok=True, content=files.write_over(body.path, body.content, body.base))
 
 
 @router.get("/rendered", response_model=FileContent)

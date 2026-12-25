@@ -1,5 +1,6 @@
 // The sidebar's loose notes and project documents, with the actions that create, move, upload and delete them.
 // - The lists are shared resources every tab reads; each action refreshes them itself
+// - A move is announced as soon as the backend answers it: until then an open editor still saves to the old path
 // - Uploads pick files through the platform module (`@/lib/platform`), the browser's or the desktop app's chooser
 "use client"
 
@@ -10,7 +11,7 @@ import type { FileTreeCreateChoice } from "@/components/ui/file-tree/FileTree"
 import { useResource, useResourceFamily } from "@/hooks/useResource"
 import {
   addRootFilesToProject, createArchitectureSource, createDocument, createWorkbenchDocument, moveDocument, moveDocumentToFolder,
-  promoteToTexProject, removeDocument, writeBinaryDocument, announceFileRemoval, notesResource,
+  promoteToTexProject, removeDocument, writeBinaryDocument, announceFileMove, announceFileRemoval, notesResource,
   projectDocumentsResource, refreshProjectDocuments, templateSetsResource,
 } from "@/lib/client"
 import { isArchitecturePath } from "@/lib/domain/architecturePaths"
@@ -42,12 +43,11 @@ interface WorkspaceDocumentsOptions {
   /** Whether files of the workbench's kinds open in it. */
   workbench?: boolean
   onItemOpen?: (item: WorkspaceItem) => void
-  onCanvasDeleted?: (path: string) => void
 }
 
 /** Loose notes and project documents of the sidebar, with the actions that change them. Every tab shares the lists, `watchDocumentLists` keeps them current. */
 export function useWorkspaceDocuments({
-  projects, moveHistory, workbench = false, onItemOpen, onCanvasDeleted,
+  projects, moveHistory, workbench = false, onItemOpen,
 }: WorkspaceDocumentsOptions) {
   const { schedule } = useUndoDelete()
   const documents = useResourceFamily("Sidebar project documents", projectDocumentsResource, projects.map((project) => project.slug))
@@ -96,9 +96,9 @@ export function useWorkspaceDocuments({
     if (path.endsWith(".canvas") || isStoredProjectFile(path)) {
       const from = Object.entries(documents).find(([, docs]) => docs.some((doc) => doc.path === path))?.[0] ?? ""
       if (from !== scope) {
-        await moveDocument(path, from, scope)
+        const moved = await moveDocument(path, from, scope)
+        announceFileMove({ from: path, to: moved.path })
         await Promise.all([refreshProjectDocuments(from), refreshProjectDocuments(scope)])
-        onCanvasDeleted?.(path)
       }
     } else {
       await moveHistory(path, scope)
@@ -107,10 +107,10 @@ export function useWorkspaceDocuments({
 
   /** Move the stored project file `path` into the mounted `folder`, where it then behaves as a mounted file. */
   const moveToFolder = async (path: string, folder: string) => {
-    await moveDocumentToFolder(path, folder)
+    const moved = await moveDocumentToFolder(path, folder)
+    announceFileMove({ from: path, to: moved.path })
     // The stored key `project/<slug>/document/…` names the project that listed it.
     await refreshProjectDocuments(path.split("/")[1])
-    onCanvasDeleted?.(path)
   }
 
   /** Turn project `scope`'s workbench `.tex` at `path` into its LaTeX project folder, which the list then shows as a folder. */
@@ -144,7 +144,6 @@ export function useWorkspaceDocuments({
         for (const removed of await removeDocument(scope, target)) announceFileRemoval(removed)
       }
       await refreshProjectDocuments(scope)
-      onCanvasDeleted?.(path)
     })
   }
 

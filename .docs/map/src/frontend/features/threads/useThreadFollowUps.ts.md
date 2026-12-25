@@ -27,7 +27,7 @@ Facts:
 - A message held on an idle, loaded thread is sent at once, unless an earlier one is still queued or was sent since the last turn ended
 - The arrival check compares message text, so another new user message containing the same text counts as arrived
 - A message whose send is in flight cannot be taken back
-- Taking back returns the texts only: images held with them are dropped
+- Taking back returns text and images of every held message; what a view cannot show it has to drop itself
 
 ## Directory
 
@@ -51,7 +51,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`isEngineOutdated`](#interface-isEngineOutdated) | function | ×2 | ×2 | Whether a send failed only because the engine must be replaced first: hold the message, it goes out afterwards. | `src/frontend/features/threads/useThreadFollowUps.ts:25-27` |
 | [`useThreadFollowUps`](#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups for `ThreadView`, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:185-192` |
-| [`HeldFollowUps`](#interface-HeldFollowUps) | interface | ×0 | ×0 | The shape `ThreadView` takes as `followUps` (`features/pi` may not be imported from here). | `src/frontend/features/threads/useThreadFollowUps.ts:36-46` |
+| [`HeldFollowUps`](#interface-HeldFollowUps) | interface | ×1 | ×1 | Messages the engine could not take yet, listed above the composer and sent once it can. | `src/frontend/features/threads/useThreadFollowUps.ts:36-46` |
 
 <a id="interface-isEngineOutdated"></a>
 
@@ -75,10 +75,10 @@ The thread's held follow-ups for `ThreadView`, shared by every view of the threa
 
 <a id="interface-HeldFollowUps"></a>
 
-**`HeldFollowUps`** · `src/frontend/features/threads/useThreadFollowUps.ts:36-46` · interface · ×0 files · ×0 uses
+**`HeldFollowUps`** · `src/frontend/features/threads/useThreadFollowUps.ts:36-46` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface HeldFollowUps
 ```
 
-The shape `ThreadView` takes as `followUps` (`features/pi` may not be imported from here).
+Messages the engine could not take yet, listed above the composer and sent once it can.

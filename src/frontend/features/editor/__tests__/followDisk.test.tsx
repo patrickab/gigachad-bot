@@ -64,11 +64,14 @@ class FakeSocket {
   }
 }
 
-const neovim = vi.hoisted(() => ({ enabled: false, setContent: vi.fn() }))
+const neovim = vi.hoisted(() => ({ enabled: false, setContent: vi.fn(), save: async (_text: string): Promise<unknown> => undefined }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: true, enabled: neovim.enabled, setPreferred: () => {} }) }))
 vi.mock("../NeovimEditor", () => ({
   NeovimEditor: () => <div>neovim</div>,
-  useNeovimTerminal: () => ({ terminal: null, status: { state: "running" }, restart: () => {}, send: (command: { type: string; content?: string; path?: string }) => command.type === "set_content" && neovim.setContent(command.content, command.path) }),
+  useNeovimTerminal: (_document: unknown, save: (text: string) => Promise<unknown>) => {
+    neovim.save = save
+    return { terminal: null, status: { state: "running" }, restart: () => {}, send: (command: { type: string; content?: string; path?: string }) => command.type === "set_content" && neovim.setContent(command.content, command.path) }
+  },
 }))
 vi.mock("../AssistedConsoleEditor", () => ({
   AssistedConsoleEditor: ({ value, onChange, children }: { value: string; onChange: (value: string) => void; children: ReactNode }) => (
@@ -159,7 +162,7 @@ it("a dirty plain editor keeps its text, and follows again once saved", async ()
   expect(textbox).toHaveValue("mine")
 
   fireEvent.keyDown(document, { key: "s", ctrlKey: true })
-  await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledWith(PATH, "mine"))
+  await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledWith(PATH, "mine", "one"))
   await changeOnDisk(PATH, "theirs again")
   expect(textbox).toHaveValue("theirs again")
 })
@@ -174,12 +177,71 @@ it.each([
   const textbox = await documentText()
   type(textbox, "mine")
   pressSave()
-  await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledWith(PATH, "mine"))
+  await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledWith(PATH, "mine", "one"))
 
   type(textbox, typed)
   await act(async () => { write.resolve() })
   await changeOnDisk(PATH, "theirs")
   expect(textbox).toHaveValue(typed)
+})
+
+it("an edited text whose file changed on disk is saved over the text it was made from, and the merged text is shown", async () => {
+  api.writeRootFile.mockResolvedValueOnce("theirs\nmine")
+  render(<TextDocumentEditor path={PATH} slug="" onClose={vi.fn()} />)
+  const textbox = await documentText()
+  type(textbox, "one\nmine")
+  await changeOnDisk(PATH, "theirs")
+
+  pressSave()
+  await waitFor(() => expect(textbox).toHaveValue("theirs\nmine"))
+  expect(api.writeRootFile).toHaveBeenLastCalledWith(PATH, "one\nmine", "one")
+
+  type(textbox, "theirs\nmine again")
+  pressSave()
+  await waitFor(() => expect(api.writeRootFile).toHaveBeenLastCalledWith(PATH, "theirs\nmine again", "theirs\nmine"))
+})
+
+it("text typed while a merged save runs stays, and is saved over the text it was made from", async () => {
+  const write = Promise.withResolvers<string>()
+  api.writeRootFile.mockReturnValueOnce(write.promise)
+  render(<TextDocumentEditor path={PATH} slug="" onClose={vi.fn()} />)
+  const textbox = await documentText()
+  type(textbox, "one\nmine")
+  pressSave()
+  await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledTimes(1))
+  type(textbox, "one\nmine and more")
+  await act(async () => { write.resolve("theirs\nmine") })
+  expect(textbox).toHaveValue("one\nmine and more")
+
+  api.writeRootFile.mockResolvedValueOnce("theirs\nmine and more")
+  pressSave()
+  await waitFor(() => expect(textbox).toHaveValue("theirs\nmine and more"))
+  expect(api.writeRootFile).toHaveBeenLastCalledWith(PATH, "one\nmine and more", "one\nmine")
+})
+
+it("a save refused over a file changed on disk keeps the text and says so, a further save replaces the file", async () => {
+  api.writeRootFile.mockRejectedValueOnce(new api.ApiError("The file changed on disk", 409))
+  render(<TextDocumentEditor path={PATH} slug="" onClose={vi.fn()} />)
+  const textbox = await documentText()
+  type(textbox, "mine")
+  await changeOnDisk(PATH, "theirs")
+  pressSave()
+  expect(await screen.findByRole("alert")).toHaveTextContent("The file changed on disk")
+  expect(textbox).toHaveValue("mine")
+
+  pressSave()
+  // Over the text that refused it, which the backend then replaces
+  await waitFor(() => expect(api.writeRootFile).toHaveBeenLastCalledWith(PATH, "mine", "theirs"))
+  await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument())
+  expect(textbox).toHaveValue("mine")
+})
+
+it("Neovim's text is saved without a base, its session merged the file already", async () => {
+  neovim.enabled = true
+  render(<TextDocumentEditor path={PATH} slug="" onClose={vi.fn()} />)
+  await screen.findByText("neovim")
+  await act(async () => { await neovim.save("merged by Neovim") })
+  expect(api.writeRootFile).toHaveBeenLastCalledWith(PATH, "merged by Neovim", undefined)
 })
 
 it.each([

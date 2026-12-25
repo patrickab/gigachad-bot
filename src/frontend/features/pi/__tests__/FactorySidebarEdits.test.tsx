@@ -1,6 +1,7 @@
 // Tests of the Brainstorm tab's edits through the list and the document, each asserted through the `brainstorm.call` it sends:
 // rename, texts with a reason, delete, park, the plan approval controls (architect switch, Approve / Withdraw approval),
-// answering an open question in the Decide inbox, and a refusal shown on its own card, document or Decide row.
+// answering an open question in the Decide inbox, a refusal shown on its own card, document or Decide row, and a refused
+// edit staying out of the other specifications' tabs.
 import { useRef, type ComponentProps } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
@@ -197,6 +198,33 @@ describe("FactoryBrainstorm edits", () => {
 
     fireEvent.click(documentPage("p1").getByRole("button", { name: "Dismiss" }))
     expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it("a refused edit of one specification never reaches the specification of another tab", async () => {
+    const [specification] = BRAINSTORM.logs.specification.items
+    const other = { ...specification, id: "s2", seq: 9, title: "Other spec", requirements: ["other"] }
+    const brainstorm: Brainstorm = {
+      ...BRAINSTORM,
+      logs: { ...BRAINSTORM.logs, specification: { seq: 9, items: [specification, other] } },
+      graph: { ...BRAINSTORM.graph, nodes: [...BRAINSTORM.graph.nodes, node("specification", "s2", "Other spec", ["p1"])] },
+    }
+    api.callFactory.mockImplementation(async (action: string) => {
+      if (action === "brainstorm.get") return brainstorm
+      throw new api.ApiError(REFUSAL, 409, "refused")
+    })
+    render(<ScrolledBrainstorm brainstormRef={REF} origin="session-1" />)
+    await screen.findByText("Old")
+    fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
+    fireEvent.click(documentPage("p1").getByRole("button", { name: "Edit What must hold" }))
+    typeAndEnter("What must hold", "typed for Spec")
+    await documentPage("p1").findByRole("alert")
+
+    fireEvent.click(documentPage("p1").getByRole("tab", { name: "Other spec" }))
+    const strayEditor = screen.queryByRole("textbox", { name: "What must hold" })
+    if (strayEditor !== null) fireEvent.keyDown(strayEditor, { key: "Enter" })
+    expect(sentCalls().map((params) => params.id)).toEqual(["s1"])
+    expect(strayEditor).toBeNull()
+    expect(documentPage("p1").getByText("other")).toBeTruthy()
   })
 
   it.each([

@@ -4,13 +4,22 @@ import type { Link, Nodes, Root } from "mdast"
 const SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/
 const LINE_SUFFIX = /(?::\d+){1,2}$/
 
+/** Decode percent escapes, or keep the text as written when they are malformed or half streamed. */
+function decodeHref(href: string): string {
+  try {
+    return decodeURIComponent(href)
+  } catch {
+    return href
+  }
+}
+
 /**
  * Absolute path a markdown link or inline code names, null for anything else (URLs, anchors, API paths).
  *
  * - Relative paths resolve against `base`, a trailing `:line[:col]` is dropped, `~/` stays for the file API to expand
  */
 export function resolveLocalFileHref(href: string, base: string): string | null {
-  let path = decodeURIComponent(href.split("#", 1)[0].split("?", 1)[0].trim())
+  let path = decodeHref(href.split("#", 1)[0].split("?", 1)[0].trim())
   if (path.startsWith("file://")) path = path.slice("file://".length)
   else if (!path || SCHEME.test(path) || path.startsWith("//") || path.startsWith("/api/")) return null
   path = path.replace(LINE_SUFFIX, "")

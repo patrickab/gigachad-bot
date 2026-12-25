@@ -46,7 +46,7 @@ import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
 import { useHarnesses } from "@/features/threads/threadLists"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
 import { PendingMessages } from "@/features/threads/PendingMessages"
-import { isEngineOutdated } from "@/features/threads/useThreadFollowUps"
+import { isEngineOutdated, type HeldFollowUps } from "@/features/threads/useThreadFollowUps"
 import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
 import { isBtwCommand, parseSideQuestion } from "./btw"
 import type { ContextBreakdown } from "./contextUsage"
@@ -60,19 +60,6 @@ import { describeError } from "@/lib/utils"
 
 /** What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. */
 export type ThreadHeaderProps = PiTopBarHeader & { summary: ThreadSummary | null }
-
-/** Messages the engine could not take yet, held by the view, listed above the composer and sent once it can. */
-export interface ThreadFollowUps {
-  /** The held texts, oldest first. */
-  texts: string[]
-  /** Why the oldest did not go out and whether it is repeated; null when no send failed. */
-  waiting: string | null
-  /** A send is in flight: `takeBack` cannot return its text. */
-  isSending: boolean
-  hold: (text: string, images: OutgoingImage[]) => void
-  /** Hand every held text back and forget it: an interrupt puts them into the composer. */
-  takeBack: () => string[]
-}
 
 const SHELL_REFUSAL = "Shell commands (!) are not available in this chat"
 const OFFLINE_NOTICE = "Disconnected, retrying"
@@ -257,7 +244,7 @@ export interface ThreadViewProps {
   /** Takes a `/btw` side question and its images instead of the thread; rejects when it was not delivered. */
   onSideQuestion?: (text: string, images: OutgoingImage[]) => Promise<void>
   /** Holds Alt+Enter sends while the thread runs; absent, they go to the harness's own queue. */
-  followUps?: ThreadFollowUps
+  followUps?: HeldFollowUps
   turnActions?: ThreadTurnActions
   search?: ThreadTranscriptSearch
   /** What the context is made of; the header's context readout opens it. */
@@ -440,26 +427,26 @@ export function ThreadView({
     void submitFirst(firstSubmit)
   }, [firstSubmit, isLoaded])
 
-  const editTakenBack = ({ text, images }: TakenBackMessage) => setReturned(takenBackMessage(typedPrompt(text), images))
+  /** Put `messages` into the composer as one insertion: it holds one at a time, a second would replace the first. */
+  const editTakenBack = (messages: TakenBackMessage[]) => {
+    if (messages.length === 0) return
+    const text = messages.map((message) => typedPrompt(message.text)).filter(Boolean).join("\n\n")
+    setReturned(takenBackMessage(text, messages.flatMap(({ images }) => images)))
+  }
+  const takeBackHeld = () => followUps?.takeBack() ?? []
 
-  const interrupt = async () => {
+  /** Stop the turn; answers no texts for the draft, as what comes back goes in with its images. */
+  const interrupt = async (): Promise<string[]> => {
     const { returned: messages, error: failure } = await actions.interrupt()
     if (failure !== null) showError(failure)
-    if (messages.length > 0) {
-      const text = messages.map((message) => typedPrompt(message.text)).filter(Boolean).join("\n\n")
-      editTakenBack({ text, images: messages.flatMap(({ images }) => images) })
-    }
-    return followUps?.takeBack() ?? []
+    editTakenBack([...messages, ...takeBackHeld()])
+    return []
   }
 
   const connectionNotice: Notice | null = connection === "offline" ? { id: "closed", text: OFFLINE_NOTICE, tone: "error" } : null
   const readNotice: Notice | null = error ? { id: "read", text: error, tone: "error" } : null
-  const takeBackHeld = () => {
-    const texts = followUps?.takeBack() ?? []
-    setDraft((current) => [...texts, current].filter(Boolean).join("\n\n"))
-  }
   const waitingNotice: Notice | null = followUps?.waiting
-    ? { id: "waiting", text: followUps.waiting, tone: "info", action: { label: "Take back", run: takeBackHeld, disabled: followUps.isSending } }
+    ? { id: "waiting", text: followUps.waiting, tone: "info", action: { label: "Take back", run: () => editTakenBack(takeBackHeld()), disabled: followUps.isSending } }
     : null
   const viewNotices = [connectionNotice, readNotice, waitingNotice, notice].filter((shown): shown is Notice => shown !== null)
   const runNoticeCommand = (name: string, args: string) => void actions.command(name, args).catch(showError)
@@ -509,7 +496,7 @@ export function ThreadView({
             disabled={!isLoaded}
             commands={readCommands ?? NO_COMMANDS}
             dialog={composerDialog(dialog)}
-            pending={<PendingMessages threadId={threadId} held={followUps?.texts} onEdit={editTakenBack} />}
+            pending={<PendingMessages threadId={threadId} held={followUps?.texts} onEdit={(message) => editTakenBack([message])} />}
             notices={notices}
             statusLines={statusLines}
             editorText={null}

@@ -1,8 +1,8 @@
 // Held follow-ups against a fake backend: sent as `prompt` one per ended turn in order, never while the thread runs,
-// and `takeBack` hands back the unsent ones so none goes out afterwards.
+// and `takeBack` hands back the unsent ones, text and images, so none goes out afterwards.
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
-import type { EngineEvent, ThreadSummary } from "@/lib/domain/threads"
+import type { EngineEvent, TakenBackMessage, ThreadSummary } from "@/lib/domain/threads"
 import { useThreadFollowUps } from "../useThreadFollowUps"
 
 /** An engine event without the fields the fake socket fills in. */
@@ -243,28 +243,29 @@ describe("useThreadFollowUps", () => {
     expect(textsSentTo("refused")).toEqual([])
     expect(followUps.current).toMatchObject({ texts: ["go on"], waiting: "The workspace ended. Your message was not sent." })
 
-    let takenBack: string[] = []
+    let takenBack: TakenBackMessage[] = []
     act(() => {
       takenBack = followUps.current.takeBack()
     })
-    expect(takenBack).toEqual(["go on"])
+    expect(takenBack).toEqual([{ text: "go on", images: [] }])
     expect(followUps.current).toMatchObject({ texts: [], waiting: null })
   })
 
-  it("hands back the unsent texts on takeBack and sends none of them afterwards", async () => {
+  it("hands back text and images of every held message on takeBack and sends none of them afterwards", async () => {
+    const screenshot = { mimeType: "image/png", data: btoa("frog") }
     const followUps = mountFollowUps("back")
     act(() => {
-      followUps.current.hold("one", [])
+      followUps.current.hold("one", [screenshot])
       followUps.current.hold("two", [])
     })
     socket()
     await settle()
 
-    let takenBack: string[] = []
+    let takenBack: TakenBackMessage[] = []
     act(() => {
       takenBack = followUps.current.takeBack()
     })
-    expect(takenBack).toEqual(["one", "two"])
+    expect(takenBack).toEqual([{ text: "one", images: [screenshot] }, { text: "two", images: [] }])
     expect(followUps.current.texts).toEqual([])
 
     endTurn("back", "t1")

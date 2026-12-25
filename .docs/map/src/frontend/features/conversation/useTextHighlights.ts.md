@@ -43,7 +43,7 @@ Facts:
 | [`currentRange`](#interface-currentRange) | function | ×2 | ×2 | The shown hit's range, else null (its text is not rendered the way the store counted it). | `src/frontend/features/conversation/useTextHighlights.ts:56-61` |
 | [`scrollToRange`](#interface-scrollToRange) | function | ×2 | ×2 | Scrolls `root` so `range` sits in its middle. Instant: a smooth scroll would race the sentinel that loads an earlier… | `src/frontend/features/conversation/useTextHighlights.ts:104-109` |
 | [`useTextHighlights`](#interface-useTextHighlights) | function | ×2 | ×2 | Paints every hit of `highlight` in the texts mounted in `container` and the shown one apart, with the CSS Custom… | `src/frontend/features/conversation/useTextHighlights.ts:67-101` |
-| [`TextFinder`](#interface-TextFinder) | type | ×1 | ×1 | Where a query matches in one text: its spans in text order, never overlapping. | `src/frontend/features/conversation/useTextHighlights.ts:6` |
+| [`TextFinder`](#interface-TextFinder) | type | ×1 | ×2 | Where a query matches in one text: its spans in text order, never overlapping. | `src/frontend/features/conversation/useTextHighlights.ts:6` |
 | [`TextMatcher`](#interface-TextMatcher) | type | ×1 | ×1 | Compiles a query into its finder, null for a query without anything to find. A module-level function: an effect keys on… | `src/frontend/features/conversation/useTextHighlights.ts:8` |
 | [`elementHits`](#interface-elementHits) | function | ×0 | ×0 | shortcut: markdown the store counts as raw text (link targets, a phrase split by formatting) shifts the later ordinals… | `src/frontend/features/conversation/useTextHighlights.ts:34-48` |
 | [`taggedElements`](#interface-taggedElements) | function | ×0 | ×0 | The elements whose `attribute` is `value`, in document order (e.g. an answer's text blocks). | `src/frontend/features/conversation/useTextHighlights.ts:51-53` |
@@ -91,7 +91,7 @@ Highlight API (the DOM stays untouched), repainted as the texts change. Cleared 
 
 <a id="interface-TextFinder"></a>
 
-**`TextFinder`** · `src/frontend/features/conversation/useTextHighlights.ts:6` · type · ×1 files · ×1 uses
+**`TextFinder`** · `src/frontend/features/conversation/useTextHighlights.ts:6` · type · ×1 files · ×2 uses
 
 ```ts
 export type TextFinder

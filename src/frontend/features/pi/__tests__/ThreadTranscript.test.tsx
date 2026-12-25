@@ -1,4 +1,4 @@
-// Tests of the transcript over neutral thread items: factory notices, the diff of a file edit, codemode calls, UI parts, folded and pruned context, the
+// Tests of the transcript over neutral thread items: factory notices, a factory call's card, the diff of a file edit, codemode calls, UI parts, folded and pruned context, the
 // skill fold of a prompt, and the row of an ended background process.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -53,6 +53,19 @@ describe("ThreadTranscript factory notices", () => {
     expect(notice).not.toBeNull()
     expect(scrolled).toContain(notice)
     expect(screen.getByRole("button", { name: /Folded · Wave start/ }).getAttribute("aria-expanded")).toBe("true")
+  })
+})
+
+describe("ThreadTranscript factory call", () => {
+  it("shows the card the call's result carries in place of the plain row", () => {
+    const call: ThreadItem = {
+      kind: "toolCall", itemId: "f1", callId: "f1", toolName: "factory", args: { action: "waves.get", id: "0a1b2c3d" },
+      result: { content: "plain result text", isError: false, images: [], card: CARD_FIXTURES.decision as unknown as Json },
+    }
+    const { container } = render(<ThreadTranscript transcript={transcriptOf([call])} fileLinks={fileLinks} />)
+    fireEvent.click(screen.getByRole("button", { name: /^Process details/ }))
+    expect(screen.getByText(CARD_FIXTURES.decision.title)).toBeTruthy()
+    expect(container.querySelector(".pi-activity-row")).toBeNull()
   })
 })
 

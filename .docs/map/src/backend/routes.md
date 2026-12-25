@@ -42,7 +42,7 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`documents.py`](routes/documents.py.md)               | HTTP API for the documents of projects and for loose notes: list, write, upload, move, rename and remove. |
 | [`factory.py`](routes/factory.py.md)                   | HTTP access to the agent factory, which runs coding agents in the background: actions, task diffs, images, changes. |
 | [`factory_preview.py`](routes/factory_preview.py.md)   | Starts, reads and stops a running preview of a factory task's code, so its changes can be tried before merging. |
-| [`file_attach.py`](routes/file_attach.py.md)           | Attaches files from mounted host folders to chats and projects as live references, without copying them. |
+| [`file_attach.py`](routes/file_attach.py.md)           | Attaches files from mounted host folders to chats and projects, and stored project PDFs to chats, as live references. |
 | [`file_git.py`](routes/file_git.py.md)                 | Git API for mounted folders: changed files and their diffs, and creating or removing worktrees of a clone. |
 | [`file_roots.py`](routes/file_roots.py.md)             | HTTP API for the host folders a user mounts into the app: mount, clone, browse, list, read and write files. |
 | [`file_watch.py`](routes/file_watch.py.md)             | WebSocket that tells the browser when files or folders it has open change on disk. |

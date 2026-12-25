@@ -63,15 +63,15 @@ Editing changes the markdown source, not the rendered text, and only where the h
 | [`EDITABLE_TABLE_COMPONENTS`](markdown/components.tsx.md#interface-EDITABLE_TABLE_COMPONENTS) | constant | ×1 | ×1 | Table elements of an editable document: focusable cells and the strips that add a row or a column (TableCellEditor.tsx… | `src/frontend/components/content/markdown/components.tsx:31-44` |
 | [`FORMULA_COMPONENTS`](markdown/formulas.tsx.md#interface-FORMULA_COMPONENTS) | constant | ×1 | ×1 |  | `src/frontend/components/content/markdown/formulas.tsx:78` |
 | [`TASK_CHECKBOX`](markdown/boxGlyphs.ts.md#interface-TASK_CHECKBOX) | constant | ×1 | ×1 | Selects task checkboxes, which have a `[ ]` in the source. | `src/frontend/components/content/markdown/boxGlyphs.ts:20` |
-| [`escapeCurrencyDollars`](markdown/math.ts.md#interface-escapeCurrencyDollars) | function | ×1 | ×1 | Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is preceded by a… | `src/frontend/components/content/markdown/math.ts:58-70` |
-| [`normalizeMathDelimiters`](markdown/math.ts.md#interface-normalizeMathDelimiters) | function | ×1 | ×1 | Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code spans and fences. | `src/frontend/components/content/markdown/math.ts:73-86` |
-| [`proseComponents`](markdown/components.tsx.md#interface-proseComponents) | function | ×1 | ×1 | Plain elements instead of Streamdown's Tailwind-styled defaults, so `markdown.css` styles them. Fenced code goes to… | `src/frontend/components/content/markdown/components.tsx:50-91` |
+| [`escapeCurrencyDollars`](markdown/math.ts.md#interface-escapeCurrencyDollars) | function | ×1 | ×1 | Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is preceded by a… | `src/frontend/components/content/markdown/math.ts:67-78` |
+| [`normalizeMathDelimiters`](markdown/math.ts.md#interface-normalizeMathDelimiters) | function | ×1 | ×1 | Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code. | `src/frontend/components/content/markdown/math.ts:81-84` |
+| [`proseComponents`](markdown/components.tsx.md#interface-proseComponents) | function | ×1 | ×1 | Plain elements instead of Streamdown's Tailwind-styled defaults, so `markdown.css` styles them. Fenced code goes to… | `src/frontend/components/content/markdown/components.tsx:50-93` |
 | [`rehypeFormulas`](markdown/formulas.tsx.md#interface-rehypeFormulas) | function | ×1 | ×1 | Rehype plugin: marks every formula for `FORMULA_COMPONENTS` to draw. | `src/frontend/components/content/markdown/formulas.tsx:41-43` |
-| [`rehypeSafeAddresses`](markdown/addresses.ts.md#interface-rehypeSafeAddresses) | function | ×1 | ×1 | Rehype plugin: opens safe links in a new tab and shows links and images with any other address as blocked. | `src/frontend/components/content/markdown/addresses.ts:65-67` |
+| [`rehypeSafeAddresses`](markdown/addresses.ts.md#interface-rehypeSafeAddresses) | function | ×1 | ×1 | Rehype plugin: opens safe links in a new tab and shows links and images with any other address as blocked. | `src/frontend/components/content/markdown/addresses.ts:73-75` |
 | [`remarkBoxGlyphs`](markdown/boxGlyphs.ts.md#interface-remarkBoxGlyphs) | function | ×1 | ×1 | Remark plugin: box characters become read-only checkboxes. | `src/frontend/components/content/markdown/boxGlyphs.ts:69-71` |
-| [`remarkHtmlMath`](markdown/math.ts.md#interface-remarkHtmlMath) | function | ×1 | ×1 | Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `&lt;table>` cells). | `src/frontend/components/content/markdown/math.ts:130-132` |
+| [`remarkHtmlMath`](markdown/math.ts.md#interface-remarkHtmlMath) | function | ×1 | ×1 | Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `&lt;table>` cells). | `src/frontend/components/content/markdown/math.ts:128-130` |
 | [`remarkLiteralTags`](markdown/literalTags.ts.md#interface-remarkLiteralTags) | function | ×1 | ×1 | Remark plugin: raw HTML tags outside `allowedTags`, and unpaired allowed ones, render as literal text. | `src/frontend/components/content/markdown/literalTags.ts:82-92` |
-| [`singleDollarEnd`](markdown/math.ts.md#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:41-50` |
+| [`singleDollarEnd`](markdown/math.ts.md#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:50-59` |
 | [`sourceTables`](markdown/markdownTables.ts.md#interface-sourceTables) | function | ×1 | ×1 | The pipe tables of `source` in document order. Empty when it also holds raw HTML tables: rendered tables could then not… | `src/frontend/components/content/markdown/markdownTables.ts:42-65` |
 | [`useTableEditing`](markdown/TableCellEditor.tsx.md#interface-useTableEditing) | function | ×1 | ×1 | Table editing of one markdown root: its event handlers, and the open cell editor as `editor`. | `src/frontend/components/content/markdown/TableCellEditor.tsx:44-167` |
 | [`withTask`](markdown/sourceBlocks.ts.md#interface-withTask) | function | ×1 | ×1 | `source` with task `index` checked or unchecked, or null when it does not hold the `count` tasks shown. | `src/frontend/components/content/markdown/sourceBlocks.ts:69-74` |
@@ -123,7 +123,7 @@ export const TASK_CHECKBOX
 
 Selects task checkboxes, which have a `[ ]` in the source.
 
-**`escapeCurrencyDollars`** · `src/frontend/components/content/markdown/math.ts:58-70` · function · ×1 files · ×1 uses
+**`escapeCurrencyDollars`** · `src/frontend/components/content/markdown/math.ts:67-78` · function · ×1 files · ×1 uses
 
 ```ts
 export function escapeCurrencyDollars(input: string): string
@@ -134,15 +134,15 @@ preceded by a non-space and, stricter than pandoc, not followed by a letter, dig
 Every other `$` becomes `\$`, so "costs $5 and $10" stays text.
 Code spans, fences and already escaped `\$` are untouched. Run before `normalizeMathDelimiters`.
 
-**`normalizeMathDelimiters`** · `src/frontend/components/content/markdown/math.ts:73-86` · function · ×1 files · ×1 uses
+**`normalizeMathDelimiters`** · `src/frontend/components/content/markdown/math.ts:81-84` · function · ×1 files · ×1 uses
 
 ```ts
 export function normalizeMathDelimiters(input: string): string
 ```
 
-Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code spans and fences.
+Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code.
 
-**`proseComponents`** · `src/frontend/components/content/markdown/components.tsx:50-91` · function · ×1 files · ×1 uses
+**`proseComponents`** · `src/frontend/components/content/markdown/components.tsx:50-93` · function · ×1 files · ×1 uses
 
 ```tsx
 export function proseComponents(renderers: CodeRenderers): Components
@@ -159,7 +159,7 @@ export function rehypeFormulas()
 
 Rehype plugin: marks every formula for `FORMULA_COMPONENTS` to draw.
 
-**`rehypeSafeAddresses`** · `src/frontend/components/content/markdown/addresses.ts:65-67` · function · ×1 files · ×1 uses
+**`rehypeSafeAddresses`** · `src/frontend/components/content/markdown/addresses.ts:73-75` · function · ×1 files · ×1 uses
 
 ```ts
 export function rehypeSafeAddresses()
@@ -175,7 +175,7 @@ export function remarkBoxGlyphs()
 
 Remark plugin: box characters become read-only checkboxes.
 
-**`remarkHtmlMath`** · `src/frontend/components/content/markdown/math.ts:130-132` · function · ×1 files · ×1 uses
+**`remarkHtmlMath`** · `src/frontend/components/content/markdown/math.ts:128-130` · function · ×1 files · ×1 uses
 
 ```ts
 export function remarkHtmlMath()
@@ -193,7 +193,7 @@ export function remarkLiteralTags(allowedTags: string[])
 
 Remark plugin: raw HTML tags outside `allowedTags`, and unpaired allowed ones, render as literal text.
 
-**`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:41-50` · function · ×1 files · ×1 uses
+**`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:50-59` · function · ×1 files · ×1 uses
 
 ```ts
 export function singleDollarEnd(text: string, open: number): number

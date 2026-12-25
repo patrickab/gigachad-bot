@@ -239,6 +239,20 @@ describe("LaTeXMarkdown blocks and outline", () => {
     press()
     expect(rows()).toBe("10,9,11")
   })
+
+  it.each([
+    ["plain numbers", ["-10", "-2", "1", "3"]],
+    ["mixed minus signs and currencies", ["\u2212$20", "$-10", "\u20135 €", "CHF -4", "-US$3", "+1", "$2"]],
+  ])("sorts negative numbers by value: %s", async (_case, ascending) => {
+    const written = [...ascending].reverse()
+    const cells = written.map((cell) => `| ${cell.replaceAll("$", "\\$")} |`)
+    render(<LaTeXMarkdown content={["| n |", "|---|", ...cells].join("\n")} />)
+    const rows = () => screen.getAllByRole("cell").map((cell) => cell.textContent)
+    await screen.findByRole("table")
+    expect(rows()).toEqual(written)
+    fireEvent.click(screen.getByRole("button", { name: /^n/ }))
+    expect(rows()).toEqual(ascending)
+  })
 })
 
 describe("LaTeXMarkdown checkboxes", () => {
@@ -338,6 +352,17 @@ describe("LaTeXMarkdown links to headings", () => {
   })
 })
 
+describe("LaTeXMarkdown fenced code", () => {
+  it.each([["python", "python"], ["yaml", "yaml"], ["{python}", "text"]])("shows a %s fence starting with a diagram keyword as code", async (language, label) => {
+    const container = await renderMarkdown(`\`\`\`${language}\ngraph = {"a": 1}\n\`\`\``)
+    await waitFor(() => expect(container.textContent).toBe(`${label}graph = {"a": 1}`))
+  })
+  it.each(["", "text", "mermaid", "Mermaid"])("draws a fence tagged %j that holds a diagram", async (language) => {
+    const container = await renderMarkdown(`\`\`\`${language}\ngraph TD\n  a --> b\n\`\`\``)
+    await waitFor(() => expect(container.querySelector("svg[aria-roledescription^='flowchart']")).not.toBeNull())
+  })
+})
+
 describe("LaTeXMarkdown addresses", () => {
   const BLOCKED = "blocked"
 
@@ -376,6 +401,19 @@ describe("LaTeXMarkdown addresses", () => {
     expect(link?.getAttribute("href")).toBe(expected)
     expect(link?.target).toBe("_blank")
     expect(link?.rel).toBe("noopener noreferrer")
+  })
+
+  it.each(["id", "name"])("keeps a bare anchor with %s as jump target, a stripped link beside it is blocked", (attribute) => {
+    const jumped: Element[] = []
+    Element.prototype.scrollIntoView = function (this: Element) { jumped.push(this) }
+    const content = `<a ${attribute}="x"></a>\n\nTarget\n\n[go](#x) <a ${attribute}="y" href="javascript:alert(1)">run</a>`
+    const { container } = render(<LaTeXMarkdown content={content} />)
+    fireEvent.click(screen.getByText("go"))
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView")
+
+    expect(jumped).toEqual([container.querySelector(`a[${attribute}="user-content-x"]`)])
+    expect(container.querySelector("[title^='Blocked URL: ']")?.textContent).toBe("run [blocked]")
+    expect(container.textContent?.match(/\[blocked\]/g)).toHaveLength(1)
   })
 
   it.each([

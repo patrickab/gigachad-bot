@@ -153,7 +153,7 @@ describe("DocumentEditor text files", () => {
 
     await screen.findByRole("textbox", { name: "Document text" })
     fireEvent.keyDown(document, { key: "s", ctrlKey: true })
-    await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledWith("/repo/notes.md", "# Notes"))
+    await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledWith("/repo/notes.md", "# Notes", "# Notes"))
     expect(api.writeDocument).not.toHaveBeenCalled()
   })
 })

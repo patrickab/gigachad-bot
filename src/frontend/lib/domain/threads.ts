@@ -150,8 +150,8 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
    * `output` empty for a success, else the error text; a nested call without a result did not finish.
    */
   | { type: "tool_call"; callId: string; name: string; input: Json; parentCallId?: string }
-  /** `diff`: the unified patch of the file change the call made. `durationMs`: how long the tool ran. */
-  | { type: "tool_result"; callId: string; output: string; isError: boolean; diff?: string; durationMs?: number; images?: ImageRef[]; parentCallId?: string }
+  /** `diff`: the unified patch of the file change the call made. `card`: see `ToolResult`. `durationMs`: how long the tool ran. */
+  | { type: "tool_result"; callId: string; output: string; isError: boolean; diff?: string; card?: Json; durationMs?: number; images?: ImageRef[]; parentCallId?: string }
   | { type: "subagent"; session: ThreadId; title: string }
   | { type: "native"; harness: HarnessId; kind: string; data: Json }
   | ({ type: "status" } & StatusLine)
@@ -259,6 +259,8 @@ export interface ToolResult {
   images: ThreadImage[]
   /** The unified patch of the file change the call made. */
   diff?: string
+  /** What the tool offers people to show in place of `content`, never read by the agent; absent when it gave none. */
+  card?: Json
   /** How long the tool ran, without the model's time; absent when it did not run or none was kept. */
   durationMs?: number
 }

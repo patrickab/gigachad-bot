@@ -1,5 +1,6 @@
 // One factory task on the phone (`/m/task`): its session, brief, handoff and changes, with exactly the commands the core
 // accepts now (`FactoryTask.actions`) and a composer to its coder while it takes messages.
+// - The handoff and the brief's final message are the core's `lastMessage` (`useTaskLastMessage`), never a timeline entry
 "use client"
 
 import { useState } from "react"
@@ -10,9 +11,8 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { shownState, taskRevision, taskStatusLine, taskTone } from "@/features/factory/states"
 import { taskBrief } from "@/features/factory/taskBrief"
-import { handoffOf } from "@/features/factory/TaskHandoff"
 import { useTaskReview } from "@/features/factory/taskReview"
-import { useFactoryTask, useFactoryTasks } from "@/features/factory/useFactoryTasks"
+import { useFactoryTask, useFactoryTasks, useTaskLastMessage } from "@/features/factory/useFactoryTasks"
 import { useTaskDiff } from "@/features/factory/useTaskDiff"
 import { useTaskSession } from "@/features/factory/useTaskSession"
 import { useTaskTimeline } from "@/features/factory/useTaskTimeline"
@@ -44,13 +44,14 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
   const diff = useTaskDiff(taskId, timeline.entries.length, task !== undefined && task.state !== null)
   const canMessage = task?.actions.includes("tasks.message") ?? false
   const review = useTaskReview(taskId, task && shownState(task), canMessage, diff.files)
-  const handoff = isRunning ? undefined : handoffOf(timeline.entries)
+  const { lastMessage, error: lastMessageError } = useTaskLastMessage(taskId, revision)
+  const handoff = isRunning ? null : lastMessage
   const [chosen, setPane] = useState<TaskPane | null>(null)
   const [isMenuOpen, setMenuOpen] = useState(false)
   const [confirmsCancel, setConfirmsCancel] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // A finished task opens on its outcome, a running one on what its agent does
-  const pane: TaskPane = chosen === null || (chosen === "handoff" && handoff === undefined) ? (handoff === undefined ? "session" : "handoff") : chosen
+  const pane: TaskPane = chosen === null || (chosen === "handoff" && !handoff) ? (handoff ? "handoff" : "session") : chosen
 
   const closeMenu = () => { setMenuOpen(false); setConfirmsCancel(false) }
   const run = async (command: "retry" | "cancel") => {
@@ -65,7 +66,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
   }
   const canRetry = task?.actions.includes("tasks.retry") ?? false
   const canCancel = task?.actions.includes("tasks.cancel") ?? false
-  const shownError = error || listError || timeline.error || diff.error
+  const shownError = error || listError || timeline.error || diff.error || lastMessageError
 
   return (
     <MobileScreen
@@ -78,7 +79,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
         <Segments label="Task view" value={pane} onChange={setPane} options={[
           { value: "session", label: "Session" },
           { value: "brief", label: "Brief" },
-          ...(handoff === undefined ? [] : [{ value: "handoff" as const, label: "Handoff" }]),
+          ...(handoff ? [{ value: "handoff" as const, label: "Handoff" }] : []),
           { value: "changes", label: "Changes", count: diff.files?.length },
         ]} />
         <ErrorText className="px-4 py-1">{shownError}</ErrorText>
@@ -87,7 +88,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
           : pane === "session" ? <TaskSessionPane key={task.sessionId} sessionId={task.sessionId} revision={revision} isRunning={isRunning} />
           : <div className="min-h-0 flex-1 overflow-y-auto">
             {pane === "changes" ? <DiffView files={diff.files} review={review} canSend={canMessage} />
-              : <article className="px-4 pb-6 text-sm">{pane === "brief" ? <LaTeXMarkdown content={taskBrief(task, timeline.entries)} /> : handoff ? <LaTeXMarkdown content={handoff} /> : <EmptyNote>No handoff</EmptyNote>}</article>}
+              : <article className="px-4 pb-6 text-sm">{pane === "brief" ? <LaTeXMarkdown content={taskBrief(task, lastMessage, timeline.entries)} /> : handoff ? <LaTeXMarkdown content={handoff} /> : <EmptyNote>No handoff</EmptyNote>}</article>}
           </div>}
         {canMessage && pane !== "changes" && (
           <MobileComposer isRunning={false} draftKey={`task:${taskId}`} placeholder={task?.question ? "Answer" : "Message the coder"}

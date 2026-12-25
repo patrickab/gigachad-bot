@@ -62,7 +62,7 @@ change log + SSE                    |-- /v1 completion gateway
 - User-wide values are resources (`state/resource.ts`, instances in `state/resources.ts`): one cached value, one request. A mutation sets its response or refreshes the resource, never a local copy.
 - Where fresh values come from:
   - Lists with change rows: `watchDocumentLists`, mounted once in `AppShell`. The phone has no `AppShell`: its lists subscribe themselves
-  - Plugins and project lists with folder entries: `revalidateOnActivation`, when a tab comes to the front
+  - Plugins, project lists with folder entries or architecture sources, and architectures: `revalidateOnActivation`, when a tab comes to the front
   - Mount trees and worktrees: `revalidateMounts`, while the sidebar is open
   - Threads: `WS /api/threads/ws`. A thread's workspace is polled
   - Open disk files: `WS /api/files/watch`
@@ -152,7 +152,7 @@ Three folders in the home directory are shared by several programs. Each can be 
 - `completion-bridge` imports no harness-bridge and uses `getAgentDir` of the Pi SDK.
 
 - Stores are scoped to the authenticated user at construction. No store operation takes a user id.
-- A write is checked only when it passes the revision it read: `project.json` updates, the project catalog, prompts, model configuration, architecture. Chats, notes, project documents and assets are unguarded: the last writer wins. A write to a mounted file replaces it whole (`lib/atomic_write.py`), also unguarded.
+- A write is checked only when it passes the revision it read: `project.json` updates, the project catalog, prompts, model configuration, architecture, and a chat save that names its `expected_revision`. Other chat writes, notes, project documents and assets are unguarded: the last writer wins. A write to a mounted file replaces it whole (`lib/atomic_write.py`). It is checked only when it names its `base`, the text it was made from, as the plain text editor does: changes the file got since are merged in, and changes to the same lines are refused (409). Without `base`, as for canvas files, whose JSON a text merge would break, it is unguarded.
 - `DataStore.apply(writes, deletes)` is atomic: one stale revision aborts the batch.
 - `documents.meta` caches chat tree metadata, outgoing references and the uploads a chat shows, so listings and delete cleanup never read bodies. Missing or stale meta is rebuilt from the body, except `hosts` of an annotation canvas (the files opened with it): losing it lets cleanup delete annotations still in use.
 - Development and production have separate databases but share the document mirror, the workbench folder, user memory, plugins, the Pi engine, genai-host's Pi agent directory and threads store, and the factory.
@@ -182,7 +182,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 
 ### Renames and moves
 
-- `lib/project_rename.py` rewrites every exact reference and the key in one transaction, change records included. Only a rename within a folder records the new key, so other devices' tabs follow it. After a project rename or a move only the acting device moves its tabs.
+- `lib/project_rename.py` rewrites every exact reference and the key in one transaction, change records included. A document's rename or move records the new key or disk path, so other devices' tabs follow it. After a project rename only the acting device moves its tabs.
 - A project rename also moves its workbench folders on disk before the transaction. A failed transaction moves them back; a crash in between is not recovered.
 - Renaming a file of a LaTeX project rewrites its references in `.tex` and `.bib` (`lib/latex_references.py`). A failure there is logged and keeps the rename.
 - Card, tab and file changes of `project.json` go through `ProjectStore`'s reread-and-reapply loop: devices edit it concurrently. Deleting a chat rewrites its tab list in the same commit, guarded and retried the same way (`ChatStore`).
@@ -219,7 +219,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 
 - A mounted file is a live reference (`Attachment.vaultPath`), read again on send and on open. A missing one keeps its last text, read-only. Pasted images and drawings are snapshots.
 - Text edits save to the source first, then update the chat.
-- The PDF library is keyed by file name, its extraction by the name's stem: a different PDF with the same name, uploaded, mounted or from a project, replaces the PDF and deletes the old extraction.
+- The PDF library is keyed by file name, its extraction by the name's stem: a different PDF with the same name, uploaded, mounted or from a project, replaces the PDF and deletes the old extraction. Attaching a mounted or project PDF, and opening a project PDF's agent chat, brings the library to that PDF first, so switching between two namesakes extracts again.
 - Extraction runs in the backend, one MinerU process per PDF (`lib/mineru.py`). Mounted and project PDFs share one queue per backend process; one uploaded into a chat is parsed inside the send, outside that queue.
 - A PDF that failed in the queue is remembered by name and content hash for 10 minutes, per backend process (`lib/extract_queue.py`). In that time it is not queued again and the attach answer reports it as `extractionFailed`: an open PDF is attached again every few seconds and would otherwise repeat the failure without end.
 - A changed PDF drops its extraction at once. A chat attachment keeps its last text until the new one is there.

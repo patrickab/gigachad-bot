@@ -49,6 +49,7 @@ Facts:
 ## Imported by
 
 - [`src/backend/routes/assets.py`](../backend/routes/assets.py.md)
+- [`src/backend/routes/workbench.py`](../backend/routes/workbench.py.md)
 - [`src/lib/attachments.py`](attachments.py.md)
 - [`src/lib/document_service.py`](document_service.py.md)
 
@@ -56,7 +57,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`sync_library_pdf`](#interface-sync_library_pdf) | function | ×2 | ×3 | `replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*. | `src/lib/attachment_materialize.py:58-63` |
+| [`sync_library_pdf`](#interface-sync_library_pdf) | function | ×3 | ×5 | `replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*. | `src/lib/attachment_materialize.py:58-63` |
 | [`OnMarkdown`](#interface-OnMarkdown) | constant | ×1 | ×1 |  | `src/lib/attachment_materialize.py:24` |
 | [`is_library_pdf`](#interface-is_library_pdf) | function | ×1 | ×2 | Whether the library's extraction of *name* belongs to *content*: its PDF is the same file, or was never stored. | `src/lib/attachment_materialize.py:53-55` |
 | [`materialize`](#interface-materialize) | function | ×1 | ×3 | This user's cached MinerU markdown for the PDF *name*, or None on a cache miss. | `src/lib/attachment_materialize.py:152-169` |
@@ -69,7 +70,7 @@ Facts:
 
 <a id="interface-sync_library_pdf"></a>
 
-**`sync_library_pdf`** · `src/lib/attachment_materialize.py:58-63` · function · ×2 files · ×3 uses
+**`sync_library_pdf`** · `src/lib/attachment_materialize.py:58-63` · function · ×3 files · ×5 uses
 
 ```python
 def sync_library_pdf(assets: AssetStore, name: str, content: bytes) -> str

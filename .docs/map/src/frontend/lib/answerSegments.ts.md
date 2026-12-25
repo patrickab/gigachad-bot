@@ -45,7 +45,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`answerText`](#interface-answerText) | function | ×4 | ×5 | The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too. | `src/frontend/lib/answerSegments.ts:77-79` |
-| [`appendAnswerLine`](#interface-appendAnswerLine) | function | ×2 | ×2 | `content` followed by `line` as answer text: reasoning that was cut off ends first, else the line would count as… | `src/frontend/lib/answerSegments.ts:82-87` |
+| [`appendAnswerLine`](#interface-appendAnswerLine) | function | ×3 | ×4 | `content` followed by `line` as answer text: reasoning that was cut off ends first, else the line would count as… | `src/frontend/lib/answerSegments.ts:82-87` |
 | [`splitAnswer`](#interface-splitAnswer) | function | ×2 | ×2 | The answer's segments, never empty ones; reasoning blocks with nothing between them are one segment. | `src/frontend/lib/answerSegments.ts:28-57` |
 | [`segmentsHead`](#interface-segmentsHead) | function | ×1 | ×1 | The first segments, up to a collapsed card's share of answer text; reasoning does not count. | `src/frontend/lib/answerSegments.ts:60-74` |
 | [`AnswerSegment`](#interface-AnswerSegment) | interface | ×0 | ×0 |  | `src/frontend/lib/answerSegments.ts:12-17` |
@@ -62,7 +62,7 @@ The answer without its reasoning. While it streams, the beginning of a tag at it
 
 <a id="interface-appendAnswerLine"></a>
 
-**`appendAnswerLine`** · `src/frontend/lib/answerSegments.ts:82-87` · function · ×2 files · ×2 uses
+**`appendAnswerLine`** · `src/frontend/lib/answerSegments.ts:82-87` · function · ×3 files · ×4 uses
 
 ```ts
 export function appendAnswerLine(content: string, line: string): string

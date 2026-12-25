@@ -13,7 +13,7 @@ retried when another edit committed first.
 """
 
 import asyncio
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
@@ -89,8 +89,9 @@ async def apply_operations(
 @router.put("/{slug}/source", response_model=WorkspaceResponse)
 async def write_source(file: SourceFile, store: ArchitectureStore = Depends(get_architecture_store)) -> WorkspaceResponse:
     """Hand edits must parse cleanly; the model is never saved in a state the diagram cannot show.
-    Connections and view entries left naming an element the edit removed are dropped with it."""
-    change = Change([{"op": "pruneDangling"}], edit=lambda sources: {**sources, file.path: file.content}, strict=True)
+    Connections and view entries left naming an element the edit removed are dropped with it; any
+    other name that does not resolve, like a typo, refuses the save."""
+    change = Change([], edit=lambda sources: {**sources, file.path: file.content}, strict=True, prune=True)
     return _response(await architecture_service.apply(store, change))
 
 
@@ -113,7 +114,9 @@ async def create_source(
 
 
 @router.delete("/{slug}/source", response_model=WorkspaceResponse)
-async def delete_source(path: list[str] = Query(...), store: ArchitectureStore = Depends(get_architecture_store)) -> WorkspaceResponse:
+async def delete_source(
+    path: Annotated[list[str], Query()], store: ArchitectureStore = Depends(get_architecture_store),
+) -> WorkspaceResponse:
     """Deletes every ``path`` together (a system with its modules). Connections and view
     entries naming their elements go with them; it is refused only while the remaining
     files still need something else in them, e.g. the element kinds a ``specification`` declares.
@@ -127,5 +130,5 @@ async def delete_source(path: list[str] = Query(...), store: ArchitectureStore =
             raise ArchitectureNotFound(f"Source file not found: {missing[0]}")
         return {name: text for name, text in sources.items() if name not in path}
 
-    change = Change([{"op": "pruneDangling"}], edit=drop, strict=True)
+    change = Change([], edit=drop, strict=True, prune=True)
     return _response(await architecture_service.apply(store, change))

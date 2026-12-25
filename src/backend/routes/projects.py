@@ -43,6 +43,11 @@ class SaveTabRequest(ChatSnapshot):
     tab_name: str | None = None
 
 
+class SavedTab(StatusResponse):
+    # The saved chat's revision.
+    revision: str
+
+
 class UpdateProjectRequest(BaseModel):
     name: str | None = None
     archived: bool | None = None
@@ -165,12 +170,13 @@ def delete_card(slug: str, card_id: str, store: ProjectStore = Depends(get_proje
         return store.delete_card(slug, card_id)
 
 
-@router.put("/{slug}/tabs/{filename:path}", response_model=StatusResponse)
+@router.put("/{slug}/tabs/{filename:path}", response_model=SavedTab)
 def save_project_tab(
     slug: str,
     filename: str,
     data: SaveTabRequest,
     store: ProjectStore = Depends(get_project_store),
 ) -> dict[str, str]:
-    with http_errors(_PROJECT_NOT_FOUND, (ValueError, 409, None)):
+    """Save a project's chat and its tab: 409 when the file holds another chat, 412 when it no longer has the expected revision."""
+    with http_errors(_PROJECT_NOT_FOUND, (StorageConflictError, 412, None), (ValueError, 409, None)):
         return store.save_tab(slug, filename, data.model_dump())

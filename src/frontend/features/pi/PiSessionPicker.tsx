@@ -2,6 +2,8 @@
 // - Previews take the whole transcript once per row version (`readSessionTranscript`) and draw it with `ThreadTranscript`: a
 //   thread held live and loaded answers from its live state, every other one is requested
 // - Only the highlighted row and its direct neighbours are read, once the highlight rests; leaving them aborts the request
+// - An archived, restored or deleted row is hidden only while its request runs; after it the shared list, which
+//   `archiveSessionRow` and `deleteSessionRow` update, alone decides where a row shows
 // - Content search is the engine's thread search; a picked hit opens the thread at it (`focusThreadSearchHit`)
 "use client"
 
@@ -44,6 +46,12 @@ const previews = new Map<string, { updatedAt: string; transcript: Transcript }>(
 const ARCHIVE_STOP = "Archive"
 
 const isArchived = (row: SessionRow) => row.thread.archived
+
+type RowAction = "archive" | "restore" | "delete"
+
+function runRowAction(row: SessionRow, action: RowAction) {
+  return action === "delete" ? deleteSessionRow(row) : archiveSessionRow(row, action === "archive")
+}
 
 /**
  * Read the previews of `wanted`, in that order, once it rests for `PREVIEW_REST_MS`, and abort the reads of all other rows.
@@ -154,8 +162,8 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   const now = useNowMs()
   const { tab, dropItem } = useTab()
   const [query, setQuery] = useState("")
-  // Rows being removed from the list they are in, hidden at once: `<key>|<archived>`, so a restored row shows in its new list
-  const [removing, setRemoving] = useState<ReadonlySet<string>>(() => new Set())
+  // Keys of the rows whose archive, restore or delete runs, hidden at once
+  const [changing, setChanging] = useState<ReadonlySet<string>>(() => new Set())
   // The row Delete armed: the next Delete or `a` acts on it, only while it is still the highlighted one
   const [armed, setArmed] = useState<string | null>(null)
   const [actionError, setActionError] = useState("")
@@ -166,35 +174,37 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   const projects = [...new Set(listed.filter((row) => !isArchived(row)).map(projectOf))]
   const filter = useProjectFilter(projects, [ARCHIVE_STOP])
   const inArchive = filter.active === ARCHIVE_STOP
-  const removingKey = (row: SessionRow) => `${row.key}|${isArchived(row)}`
-  const inProject = (row: SessionRow) => isArchived(row) === inArchive && !removing.has(removingKey(row))
+  const inProject = (row: SessionRow) => isArchived(row) === inArchive && !changing.has(row.key)
     && (filter.active === null || inArchive || projectOf(row) === filter.active)
   useResetOnChange(open, (isOpen) => { if (!isOpen) { setQuery(""); filter.reset(); setArmed(null) } })
   const rowsByKey = useMemo(() => new Map(listed.map((row) => [row.key, row])), [listed])
   if (!hostAccess || !open) return null
 
   const rows = listed.filter(inProject)
+  const changeRow = async (row: SessionRow, action: RowAction) => {
+    setChanging((current) => new Set(current).add(row.key))
+    try {
+      await runRowAction(row, action)
+    } finally {
+      setChanging((current) => new Set([...current].filter((key) => key !== row.key)))
+    }
+  }
   const remove = async (row: SessionRow, action: "archive" | "delete") => {
     setActionError("")
-    const hidden = removingKey(row)
-    setRemoving((current) => new Set(current).add(hidden))
     try {
-      const thread = await (action === "archive" ? archiveSessionRow(row, true) : deleteSessionRow(row))
+      await changeRow(row, action)
       // The front tab showing the removed thread falls back to the start page
-      if (piThreadOf(tab) === thread.threadId) dropItem()
+      if (piThreadOf(tab) === row.key) dropItem()
     } catch (cause) {
-      setRemoving((current) => new Set([...current].filter((key) => key !== hidden)))
       setActionError(errorMessage(cause, `Could not ${action} this session`))
     }
   }
   const openRow = async (row: SessionRow) => {
     setActionError("")
-    const hidden = removingKey(row)
     try {
       // An archived session is restored by opening it
-      const thread = isArchived(row) ? await archiveSessionRow(row, false) : row.thread
-      if (isArchived(row)) setRemoving((current) => new Set(current).add(hidden))
-      onOpenItem(threadItem(thread, null))
+      if (isArchived(row)) await changeRow(row, "restore")
+      onOpenItem(threadItem(row.thread, null))
     } catch (cause) {
       setActionError(errorMessage(cause, "Could not open this session"))
     }

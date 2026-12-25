@@ -16,7 +16,7 @@ Invariants:
 
 Facts:
 - Streamdown's `inlineCode` entry is not used: it wraps `code` in a new component whenever the component map changes
-- A code block starting with a Mermaid keyword is drawn as a Mermaid diagram whatever its language tag says, except a `markmap` block, which is drawn as a mind map
+- A block tagged `mermaid` in any case is drawn as a diagram; an untagged or `text` block only when it starts with a Mermaid keyword; `markmap` blocks are drawn as mind maps
 - An untagged block with at least 8 box-drawing characters over 3 lines is shown as plain text art
 
 ## Directory
@@ -37,7 +37,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`EDITABLE_TABLE_COMPONENTS`](#interface-EDITABLE_TABLE_COMPONENTS) | constant | ×1 | ×1 | Table elements of an editable document: focusable cells and the strips that add a row or a column (TableCellEditor.tsx… | `src/frontend/components/content/markdown/components.tsx:31-44` |
-| [`proseComponents`](#interface-proseComponents) | function | ×1 | ×1 | Plain elements instead of Streamdown's Tailwind-styled defaults, so `markdown.css` styles them. Fenced code goes to… | `src/frontend/components/content/markdown/components.tsx:50-91` |
+| [`proseComponents`](#interface-proseComponents) | function | ×1 | ×1 | Plain elements instead of Streamdown's Tailwind-styled defaults, so `markdown.css` styles them. Fenced code goes to… | `src/frontend/components/content/markdown/components.tsx:50-93` |
 | [`CodeRenderers`](#interface-CodeRenderers) | interface | ×0 | ×0 | Renderers of fenced code, bound to the app's theme by LaTeXMarkdown.tsx. | `src/frontend/components/content/markdown/components.tsx:12-16` |
 
 <a id="interface-EDITABLE_TABLE_COMPONENTS"></a>
@@ -52,7 +52,7 @@ Table elements of an editable document: focusable cells and the strips that add 
 
 <a id="interface-proseComponents"></a>
 
-**`proseComponents`** · `src/frontend/components/content/markdown/components.tsx:50-91` · function · ×1 files · ×1 uses
+**`proseComponents`** · `src/frontend/components/content/markdown/components.tsx:50-93` · function · ×1 files · ×1 uses
 
 ```tsx
 export function proseComponents(renderers: CodeRenderers): Components

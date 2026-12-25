@@ -14,7 +14,7 @@ const SHOW_DELAY_MS = 300
 /** Grace period to move the pointer from the anchor onto the card. */
 const HIDE_DELAY_MS = 150
 const CARD_WIDTH_PX = 340
-/** With a composer (`data-composer`) on the page, for chips and history attachments alike, the card is this share of its width. */
+/** With a composer (`data-composer`) in the attachment's tab, for chips and history attachments alike, the card is this share of its width. */
 const COMPOSER_WIDTH_RATIO = 0.62
 /** Composer and card together take at most this share of the viewport height. */
 const VIEW_HEIGHT_RATIO = 0.62
@@ -23,6 +23,14 @@ const MIN_CARD_WIDTH_PX = 120
 const CARD_PADDING_PX = 8
 const CARD_BORDER_PX = 1
 const CARD_GAP_PX = 8
+
+/** Box of the composer the anchor belongs to: its own tab's, as hidden tabs stay mounted with zero-width composers. */
+function measureComposer(anchor: HTMLElement): DOMRect | null {
+  const tab = anchor.closest(".workspace-tab") ?? document
+  const composer = anchor.closest("[data-composer]") ?? tab.querySelector("[data-composer]")
+  const box = composer?.getBoundingClientRect()
+  return box && box.width > 0 ? box : null
+}
 
 /**
  * Scrollable card `bottom` px above the viewport bottom.
@@ -124,7 +132,7 @@ export function useAttachmentHoverCard(attachment: Attachment, text?: string) {
     clearTimers()
     showTimer.current = window.setTimeout(() => {
       const rect = anchor.getBoundingClientRect()
-      const composer = (anchor.closest("[data-composer]") ?? document.querySelector("[data-composer]"))?.getBoundingClientRect()
+      const composer = measureComposer(anchor)
       const width = composer ? composer.width * COMPOSER_WIDTH_RATIO : CARD_WIDTH_PX
       const centered = rect.left + rect.width / 2 - width / 2
       const left = Math.min(Math.max(centered, CARD_GAP_PX), window.innerWidth - width - CARD_GAP_PX)

@@ -2,8 +2,17 @@
 // - `escapeCurrencyDollars` escapes every non-math `$` before remark-math, which would otherwise pair any two dollars
 // - The closing rule is stricter than pandoc: no letter, digit or `_` after it, so `"$HOME" "$PATH"` stays text
 // - `singleDollarEnd` is that rule, also for the message box's live math (components/ui/composerEditor/liveMath.ts)
+// - `CODE` is the one pattern of what counts as code; both text steps leave it alone
 
-const CODE_SEGMENT = /(<(code|pre|kbd|samp|script|style)\b[\s\S]*?<\/\2>|<[a-zA-Z\/][^>\n]*>|```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]*`)/g
+const VERBATIM_TAGS = ["code", "pre", "kbd", "samp", "script", "style"]
+const VERBATIM_ELEMENT = VERBATIM_TAGS.map((tag) => `<${tag}\\b[\\s\\S]*?</${tag}>`).join("|")
+/** Fences (an open one reaches to the end) and inline code, which may break a line but not span paragraphs. */
+const MARKDOWN_CODE = /```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`(?:[^`\n]|\n(?![ \t]*\n))*`/
+const CODE = `${VERBATIM_ELEMENT}|${MARKDOWN_CODE.source}`
+const CODE_SEGMENT = new RegExp(`(${CODE}|<[a-zA-Z/][^>\\n]*>)`, "g")
+// Without the lone tags of `CODE_SEGMENT`: in `\(x<y\) and \(z>0\)` they would match `<y\) and \(z>`
+const CODE_OR_DELIMITER = new RegExp(`${CODE}|\\\\[[\\]()]`, "g")
+const DOLLARS_OF_DELIMITER: Record<string, string> = { "\\[": "$$", "\\]": "$$", "\\(": "$", "\\)": "$" }
 const isWordChar = (c: string | undefined) => c !== undefined && /[\p{L}\p{N}_]/u.test(c)
 const isSpace = (c: string | undefined) => c === undefined || /\s/.test(c)
 
@@ -60,35 +69,24 @@ export function escapeCurrencyDollars(input: string): string {
   return input
     .split(CODE_SEGMENT)
     .map((seg, i, all) => {
-      if (i % 3 === 2) return ""
-      if (i % 3 === 1) return seg
+      if (i % 2 === 1) return seg
       // Text between two HTML tags is raw HTML, which remark does not read as markdown: `htmlMathToCode` owns it.
-      const inHtml = i > 2 && i < all.length - 1 && all[i - 2].startsWith("<") && all[i + 1].startsWith("<")
+      const inHtml = i > 0 && i < all.length - 1 && all[i - 1].startsWith("<") && all[i + 1].startsWith("<")
       return inHtml ? seg : escapeTextDollars(seg)
     })
     .join("")
 }
 
-/** Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code spans and fences. */
+/** Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code. */
 export function normalizeMathDelimiters(input: string): string {
   if (input.indexOf("\\(") === -1 && input.indexOf("\\[") === -1) return input
-  const segments = input.split(/(```[\s\S]*?```|`[^`]*`)/g)
-  return segments
-    .map((seg, i) => {
-      if (i % 2 === 1) return seg
-      return seg
-        .replace(/\\\[/g, () => "$$")
-        .replace(/\\\]/g, () => "$$")
-        .replace(/\\\(/g, () => "$")
-        .replace(/\\\)/g, () => "$")
-    })
-    .join("")
+  return input.replace(CODE_OR_DELIMITER, (match) => DOLLARS_OF_DELIMITER[match] ?? match)
 }
 
 // `$$tex$$`, or `$tex$` without space inside its dollars and no word character after (so `$5 and $10` stays text).
 const DOLLAR_MATH = /\$\$([\s\S]+?)\$\$|\$(?=\S)((?:\\\$|[^$])*?\S)\$(?![\p{L}\p{N}_])/gu
 const HTML_TAG = /(<[^>]*>)/
-const VERBATIM_TAG = /^<(\/?)(code|pre|kbd|samp|script|style)\b/i
+const VERBATIM_TAG = new RegExp(`^<(/?)(?:${VERBATIM_TAGS.join("|")})\\b`, "i")
 
 /** `html` with its `$`/`$$` math as `language-math` code, which KaTeX renders, outside verbatim tags. */
 export function htmlMathToCode(html: string): string {

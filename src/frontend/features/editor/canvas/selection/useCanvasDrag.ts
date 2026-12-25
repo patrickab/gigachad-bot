@@ -1,3 +1,5 @@
+// Pointer drags of the canvas: moves and resizes of frames, windows and text notes, and the session the ink selection drags through.
+// - Only the release of a drag closes the history gesture: a click inside an edited text note must leave its typing gesture open
 "use client"
 
 import { useCallback, useRef } from "react"
@@ -78,8 +80,9 @@ export function useCanvasDrag({ liveRef, scaleRef, snapshotOnce, applyChange, en
   })
   useEventListener("window", "pointerup", (e) => {
     const active = sessionRef.current
+    if (!active) return
     sessionRef.current = null
-    active?.session.end?.(e)
+    active.session.end?.(e)
     endGesture()
   })
 

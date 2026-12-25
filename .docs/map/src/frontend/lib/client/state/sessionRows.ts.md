@@ -55,35 +55,35 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionRow`](#interface-SessionRow) | interface | ×7 | ×39 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:27-35` |
-| [`SessionStatus`](#interface-SessionStatus) | interface | ×5 | ×14 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:46-55` |
-| [`archiveSessionRow`](#interface-archiveSessionRow) | function | ×3 | ×4 |  | `src/frontend/lib/client/state/sessionRows.ts:281-285` |
-| [`deleteSessionRow`](#interface-deleteSessionRow) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:287-291` |
-| [`markThreadRead`](#interface-markThreadRead) | function | ×3 | ×3 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:160-165` |
-| [`IDLE_SESSION_STATUS`](#interface-IDLE_SESSION_STATUS) | constant | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:57` |
-| [`pinSessionRow`](#interface-pinSessionRow) | function | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:270-273` |
-| [`SessionNode`](#interface-SessionNode) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/sessionRows.ts:37-40` |
-| [`WorkspaceJob`](#interface-WorkspaceJob) | type | ×1 | ×2 | The review or merge of a session's work that runs, or is due, without its agent. | `src/frontend/lib/client/state/sessionRows.ts:43` |
-| [`currentReadMarks`](#interface-currentReadMarks) | function | ×1 | ×2 | Per thread id the `updatedAt` the user last read; the same object until the marks change. | `src/frontend/lib/client/state/sessionRows.ts:137-140` |
-| [`observeSessionThreads`](#interface-observeSessionThreads) | function | ×1 | ×1 | Call `listener` with every thread of the list of every session each time it is read; keeps the list live. Returns the… | `src/frontend/lib/client/state/sessionRows.ts:243-256` |
-| [`readSessionTranscript`](#interface-readSessionTranscript) | function | ×1 | ×1 | The whole transcript of `row`'s thread, an imported one's history before it. | `src/frontend/lib/client/state/sessionRows.ts:298-308` |
-| [`renameSessionRow`](#interface-renameSessionRow) | function | ×1 | ×1 | Names the session, also in Pi's terminal. | `src/frontend/lib/client/state/sessionRows.ts:276-279` |
-| [`searchSessionThreads`](#interface-searchSessionThreads) | function | ×1 | ×1 | Threads whose transcripts match `query`, none for a blank query. | `src/frontend/lib/client/state/sessionRows.ts:311-314` |
-| [`sessionForest`](#interface-sessionForest) | function | ×1 | ×1 | Forks nested under the thread they branched from, newest first; a fork whose parent is not in `rows` is a root. | `src/frontend/lib/client/state/sessionRows.ts:84-95` |
-| [`sessionRowList`](#interface-sessionRowList) | function | ×1 | ×1 | The rows of `filter`, newest first. | `src/frontend/lib/client/state/sessionRows.ts:204-212` |
-| [`sessionStatus`](#interface-sessionStatus) | function | ×1 | ×2 | The dot of `row`, given its read mark. An idle row's cache is warm for `PROMPT_CACHE_LIFETIME_MS` after its last change. | `src/frontend/lib/client/state/sessionRows.ts:104-115` |
-| [`subscribeReadMarks`](#interface-subscribeReadMarks) | function | ×1 | ×1 | Call `listener` whenever the read marks change, here or in another app instance. Returns the unsubscribe. | `src/frontend/lib/client/state/sessionRows.ts:175-184` |
-| [`threadOfSession`](#interface-threadOfSession) | function | ×1 | ×2 | The listed thread of Pi session `sessionId`: the thread with that id or imported from that file. Null when none is… | `src/frontend/lib/client/state/sessionRows.ts:264-268` |
-| [`watchSessionRows`](#interface-watchSessionRows) | function | ×1 | ×1 | Keep every session row list live while anything watches; returns the stop. | `src/frontend/lib/client/state/sessionRows.ts:231-240` |
-| [`PROMPT_CACHE_LIFETIME_MS`](#interface-PROMPT_CACHE_LIFETIME_MS) | constant | ×0 | ×0 | How long a provider likely keeps a prompt cached after a thread's last change: the shortest common lifetime… | `src/frontend/lib/client/state/sessionRows.ts:22` |
-| [`UNTITLED_SESSION`](#interface-UNTITLED_SESSION) | constant | ×0 | ×0 | Shown for a row whose thread names no title. | `src/frontend/lib/client/state/sessionRows.ts:20` |
-| [`importedSessionId`](#interface-importedSessionId) | function | ×0 | ×0 | The Pi session id of an imported thread's original file (`&lt;time>_&lt;id>.jsonl`, Pi and OMP alike), null when not imported. | `src/frontend/lib/client/state/sessionRows.ts:60-65` |
-| [`isUnread`](#interface-isUnread) | function | ×0 | ×0 | Whether `thread` changed since the `updatedAt` the user last read (`readMark`); never while it runs or before a… | `src/frontend/lib/client/state/sessionRows.ts:98-101` |
-| [`sessionRows`](#interface-sessionRows) | function | ×0 | ×0 | The rows of `threads`, newest first. | `src/frontend/lib/client/state/sessionRows.ts:79-81` |
+| [`SessionRow`](#interface-SessionRow) | interface | ×7 | ×40 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:28-36` |
+| [`SessionStatus`](#interface-SessionStatus) | interface | ×5 | ×14 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:47-56` |
+| [`archiveSessionRow`](#interface-archiveSessionRow) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:290-296` |
+| [`deleteSessionRow`](#interface-deleteSessionRow) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:298-302` |
+| [`markThreadRead`](#interface-markThreadRead) | function | ×3 | ×3 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:161-166` |
+| [`IDLE_SESSION_STATUS`](#interface-IDLE_SESSION_STATUS) | constant | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:58` |
+| [`pinSessionRow`](#interface-pinSessionRow) | function | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:271-274` |
+| [`SessionNode`](#interface-SessionNode) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/sessionRows.ts:38-41` |
+| [`WorkspaceJob`](#interface-WorkspaceJob) | type | ×1 | ×2 | The review or merge of a session's work that runs, or is due, without its agent. | `src/frontend/lib/client/state/sessionRows.ts:44` |
+| [`currentReadMarks`](#interface-currentReadMarks) | function | ×1 | ×2 | Per thread id the `updatedAt` the user last read; the same object until the marks change. | `src/frontend/lib/client/state/sessionRows.ts:138-141` |
+| [`observeSessionThreads`](#interface-observeSessionThreads) | function | ×1 | ×1 | Call `listener` with every thread of the list of every session each time it is read; keeps the list live. Returns the… | `src/frontend/lib/client/state/sessionRows.ts:244-257` |
+| [`readSessionTranscript`](#interface-readSessionTranscript) | function | ×1 | ×1 | The whole transcript of `row`'s thread, an imported one's history before it. | `src/frontend/lib/client/state/sessionRows.ts:309-319` |
+| [`renameSessionRow`](#interface-renameSessionRow) | function | ×1 | ×1 | Names the session, also in Pi's terminal. | `src/frontend/lib/client/state/sessionRows.ts:277-280` |
+| [`searchSessionThreads`](#interface-searchSessionThreads) | function | ×1 | ×1 | Threads whose transcripts match `query`, none for a blank query. | `src/frontend/lib/client/state/sessionRows.ts:322-325` |
+| [`sessionForest`](#interface-sessionForest) | function | ×1 | ×1 | Forks nested under the thread they branched from, newest first; a fork whose parent is not in `rows` is a root. | `src/frontend/lib/client/state/sessionRows.ts:85-96` |
+| [`sessionRowList`](#interface-sessionRowList) | function | ×1 | ×1 | The rows of `filter`, newest first. | `src/frontend/lib/client/state/sessionRows.ts:205-213` |
+| [`sessionStatus`](#interface-sessionStatus) | function | ×1 | ×2 | The dot of `row`, given its read mark. An idle row's cache is warm for `PROMPT_CACHE_LIFETIME_MS` after its last change. | `src/frontend/lib/client/state/sessionRows.ts:105-116` |
+| [`subscribeReadMarks`](#interface-subscribeReadMarks) | function | ×1 | ×1 | Call `listener` whenever the read marks change, here or in another app instance. Returns the unsubscribe. | `src/frontend/lib/client/state/sessionRows.ts:176-185` |
+| [`threadOfSession`](#interface-threadOfSession) | function | ×1 | ×2 | The listed thread of Pi session `sessionId`: the thread with that id or imported from that file. Null when none is… | `src/frontend/lib/client/state/sessionRows.ts:265-269` |
+| [`watchSessionRows`](#interface-watchSessionRows) | function | ×1 | ×1 | Keep every session row list live while anything watches; returns the stop. | `src/frontend/lib/client/state/sessionRows.ts:232-241` |
+| [`PROMPT_CACHE_LIFETIME_MS`](#interface-PROMPT_CACHE_LIFETIME_MS) | constant | ×0 | ×0 | How long a provider likely keeps a prompt cached after a thread's last change: the shortest common lifetime… | `src/frontend/lib/client/state/sessionRows.ts:23` |
+| [`UNTITLED_SESSION`](#interface-UNTITLED_SESSION) | constant | ×0 | ×0 | Shown for a row whose thread names no title. | `src/frontend/lib/client/state/sessionRows.ts:21` |
+| [`importedSessionId`](#interface-importedSessionId) | function | ×0 | ×0 | The Pi session id of an imported thread's original file (`&lt;time>_&lt;id>.jsonl`, Pi and OMP alike), null when not imported. | `src/frontend/lib/client/state/sessionRows.ts:61-66` |
+| [`isUnread`](#interface-isUnread) | function | ×0 | ×0 | Whether `thread` changed since the `updatedAt` the user last read (`readMark`); never while it runs or before a… | `src/frontend/lib/client/state/sessionRows.ts:99-102` |
+| [`sessionRows`](#interface-sessionRows) | function | ×0 | ×0 | The rows of `threads`, newest first. | `src/frontend/lib/client/state/sessionRows.ts:80-82` |
 
 <a id="interface-SessionRow"></a>
 
-**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:27-35` · interface · ×7 files · ×39 uses
+**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:28-36` · interface · ×7 files · ×40 uses
 
 ```ts
 export interface SessionRow
@@ -93,7 +93,7 @@ One row of a session list: a thread.
 
 <a id="interface-SessionStatus"></a>
 
-**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:46-55` · interface · ×5 files · ×14 uses
+**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:47-56` · interface · ×5 files · ×14 uses
 
 ```ts
 export interface SessionStatus
@@ -103,7 +103,7 @@ What a row's dot shows.
 
 <a id="interface-archiveSessionRow"></a>
 
-**`archiveSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:281-285` · function · ×3 files · ×4 uses
+**`archiveSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:290-296` · function · ×3 files · ×3 uses
 
 ```ts
 export async function archiveSessionRow(row: SessionRow, archived: boolean): Promise<ThreadSummary>
@@ -111,7 +111,7 @@ export async function archiveSessionRow(row: SessionRow, archived: boolean): Pro
 
 <a id="interface-deleteSessionRow"></a>
 
-**`deleteSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:287-291` · function · ×3 files · ×3 uses
+**`deleteSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:298-302` · function · ×3 files · ×3 uses
 
 ```ts
 export async function deleteSessionRow(row: SessionRow): Promise<ThreadSummary>
@@ -119,7 +119,7 @@ export async function deleteSessionRow(row: SessionRow): Promise<ThreadSummary>
 
 <a id="interface-markThreadRead"></a>
 
-**`markThreadRead`** · `src/frontend/lib/client/state/sessionRows.ts:160-165` · function · ×3 files · ×3 uses
+**`markThreadRead`** · `src/frontend/lib/client/state/sessionRows.ts:161-166` · function · ×3 files · ×3 uses
 
 ```ts
 export function markThreadRead(threadId: string): void
@@ -129,7 +129,7 @@ Clear the unread mark of `threadId`, e.g. while it is in view.
 
 <a id="interface-IDLE_SESSION_STATUS"></a>
 
-**`IDLE_SESSION_STATUS`** · `src/frontend/lib/client/state/sessionRows.ts:57` · constant · ×2 files · ×2 uses
+**`IDLE_SESSION_STATUS`** · `src/frontend/lib/client/state/sessionRows.ts:58` · constant · ×2 files · ×2 uses
 
 ```ts
 export const IDLE_SESSION_STATUS: SessionStatus
@@ -137,7 +137,7 @@ export const IDLE_SESSION_STATUS: SessionStatus
 
 <a id="interface-pinSessionRow"></a>
 
-**`pinSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:270-273` · function · ×2 files · ×2 uses
+**`pinSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:271-274` · function · ×2 files · ×2 uses
 
 ```ts
 export async function pinSessionRow(row: SessionRow, pinned: boolean): Promise<void>
@@ -145,7 +145,7 @@ export async function pinSessionRow(row: SessionRow, pinned: boolean): Promise<v
 
 <a id="interface-SessionNode"></a>
 
-**`SessionNode`** · `src/frontend/lib/client/state/sessionRows.ts:37-40` · interface · ×1 files · ×1 uses
+**`SessionNode`** · `src/frontend/lib/client/state/sessionRows.ts:38-41` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SessionNode
@@ -153,7 +153,7 @@ export interface SessionNode
 
 <a id="interface-WorkspaceJob"></a>
 
-**`WorkspaceJob`** · `src/frontend/lib/client/state/sessionRows.ts:43` · type · ×1 files · ×2 uses
+**`WorkspaceJob`** · `src/frontend/lib/client/state/sessionRows.ts:44` · type · ×1 files · ×2 uses
 
 ```ts
 export type WorkspaceJob
@@ -163,7 +163,7 @@ The review or merge of a session's work that runs, or is due, without its agent.
 
 <a id="interface-currentReadMarks"></a>
 
-**`currentReadMarks`** · `src/frontend/lib/client/state/sessionRows.ts:137-140` · function · ×1 files · ×2 uses
+**`currentReadMarks`** · `src/frontend/lib/client/state/sessionRows.ts:138-141` · function · ×1 files · ×2 uses
 
 ```ts
 export function currentReadMarks(): Record<string, string>
@@ -173,7 +173,7 @@ Per thread id the `updatedAt` the user last read; the same object until the mark
 
 <a id="interface-observeSessionThreads"></a>
 
-**`observeSessionThreads`** · `src/frontend/lib/client/state/sessionRows.ts:243-256` · function · ×1 files · ×1 uses
+**`observeSessionThreads`** · `src/frontend/lib/client/state/sessionRows.ts:244-257` · function · ×1 files · ×1 uses
 
 ```ts
 export function observeSessionThreads(listener: (threads: ThreadSummary[]) => void): () => void
@@ -183,7 +183,7 @@ Call `listener` with every thread of the list of every session each time it is r
 
 <a id="interface-readSessionTranscript"></a>
 
-**`readSessionTranscript`** · `src/frontend/lib/client/state/sessionRows.ts:298-308` · function · ×1 files · ×1 uses
+**`readSessionTranscript`** · `src/frontend/lib/client/state/sessionRows.ts:309-319` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readSessionTranscript(row: SessionRow, signal?: AbortSignal): Promise<Transcript>
@@ -195,7 +195,7 @@ A thread held live and loaded (open in a tab) answers from its live state, witho
 
 <a id="interface-renameSessionRow"></a>
 
-**`renameSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:276-279` · function · ×1 files · ×1 uses
+**`renameSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:277-280` · function · ×1 files · ×1 uses
 
 ```ts
 export async function renameSessionRow(row: SessionRow, title: string): Promise<void>
@@ -205,7 +205,7 @@ Names the session, also in Pi's terminal.
 
 <a id="interface-searchSessionThreads"></a>
 
-**`searchSessionThreads`** · `src/frontend/lib/client/state/sessionRows.ts:311-314` · function · ×1 files · ×1 uses
+**`searchSessionThreads`** · `src/frontend/lib/client/state/sessionRows.ts:322-325` · function · ×1 files · ×1 uses
 
 ```ts
 export async function searchSessionThreads(query: string, signal?: AbortSignal): Promise<ThreadSearchResult[]>
@@ -215,7 +215,7 @@ Threads whose transcripts match `query`, none for a blank query.
 
 <a id="interface-sessionForest"></a>
 
-**`sessionForest`** · `src/frontend/lib/client/state/sessionRows.ts:84-95` · function · ×1 files · ×1 uses
+**`sessionForest`** · `src/frontend/lib/client/state/sessionRows.ts:85-96` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionForest(rows: readonly SessionRow[]): SessionNode[]
@@ -225,7 +225,7 @@ Forks nested under the thread they branched from, newest first; a fork whose par
 
 <a id="interface-sessionRowList"></a>
 
-**`sessionRowList`** · `src/frontend/lib/client/state/sessionRows.ts:204-212` · function · ×1 files · ×1 uses
+**`sessionRowList`** · `src/frontend/lib/client/state/sessionRows.ts:205-213` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionRowList(filter: ThreadListFilter = {}): Resource<SessionRow[]>
@@ -235,7 +235,7 @@ The rows of `filter`, newest first.
 
 <a id="interface-sessionStatus"></a>
 
-**`sessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:104-115` · function · ×1 files · ×2 uses
+**`sessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:105-116` · function · ×1 files · ×2 uses
 
 ```ts
 export function sessionStatus(row: SessionRow, readMark: string | undefined): SessionStatus
@@ -245,7 +245,7 @@ The dot of `row`, given its read mark. An idle row's cache is warm for `PROMPT_C
 
 <a id="interface-subscribeReadMarks"></a>
 
-**`subscribeReadMarks`** · `src/frontend/lib/client/state/sessionRows.ts:175-184` · function · ×1 files · ×1 uses
+**`subscribeReadMarks`** · `src/frontend/lib/client/state/sessionRows.ts:176-185` · function · ×1 files · ×1 uses
 
 ```ts
 export function subscribeReadMarks(listener: () => void): () => void
@@ -255,7 +255,7 @@ Call `listener` whenever the read marks change, here or in another app instance.
 
 <a id="interface-threadOfSession"></a>
 
-**`threadOfSession`** · `src/frontend/lib/client/state/sessionRows.ts:264-268` · function · ×1 files · ×2 uses
+**`threadOfSession`** · `src/frontend/lib/client/state/sessionRows.ts:265-269` · function · ×1 files · ×2 uses
 
 ```ts
 export async function threadOfSession(sessionId: string): Promise<ThreadSummary | null>
@@ -266,7 +266,7 @@ The listed thread of Pi session `sessionId`: the thread with that id or imported
 
 <a id="interface-watchSessionRows"></a>
 
-**`watchSessionRows`** · `src/frontend/lib/client/state/sessionRows.ts:231-240` · function · ×1 files · ×1 uses
+**`watchSessionRows`** · `src/frontend/lib/client/state/sessionRows.ts:232-241` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchSessionRows(): () => void
@@ -276,7 +276,7 @@ Keep every session row list live while anything watches; returns the stop.
 
 <a id="interface-PROMPT_CACHE_LIFETIME_MS"></a>
 
-**`PROMPT_CACHE_LIFETIME_MS`** · `src/frontend/lib/client/state/sessionRows.ts:22` · constant · ×0 files · ×0 uses
+**`PROMPT_CACHE_LIFETIME_MS`** · `src/frontend/lib/client/state/sessionRows.ts:23` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PROMPT_CACHE_LIFETIME_MS
@@ -286,7 +286,7 @@ How long a provider likely keeps a prompt cached after a thread's last change: t
 
 <a id="interface-UNTITLED_SESSION"></a>
 
-**`UNTITLED_SESSION`** · `src/frontend/lib/client/state/sessionRows.ts:20` · constant · ×0 files · ×0 uses
+**`UNTITLED_SESSION`** · `src/frontend/lib/client/state/sessionRows.ts:21` · constant · ×0 files · ×0 uses
 
 ```ts
 export const UNTITLED_SESSION
@@ -296,7 +296,7 @@ Shown for a row whose thread names no title.
 
 <a id="interface-importedSessionId"></a>
 
-**`importedSessionId`** · `src/frontend/lib/client/state/sessionRows.ts:60-65` · function · ×0 files · ×0 uses
+**`importedSessionId`** · `src/frontend/lib/client/state/sessionRows.ts:61-66` · function · ×0 files · ×0 uses
 
 ```ts
 export function importedSessionId(thread: Pick<ThreadSummary, "imported">): string | null
@@ -306,7 +306,7 @@ The Pi session id of an imported thread's original file (`<time>_<id>.jsonl`, Pi
 
 <a id="interface-isUnread"></a>
 
-**`isUnread`** · `src/frontend/lib/client/state/sessionRows.ts:98-101` · function · ×0 files · ×0 uses
+**`isUnread`** · `src/frontend/lib/client/state/sessionRows.ts:99-102` · function · ×0 files · ×0 uses
 
 ```ts
 export function isUnread(thread: Pick<ThreadSummary, "status" | "updatedAt">, readMark: string | undefined): boolean
@@ -316,7 +316,7 @@ Whether `thread` changed since the `updatedAt` the user last read (`readMark`); 
 
 <a id="interface-sessionRows"></a>
 
-**`sessionRows`** · `src/frontend/lib/client/state/sessionRows.ts:79-81` · function · ×0 files · ×0 uses
+**`sessionRows`** · `src/frontend/lib/client/state/sessionRows.ts:80-82` · function · ×0 files · ×0 uses
 
 ```ts
 export function sessionRows(threads: readonly ThreadSummary[]): SessionRow[]

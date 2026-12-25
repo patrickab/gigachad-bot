@@ -41,6 +41,19 @@ describe("mapping engine items", () => {
     expect(state.transcript.items[0]).toMatchObject({ result: { content: "Replaced", diff: "@@ -1 +1 @@" } })
   })
 
+  it("keeps the card of a result, live and after a read, and leaves it out when the tool gave none", () => {
+    const card = { title: "wave merged" }
+    const call: TranscriptItem = { ...base, id: "c", type: "tool_call", callId: "k", name: "factory", input: {} }
+    const result: TranscriptItem = { ...base, id: "r", type: "tool_result", callId: "k", output: "ok", isError: false }
+    const read = loadThreadState(THREAD, [call, { ...result, card }], "idle")
+    const live = applyThreadEvents(loadThreadState(THREAD, [call], "running"), THREAD, [itemEvent("item.added", { ...result, card })])
+    const cardless = loadThreadState(THREAD, [call, result], "idle")
+
+    expect(read.transcript.items[0]).toMatchObject({ result: { card } })
+    expect(live.transcript.items[0]).toMatchObject({ result: { card } })
+    expect(cardless.transcript.items[0]).not.toHaveProperty("result.card")
+  })
+
   it("keeps how long the tool ran, and leaves it out when the engine names none", () => {
     const [timed, untimed] = [{ durationMs: 8400 }, {}].map((duration) => loadThreadState(THREAD, [
       { ...base, id: "c", type: "tool_call", callId: "k", name: "bash", input: {} },

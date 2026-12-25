@@ -1,4 +1,4 @@
-// Pure tab logic of the tab manager: new tabs, follow-ups to project moves and file renames, which open tab already shows an
+// Pure tab logic of the tab manager: new tabs, follow-ups to project renames and file moves, which open tab already shows an
 // item, saved tabs across a reload, and the labels and locations the tab strip and pickers show.
 // - A Pi item counts as shown by a tab holding the same thread, or (a tab persisted before agent threads) the same legacy session
 // - Works with TabManager (navigation) and TabContext (the tab and item shapes)
@@ -37,12 +37,24 @@ export function relocatedTab(tab: Tab, oldSlug: string, newSlug: string): Tab {
   }
 }
 
-/** `tab` with its file item moved from `oldPath` to `newPath` after a rename, or `tab` itself. A workbench item keeps its editor session. Reads the held item, shown or not. */
+/** The project that stores the file `path`, null for a loose note. A file on disk names none and stays in `currentSlug`. */
+function projectOfMovedFile(path: string, currentSlug: string | null): string | null {
+  if (path.startsWith("note/")) return null
+  return /^project\/([^/]+)\//.exec(path)?.[1] ?? currentSlug
+}
+
+/**
+ * `tab` with its file item moved from `oldPath` to `newPath` by a rename or a move, or `tab` itself. Reads the held item, shown or not.
+ *
+ * - The item takes the project of `newPath`: editors save by project and file name. The tab takes it too unless its chat covers the item
+ * - A workbench item keeps its editor session
+ */
 export function renamedTab(tab: Tab, oldPath: string, newPath: string): Tab {
   const item = tab.workspaceItem
   if (!item || item.path !== oldPath || !ITEM_KINDS[item.kind].holdsFile) return tab
   const sessionKey = item.kind === "workbench" ? { sessionKey: item.sessionKey ?? oldPath } : {}
-  return { ...tab, workspaceItem: { ...item, path: newPath, ...sessionKey } }
+  const movedItem = { ...item, path: newPath, projectSlug: projectOfMovedFile(newPath, item.projectSlug), ...sessionKey }
+  return { ...tab, projectSlug: tab.itemHidden ? tab.projectSlug : movedItem.projectSlug, workspaceItem: movedItem }
 }
 
 /** The tab to show LaTeX file `item` in as another buffer: a workbench tab whose project folder holds it, the active one first. Reads the held item, shown or not. */

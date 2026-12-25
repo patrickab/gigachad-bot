@@ -1,7 +1,8 @@
 /**
  * Keyboard click hints, like Vimium's `f`: label every visible clickable, typing a label activates it.
  *
- * - `f` outside text entry opens, Esc, a pointer press, the wheel, resize or leaving the window closes
+ * - `f` opens, except in text entry and inside `[data-terminal]` (an element that owns every key)
+ * - Esc, a pointer press, the wheel, resize or leaving the window closes
  * - Programmatic scrolls (a streaming chat following its answer) keep the labels open
  * - Backspace drops the last typed letter, keys matching no label are swallowed
  * - Text fields, selects and editables get focus, everything else a click
@@ -67,9 +68,13 @@ function isTextEntry(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement && !NON_TEXT_INPUT_TYPES.has(target.type)
 }
 
+function isOwnedByTerminal(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest("[data-terminal]") !== null
+}
+
 function isOpenKey(event: KeyboardEvent): boolean {
   const plainKey = !event.altKey && !event.ctrlKey && !event.metaKey && !event.repeat && !event.isComposing
-  return plainKey && event.key === "f" && !event.defaultPrevented && !isTextEntry(event.target)
+  return plainKey && event.key === "f" && !event.defaultPrevented && !isTextEntry(event.target) && !isOwnedByTerminal(event.target)
 }
 
 function isDisabled(element: HTMLElement): boolean {

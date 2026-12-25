@@ -54,6 +54,7 @@ Facts:
 - [`src/frontend/features/chat/chatStore.ts`](chatStore.ts.md)
 - [`src/frontend/features/chat/composer/useDraftAttachments.ts`](composer/useDraftAttachments.ts.md)
 - [`src/frontend/features/chat/messages/MessageAttachments.tsx`](messages/MessageAttachments.tsx.md)
+- [`src/frontend/features/chat/useChatPersistence.ts`](useChatPersistence.ts.md)
 - [`src/frontend/features/chat/useChatTurns.ts`](useChatTurns.ts.md)
 - [`src/frontend/features/mobile/chat/useChatSession.ts`](../mobile/chat/useChatSession.ts.md)
 
@@ -66,6 +67,7 @@ Facts:
 | [`findAttachment`](#interface-findAttachment) | function | ×2 | ×4 | The attachment of `msg` named `name`, if any. | `src/frontend/features/chat/attachments.ts:96-98` |
 | [`isImageAttachment`](#interface-isImageAttachment) | function | ×2 | ×2 |  | `src/frontend/features/chat/attachments.ts:39-41` |
 | [`liveReferencePaths`](#interface-liveReferencePaths) | function | ×2 | ×2 | Paths a send re-reads: active references found last time. Inactive ones never reach the model, a missing one keeps its… | `src/frontend/features/chat/attachments.ts:162-164` |
+| [`normalizeMessageAttachments`](#interface-normalizeMessageAttachments) | function | ×2 | ×2 |  | `src/frontend/features/chat/attachments.ts:72-75` |
 | [`readReferences`](#interface-readReferences) | function | ×2 | ×3 | Read each distinct path in `paths` once. | `src/frontend/features/chat/attachments.ts:167-172` |
 | [`saveAttachmentEdit`](#interface-saveAttachmentEdit) | function | ×2 | ×2 | `attachment` with `text` as its edited text (`parsedMd` wins over `content`), saved to its source first when it is a… | `src/frontend/features/chat/attachments.ts:204-208` |
 | [`withAttachments`](#interface-withAttachments) | function | ×2 | ×3 | Replace a message's attachments and rebuild the model-facing `hiddenContent` from them. | `src/frontend/features/chat/attachments.ts:91-93` |
@@ -73,7 +75,6 @@ Facts:
 | [`applyReferenceReads`](#interface-applyReferenceReads) | function | ×1 | ×2 | `messages` with every reference in `reads` updated and the text the model reads rebuilt. Untouched messages keep their… | `src/frontend/features/chat/attachments.ts:192-197` |
 | [`collectActiveImagePaths`](#interface-collectActiveImagePaths) | function | ×1 | ×1 | The `img_paths` of every image switched on in `messages`. | `src/frontend/features/chat/attachments.ts:135-137` |
 | [`deleteOwnUpload`](#interface-deleteOwnUpload) | function | ×1 | ×1 | Delete the stored upload of an attachment removed from chat `chatId`, if that chat owns it. | `src/frontend/features/chat/attachments.ts:220-237` |
-| [`normalizeMessageAttachments`](#interface-normalizeMessageAttachments) | function | ×1 | ×1 |  | `src/frontend/features/chat/attachments.ts:72-75` |
 | [`toolArtifactDocument`](#interface-toolArtifactDocument) | function | ×1 | ×1 | Turn a renderable chat-tool result into a normal document for later reuse. | `src/frontend/features/chat/attachments.ts:22-37` |
 | [`withAttachment`](#interface-withAttachment) | function | ×1 | ×3 | `msg` with its attachment `name` replaced by `update(attachment)` (null drops it) and `hiddenContent` rebuilt; null… | `src/frontend/features/chat/attachments.ts:101-104` |
 | [`AttachReference`](#interface-AttachReference) | type | ×0 | ×0 | Re-read a document reference by its path (`attachReference` in the API module). | `src/frontend/features/chat/attachments.ts:156` |
@@ -143,6 +144,14 @@ export function liveReferencePaths(attachments: Attachment[]): string[]
 ```
 
 Paths a send re-reads: active references found last time. Inactive ones never reach the model, a missing one keeps its last known text.
+
+<a id="interface-normalizeMessageAttachments"></a>
+
+**`normalizeMessageAttachments`** · `src/frontend/features/chat/attachments.ts:72-75` · function · ×2 files · ×2 uses
+
+```ts
+export function normalizeMessageAttachments(msg: Message, chatId: string | null, slug: string | null): Message
+```
 
 <a id="interface-readReferences"></a>
 
@@ -224,14 +233,6 @@ Delete the stored upload of an attachment removed from chat `chatId`, if that ch
 - Without an upload URL the attachment is the chat's own upload of that name
 - The URL's project comes first: a moved chat's uploads stay there, and the open project can hold another file of that name
 - A renamed project took its uploads along, so one missing under the URL's project is deleted under `projectSlug`
-
-<a id="interface-normalizeMessageAttachments"></a>
-
-**`normalizeMessageAttachments`** · `src/frontend/features/chat/attachments.ts:72-75` · function · ×1 files · ×1 uses
-
-```ts
-export function normalizeMessageAttachments(msg: Message, chatId: string | null, slug: string | null): Message
-```
 
 <a id="interface-toolArtifactDocument"></a>
 

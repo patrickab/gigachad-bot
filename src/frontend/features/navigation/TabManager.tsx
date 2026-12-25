@@ -37,7 +37,7 @@ export interface TabManagerHandle {
   relocateHistories: (moves: ReadonlyMap<string, string>) => void
   /** Point every tab of project `oldSlug` at `newSlug`: files reload from the moved keys, a chat keeps its messages. */
   relocateProject: (oldSlug: string, newSlug: string) => void
-  /** Point every tab showing the file `oldPath` at `newPath`, a renamed file keeps its editor session. */
+  /** Point every tab holding the file `oldPath` at `newPath` and its project, a workbench file keeps its editor session. */
   relocateDocument: (oldPath: string, newPath: string) => void
 }
 

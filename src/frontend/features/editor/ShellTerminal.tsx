@@ -11,6 +11,7 @@ import { useEventListener } from "@/hooks/useEventListener"
 import { tabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { terminalSessionUrl } from "@/lib/client"
 import { platform } from "@/lib/platform"
+import { retryImport } from "@/lib/retryImport"
 import { isEditableTarget } from "@/lib/utils"
 import { TERMINAL_FONT_SIZE, shellTheme } from "./terminalTheme"
 import { POLICY_VIOLATION, openWhenVisible, useTerminalSlot, type TerminalHandle } from "./terminalSlot"
@@ -78,8 +79,15 @@ function useShellSession(tabId: string, sessionKey: number, agents: AgentView | 
     let dispose = () => {}
 
     void (async () => {
-      const [{ Terminal }, { FitAddon }, { WebglAddon }, { WebLinksAddon }] = await Promise.all([import("@xterm/xterm"), import("@xterm/addon-fit"), import("@xterm/addon-webgl"), import("@xterm/addon-web-links")])
+      let modules
+      try {
+        modules = await retryImport(() => Promise.all([import("@xterm/xterm"), import("@xterm/addon-fit"), import("@xterm/addon-webgl"), import("@xterm/addon-web-links")]))
+      } catch {
+        if (!disposed) setFailure("Could not load the terminal.")
+        return
+      }
       if (disposed) return
+      const [{ Terminal }, { FitAddon }, { WebglAddon }, { WebLinksAddon }] = modules
       const host = window.document.createElement("div")
       host.className = "h-full w-full font-mono"
       const xterm = new Terminal({ fontSize: TERMINAL_FONT_SIZE, cursorBlink: true, theme: shellTheme(window.document.body) })
@@ -143,7 +151,6 @@ function useShellSession(tabId: string, sessionKey: number, agents: AgentView | 
       const fit = () => { if (openWhenVisible(xterm, host, WebglAddon) !== "hidden") fitAddon.fit() }
       const restyle = () => { if (host.parentElement) xterm.options.theme = shellTheme(host.parentElement) }
 
-      setFailure(null)
       setTerminal({
         attach: (parent) => { parent.appendChild(host); restyle(); fit() },
         detach: () => host.remove(),
@@ -158,6 +165,7 @@ function useShellSession(tabId: string, sessionKey: number, agents: AgentView | 
       disposed = true
       dispose()
       setTerminal(null)
+      setFailure(null)
     }
   }, [tabId, sessionKey, agents])
 

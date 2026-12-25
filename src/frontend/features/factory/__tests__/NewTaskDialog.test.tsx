@@ -43,7 +43,7 @@ beforeEach(() => {
 })
 
 function fill(view: ReturnType<typeof render>) {
-  fireEvent.change(view.getByLabelText("Title"), { target: { value: " Fix the header " } })
+  fireEvent.change(view.getByLabelText("Title"), { target: { value: " fix: keep the header in view " } })
   fireEvent.change(view.getByLabelText("Request"), { target: { value: " Make it sticky " } })
 }
 
@@ -58,7 +58,7 @@ describe("NewTaskDialog", () => {
     fireEvent.click(view.getByRole("button", { name: "Start" }))
 
     expect(onClose).toHaveBeenCalled()
-    expect(core.startTask).toHaveBeenCalledWith({ repo: REPO, title: "Fix the header", request: "Make it sticky" })
+    expect(core.startTask).toHaveBeenCalledWith({ repo: REPO, title: "fix: keep the header in view", request: "Make it sticky" })
   })
 
   it("stores attached images and appends their paths to the request", async () => {
@@ -74,7 +74,7 @@ describe("NewTaskDialog", () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(api.uploadFactoryImage).toHaveBeenCalledTimes(1)
-    expect(core.startTask).toHaveBeenCalledWith({ repo: REPO, title: "Fix the header", request: "Make it sticky\n\nImages (open them with the read tool):\n- /stored/shot.png" })
+    expect(core.startTask).toHaveBeenCalledWith({ repo: REPO, title: "fix: keep the header in view", request: "Make it sticky\n\nImages (open them with the read tool):\n- /stored/shot.png" })
   })
 
   it.each([
@@ -130,6 +130,25 @@ describe("NewTaskDialog", () => {
 
     fireEvent.change(view.getByLabelText("Request"), { target: { value: "  " } })
     expect(start).toBeDisabled()
+  })
+
+  it("starts only a task whose title is a conventional commit subject", async () => {
+    const view = render(<NewTaskDialog repo={REPO} open onClose={vi.fn()} />)
+    await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
+    const title = view.getByLabelText("Title")
+    const start = view.getByRole("button", { name: "Start" })
+    fill(view)
+
+    fireEvent.change(title, { target: { value: "Add dark mode" } })
+    expect(start).toBeDisabled()
+    expect(title).toHaveAccessibleDescription(/feat: /)
+    fireEvent.submit(title)
+    expect(core.startTask).not.toHaveBeenCalled()
+
+    fireEvent.change(title, { target: { value: "feat: add dark mode" } })
+    expect(title).not.toHaveAccessibleDescription()
+    fireEvent.click(start)
+    expect(core.startTask).toHaveBeenCalledWith({ repo: REPO, title: "feat: add dark mode", request: "Make it sticky" })
   })
 
   it("closes at once, before the backend answered the start", async () => {

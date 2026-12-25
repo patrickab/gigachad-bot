@@ -132,6 +132,22 @@ function Harness({ seen, slug, active = true, initialDoc = emptyCanvasDoc() }: {
   )
 }
 
+/** A canvas with a text field beside it that takes image pastes itself, as the chat composer does. */
+function ComposerHarness({ seen }: { seen: CanvasDocument[] }) {
+  return (
+    <>
+      <Harness seen={seen} slug="proj" />
+      <textarea data-testid="composer" onPaste={(e) => e.preventDefault()} />
+    </>
+  )
+}
+
+function pasteImage(target: EventTarget) {
+  const item = { type: "image/png", getAsFile: () => new File(["fake"], "pasted.png", { type: "image/png" }) }
+  const paste = Object.assign(new Event("paste", { bubbles: true, cancelable: true }), { clipboardData: { items: [item] } })
+  return act(async () => { target.dispatchEvent(paste) })
+}
+
 function CollaborativeHarness({ seen }: { seen: CanvasDocument[] }) {
   const [doc, setDoc] = useState<CanvasDocument>(emptyCanvasDoc())
   seen.push(doc)
@@ -344,6 +360,22 @@ describe("keyboard text entry", () => {
     expect(latest(seen).texts).toHaveLength(0)
   })
 
+  it("puts the caret behind the first letter of a new note, and leaves it at the start of a reopened one", () => {
+    const { container } = render(<Harness seen={[]} />)
+    const surface = container.querySelector("[tabindex=\"0\"]") as HTMLDivElement
+
+    act(() => { fireEvent.keyDown(surface, { key: "h" }) })
+    const note = container.querySelector("textarea") as HTMLTextAreaElement
+    expect(note).toHaveFocus()
+    expect([note.selectionStart, note.selectionEnd]).toEqual([1, 1])
+
+    act(() => { fireEvent.keyDown(note, { key: "Enter" }) })
+    act(() => { fireEvent.click(container.querySelector("[data-testid=\"document-markdown\"]") as HTMLElement) })
+    const reopened = container.querySelector("textarea") as HTMLTextAreaElement
+    expect(reopened).toHaveFocus()
+    expect([reopened.selectionStart, reopened.selectionEnd]).toEqual([0, 0])
+  })
+
   it("leaves Space and Tab to the tab picker and tab switching", () => {
     const seen: CanvasDocument[] = []
     const { container } = render(<Harness seen={seen} />)
@@ -425,6 +457,53 @@ describe("nested canvas", () => {
     expect(ofKind(latest(seen).attachments[0], "canvas").canvas!.frames).toHaveLength(1)
   })
 
+  const nestedDoc = (seen: CanvasDocument[]) => ofKind(latest(seen).attachments[0], "canvas").canvas!
+  const renderNested = () => {
+    const seen: CanvasDocument[] = []
+    const { container } = render(<Harness seen={seen} />)
+    const hostSurface = container.querySelector<HTMLElement>("[tabindex='0']")!
+    addCanvas(container)
+    const nested = container.querySelector<HTMLElement>("[data-canvas-attachment]")!
+    const nestedSurface = nested.querySelector<HTMLElement>("[tabindex='0']")!
+    return { seen, container, hostSurface, nested, nestedSurface }
+  }
+
+  it("starts a typed note on the nested canvas only", () => {
+    const { seen, nestedSurface } = renderNested()
+
+    act(() => { fireEvent.keyDown(nestedSurface, { key: "H" }) })
+
+    expect(latest(seen).texts).toHaveLength(0)
+    expect(nestedDoc(seen).texts).toMatchObject([{ text: "H" }])
+  })
+
+  it("adds no note to the host for a key pressed on the nested toolbar", () => {
+    const { seen, nested } = renderNested()
+
+    act(() => { fireEvent.keyDown(toolbarButton(nested, "Undo"), { key: "H" }) })
+
+    expect(latest(seen).texts).toHaveLength(0)
+  })
+
+  it.each([
+    { pressedOn: "nested", hostFrames: 1, nestedFrames: 0 },
+    { pressedOn: "host", hostFrames: 0, nestedFrames: 1 },
+    { pressedOn: "page body", hostFrames: 0, nestedFrames: 1 },
+  ])("undoes and redoes one canvas when pressed on the $pressedOn", ({ pressedOn, hostFrames, nestedFrames }) => {
+    const { seen, container, hostSurface, nested, nestedSurface } = renderNested()
+    addPage(nested)
+    addPage(container)
+    const target = pressedOn === "nested" ? nestedSurface : pressedOn === "host" ? hostSurface : document.body
+
+    act(() => { fireEvent.keyDown(target, { key: "z", ctrlKey: true }) })
+    expect(latest(seen).frames).toHaveLength(hostFrames)
+    expect(nestedDoc(seen).frames).toHaveLength(nestedFrames)
+
+    act(() => { fireEvent.keyDown(target, { key: "y", ctrlKey: true }) })
+    expect(latest(seen).frames).toHaveLength(1)
+    expect(nestedDoc(seen).frames).toHaveLength(1)
+  })
+
   it("survives a save/load round-trip", () => {
     const seen: CanvasDocument[] = []
     const { container } = render(<Harness seen={seen} />)
@@ -434,6 +513,39 @@ describe("nested canvas", () => {
 
     const reloaded = parseCanvasDoc(serializeCanvasDoc(latest(seen)))
     expect(ofKind(reloaded.attachments[0], "canvas").canvas!.frames).toHaveLength(1)
+  })
+})
+
+describe("text fields and the canvas's window keys", () => {
+  beforeEach(() => {
+    api.writeBinaryDocument.mockReset()
+    api.writeBinaryDocument.mockResolvedValue({ path: "project/proj/document/pasted.png", name: "pasted.png", mime: "image/png" })
+  })
+
+  it("leaves undo and a handled image paste to a composer beside the canvas", async () => {
+    const seen: CanvasDocument[] = []
+    const { container, getByTestId } = render(<ComposerHarness seen={seen} />)
+    addPage(container)
+    const composer = getByTestId("composer")
+
+    expect(fireEvent.keyDown(composer, { key: "z", ctrlKey: true })).toBe(true)
+    await pasteImage(composer)
+
+    expect(latest(seen).frames).toMatchObject([{ kind: "page" }])
+    expect(api.writeBinaryDocument).not.toHaveBeenCalled()
+  })
+
+  it("leaves undo to a focused text note but still takes its image paste", async () => {
+    const seen: CanvasDocument[] = []
+    const { container } = render(<Harness seen={seen} slug="proj" />)
+    act(() => { fireEvent.keyDown(container.querySelector("[tabindex='0']")!, { key: "H" }) })
+    const note = container.querySelector("textarea")!
+
+    expect(fireEvent.keyDown(note, { key: "z", ctrlKey: true })).toBe(true)
+    expect(latest(seen).texts).toHaveLength(1)
+
+    await pasteImage(note)
+    expect(latest(seen).frames).toMatchObject([{ kind: "image", path: "project/proj/document/pasted.png" }])
   })
 })
 

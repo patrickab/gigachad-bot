@@ -1,10 +1,9 @@
 // A branch's changes as the diff components show them: one unified diff with per-file line counts (a factory task's, a thread
-// workspace's) parsed into files (`parseBranchDiff`), and the message a review of it sends (`formatBranchReview`).
+// workspace's) parsed into files (`parseBranchDiff`).
 // - Consumes the backend's `TaskDiff` shape (the changed files with line counts, one diff without renames)
 import type { FactoryTaskDiff } from "@/lib/domain/factory"
 import type { DiffStatus } from "@/lib/domain/files"
 import { parsePatch } from "@/lib/diff"
-import type { ReviewNote } from "./review"
 import type { FilePatch } from "./useRootDiff"
 
 /** One file of a branch's diff, shaped like a changed file of a root diff. */
@@ -68,24 +67,4 @@ export function parseBranchDiff({ diff, files }: Pick<FactoryTaskDiff, "diff" | 
     const same = shown && shown.stamp === (section ?? "") && shown.added === file.added && shown.removed === file.removed
     return same ? shown : fileOf(file, section)
   })
-}
-
-/** A fence longer than any backtick run in `text`, so the quoted line cannot close it. */
-function fenceFor(text: string): string {
-  const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length))
-  return "`".repeat(Math.max(3, longest + 1))
-}
-
-/**
- * The message of a review: a first line, then one block per comment in path and line order: `path:line`, the quoted
- * line as a fenced snippet, the comment. A comment keeps the line it was written on, also when the diff moved since.
- */
-export function formatBranchReview(notes: readonly ReviewNote[]): string {
-  const blocks = [...notes]
-    .sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line)
-    .map((note) => {
-      const fence = fenceFor(note.lineText)
-      return [`${note.path}:${note.line}`, fence, note.lineText, fence, note.comment].join("\n")
-    })
-  return ["Review of the diff:", ...blocks].join("\n\n")
 }
