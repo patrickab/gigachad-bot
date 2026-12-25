@@ -69,7 +69,7 @@ export async function createDocument(slug: string, name: string, content: string
  * - With `base`, the text `content` was made from, changes the document got since are merged in and the stored text is
  *   answered; an `ApiError` of status 409 when they cannot be, nothing is written then
  */
-export async function writeDocument(slug: string, name: string, content: string = "", base?: string): Promise<ProjectDocument & { content?: string }> {
+export async function writeDocument(slug: string, name: string, content: string, base: string | undefined): Promise<ProjectDocument & { content?: string }> {
   const body = { slug, name, content, base, create: false }
   const { content: stored, ...document } = await dataOf(apiClient.POST("/api/documents/write", { body }))
   return { ...asDocument(document), content: stored ?? undefined }

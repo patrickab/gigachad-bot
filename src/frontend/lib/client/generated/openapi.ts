@@ -283,8 +283,9 @@ export interface paths {
         put?: never;
         /**
          * Write Binary Document
-         * @description Write a binary file (e.g. PDF) to the project's documents/ directory.
+         * @description Store a new binary file (e.g. PDF) in the project's documents/ directory.
          *
+         *     - A taken name answers 409 and nothing of the file is stored
          *     - PDFs are also synced into the shared library and queued for extraction, as on add-to-project,
          *       and their Markdown joins the project's files once done
          */
@@ -7030,6 +7031,8 @@ export interface components {
         /** WorkspaceResponse */
         WorkspaceResponse: {
             model: components["schemas"]["C4Model"];
+            /** Folder */
+            folder: string | null;
             /** Created */
             created?: (string | null)[];
         };

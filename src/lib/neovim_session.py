@@ -5,7 +5,8 @@
   `open_file` adds more: each has its own private copy (a directory of its own, so equal basenames never collide)
   and its own buffer, kept loaded when another is shown. Switching never saves
 - `:w` never writes a copy: a buffer-local `BufWriteCmd` sends the text over msgpack-RPC to the caller's
-  `save(path, text)`, which persists it and returns what was stored
+  `save(path, text, base)`, which persists it and returns what was stored. `base` is the stored text `text` was made from
+  (the one it was merged with), so the caller can merge or refuse what changes during the save
 - `base` is the text Neovim and the stored file last agreed on, per document (open, save, `set_text`). Edits made
   elsewhere merge into unsaved ones (`lib.text_merge.merge_theirs`, a conflict takes the other side's text)
 - A `TextYankPost` autocmd notifies the caller's `on_yank` with the yanked or deleted text
@@ -57,7 +58,7 @@ from lib.pty_process import PtyProcess, terminal_environment
 from lib.tex_source import fill_placeholder, frame_insertion
 from lib.text_merge import TextMergeError, merge_theirs
 
-SaveDocument = Callable[[str, str], Awaitable[str]]
+SaveDocument = Callable[[str, str, str], Awaitable[str]]
 YankText = Callable[[str], None]
 Selection = dict[str, int | str]
 SelectLines = Callable[[Selection], None]
@@ -198,7 +199,7 @@ class NeovimSession:
     Examples
     --------
     >>> session = NeovimSession.spawn("notes.md", "# Notes\\n", rows=40, cols=120)
-    >>> await session.connect(save, on_yank)  # `:w` calls `save(path, text)`, yanks call `on_yank(text)`
+    >>> await session.connect(save, on_yank)  # `:w` calls `save(path, text, base)`, yanks call `on_yank(text)`
     >>> await session.open_file("/notes/ideas.md", Path("/notes/ideas.md"))  # a second document, shown now
     >>> while (output := await session.read_output()) is not None: ...
     >>> await session.close()
@@ -487,7 +488,7 @@ class NeovimSession:
                     merged = await asyncio.to_thread(merge_theirs, base, text, theirs)
                 except TextMergeError as exc:
                     raise TextMergeError(f"could not merge with the changed file, nothing written ({exc})") from exc
-            stored = await save(document.path, merged)
+            stored = await save(document.path, merged, theirs)
             document.base = stored
             document.saves += 1
         return {"text": stored, "merged": merged != text}

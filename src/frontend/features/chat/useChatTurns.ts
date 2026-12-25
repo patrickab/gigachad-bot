@@ -9,7 +9,7 @@ import type { TabConfig } from "@/contexts/SettingsContext"
 import { useEnabledTools } from "@/features/chat/EnabledToolsContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { messagesBefore, type ChatStore, type ChatStreamCompletion } from "@/features/chat/chatStore"
-import { parseFiles, writeDocument, attachReference } from "@/lib/client"
+import { parseFiles, createDocument, attachReference } from "@/lib/client"
 import {
   applyReferenceReads,
   buildAttachedSend,
@@ -134,7 +134,7 @@ export function useChatTurns({
       return artifact ? [artifact] : []
     })
     const scope = projectSlug ?? ""
-    const artifactsWritten = Promise.allSettled(artifacts.map((artifact) => writeDocument(scope, artifact.name, artifact.content)))
+    const artifactsWritten = Promise.allSettled(artifacts.map((artifact) => createDocument(scope, artifact.name, artifact.content)))
     void autosave(completion, artifactsWritten)
     await artifactsWritten
   }, [projectSlug, autosave])
@@ -273,10 +273,10 @@ export function useChatTurns({
   }, [removeSaved, handleSend])
 
   /** Save an edit of the attachment's text (see `saveAttachmentEdit`) and rebuild what the model reads. A failed save leaves the chat unchanged and rejects. */
-  const handleAttachmentContentChange = useCallback(async (messageIndex: number, attachmentName: string, newContent: string) => {
+  const handleAttachmentContentChange = useCallback(async (messageIndex: number, attachmentName: string, newContent: string, base?: string) => {
     const attachment = findAttachment(chat.get().messages[messageIndex], attachmentName)
     if (!attachment) return
-    const saved = await saveAttachmentEdit(attachment, newContent)
+    const saved = await saveAttachmentEdit(attachment, newContent, base)
     chat.update((current) => withMessageAt(current, messageIndex, (msg) => withAttachment(msg, attachmentName, () => saved)))
     return attachmentText(saved)
   }, [chat])

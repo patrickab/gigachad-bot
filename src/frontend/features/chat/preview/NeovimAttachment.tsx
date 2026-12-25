@@ -14,9 +14,9 @@ export function NeovimAttachment({ attachment, content, onContentChange, onClose
   onContentChange?: ContentChange
   onClose: () => void
 }) {
-  const save = useCallback(async (text: string) => {
+  const save = useCallback(async (text: string, _path: string, base: string) => {
     if (!onContentChange) return content
-    return await onContentChange(text) ?? text
+    return await onContentChange(text, base) ?? text
   }, [content, onContentChange])
   const session = useNeovimTerminal({ key: attachment.name, path: attachment.name, filename: attachment.name, content }, save, onClose)
   return <NeovimEditor terminal={session.terminal} status={session.status} onRestart={session.restart} />

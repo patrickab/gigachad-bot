@@ -7,7 +7,7 @@ import { announceFileMove, type ChangeEvent } from "@/lib/client"
 const api = vi.hoisted(() => ({
   ApiError: class ApiError extends Error { status = 500 },
   loadFileViewerText: vi.fn<(path: string) => Promise<string>>(),
-  writeRootFile: vi.fn<(path: string, text: string) => Promise<void>>(async () => {}),
+  writeRootFile: vi.fn<(path: string, text: string, base: string) => Promise<string | undefined>>(async () => undefined),
 }))
 vi.mock("@/lib/client/api", () => api)
 const feed = vi.hoisted(() => ({ listener: null as ((event: ChangeEvent) => void) | null }))
@@ -29,7 +29,7 @@ vi.mock("@/hooks/useFollowFiles", () => ({
 /** What the hook handed `useNeovimTerminal` on its latest render. */
 interface Session {
   document: NeovimDocument | null
-  save: (text: string, path: string) => Promise<string>
+  save: (text: string, path: string, base: string) => Promise<string>
 }
 const editor = vi.hoisted(() => ({
   session: null as Session | null,
@@ -139,27 +139,42 @@ describe("useWorkbenchEditor", () => {
 
   it("saves each file under the path Neovim names, one write at a time", async () => {
     const { session, synced, props } = await openEditor()
-    const slow = Promise.withResolvers<void>()
+    const slow = Promise.withResolvers<undefined>()
     api.writeRootFile.mockReturnValueOnce(slow.promise)
 
     let first: Promise<string> = Promise.resolve("")
     let second: Promise<string> = Promise.resolve("")
     act(() => {
-      first = session().save("one", MAIN)
-      second = session().save("two", MAIN)
+      first = session().save("one", MAIN, textOf(MAIN))
+      second = session().save("two", MAIN, "one")
     })
     await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledTimes(1))
     await act(async () => {
-      slow.resolve()
+      slow.resolve(undefined)
       await Promise.all([first, second])
     })
-    expect(api.writeRootFile.mock.calls).toEqual([[MAIN, "one"], [MAIN, "two"]])
+    expect(api.writeRootFile.mock.calls).toEqual([[MAIN, "one", textOf(MAIN)], [MAIN, "two", "one"]])
     expect(synced().get(MAIN)).toBe("two")
     expect(props.onSaved).toHaveBeenLastCalledWith("two", MAIN)
 
-    await act(() => session().save("hidden edit", CHAPTER))
-    expect(api.writeRootFile).toHaveBeenLastCalledWith(CHAPTER, "hidden edit")
+    await act(() => session().save("hidden edit", CHAPTER, textOf(CHAPTER)))
+    expect(api.writeRootFile).toHaveBeenLastCalledWith(CHAPTER, "hidden edit", textOf(CHAPTER))
     expect(props.onSaved).toHaveBeenLastCalledWith("hidden edit", CHAPTER)
     expect(synced().has(CHAPTER)).toBe(false)
+  })
+
+  it("takes the merged text a write answers, and keeps the file's text when the write is refused", async () => {
+    const { session, synced, props } = await openEditor()
+
+    api.writeRootFile.mockResolvedValueOnce("theirs and mine")
+    await act(async () => expect(await session().save("mine", MAIN, "older")).toBe("theirs and mine"))
+    expect(api.writeRootFile).toHaveBeenLastCalledWith(MAIN, "mine", "older")
+    expect(synced().get(MAIN)).toBe("theirs and mine")
+    expect(props.onSaved).toHaveBeenLastCalledWith("theirs and mine", MAIN)
+
+    api.writeRootFile.mockRejectedValueOnce(new Error("The file changed on disk"))
+    await act(async () => expect(session().save("conflict", MAIN, "older")).rejects.toThrow("changed on disk"))
+    expect(synced().get(MAIN)).toBe("theirs and mine")
+    expect(props.onSaved).toHaveBeenCalledTimes(1)
   })
 })

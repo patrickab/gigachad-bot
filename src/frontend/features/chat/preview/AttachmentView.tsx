@@ -15,8 +15,9 @@ import { fenceCode } from "@gigachad/chat-ui"
 
 export const PDF_MIME = "application/pdf"
 
-/** Store an edited attachment text, answering the stored one when known. A rejection means the source could not be saved and the edit did not happen. */
-export type ContentChange = (newContent: string) => void | Promise<string | void>
+/** Store an edited attachment text, answering the stored one when known. A rejection means the source could not be saved and the edit did not happen.
+ *  `base` is the text the edit was made from, left out when that is the attachment's present text. */
+export type ContentChange = (newContent: string, base?: string) => void | Promise<string | void>
 
 /** Whether the attachment's own text is markdown, so rendering it may edit it (task-list checkboxes). */
 export function isMarkdownAttachment(attachment: Attachment): boolean {

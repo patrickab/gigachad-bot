@@ -2,7 +2,7 @@
 // - The backend resolves wiki links and images by searching every mounted folder, which can take over a minute:
 //   its rendered copy is asked for only while a Markdown preview shows it, and again after each change of the file
 // - A save names the text it was made from, so the backend merges in what others wrote since or refuses the save.
-//   Neovim's names none: its session merged the file into its text already
+//   Neovim's session names that text itself
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -92,11 +92,10 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
     setFileVersion((version) => version + 1)
     return stored
   }, [slug, filename, path, persistOverride])
-  const write = useCallback((next: string, base?: string) => store(next, neovim.enabled ? undefined : base), [store, neovim.enabled])
   // A confirmed-missing document legitimately starts blank. The server prunes uses of removed elements
   // from a hand-edited `.c4`, so its saves read back what it stored.
   const { value: content, loadedPath, loadError, reload: loadFromServer, refresh, setValue: handleTextChange, persist, saveFromNeovim } = useRootFileDocument({
-    path, codec: TEXT_CODEC, write, blankWhenMissing: true, readBackAfterSave: isArchitecturePath(path), onSaved,
+    path, codec: TEXT_CODEC, write: store, blankWhenMissing: true, readBackAfterSave: isArchitecturePath(path), onSaved,
     // While Neovim runs it holds the text, so a change on disk is merged into its buffer
     onFollowed: (text, changed) => {
       setFileVersion((version) => version + 1)
@@ -121,7 +120,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
 
   const neovimSession = useNeovimTerminal(
     neovim.enabled && content !== null && loadedPath === path ? { key: path, path, filename, content } : null,
-    saveFromNeovim,
+    (text, _path, base) => saveFromNeovim(text, base),
     onClose,
   )
 

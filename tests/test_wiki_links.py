@@ -172,6 +172,7 @@ def test_indented_code_stays_as_written(note: Path, mounts: list[Path], written:
         "1. item\nlazy\n\n\t{link}",
         "- item\n\n  more\n\n    {link}",
         "- item\n\n    - nested\n\n        {link}",
+        "text[^1]\n\n[^1]: note\n\n    {link}",
     ],
 )
 def test_indented_continuation_is_no_code(note: Path, mounts: list[Path], written: str) -> None:

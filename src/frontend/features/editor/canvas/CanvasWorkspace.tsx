@@ -1,11 +1,16 @@
 // The canvas mode of a tab: the scratch canvas persisted from the last session, or the selected canvas document.
-// - All tabs share one stored scratch, so a tab writes it only while it holds a change of its own that is not stored yet
+// - All tabs share one stored scratch: a tab writes it only while it holds a change of its own that is not stored yet,
+//   and replays that change onto what other tabs stored meanwhile (the per-entity diff of `canvasDocument`). Where
+//   both changed an entity this tab's version wins; inline canvases are merged entity by entity
 "use client"
 
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { PenLine } from "lucide-react"
 import { CanvasEditor } from "./CanvasEditor"
-import { emptyCanvasDoc, parseCanvasDoc, serializeCanvasDoc, type CanvasDocument } from "@/lib/domain/canvasDocument"
+import {
+  CANVAS_COLLECTIONS, diffEntities, emptyCanvasDoc, historyChanges, parseCanvasDoc, restoreHistory, serializeCanvasDoc,
+  type CanvasDocument, type NestedCanvasAttachment,
+} from "@/lib/domain/canvasDocument"
 import { DocumentEditor } from "@/features/editor/DocumentEditor"
 import { SaveAsModal } from "@/components/ui/SaveAsModal"
 import { createDocument } from "@/lib/client"
@@ -33,31 +38,82 @@ interface CanvasWorkspaceProps {
 
 const SCRATCH_STORAGE_KEY = "scratch-canvas-doc"
 
-/** The scratch canvas persisted by a previous session, or an empty one when absent or corrupt. */
-function loadScratchDoc(): CanvasDocument {
+/** The canvas in a stored scratch text, null when the text is absent or no canvas. */
+function parseScratch(text: string | null): CanvasDocument | null {
+  if (!text?.trim()) return null
   try {
-    const stored = readStorage(SCRATCH_STORAGE_KEY)
-    if (stored?.trim()) return parseCanvasDoc(stored)
-  } catch { /* corrupt scratch — start empty */ }
-  return emptyCanvasDoc()
+    return parseCanvasDoc(text)
+  } catch {
+    return null
+  }
+}
+
+/** The scratch this tab starts with: the drawing and the stored text it came from. */
+function loadScratch() {
+  const text = readStorage(SCRATCH_STORAGE_KEY)
+  return { doc: parseScratch(text) ?? emptyCanvasDoc(), text }
+}
+
+/** `target` with everything that changed from `before` to `after`; entities `target` holds differently than `before` stay. */
+function replayChanges(target: CanvasDocument, before: CanvasDocument, after: CanvasDocument): CanvasDocument {
+  const replayed = restoreHistory(target, historyChanges(before, after), "redo")
+  // The viewport is no entity, so the diff does not carry it
+  return before.viewport === after.viewport ? replayed : { ...replayed, viewport: after.viewport }
+}
+
+type CanvasEntity = CanvasDocument[(typeof CANVAS_COLLECTIONS)[number]][number]
+
+function inlineCanvasOf(entity: CanvasEntity | null | undefined): CanvasDocument | undefined {
+  return entity && "canvas" in entity ? entity.canvas : undefined
+}
+
+/** This tab's version of an entity, its inline canvas merged with the one another tab stored. */
+function mergeEntity(stored: CanvasEntity | undefined, before: CanvasEntity | null, own: CanvasEntity): CanvasEntity {
+  const storedCanvas = inlineCanvasOf(stored)
+  const beforeCanvas = inlineCanvasOf(before)
+  const ownCanvas = inlineCanvasOf(own)
+  if (!storedCanvas || !beforeCanvas || !ownCanvas) return own
+  return { ...(own as NestedCanvasAttachment), canvas: mergeOwnChanges(storedCanvas, beforeCanvas, ownCanvas) }
+}
+
+/** `stored` with this tab's changes from `before` to `own`, which win over what `stored` holds. */
+function mergeOwnChanges(stored: CanvasDocument, before: CanvasDocument, own: CanvasDocument): CanvasDocument {
+  const collections = CANVAS_COLLECTIONS.map((collection) => {
+    const entities = new Map<string, CanvasEntity>(stored[collection].map((entity) => [entity.id, entity]))
+    for (const change of diffEntities<CanvasEntity>(before[collection], own[collection])) {
+      if (change.after) entities.set(change.id, mergeEntity(entities.get(change.id), change.before, change.after))
+      else entities.delete(change.id)
+    }
+    return [collection, [...entities.values()]]
+  })
+  const merged: CanvasDocument = { ...stored, ...Object.fromEntries(collections) }
+  // The viewport is no entity, so the diff does not carry it
+  return before.viewport === own.viewport ? merged : { ...merged, viewport: own.viewport }
 }
 
 export function CanvasWorkspace({ selected, slug, onCloseEditor, onCreated, onModeLabel, editorModel }: CanvasWorkspaceProps) {
   const isActive = useTabActive()
   // Scratch canvas shown by default. It has no backing file until saved, so it
   // persists to localStorage on every change and survives unmounting.
-  const [doc, setDoc] = useState<CanvasDocument>(loadScratchDoc)
-  const lastSyncedDocRef = useRef(doc) // last loaded from or written to storage by this tab
+  const [loaded] = useState(loadScratch)
+  const [doc, setDoc] = useState(loaded.doc)
+  const lastSyncedRef = useRef(loaded) // last loaded from or written to storage by this tab
   const [saveOpen, setSaveOpen] = useState(false)
 
   // Debounced: serializing the doc and writing it is O(whole canvas) and localStorage is
   // synchronous, so doing it per stroke/pointermove stalls the drawing surface itself.
   const saveScratch = useEffectEvent(() => {
-    if (doc === lastSyncedDocRef.current) return
-    const serialized = serializeCanvasDoc(doc)
+    const synced = lastSyncedRef.current
+    if (doc === synced.doc) return
+    const storedText = readStorage(SCRATCH_STORAGE_KEY)
+    const otherTabDoc = storedText === synced.text ? null : parseScratch(storedText)
+    const merged = otherTabDoc ? mergeOwnChanges(otherTabDoc, synced.doc, doc) : doc
+    const serialized = serializeCanvasDoc(merged)
     writeStorage(SCRATCH_STORAGE_KEY, serialized)
     // `writeStorage` swallows quota errors: a refused change stays unsynced, so the next save retries it
-    if (readStorage(SCRATCH_STORAGE_KEY) === serialized) lastSyncedDocRef.current = doc
+    if (readStorage(SCRATCH_STORAGE_KEY) !== serialized) return
+    lastSyncedRef.current = { doc: merged, text: serialized }
+    if (merged !== doc) setDoc(merged)
   })
   useEffect(() => {
     const t = setTimeout(() => saveScratch(), 500)
@@ -74,7 +130,8 @@ export function CanvasWorkspace({ selected, slug, onCloseEditor, onCreated, onMo
     const scope = slug ?? ""
     const saved = await createDocument(scope, filename, serializeCanvasDoc(doc))
     setSaveOpen(false)
-    setDoc(emptyCanvasDoc()) // content now lives in the named file, reset the scratch
+    // What went into the named file leaves the scratch
+    setDoc((current) => replayChanges(current, doc, emptyCanvasDoc()))
     onCreated({ path: saved.path, scope })
   }, "Could not save the canvas")
 

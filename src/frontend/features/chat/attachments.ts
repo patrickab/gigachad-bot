@@ -207,9 +207,9 @@ export function attachmentText(attachment: Attachment): string | undefined {
   return attachment.parsedMd ?? attachment.content
 }
 
-async function saveToSource(attachment: Attachment, path: string, text: string): Promise<string> {
+async function saveToSource(attachment: Attachment, path: string, text: string, base: string | undefined): Promise<string> {
   try {
-    return await writeReference(path, text, attachmentText(attachment))
+    return await writeReference(path, text, base)
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 409)) throw error
     // The route's own message may offer saving again, which here would be refused again
@@ -220,11 +220,12 @@ async function saveToSource(attachment: Attachment, path: string, text: string):
 /**
  * `attachment` with `text` as its edited text, saved to its source first when it is a reference, then holding what was stored.
  *
+ * - `base` is the text the edit was made from, given by an editor whose text can be older than the attachment's
  * - A missing reference is a read-only snapshot: saving it would recreate the deleted file
  */
-export async function saveAttachmentEdit(attachment: Attachment, text: string): Promise<Attachment> {
+export async function saveAttachmentEdit(attachment: Attachment, text: string, base = attachmentText(attachment)): Promise<Attachment> {
   if (attachment.missing) throw new Error(`${attachment.name} no longer exists`)
-  const stored = attachment.vaultPath ? await saveToSource(attachment, attachment.vaultPath, text) : text
+  const stored = attachment.vaultPath ? await saveToSource(attachment, attachment.vaultPath, text, base) : text
   return attachment.parsedMd != null ? { ...attachment, parsedMd: stored } : { ...attachment, content: stored }
 }
 

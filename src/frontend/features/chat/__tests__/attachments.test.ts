@@ -139,6 +139,13 @@ describe("saveAttachmentEdit", () => {
     expect(await sentBody()).toEqual({ path: "/notes.md", content: "new", base: "old" })
   })
 
+  it("saves an edit over the base it names, not over the attachment's newer text", async () => {
+    backend.mockResolvedValueOnce(Response.json({ ok: true, content: "merged" }))
+
+    await saveAttachmentEdit(reference, "new", "older")
+    expect(await sentBody()).toEqual({ path: "/notes.md", content: "new", base: "older" })
+  })
+
   it("rejects an edit the source refuses", async () => {
     backend.mockResolvedValueOnce(Response.json({ detail: "changed" }, { status: 409 }))
 

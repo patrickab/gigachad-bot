@@ -1,4 +1,5 @@
 // Creates and edits a canvas's text notes.
+// - `useCanvasHistory` alone knows whether a note's undo step is still open: a paste or an undo may end it mid-edit
 // - Key presses on a nested canvas bubble to its host too, `isOwnTarget` keeps the host from adding a note as well
 "use client"
 
@@ -11,6 +12,7 @@ const TEXT_DEFAULT_SIZE = 28 // canvas units — font size for new text notes
 interface CanvasTextNotesOptions {
   liveRef: { readonly current: { doc: CanvasDocument } }
   snapshot: () => void
+  snapshotUnlessOpen: () => void
   applyChange: (next: CanvasDocument) => void
   endGesture: () => void
   /** Ink colour a new note is written in. */
@@ -24,15 +26,11 @@ interface CanvasTextNotesOptions {
  * Text notes: typing on the bare canvas starts one at the pointer. Notes render as Markdown when
  * unfocused; Enter switches from source to formatted content, clicking the rendered note reopens its textarea.
  */
-export function useCanvasTextNotes({ liveRef, snapshot, applyChange, endGesture, penColor, pointAtCenter, isOwnTarget }: CanvasTextNotesOptions) {
+export function useCanvasTextNotes({ liveRef, snapshot, snapshotUnlessOpen, applyChange, endGesture, penColor, pointAtCenter, isOwnTarget }: CanvasTextNotesOptions) {
   const pointerPointRef = useRef<[number, number] | null>(null)
   const newTextIds = useRef(new Set<string>())
   const [autoFocusId, setAutoFocusId] = useState<string | null>(null)
   const [editingTextId, setEditingTextId] = useState<string | null>(null)
-  // One history gesture per focus session of a text note, closed on blur, so typing a
-  // sentence is one undo step, not one per keystroke. A freshly created box opens no new
-  // one — its creation gesture (from addText) stays open and covers the typing.
-  const textEdited = useRef(false)
 
   const addText = useCallback((x: number, y: number, text: string) => {
     const id = canvasEntityId()
@@ -50,22 +48,21 @@ export function useCanvasTextNotes({ liveRef, snapshot, applyChange, endGesture,
     setAutoFocusId(id)
   }, [])
 
+  // Typing stays in the open gesture, so a sentence is one undo step, not one per keystroke.
   const editText = useCallback((id: string, text: string) => {
+    snapshotUnlessOpen()
     const cur = liveRef.current.doc
-    if (!textEdited.current) {
-      textEdited.current = true
-      if (cur.texts.find((t) => t.id === id)?.text !== "") snapshot()
-    }
     applyChange({ ...cur, texts: cur.texts.map((t) => t.id === id ? { ...t, text } : t) })
-  }, [liveRef, snapshot, applyChange])
+  }, [liveRef, snapshotUnlessOpen, applyChange])
 
   const focusText = useCallback((id: string, textarea: HTMLTextAreaElement) => {
     const isNewNote = newTextIds.current.delete(id)
-    textEdited.current = isNewNote
     // The key press that created the note already wrote its first letter: typing goes on behind it.
     if (isNewNote) textarea.setSelectionRange(textarea.value.length, textarea.value.length)
+    // A new note's typing joins its creation. A note removed while focused never blurred, so its gesture ends here.
+    else endGesture()
     setAutoFocusId((cur) => cur === id ? null : cur)
-  }, [])
+  }, [endGesture])
 
   // Removes a text note if its content is blank — called on blur so an
   // untouched or fully-cleared box doesn't linger as an empty artifact.

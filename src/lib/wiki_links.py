@@ -2,8 +2,8 @@
 
 A name not found beside the note is looked up in the listed files of each mount (`file_walk.walk_files`), so files the
 listings hide do not resolve there. Walking a mount takes seconds: each is walked only when a name still needs it, and at
-most once per note. Fenced code blocks, indented code blocks outside lists and inline code stay as written. In a list an
-indented block is taken for the item's continuation, also when it is code.
+most once per note. Fenced code blocks, indented code blocks outside lists and inline code stay as written. In a list or a
+footnote an indented block is taken for its continuation, also when it is code.
 """
 
 from __future__ import annotations
@@ -25,7 +25,8 @@ _OPENING_FENCE = re.compile(r"(?P<indent>[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)*)(?P
 _CLOSING_FENCE = re.compile(r"(?P<indent>[ \t>]*)(?P<fence>`{3,}|~{3,})\s*$")
 _MAX_EXTRA_FENCE_INDENT = 3
 _CODE_INDENT = re.compile(r" {4}| {0,3}\t")
-_LIST_ITEM = re.compile(r" {0,3}(?:[-*+]|\d+[.)])\s")
+# A list item or a footnote definition, whose indented paragraphs are its continuation.
+_LIST_ITEM = re.compile(r" {0,3}(?:(?:[-*+]|\d+[.)])\s|\[\^[^\]]+\]:)")
 # Closed by a run of as many backticks in the same paragraph.
 _CODE_SPAN = r"(?<![`\\])(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\r?\n)(?s:.))+?(?<!`)(?P=ticks)(?!`)"
 

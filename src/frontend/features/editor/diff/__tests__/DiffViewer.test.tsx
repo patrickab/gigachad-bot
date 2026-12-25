@@ -11,12 +11,13 @@ const api = vi.hoisted(() => ({
   loadFileViewerText: vi.fn<typeof import("@/lib/client/api").loadFileViewerText>(),
 }))
 vi.mock("@/lib/client/api", () => api)
-const neovim = vi.hoisted(() => ({ enabled: false, setContent: vi.fn(), document: null as { content: string } | null }))
+const neovim = vi.hoisted(() => ({ enabled: false, setContent: vi.fn(), document: null as { content: string } | null, save: async (_text: string, _path: string, _base: string): Promise<string> => "" }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => neovim }))
 vi.mock("@/features/editor/NeovimEditor", () => ({
   NeovimEditor: () => <div>neovim</div>,
-  useNeovimTerminal: (document: { content: string } | null) => {
+  useNeovimTerminal: (document: { content: string } | null, save: (text: string, path: string, base: string) => Promise<string>) => {
     neovim.document = document
+    neovim.save = save
     return { terminal: null, status: "ready", restart: () => {}, send: (command: { type: string; content?: string; path?: string }) => command.type === "set_content" && neovim.setContent(command.content, command.path) }
   },
 }))
@@ -157,6 +158,19 @@ describe("DiffViewer", () => {
     api.loadFileViewerText.mockResolvedValue("newer")
     await act(async () => { follow.onChange("/repo/a.txt") })
     expect(neovim.document?.content).toBe("newer")
+  })
+
+  it("writes a `:w` over the base Neovim names and takes the merged text", async () => {
+    neovim.enabled = true
+    api.fetchRootDiffContent.mockResolvedValue({ base_content: "old", content: "new" })
+    api.writeRootFile.mockResolvedValue("theirs and mine")
+    const view = render(<DiffViewer root="/repo" />)
+    fireEvent.click(within(await view.findByLabelText("Diff for a.txt")).getByRole("button", { name: "Edit diff" }))
+    await waitFor(() => expect(follow.files).toEqual(["/repo/a.txt"]))
+
+    await act(async () => expect(await neovim.save("mine", "/repo/a.txt", "older")).toBe("theirs and mine"))
+    expect(api.writeRootFile).toHaveBeenCalledWith("/repo/a.txt", "mine", "older")
+    expect(neovim.document?.content).toBe("theirs and mine")
   })
 
   it("merges folder chains without files into one sidebar row, branching folders stay separate", async () => {
