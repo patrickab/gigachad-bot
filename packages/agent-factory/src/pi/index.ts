@@ -19,9 +19,10 @@ import { registerCardRenderers } from "./cards-tui.ts";
 import { registerAgentTools } from "./agent-tools.ts";
 import { isFactoryPi } from "./agent-values.ts";
 import { registerSupervisorMapRead } from "./map-tools.ts";
+import { registerFactoryTool } from "./register-factory-tool.ts";
 import { createSupervisorSession, SUPERVISOR_VERBS } from "./supervisor-session.ts";
 import { createTaskSession } from "./task-session.ts";
-import { isTaskSession, registerFactoryTool } from "./tool.ts";
+import { isTaskSession } from "./tool.ts";
 import { createWorkspaceSession } from "./workspace-session.ts";
 
 type SessionKind = "task" | "supervisor";

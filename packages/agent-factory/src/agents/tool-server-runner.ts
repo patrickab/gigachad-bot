@@ -6,7 +6,8 @@
  *   per name, and the supervisor's `factory` schema would otherwise reach every thread. A token sees only its grant's tools
  * - Each tool call is one child of the checkout on disk (`agent-call.ts <tool> --session <session>`, the input as
  *   JSON on stdin, `{text, isError}` on stdout), killed when the call's signal aborts; so a changed tool runs
- *   without a restart, while the listed names and schemas are this process's
+ *   without a restart, while the listed names and schemas are this process's. Its end is announced here
+ *   (`announceFactoryCallEnd`), where the notifiers of the bound supervisors run
  * - Each server listens on its kept port (`port`, `supervisor-port`, picked free on the first start), so a restart
  *   answers at the same url
  * - Needs the engine (`connectEngine`) to wake sessions and to read a bound supervisor's workspace: without one it
@@ -32,6 +33,7 @@ import { onPath } from "../base/spawn.ts";
 import { errorText, writeAtomic } from "../base/util.ts";
 import { AGENT_TOOLS, SUPERVISOR_AGENT_TOOLS, type AgentTool } from "../pi/agent-tools.ts";
 import { startThreadSupervisors } from "../pi/thread-supervisors.ts";
+import { announceFactoryCallEnd } from "../pi/tool.ts";
 import { readSupervisorBinding, supervisorBindingPath, TOOL_SERVER_NAME, toolServerPaths, type ControlAnswer, type ControlRequest, type SupervisorBinding } from "./tool-server.ts";
 
 const AGENT_CALL_PATH = join(import.meta.dirname, "..", "agent-call.ts");
@@ -60,6 +62,7 @@ async function callInChild(tool: string, input: object, { session, signal }: Too
   child.stdin.write(JSON.stringify(input));
   await child.stdin.end();
   const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+  announceFactoryCallEnd(session);
   try {
     return JSON.parse(stdout) as ToolResult;
   } catch {

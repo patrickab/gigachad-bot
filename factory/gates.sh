@@ -42,14 +42,18 @@
 #   JUnit report, the duration, the CPU time and the load average. No record, or a broken one, fails no run
 # - The last lines of a failed run name per failed step the command that reruns only what failed (`rerun: ...`). A
 #   failure no test or script can be named for, or too many to name in the output the factory keeps, reruns its whole step
+# - Very last line of a run that settled its failures itself: the trailer `gate-reruns: {"flaky": [...], "reran": [...]}`
+#   (`reruns_trailer`), read by `innerReruns` in packages/agent-factory/src/task/gates.ts. Without it the factory repeats
+#   a failed run whole, which rescues flaky failures. So it is left out when one failure was neither run again here nor
+#   one of lint, types or openapi, which cannot end differently (`is_settled`). Names are arguments of this script
 # - Exit 0 passed, 1 a step failed, 75 (EX_TEMPFAIL) the environment is broken (missing tools or packages, an empty
 #   submodule, a refused machine file): the factory blocks the task as `infra` instead of asking the coder to fix it.
 #   Last line: the reason
 # - --changed: the change is the diff from the merge base with the target branch (the repo's default branch, origin's
 #   HEAD, else local `main`, else `master`) to the working tree, untracked files included. Paths map to steps
 #   (`set_reached_steps`); any path no rule knows, and a missing merge base, run every step but desktop. Within a step only what the
-#   change reaches: `types` the TypeScript projects and packages it touches, `lint` eslint on the changed frontend files (all of them
-#   when eslint's config or the packages changed), both ty and the import rules for a Python file of src/ (see below), vitest the
+#   change reaches: `types` the TypeScript projects and packages it touches (none for Python alone), `lint` eslint on the changed
+#   frontend files (all of them when eslint's config or the packages changed), both ty and the import rules for a Python file of src/ (see below), vitest the
 #   tests the changed files import (`vitest --changed`, all when a package or config file changed)
 # - --affected: the change as for --changed; the tests come from the import graph of packages/memory-store/ts/repo_map
 #   - Never runs `lint` nor a package's size check; checks every TypeScript project's and package's types, Python's as
@@ -67,9 +71,9 @@
 # - Every test runner gets the booked cores as workers (FACTORY_TEST_JOBS), without a booking every core of the machine but
 #   one, at most 10 (`test_workers`). Each pytest worker has a database of its own; a single Python test file needs none and
 #   runs in pytest's own process. Flaky tests: failed pytest tests run once more, alone
-#   (`--last-failed`), vitest and bun retry a failed test once, a failed bun test file runs once more, alone
-#   (`test_package`, which runs every bun suite). What passes on the rerun passes the step, a `flaky:` line below the
-#   step's says so
+#   (`--last-failed`), vitest and bun retry a failed test once, and their failed test files run once more, alone
+#   (`step_frontend`; `test_package`, which runs every bun suite). What passes on the rerun passes the step, a `flaky:`
+#   line below the step's names it
 # - A run owns what it creates (`own_run`): its temp folder `gates.<random>`, the TMPDIR of every step, the processes that
 #   have it as TMPDIR, and its PostgreSQL container. An owner process in a session of its own removes them when the run
 #   ends, by itself or by a signal to the script or its process group, SIGKILL included. The run waits for that. A daemon
@@ -393,13 +397,11 @@ if [[ $changed_mode -eq 1 ]]; then
         type_package_dirs=("${package_dirs[@]}")
         # A path of no known part (a step's "every step" rule) keeps every project and every file.
         if ! has_path_of_no_part "$paths"; then
-            if ! has_python_source "$paths"; then
-                type_projects=()
-                grep -q '^src/frontend/' <<<"$paths" && type_projects+=(frontend)
-                grep -qE '^(genai-host|packages)/' <<<"$paths" && type_projects+=(genai-host)
-                # The extensions compile against genai-host's packages and types.
-                grep -qE '^(genai-host|pi-extensions|packages)/' <<<"$paths" && type_projects+=(pi-extensions)
-            fi
+            type_projects=()
+            grep -q '^src/frontend/' <<<"$paths" && type_projects+=(frontend)
+            grep -qE '^(genai-host|packages)/' <<<"$paths" && type_projects+=(genai-host)
+            # The extensions compile against genai-host's packages and types.
+            grep -qE '^(genai-host|pi-extensions|packages)/' <<<"$paths" && type_projects+=(pi-extensions)
             if [[ $frontend_all -eq 0 ]]; then
                 eslint_files=()
                 while IFS= read -r path; do
@@ -844,7 +846,7 @@ is_single_python_file() {
 }
 
 step_python() {
-    local url="${POSTGRES_TEST_DATABASE_URL:-}" status=0 cache selection measured junit_report
+    local url="${POSTGRES_TEST_DATABASE_URL:-}" status=0 cache selection measured junit_report failed=() failed_again=()
     has_no_affected_test python ${#python_tests[@]} && return
     if [[ -z $url && $dry_run -eq 0 ]]; then
         url="$(postgres_url)" || { printf '%s\n' "$url"; return "$INFRA"; }
@@ -863,21 +865,50 @@ step_python() {
     print_junit_skips python "$junit_report"
     # Exit 1 is failed tests: those run once more, alone. Anything else (collection, usage) is not flaky.
     if [[ $status -eq 1 ]]; then
+        mapfile -t failed < <(last_failed_tests "$cache")
         printf '\n-- rerunning the failed tests once\n'
         status=0
         run env POSTGRES_TEST_DATABASE_URL="$url" "$python" -m pytest -q -o cache_dir="$cache" --last-failed || status=$?
-        [[ $status -eq 0 ]] && printf 'flaky: the failed tests passed on the rerun\n'
+        [[ $status -eq 0 ]] || mapfile -t failed_again < <(last_failed_tests "$cache")
+        report_flaky_among failed failed_again
     fi
-    # The node ids for `failed_targets`: pytest's output cuts them short, its cache does not.
-    if [[ $status -ne 0 && -f $cache/v/cache/lastfailed ]]; then
-        "$python" -c 'import json, sys; print(*json.load(sys.stdin), sep="\n")' <"$cache/v/cache/lastfailed" >"$logs/python-failed-tests"
+    if [[ $status -ne 0 ]]; then
+        # Any other code: the first run or the rerun broke off.
+        [[ $status -eq 1 ]] || note_failure_not_rerun
+        last_failed_tests "$cache" >"$logs/python-failed-tests"
     fi
     rm -rf "$cache"
     return "$status"
 }
 
+# The node ids of the tests that failed last by pytest's cache folder $1: its output cuts them short.
+last_failed_tests() {
+    [[ ! -f $1/v/cache/lastfailed ]] \
+        || "$python" -c 'import json, sys; print(*json.load(sys.stdin), sep="\n")' <"$1/v/cache/lastfailed"
+}
+
+# Tells `reruns_trailer` that a failure of this run was not settled by running it again.
+note_failure_not_rerun() {
+    : >"$logs/failure-not-rerun"
+}
+
+# Names the flaky tests $@ below their step and, for `reruns_trailer`, in a file.
+report_flaky() {
+    [[ $# -gt 0 ]] || return 0
+    printf 'flaky: passed when run again alone: %s\n' "$*"
+    printf '%s\n' "$@" >>"$logs/flaky-tests"
+}
+
+# Reports the tests of array $1, which failed, that are not in array $2, which failed again.
+report_flaky_among() {
+    local -n first_failures="$1" repeated_failures="$2"
+    local flaky
+    mapfile -t flaky < <(printf '%s\n' "${first_failures[@]}" | grep -vxFf <(printf '%s\n' "${repeated_failures[@]}"))
+    report_flaky "${flaky[@]}"
+}
+
 step_frontend() {
-    local args=(run --retry=1) status=0 measured junit_report
+    local args=(run --retry=1) status=0 measured junit_report output
     has_no_affected_test frontend ${#frontend_files[@]} && return
     need_node_modules src/frontend || return
     if [[ ${#frontend_files[@]} -gt 0 ]]; then
@@ -889,9 +920,55 @@ step_frontend() {
     measure_suite frontend
     : "${junit_report:=$TMPDIR/frontend-tests.xml}"
     args+=(--reporter=default --reporter=junit --outputFile.junit="$junit_report")
-    (cd src/frontend && run "${measured[@]}" node_modules/.bin/vitest "${args[@]}") || status=$?
+    output="$(mktemp)"
+    (cd src/frontend && run "${measured[@]}" node_modules/.bin/vitest "${args[@]}") >"$output" 2>&1 || status=$?
+    cat "$output"
     print_junit_skips frontend "$junit_report"
+    if [[ $status -ne 0 ]] && names_every_failed_vitest_file "$output"; then
+        status=0
+        rerun_vitest_files "$output" || status=$?
+        # From here on `output` holds the rerun's.
+        [[ $status -eq 0 ]] || names_every_failed_vitest_file "$output" || note_failure_not_rerun
+    elif [[ $status -ne 0 ]]; then
+        note_failure_not_rerun
+    fi
+    rm -f "$output"
     return "$status"
+}
+
+# Runs the test files that failed in vitest's output $1 once more. Passes when all of them pass then.
+rerun_vitest_files() {
+    local status=0 failed failed_again=()
+    mapfile -t failed < <(failed_vitest_files <"$1")
+    printf '\n%s\n' "$RERUN_MARK"
+    (cd src/frontend && node_modules/.bin/vitest run --retry=1 "${failed[@]#src/frontend/}" --maxWorkers="$worker_count") >"$1" 2>&1 || status=$?
+    cat "$1"
+    [[ $status -eq 0 ]] || mapfile -t failed_again < <(failed_vitest_files <"$1")
+    # A run that broke off names nothing: then no file is known to have passed.
+    if [[ $status -eq 0 || ${#failed_again[@]} -gt 0 ]]; then
+        report_flaky_among failed failed_again
+    fi
+    return "$status"
+}
+
+# The test files that failed in vitest's output on stdin, those that raised an error outside a test included. Failures
+# above $RERUN_MARK do not count: the files ran again below it.
+failed_vitest_files() {
+    awk -v rerun_mark="$RERUN_MARK" '
+        function add(file) { if (!seen[file]++) files[++count] = "src/frontend/" file }
+        $0 == rerun_mark { count = 0; delete seen }
+        /^ FAIL +[^ ]/ { add($2) }
+        /^This error originated in "/ { split($0, quoted, "\""); add(quoted[2]) }
+        END { for (i = 1; i <= count; i++) print files[i] }
+    '
+}
+
+# Whether running the named files again settles all that failed in vitest's output $1: an error outside a test may name none.
+names_every_failed_vitest_file() {
+    local unhandled_errors named_errors
+    unhandled_errors="$(sed -nE 's/^Vitest caught ([0-9]+) unhandled errors? .*/\1/p' "$1")"
+    named_errors="$(grep -c '^This error originated in "' "$1" || true)"
+    [[ $named_errors -ge ${unhandled_errors:-0} && -n $(failed_vitest_files <"$1") ]]
 }
 
 # A line per skipped test in JUnit report $2 of step $1, read by `skipped_tests`: its reason, a tab and its name. The
@@ -930,7 +1007,7 @@ run_package_script() {
             else
                 run_package_types "${target%:types}"
             fi ;;
-        *) run_in_folder "$target" run bun run "${target##*:}" ;;
+        *) run_in_folder "$target" run bun run "${target##*:}" || { note_failure_not_rerun; return 1; } ;;
     esac
 }
 
@@ -951,8 +1028,9 @@ run_package_tests() {
     [[ ${#files[@]} -eq 0 ]] || test_package "$dir:test" "${files[@]}"
 }
 
-# Printed before failed test files run again; what failed above it is settled by the runs below (`failed_bun_targets`).
-RERUN_MARK='-- running the failed test files again, each alone'
+# Printed before failed test files run again; what failed above it is settled by the runs below (`failed_bun_targets`,
+# `failed_vitest_files`).
+RERUN_MARK='-- running the failed test files again, alone'
 
 # Milliseconds a bun test may take that sets no limit itself. Bun's default of 5 s is too short on a loaded machine: tests
 # that start workers or processes took up to 14 s at a load of 100. A preload's setDefaultTimeout (agent-factory) wins.
@@ -985,7 +1063,9 @@ test_package() {
         for file in "${files[@]}"; do
             if run_in_folder "$file" run "${bun_test[@]}" "./${file#"$folder"/}"; then flaky+=("$file"); else status=1; fi
         done
-        [[ ${#flaky[@]} -eq 0 ]] || printf 'flaky: passed when run again alone: %s\n' "${flaky[*]}"
+        report_flaky "${flaky[@]}"
+    elif [[ $status -ne 0 ]]; then
+        note_failure_not_rerun
     fi
     rm -f "$output"
     return "$status"
@@ -1211,8 +1291,8 @@ MAX_PYTHON_TYPE_ERRORS=25
 summary() {
     local pattern
     case "$1" in
-        python) pattern='^(FAILED|ERROR) |^[0-9]+ (failed|passed|error)' ;;
-        frontend) pattern='^ FAIL |AssertionError|^(Type|Reference|Syntax)?Error:|^Expected|^Received|Tests +[0-9]' ;;
+        python) pattern='^flaky: |^(FAILED|ERROR) |^[0-9]+ (failed|passed|error)' ;;
+        frontend) pattern='^-- running the failed|^flaky: |^ FAIL |AssertionError|^(Type|Reference|Syntax)?Error:|^Expected|^Received|Tests +[0-9]' ;;
         types) pattern='^[^ ]+:[0-9]+:[0-9]+: error\[|^ty failed|error TS[0-9]+|^-- failed: ' ;;
         # The import rules: a broken rule, and its imports, which end in their lines or their number.
         lint) pattern=' BROKEN$|\((l\.[^)]*|[0-9]+ imports?)\)$|^Syntax error in |^[A-Z]+[0-9]+ |^ +--> |^/.*\.(ts|tsx|js|mjs)$|^ +[0-9]+:[0-9]+ +error ' ;;
@@ -1290,15 +1370,29 @@ failed_bun_targets() {
 failed_targets() {
     case "$1" in
         python) cat "$logs/python-failed-tests" 2>/dev/null ;;
-        frontend) sed -nE 's|^ FAIL +([^ ]+) .*|src/frontend/\1|p' "$2" ;;
+        frontend) failed_vitest_files <"$2" ;;
         genai-host|packages) failed_bun_targets "$1" <"$2" ;;
         c4) sed -nE 's|^test at ([^ :]+):.*|src/c4/\1|p' "$2" ;;
     esac
 }
 
-# The factory hands on only the output's last 1000 characters (`outputTail`): the `failed:` line, at most 80, and all
-# rerun lines fit in them together.
+# What failed in step $1, its log $2, as arguments of this script: the step itself when nothing smaller can be named.
+failed_arguments() {
+    local target targets=()
+    while IFS= read -r target; do
+        # Test output can look like a file name: only what this script accepts is printed.
+        [[ $(step_of "$target") == "$1" ]] && targets+=("$target")
+    done < <(failed_targets "$1" "$2" | awk '!seen[$0]++')
+    [[ ${#targets[@]} -gt 0 ]] || targets=("$1")
+    printf '%s\n' "${targets[@]}"
+}
+
+# The factory hands a coder only the output's last 4000 characters, some of its views show 1000: the `failed:` line, at
+# most 80, and all rerun lines fit in 1000 together, the trailer below them leaves room for them in 4000.
 RERUN_CHARS=900
+TRAILER_CHARS=2000
+# The factory reads no more names of a list.
+MAX_TRAILER_NAMES=20
 # Room for the line that reruns a whole step.
 STEP_RERUN_CHARS=40
 
@@ -1310,12 +1404,8 @@ rerun_line() {
 # The line that reruns only what failed in step $1, its log $2. Longer than $3 characters, it names pytest tests by file,
 # then the whole step.
 rerun_command() {
-    local step="$1" max_chars="$3" target line targets=()
-    while IFS= read -r target; do
-        # Test output can look like a file name: only what this script accepts is printed.
-        [[ $(step_of "$target") == "$step" ]] && targets+=("$target")
-    done < <(failed_targets "$step" "$2" | awk '!seen[$0]++')
-    [[ ${#targets[@]} -gt 0 ]] || targets=("$step")
+    local step="$1" max_chars="$3" line targets
+    mapfile -t targets < <(failed_arguments "$step" "$2")
     line="$(rerun_line "${targets[@]}")"
     if [[ $step == python && ${#line} -gt $max_chars ]]; then
         mapfile -t targets < <(printf '%s\n' "${targets[@]%%::*}" | sort -u)
@@ -1334,6 +1424,34 @@ rerun_commands() {
         chars_left=$((chars_left - ${#line} - 1))
         printf '%s\n' "$line"
     done
+}
+
+# Whether a second run of failed step $1 could not end differently: it checks no tests, or ran what failed again itself.
+is_settled() {
+    case "$1" in
+        lint|types|openapi) return 0 ;;
+        c4|desktop) return 1 ;;
+        # A failure without a name is one the step did not expect.
+        *) [[ ! -e $logs/failure-not-rerun && -n $(failed_targets "$1" "$logs/$1") ]] ;;
+    esac
+}
+
+# The trailer of a run whose steps $@ failed: the names that passed when run again (`flaky`) and what failed for good
+# (`reran`). Nothing when nothing failed or a failure is not settled. Leaves out the names that do not fit.
+reruns_trailer() {
+    local step
+    [[ $# -gt 0 || -f $logs/flaky-tests ]] || return 0
+    for step in "$@"; do is_settled "$step" || return 0; done
+    for step in "$@"; do failed_arguments "$step" "$logs/$step"; done | "$python" -c '
+import json, sys
+from pathlib import Path
+flaky_file, max_names, max_chars = Path(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
+flaky = flaky_file.read_text().splitlines() if flaky_file.exists() else []
+names = {"flaky": flaky[:max_names], "reran": sys.stdin.read().splitlines()[:max_names]}
+while len(json.dumps(names)) > max_chars and sum(map(len, names.values())) > 1:
+    max(names.values(), key=len).pop()
+print(f"gate-reruns: {json.dumps(names)}")
+' "$logs/flaky-tests" "$MAX_TRAILER_NAMES" "$TRAILER_CHARS"
 }
 
 # Keeps the last 20 runs in check-logs folder $1, and the last 20 with test times: runs of single tests push none out.
@@ -1555,6 +1673,8 @@ fi
 if [[ ${#failed[@]} -gt 0 ]]; then
     printf '\nfailed: %s\n' "${failed[*]}" >&2
     rerun_commands "${failed[@]}" >&2
+    reruns_trailer "${failed[@]}" >&2
     exit 1
 fi
 printf '\nall passed: %s\n' "${steps[*]}"
+reruns_trailer

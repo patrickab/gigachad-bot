@@ -16,7 +16,8 @@ import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import { SCOUT_ID_ENV } from "../agents/scouts.ts";
 import { callCli } from "../base/release-call.ts";
 import { FactoryError } from "../base/util.ts";
-import { factoryCall, registerFactoryTool } from "./tool.ts";
+import { registerFactoryTool } from "./register-factory-tool.ts";
+import { factoryCall } from "./tool.ts";
 
 useCoreFixture();
 useKeptCliSpecs();

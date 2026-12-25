@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { listTasks, lockTask, removeTask, signalTaskChanged, taskLockPath, taskLogPath, tasksDir, taskStart, writeTask, writeTaskStart, type TaskRecord } from "./tasks.ts";
+import { indexedTasks, listTasks, lockTask, removeTask, signalTaskChanged, taskLockPath, taskLogPath, tasksDir, taskStart, writeTask, writeTaskStart, type TaskRecord } from "./tasks.ts";
 import { unlockFile } from "../base/lock.ts";
 import { restoreEnv } from "./core-test-kit.ts";
 
@@ -66,6 +66,50 @@ describe("task records", () => {
     await removeTask(ONE);
     expect(readdirSync(tasksDir())).toEqual([]);
     await removeTask(ONE);
+  });
+});
+
+describe("task index", () => {
+  const [first, second] = [uuid(2), uuid(3)];
+  const indexPath = () => join(tasksDir(), "index", "records.jsonl");
+  const firstEntry = { id: first, origin: "session-a", wave: "wave-a", repo: "/repo/a" };
+  const secondEntry = { id: second, origin: null, wave: null, repo: "/repo/b" };
+  const byIds = async () => (await indexedTasks()).sort((a, b) => a.id.localeCompare(b.id));
+
+  beforeEach(async () => {
+    for (const { id, ...fields } of [firstEntry, secondEntry]) await writeTask(record(id, fields));
+  });
+
+  test("without a file it names every valid record by id, origin, wave and repo; a second reader appends nothing", async () => {
+    writeFileSync(join(tasksDir(), `${uuid(5)}.json`), "{");
+    expect(await byIds()).toEqual([firstEntry, secondEntry]);
+    const written = readFileSync(indexPath(), "utf8");
+    expect(await byIds()).toEqual([firstEntry, secondEntry]);
+    expect(readFileSync(indexPath(), "utf8")).toBe(written);
+  });
+
+  test("it adds the records it lacks and reads none it holds", async () => {
+    await removeTask(second);
+    await indexedTasks();
+    await writeTask(record(second, { repo: "/repo/b" }));
+    writeFileSync(join(tasksDir(), `${first}.json`), "{");
+    expect(await byIds()).toEqual([firstEntry, secondEntry]);
+  });
+
+  test("a line cut short, also one the next append continued, costs only its own tasks a second read", async () => {
+    mkdirSync(join(tasksDir(), "index"), { recursive: true });
+    writeFileSync(indexPath(), `${JSON.stringify(firstEntry)}\n{"id":"${second}","ori`);
+    expect(await byIds()).toEqual([firstEntry, secondEntry]);
+    expect(await byIds()).toEqual([firstEntry, secondEntry]);
+    const written = readFileSync(indexPath(), "utf8");
+    expect(await byIds()).toEqual([firstEntry, secondEntry]);
+    expect(readFileSync(indexPath(), "utf8")).toBe(written);
+  });
+
+  test("a removed task is not answered", async () => {
+    await indexedTasks();
+    await removeTask(first);
+    expect(await byIds()).toEqual([secondEntry]);
   });
 });
 

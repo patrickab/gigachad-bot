@@ -2,10 +2,14 @@
  * Delivery of notifications into the Pi session that started a task or declared a wave, and into every supervisor
  * session of a repository for its plans' waves declared without origin (contract supervisor-notice-routing).
  * A look is one `notices.pending` call through the CLI child (`factoryCall`, `actions-notices.ts`): the core decides
- * and claims, this plugin watches files, sends what it is answered and feeds the widget (`onWaves`)
+ * and claims, this plugin watches files, sends what it is answered and feeds the widget (`onWaves`).
+ * Without `onWaves` no look builds the tree's input
  * - Looks whenever the watched files change, at the time a look names for a notice it held back (`lookAgainAt`) and once
  *   more `RETRY_MS` after a look or delivery that failed. A slow look (`FALLBACK_MS`) is the safety net for what changes
  *   no file: a runner that died, an agent gone silent. Looks never overlap
+ * - The folders all sessions share are watched from the first look on that names them (`watch.dirs`): it read work of this
+ *   session's own. Until then the slow look and one look after each factory call of this session (`onFactoryCallEnd`) find
+ *   it; once watched they stay so
  * - No transcript is watched: a task is heard through its marker `<task id>.changed` in the tasks dir (contract
  *   task-records) and the removal of its lock there, all that a runner of an older release writes. The marker of a task
  *   that is not this origin's starts no look
@@ -23,7 +27,7 @@
  *   not be delivered waits here, in memory only, for the next look: it is never told when the notifier stops before that
  */
 import { mkdirSync, watch, type FSWatcher } from "node:fs";
-import { factoryCall } from "./tool.ts";
+import { factoryCall, onFactoryCallEnd } from "./tool.ts";
 import type { ActionResult } from "../core.ts";
 import type { ClaimedNotice } from "../notify/notice-look.ts";
 import type { Notice } from "../notify/notify.ts";
@@ -47,7 +51,7 @@ export interface NotifierOptions {
   isTaskSession: () => boolean;
   /** Every failure of a look, a retry or a delivery; the notifier goes on. It must not throw. */
   onError: (error: unknown) => void;
-  /** After every look: the tree's input `noticeInputs` built, as `waves.list {origin}` builds it. */
+  /** After every look: the tree's input `noticeInputs` built, as `waves.list {origin}` builds it. Only for a session that draws it: it makes every look dearer. */
   onWaves?: (input: TreeInput) => void;
   /** A scout whose report a tool call is waiting for: the call delivers it. */
   skipScout?: (id: string) => boolean;
@@ -100,8 +104,8 @@ export function startNotifier(options: NotifierOptions): Notifier {
   const finishedTasks = new Map<string, { path: string; stamp: string | null }>();
   /** The session file of every task of this origin read so far, by id: stamped before the next read. */
   const sessionPaths = new Map<string, string>();
-  /** This origin's waves in the listing's scope that are final and delivered, by id: their log as it was before the read that found them final, their look as last read standing in for a fresh one. */
-  const finishedWaves = new Map<string, { wave: TreeWave; stamp: string | null }>();
+  /** This origin's waves in the listing's scope that are final and delivered, by id: their log as it was before the read that found them final; for a tree, their look as last read stands in for a fresh one. */
+  const finishedWaves = new Map<string, { wave: TreeWave | undefined; stamp: string | null }>();
   /** The waves the last look found settled but not yet skipped: stamped before the next read. */
   let settledWavesRead = new Set<string>();
   /** This origin's scouts whose report is delivered: never read again. */
@@ -200,7 +204,7 @@ export function startNotifier(options: NotifierOptions): Notifier {
     const before = new Map([...sessionPaths].filter(([id]) => !skippedTasks.has(id)).map(([id, path]) => [id, { path, stamp: fileStamp(path) }]));
     const wavesBefore = new Map([...settledWavesRead].filter((id) => !finishedWaves.has(id)).map((id) => [id, fileStamp(wavePath(id))]));
     const skip = { tasks: [...skippedTasks], waves: [...finishedWaves.keys()], peers: [...settledPeers], scouts: [...reportedScouts, ...[...scoutDirs.keys()].filter((id) => options.skipScout?.(id))] };
-    const params = { origin, repo, skip, ...(lastTurnAt === null ? {} : { lastTurnAt }) };
+    const params = { origin, repo, skip, tree: options.onWaves !== undefined, ...(lastTurnAt === null ? {} : { lastTurnAt }) };
     const look = await factoryCall("notices.pending", params, { cwd: process.cwd(), origin });
     heldUntil = look.lookAgainAt === null ? null : Date.parse(look.lookAgainAt);
     for (const dir of look.watch.dirs) watchDir(dir, dir === tasksDir() ? isTaskNews : relevant);
@@ -241,13 +245,15 @@ export function startNotifier(options: NotifierOptions): Notifier {
     // Kept only while in the look's scope (`settled`): a final wave that left it comes as its kept fold.
     const settledWaves = new Set(look.settled.waves);
     for (const id of finishedWaves.keys()) if (!settledWaves.has(id)) finishedWaves.delete(id);
-    for (const wave of look.tree.waves) {
-      const stamp = wavesBefore.get(wave.view.id);
+    const treeWaves = new Map(look.tree?.waves.map((wave) => [wave.view.id, wave]));
+    for (const id of settledWaves) {
+      const stamp = wavesBefore.get(id);
       // As for tasks: a wave first found settled here is read once more first.
-      if (isDelivered && settledWaves.has(wave.view.id) && stamp !== undefined) finishedWaves.set(wave.view.id, { wave, stamp });
+      if (isDelivered && stamp !== undefined) finishedWaves.set(id, { wave: treeWaves.get(id), stamp });
     }
     settledWavesRead = settledWaves;
-    const finishedLooks = [...finishedWaves.values()].map((seen) => seen.wave);
+    if (look.tree === null) return;
+    const finishedLooks = [...finishedWaves.values()].flatMap((seen) => seen.wave ?? []);
     options.onWaves?.({ ...look.tree, waves: [...look.tree.waves.filter((wave) => !finishedWaves.has(wave.view.id)), ...finishedLooks] });
   };
 
@@ -290,7 +296,10 @@ export function startNotifier(options: NotifierOptions): Notifier {
     timer.unref?.();
   }
 
-  // The record dirs are watched from the first look's answer on.
+  const isWatchingSharedDirs = () => watchers.has(tasksDir());
+  const unsubscribeCallEnd = onFactoryCallEnd((caller) => {
+    if (caller === origin && !isWatchingSharedDirs()) schedule();
+  });
   const fallback = setInterval(() => void look(), FALLBACK_MS);
   fallback.unref?.();
   void look();
@@ -299,6 +308,7 @@ export function startNotifier(options: NotifierOptions): Notifier {
     look,
     async stop() {
       stopped = true;
+      unsubscribeCallEnd();
       clearTimeout(timer);
       clearTimeout(plannedLook);
       clearInterval(fallback);

@@ -287,6 +287,24 @@ def test_a_change_of_a_python_source_runs_ty_and_the_import_rules(selected_steps
     assert mode == "--affected" or IMPORT_RULES in steps["lint"]
 
 
+@pytest.mark.parametrize(
+    ("typescript_paths", "projects"),
+    [([], ""), (["src/frontend/lib/domain/edgeRouting.ts"], " frontend"), (["pi-extensions/files.ts"], " pi-extensions")],
+    ids=["python alone", "with the frontend", "with an extension"],
+)
+def test_a_python_change_checks_only_the_typescript_projects_it_also_touches(
+    repository_copy, selected_steps, typescript_paths, projects
+) -> None:
+    change_files(repository_copy, *typescript_paths)
+
+    steps = selected_steps("src/lib/text_merge.py", "--changed")
+
+    assert {"lint", "types", "python", "openapi"} <= set(steps)
+    assert TY in steps["types"]
+    assert f"checked: src/lib src/backend{projects}" in steps["types"].splitlines()
+    assert ("tsc" in steps["types"]) == bool(projects)
+
+
 @pytest.mark.parametrize("mode", ["--changed", "--affected"])
 def test_a_change_of_the_type_baseline_runs_only_ty(selected_steps, mode) -> None:
     steps = selected_steps("ty-baseline.json", mode)
@@ -340,6 +358,8 @@ def test_a_failed_types_step_names_python_and_typescript_errors(repository_copy,
     first_call = len(module.read_text().splitlines()) + 2
     with module.open("a") as source:
         source.write("def _planted(argument: str) -> None: ...\n" + "_planted()\n" * MANY_ERRORS)
+
+    change_files(repository_copy, "src/frontend/lib/domain/edgeRouting.ts")
 
     run = gates_result(repository_copy, "--changed", "types")
     undo_changes(repository_copy)
@@ -447,7 +467,7 @@ def test_a_package_test_file_that_fails_again_is_all_the_rerun_line_names(reposi
     run = gates_result(repository_copy, "packages/sample:test")
 
     assert run.returncode == 1
-    assert run.stderr.splitlines()[-1] == "rerun: factory/gates.sh packages/sample/b.test.ts"
+    assert run.stderr.splitlines()[-2] == "rerun: factory/gates.sh packages/sample/b.test.ts"
 
 
 @pytest.mark.parametrize(
@@ -461,7 +481,8 @@ def test_a_flaky_file_does_not_hide_one_that_ends_its_worker(repository_copy, sa
     run = gates_result(repository_copy, "packages/sample:test", FACTORY_TEST_JOBS=workers)
 
     assert run.returncode == 1
-    assert rerun_target in run.stderr.splitlines()[-1].split()
+    [rerun_line] = [line for line in run.stderr.splitlines() if line.startswith("rerun: ")]
+    assert rerun_target in rerun_line.split()
 
 
 SEES_NO_MACHINE_FILE_TEST = """
@@ -536,7 +557,7 @@ def test_genai_host_test_files_that_fail_again_are_all_the_rerun_line_names(repo
     run = gates_result(repository_copy, *samples)
 
     assert run.returncode == 1
-    assert run.stderr.splitlines()[-1] == f"rerun: factory/gates.sh {samples[1]} {samples[2]}"
+    assert run.stderr.splitlines()[-2] == f"rerun: factory/gates.sh {samples[1]} {samples[2]}"
 
 
 SKIPPING_BUN = """

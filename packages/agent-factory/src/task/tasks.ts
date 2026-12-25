@@ -6,15 +6,18 @@
  *   it after the entry, so a watch of `tasksDir()` hears of it without watching session files
  * - A task's start command lies in `<id>.start` (`writeTaskStart`, before the record), so listings never parse it; an
  *   older record still holds it inline. `taskStart` reads both, `scripts/migrate-task-starts.ts` moves the old ones
+ * - The task index `index/records.jsonl` (contract task-records) keeps what never changes in a record, so a reader chooses
+ *   its records before it reads any. It is only a cache, filled by `indexedTasks` without a lock: a task twice in it does
+ *   no harm, one missing from it is read again, and only tasks still stored are taken from it
  */
 import type { TaskRole } from "../answers.ts";
 import { writeFileSync } from "node:fs";
-import { readdir, readFile, rm } from "node:fs/promises";
+import { appendFile, mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { userInfo } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { lockFile } from "../base/lock.ts";
 import { factoryHome } from "../base/settings.ts";
-import { byId, errorText, FactoryError, ifMissing, nonEmpty, writeAtomic } from "../base/util.ts";
+import { byId, errorText, FactoryError, ifMissing, nonEmpty, readJsonl, writeAtomic } from "../base/util.ts";
 
 export interface TaskRecord {
   id: string;
@@ -54,6 +57,9 @@ export interface TaskRecord {
 /** A contract as a task saw it: the hash of the whole and of each fact (by its path in the store). */
 export type ContractStamp = { hash: string; facts: Record<string, string> };
 
+/** A line of the task index: the fields of a record that never change after its first write. */
+export type IndexedTask = Pick<TaskRecord, "id" | "origin" | "wave" | "repo">;
+
 /** The shape of `crypto.randomUUID()`: a task id never holds a path separator. */
 const TASK_ID = /^[0-9a-f-]{36}$/;
 const TAG = /^[A-Za-z0-9._@+-]+(\/[A-Za-z0-9._@+-]+)*$/;
@@ -83,6 +89,10 @@ export function tasksDir(): string {
 
 function taskPath(id: string): string {
   return join(tasksDir(), `${id}.json`);
+}
+
+function taskIndexPath(): string {
+  return join(tasksDir(), "index", "records.jsonl");
 }
 
 function taskStartPath(id: string): string {
@@ -157,7 +167,7 @@ async function readTasks(ids: readonly string[]): Promise<TaskRecord[]> {
   return records.filter((record) => record !== undefined).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-/** Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`. */
+/** Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`, to choose them by origin, wave or repo `indexedTasks`. */
 export async function listTasks(repo?: string): Promise<TaskRecord[]> {
   const records = await readTasks(await storedTaskIds());
   return repo === undefined ? records : records.filter((record) => record.repo === repo);
@@ -166,6 +176,22 @@ export async function listTasks(repo?: string): Promise<TaskRecord[]> {
 /** The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. */
 export async function tasksWithIds(ids: readonly string[]): Promise<Map<string, TaskRecord>> {
   return new Map((await readTasks(ids)).map((record) => [record.id, record]));
+}
+
+/** Every task's index line, in no order; reads only the records the index lacks, and adds them to it. An invalid record is left out. */
+export async function indexedTasks(): Promise<IndexedTask[]> {
+  const storedIds = await storedTaskIds();
+  const indexed = new Map((await readJsonl<IndexedTask>(taskIndexPath())).map((task) => [task.id, task]));
+  const missingRecords = await readTasks(storedIds.filter((id) => !indexed.has(id)));
+  const added = missingRecords.map(({ id, origin, wave, repo }): IndexedTask => ({ id, origin, wave, repo }));
+  if (added.length > 0) await appendToIndex(added);
+  for (const task of added) indexed.set(task.id, task);
+  return storedIds.flatMap((id) => indexed.get(id) ?? []);
+}
+
+async function appendToIndex(tasks: readonly IndexedTask[]): Promise<void> {
+  await mkdir(dirname(taskIndexPath()), { recursive: true });
+  await appendFile(taskIndexPath(), tasks.map((task) => `${JSON.stringify(task)}\n`).join(""));
 }
 
 /** The record of the task whose id is `id` or starts with it, reading only the records that match; errors as `byId`. */

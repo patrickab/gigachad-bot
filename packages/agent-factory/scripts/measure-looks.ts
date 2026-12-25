@@ -1,7 +1,10 @@
 /**
  * Measures what a supervisor costs with the factory at a given root: builds a store of the size of a real one, runs
- * that root's notifier on it for a while and prints its looks, their CPU and the cost of listing all tasks.
- * Run: `bun scripts/measure-looks.ts [factory root] [seconds]`; default: this package, 120 s. A few seconds are a trial
+ * that root's notifier on it for a while and prints its looks, their CPU and the cost of listing all tasks. Then the
+ * same for a session without work of its own, while the supervisor's work goes on.
+ * Run: `bun scripts/measure-looks.ts [factory root] [seconds per session] [widget|no-widget]`; default: this package,
+ * 120 s, widget. A few seconds are a trial
+ * - `widget`: the sessions draw the waves widget, as in a terminal; `no-widget`: they do not, as a thread supervisor
  * - Everything lies in a temporary home, removed at the end, also after SIGINT or SIGTERM. The environment is emptied but
  *   for `KEPT_ENV` before that root's modules load, and nothing is written unless its factory home lies in there
  * - Imports the measured root's own modules, so only what the oldest release measured exports too may be used here
@@ -14,7 +17,7 @@
  * - Every number of the store is fixed, so two roots are measured on the same store and the same activity. Sizes and
  *   the bursts of the transcripts follow a real store of December 2026
  * - The CPU of the looks is that of all child processes the notifier waited for. A look cut off by the end is in the CPU
- *   but not in the count
+ *   and in the count
  */
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { appendFile, mkdir, rm, writeFile } from "node:fs/promises";
@@ -31,6 +34,7 @@ import type * as WaveStore from "../src/wave/wave-store.ts";
 import type * as WaveViews from "../src/wave/wave-views.ts";
 
 const DEFAULT_SECONDS = 120;
+const WIDGET_CHOICES = ["widget", "no-widget"];
 const KEPT_ENV = ["PATH", "LANG", "TMPDIR", "USER"];
 const MIGRATION = "scripts/migrate-task-starts.ts";
 
@@ -42,6 +46,8 @@ const NEWS_COUNT = 4;
 const LISTING_RUNS = 5;
 
 const SUPERVISOR = "supervisor-session";
+/** A session that never used the factory. */
+const IDLE_SESSION = "idle-session";
 /** Every so many-th final wave is the supervisor's, the others are spread over other sessions. */
 const SUPERVISOR_WAVE_STEP = 9;
 const OTHER_SESSION_COUNT = 9;
@@ -249,20 +255,24 @@ async function reapedChildrenCpuSeconds(): Promise<number> {
 
 type LookFigures = { lookCount: number; childCpuSeconds: number; ownCpuSeconds: number; toldNewsCount: number };
 
-/** Runs the notifier of the supervisor for `seconds` while the running tasks work; a failed look throws, it cost something else. */
-async function measureLooks(factory: Factory, scratch: string, tasks: readonly StoredTask[], seconds: number, signal: AbortSignal): Promise<LookFigures> {
+/** Runs the notifier of the session `origin` for `seconds` while the running `tasks` work; a failed look throws, it cost something else. */
+async function measureLooks(factory: Factory, scratch: string, origin: string, tasks: readonly StoredTask[], seconds: number, hasWidget: boolean, signal: AbortSignal): Promise<LookFigures> {
   const failures: unknown[] = [];
   const noticeKeys: string[] = [];
   let lookCount = 0;
   const childCpuBefore = await reapedChildrenCpuSeconds();
   const ownCpuBefore = process.cpuUsage();
   const notifier = factory.startNotifier({
-    origin: SUPERVISOR,
+    origin,
     repo: join(scratch, "repo-0"),
     send: (_text, notice) => void noticeKeys.push(notice.key, ...(notice.covers ?? [])),
-    isTaskSession: () => false,
+    // Asked once at the start of every look, drawn or not.
+    isTaskSession: () => {
+      lookCount++;
+      return false;
+    },
     onError: (error) => failures.push(error),
-    onWaves: () => void lookCount++,
+    onWaves: hasWidget ? () => undefined : undefined,
     lastTurnAt: null,
   });
   try {
@@ -283,15 +293,24 @@ async function measureLooks(factory: Factory, scratch: string, tasks: readonly S
   };
 }
 
+function printLooks(session: string, seconds: number, looks: LookFigures): void {
+  console.log(`${session}:`);
+  console.log(`  looks in ${seconds} s: ${looks.lookCount}`);
+  const cpuPerLook = Math.round((looks.childCpuSeconds * 1000) / looks.lookCount);
+  console.log(`  CPU of the looks: ${looks.childCpuSeconds.toFixed(1)} s in their processes (${cpuPerLook} ms per look), ${looks.ownCpuSeconds.toFixed(1)} s in the notifier's (writing the transcripts included)`);
+  console.log(`  news told: ${looks.toldNewsCount} of ${NEWS_COUNT}`);
+}
+
 const costText = ({ wallSeconds, cpuSeconds }: Cost): string => `${wallSeconds.toFixed(2)} s, ${cpuSeconds.toFixed(2)} s CPU`;
 
-async function measure(root: string, seconds: number, scratch: string, signal: AbortSignal): Promise<void> {
+async function measure(root: string, seconds: number, hasWidget: boolean, scratch: string, signal: AbortSignal): Promise<void> {
   const factory = await loadFactory(root, scratch);
   await run(["git", "init", "--quiet", join(scratch, "repo-0")]);
   const tasks = await buildStore(factory, scratch, signal);
   const holder = await holdLocks(factory, tasks);
   try {
     console.log(`factory root: ${root}`);
+    console.log(`sessions: ${hasWidget ? "with" : "without"} the waves widget`);
     console.log(`store: ${TASK_COUNT} tasks, ${WAVE_COUNT} waves, ${tasks.length} running tasks of one session, ${NEWS_COUNT} of them record news`);
     const migration = join(root, MIGRATION);
     const migrated = (await Bun.file(migration).exists()) ? (await run([process.execPath, migration])).stdout.trim() : "none in this root, start commands stay inline";
@@ -303,27 +322,27 @@ async function measure(root: string, seconds: number, scratch: string, signal: A
     console.log(`factory tasks.list: ${costText(await meanCost([process.execPath, join(root, "src/cli.ts"), "tasks.list"]))}`);
     signal.throwIfAborted();
 
-    const looks = await measureLooks(factory, scratch, tasks, seconds, signal);
-    console.log(`looks in ${seconds} s: ${looks.lookCount}`);
-    console.log(`CPU of the looks: ${looks.childCpuSeconds.toFixed(1)} s in their processes, ${looks.ownCpuSeconds.toFixed(1)} s in the notifier's (writing the transcripts included)`);
-    console.log(`news told: ${looks.toldNewsCount} of ${NEWS_COUNT}`);
+    printLooks("the supervisor", seconds, await measureLooks(factory, scratch, SUPERVISOR, tasks, seconds, hasWidget, signal));
+    // The first tasks are blocked by now: the next ones record the news of this run.
+    printLooks("a session without own work", seconds, await measureLooks(factory, scratch, IDLE_SESSION, tasks.slice(NEWS_COUNT), seconds, hasWidget, signal));
   } finally {
     holder.stdin.end();
     await holder.exited;
   }
 }
 
-const [rootArgument, secondsArgument] = process.argv.slice(2);
+const [rootArgument, secondsArgument, widgetArgument = "widget"] = process.argv.slice(2);
 const root = resolve(rootArgument ?? join(import.meta.dir, ".."));
 const seconds = Number(secondsArgument ?? DEFAULT_SECONDS);
 if (!(seconds > 0)) throw new Error(`the duration must be a positive number of seconds, got ${secondsArgument}`);
+if (!WIDGET_CHOICES.includes(widgetArgument)) throw new Error(`the third argument must be ${WIDGET_CHOICES.join(" or ")}, got ${widgetArgument}`);
 
 const interruption = new AbortController();
 // `on`, not `once`: a library the factory loads ends the process when it finds no other listener left.
 for (const name of ["SIGINT", "SIGTERM"] as const) process.on(name, () => interruption.abort(new Error(`stopped by ${name}`)));
 const scratch = enterScratchHome();
 try {
-  await measure(root, seconds, scratch, interruption.signal);
+  await measure(root, seconds, widgetArgument === "widget", scratch, interruption.signal);
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }

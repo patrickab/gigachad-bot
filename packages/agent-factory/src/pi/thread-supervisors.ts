@@ -7,6 +7,7 @@
  * - A look sends its notices synchronously one after another: they are collected and delivered once in a microtask
  * - `send` answers the wake's promise: a refused wake rejects it for each of its notices, so the notifier reports the
  *   error once, gives their claims back and a later look wakes with them again
+ * - A thread draws no waves widget: its notifier gets no `onWaves`, so its looks build no tree
  * - A binding file rewritten in place (the digest's `seen`) keeps its notifier
  * Works with the tool server process, which owns the binding files (`agents/tool-server.ts`) and the wake.
  */

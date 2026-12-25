@@ -8,7 +8,7 @@
  * - No action here has a view: no role's `factory` tool offers them
  * - Built by `noticesNamespace`: the namespaces' notices come in from `namespaces.ts`, which imports this module
  */
-import { arr, obj, opt, str } from "@earendil-works/pi-schema";
+import { arr, bool, obj, opt, str } from "@earendil-works/pi-schema";
 import { action, namespace } from "./action.ts";
 import { claimNotices, releaseSendings } from "../notify/notified.ts";
 import { scoutNoticeKey, type NamespaceNotices } from "../notify/notify.ts";
@@ -26,6 +26,7 @@ export function noticesNamespace(namespaceNotices: NamespaceNotices) {
         help: [
           "- `origin`: the session; `repo`: its primary checkout, whose origin-less plan waves report to it",
           "- `lastTurnAt`: informing notices of older states come folded",
+          "- `tree`: true for a session that draws the waves widget; else the answer's `tree` is null and no brainstorm is watched",
           "- `skip`: ids not read again (final tasks and waves, settled peers' tasks, reported and waited scouts)",
           "- Answers `{retries, notices, tree, tasks, settled, scouts, watch, lookAgainAt}`: every notice answered is claimed, so no other call answers it again",
           "- `lookAgainAt`: when a notice held back now is due, though no watched file changes; null: none is held",
@@ -35,6 +36,7 @@ export function noticesNamespace(namespaceNotices: NamespaceNotices) {
           origin: str({ minLength: 1 }),
           repo: opt(str()),
           lastTurnAt: opt(str()),
+          tree: opt(bool()),
           skip: opt(obj({ tasks: IDS, waves: IDS, peers: IDS, scouts: IDS })),
         },
         mutates: true,
@@ -44,6 +46,7 @@ export function noticesNamespace(namespaceNotices: NamespaceNotices) {
               origin: params.origin,
               repo: params.repo ?? null,
               lastTurnAt: params.lastTurnAt ?? null,
+              hasTree: params.tree === true,
               skip: { tasks: new Set(params.skip?.tasks), waves: new Set(params.skip?.waves), peers: new Set(params.skip?.peers), scouts: new Set(params.skip?.scouts) },
             },
             namespaceNotices,

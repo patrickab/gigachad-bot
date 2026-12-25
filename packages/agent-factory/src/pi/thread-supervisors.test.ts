@@ -2,7 +2,7 @@
  * Delivery of notices to thread supervisors against a temp factory home: binding files of the contract's shape, task
  * records with a session file holding their state, a fake `wake` (the engine is the boundary).
  */
-import { afterAll, afterEach, expect } from "bun:test";
+import { afterAll, afterEach, expect, spyOn } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,6 +12,7 @@ import { writeTask } from "../task/tasks.ts";
 import { supervisorBindingPath, type SupervisorBinding } from "../agents/tool-server.ts";
 import { ASSIGNMENT_ENV } from "./agent-values.ts";
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
+import * as cliCalls from "./tool.ts";
 import { startThreadSupervisors } from "./thread-supervisors.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "factory-thread-supervisors-test-"));
@@ -79,6 +80,19 @@ test("a long question arrives whole, its transcript line short, and starts a tur
   expect(text).toContain(question);
   expect(text).toContain("tasks.message");
   expect([summary.length <= 500, summary.includes("\n"), react]).toEqual([true, false, true]);
+});
+
+test("a thread's looks build no tree and deliver its notices", async () => {
+  const calls = spyOn(cliCalls, "factoryCall");
+  stops.push(() => calls.mockRestore());
+  const wakes = recordedWakes();
+  await blockedTaskOf(1, "thread-a");
+  bind("thread-a");
+  await until(() => wakes.length > 0);
+
+  expect(wakes[0].text).toContain(taskId(1).slice(0, 8));
+  const looks = calls.mock.calls.flatMap(([action], index) => (action === "notices.pending" ? [calls.mock.results[index].value as Promise<{ tree: unknown }>] : []));
+  expect((await looks[0]).tree).toBeNull();
 });
 
 test("a look with informing notices only starts no turn", async () => {

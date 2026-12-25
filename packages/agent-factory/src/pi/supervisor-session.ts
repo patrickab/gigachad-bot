@@ -3,7 +3,7 @@
  * brainstorm tools of a factory session, the `scout` tool, the read-only `map_read` and the supervisor's commands (`/factory` models, show,
  * waves; `/factory-defaults`). All of its state is this session's: none is shared with the task's kind.
  * - `end` when the session gets a task: its notifier stops and the widget goes, a task's own session delivers nothing
- * - The widget only in the interactive terminal UI: not in RPC, JSON or print mode
+ * - The widget only in the interactive terminal UI: not in RPC, JSON or print mode, whose looks build no tree for it
  * - The spinner redraws the widget every `SPINNER_FRAME_MS`: a frame only draws, its rows are built once a second per look
  * - A notice reaches the model as its brief only (a hidden message); the whole notice is a custom entry, which Pi
  *   shows and never sends to the model: a report costs no context
@@ -221,7 +221,8 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
       end();
       widget.input = EMPTY_TREE_INPUT;
       widget.state = initialWidgetState();
-      if (ctx.mode === "tui") widget.ctx = ctx;
+      const isWidgetShown = ctx.mode === "tui";
+      if (isWidgetShown) widget.ctx = ctx;
       notifier = startNotifier({
         origin: ctx.sessionManager.getSessionId(),
         repo,
@@ -235,10 +236,12 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
         onError: lookErrorReporter(ctx),
         // A session that gets its task stops this notifier (`end`).
         isTaskSession: () => false,
-        onWaves: (input) => {
-          widget.input = input;
-          showWidget();
-        },
+        onWaves: isWidgetShown
+          ? (input) => {
+              widget.input = input;
+              showWidget();
+            }
+          : undefined,
       });
       await registerBrainstormTools(pi, ctx.sessionManager.getSessionId());
     },

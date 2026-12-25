@@ -1,6 +1,6 @@
 /**
- * What plans hand in for the syncs of central branches (`central/sync.ts`; contract target-sync).
- * - `landedCommits`: what the target gate (`central/proof.ts`) cannot know itself, whether a wave's merge or a plan's
+ * What plans hand in for the syncs of central branches (`central/sync.ts`; contract target-sync) and a landing's proof.
+ * - `landedCommits`: what `central/proof.ts` cannot know itself, whether a wave's merge or a plan's
  *   landing produced a commit. Its gates ran on that tree then, so it is green without a proof
  * - `syncRecords`: that, and the specifications merged waves served, for whoever tells an agent of a sync
  * - `syncedPlans`: the open central branches of plans; nobody is told of a new tip, a plan has no agent
@@ -14,7 +14,7 @@ import { listWaves } from "../wave/wave-store.ts";
 import type { RecentWaves } from "../wave/wave-sync.ts";
 import { findBrainstorm } from "./brainstorm.ts";
 import { readPlanState } from "./plan-state.ts";
-import { isPlanLanded, planCentral } from "./plan-store.ts";
+import { isPlanLanded, isPlanLanding, planCentral, planStoresOf } from "./plan-store.ts";
 
 export const landedCommits: LandedCommits = { isWaveMerge, isPlanLanding };
 
@@ -25,26 +25,13 @@ export const syncedPlans = (recentWaves: RecentWaves): SyncHooks => ({
   openBranches: async (repo) => openPlanCentrals(repo, await recentWaves(repo)),
 });
 
-/** The plan stores `waves` name. */
-function planStoresOf(waves: readonly WaveFile[]): Set<string> {
-  return new Set(waves.flatMap(({ declaration }) => (declaration.plan === null ? [] : [declaration.plan])));
-}
-
 async function openPlanCentrals(repo: string, waves: readonly WaveFile[]): Promise<CentralBranch[]> {
   const branches: CentralBranch[] = [];
-  for (const store of planStoresOf(waves)) {
+  for (const store of planStoresOf(waves.map((wave) => wave.declaration))) {
     const plan = await readPlanState(store);
     if (plan !== null && plan.repo === repo && !(await isPlanLanded(store))) branches.push(planCentral(plan));
   }
   return branches;
-}
-
-/** Whether a plan of `repo`'s waves, however old, landed `commit` last. */
-async function isPlanLanding(repo: string, commit: string): Promise<boolean> {
-  for (const store of planStoresOf(await listWaves({ repo, scope: "all" }))) {
-    if ((await readPlanState(store))?.landed?.commit === commit) return true;
-  }
-  return false;
 }
 
 /** `<id> <title> (full text: <specification log>)` of every specification a wave merged in `from..to` served. */

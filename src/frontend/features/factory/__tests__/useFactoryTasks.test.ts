@@ -1,19 +1,21 @@
 // Tests of the shared task and wave lists of a repository with the factory calls stubbed: when they are read, and what stays after a failure.
-import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import type { FactoryTask, FactoryTaskStart, FactoryWave } from "@/lib/domain/factory"
 import { factoryTask as task, factoryWave } from "./factoryTask"
 
 const core = vi.hoisted(() => ({
-  /** The rest of the `waves.list` answer around the listed waves. */
+  /** What the `waves.list` answer holds beside the listed waves. */
   answer: {} as Record<string, unknown>,
+  /** A task no list holds: only `tasks.get` answers it. */
+  unlisted: null as FactoryTask | null,
   listTasks: vi.fn<(repo: string) => Promise<FactoryTask[]>>(),
   listWaves: vi.fn<(repo: string) => Promise<FactoryWave[]>>(),
 }))
 const api = vi.hoisted(() => ({
   callFactory: vi.fn(async (action: string, params: Record<string, unknown> = {}) => {
     if (action === "waves.list") return { ...core.answer, waves: await core.listWaves(params.repo as string) }
+    if (action === "tasks.get" && params.id === core.unlisted?.id) return core.unlisted
     if (action !== "tasks.list") throw new Error(`unexpected ${action}`)
     return { tasks: await core.listTasks(params.repo as string) }
   }),
@@ -41,7 +43,7 @@ let repo = ""
 let count = 0
 
 beforeEach(() => {
-  core.answer = ANSWER_SAMPLES["waves.list"]
+  core.answer = { version: 1 }
   count += 1
   repo = `/git/repo-${count}`
   core.listTasks.mockReset().mockResolvedValue([])
@@ -68,7 +70,7 @@ describe("useFactoryTasks", () => {
     const { result } = renderHook(() => useFactoryTasks(repo))
 
     await waitFor(() => expect(result.current.waves.map((wave) => wave.id)).toEqual(["wave1"]))
-    expect(api.callFactory).toHaveBeenCalledWith("waves.list", { repo })
+    expect(api.callFactory).toHaveBeenCalledWith("waves.list", { repo, parts: ["waves"] })
 
     core.listWaves.mockResolvedValue([factoryWave("wave1"), factoryWave("wave2")])
     await act(() => result.current.refresh())
@@ -149,10 +151,10 @@ describe("useFactoryTasks", () => {
     await waitFor(() => expect(result.current.waves).toHaveLength(1))
 
     const errors = vi.spyOn(console, "error").mockImplementation(() => {})
-    core.answer = { ...ANSWER_SAMPLES["waves.list"], tree: undefined }
+    core.listWaves.mockResolvedValue([{ ...factoryWave("wave1"), tasks: undefined } as unknown as FactoryWave])
     await act(() => result.current.refresh())
     errors.mockRestore()
-    expect(result.current.error).toBe("waves.list: tree is missing")
+    expect(result.current.error).toBe("waves.list: waves[0].tasks is missing")
     expect(result.current.waves.map((wave) => wave.id)).toEqual(["wave1"])
   })
 
@@ -234,6 +236,14 @@ describe("launchTask", () => {
 })
 
 describe("useFactoryTask", () => {
+  it("answers a task its repo's list leaves out as the core has it", async () => {
+    core.unlisted = task("older001", { state: "done", running: false })
+    renderHook(() => useFactoryTasks(repo))
+    const one = renderHook(() => useFactoryTask("older001"))
+    await waitFor(() => expect(one.result.current).toEqual(core.unlisted))
+  })
+
+
   it("follows the task as the list of its repo has it", async () => {
     core.listTasks.mockResolvedValue([task("task0005")])
     const list = renderHook(() => useFactoryTasks(repo))

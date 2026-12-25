@@ -120,14 +120,17 @@ function piSession(sessionId: string, branch: { type: string; customType?: strin
 /** `onError` of a notifier whose test judges its deliveries only: a retry of work the test holds is refused. */
 const ignoreErrors = () => undefined;
 
-/** A notifier of `origin` started directly; `sent` holds what it delivered, `peers` the keys of its peer notes. */
-function notifierOf(origin: string, lastTurnAt: string | null = null) {
+/** The callback of a notifier whose session draws the waves widget, where the test judges no drawing. */
+const drawNothing = () => undefined;
+
+/** A notifier of `origin` started directly, drawing with `onWaves` when given; `sent` holds what it delivered, `peers` the keys of its peer notes. */
+function notifierOf(origin: string, lastTurnAt: string | null = null, onWaves?: (input: TreeInput) => void) {
   const sent: string[] = [];
   const peers: string[] = [];
   const send = (text: string, notice: { key: string }) => void (notice.key.startsWith("peer:") ? peers : sent).push(text);
-  const notifier = startNotifier({ origin, send, isTaskSession: () => false, onError: ignoreErrors, lastTurnAt });
+  const notifier = startNotifier({ origin, send, isTaskSession: () => false, onError: ignoreErrors, lastTurnAt, onWaves });
   stops.push(() => notifier.stop());
-  return { sent, peers, look: () => notifier.look() };
+  return { sent, peers, look: () => notifier.look(), stop: () => notifier.stop() };
 }
 
 /** A wave of `origin` on the test repository, targeting `main`, with `events` in its log. */
@@ -198,7 +201,8 @@ describe("what starts a look", () => {
       looks.duringLook = undefined;
       return answer;
     }) as FactoryCall);
-    const notifier = notifierOf("sess-A");
+    // Drawing: only then does an edit of the brainstorm start a look.
+    const notifier = notifierOf("sess-A", null, drawNothing);
     await notifier.look();
     // What the case's own setup changed is heard and looked at before the count starts.
     await Bun.sleep(SETTLE_MS);
@@ -253,7 +257,13 @@ describe("what starts a look", () => {
         return () => scoutDone(dir, "the report");
       },
     ],
-    ["a landing hook's exit code", async () => () => writeFileSync(join(landHooksDir(), "hook.exit"), "0")],
+    [
+      "a landing hook's exit code",
+      async () => {
+        await workingTask(1, "sess-A");
+        return () => writeFileSync(join(landHooksDir(), "hook.exit"), "0");
+      },
+    ],
     [
       "an architect turn's end",
       async () => {
@@ -290,6 +300,59 @@ describe("what starts a look", () => {
     signalTask(2);
     await Bun.sleep(SETTLE_MS);
     expect(looks.count).toBe(0);
+  });
+
+  describe("in a session without own work", () => {
+    /** Another session's task and wave, held by this process as by live runners; answers what changes both. */
+    async function othersWork(): Promise<() => Promise<void>> {
+      await taskOf(1, "sess-B", "running");
+      await waveOf(2, "sess-B");
+      await lockFile(taskLockPath(ID(1)), "held by the test");
+      await lockFile(waveLockPath(ID(2)), "held by the test");
+      return async () => {
+        rmSync(taskLockPath(ID(1)));
+        await appendWaveEvent(ID(2), { kind: "stage", stage: "building", reason: null });
+      };
+    }
+    const factoryToolCall = (origin: string) => cliCalls.callFactoryToolChild({ params: { action: "tasks.list" }, role: "supervisor", cwd: scratch, origin });
+
+    test("another session's task and wave do not, the slow look does", async () => {
+      const intervals = spyOn(globalThis, "setInterval");
+      const changeOthersWork = await othersWork();
+      const { looks } = await countedNotifier();
+      const slowLook = intervals.mock.calls.find(([, delay]) => delay === 60_000)?.[0] as () => void;
+      intervals.mockRestore();
+      await changeOthersWork();
+      await Bun.sleep(SETTLE_MS);
+      expect(looks.count).toBe(0);
+      slowLook();
+      await until(() => looks.count > 0);
+    });
+
+    test("a factory call of its own does once, another session's and one after stop() do not", async () => {
+      const { looks, notifier } = await countedNotifier();
+      await factoryToolCall("sess-B");
+      await Bun.sleep(SETTLE_MS);
+      expect(looks.count).toBe(0);
+      await factoryToolCall("sess-A");
+      await Bun.sleep(SETTLE_MS);
+      expect(looks.count).toBe(1);
+      await notifier.stop();
+      await factoryToolCall("sess-A");
+      await Bun.sleep(SETTLE_MS);
+      expect(looks.count).toBe(1);
+    });
+
+    test("a change in a shared folder does once a look found own work", async () => {
+      const changeOthersWork = await othersWork();
+      const { looks, notifier } = await countedNotifier();
+      await workingTask(3, "sess-A");
+      await notifier.look();
+      await Bun.sleep(SETTLE_MS);
+      looks.count = 0;
+      await changeOthersWork();
+      await until(() => looks.count > 0);
+    });
   });
 
   test("a signal written while a look runs leads to another look", async () => {
@@ -368,6 +431,38 @@ describe("the widget's input", () => {
     // A look first read is read once more; from then on the kept looks stand in for fresh ones.
     expect(await expectSameAsListing()).toEqual({ looks: [ID(2), ID(3)], folds: [ID(1)] });
     expect(await expectSameAsListing()).toEqual({ looks: [ID(2), ID(3)], folds: [ID(1)] });
+  });
+});
+
+describe("a final, delivered wave", () => {
+  /** Two merged waves and three looks of a notifier: what each look asked and answered of the tree and the skipped waves. */
+  async function threeLooks(onWaves?: (input: TreeInput) => void) {
+    for (const n of [1, 2]) await waveOf(n, "sess-A", [{ kind: "stage", stage: "merged", reason: null }]);
+    const looks: { hasTree: boolean; skipped: string[] }[] = [];
+    spyOn(cliCalls, "factoryCall").mockImplementation((async (action, params, options) => {
+      const answer = await callInProcess(action, params, options);
+      if (action !== "notices.pending") return answer;
+      const { skip } = params as { skip: { waves: string[] } };
+      looks.push({ hasTree: (answer as { tree: TreeInput | null }).tree !== null, skipped: skip.waves });
+      return answer;
+    }) as FactoryCall);
+    const { look } = notifierOf("sess-A", null, onWaves);
+    for (let lookCount = 0; lookCount < 3; lookCount++) await look();
+    return looks;
+  }
+
+  test("is read no more by a notifier that draws nothing, which asks for no tree", async () => {
+    const looks = await threeLooks();
+    expect(looks.some((look) => look.hasTree)).toBe(false);
+    expect([looks[0].skipped, looks.at(-1)!.skipped]).toEqual([[], [ID(1), ID(2)]]);
+  });
+
+  test("is drawn on every look of a notifier that draws, also once it is read no more", async () => {
+    const drawn: string[][] = [];
+    const looks = await threeLooks((input) => drawn.push(input.waves.map((wave) => wave.view.id)));
+    expect(looks.at(-1)!.skipped).toEqual([ID(1), ID(2)]);
+    expect(looks.every((look) => look.hasTree)).toBe(true);
+    expect(drawn).toEqual(looks.map(() => [ID(1), ID(2)]));
   });
 });
 

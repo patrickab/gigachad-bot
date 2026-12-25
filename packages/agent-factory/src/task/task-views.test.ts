@@ -1,6 +1,7 @@
 /**
  * A session's summary (`task-views.ts`): the handoff of the coder's report (`summarize`, contract coder-handoffs), and
- * when a new process answers it from its stored copy (`sessionSummary`); since when a thread coder is silent (`taskLook`).
+ * when a new process answers it from its stored copy (`sessionSummary`); since when a thread coder is silent (`taskLook`);
+ * which tasks the default listing holds (`currentTasks`).
  */
 import { afterAll, expect, test } from "bun:test";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
@@ -11,9 +12,10 @@ import { recordSessionThread, sessionFile, sessionThread } from "../agents/agent
 import { connectEngine } from "../base/engine.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { caseDir, fakePiEngine, fakeRecord, hangingThread, ID_1, ID_2, runnerHolding, stateEntry, TASK_ENTRY, useCoreFixture, writeSession } from "./core-test-kit.ts";
-import { summarize, taskLook } from "./task-views.ts";
+import { currentTasks, summarize, taskLook, tasksIn } from "./task-views.ts";
 import { COMMIT_ASK_TYPE } from "./state.ts";
-import { taskLockPath, writeTask } from "./tasks.ts";
+import { taskLockPath, writeTask, type TaskRecord } from "./tasks.ts";
+import type { State } from "../answers.ts";
 
 useCoreFixture();
 
@@ -133,6 +135,30 @@ test("a stored summary is not answered once the session's file grew", () => {
   lastMessageInNewProcess(session);
   appendFileSync(path, line("added"));
   expect(lastMessageInNewProcess(session)).toBe("added");
+});
+
+test("the default listing holds unfinished tasks of any age, a listed wave's, and those outside waves that ended within 7 days", async () => {
+  const daysAgo = (days: number) => new Date(Date.now() - days * 24 * HOUR_MS).toISOString();
+  const cases: { name: string; state: State | null; wave: string | null; endedDaysAgo: number; isCurrent: boolean }[] = [
+    { name: "old, blocked, outside waves", state: "blocked", wave: null, endedDaysAgo: 90, isCurrent: true },
+    { name: "old, never started", state: null, wave: null, endedDaysAgo: 90, isCurrent: true },
+    { name: "old, waiting, of an older wave", state: "waiting_answer", wave: "older-wave", endedDaysAgo: 90, isCurrent: true },
+    { name: "done, of a listed wave", state: "done", wave: "listed-wave", endedDaysAgo: 90, isCurrent: true },
+    { name: "done, outside waves, ended 6 days ago", state: "done", wave: null, endedDaysAgo: 6, isCurrent: true },
+    { name: "done, of an older wave", state: "done", wave: "older-wave", endedDaysAgo: 2, isCurrent: false },
+    { name: "done, outside waves, ended 8 days ago", state: "done", wave: null, endedDaysAgo: 8, isCurrent: false },
+    { name: "cancelled, outside waves, ended 8 days ago", state: "cancelled", wave: null, endedDaysAgo: 8, isCurrent: false },
+  ];
+  for (const { name, state, wave, endedDaysAgo } of cases) {
+    const record = { ...fakeRecord(crypto.randomUUID(), "/r"), title: name, wave, createdAt: daysAgo(100) };
+    await writeTask(record);
+    if (state !== null) writeSession(record, [TASK_ENTRY, { ...stateEntry(state), timestamp: daysAgo(endedDaysAgo) }]);
+  }
+  const titles = (records: TaskRecord[]) => records.map((record) => record.title).sort();
+  const records = await tasksIn("/r", undefined);
+  expect(titles(records)).toEqual(cases.map(({ name }) => name).sort());
+  const currentNames = cases.filter(({ isCurrent }) => isCurrent).map(({ name }) => name);
+  expect(titles(await currentTasks(records, new Set(["listed-wave"])))).toEqual(currentNames.sort());
 });
 
 const ENGINE_TEST_TIMEOUT_MS = 60_000;

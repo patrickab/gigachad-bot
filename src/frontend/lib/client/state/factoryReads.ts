@@ -4,19 +4,22 @@
 // - Each read starts a factory process on the host: a notice is read only while a reader is visible, once for all of them
 // - Mounted readers observe the notices even while hidden, so a reader that shows again knows whether it missed one
 // - Each read observes the notices by itself: the stream paces per observer, so a slow read never holds back another
+// - A `waves.list` read with other `parts` is another read: an answer never stands in for one with other parts
 // - Read a resource again only through its read's `refresh`: a `load` or `invalidate` beside it escapes the pacing and the failure
 import { callFactory } from "../api"
 import { observeFactoryChanges } from "../streams/factoryChanges"
 import { pacedRuns } from "../streams/pacedRuns"
 import { createResource, onResourcesReset, type Resource } from "./resource"
 import type { Brainstorm } from "@/lib/domain/brainstorm"
-import type { FactoryListedTask, FactoryReleaseStatus, FactoryTask, FactoryWaveList } from "@/lib/domain/factory"
+import type { WavesListPart } from "agent-factory/answers"
+import type { FactoryListedTask, FactoryReleaseStatus, FactoryTask, FactoryWaveListParts } from "@/lib/domain/factory"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 
 /** The factory reads views share, by action, with the answer each gives. */
 export interface FactoryReadAnswers {
   "tasks.list": { tasks: (FactoryTask & FactoryListedTask)[] }
-  "waves.list": FactoryWaveList
+  /** Whole without `parts`, else the parts asked for. */
+  "waves.list": FactoryWaveListParts
   "brainstorm.get": Brainstorm
   "release.status": FactoryReleaseStatus
 }
@@ -53,7 +56,8 @@ const notifyListeners = () => listeners.forEach((listener) => listener())
 /** The core's answer; one the parser rejects throws its problem line. */
 async function readAnswer<A extends FactoryReadAction>(action: A, params: Record<string, unknown>): Promise<FactoryReadAnswers[A]> {
   const value = await callFactory<unknown>(action, params)
-  const parsed = parseFactoryAnswer(action, value)
+  const waveListParts = action === "waves.list" ? params.parts as readonly WavesListPart[] | undefined : undefined
+  const parsed = parseFactoryAnswer(action, value, waveListParts)
   // The parser checks a listed task's `FactoryListedTask` fields only: its other `FactoryTask` fields are unchecked
   if (parsed.ok) return parsed.answer as unknown as FactoryReadAnswers[A]
   console.error(parsed.problem, value)
@@ -151,9 +155,10 @@ export function factoryResource<A extends FactoryReadAction>(action: A, params: 
   return factoryRead(action, params).resource
 }
 
-/** The held answers of `action`, whatever their params. */
+/** The held answers of `action`, whatever their params, the last read first: an entry in several is the newest there. */
 export function heldFactoryAnswers<A extends FactoryReadAction>(action: A): FactoryReadAnswers[A][] {
-  return [...reads[action].values()].map((read) => read.resource.get()).filter((answer) => answer !== undefined)
+  const newestFirst = [...reads[action].values()].sort((left, right) => right.readAtMs() - left.readAtMs())
+  return newestFirst.map((read) => read.resource.get()).filter((answer) => answer !== undefined)
 }
 
 /** Run `listener` when the value or failure of any factory read changed. */

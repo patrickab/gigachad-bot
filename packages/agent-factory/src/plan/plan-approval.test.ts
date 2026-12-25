@@ -13,6 +13,7 @@ import { basename, join } from "node:path";
 import { memoryStoreRoot } from "../base/store.ts";
 import { machineName, readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { loadDefaults } from "../base/settings.ts";
+import { proofsOfCommit } from "../central/proof.ts";
 import { callAction } from "../core.ts";
 import { git } from "../task/core-test-kit.ts";
 import { declareWave } from "../wave/wave-declare.ts";
@@ -79,6 +80,24 @@ test("an approved plan behind an unlanded one gets no store and no wave and says
 
   await appendPlanEvent(`${basename(repo)}/first`, { kind: "landed", target: "main", commit: git(repo, "rev-parse", "main") });
   expect(await startApprovedPlan(repo, "second", {})).toEqual({ declared: ["second/specification-2"], updated: [], waiting: [], waitsFor: null });
+}, 30_000);
+
+test("a wave started on the commit another plan landed starts no gate proof", async () => {
+  const { repo, brainstorm } = await plannedRepo("landed-tip");
+  const firstId = await approvedPlan(brainstorm, "first");
+  await approvedPlan(brainstorm, "second", [firstId]);
+  await startApprovedPlan(repo, "first", {});
+  const [firstWave] = await listWaves({ repo });
+  commit(repo, "factory.yaml", 'merge_gates: [["true"]]\n', "feat: first");
+  const landed = git(repo, "rev-parse", "main");
+  await appendWaveEvent(firstWave.declaration.id, { kind: "merge", from: "base", to: "a-commit-of-the-central-branch" });
+  await appendWaveEvent(firstWave.declaration.id, { kind: "stage", stage: "merged", reason: null });
+  await appendPlanEvent(`${basename(repo)}/first`, { kind: "landed", target: "main", commit: landed });
+
+  await startApprovedPlan(repo, "second", {});
+  const secondWave = (await listWaves({ repo })).at(-1)!;
+  expect([secondWave.declaration.tag, secondWave.declaration.base]).toEqual(["second/specification-2", landed]);
+  expect(await proofsOfCommit(repo, landed)).toHaveLength(0);
 }, 30_000);
 
 test("two starts at once make one set of waves", async () => {

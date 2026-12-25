@@ -506,6 +506,26 @@ export async function taskTimeline(record: TaskRecord, since: number): Promise<{
   return { entries, next: since + end };
 }
 
+/** How long a finished task outside waves stays in the default listing, from its last state entry; the Plans tab's window. */
+const RECENT_TASKS_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Those of `records` in the default listing: unfinished, of a wave in `listedWaveIds`, or outside waves and ended within `RECENT_TASKS_MS`. */
+export async function currentTasks(records: readonly TaskRecord[], listedWaveIds: ReadonlySet<string>): Promise<TaskRecord[]> {
+  const oldestListedAt = Date.now() - RECENT_TASKS_MS;
+  const isCurrent = await Promise.all(records.map((record) => isCurrentTask(record, listedWaveIds, oldestListedAt)));
+  return records.filter((_record, index) => isCurrent[index]);
+}
+
+/** Asks the record first: the session's summary is read only where the record leaves the answer open. */
+async function isCurrentTask(record: TaskRecord, listedWaveIds: ReadonlySet<string>, oldestListedAt: number): Promise<boolean> {
+  const isInListedWave = record.wave !== null && listedWaveIds.has(record.wave);
+  const isRecent = (at: string) => record.wave === null && Date.parse(at) >= oldestListedAt;
+  if (isInListedWave || isRecent(record.createdAt)) return true;
+  const { snapshot } = await sessionSummary({ dir: record.sessionDir, id: record.sessionId });
+  const endedAt = snapshot !== undefined && isFinal(snapshot.state) ? snapshot.at : null;
+  return endedAt === null || isRecent(endedAt);
+}
+
 /** The tasks of `repo` (every repository's without), only those in the tag group `tag` when given. */
 export async function tasksIn(repo: string | undefined, tag: string | undefined): Promise<TaskRecord[]> {
   const records = await listTasks(repo);

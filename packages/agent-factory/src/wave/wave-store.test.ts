@@ -1,11 +1,11 @@
 /** The log, index and file tests of the wave store (`wave-store.ts`), over a temp factory home and store root. */
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { appendWaveEvent, appendWaveEvents, createWave, findWave, listReadableWaves, listWaves, readWave, RECENT_WAVES_MS, removeWave, sessionWaveFolds, type WaveFilter, waveDir, wavePath, wavesDir } from "./wave-store.ts";
+import { appendWaveEvent, appendWaveEvents, createWave, findWave, listReadableWaves, listWaves, readWave, RECENT_WAVES_MS, removeWave, sessionWaveFolds, type WaveFilter, waveDir, waveMerges, wavePath, wavesDir } from "./wave-store.ts";
 import { declaration, spec, uuid } from "./wave-test-kit.ts";
 import { restoreEnv } from "../task/core-test-kit.ts";
 
@@ -146,6 +146,45 @@ for (let i = 0; i < ${appendsPerProcess}; i++) await appendWaveEvents(${JSON.str
     }
   });
 
+});
+
+describe("waveMerges", () => {
+  const [first, second] = [uuid(81), uuid(82)];
+  const endedPath = () => join(wavesDir(), "index", "ended.jsonl");
+  const lookup = async () => (await waveMerges("/r1")).map((merge) => [merge.id, merge.commit]).sort();
+  const everyMerge = [
+    [first, `merge-of-${first}`],
+    [second, `merge-of-${second}`],
+  ];
+
+  beforeEach(async () => {
+    for (const id of [first, second]) {
+      await createWave(declaration(id, { repo: "/r1", tag: `t/${id}`, plan: null }));
+      await appendWaveEvents(id, [{ kind: "merge", from: "base", to: `merge-of-${id}` }, { kind: "stage", stage: "merged", reason: null }]);
+    }
+    expect(await lookup()).toEqual(everyMerge);
+  });
+
+  test("an ended wave is not read again", async () => {
+    // A wave that cannot be read would now be left out.
+    makeUnreadable(first);
+    expect(await lookup()).toEqual(everyMerge);
+  });
+
+  test("a missing file and an unparsable line are filled again from the waves", async () => {
+    const [firstLine, secondLine] = readFileSync(endedPath(), "utf8").trimEnd().split("\n");
+    const damages = [() => rmSync(endedPath()), () => writeFileSync(endedPath(), `${firstLine}\n${secondLine.slice(0, 20)}\n`)];
+    for (const damage of damages) {
+      damage();
+      expect(await lookup()).toEqual(everyMerge);
+      expect(readFileSync(endedPath(), "utf8")).toContain(`${secondLine}\n`);
+    }
+  });
+
+  test("a wave removed since is not answered", async () => {
+    await removeWave(first);
+    expect(await lookup()).toEqual([everyMerge[1]]);
+  });
 });
 
 describe("sessionWaveFolds", () => {

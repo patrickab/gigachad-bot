@@ -9,7 +9,7 @@ export interface ReadTasks { tasks: FactoryListedTask[]; readAtMs: number }
 
 const NO_TASKS: ReadTasks = { tasks: [], readAtMs: 0 }
 
-/** The tasks of `repo` as of the last read, none until the first answer; read only while `isShown`. */
+/** The tasks of `repo` in the default window of `tasks.list`, which holds all `fastLaneSections` shows, as of the last read, none until the first answer; read only while `isShown`. */
 export function useFastLaneTasks(repo: string, isShown = true): ReadTasks {
   const { answer } = useFactoryRead("tasks.list", { repo }, { isShown })
   return answer ? { tasks: answer.tasks, readAtMs: factoryRead("tasks.list", { repo }).readAtMs() } : NO_TASKS

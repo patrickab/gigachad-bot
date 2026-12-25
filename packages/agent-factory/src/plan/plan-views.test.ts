@@ -39,8 +39,8 @@ describe("waves", () => {
     }
 
     const looked = async (origin: string) => {
-      const { tree, notices } = await callAction("notices.pending", { origin });
-      return { plans: tree.plans.map((plan) => plan.plan), notices: notices.map((notice) => notice.key) };
+      const { tree, notices } = await callAction("notices.pending", { origin, tree: true });
+      return { plans: tree?.plans.map((plan) => plan.plan), notices: notices.map((notice) => notice.key) };
     };
     expect(await looked("session-earlier")).toEqual({ plans: [store], notices: [] });
     expect(await looked("session-latest")).toEqual({ plans: [store], notices: [`architect:${store}:${latestTurn}`] });

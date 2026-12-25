@@ -25,7 +25,7 @@ import { defaultBranch } from "harness-bridge";
 import type { WorkspaceState, WorkspaceView } from "../answers.ts";
 import { git } from "../base/git.ts";
 import { lockHeld, withLock } from "../base/lock.ts";
-import { runCommand } from "../base/run.ts";
+import { type Exec, runCommand } from "../base/run.ts";
 import { factoryHome, registeredRepos, repoDirName } from "../base/settings.ts";
 import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
 import { cleanUpCentral, forkCentral, isHeldByTarget, RULES, type CentralBranch } from "../central/central.ts";
@@ -205,10 +205,19 @@ export async function workspaceTargets(repo: string): Promise<WorkspaceTargets> 
   const format = "--format=%(refname:lstrip=2)%09%(worktreepath)";
   const listed = await git(runCommand, repo, ["for-each-ref", "--sort=-committerdate", format, "refs/heads"]);
   const names = listed.split("\n").map((line) => line.split("\t")).filter(([name, worktree]) => name && !SLOT_FOLDER.test(worktree ?? "")).map(([name]) => name!);
-  const landable = await Promise.all(names.map((name) => requireTarget(repo, name).then(() => true, () => false)));
-  const branches = names.filter((_, index) => landable[index]);
+  const branches = await branchesWithFactoryFile(repo, names);
   const candidates = [await git(runCommand, repo, ["branch", "--show-current"]), (await defaultBranch(repo))?.branch];
   return { current: candidates.find((name) => name !== undefined && branches.includes(name)) ?? null, branches };
+}
+
+/** Those of `branches` whose tip holds the file `factory.yaml`, in their order: one git process for all of them. */
+async function branchesWithFactoryFile(repo: string, branches: string[]): Promise<string[]> {
+  const input = branches.map((branch) => `refs/heads/${branch}:factory.yaml\n`).join("");
+  const withInput: Exec = (argv, options) => runCommand(argv, { ...options, input });
+  const answered = await git(withInput, repo, ["cat-file", "--batch-check=%(objecttype)"]);
+  // One line per branch: the object's type, or the name asked for with `missing`.
+  const types = answered.split("\n");
+  return branches.filter((_, index) => types[index] === "blob");
 }
 
 /** Refuses a workspace whose target branch was deleted since it opened: nothing to review against or land on. */

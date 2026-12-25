@@ -3,6 +3,7 @@
 // an answer this frontend does not understand becomes one problem line instead of a render crash.
 // - Checks the version first, then the shape: every key the published types (`agent-factory/answers`) reach, by kind only
 //   (a literal union is its primitive kind, never membership); unknown keys are ignored, `unknown` values unchecked
+// - `waves.list` read with `parts` holds only those: the parts asked for must be there, any other may be absent
 // - The check tables are typed `Spec<T>` of the answer types: a key they miss, or one the committed snapshot adds, fails `types`
 // - Brainstorm items are checked against `BrainstormFields` (lib/domain/brainstorm.ts): meta required, record fields optional
 //   (an item written before a field existed lacks it), a present one checked by kind; never throws, whatever the value
@@ -15,17 +16,17 @@ import {
   CONTEXT_PART_KINDS, GATE_KINDS, MODEL_ROLES, PROVIDER_EVENT_KINDS, RUNTIME_PARTS, TASK_ROLES, type AgentLaunch, type AgentRow,
   type AgentType, type ArchitectView, type MapAgentView, type BrainstormItem as FactoryBrainstormItem, type FiveNumbers, type Insights,
   type MachineInsight, type MachineUsage, type Spread, type TaskTime, type UsageSum,
-  type OrchestratorView, type PlanView, type RoleContext, type RoleInsight, type RuntimeBreakdown, type SpecificationOutcome,
+  type OrchestratorView, type PlanView, type WavesListPart, WAVES_LIST_FULL_PARTS, type WaveListRow, type RoleContext, type RoleInsight, type RuntimeBreakdown, type SpecificationOutcome,
   type TreeRow, type TypeTotal, type Unknown, type Usage, type WaveView, type WorkGraph,
 } from "agent-factory/answers"
 import type { Brainstorm, BrainstormGraphNode } from "./brainstorm"
-import type { FactoryPlan, FactoryPromotion, FactoryReleaseStatus, FactoryTaskList, FactoryWaveList } from "./factory"
+import type { FactoryPlan, FactoryPromotion, FactoryReleaseStatus, FactoryTaskList, FactoryWaveList, FactoryWaveListParts } from "./factory"
 
 export type FactoryAnswerAction =
   | "waves.list" | "brainstorm.get" | "plans.get" | "insights" | "release.status" | "tasks.list" | "map.agentView"
 /** What each action's parser returns. */
 export interface FactoryAnswers {
-  "waves.list": FactoryWaveList; "brainstorm.get": Brainstorm; "plans.get": FactoryPlan; insights: Insights
+  "waves.list": FactoryWaveListParts; "brainstorm.get": Brainstorm; "plans.get": FactoryPlan; insights: Insights
   "release.status": FactoryReleaseStatus; "tasks.list": FactoryTaskList; "map.agentView": MapAgentView
 }
 /** The answer version this frontend understands, per action. */
@@ -359,34 +360,47 @@ const BRAINSTORM: Spec<Brainstorm> = {
   },
 }
 
-/** `waves.list` as checked: its brainstorm's items narrowed like `brainstorm.get`'s. */
-type CheckedWaveList = Omit<FactoryWaveList, "brainstorm"> & { brainstorm: Brainstorm | null }
-const WAVE_LIST: Spec<CheckedWaveList> = {
+const WAVE_LIST_ROW: Spec<WaveListRow> = {
   fields: {
-    version: VERSION,
-    waves: { array: WAVE },
-    orchestrators: { array: ORCHESTRATOR },
-    plans: { array: PLAN_AGENTS },
-    tree: {
-      fields: {
-        header: {
-          fields: {
-            active: "number", cost: { nullable: "number" },
-            perTask: {
-              fields: {
-                window: WINDOW, plans: "number", tasks: "number", cost: { nullable: "number" },
-                allInCost: { nullable: "number" }, time: { nullable: "number" }, throughput: { nullable: "number" },
-              },
+    id: "string", tag: "string", repo: "string", title: "string", stage: "string", reason: { nullable: "string" }, running: "boolean",
+    interrupted: "boolean", attention: "boolean", counts: { fields: { total: "number", done: "number" } },
+    tasks: { array: { fields: { id: "string", state: "string" } } },
+  },
+}
+/** The parts of `waves.list` as checked: its brainstorm's items narrowed like `brainstorm.get`'s. */
+type CheckedWaveListParts = Required<Omit<FactoryWaveListParts, "version" | "brainstorm">> & { brainstorm: Brainstorm | null }
+const WAVE_LIST_PARTS: FieldSpecs<CheckedWaveListParts> = {
+  waves: { array: WAVE },
+  orchestrators: { array: ORCHESTRATOR },
+  plans: { array: PLAN_AGENTS },
+  tree: {
+    fields: {
+      header: {
+        fields: {
+          active: "number", cost: { nullable: "number" },
+          perTask: {
+            fields: {
+              window: WINDOW, plans: "number", tasks: "number", cost: { nullable: "number" },
+              allInCost: { nullable: "number" }, time: { nullable: "number" }, throughput: { nullable: "number" },
             },
           },
         },
-        now: { array: TREE_ROW }, plans: { array: TREE_ROW }, history: { array: TREE_ROW }, unknown: { array: UNKNOWN },
       },
+      now: { array: TREE_ROW }, plans: { array: TREE_ROW }, history: { array: TREE_ROW }, unknown: { array: UNKNOWN },
     },
-    agents: { fields: { rows: { array: AGENT_ROW }, window: WINDOW, foot: { array: TYPE_TOTAL }, totals: { array: TYPE_TOTAL } } },
-    brainstormRef: { nullable: { fields: { repo: "string", store: "string" } } },
-    brainstorm: { nullable: BRAINSTORM },
   },
+  agents: { fields: { rows: { array: AGENT_ROW }, window: WINDOW, foot: { array: TYPE_TOTAL }, totals: { array: TYPE_TOTAL } } },
+  brainstormRef: { nullable: { fields: { repo: "string", store: "string" } } },
+  brainstorm: { nullable: BRAINSTORM },
+  waveRows: { array: WAVE_LIST_ROW },
+  activeAgents: { array: AGENT_ROW },
+  cost: { nullable: "number" },
+}
+
+/** The check of a `waves.list` answer read with `parts`: those are required, the others only checked when there. */
+function waveListSpec(parts: readonly WavesListPart[]): AnySpec {
+  const fields = Object.entries(WAVE_LIST_PARTS).map(([part, spec]) => [part, (parts as readonly string[]).includes(part) ? spec : { optional: spec }])
+  return { fields: { version: VERSION, ...Object.fromEntries(fields) } }
 }
 
 const PLAN: Spec<FactoryPlan> = {
@@ -416,7 +430,11 @@ const PLAN: Spec<FactoryPlan> = {
     },
     unknown: { array: UNKNOWN },
     stage: "string",
-    landed: { nullable: { fields: { target: "string", commit: "string", at: "string" } } },
+    landed: {
+      nullable: {
+        fields: { target: "string", commit: "string", at: "string", wavesReadAt: { optional: "string" }, foundOnTarget: { optional: "boolean" } },
+      },
+    },
     landingFailure: { nullable: { fields: { reason: "string", at: "string" } } },
     minorsWaves: STRINGS,
   },
@@ -705,8 +723,11 @@ const MAP_AGENT_VIEW: Spec<MapAgentView> = {
   },
 }
 
+/** The parts of the full `waves.list` answer this frontend reads. */
+const READ_FULL_PARTS = WAVES_LIST_FULL_PARTS.filter((part) => part !== "workspaces")
+
 const ANSWER_SPECS: Record<FactoryAnswerAction, AnySpec> = {
-  "waves.list": WAVE_LIST, "brainstorm.get": BRAINSTORM, "plans.get": PLAN, insights: INSIGHTS, "release.status": RELEASE_STATUS,
+  "waves.list": waveListSpec(READ_FULL_PARTS), "brainstorm.get": BRAINSTORM, "plans.get": PLAN, insights: INSIGHTS, "release.status": RELEASE_STATUS,
   "tasks.list": TASK_LIST, "map.agentView": MAP_AGENT_VIEW,
 }
 
@@ -807,9 +828,10 @@ function answerVersionProblem(action: FactoryAnswerAction, value: unknown): stri
   return versionProblem(brainstorm, KNOWN_ANSWER_VERSIONS["brainstorm.get"], "brainstorm ")
 }
 
-/** Checks a factory answer against the types this frontend knows; never throws. */
-export function parseFactoryAnswer<A extends FactoryAnswerAction>(action: A, value: unknown): ParsedAnswer<FactoryAnswers[A]> {
-  const problem = answerVersionProblem(action, value) ?? problemAt(ANSWER_SPECS[action], value, "")
+/** Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a `waves.list` call named. */
+export function parseFactoryAnswer<A extends FactoryAnswerAction>(action: A, value: unknown, waveListParts?: readonly WavesListPart[]): ParsedAnswer<FactoryAnswers[A]> {
+  const spec = waveListParts === undefined ? ANSWER_SPECS[action] : waveListSpec(waveListParts)
+  const problem = answerVersionProblem(action, value) ?? problemAt(spec, value, "")
   if (problem) return { ok: false, problem: `${action}: ${problem}` }
   return { ok: true, answer: value as FactoryAnswers[A] }
 }

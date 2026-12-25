@@ -1,16 +1,21 @@
 // Task and wave lists of the factory repos, shared by the board and the task view, and the starts still on their way.
 // Consumes the shared factory reads (contract factory-read-client) and the core's `tasks.start` and `tasks.get`, provides
-// `useFactoryTasks`, `useFactoryTask`, `useTaskRepo`, `useTaskLastMessage`, `useFactoryLaunches`, `startTask`, `launchTask`,
+// `useFactoryTasks`, `useOlderTasks`, `useFactoryTask`, `useTaskRepo`, `useTaskLastMessage`, `useFactoryLaunches`, `startTask`, `launchTask`,
 // `retryLaunch` and `dismissLaunch`.
+// - Trap: `tasks.list` leaves out older finished tasks unless asked with `all`, which costs the host a view of every task ever
 // - Trap: a listed task has no `lastMessage`; only `tasks.get` answers it (`useTaskLastMessage`)
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import type { WavesListPart } from "agent-factory/answers"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { callFactory, factoryRead, heldFactoryAnswers, subscribeFactoryReads } from "@/lib/client"
 import { type FactoryTask, type FactoryTaskDetail, type FactoryTaskStart, type FactoryWave } from "@/lib/domain/factory"
 import { errorMessage } from "@/lib/utils"
+import { FINISHED_STATES, shownState } from "./states"
 
 const NO_TASKS: FactoryTask[] = []
 const NO_WAVES: FactoryWave[] = []
+/** All the board and the task view read of `waves.list`. */
+const WAVE_PARTS = ["waves"] as const satisfies readonly WavesListPart[]
 
 /**
  * Whether the wave list is older than `task`: it lacks the wave of a running task.
@@ -23,37 +28,70 @@ function isAheadOfWaves(task: FactoryTask, waves: FactoryWave[]): boolean {
 }
 
 /**
- * Tasks of the repo at path `repo`, newest first, every task the core holds for it (started here or from the CLI), and
- * its waves.
+ * Tasks of the repo at path `repo`, newest first (started here or from the CLI), and its waves.
  *
+ * - The unfinished and the recently finished tasks (the default window of `tasks.list`); with `all` its whole history
  * - Kept current by `useFactoryRead`, for every view of the repo together and only while one is visible
  * - Both lists stay empty until both were read (`isRead`), so no task of a wave shows outside it meanwhile
  * - A running task whose wave is not listed yet is left out until the wave list has it, or failed to be read
  * - `refresh` reads both again, for a change this page made itself
  * - A failed read keeps the last tasks and waves and sets `error`, the next successful one clears it
  */
-export function useFactoryTasks(repo: string): { tasks: FactoryTask[]; waves: FactoryWave[]; error: string | null; isRead: boolean; refresh: () => Promise<void> } {
-  const { answer: taskList, error: tasksError, refresh: refreshTasks } = useFactoryRead("tasks.list", { repo })
-  const { answer: waveList, error: wavesError, refresh: refreshWaves } = useFactoryRead("waves.list", { repo })
-  const isRead = taskList !== undefined && waveList !== undefined
+export function useFactoryTasks(repo: string, { all = false }: { all?: boolean } = {}): { tasks: FactoryTask[]; waves: FactoryWave[]; error: string | null; isRead: boolean; refresh: () => Promise<void> } {
+  const { answer: taskList, error: tasksError, refresh: refreshTasks } = useFactoryRead("tasks.list", all ? { repo, all } : { repo })
+  const { answer: waveList, error: wavesError, refresh: refreshWaves } = useFactoryRead("waves.list", { repo, parts: WAVE_PARTS })
+  const waves = waveList?.waves
+  const isRead = taskList !== undefined && waves !== undefined
   const hasWavesFailure = wavesError !== null
   const tasks = useMemo(() => {
     if (!isRead) return NO_TASKS
-    const shown = taskList.tasks.filter((task) => hasWavesFailure || !isAheadOfWaves(task, waveList.waves))
+    const shown = taskList.tasks.filter((task) => hasWavesFailure || !isAheadOfWaves(task, waves))
     return shown.toSorted((left, right) => right.createdAt.localeCompare(left.createdAt))
-  }, [isRead, taskList, waveList, hasWavesFailure])
+  }, [isRead, taskList, waves, hasWavesFailure])
 
   const refresh = useCallback(async () => { await Promise.all([refreshTasks(), refreshWaves()]) }, [refreshTasks, refreshWaves])
-  return { tasks, waves: isRead ? waveList.waves : NO_WAVES, error: tasksError ?? wavesError, isRead, refresh }
+  return { tasks, waves: isRead ? waves : NO_WAVES, error: tasksError ?? wavesError, isRead, refresh }
+}
+
+/** The finished tasks of `repo` that `current` (its default list) lacks, read only while `isWanted`; `isLoading` until the first answer. */
+export function useOlderTasks(repo: string, current: FactoryTask[], isWanted: boolean): { olderTasks: FactoryTask[]; isLoading: boolean; error: string | null; refresh: () => Promise<void> } {
+  const { answer, error, refresh } = useFactoryRead("tasks.list", isWanted ? { repo, all: true } : null)
+  const olderTasks = useMemo(() => {
+    if (answer === undefined) return NO_TASKS
+    const currentIds = new Set(current.map((task) => task.id))
+    // Finished ones only: `current` holds every unfinished task, or left it out on purpose (`isAheadOfWaves`)
+    return answer.tasks.filter((task) => !currentIds.has(task.id) && FINISHED_STATES.includes(shownState(task)))
+  }, [answer, current])
+  return { olderTasks, isLoading: isWanted && answer === undefined && error === null, error, refresh }
 }
 
 function findTask(id: string): FactoryTask | undefined {
   return heldFactoryAnswers("tasks.list").flatMap((list) => list.tasks).find((task) => task.id === id)
 }
 
-/** The task `id` as the last read of its repo's list has it, undefined until a view read that list. */
+/**
+ * The task `id` as the last read list has it, undefined until a view read one.
+ *
+ * - An older finished task is in no default list: once a list was read without it, the core's `tasks.get` answers it
+ */
 export function useFactoryTask(id: string): FactoryTask | undefined {
-  return useSyncExternalStore(subscribeFactoryReads, () => findTask(id), () => undefined)
+  const listed = useSyncExternalStore(subscribeFactoryReads, () => findTask(id), () => undefined)
+  const hasLists = useSyncExternalStore(subscribeFactoryReads, () => heldFactoryAnswers("tasks.list").length > 0, () => false)
+  const isUnlisted = hasLists && listed === undefined
+  const [unlisted, setUnlisted] = useState<FactoryTask | undefined>(undefined)
+
+  useEffect(() => {
+    if (!isUnlisted) return
+    let isCurrent = true
+    callFactory<FactoryTask>("tasks.get", { id }).then(
+      (task) => { if (isCurrent) setUnlisted(task) },
+      // The task stays unknown; the views show the refusal through `useTaskLastMessage` or `useTaskRepo`, which ask the same
+      () => { if (isCurrent) setUnlisted(undefined) },
+    )
+    return () => { isCurrent = false }
+  }, [id, isUnlisted])
+
+  return listed ?? (unlisted?.id === id ? unlisted : undefined)
 }
 
 interface TaskLocation {

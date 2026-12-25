@@ -14,7 +14,7 @@ import { taskLockPath, tasksDir, writeTask } from "../task/tasks.ts";
 import type { TaskView } from "../task/task-views.ts";
 import { isWaitingForCores, runBooked } from "../pool/core-budget.ts";
 import { taskCard, waveCard } from "../views/cards.ts";
-import { waveLockPath, waveReviewsDir, appendWaveEvent, createWave, readWave } from "./wave-store.ts";
+import { waveLockPath, waveReviewsDir, appendWaveEvent, createWave, listWaves, readWave } from "./wave-store.ts";
 import { seedAgentRecord, seedOrchestratorRecord, writeScoutSession } from "./wave-test-kit.ts";
 
 useCoreFixture();
@@ -170,6 +170,42 @@ describe("waves", () => {
     const { view, unknown } = await lookWave(id);
     expect(view.tasks.map((task) => task.state)).toEqual(["done", "cancelled", "cancelled"]);
     expect(unknown).toHaveLength(2);
+  });
+
+  test("a wave's look without a handed list judges what it waits for and what blocks its removal as with every recent wave", async () => {
+    const repo = makeRepo();
+    const declare = async (n: number, end: "open" | "merged" | "cancelled", after: string[] = [], isStarted = true) => {
+      const id = waveId(7, n);
+      await createWave({ id, repo, tag: `plan/w${n}`, plan: null, title: "feat: w", request: "r", branch: `main-plan-w${n}`, target: "main", base: "abc", origin: null, createdAt: new Date().toISOString(), overrides: {}, after });
+      if (after.length > 0 && isStarted) await appendWaveEvent(id, { kind: "start", base: "abc" });
+      if (end !== "open") await appendWaveEvent(id, { kind: "stage", stage: end, reason: null });
+      return id;
+    };
+    const mergedAwaited = await declare(20, "merged");
+    const mergedFree = await declare(21, "merged");
+    const cancelled = await declare(22, "cancelled");
+    const building = await declare(23, "open");
+    const queued = await declare(24, "open", [mergedAwaited, building], false);
+    const stacked = await declare(25, "open", [mergedFree, building]);
+    const neverStarting = await declare(26, "open", [cancelled], false);
+    const finalAfter = await declare(27, "merged", [mergedFree]);
+    const cancelledAfter = await declare(28, "cancelled", [mergedFree, stacked], false);
+
+    const recentWaves = await listWaves();
+    expect(recentWaves).toHaveLength(9);
+    const shown = async (id: string, known?: typeof recentWaves) => {
+      const { stackedOn, stuck, interrupted, attention, actions } = (await lookWave(id, known)).view;
+      return { stackedOn, stuck, interrupted, attention, actions };
+    };
+    const removable: string[] = [];
+    for (const { declaration } of recentWaves) {
+      const alone = await shown(declaration.id);
+      expect(alone).toEqual(await shown(declaration.id, recentWaves));
+      if (alone.actions.includes("waves.remove")) removable.push(declaration.id);
+    }
+    expect(removable.sort()).toEqual([mergedFree, queued, stacked, neverStarting, finalAfter, cancelledAfter].sort());
+    expect((await shown(stacked)).stackedOn).toEqual([building]);
+    expect([(await shown(queued)).stuck, (await shown(neverStarting)).stuck]).toEqual([false, true]);
   });
 
   test("a task or wave whose runner waits for cores says so in its view and on its card, the other does not", async () => {

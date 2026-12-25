@@ -1,9 +1,19 @@
 /** What a session's look answers (`lookNotices`) over records on disk, at a set time; no notifier. */
 import { afterEach, expect, setSystemTime } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { caseDir, caseTests, fakeRecord, runnerHolding, TASK_ENTRY, taskId, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
-import { taskLockPath, writeTask, type TaskRecord } from "../task/tasks.ts";
+import { scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
+import { lockFile } from "../base/lock.ts";
+import { proofsDir } from "../central/central.ts";
+import { appendArchitectEvent, architectsDir } from "../plan/architect.ts";
+import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
+import { landHooksDir } from "../task/land-hook.ts";
+import { taskLockPath, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
+import { appendWaveEvent, createWave, waveLockPath, wavesDir } from "../wave/wave-store.ts";
+import { namespaceNotices } from "../actions/namespaces.ts";
 import { lookNotices } from "./notice-look.ts";
+import { releaseSendings } from "./notified.ts";
 import { BLOCK_GROUP_WINDOW_MS } from "./notify.ts";
 
 useCoreFixture();
@@ -14,10 +24,10 @@ const ORIGIN = "session-a";
 const BLOCKED_AT = Date.parse("2026-01-01T00:10:00.000Z");
 const WINDOW_END = BLOCKED_AT + BLOCK_GROUP_WINDOW_MS;
 
-const lookAt = (time: number) => {
+const lookAt = (time: number, repo: string | null = null, { hasTree = false, skippedWaves = [] }: { hasTree?: boolean; skippedWaves?: string[] } = {}) => {
   setSystemTime(time);
-  const skip = { tasks: new Set<string>(), waves: new Set<string>(), peers: new Set<string>(), scouts: new Set<string>() };
-  return lookNotices({ origin: ORIGIN, repo: null, lastTurnAt: null, skip }, () => []);
+  const skip = { tasks: new Set<string>(), waves: new Set(skippedWaves), peers: new Set<string>(), scouts: new Set<string>() };
+  return lookNotices({ origin: ORIGIN, repo, lastTurnAt: null, hasTree, skip }, namespaceNotices);
 };
 
 /** Task `n` of `ORIGIN` whose session holds `entries` after its start. */
@@ -55,4 +65,122 @@ test("a held group of blocked tasks is answered with the time its window ends, a
     runner.kill();
     await runner.exited;
   }
+});
+
+const CREATED_AT = "2026-01-01T00:00:00.000Z";
+const sharedDirs = () => [tasksDir(), wavesDir(), proofsDir(), landHooksDir(), architectsDir()];
+const watchedSharedDirs = async (repo: string | null = null) => {
+  const { watch } = await lookAt(BLOCKED_AT, repo);
+  return sharedDirs().filter((dir) => watch.dirs.includes(dir));
+};
+
+// Each writes one piece of work of the session `origin`, on the repository every case shares.
+const kindsOfWork: [string, (origin: string) => Promise<unknown>][] = [
+  ["task", async (origin) => writeTask({ ...fakeRecord(taskId(1), caseDir), origin })],
+  ["wave", (origin) => waveOf(origin, null)],
+  [
+    "scout",
+    (origin) => {
+      const caller = { kind: "session" as const, id: origin };
+      return writeScoutDeclaration(scoutDir(caller, taskId(1)), { id: taskId(1), caller, repo: caseDir, cwd: caseDir, concern: "how a works", questions: [], mapStore: "app", plan: null, writes: [], length: "normal", commit: "abc", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt: CREATED_AT });
+    },
+  ],
+  [
+    "proof",
+    async (origin) => {
+      const declaration = { repo: caseDir, branch: "main", commit: "0".repeat(40), origin };
+      mkdirSync(proofsDir(), { recursive: true });
+      writeFileSync(join(proofsDir(), `${taskId(1)}.jsonl`), `${JSON.stringify({ seq: 1, at: CREATED_AT, by: "factory", op: "add", id: "proof-1", data: declaration })}\n`);
+    },
+  ],
+  ["plan turn", (origin) => appendArchitectEvent("app/plan-watch", { kind: "turn", id: taskId(1), origin })],
+];
+
+/** An open wave held by this process, as by a live runner: no look retries it. */
+async function waveOf(origin: string | null, plan: string | null, n = 1): Promise<void> {
+  await createWave({ id: taskId(n), repo: caseDir, tag: "team/w", plan, title: "a wave", request: "", branch: "wave-1", target: "main", base: "0".repeat(40), contracts: [], origin, createdAt: CREATED_AT, overrides: {} });
+  await lockFile(waveLockPath(taskId(n)), "held by the test");
+}
+
+for (const [kind, writeWorkOf] of kindsOfWork) {
+  test(`a look names the shared folders not for a session when the ${kind} is another's`, async () => {
+    await writeWorkOf("session-b");
+    expect(await watchedSharedDirs()).toEqual([]);
+  });
+  test(`a look names the shared folders for a session with an own ${kind}`, async () => {
+    await writeWorkOf(ORIGIN);
+    expect(await watchedSharedDirs()).toEqual(sharedDirs());
+  });
+}
+
+/** A wave of `origin` merged at `mergedAt`. */
+async function mergedWaveOf(origin: string, plan: string | null, n: number, mergedAt: string): Promise<void> {
+  await waveOf(origin, plan, n);
+  await appendWaveEvent(taskId(n), { at: mergedAt, kind: "stage", stage: "merged", reason: null });
+}
+
+/** A time a look at `BLOCKED_AT` no longer lists final waves of. */
+const LONG_AGO = "2025-12-01T00:00:00.000Z";
+
+async function brainstormOf(origin: string): Promise<void> {
+  await openBrainstorm(caseDir);
+  await markBrainstormSession(origin, caseDir);
+}
+
+const ownWorkOnlyTheTreeShows: [string, () => Promise<void>][] = [
+  ["a brainstorm", () => brainstormOf(ORIGIN)],
+  ["a wave that ended long ago", () => mergedWaveOf(ORIGIN, null, 1, LONG_AGO)],
+];
+for (const [kind, writeWork] of ownWorkOnlyTheTreeShows) {
+  test(`a look without the tree names the shared folders for a session with only ${kind}`, async () => {
+    await writeWork();
+    expect(await watchedSharedDirs()).toEqual(sharedDirs());
+  });
+}
+
+type Look = Awaited<ReturnType<typeof lookNotices>>;
+
+/** What a look answers whether or not it builds the tree; a claim's ids are its own. */
+function answerBesidesTree({ tree: _tree, watch, notices, retries, ...rest }: Look) {
+  const toldOf = ({ sendings: _sendings, ...told }: Look["notices"][number]) => told;
+  return { ...rest, dirs: watch.dirs, notices: notices.map(toldOf), retries: retries.map((retry) => ({ ...retry, notice: toldOf(retry.notice) })) };
+}
+
+test("a look without the tree answers what one with it does, but the tree and the brainstorm's folder", async () => {
+  const plan = "app/plan-watch";
+  // The wave index drops, at each write, the waves that ended long before the time of that write.
+  setSystemTime(BLOCKED_AT);
+  await blockedTask(1, BLOCKED_AT - BLOCK_GROUP_WINDOW_MS);
+  await taskWith(2, [entry("factory-state", { state: "running", round: 1, reason: "start" }, BLOCKED_AT)]);
+  await waveOf(ORIGIN, plan, 3);
+  await mergedWaveOf(ORIGIN, plan, 4, CREATED_AT);
+  await mergedWaveOf(ORIGIN, null, 5, CREATED_AT);
+  await mergedWaveOf(ORIGIN, null, 6, LONG_AGO);
+  await appendArchitectEvent(plan, { kind: "turn", id: taskId(7), origin: ORIGIN });
+  await appendArchitectEvent(plan, { kind: "end", id: taskId(7), state: "failed", error: "no slot" });
+  await brainstormOf(ORIGIN);
+
+  /** A look of each kind at the same work: the claims of the first are given back. */
+  const lookBothWays = async () => {
+    const drawn = await lookAt(BLOCKED_AT, null, { hasTree: true, skippedWaves: [taskId(5)] });
+    await releaseSendings([...drawn.notices, ...drawn.retries.map((retry) => retry.notice)].flatMap(({ sendings }) => sendings));
+    const undrawn = await lookAt(BLOCKED_AT, null, { skippedWaves: [taskId(5)] });
+    expect(answerBesidesTree(undrawn)).toEqual(answerBesidesTree(drawn));
+    expect([undrawn.tree, undrawn.watch.brainstorm]).toEqual([null, null]);
+    expect([drawn.tree?.waves.length, drawn.watch.brainstorm]).toEqual([2, expect.any(String)]);
+    return undrawn;
+  };
+
+  const retrying = await lookBothWays();
+  expect(retrying.retries.map((retry) => retry.id)).toEqual([taskId(2)]);
+  const telling = await lookBothWays();
+  const keys = telling.notices.map((notice) => notice.key.split(":").slice(0, 2).join(":"));
+  expect(keys).toEqual(expect.arrayContaining([`task:${taskId(1)}`, `wave:${taskId(4)}`, `architect:${plan}`]));
+  expect(telling.settled.waves.toSorted()).toEqual([taskId(4), taskId(5)]);
+});
+
+test("a look names the shared folders for a session an origin-less plan wave of its repository reports to", async () => {
+  await waveOf(null, "app/plan-watch");
+  expect(await watchedSharedDirs(join(caseDir, "elsewhere"))).toEqual([]);
+  expect(await watchedSharedDirs(caseDir)).toEqual(sharedDirs());
 });

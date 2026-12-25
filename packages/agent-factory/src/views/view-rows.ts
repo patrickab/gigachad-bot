@@ -508,11 +508,14 @@ export type TreeInput = {
   at: string;
 };
 
+/** What the agents table and the session's cost are built from. */
+export type RunsInput = Pick<TreeInput, "waves" | "ended" | "plans" | "others" | "window" | "at">;
+
 /** The agent types whose time an input reads up to its `at` while they run: their clock runs on until `now`. */
 const CLOCKED_TYPES: readonly AgentType[] = [...TASK_ROLES, "scout", "architect"];
 
 /** `input` as of `now` (ms): each active clocked agent's time grown by the time since `input.at`. */
-function inputAsOf(input: TreeInput, now: number): TreeInput {
+function inputAsOf<Input extends RunsInput>(input: Input, now: number): Input {
   const sinceRead = Math.max(0, now - Date.parse(input.at));
   const asOfNow = <Run extends AgentRun>(run: Run): Run => {
     const isClockRunning = run.active && run.time !== null && CLOCKED_TYPES.includes(run.type);
@@ -527,8 +530,13 @@ function inputAsOf(input: TreeInput, now: number): TreeInput {
 }
 
 /** The session's runs (contract metrics): the listed waves', the ended waves' kept runs, every plan agent and every agent outside a wave. */
-function sessionRuns(input: TreeInput): AgentRun[] {
+function sessionRuns(input: RunsInput): AgentRun[] {
   return [...input.waves.flatMap((wave) => wave.runs), ...input.ended.flatMap((fold) => fold.kept.runs), ...input.plans.flatMap((plan) => plan.agents), ...input.others];
+}
+
+/** The cost of the session's runs in dollars, null while unknown: the tree's `header.cost`. */
+export function sessionCost(input: RunsInput): number | null {
+  return cost(sessionRuns(input));
 }
 
 function typeTotals(runs: readonly AgentRun[]): TypeTotal[] {
@@ -564,7 +572,7 @@ export function factoryTree(read: TreeInput, now: string): FactoryTree {
   const endedPlanTasks: PlanTasks[] = endedPlans.map((plan) => ({ done: plan.done, cost: plan.cost, time: plan.time }));
   const header: TreeHeader = {
     active: agents.filter((agent) => agent.active).length,
-    cost: cost(sessionRuns(input)),
+    cost: sessionCost(input),
     perTask: perTask(endedPlanTasks, { kind: "plans", n: RECENT_PLANS }),
   };
   return {
@@ -580,7 +588,7 @@ export function factoryTree(read: TreeInput, now: string): FactoryTree {
  * The agents of `input.window`: every agent of the listed waves, and each plan agent and agent outside a wave that is
  * active or started within the window before `now` (all of them for window `all`). `now`: ISO time.
  */
-export function agentTable(read: TreeInput, now: string): AgentTable {
+export function agentTable(read: RunsInput, now: string): AgentTable {
   const input = inputAsOf(read, Date.parse(now));
   const { window } = input;
   const windowStart = window.kind === "listed" ? Date.parse(now) - window.ms : -Infinity;

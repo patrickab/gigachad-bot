@@ -26,7 +26,7 @@ import { NewTaskDialog } from "./NewTaskDialog"
 import { BOARD_COLUMNS, STATE_LABELS, WAITING_STATES, shownState, taskStatusLine, taskTone } from "./states"
 import { treeOfWaves, waveColumn, waveName, type WaveColumn, type WaveGroup } from "./waveTree"
 import { WaveContainers } from "./WaveTree"
-import { dismissLaunch, retryLaunch, useFactoryLaunches, type FactoryLaunch } from "./useFactoryTasks"
+import { dismissLaunch, retryLaunch, useFactoryLaunches, useOlderTasks, type FactoryLaunch } from "./useFactoryTasks"
 import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS } from "./styles"
 import { formatFlow } from "./usage"
 
@@ -257,8 +257,10 @@ function LaunchCard({ launch }: { launch: FactoryLaunch }) {
  * Kanban board of the tasks of the repo at path `repo`: what waits on the user first, then what runs, then what is
  * finished. A wave is a container in the column of its stage holding its done tasks (`WaveContainers`); its other tasks
  * are cards in the columns of their states, naming the wave.
+ *
+ * - `tasks` lacks the older finished ones: "Show all" reads them, and is offered until pressed, since only that read tells whether there are any
  */
-export function FactoryBoard({ repo, tasks, waves, error, refresh, onOpenTask, onOpenSession }: {
+export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh, onOpenTask, onOpenSession }: {
   repo: string
   tasks: FactoryTask[]
   waves: FactoryWave[]
@@ -280,13 +282,15 @@ export function FactoryBoard({ repo, tasks, waves, error, refresh, onOpenTask, o
   // Until the repo has a factory.yaml (or while that is unknown) no task starts.
   const missingConfig = config !== null && !config.exists
   const [showAllFinished, setShowAllFinished] = useState(false)
+  const { olderTasks, isLoading: isLoadingOlder, error: olderError, refresh: refreshOlder } = useOlderTasks(repo, currentTasks, showAllFinished)
+  const tasks = useMemo(() => [...currentTasks, ...olderTasks], [currentTasks, olderTasks])
   const [showArchived, setShowArchived] = useState(false)
   const [archivedIds, updateArchived] = useStoredJson(`gigachad:factory-archived:${repo}`, parseArchived)
   const toggleArchived = (id: string) => updateArchived((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))
   const [deleteError, setDeleteError] = useState("")
   const deleteTask = async (id: string, force: boolean) => {
     await callFactory<FactoryTaskRemoval>("tasks.remove", force ? { id, force } : { id })
-    await refresh()
+    await Promise.all([refresh(), refreshOlder()])
   }
   const listed = useMemo(() => new Map(waves.map((wave) => [wave.id, wave])), [waves])
   /** The listed wave of `task`, undefined for a task without one. `== null`: a TaskView of an older plugin has no `wave`. */
@@ -373,7 +377,7 @@ export function FactoryBoard({ repo, tasks, waves, error, refresh, onOpenTask, o
             </button>
           </div>
         </InTopBar>
-        <ErrorText className="px-8 pt-3">{error ?? deleteError}</ErrorText>
+        <ErrorText className="px-8 pt-3">{error ?? olderError ?? deleteError}</ErrorText>
         {missingConfig && config.draft !== null && (
           <ConfigDraft repo={repo} draft={config.draft} onSaved={(text) => setConfig({ exists: true, text, draft: null, source: [] })} />
         )}
@@ -429,13 +433,14 @@ export function FactoryBoard({ repo, tasks, waves, error, refresh, onOpenTask, o
                   className="min-w-[15rem] border-divider/30"
                   bodyProps={{ className: "flex min-h-0 flex-1 flex-col gap-2.5" }}
                   footer={<>
-                    {capped && (
+                    {isFinished && isLoadingOlder && <span role="status" className="px-1 py-1 text-[11px] text-ink-faint">Loading older tasks…</span>}
+                    {isFinished && !showAllFinished && (
                       <button
                         type="button"
                         onClick={() => setShowAllFinished(true)}
                         className="rounded px-1 py-1 text-left text-[11px] text-ink-subtle hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
                       >
-                        Show all {columnTasks.length}
+                        Show all{capped && ` ${columnTasks.length}`}
                       </button>
                     )}
                   </>}

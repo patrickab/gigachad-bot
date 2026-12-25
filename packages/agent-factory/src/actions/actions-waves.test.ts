@@ -81,6 +81,20 @@ describe("waves", () => {
     ]);
   });
 
+  test("waves.list takes parts beside origin, repo and brief and refuses an unknown part", async () => {
+    const repo = await registeredRepo();
+    const list = (params: object) => callAction("waves.list", { origin: "session-a", repo, brief: true, ...params });
+
+    expect(await list({ parts: ["waveRows", "cost", "brainstorm"] })).toMatchObject({ waveRows: [], cost: null, brainstorm: null });
+    await expectError(list({ parts: ["waves", "everything"] }), "invalid");
+    await expectError(list({ parts: "waves" }), "invalid");
+  });
+
+  test("waves.list's text of an answer in parts names the parts instead of claiming there are no waves", () => {
+    const { card } = actionView("waves.list", { parts: ["cost"] }, { version: 1, cost: 2 });
+    expect(card).toMatchObject({ title: "waves.list: cost" });
+  });
+
   test("createPlanStore makes the store, the central branch and its worktree; a wave of the plan targets that branch", async () => {
     mkdirSync(join(caseDir, "stores"));
     Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });

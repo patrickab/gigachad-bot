@@ -24,7 +24,7 @@ import { currentFactoryRoot, settingsSchema, TASK_TIERS, taskFactoryRoot, WAVE_T
 import { isFinal } from "../task/state.ts";
 import { TASK_BODY_PROPERTIES } from "../task/task-shape.ts";
 import { taskDiff } from "../task/task-steps.ts";
-import { taskTimeline, tasksIn } from "../task/task-views.ts";
+import { currentTasks, taskTimeline, tasksIn } from "../task/task-views.ts";
 import { fromParam } from "../plan/brainstorm.ts";
 import {
   cancelCheckedTask,
@@ -40,7 +40,7 @@ import {
   startLoneTask,
 } from "../wave/wave-task-steps.ts";
 import { FactoryError, nonEmpty, plural, short } from "../base/util.ts";
-import { findWave } from "../wave/wave-store.ts";
+import { findWave, listReadableWaves } from "../wave/wave-store.ts";
 import { updateTask } from "../wave/wave-update.ts";
 import { listedTasks, taskView } from "../wave/wave-views.ts";
 import { isWorkspaceRunning, waitForTasks, watchedIds, watchedNothing, watchedTag, watchedWave, type WatchedWorkspaces } from "../wave/wave-wait.ts";
@@ -74,14 +74,22 @@ export const TASKS = namespace({
   name: "tasks",
   actions: {
     "tasks.list": action({
-      summary: "List the tasks, all or a repository's",
-      help: ["- repo: only that repository's tasks; tag: only tasks under that tag", "- Answers {tasks: TaskView[] without lastMessage, review, minors, notes, rounds}: tasks.get answers those"].join("\n"),
-      params: { repo: opt(str({ description: "Only its tasks" })), tag: opt(TAG_FILTER) },
+      summary: "List the current tasks, of every repository or one",
+      help: [
+        "- Default: the unfinished tasks, those of the waves waves.list shows by default (open, or ended within 24 hours) and those outside waves that ended within 7 days; `all: true` the whole history",
+        "- repo: only that repository's tasks; tag: only tasks under that tag",
+        "- Answers {tasks: TaskView[] without lastMessage, review, minors, notes, rounds}: tasks.get answers those",
+      ].join("\n"),
+      params: { repo: opt(str({ description: "Only its tasks" })), tag: opt(TAG_FILTER), all: opt(bool({ description: "The whole history, not only the current tasks" })) },
       mutates: false,
       run: async (params, { cwd }) => {
         const tag = tagParam("tasks.list", params.tag);
         const repo = params.repo === undefined ? undefined : await primaryOf(params.repo, cwd);
-        return { tasks: await listedTasks(await tasksIn(repo, tag)) };
+        const records = await tasksIn(repo, tag);
+        if (params.all) return { tasks: await listedTasks(records) };
+        const { waves } = await listReadableWaves({ repo });
+        const listedWaveIds = new Set(waves.map(({ fold }) => fold.id));
+        return { tasks: await listedTasks(await currentTasks(records, listedWaveIds), waves) };
       },
       // The finished ones as a count: a long history must not fill an agent's context.
       view: (result) => {

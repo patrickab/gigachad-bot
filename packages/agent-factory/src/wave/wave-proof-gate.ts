@@ -10,13 +10,13 @@ import type { RunnerEnv } from "../task/launch.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import type { NewWaveEvent, WaveFold } from "./wave-record.ts";
 import { cutCentralBranch } from "./wave-queue.ts";
-import { listWaves, planNameOf, storeDependencies } from "./wave-store.ts";
+import { planNameOf, storeDependencies, waveMerges } from "./wave-store.ts";
 
 export type ProofGate = { state: "passed" } | { state: "running"; id: string } | { state: "failed"; detail: string };
 
 /** Whether a wave's merge, however old, produced `commit`: its gates ran on that tree, so the commit is green without a proof. */
 export async function isWaveMerge(repo: string, commit: string): Promise<boolean> {
-  return (await listWaves({ repo, scope: "all" })).some((wave) => wave.fold.merge?.to === commit);
+  return (await waveMerges(repo)).some((merge) => merge.commit === commit);
 }
 
 /** Whether the wave's tasks may start: its gate proof (none, passed or flaky) passed, still runs, or failed. */

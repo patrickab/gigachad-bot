@@ -9,7 +9,8 @@
  * - The mark of a booked command (`SLOT_HELD_ENV`, `TEST_JOBS_ENV`) reaches the commands it starts, which would wait for
  *   the cores it holds, and no runner (`runnerEnv`), which outlives it
  */
-import { spawn } from "node:child_process";
+import { type ChildProcessByStdio, spawn } from "node:child_process";
+import type { Readable, Writable } from "node:stream";
 import type { Timeout } from "../answers.ts";
 
 const KILL_GRACE_MS = 5000;
@@ -58,6 +59,8 @@ export interface CommandOptions {
   /** Added to the process environment. */
   env?: Record<string, string>;
   timeoutMs?: number;
+  /** What the command reads on its standard input; without it that is empty. */
+  input?: string;
   /** How much of stdout to keep from its start. Without it only `output` holds the end. */
   maxStdoutChars?: number;
   /** What to spawn in place of the command, which it must exec (`machine-usage.ts`); called once, right before the spawn. */
@@ -116,8 +119,11 @@ function spawnCommand(argv: string[], options: CommandOptions, kills?: Set<() =>
       cwd: options.cwd,
       env: commandEnv(process.env, options.env),
       detached: true,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+      stdio: [options.input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+    }) as ChildProcessByStdio<Writable | null, Readable, Readable>;
+    // A command may end without reading its input: that is no failure of its own.
+    child.stdin?.on("error", () => undefined);
+    child.stdin?.end(options.input);
     // Decoded by the stream, so a multi-byte character split over two chunks stays whole.
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");

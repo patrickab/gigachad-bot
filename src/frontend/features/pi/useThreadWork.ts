@@ -45,15 +45,13 @@ function mergeById<T extends { id: string }>(...lists: readonly (readonly T[])[]
   return [...byId.values()]
 }
 
-const activeRows = (factory: SessionFactory): FactoryAgentRow[] => factory.agents?.rows.filter((row) => row.active) ?? []
-
 /** The sum of the factories' known costs, null while none is known. */
 function knownCost(factories: readonly SessionFactory[]): number | null {
-  const costs = factories.flatMap((factory) => factory.tree?.header.cost ?? [])
+  const costs = factories.flatMap((factory) => factory.cost ?? [])
   return costs.length === 0 ? null : costs.reduce((total, cost) => total + cost, 0)
 }
 
-const isGoodRead = (id: string | null, factory: SessionFactory) => id === null || (factory.tree !== null && factory.error === null)
+const isGoodRead = (id: string | null, factory: SessionFactory) => id === null || (factory.isRead && factory.error === null)
 
 /** The factory work recorded under any id of thread `threadId`; empty for a thread that supervises none. */
 export function useThreadWork(threadId: string): ThreadWork {
@@ -69,7 +67,7 @@ export function useThreadWork(threadId: string): ThreadWork {
   const imported = useSessionWaves(otherImportedId)
 
   const waves = useMemo(() => mergeById(own.waves, thread.waves, imported.waves), [own.waves, thread.waves, imported.waves])
-  const activeAgents = useMemo(() => mergeById(activeRows(own), activeRows(thread), activeRows(imported)), [own, thread, imported])
+  const activeAgents = useMemo(() => mergeById(own.activeAgents, thread.activeAgents, imported.activeAgents), [own.activeAgents, thread.activeAgents, imported.activeAgents])
   return {
     origin, otherOwnIds, waves, activeAgents,
     brainstorm: own.brainstorm ?? thread.brainstorm ?? imported.brainstorm,

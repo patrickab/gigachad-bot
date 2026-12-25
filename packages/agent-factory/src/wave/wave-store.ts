@@ -16,9 +16,10 @@
  * - Per repository an index of its waves, `wavesDir()/index/<repo>.json`: open ones null, final ones the time of their
  *   latest event, kept `RECENT_WAVES_MS` from it; `listWaves` reads it instead of every wave ever written. Updated after an append, under its
  *   own lock, never under the log's
- * - `wavesDir()/index/origins.jsonl` keeps the origin of every wave `sessionWaveFolds` read once: an origin never changes
- *   after the declaration. It is only a cache, filled by each lookup without a lock: a wave twice in it does no harm, one
- *   missing from it is read again, and only waves still linked from `wavesDir()` are taken from it
+ * - `wavesDir()/index/origins.jsonl` keeps the origin of every wave `sessionWaveFolds` read once, `ended.jsonl` beside it
+ *   what `waveMerges` answers of every final wave: neither changes any more. Both are only caches, filled by each lookup
+ *   without a lock (`keptFacts`): a wave twice in one does no harm, one missing from it is read again, and only waves
+ *   still linked from `wavesDir()` are taken from it
  * - Every append rewrites the empty marker `wavesDir()/<id>.changed` (`waveChangedPath`): the notifier watches
  *   `wavesDir()`, while the log lies in the wave's home
  * - `pokeWave` writes the poke marker first: a live runner that holds the lock sees it and looks again before it ends.
@@ -233,6 +234,13 @@ function originsPath(): string {
   return join(wavesDir(), "index", "origins.jsonl");
 }
 
+/** A wave's repository, its plan store and the commit its merge produced, null for none; a line of the ended waves' file. */
+export type MergeOfWave = Pick<WaveDeclaration, "id" | "repo" | "plan"> & { commit: string | null };
+
+function endedWavesPath(): string {
+  return join(wavesDir(), "index", "ended.jsonl");
+}
+
 /** `state` of a declared wave; a log without its declaration throws. */
 function declaredState(state: WaveState | undefined, id: string): NonNullable<WaveState> {
   if (state == null) throw new UnreadableWave(id, "the declaration is missing or corrupt");
@@ -425,26 +433,44 @@ async function waveHomesUnder(dir: string): Promise<string[]> {
  */
 export async function sessionWaveFolds(origin: string): Promise<{ folds: WaveFold[]; unreadable: Unknown[] }> {
   const linkedIds = await linkedWaveIds();
-  const { origins, unreadable: unknownOrigin } = await waveOrigins(linkedIds);
-  const ownIds = linkedIds.filter((id) => origins.get(id) === origin);
+  const originOf = (fold: WaveFold): WaveOrigin => ({ id: fold.id, origin: fold.origin });
+  const { facts: origins, unreadable: unknownOrigin } = await keptFacts(originsPath(), linkedIds, originOf, () => true);
+  const ownIds = linkedIds.filter((id) => origins.get(id)?.origin === origin);
   const { read: folds, unreadable } = await readLinked(ownIds, readFold);
   return { folds, unreadable: [...unknownOrigin, ...unreadable].map((error) => error.unknown) };
 }
 
-/** The origins of the waves `ids` by id, those of removed waves among them; reads only the waves the origins file lacks, and adds them to it. */
-async function waveOrigins(ids: readonly string[]): Promise<{ origins: Map<string, string | null>; unreadable: UnreadableWave[] }> {
-  const kept = await readJsonl<WaveOrigin>(originsPath());
-  const origins = new Map(kept.map(({ id, origin }) => [id, origin]));
-  const missingIds = ids.filter((id) => !origins.has(id));
-  const { read, unreadable } = await readLinked(missingIds, readFold);
-  if (read.length > 0) await appendOrigins(read.map(({ id, origin }) => ({ id, origin })));
-  for (const { id, origin } of read) origins.set(id, origin);
-  return { origins, unreadable };
+/**
+ * The merges of `repo`'s linked waves, however old; reads only the waves not known as ended. One that cannot be read is
+ * left out: a caller must take a commit missing here as not merged.
+ */
+export async function waveMerges(repo: string): Promise<MergeOfWave[]> {
+  const linkedIds = await linkedWaveIds();
+  const mergeOf = (fold: WaveFold): MergeOfWave => ({ id: fold.id, repo: fold.repo, plan: fold.plan, commit: fold.merge?.to ?? null });
+  const { facts: merges } = await keptFacts(endedWavesPath(), linkedIds, mergeOf, (fold) => waveFinal(fold.stage));
+  return linkedIds.flatMap((id) => merges.get(id) ?? []).filter((merge) => merge.repo === repo);
 }
 
-async function appendOrigins(origins: readonly WaveOrigin[]): Promise<void> {
-  await mkdir(dirname(originsPath()), { recursive: true });
-  await appendFile(originsPath(), origins.map((origin) => `${JSON.stringify(origin)}\n`).join(""));
+/**
+ * One fact of each wave in `ids` by wave id, those of removed waves among them. Reads only the waves the file `path`
+ * lacks, and adds to it the facts of those whose fact never changes again (`isLasting`).
+ */
+async function keptFacts<Fact extends { id: string }>(
+  path: string,
+  ids: readonly string[],
+  factOf: (fold: WaveFold) => Fact,
+  isLasting: (fold: WaveFold) => boolean,
+): Promise<{ facts: Map<string, Fact>; unreadable: UnreadableWave[] }> {
+  const facts = new Map((await readJsonl<Fact>(path)).map((fact) => [fact.id, fact]));
+  const missingIds = ids.filter((id) => !facts.has(id));
+  const { read, unreadable } = await readLinked(missingIds, readFold);
+  for (const fold of read) facts.set(fold.id, factOf(fold));
+  const lasting = read.filter(isLasting).map(factOf);
+  if (lasting.length > 0) {
+    await mkdir(dirname(path), { recursive: true });
+    await appendFile(path, lasting.map((fact) => `${JSON.stringify(fact)}\n`).join(""));
+  }
+  return { facts, unreadable };
 }
 
 async function readFold(id: string): Promise<WaveFold> {

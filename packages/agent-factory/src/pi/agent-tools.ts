@@ -8,7 +8,7 @@
  * - A throw inside a tool is an `isError` result naming the tool
  * - `factory` here is the thread's: its role is the thread record's, its schema the orchestrator's (a superset of every
  *   thread role's actions); the CLI child refuses an action outside the caller's role and scopes the orchestrator to
- *   its wave. A Pi agent keeps `registerFactoryTool` (`tool.ts`): its role's own schema and cards
+ *   its wave. A Pi agent keeps `registerFactoryTool` (`register-factory-tool.ts`): its role's own schema and cards
  * - `factory` and `scout` read their schema from the checkout's CLI on first use (getters): `agent-call.ts` loads the
  *   table for every call and never needs them
  * - A coder thread (coder or documenter) finds its task by the thread record's `TASK_ID_VALUE`; its tools never write

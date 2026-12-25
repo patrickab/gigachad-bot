@@ -46,11 +46,12 @@ export async function taskView(record: TaskRecord): Promise<TaskView> {
 /** A task in a listing: its view without the texts and histories that grow with its rounds; `tasks.get` answers those. */
 export type ListedTask = Omit<TaskView, "lastMessage" | "review" | "minors" | "notes" | "rounds">;
 
-/** The listed views of `records`, each wave read once however many of its tasks are listed. */
-export async function listedTasks(records: readonly TaskRecord[]): Promise<ListedTask[]> {
+/** The listed views of `records`, each wave read once however many of its tasks are listed; one of `readWaves`, which the caller read already, not again. */
+export async function listedTasks(records: readonly TaskRecord[], readWaves: readonly WaveFile[] = []): Promise<ListedTask[]> {
+  const readFolds = new Map<string | null, WaveFold>(readWaves.map(({ fold }) => [fold.id, fold]));
   const waves = new Map<string | null, Promise<TaskWave>>();
   return Promise.all(records.map(async (record) => {
-    const wave = waves.get(record.wave) ?? taskWave(record);
+    const wave = waves.get(record.wave) ?? taskWave(record, readFolds.get(record.wave));
     waves.set(record.wave, wave);
     const { lastMessage: _message, review: _review, minors: _minors, notes: _notes, rounds: _rounds, ...listed } = (await taskLook(record, await wave)).view;
     return listed;
@@ -161,9 +162,10 @@ export function byStarted<Row extends AgentRow>(rows: Row[]): Row[] {
 
 /**
  * The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and
- * runs. `all`: every wave, read already (else they are read).
+ * runs. `known`: waves read already, every open one among them (else the open ones are read). Final ones are not needed:
+ * they neither wait for this wave nor block its removal, and `afterLook` reads each wave it misses there.
  */
-export async function lookWave(id: string, all?: readonly WaveFile[]): Promise<WaveLook> {
+export async function lookWave(id: string, known?: readonly WaveFile[]): Promise<WaveLook> {
   // Liveness before the log: a runner writes its last stage before it exits, so the log read after a dead runner is its
   // last one. A copy read before, by a runner that wrote `merged` and exited since, would look interrupted.
   const runners = await liveWaveRunners(id);
@@ -176,7 +178,7 @@ export async function lookWave(id: string, all?: readonly WaveFile[]): Promise<W
   const running = runners.length > 0;
   const isWaitingForPiSlot = (await lookPiSlots()).waiting.some((owner) => owner.kind === "wave" && owner.id === id);
   const waitingForSlot = (await isWaitingForCores(runners)) ? "cores" : isWaitingForPiSlot ? "pi-slot" : null;
-  const waves = all ?? (await listWaves());
+  const waves = known ?? (await listWaves({ scope: "open" }));
   const look = full.started || fold.stage === "queued" ? await afterLook(full, waves) : null;
   const stackedOn = full.started && !waveFinal(fold.stage) ? (look?.stackedOn ?? []) : [];
   const queue = fold.stage === "queued" ? look : null;

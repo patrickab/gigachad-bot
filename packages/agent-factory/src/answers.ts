@@ -289,8 +289,9 @@ export interface PlanState {
   /**
    * The last landing; kept until a later one replaces it. `wavesReadAt`: when it read the plan's waves, it covers those
    * declared until then; absent in a landing recorded by an older release, which covers those declared until `at`.
+   * `foundOnTarget`: the target held the commit already and no landing of the plan ran its gates on it.
    */
-  landed: { target: string; commit: string; at: string; wavesReadAt?: string } | null;
+  landed: { target: string; commit: string; at: string; wavesReadAt?: string; foundOnTarget?: boolean } | null;
   /** The last failed landing; cleared by a landing. */
   landingFailure: { reason: string; at: string } | null;
   minorsWaves: string[];
@@ -699,7 +700,7 @@ export type CoreBooking = { cores: number; askedAt: string; gotAt: string };
 export type CommandFact = UsageSubject & {
   machine: string;
   use: CommandUse | null;
-  /** A stable name to group runs by: the gate step's name, else the command's first words. */
+  /** A stable name to group runs by: a gate step's command line, led by `FACTORY_OWN_TESTS=1 ` when it ran only the change's own tests; else the command's first words. */
   command: string;
   /** null: it booked no cores. */
   booking: CoreBooking | null;
@@ -908,6 +909,20 @@ export type BrainstormAnswer = BrainstormLook & { version: number; graph: Brains
  * - `workspaces`: the open workspaces of the listing's repository, every open one without a repository
  */
 export type WavesListAnswer = { version: number; waves: WaveView[]; orchestrators: OrchestratorView[]; plans: PlanView[]; tree: FactoryTree; agents: AgentTable; brainstormRef: Pick<BrainstormLook, "repo" | "store"> | null; brainstorm: BrainstormAnswer | null; workspaces: WorkspaceView[] };
+/** A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. */
+export type WaveListRow = Pick<WaveView, "id" | "tag" | "repo" | "title" | "stage" | "reason" | "running" | "interrupted" | "attention" | "counts"> & { tasks: Pick<WaveView["tasks"][number], "id" | "state">[] };
+/**
+ * Every part a `waves.list` call can name in `parts`: those of the full answer and three short ones.
+ * - `waveRows`: `waves` as rows; `activeAgents`: the active ones of `agents.rows`; `cost`: `tree.header.cost`
+ */
+export type WavesListParts = Omit<WavesListAnswer, "version"> & { waveRows: WaveListRow[]; activeAgents: AgentRow[]; cost: number | null };
+export type WavesListPart = keyof WavesListParts;
+/** The parts of the full answer, which a call without `parts` gets. */
+export const WAVES_LIST_FULL_PARTS = ["waves", "orchestrators", "plans", "tree", "agents", "brainstormRef", "brainstorm", "workspaces"] as const satisfies readonly WavesListPart[];
+/** The parts a call gets only by name. */
+export const WAVES_LIST_SHORT_PARTS = ["waveRows", "activeAgents", "cost"] as const satisfies readonly WavesListPart[];
+/** The answer of `waves.list` with `parts`: `version` and the parts named, any other absent. */
+export type WavesListPartsAnswer = { version: number } & Partial<WavesListParts>;
 export type TreeRowKind = "architect" | "plan" | "wave" | "finished" | "orchestrator" | "reviewer" | "task" | "scout" | "why" | "brainstorm" | "brainstorm-item" | "workspace";
 /** The type column: an agent's role, or the stage of a row that is no single agent. */
 export type TreeRowType = AgentType | "plan" | "wave";

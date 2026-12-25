@@ -14,7 +14,7 @@ import { ACTIONS } from "./namespaces.ts";
 import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { summarize, type TaskView, type TimelineEntry } from "../task/task-views.ts";
-import { caseDir, commitSettings, expectError, failure, fakeRecord, git, ID_1, ID_2, makeRepo, RUN, noted, prompts, recordOf, registeredRepo, runnerEnded, runnerHolding, setMachine, startTask, stateOf, until, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { caseDir, commitSettings, expectError, failure, fakeRecord, git, ID_1, ID_2, makeRepo, RUN, noted, prompts, recordOf, registeredRepo, runnerEnded, runnerHolding, setMachine, startTask, stateOf, until, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { taskInboxPath } from "../task/launch.ts";
 import { takeInboxLine, writeInboxOffset } from "../task/session-inbox.ts";
 import { listTasks, lockTask, taskLockPath, taskLogPath, taskStart, writeTask, type TaskRecord } from "../task/tasks.ts";
@@ -127,6 +127,27 @@ describe("task reads", () => {
     const { lastMessage, review, minors, notes, rounds, ...listed } = (await callAction("tasks.get", { id: ids[0] })) as TaskView;
     expect(lastMessage).toBe("done");
     expect(tasks.find((task) => task.id === ids[0])).toEqual(listed);
+  });
+
+  test("tasks.list answers the current tasks, with all the whole history, for a repository and for a tag", async () => {
+    const [repo, otherRepo] = [makeRepo(), makeRepo(true, "other")];
+    const endedWave = waveId(7, 1);
+    const longAgo = new Date(Date.now() - 2 * waveStore.RECENT_WAVES_MS).toISOString();
+    await createWave({ id: endedWave, repo, tag: "plan/w1", plan: null, title: "feat: Wave", request: "r", branch: "main-plan-w1", target: "main", base: "abc", origin: null, createdAt: longAgo, overrides: {} });
+    await appendWaveEvent(endedWave, { at: longAgo, kind: "stage", stage: "merged", reason: null });
+    // The fixture's state entries are of 2026-01-01: a finished one is older than the window.
+    const open = await writeRestingTask(repo, "blocked", { tag: "team/a" });
+    const ended = await writeRestingTask(repo, "done", { tag: "team/b" });
+    const endedInWave = await writeRestingTask(repo, "done", { tag: "team/a", wave: endedWave });
+    const elsewhere = await writeRestingTask(otherRepo, "done", { tag: "team/a" });
+    const listedIds = async (params: object) => ((await callAction("tasks.list", params, { cwd: repo })) as { tasks: TaskView[] }).tasks.map((task) => task.id).sort();
+    const idsOf = (...records: TaskRecord[]) => records.map((record) => record.id).sort();
+
+    expect(await listedIds({})).toEqual(idsOf(open));
+    expect(await listedIds({ repo })).toEqual(idsOf(open));
+    expect(await listedIds({ repo, all: true })).toEqual(idsOf(open, ended, endedInWave));
+    expect(await listedIds({ tag: "team/a" })).toEqual(idsOf(open));
+    expect(await listedIds({ tag: "team/a", all: true })).toEqual(idsOf(open, endedInWave, elsewhere));
   });
 
   test("tasks.timeline reads from since on; a torn last line is read once it is whole", async () => {

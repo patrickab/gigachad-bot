@@ -13,6 +13,11 @@
  *   later look, at `lookAgainAt` at the latest: the end of its window changes no file
  * - `watch` names where the writer of every other notice leaves a change. A source read here whose writer changes nothing
  *   in those folders needs a marker there: no look comes along by chance
+ * - The folders all sessions share are named only for a session with work of its own (`hasOwnWork`): any other would look
+ *   at every change of work that is not its own
+ * - The tree's input is built only for a session that draws it (`hasTree`): it takes much of a look's CPU
+ *   and nearly all of its answer.
+ *   Notices, retries and shared folders never depend on it; only the watch of the brainstorm does, whose edits the tree shows
  * - A plan with a wave this release cannot read counts as not landed: its failed landing is told, the look goes on
  */
 import { basename, join } from "node:path";
@@ -24,8 +29,9 @@ import { endedLandHooksOf, landHooksDir } from "../task/land-hook.ts";
 import { claimSendings, readDelivered, type Claimed, type Sending } from "./notified.ts";
 import { foldedNotices, groupBlockedTasks, heldBlocksUntil, isFoldable, openWork, peerNotices, pendingNotices, scoutNoticeKey, type NamespaceNotices, type Notice, type NoticeWave } from "./notify.ts";
 import { architectsDir } from "../plan/architect.ts";
+import { brainstormSession, findBrainstorm } from "../plan/brainstorm.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
-import { architectNoticePlans } from "../plan/plan-views.ts";
+import { architectNoticePlans, sessionPlanViews } from "../plan/plan-views.ts";
 import { scoutDirs, scoutsDir, scoutView, type ScoutView } from "../agents/scouts.ts";
 import { isFinal } from "../task/state.ts";
 import { memoryStoreRoot } from "../base/store.ts";
@@ -34,7 +40,7 @@ import { tasksDir } from "../task/tasks.ts";
 import { short } from "../base/util.ts";
 import type { TreeInput } from "../views/view-rows.ts";
 import { waveFinal } from "../wave/wave-record.ts";
-import { UnreadableWave, wavesDir } from "../wave/wave-store.ts";
+import { sessionWaveFolds, UnreadableWave, wavesDir } from "../wave/wave-store.ts";
 import { noticeInputs } from "../views/tree-input.ts";
 
 /** A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. */
@@ -48,21 +54,26 @@ export type LookRequest = {
   origin: string;
   repo: string | null;
   lastTurnAt: string | null;
+  /** Whether the session draws the tree. */
+  hasTree: boolean;
   skip: { tasks: ReadonlySet<string>; waves: ReadonlySet<string>; peers: ReadonlySet<string>; scouts: ReadonlySet<string> };
 };
 
 /**
  * `notices.pending`'s answer.
  * - `notices`: claimed, in sending order; the last starts a turn when one of them needs an answer
+ * - `tree`: null for a session that does not draw it
  * - `tasks`: the tasks read, `isFinal` as read; `settled`: the waves final and delivered (read now or skipped and still
- *   in the listing's scope; one that left it comes as its kept fold) and the peers' tasks final when read
- * - `scouts`: `open` not reported yet, `reported` delivered by now; `watch`: the dirs to watch besides the open scouts'
+ *   in the listing's scope; one that left it comes as its kept fold in the tree) and the peers' tasks final when read
+ * - `scouts`: `open` not reported yet, `reported` delivered by now
+ * - `watch`: the dirs to watch besides the open scouts'. The shared ones (`tasksDir()` among them) are in `dirs` only when
+ *   this look read work of the session's own; records in `skip` do not count, so a caller keeps the dirs it once was named
  * - `lookAgainAt`: when a held notice is due without a file changing; null: none is held
  */
 type NoticeLook = {
   retries: Retry[];
   notices: ClaimedNotice[];
-  tree: TreeInput;
+  tree: TreeInput | null;
   tasks: { id: string; sessionPath: string | null; isFinal: boolean }[];
   settled: { waves: string[]; peers: string[] };
   scouts: { open: { id: string; dir: string }[]; reported: string[] };
@@ -143,20 +154,35 @@ async function scoutsOf(origin: string, skip: ReadonlySet<string>, delivered: Re
   return { open, reported };
 }
 
+/** The dirs a change of any session's work is written to. */
+const sharedDirs = () => [tasksDir(), wavesDir(), proofsDir(), landHooksDir(), architectsDir()];
+
+function hasBrainstorm(origin: string): boolean {
+  const mark = brainstormSession(origin);
+  return mark !== null && findBrainstorm(mark.repo) !== null;
+}
+
+/** Whether the session declared a wave that ended, however long ago. */
+async function hasEndedWave(origin: string): Promise<boolean> {
+  const { folds } = await sessionWaveFolds(origin);
+  return folds.some((fold) => waveFinal(fold.stage));
+}
+
 /** `notices.pending`: what is due to a session claimed, with what the plugin draws and watches. */
 export async function lookNotices(request: LookRequest, namespaceNotices: NamespaceNotices): Promise<NoticeLook> {
   const { origin, skip } = request;
-  const { tasks, waves, tree, settled, peers } = await noticeInputs(origin, skip, request.repo);
-  const { brainstorm } = tree;
-  const watch = {
-    dirs: [tasksDir(), wavesDir(), join(scoutsDir(), callerKey({ kind: "session", id: origin })), proofsDir(), landHooksDir(), architectsDir()],
+  const { tasks, waves, tree, settled, peers } = await noticeInputs(origin, skip, request.repo, request.hasTree);
+  const brainstorm = tree?.brainstorm ?? null;
+  const ownScoutsDir = join(scoutsDir(), callerKey({ kind: "session", id: origin }));
+  const watchFor = (hasOwnWork: boolean) => ({
+    dirs: [ownScoutsDir, ...(hasOwnWork ? sharedDirs() : [])],
     brainstorm: brainstorm === null ? null : join(memoryStoreRoot(), brainstorm.store, "run"),
-  };
+  });
   const taskFiles = tasks.map((task) => ({ id: task.id, sessionPath: task.sessionPath, isFinal: isTaskFinal(task) }));
   // Every look, not only the first: work interrupted while the session runs is retried too.
   const retries = await claimRetries(origin, tasks, waves);
   if (retries.length > 0) {
-    return { retries, notices: [], tree, tasks: taskFiles, settled: { waves: [], peers: [] }, scouts: { open: [], reported: [] }, watch, lookAgainAt: null };
+    return { retries, notices: [], tree, tasks: taskFiles, settled: { waves: [], peers: [] }, scouts: { open: [], reported: [] }, watch: watchFor(true), lookAgainAt: null };
   }
   const landedPlans = await landedPlansOf(waves);
   const delivered = await readDelivered();
@@ -166,8 +192,11 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
     return noticedAt === undefined ? wave : { ...wave, noticedAt };
   });
   const scouts = await scoutsOf(origin, skip.scouts, delivered);
+  const architectPlans = tree?.plans ?? (await sessionPlanViews(origin));
   const open = openWork(tasks, waves);
-  const looked = { scouts: scouts.open.map((scout) => scout.view), gates: await proofsOf(origin), plans: await endedLandHooksOf(origin), brainstorm: architectNoticePlans(tree.plans, origin), landedPlans };
+  const looked = { scouts: scouts.open.map((scout) => scout.view), gates: await proofsOf(origin), plans: await endedLandHooksOf(origin), brainstorm: architectNoticePlans(architectPlans, origin), landedPlans };
+  const ownWork = [tasks, waves, settled, architectPlans, scouts.open, scouts.reported, looked.gates, looked.plans];
+  const hasOwnWork = ownWork.some((items) => items.length > 0) || hasBrainstorm(origin) || (await hasEndedWave(origin));
   // First: a look's last message starts its turn, a peer note never does.
   const all = [...peerNotices(origin, open, waves, peers), ...pendingNotices(tasks, noticedWaves, looked, origin, namespaceNotices)];
   const undelivered = all.filter((notice) => !delivered.has(notice.key));
@@ -189,7 +218,7 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
     tasks: taskFiles,
     settled: { waves: [...finalWaves, ...settled], peers: peers.tasks.filter(isTaskFinal).map((task) => task.id) },
     scouts: { open: scouts.open.map((scout) => ({ id: scout.view.id, dir: scout.dir })), reported: [...scouts.reported, ...newlyReported] },
-    watch,
+    watch: watchFor(hasOwnWork),
     lookAgainAt: heldUntil === null ? null : new Date(heldUntil).toISOString(),
   };
 }
