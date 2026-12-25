@@ -40,7 +40,7 @@ Facts:
 - [`src/frontend/features/mobile/files/DiskFileScreen.tsx`](files/DiskFileScreen.tsx.md)
 - [`src/frontend/features/mobile/files/FileBrowser.tsx`](files/FileBrowser.tsx.md)
 - [`src/frontend/features/mobile/new/NewSession.tsx`](new/NewSession.tsx.md)
-- [`src/frontend/features/mobile/sessions/SessionList.tsx`](sessions/SessionList.tsx.md)
+- [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](sessions/SessionsScreen.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](thread/ThreadScreen.tsx.md)
 - [`src/frontend/features/mobile/thread/transcriptParts.tsx`](thread/transcriptParts.tsx.md)
 - [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](workbench/DocumentScreen.tsx.md)
@@ -55,13 +55,13 @@ Facts:
 | [`FACTORY_HREF`](#interface-FACTORY_HREF) | constant | ×6 | ×6 |  | `src/frontend/features/mobile/routes.ts:12` |
 | [`CANVASES_HREF`](#interface-CANVASES_HREF) | constant | ×5 | ×6 |  | `src/frontend/features/mobile/routes.ts:9` |
 | [`WORKBENCH_HREF`](#interface-WORKBENCH_HREF) | constant | ×5 | ×5 |  | `src/frontend/features/mobile/routes.ts:10` |
+| [`newSessionHref`](#interface-newSessionHref) | function | ×5 | ×6 | The new-session screen, set up for a kind, a folder and a first text; the page reads `kind`, `repo` and `text`. | `src/frontend/features/mobile/routes.ts:68-70` |
 | [`threadHref`](#interface-threadHref) | function | ×5 | ×5 | One thread's session; the page reads `id`. | `src/frontend/features/mobile/routes.ts:23-25` |
-| [`newSessionHref`](#interface-newSessionHref) | function | ×4 | ×5 | The new-session screen, set up for a kind, a folder and a first text; the page reads `kind`, `repo` and `text`. | `src/frontend/features/mobile/routes.ts:68-70` |
 | [`FILES_HREF`](#interface-FILES_HREF) | constant | ×3 | ×4 |  | `src/frontend/features/mobile/routes.ts:11` |
 | [`canvasHref`](#interface-canvasHref) | function | ×3 | ×3 | One canvas by its stored key or a disk path starting with `/`; the page reads `key`. | `src/frontend/features/mobile/routes.ts:33-35` |
 | [`folderHref`](#interface-folderHref) | function | ×3 | ×8 | One folder of a file root; the page reads `path`. | `src/frontend/features/mobile/routes.ts:48-50` |
 | [`MobileFileKind`](#interface-MobileFileKind) | type | ×2 | ×4 |  | `src/frontend/features/mobile/routes.ts:6` |
-| [`NewSessionKind`](#interface-NewSessionKind) | type | ×2 | ×5 | What the new-session screen starts. | `src/frontend/features/mobile/routes.ts:16` |
+| [`NewSessionKind`](#interface-NewSessionKind) | type | ×2 | ×6 | What the new-session screen starts. | `src/frontend/features/mobile/routes.ts:16` |
 | [`chatHref`](#interface-chatHref) | function | ×2 | ×2 | One chat session by its history file; the page reads `file`. | `src/frontend/features/mobile/routes.ts:28-30` |
 | [`documentHref`](#interface-documentHref) | function | ×2 | ×2 | One workbench document by its listed path; the page reads `path`. | `src/frontend/features/mobile/routes.ts:73-75` |
 | [`fileHref`](#interface-fileHref) | function | ×2 | ×2 | One attachment's file view; the page reads `kind` and `path`. | `src/frontend/features/mobile/routes.ts:38-40` |
@@ -103,6 +103,16 @@ export const CANVASES_HREF
 export const WORKBENCH_HREF
 ```
 
+<a id="interface-newSessionHref"></a>
+
+**`newSessionHref`** · `src/frontend/features/mobile/routes.ts:68-70` · function · ×5 files · ×6 uses
+
+```ts
+export function newSessionHref(setup: { kind?: NewSessionKind; repo?: string; text?: string }): string
+```
+
+The new-session screen, set up for a kind, a folder and a first text; the page reads `kind`, `repo` and `text`.
+
 <a id="interface-threadHref"></a>
 
 **`threadHref`** · `src/frontend/features/mobile/routes.ts:23-25` · function · ×5 files · ×5 uses
@@ -112,16 +122,6 @@ export function threadHref(threadId: string): string
 ```
 
 One thread's session; the page reads `id`.
-
-<a id="interface-newSessionHref"></a>
-
-**`newSessionHref`** · `src/frontend/features/mobile/routes.ts:68-70` · function · ×4 files · ×5 uses
-
-```ts
-export function newSessionHref(setup: { kind?: NewSessionKind; repo?: string; text?: string }): string
-```
-
-The new-session screen, set up for a kind, a folder and a first text; the page reads `kind`, `repo` and `text`.
 
 <a id="interface-FILES_HREF"></a>
 
@@ -161,7 +161,7 @@ export type MobileFileKind
 
 <a id="interface-NewSessionKind"></a>
 
-**`NewSessionKind`** · `src/frontend/features/mobile/routes.ts:16` · type · ×2 files · ×5 uses
+**`NewSessionKind`** · `src/frontend/features/mobile/routes.ts:16` · type · ×2 files · ×6 uses
 
 ```ts
 export type NewSessionKind

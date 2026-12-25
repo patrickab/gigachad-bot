@@ -15,7 +15,7 @@ The actions on one session as the rows of a bottom sheet: pin, archive and delet
 
 ## Imported by
 
-- [`src/frontend/features/mobile/sessions/SessionList.tsx`](SessionList.tsx.md)
+- [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](SessionsScreen.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](../thread/ThreadScreen.tsx.md)
 
 ## Interfaces

@@ -9,7 +9,7 @@
 
 import Link from "next/link"
 import { useEffect, useState } from "react"
-import { ChevronDown, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
@@ -25,7 +25,7 @@ import { readStorage, writeStorage } from "@/lib/storage"
 import { describeError } from "@/lib/utils"
 import { MobileScreen } from "../MobileScreen"
 import { newSessionHref, threadHref } from "../routes"
-import { BottomSheet, EmptyNote, LinkRow, QUIET_BUTTON, SectionHeading, SheetRow } from "../ui"
+import { EmptyNote, HeaderPicker, LinkRow, QUIET_BUTTON, SectionHeading } from "../ui"
 import { isWaveFinal, TaskRow, WaveRow } from "./FactoryRows"
 
 const REPO_KEY = "mobile-factory-repo"
@@ -63,20 +63,12 @@ export function useFactoryRepo() {
 }
 
 export function FactoryHome() {
-  const { repos, repo, error, pick: pickRepo } = useFactoryRepo()
-  const [isPicking, setPicking] = useState(false)
-  const pick = (path: string) => { pickRepo(path); setPicking(false) }
+  const { repos, repo, error, pick } = useFactoryRepo()
+  const choiceOf = (path: string) => ({ value: path, label: baseName(path), detail: shortPath(path) })
   return (
-    <MobileScreen title="Factory" actions={repo && (
-      <button type="button" aria-label={`Repository: ${baseName(repo)}`} onClick={() => setPicking(true)} className="flex min-h-11 max-w-[50vw] items-center gap-1 rounded-full px-3 text-sm text-ink-subtle active:bg-hover">
-        <span className="truncate">{baseName(repo)}</span><ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
-      </button>
-    )}>
+    <MobileScreen title="Factory" actions={repo && <HeaderPicker label="Repository" choices={(repos ?? []).map(choiceOf)} current={choiceOf(repo)} onChange={pick} />}>
       <ErrorText className="px-4 py-2">{error}</ErrorText>
       {repo ? <RepoFactory key={repo} repo={repo} /> : !error && (repos?.length === 0 ? <EmptyNote>The factory has no repository yet</EmptyNote> : <LoadingPlaceholder />)}
-      <BottomSheet title="Repository" isOpen={isPicking} onClose={() => setPicking(false)}>
-        {repos?.map((path) => <SheetRow key={path} label={baseName(path)} detail={shortPath(path)} selected={path === repo} onClick={() => pick(path)} />)}
-      </BottomSheet>
     </MobileScreen>
   )
 }

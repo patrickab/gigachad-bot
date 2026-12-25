@@ -19,7 +19,7 @@ Facts:
 - [`src/frontend/features/conversation/tools/RowFigures.tsx`](../features/conversation/tools/RowFigures.tsx.md)
 - [`src/frontend/features/mobile/factory/FactoryHome.tsx`](../features/mobile/factory/FactoryHome.tsx.md)
 - [`src/frontend/features/mobile/factory/FactoryRows.tsx`](../features/mobile/factory/FactoryRows.tsx.md)
-- [`src/frontend/features/mobile/sessions/SessionList.tsx`](../features/mobile/sessions/SessionList.tsx.md)
+- [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](../features/mobile/sessions/SessionsScreen.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](../features/mobile/thread/ThreadScreen.tsx.md)
 - [`src/frontend/features/navigation/TabPicker.tsx`](../features/navigation/TabPicker.tsx.md)
 - [`src/frontend/features/pi/DecideInbox.tsx`](../features/pi/DecideInbox.tsx.md)

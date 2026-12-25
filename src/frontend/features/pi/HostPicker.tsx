@@ -9,14 +9,10 @@ import { CommandPicker } from "@/components/ui/CommandPicker"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { composerDraftText } from "@/features/chat/composer/useComposerDraft"
 import { useResourceOnMount } from "@/hooks/useResource"
-import { createResource, fetchHosts, type HostChoice } from "@/lib/client"
+import { hostKey, hostsResource, type HostChoice } from "@/lib/client"
 import { handoffUrl } from "@/lib/hostHandoff"
 import { baseName } from "@/lib/paths"
 import { platform } from "@/lib/platform"
-
-const hostsResource = createResource((signal) => fetchHosts(signal))
-
-const hostKey = (host: HostChoice) => host.address ?? host.name
 
 export function HostPicker(props: HostPickerProps) {
   return useHostAccess() ? <HostList {...props} /> : null

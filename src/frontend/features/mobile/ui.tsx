@@ -1,4 +1,5 @@
-// The phone UI's shared parts (contract mobile-ui): bottom sheet, sheet rows, section headings, segmented views and buttons.
+// The phone UI's shared parts (contract mobile-ui): bottom sheet, sheet rows, choice sheet and header picker, section headings,
+// segmented views and buttons.
 // - Every control is a touch target of at least 44 px (`min-h-11`)
 // - `BottomSheet` renders into `document.body`: a screen's scrolling body never clips it. Escape, the backdrop, the close
 //   button and a pull on its header close it; focus moves in on open and back on close
@@ -7,7 +8,7 @@
 import Link from "next/link"
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode, type PointerEvent } from "react"
 import { createPortal } from "react-dom"
-import { ChevronRight, X, type LucideIcon } from "lucide-react"
+import { ChevronDown, ChevronRight, X, type LucideIcon } from "lucide-react"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { cn } from "@/lib/utils"
 
@@ -118,6 +119,50 @@ export function SheetRow({ icon: Icon, label, detail, selected, danger = false, 
       {trailing}
     </button>
   )
+}
+
+export interface Choice {
+  value: string
+  label: string
+  detail?: string
+  disabled?: boolean
+}
+
+/** From this many choices on, the sheet offers a search. */
+const SEARCHABLE_COUNT = 8
+
+/** The choices of one setting in a sheet; a pick closes it. */
+export function ChoiceSheet({ label, choices, value, isOpen, onChange, onClose }: {
+  label: string
+  choices: readonly Choice[]
+  value: string | null
+  isOpen: boolean
+  onChange: (value: string) => void
+  onClose: () => void
+}) {
+  const [query, setQuery] = useState("")
+  const matching = choices.filter((choice) => `${choice.label} ${choice.detail ?? ""}`.toLowerCase().includes(query.trim().toLowerCase()))
+  const close = () => { onClose(); setQuery("") }
+  return (
+    <BottomSheet title={label} isOpen={isOpen} onClose={close}>
+      {choices.length >= SEARCHABLE_COUNT && (
+        <div className="sticky top-0 z-10 bg-surface px-2 pb-2"><input type="search" aria-label={`Search ${label.toLowerCase()}`} placeholder="Search" value={query} onChange={(event) => setQuery(event.target.value)} className={FIELD} /></div>
+      )}
+      {matching.map((choice) => <SheetRow key={choice.value} label={choice.label} detail={choice.detail} disabled={choice.disabled} selected={choice.value === value} onClick={() => { onChange(choice.value); close() }} />)}
+      {matching.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-faint">No matches</p>}
+    </BottomSheet>
+  )
+}
+
+/** The choice a whole screen is about, in its header (`MobileScreen`'s `actions`); a tap opens the choices in a sheet. */
+export function HeaderPicker({ label, choices, current, onChange }: { label: string; choices: readonly Choice[]; current: Choice; onChange: (value: string) => void }) {
+  const [isOpen, setOpen] = useState(false)
+  return <>
+    <button type="button" aria-label={`${label}: ${current.label}`} onClick={() => setOpen(true)} className="flex min-h-11 max-w-[50vw] items-center gap-1 rounded-full px-3 text-sm text-ink-subtle active:bg-hover">
+      <span className="truncate">{current.label}</span><ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+    </button>
+    <ChoiceSheet label={label} choices={choices} value={current.value} isOpen={isOpen} onChange={onChange} onClose={() => setOpen(false)} />
+  </>
 }
 
 /** A list row leading to another screen. */

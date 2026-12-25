@@ -17,7 +17,7 @@ The decisions agents wait for (contract decision-asks-api), above the phone's se
 
 ## Imported by
 
-- [`src/frontend/features/mobile/sessions/SessionList.tsx`](SessionList.tsx.md)
+- [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](SessionsScreen.tsx.md)
 
 ## Interfaces
 

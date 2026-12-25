@@ -1,6 +1,14 @@
 # `src/backend/routes/machines.py`
 
-`/api/machines`: the machines whose compute agents may use (`lib.machines`), for the settings. Host access only.
+HTTP API to list, replace and probe the machines whose compute agents may use, and to list switchable hosts.
+
+Consumes:
+- The machine library, which owns the list and the probes
+
+Provides:
+- `/api/machines`, only for logins with host access
+- Replacing the whole list, refused with 409 when two entries are the same machine
+- An unparsable machines file answered as 409
 
 ## Directory
 
