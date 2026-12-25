@@ -3,13 +3,8 @@
  * records with a session file holding their state, a fake `wake` (the engine is the boundary). Engine sessions without
  * a binding: delivery records of a dead or this living process, a fake engine noting its injections.
  */
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
-import { afterAll, afterEach, expect } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-=======
 import { afterAll, afterEach, expect, spyOn } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WakeContext } from "harness-bridge/tools";
@@ -19,14 +14,10 @@ import { EngineError, type InjectedContext, type SessionId, type SessionSummary,
 import { deliveryRecordPath, supervisorBindingPath, type DeliveryRecord, type SupervisorBinding } from "../agents/tool-server.ts";
 import { procStart } from "../base/lock.ts";
 import { ASSIGNMENT_ENV } from "./agent-values.ts";
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
-import { startNotifier } from "./notifier.ts";
-import { startEngineSessionDelivery, startThreadSupervisors } from "./thread-supervisors.ts";
-=======
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
 import * as cliCalls from "./tool.ts";
-import { startThreadSupervisors } from "./thread-supervisors.ts";
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
+import { startNotifier } from "./notifier.ts";
+import { startEngineSessionDelivery, startThreadSupervisors } from "./thread-supervisors.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "factory-thread-supervisors-test-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -70,7 +61,6 @@ function bind(session: string, fields: Partial<SupervisorBinding> = {}): void {
   writeFileSync(supervisorBindingPath(session), JSON.stringify(binding));
 }
 
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
 /** The delivery record of `session`, whose own process is this one or, with `isGone`, one that ended. */
 async function recordDeliveryOf(session: string, { isGone }: { isGone: boolean }): Promise<void> {
   const start = isGone ? "ended" : (await procStart(process.pid))!;
@@ -121,7 +111,7 @@ test("an engine session without a process is woken once with its notice; one wit
 
   // The notice of the session with a process was left to that process.
   const ownNotices: string[] = [];
-  const own = startNotifier({ origin: "served-itself", send: (brief) => ownNotices.push(brief), isTaskSession: () => false, lastTurnAt: null });
+  const own = startNotifier({ origin: "served-itself", send: (brief) => void ownNotices.push(brief), isTaskSession: () => false, onError: (error) => errors.push(error), lastTurnAt: null });
   stops.push(() => own.stop());
   await own.look();
   expect(ownNotices.filter((brief) => brief.includes(taskId(1).slice(0, 8)))).toHaveLength(1);
@@ -131,7 +121,7 @@ test("a session whose own process comes back during the delivery gets the notice
   const ownNotices: string[] = [];
   const { injections, errors } = engineDelivery(async () => {
     await recordDeliveryOf("returning", { isGone: false });
-    const own = startNotifier({ origin: "returning", send: (brief) => ownNotices.push(brief), isTaskSession: () => false, lastTurnAt: null });
+    const own = startNotifier({ origin: "returning", send: (brief) => void ownNotices.push(brief), isTaskSession: () => false, onError: console.error, lastTurnAt: null });
     stops.push(() => own.stop());
     await own.look();
   });
@@ -148,11 +138,30 @@ test("a session whose own process comes back during the delivery gets the notice
   expect(errors).toEqual([]);
 });
 
+test("an injection the engine refuses as conflict is followed by a later one with the same notice", async () => {
+  let isRefused = false;
+  const { injections, errors } = engineDelivery(async () => {
+    if (isRefused) return;
+    isRefused = true;
+    throw new EngineError("conflict", "another program has the session open");
+  });
+  await blockedTaskOf(1, "busy");
+  await recordDeliveryOf("busy", { isGone: true });
+  await until(() => isRefused);
+  // A change makes the next look: its injection holds the refused notice and the new one.
+  await blockedTaskOf(2, "busy");
+  await until(() => injections.length > 0);
+
+  expect([1, 2].map((n) => injections[0].text.includes(taskId(n).slice(0, 8)))).toEqual([true, true]);
+  expect(errors).toHaveLength(1);
+});
+
 test("a session whose work has all ended is no longer served", async () => {
   engineDelivery();
   await recordDeliveryOf("finished", { isGone: true });
   await until(() => !existsSync(deliveryRecordPath("finished")));
-=======
+});
+
 /** The wakes of a delivery started here, which refuses none. */
 function recordedWakes(): WakeContext[] {
   const wakes: WakeContext[] = [];
@@ -243,7 +252,6 @@ test("stop waits for the running wake of a session whose binding went just befor
   wakeEnd.resolve();
   await stopping;
   expect(events).toEqual(["wake started", "wake ended", "stopped"]);
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
 });
 
 test("a bound session is woken once per notice with one short line; after its binding goes, nothing", async () => {

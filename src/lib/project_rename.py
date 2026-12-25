@@ -288,8 +288,9 @@ class PostgresProjectRenamer:
                         (target, *([] if content is None else [content]), user_id, source),
                     ).fetchone()[0]
                     # Canvas shares and log keys follow the document FK ON UPDATE CASCADE.
-                    if content is not None and is_canvas_key(target):
-                        log_rewrite(connection, user_id, target, stored[source], content)
+                    previous = stored[source]
+                    if previous is not None and content is not None and is_canvas_key(target):
+                        log_rewrite(connection, user_id, target, previous, content)
                     if source != target:
                         self._scope.record(connection, kind="document", key=source, operation="move")
                     self._scope.record(

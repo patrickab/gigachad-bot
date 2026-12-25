@@ -22,7 +22,7 @@ from datetime import UTC, datetime
 import os
 import shutil
 import signal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 from uuid import uuid4
 
 from lib.process_owner import user_program_environment
@@ -57,7 +57,8 @@ class _OutputTail(asyncio.Protocol):
     is_cut: bool = False
     is_closed: asyncio.Event = field(default_factory=asyncio.Event)
 
-    def connection_lost(self, _exc: Exception | None) -> None:
+    @override
+    def connection_lost(self, exc: Exception | None) -> None:
         self.is_closed.set()
 
     async def wait_for_rest(self) -> None:
@@ -65,8 +66,9 @@ class _OutputTail(asyncio.Protocol):
         with suppress(TimeoutError):
             await asyncio.wait_for(self.is_closed.wait(), OUTPUT_GRACE_SECONDS)
 
-    def data_received(self, chunk: bytes) -> None:
-        self.data += chunk
+    @override
+    def data_received(self, data: bytes) -> None:
+        self.data += data
         if len(self.data) > 2 * MAX_OUTPUT_BYTES:
             del self.data[: len(self.data) - MAX_OUTPUT_BYTES]
             self.is_cut = True

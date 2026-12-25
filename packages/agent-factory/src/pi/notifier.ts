@@ -19,8 +19,7 @@
  * - A final, delivered task or wave is skipped only while its file (session file, wave log) is unchanged since a stamp
  *   taken before the read that found it final: a later write (a plan's landing note) makes the next look read it again
  * - A look's notices start one turn at most: only its last message starts one, when any of them needs an answer
- * - A look claims only what its session can still be sent: none while `canDeliver` says no, and `stop` aborts a running
- *   one, so what it had not claimed yet is left to the next deliverer
+ * - A look claims nothing while `canDeliver` says no: the notices are the session's other deliverer's
  * - A look that claimed retries of interrupted work makes them (`waves.retry`, `tasks.retry`) and looks again; a
  *   failed retry is not repeated, the work's interruption is reported
  * - What a look claimed and could not deliver (`send` threw or rejected, or the notifier was stopped meanwhile) is given
@@ -93,7 +92,6 @@ type NoticeLook = ActionResult<"notices.pending">;
 export function startNotifier(options: NotifierOptions): Notifier {
   const { origin, repo, send, onError, lastTurnAt } = options;
   let stopped = false;
-  const stopping = new AbortController();
   let running: Promise<void> | undefined;
   let again = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -196,15 +194,12 @@ export function startNotifier(options: NotifierOptions): Notifier {
 
   const once = async () => {
     if (stopped || options.isTaskSession()) return;
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
-    if (options.canDeliver !== undefined && !(await options.canDeliver())) return;
-=======
     // A window that ended is this look's to judge: should the look fail, `RETRY_MS` brings the next one.
     if (heldUntil !== null && heldUntil <= Date.now()) heldUntil = null;
     await releaseUndelivered();
+    if (options.canDeliver !== undefined && !(await options.canDeliver())) return;
     untoldRetries = await deliver(untoldRetries);
     unknownTaskIds.clear();
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
     const skippedTasks = new Set<string>();
     for (const [id, seen] of finishedTasks) {
       if (fileStamp(seen.path) === seen.stamp) skippedTasks.add(id);
@@ -215,18 +210,6 @@ export function startNotifier(options: NotifierOptions): Notifier {
     const before = new Map([...sessionPaths].filter(([id]) => !skippedTasks.has(id)).map(([id, path]) => [id, { path, stamp: fileStamp(path) }]));
     const wavesBefore = new Map([...settledWavesRead].filter((id) => !finishedWaves.has(id)).map((id) => [id, fileStamp(wavePath(id))]));
     const skip = { tasks: [...skippedTasks], waves: [...finishedWaves.keys()], peers: [...settledPeers], scouts: [...reportedScouts, ...[...scoutDirs.keys()].filter((id) => options.skipScout?.(id))] };
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
-    const params = { origin, repo, skip, ...(lastTurnAt === null ? {} : { lastTurnAt }) };
-    const look = await factoryCall("notices.pending", params, { cwd: process.cwd(), origin, signal: stopping.signal });
-    for (const dir of look.watch.dirs) watchDir(dir, relevant);
-    sessionIds = new Set([...look.tasks.map((task) => task.sessionId), ...[...finishedTasks.values()].map((seen) => seen.sessionId)]);
-    for (const task of look.tasks) {
-      if (task.sessionPath === null) continue;
-      sessionPaths.set(task.id, task.sessionPath);
-      // A session dir watched from now on: what was written to it during this read is read by the next look.
-      if (watchDir(dirname(task.sessionPath), (name) => name === null || [...sessionIds].some((id) => basename(String(name)).includes(id)))) again = true;
-    }
-=======
     const params = { origin, repo, skip, tree: options.onWaves !== undefined, ...(lastTurnAt === null ? {} : { lastTurnAt }) };
     const look = await factoryCall("notices.pending", params, { cwd: process.cwd(), origin });
     heldUntil = look.lookAgainAt === null ? null : Date.parse(look.lookAgainAt);
@@ -234,7 +217,6 @@ export function startNotifier(options: NotifierOptions): Notifier {
     ownTaskIds = new Set([...look.tasks.map((task) => task.id), ...finishedTasks.keys()]);
     if ([...unknownTaskIds].some((id) => ownTaskIds.has(id))) again = true;
     for (const task of look.tasks) if (task.sessionPath !== null) sessionPaths.set(task.id, task.sessionPath);
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
     // A user's edit of the brainstorm from another view shows at the next look at once.
     if (look.watch.brainstorm !== null) watchDir(look.watch.brainstorm, (name) => name === null || String(name).endsWith(".jsonl"));
     if (look.retries.length > 0) {
@@ -276,11 +258,8 @@ export function startNotifier(options: NotifierOptions): Notifier {
       if (isDelivered && stamp !== undefined) finishedWaves.set(id, { wave: treeWaves.get(id), stamp });
     }
     settledWavesRead = settledWaves;
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
-    const finishedLooks = [...finishedWaves.values()].map((seen) => seen.wave);
-    if (!stopped) options.onWaves?.({ ...look.tree, waves: [...look.tree.waves.filter((wave) => !finishedWaves.has(wave.view.id)), ...finishedLooks] });
-    if (!stopped) options.onOpenWork?.(look.hasOpenWork);
-=======
+    // What is held back or undelivered is still to be told, whatever the work's state.
+    options.onOpenWork?.(look.hasOpenWork || !isDelivered || heldUntil !== null || untoldRetries.length > 0);
     if (look.tree === null) return;
     const finishedLooks = [...finishedWaves.values()].flatMap((seen) => seen.wave ?? []);
     options.onWaves?.({ ...look.tree, waves: [...look.tree.waves.filter((wave) => !finishedWaves.has(wave.view.id)), ...finishedLooks] });
@@ -294,7 +273,6 @@ export function startNotifier(options: NotifierOptions): Notifier {
     if (times.length === 0) return;
     plannedLook = setTimeout(() => void look(), Math.max(0, Math.min(...times) - Date.now()));
     plannedLook.unref?.();
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
   };
 
   const look = (): Promise<void> => {
@@ -306,15 +284,10 @@ export function startNotifier(options: NotifierOptions): Notifier {
       const hadFailed = hasFailed;
       do {
         again = false;
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
-        await once().catch((error: unknown) => {
-          if (!stopped) options.onError?.(error);
-=======
         hasFailed = false;
         await once().catch((error: unknown) => {
           hasFailed = true;
           onError(error);
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
         });
       } while (again && !stopped);
       planLook(hasFailed && !hadFailed);
@@ -343,11 +316,7 @@ export function startNotifier(options: NotifierOptions): Notifier {
     look,
     async stop() {
       stopped = true;
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
-      stopping.abort();
-=======
       unsubscribeCallEnd();
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
       clearTimeout(timer);
       clearTimeout(plannedLook);
       clearInterval(fallback);

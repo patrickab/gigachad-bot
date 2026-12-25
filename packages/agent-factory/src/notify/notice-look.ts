@@ -64,17 +64,12 @@ export type LookRequest = {
  * - `notices`: claimed, in sending order; the last starts a turn when one of them needs an answer
  * - `tree`: null for a session that does not draw it
  * - `tasks`: the tasks read, `isFinal` as read; `settled`: the waves final and delivered (read now or skipped and still
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
- *   in the listing's scope; one that left it comes as its kept fold) and the peers' tasks final when read
- * - `scouts`: `open` not reported yet, `reported` delivered by now; `watch`: the dirs to watch besides session dirs
- * - `hasOpenWork`: work this session is the origin of may still bring a notice; a running land hook does not count
-=======
  *   in the listing's scope; one that left it comes as its kept fold in the tree) and the peers' tasks final when read
  * - `scouts`: `open` not reported yet, `reported` delivered by now
  * - `watch`: the dirs to watch besides the open scouts'. The shared ones (`tasksDir()` among them) are in `dirs` only when
  *   this look read work of the session's own; records in `skip` do not count, so a caller keeps the dirs it once was named
  * - `lookAgainAt`: when a held notice is due without a file changing; null: none is held
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
+ * - `hasOpenWork`: work this session is the origin of may still bring a notice; a running land hook does not count
  */
 type NoticeLook = {
   retries: Retry[];
@@ -84,11 +79,8 @@ type NoticeLook = {
   settled: { waves: string[]; peers: string[] };
   scouts: { open: { id: string; dir: string }[]; reported: string[] };
   watch: { dirs: string[]; brainstorm: string | null };
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
-  hasOpenWork: boolean;
-=======
   lookAgainAt: string | null;
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
+  hasOpenWork: boolean;
 };
 
 const isTaskFinal = (task: TaskView) => task.state !== null && isFinal(task.state);
@@ -192,11 +184,7 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
   // Every look, not only the first: work interrupted while the session runs is retried too.
   const retries = await claimRetries(origin, tasks, waves);
   if (retries.length > 0) {
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
-    return { retries, notices: [], tree, tasks: taskFiles, settled: { waves: [], peers: [] }, scouts: { open: [], reported: [] }, watch, hasOpenWork: true };
-=======
-    return { retries, notices: [], tree, tasks: taskFiles, settled: { waves: [], peers: [] }, scouts: { open: [], reported: [] }, watch: watchFor(true), lookAgainAt: null };
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
+    return { retries, notices: [], tree, tasks: taskFiles, settled: { waves: [], peers: [] }, scouts: { open: [], reported: [] }, watch: watchFor(true), lookAgainAt: null, hasOpenWork: true };
   }
   const landedPlans = await landedPlansOf(waves);
   const delivered = await readDelivered();
@@ -238,12 +226,8 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
     tasks: taskFiles,
     settled: { waves: [...finalWaves, ...settled], peers: peers.tasks.filter(isTaskFinal).map((task) => task.id) },
     scouts: { open: scouts.open.map((scout) => ({ id: scout.view.id, dir: scout.dir })), reported: [...scouts.reported, ...newlyReported] },
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
-    watch,
-    hasOpenWork,
-=======
     watch: watchFor(hasOwnWork),
     lookAgainAt: heldUntil === null ? null : new Date(heldUntil).toISOString(),
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
+    hasOpenWork,
   };
 }

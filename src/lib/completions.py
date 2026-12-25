@@ -83,17 +83,11 @@ async def stream(
     model: str, messages: list[dict[str, Any]], *, tools: list[dict[str, Any]] | None = None, **kwargs: object
 ) -> AsyncGenerator[ChatCompletionChunk, None]:
     """Stream a completion's raw chunks, usage last. *tools* are offered with `tool_choice` auto."""
-    offered = {"tools": tools, "tool_choice": "auto"} if tools else {}
+    offered: dict[str, Any] = {"tools": tools, "tool_choice": "auto"} if tools else {}
     client = await asyncio.to_thread(_current_async_client)
+    request: dict[str, Any] = {"messages": messages, "stream_options": {"include_usage": True}, **offered, **kwargs}
     with _gateway_errors(model):
-        response = await client.chat.completions.create(
-            model=gateway_model_id(model),
-            messages=messages,
-            stream=True,
-            stream_options={"include_usage": True},
-            **offered,
-            **kwargs,
-        )
+        response = await client.chat.completions.create(model=gateway_model_id(model), stream=True, **request)
     async with response:
         async for chunk in response:
             yield chunk
@@ -102,7 +96,8 @@ async def stream(
 async def stream_text(model: str, messages: list[dict[str, Any]], **kwargs: object) -> AsyncGenerator[str | Usage, None]:
     """Stream answer text with reasoning wrapped in `<thought>` tags, then one usage dict."""
     in_reasoning = False
-    async with aclosing(stream(model, messages, **kwargs)) as chunks:
+    options: dict[str, Any] = kwargs
+    async with aclosing(stream(model, messages, **options)) as chunks:
         async for chunk in chunks:
             if chunk.usage is not None:
                 yield {
@@ -132,7 +127,8 @@ def text(model: str, messages: list[dict[str, Any]], **kwargs: object) -> str:
     """One non-streaming completion's answer text. Blocks until the model is done."""
     client = _client(genai_host.gateway_url(), genai_host.token())
     with _gateway_errors(model):
-        completion = client.chat.completions.create(model=gateway_model_id(model), messages=messages, **kwargs)
+        request: dict[str, Any] = {"messages": messages, **kwargs}
+        completion = client.chat.completions.create(model=gateway_model_id(model), **request)
     return completion.choices[0].message.content or ""
 
 

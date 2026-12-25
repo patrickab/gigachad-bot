@@ -55,11 +55,14 @@ class FileCounts(BaseModel):
     removed: int
 
 
+type FileStatus = Literal["modified", "added", "deleted"]
+
+
 class OmittedFile(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     path: str
-    status: Literal["modified", "added", "deleted"]
+    status: FileStatus
 
 
 class TaskDiff(BaseModel):
@@ -165,7 +168,6 @@ def _patch(repo: Path, base: str, head: str, pathspecs: list[str]) -> str:
     )
 
 
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
 def _file_sections(patch: str) -> dict[str, str]:
     """The patch's text per file, by its `diff --git` line. A file replaced by a symlink has two sections under one line."""
     sections: dict[str, str] = {}
@@ -189,7 +191,7 @@ def _sections_within_limit(sections: dict[str, str]) -> dict[str, str]:
 def _files_without_section(repo: Path, base: str, head: str, sections: dict[str, str]) -> list[OmittedFile]:
     """Changed files *sections* does not hold, among them any whose name git quotes: no reader finds its section either."""
     records = git_text(repo, "diff", "--no-renames", "--no-ext-diff", "--name-status", "-z", base, head).split("\0")
-    status_by_letter = {"A": "added", "D": "deleted"}
+    status_by_letter: dict[str, FileStatus] = {"A": "added", "D": "deleted"}
     return [
         OmittedFile(path=path, status=status_by_letter.get(letter, "modified"))
         for letter, path in zip(records[::2], records[1::2], strict=False)
@@ -197,17 +199,13 @@ def _files_without_section(repo: Path, base: str, head: str, sections: dict[str,
     ]
 
 
-def task_diff(task: FactoryTaskRef) -> TaskDiff:
-    """The task's code against where it branched off its target, lockfiles last. A diff over the limit leaves out whole files."""
-=======
 def task_diff(task: FactoryTaskRef, factory_base: str | None = None) -> TaskDiff:
-    """The task's code against its base, lockfiles last.
+    """The task's code against its base, lockfiles last. A diff over the limit leaves out whole files.
 
     factory_base : str | None
         str -> the commit the factory diffs an unmerged task against; a merged task ignores it
         None -> where the task's branch left its target
     """
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
     repo = Path(task.repo)
     base, head = _base_and_head(task, factory_base)
     files = _file_counts(repo, base, head)

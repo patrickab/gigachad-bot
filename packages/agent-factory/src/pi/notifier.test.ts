@@ -89,16 +89,11 @@ async function taskOf(n: number, origin: string | null, state: string, fields: P
   return file;
 }
 
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
-/** The extension in a session `sessionId`; `branch` = the session's entries, `mode` Pi's. */
-function piSession(sessionId: string, branch: { type: string; customType?: string; data?: unknown; message?: unknown; timestamp?: string }[] = [], mode?: "tui" | "rpc") {
-=======
 /** What the writer of a task's state leaves (contract task-records), by its path. */
 const signalTask = (n: number) => writeFileSync(join(tasksDir(), `${ID(n)}.changed`), "");
 
-/** The extension in a session `sessionId`; `branch` = the session's entries. */
-function piSession(sessionId: string, branch: { type: string; customType?: string; data?: unknown; message?: unknown; timestamp?: string }[] = []) {
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
+/** The extension in a session `sessionId`; `branch` = the session's entries, `mode` Pi's. */
+function piSession(sessionId: string, branch: { type: string; customType?: string; data?: unknown; message?: unknown; timestamp?: string }[] = [], mode?: "tui" | "rpc") {
   const handlers = new Map<string, (event: unknown, ctx: unknown) => unknown>();
   const sent: { message: { customType: string; content: string; display?: boolean; details?: unknown }; options: unknown }[] = [];
   const entries: { customType: string; data: { text: string; brief: string } }[] = [];

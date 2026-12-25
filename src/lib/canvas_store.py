@@ -198,7 +198,9 @@ _REVISION_SQL = "SELECT COALESCE(MAX(revision), 0) FROM canvas_mutations WHERE u
 
 def _next_revision(connection: Connection, user_id: UUID, key: str) -> int:
     """The revision the next batch gets; the caller holds the lock on the canvas's document row."""
-    return connection.execute(_REVISION_SQL, (user_id, key)).fetchone()[0] + 1
+    row = connection.execute(_REVISION_SQL, (user_id, key)).fetchone()
+    assert row is not None, "an aggregate query answers one row"
+    return row[0] + 1
 
 
 def _log_mutation(

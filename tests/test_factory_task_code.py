@@ -76,7 +76,6 @@ def test_the_patch_names_an_umlaut_file_by_the_path_of_the_file_list(task, workt
     assert "+++ b/für.md" in diff.diff.splitlines()
 
 
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
 def test_a_file_that_is_not_utf8_is_in_the_patch(task, worktree):
     (worktree / "edit.txt").write_bytes("Müller\n".encode("latin-1"))
 
@@ -109,7 +108,8 @@ def test_a_patch_over_the_limit_holds_whole_files_and_names_the_others(task, wor
     assert shown_files == {file.path for file in diff.files} - omitted.keys()
     untouched_sections = [f"diff --git{section}" for section in whole_patch.split("diff --git")[1:] if "edit.txt" not in section]
     assert all(section in diff.diff for section in untouched_sections)
-=======
+
+
 def test_a_stacked_task_diffs_only_its_own_files_against_the_factorys_base(task, worktree):
     _git(worktree, "reset", "-q", "--hard", "main")
     (worktree / "untracked.txt").unlink()
@@ -122,7 +122,6 @@ def test_a_stacked_task_diffs_only_its_own_files_against_the_factorys_base(task,
     assert {file.path for file in diff.files} == {"own.txt", "uncommitted.txt"}
     assert diff.base == stack
     assert "predecessor.txt" not in diff.diff
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
 
 
 def test_a_folder_holding_another_branch_diffs_the_task_branch(task, worktree):

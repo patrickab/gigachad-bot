@@ -248,12 +248,8 @@ The **tool server** (one per machine, on demand) serves a run's token only its g
 - `grants.bind {grant, session, engineSession?}` binds it once (`<home>/supervisors/<session>.json`; engine calls: `engineSession`); a tool server restart loses unbound grants: issue anew
 - `grants.revoke {session}` drops the session's tokens and binding (`{grant}`: an unbound grant)
 - A second kit server (`supervisor-port`) serves `factory` and `brainstorm` as the Pi supervisor's; `brainstorm.open` comes first
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
-- Notices (`src/pi/thread-supervisors.ts`): one wake line of at most 500 characters
+- Notices (`src/pi/thread-supervisors.ts`): one injected context per look, briefs whole, its transcript line at most 500 characters; without a notice that needs an answer it starts no turn (needs the harness's `idleContext`)
 
 **Engine session without a binding** (a coding thread that started factory work):
 - Its own Pi process delivers its notices while it runs, as in a terminal
 - While work it started is open, that process keeps a record `<home>/engine-sessions/<session>.json`. Once the process is gone (idle close, service restart) the tool server delivers through the engine, as injected context, until the session has a process again or nothing is open
-=======
-- Notices (`src/pi/thread-supervisors.ts`): one injected context per look, briefs whole, its transcript line at most 500 characters; without a notice that needs an answer it starts no turn (needs the harness's `idleContext`)
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7

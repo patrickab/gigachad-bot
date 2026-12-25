@@ -33,12 +33,8 @@ import { unlockFile } from "../base/lock.ts";
 import { onPath } from "../base/spawn.ts";
 import { errorText, writeAtomic } from "../base/util.ts";
 import { AGENT_TOOLS, SUPERVISOR_AGENT_TOOLS, type AgentTool } from "../pi/agent-tools.ts";
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
 import { startEngineSessionDelivery, startThreadSupervisors } from "../pi/thread-supervisors.ts";
-=======
-import { startThreadSupervisors } from "../pi/thread-supervisors.ts";
 import { announceFactoryCallEnd } from "../pi/tool.ts";
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
 import { readSupervisorBinding, supervisorBindingPath, TOOL_SERVER_NAME, toolServerPaths, type ControlAnswer, type ControlRequest, type SupervisorBinding } from "./tool-server.ts";
 
 const AGENT_CALL_PATH = join(import.meta.dirname, "..", "agent-call.ts");
@@ -191,13 +187,8 @@ const stop = async (): Promise<void> => {
   if (isStopping) return;
   isStopping = true;
   control.close();
-<<<<<<< 7abb0ca97e66861c0fe322ae7eaa724ebb9f1d1c
-  threadSupervisors.stop();
-  engineSessionDelivery.stop();
-=======
-  // First: a running look still wakes its thread through the supervisor's server.
-  await threadSupervisors.stop();
->>>>>>> cc1da16fef5ab2ff1b9f3251efc6d5b0b6f0a7f7
+  // First: a running look still wakes its thread, through the supervisor's server or the engine.
+  await Promise.all([threadSupervisors.stop(), engineSessionDelivery.stop()]);
   await Promise.all([agentsServer.close(), supervisorServer.close()]);
   await engine.close();
   await unlockFile(paths.lock);
