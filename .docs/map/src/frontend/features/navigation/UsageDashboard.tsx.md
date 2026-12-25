@@ -27,7 +27,12 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/DataTable.tsx`](../../components/ui/DataTable.tsx.md)
+- [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
+- [`src/frontend/components/ui/Meter.tsx`](../../components/ui/Meter.tsx.md)
 - [`src/frontend/components/ui/StyledSelect.tsx`](../../components/ui/StyledSelect.tsx.md)
+- [`src/frontend/components/ui/ViewSwitch.tsx`](../../components/ui/ViewSwitch.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/usageReport.ts`](../../lib/domain/usageReport.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -40,14 +45,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UsageDashboard`](#interface-UsageDashboard) | function | ×0 | ×0 | Token and cost dashboard over every harness's session files (ported from ompweb, MIT, Copyright (c) 2026 agegr). | `src/frontend/features/navigation/UsageDashboard.tsx:67-73` |
+| [`UsageDashboard`](#interface-UsageDashboard) | function | ×0 | ×0 | Content of the usage window: a fixed header over one scrolling report. | `src/frontend/features/navigation/UsageDashboard.tsx:206-252` |
 
 <a id="interface-UsageDashboard"></a>
 
-**`UsageDashboard`** · `src/frontend/features/navigation/UsageDashboard.tsx:67-73` · function · ×0 files · ×0 uses
+**`UsageDashboard`** · `src/frontend/features/navigation/UsageDashboard.tsx:206-252` · function · ×0 files · ×0 uses
 
 ```tsx
 export function UsageDashboard()
 ```
 
-Token and cost dashboard over every harness's session files (ported from ompweb, MIT, Copyright (c) 2026 agegr).
+Content of the usage window: a fixed header over one scrolling report.

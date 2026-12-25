@@ -34,6 +34,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import socket
 import time
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -49,7 +50,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 TimeRange = Literal["today", "7d", "30d", "90d", "month", "all"]
-Granularity = Literal["daily", "monthly", "projects"]
+Granularity = Literal["daily", "monthly"]
 
 # Bump when parsing changes: every file is parsed again on the next report.
 PARSER_VERSION = 1
@@ -73,21 +74,6 @@ _RATES: tuple[tuple[str, tuple[float, float, float, float]], ...] = (
     ("gpt-", (1.25, 10.0, 0.125, 1.25)),
     ("gemini", (1.25, 10.0, 0.125, 1.25)),
 )
-
-# Brand colors from ompweb's `usage-rates.ts`.
-_PROVIDER_COLORS = {
-    "anthropic": "#D97706",
-    "openai": "#10B981",
-    "openai-codex": "#06B6D4",
-    "github-copilot": "#8B5CF6",
-    "google": "#3B82F6",
-    "deepseek": "#6366F1",
-    "openrouter": "#8B5CF6",
-    "mistral": "#F97316",
-    "ollama": "#64748B",
-    "xai": "#E11D48",
-}
-_FALLBACK_COLORS = ("#14B8A6", "#EC4899", "#F59E0B", "#0284C7", "#A855F7", "#84CC16")
 
 
 @dataclass(frozen=True, slots=True)
@@ -425,7 +411,7 @@ def _sync_files(connection: Connection, zone: str, changed_files: dict[str, _Ses
 
 
 def _rebuild_days(connection: Connection, zone: str, days: set[date]) -> None:
-    """Recompute `usage_daily` for `days` from the deduplicated records."""
+    """Recompute `usage_daily` for `days` from the deduplicated records. A request on several hosts counts for this one."""
     connection.execute("DELETE FROM usage_daily WHERE day = ANY(%s)", (sorted(days),))
     connection.execute(
         """
@@ -436,7 +422,8 @@ def _rebuild_days(connection: Connection, zone: str, days: set[date]) -> None:
                coalesce(sum(cost) FILTER (WHERE cost_quality = 'provider_reported'), 0),
                coalesce(sum(input_tokens + output_tokens + cache_read_tokens + cache_write_tokens)
                         FILTER (WHERE cost_quality = 'unpriced'), 0),
-               sum(cache_savings)
+               sum(cache_savings),
+               host
         FROM (
             SELECT DISTINCT ON (entry_key) *, (at AT TIME ZONE %(zone)s)::date AS day
             FROM usage_records
@@ -445,7 +432,7 @@ def _rebuild_days(connection: Connection, zone: str, days: set[date]) -> None:
             ORDER BY entry_key, at, host, path
         ) unique_requests
         WHERE day = ANY(%(days)s)
-        GROUP BY day, provider, model, project, session_id
+        GROUP BY day, provider, model, project, session_id, host
         """,
         {"zone": zone, "first": min(days), "last": max(days), "days": sorted(days)},
     )
@@ -469,6 +456,7 @@ def refresh(pool: ConnectionPool) -> None:
     with pool.connection() as connection, connection.transaction():
         lock(connection)
         days = _sync_files(connection, zone, changed_files, deleted_paths)
+        days |= {day for (day,) in connection.execute("SELECT DISTINCT day FROM usage_daily WHERE host IS NULL").fetchall()}
         if not connection.execute("SELECT EXISTS (SELECT FROM usage_daily)").fetchone()[0]:
             # A fresh or emptied daily table: rebuild every day the records cover.
             days |= {
@@ -527,6 +515,7 @@ class _Day:
     reported_cost: float
     unpriced_tokens: int
     cache_savings: float
+    host: str | None
 
     @property
     def tokens(self) -> int:
@@ -574,14 +563,25 @@ def _group(rows: list[_Day], key: Callable[[_Day], Hashable]) -> dict[Hashable, 
     return groups
 
 
-def usage_report(pool: ConnectionPool, range_: TimeRange, granularity: Granularity) -> dict[str, Any]:
-    """The dashboard report for `range_`, from `usage_daily` alone. Blocking: call it off the event loop."""
+def usage_report(
+    pool: ConnectionPool, range_: TimeRange, granularity: Granularity, host_names: Mapping[str, str] | None = None
+) -> dict[str, Any]:
+    """The dashboard report for `range_`, from `usage_daily` alone. Blocking: call it off the event loop.
+
+    *host_names* names the hosts by tailnet address, this one by ''; a host without a name shows its address.
+    """
+    names = {"": socket.gethostname(), **(host_names or {})}
     started = time.monotonic()
     zone = _zone()
     with pool.connection() as connection:
         today = connection.execute("SELECT (now() AT TIME ZONE %s)::date", (zone,)).fetchone()[0]
         first = _first_day(range_, today)
-        query = "SELECT * FROM usage_daily WHERE %(first)s::date IS NULL OR day >= %(first)s"
+        # Named, not `*`: this release then still reads the table once a later one added a column.
+        columns = (
+            "day, provider, model, project, session_id, requests, input_tokens, output_tokens, cache_read_tokens,"
+            " cache_write_tokens, reasoning_tokens, cost, reported_cost, unpriced_tokens, cache_savings, host"
+        )
+        query = f"SELECT {columns} FROM usage_daily WHERE %(first)s::date IS NULL OR day >= %(first)s"
         rows = [_Day(*row) for row in connection.execute(query, {"first": first}).fetchall()]
         [(files,)] = connection.execute("SELECT count(*) FROM usage_files WHERE NOT removed").fetchall()
 
@@ -611,10 +611,6 @@ def usage_report(pool: ConnectionPool, range_: TimeRange, granularity: Granulari
         }
 
     providers = _group(rows, lambda row: row.provider)
-    colors = {
-        provider: _PROVIDER_COLORS.get(provider, _FALLBACK_COLORS[index % len(_FALLBACK_COLORS)])
-        for index, provider in enumerate(sorted(providers))
-    }
     days = _group(rows, lambda row: row.day)
     reported = _sum(rows, "reported_cost")
     unpriced = _share(_sum(rows, "unpriced_tokens"), total_tokens)
@@ -639,7 +635,7 @@ def usage_report(pool: ConnectionPool, range_: TimeRange, granularity: Granulari
             },
         },
         "providers": by_size(
-            entry(group, provider=provider, name=provider, color=colors[provider]) for provider, group in providers.items()
+            entry(group, provider=provider, name=provider) for provider, group in providers.items()
         ),
         "timeSeries": [point(key, group) for key, group in sorted(_group(rows, lambda row: row.day.strftime(bucket_format)).items())],
         "modelBreakdown": by_size(
@@ -655,13 +651,14 @@ def usage_report(pool: ConnectionPool, range_: TimeRange, granularity: Granulari
                 group,
                 project=project,
                 projectName=os.path.basename(project.rstrip("/")) or project or "unknown",
-                hostId="local",
-                hostLabel="This machine",
                 sessionsCount=len({row.session_id for row in group}),
             )
             for project, group in _group(rows, lambda row: row.project).items()
         ),
-        "hostBreakdown": [],
+        "hostBreakdown": by_size(
+            entry(group, host=str(host), name=names.get(str(host), str(host)), isCurrent=not host)
+            for host, group in _group(rows, lambda row: row.host or "").items()
+        ),
         "scanInfo": {
             "transcriptsScanned": files,
             "transcriptsOutsideWindow": 0,

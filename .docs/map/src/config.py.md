@@ -70,14 +70,14 @@ Facts:
 | [`DESKTOP_APP_ORIGIN`](#interface-DESKTOP_APP_ORIGIN) | constant | ×2 | ×2 |  | `src/config.py:71` |
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×3 |  | `src/config.py:13` |
 | [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:88` |
+| [`is_development`](#interface-is_development) | function | ×2 | ×2 | Whether this process runs as a local development checkout. | `src/config.py:43-45` |
 | [`FACTORY_SANDBOX_VARIABLE`](#interface-FACTORY_SANDBOX_VARIABLE) | constant | ×1 | ×1 |  | `src/config.py:55` |
 | [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:92` |
 | [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:84` |
 | [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:86` |
 | [`is_cors_unsafe_for_production`](#interface-is_cors_unsafe_for_production) | function | ×1 | ×1 | Whether production would let any web page call the API: identity comes from the tailnet, not a cookie. | `src/config.py:74-76` |
-| [`is_development`](#interface-is_development) | function | ×1 | ×1 | Whether this process runs as a local development checkout. | `src/config.py:43-45` |
 | [`is_preview`](#interface-is_preview) | function | ×1 | ×1 | Whether this backend runs in a preview, beside the instance that owns the real state. | `src/config.py:58-60` |
-| [`is_production`](#interface-is_production) | function | ×1 | ×1 | Whether this process runs as the production deployment. | `src/config.py:38-40` |
+| [`is_production`](#interface-is_production) | function | ×1 | ×2 | Whether this process runs as the production deployment. | `src/config.py:38-40` |
 | [`own_threads_file`](#interface-own_threads_file) | function | ×1 | ×1 | The JSON list of the threads a preview may change, written by genai-host; None when threads are not restricted. | `src/config.py:63-66` |
 | [`session_owner_login`](#interface-session_owner_login) | function | ×1 | ×1 | The `users.tailscale_login` whose user the session sweep adopts for; None when unset or empty. | `src/config.py:48-50` |
 | [`REMOTE_ROOT`](#interface-REMOTE_ROOT) | constant | ×0 | ×0 |  | `src/config.py:12` |
@@ -146,6 +146,16 @@ DOCUMENTS
 OLLAMA_BASE_URL
 ```
 
+<a id="interface-is_development"></a>
+
+**`is_development`** · `src/config.py:43-45` · function · ×2 files · ×2 uses
+
+```python
+def is_development() -> bool
+```
+
+Whether this process runs as a local development checkout.
+
 <a id="interface-FACTORY_SANDBOX_VARIABLE"></a>
 
 **`FACTORY_SANDBOX_VARIABLE`** · `src/config.py:55` · constant · ×1 files · ×1 uses
@@ -188,16 +198,6 @@ def is_cors_unsafe_for_production() -> bool
 
 Whether production would let any web page call the API: identity comes from the tailnet, not a cookie.
 
-<a id="interface-is_development"></a>
-
-**`is_development`** · `src/config.py:43-45` · function · ×1 files · ×1 uses
-
-```python
-def is_development() -> bool
-```
-
-Whether this process runs as a local development checkout.
-
 <a id="interface-is_preview"></a>
 
 **`is_preview`** · `src/config.py:58-60` · function · ×1 files · ×1 uses
@@ -210,7 +210,7 @@ Whether this backend runs in a preview, beside the instance that owns the real s
 
 <a id="interface-is_production"></a>
 
-**`is_production`** · `src/config.py:38-40` · function · ×1 files · ×1 uses
+**`is_production`** · `src/config.py:38-40` · function · ×1 files · ×2 uses
 
 ```python
 def is_production() -> bool

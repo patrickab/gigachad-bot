@@ -12514,7 +12514,7 @@ export interface operations {
         parameters: {
             query?: {
                 range?: "today" | "7d" | "30d" | "90d" | "month" | "all";
-                granularity?: "daily" | "monthly" | "projects";
+                granularity?: "daily" | "monthly";
                 refresh?: boolean;
             };
             header?: {

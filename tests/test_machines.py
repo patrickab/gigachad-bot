@@ -152,6 +152,14 @@ def test_lists_the_users_linux_machines_on_the_tailnet_without_a_task(tailnet):
     ]
 
 
+def test_names_the_machines_by_address_and_this_one_by_nothing(tailnet):
+    tailnet(desk=(answer(), {"ssh": None}), lab=(answer(), {"ssh": "me@cube"}), uni=(answer(), {"ssh": "uni"}))
+    assert asyncio.run(machines.host_names()) == {"": "desk", "cube.ts.net": "lab", "desk-1.ts.net": "desk"}
+
+    machines.machines_file().write_text("[{}]")
+    assert asyncio.run(machines.host_names()) == {}
+
+
 def test_never_probes_a_machine_without_a_task(network):
     network(cube=(AssertionError("probed"), {"tasks": []}), desk=(answer(), {}))
     statuses = asyncio.run(machines.machine_statuses(machines.load_machines()))

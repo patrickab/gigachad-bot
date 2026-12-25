@@ -83,7 +83,20 @@ def test_a_previews_backend_starts_no_usage_refresh_no_preview_cleanup_and_no_pl
         sweep_calls["factory_sessions"].start.assert_called_once()
 
 
-def test_only_production_exchanges_settings_with_the_other_hosts(sweep_calls: dict[str, MagicMock]) -> None:
+def test_development_reads_the_other_hosts_usage_but_exchanges_nothing(
+    sweep_calls: dict[str, MagicMock], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GIGACHAD_ENV", "development")
+    with TestClient(server.app):
+        sweep_calls["usage_sync"].start.assert_called_once()
+        sweep_calls["settings_sync"].start.assert_not_called()
+        sweep_calls["login_sync"].start.assert_not_called()
+
+
+def test_only_production_exchanges_settings_with_the_other_hosts(
+    sweep_calls: dict[str, MagicMock], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("GIGACHAD_ENV", raising=False)
     with TestClient(server.app):
         sweep_calls["settings_sync"].start.assert_not_called()
         sweep_calls["usage_sync"].start.assert_not_called()
