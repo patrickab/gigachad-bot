@@ -20,15 +20,14 @@ vi.mock("@/features/threads/useThread", async () => {
 vi.mock("@/lib/client", () => ({ openThreadBrowser: fake.open }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
-import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
+import { FilePanelProvider, FilePanelSlot, FilePanelToggle } from "@/features/editor/FilePanel"
 import { useThreadBrowser } from "../useThreadBrowser"
 
 function Harness() {
-  const { panel, openButton } = useThreadBrowser("thread-1")
-  return <>{openButton}{panel}</>
+  return useThreadBrowser("thread-1")
 }
 
-const tab = () => <FilePanelProvider><Harness /><FilePanelSlot /></FilePanelProvider>
+const tab = () => <FilePanelProvider><Harness /><FilePanelToggle /><FilePanelSlot /></FilePanelProvider>
 
 /** The thread with one browser call: running, or answered; the turn runs as long as the call unless told otherwise. */
 function setBrowserCall(isRunning: boolean, isTurnRunning = isRunning) {
@@ -40,7 +39,7 @@ function setBrowserCall(isRunning: boolean, isTurnRunning = isRunning) {
 }
 
 const panel = () => screen.queryByRole("region", { name: "Browser" })
-const closePanel = () => fireEvent.click(screen.getByRole("button", { name: /Close.*Agent/ }))
+const closePanel = () => fireEvent.click(screen.getByRole("button", { name: "Close Browser" }))
 
 beforeEach(() => {
   // Reports a size at once, as a shown panel has one
@@ -64,7 +63,8 @@ it("stays closed for an earlier browser call and opens, starting the browser, on
   expect(panel()).not.toBeInTheDocument()
   expect(fake.open).not.toHaveBeenCalled()
 
-  fireEvent.click(screen.getByRole("button", { name: "Open the agent's browser" }))
+  fireEvent.click(screen.getByRole("button", { name: "Open file panel" }))
+  fireEvent.click(screen.getByRole("button", { name: "Browser" }))
   expect(panel()).toBeInTheDocument()
   expect(fake.start).toHaveBeenCalled()
 })
@@ -85,4 +85,16 @@ it("opens with a running browser call without starting a browser; closed by the 
   expect(panel()).not.toBeInTheDocument()
   setBrowserCall(true)
   expect(panel()).toBeInTheDocument()
+})
+
+it("opens with a running browser call after the user opened and closed the empty panel", () => {
+  setBrowserCall(false)
+  render(tab())
+  fireEvent.click(screen.getByRole("button", { name: "Open file panel" }))
+  fireEvent.click(screen.getByRole("button", { name: "Close file panel" }))
+
+  setBrowserCall(true)
+  expect(panel()).toBeInTheDocument()
+  // The top bar's toggle is only there while the panel is shut
+  expect(screen.queryByRole("button", { name: "Open file panel" })).not.toBeInTheDocument()
 })

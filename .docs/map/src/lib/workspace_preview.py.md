@@ -6,7 +6,7 @@ A workspace is a separate worktree an agent edits in. Selecting one starts the p
 
 Consumes:
 - The `preview` section of the workspace folder's `factory.yaml`, in its live variant
-- The ports, lock, process handling and state folder of `lib.factory_preview`, including many of its private helpers
+- The ports, locks, process handling and state folder of `lib.factory_preview`, including many of its private helpers
 - The development database, copied when the section says `database: copy`
 - The machine's `warm_previews` setting, the size of a repository's warm set
 
@@ -16,16 +16,19 @@ Provides:
 
 Invariants:
 - The port of each name the section still has, the agent's address and an empty-made database stay from the first selection until the preview is forgotten, also while it is stopped; a section that changed to `database: copy` replaces that database at the next start
-- A selection stops only the least recently selected other previews of its own repository, beyond `warm_previews`
+- A selection, after its own preview started, stops only the least recently selected other previews of its repository beyond `warm_previews` that were selected before it
+- State is changed under that preview's own lock; ports are chosen and written under the lock all previews share
+- No preview's lock is held while another's is taken, so warm-set stops happen after the selection released its own
 - With `database: copy` every start except a restart after a crash gets a fresh database copy; a stop or a start whose copy, setup or launch failed drops the copy, a start that only never became ready keeps it until the next selection or stop
-- State is changed only under the lock shared with task previews
 
 State:
 - `state.json` per preview beside those of the task previews, under the key `live-<workspace id>`
 - One throwaway database `gigachad_preview_<key>` per preview whose section asks for a database, made empty or as a copy
 
 Facts:
-- The database copy runs outside the lock in its own process, this module started with `python -m`, which then starts the preview's processes: selecting does not wait for it
+- The database copy runs outside the locks in its own process, this module started with `python -m`, which then starts the preview's processes: selecting does not wait for it
+- A selection reads its answer before it stops others: stopping takes long enough for the new preview to be up already
+- An older preview still in its setup is stopped only once that setup ends, so the selection returns late and both run meanwhile
 - The copying process turns SIGTERM into an interrupt, so that a stop also cancels a running `CREATE DATABASE`
 - HTTP probes run while a preview starts; once ready, a status read answers `ready` while its processes live, also when one reloads or hangs, and only `open_for_agent` probes it again
 - After a preview was ready only an ended process is a crash, and the next status call or selection restarts it

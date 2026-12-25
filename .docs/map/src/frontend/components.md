@@ -117,13 +117,12 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`HtmlFrame`](components/content/HtmlFrame.tsx.md#interface-HtmlFrame) | function | ×4 | ×4 |  | `src/frontend/components/content/HtmlFrame.tsx:95-136` |
 | [`InlineConfirm`](components/ui/InlineConfirm.tsx.md#interface-InlineConfirm) | function | ×4 | ×5 | One-line yes/no question: Enter on the question answers yes, Escape no, both answers are also buttons. | `src/frontend/components/ui/InlineConfirm.tsx:12-34` |
 | [`LazyPdfViewer`](components/content/LazyPdfViewer.tsx.md#interface-LazyPdfViewer) | constant | ×4 | ×4 | The single lazy entry point into PdfViewer and PdfPages. It lives in its own module on purpose: a dynamic import is… | `src/frontend/components/content/LazyPdfViewer.tsx:10-13` |
-| [`PanelToggleButton`](components/ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
+| [`PanelToggleButton`](components/ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×4 | ×7 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:11-28` |
 | [`PdfDocument`](components/content/pdf/pdfLayout.ts.md#interface-PdfDocument) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:3` |
 | [`PickerGroup`](components/ui/CommandPicker.tsx.md#interface-PickerGroup) | interface | ×4 | ×6 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:27` |
 | [`PopoverSelector`](components/ui/PopoverSelector.tsx.md#interface-PopoverSelector) | function | ×4 | ×4 |  | `src/frontend/components/ui/PopoverSelector.tsx:75-168` |
 | [`SessionCard`](components/ui/SessionCard.tsx.md#interface-SessionCard) | function | ×4 | ×4 |  | `src/frontend/components/ui/SessionCard.tsx:24-48` |
 | [`SidePanel`](components/ui/SidePanel.tsx.md#interface-SidePanel) | function | ×4 | ×8 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:132-183` |
-| [`TopBarPanelButton`](components/ui/PanelToggleButton.tsx.md#interface-TopBarPanelButton) | function | ×4 | ×4 | Opens a side panel from a pill of the top bar. | `src/frontend/components/ui/PanelToggleButton.tsx:31-37` |
 | [`useTopBarFit`](components/ui/TopBarFit.tsx.md#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/TopBarFit.tsx:23-25` |
 | [`Field`](components/ui/Field.tsx.md#interface-Field) | function | ×3 | ×18 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
 | [`MissingFile`](components/content/MissingFile.tsx.md#interface-MissingFile) | function | ×3 | ×3 | Says that the file `name` is missing, in place of its content. | `src/frontend/components/content/MissingFile.tsx:16-27` |
@@ -221,6 +220,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`SIDEBAR_CARD_CLASS`](components/ui/SidePanel.tsx.md#interface-SIDEBAR_CARD_CLASS) | constant | ×1 | ×1 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the… | `src/frontend/components/ui/SidePanel.tsx:31` |
 | [`SelectionCard`](components/ui/SelectionCard.tsx.md#interface-SelectionCard) | function | ×1 | ×2 | A card at the selection's `bounds`, closed by Escape; `onPressOutside` (default: close) takes any press beside it, also… | `src/frontend/components/ui/SelectionCard.tsx:27-59` |
 | [`TREE_META_TEXT`](components/ui/TreeGuides.tsx.md#interface-TREE_META_TEXT) | constant | ×1 | ×1 | The meta columns' text: small, monospace, tabular. | `src/frontend/components/ui/TreeGuides.tsx:27` |
+| [`TopBarPanelButton`](components/ui/PanelToggleButton.tsx.md#interface-TopBarPanelButton) | function | ×1 | ×1 | Shows one panel from a pill of a bar: `isShown` marks the panel in view, `isActive` puts a dot on one something works… | `src/frontend/components/ui/PanelToggleButton.tsx:33-40` |
 | [`TreeActionButton`](components/ui/file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×5 | A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`. | `src/frontend/components/ui/file-tree/FileTree.tsx:137-149` |
 | [`TreeContinuingGuides`](components/ui/TreeGuides.tsx.md#interface-TreeContinuingGuides) | function | ×1 | ×1 | The guides of the levels above that run on, over the full height of the enclosing `relative` box. | `src/frontend/components/ui/TreeGuides.tsx:48-50` |
 | [`WorktreesIcon`](components/ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Hierarchy glyph: one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
@@ -531,7 +531,7 @@ nothing static pulls the target module in, so re-exporting this from
 PdfViewer.tsx itself would drag react-pdf and pdf.js into every importer's
 server bundle.
 
-**`PanelToggleButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:9-26` · function · ×4 files · ×7 uses
+**`PanelToggleButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:11-28` · function · ×4 files · ×7 uses
 
 ```tsx
 export function PanelToggleButton({ open, onClick, openLabel, closeLabel, side = "right" }: {
@@ -605,14 +605,6 @@ A sidebar card floating at the `side` edge of the window, the app's one sidebar 
 - `sheet` lays it out as a bottom sheet as wide as its parent; it may come and go, the content stays mounted.
   Its top 44 px pull it down: what is to be pressed there needs `relative z-20`
 - Scrolling content goes in a `SidePanelScroll`
-
-**`TopBarPanelButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:31-37` · function · ×4 files · ×4 uses
-
-```tsx
-export function TopBarPanelButton({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void })
-```
-
-Opens a side panel from a pill of the top bar.
 
 **`useTopBarFit`** · `src/frontend/components/ui/TopBarFit.tsx:23-25` · function · ×4 files · ×4 uses
 
@@ -1553,6 +1545,14 @@ export const TREE_META_TEXT
 ```
 
 The meta columns' text: small, monospace, tabular.
+
+**`TopBarPanelButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:33-40` · function · ×1 files · ×1 uses
+
+```tsx
+export function TopBarPanelButton({ icon: Icon, label, isShown, isActive = false, onClick }: { icon: LucideIcon; label: string; isShown: boolean; isActive?: boolean; onClick: () => void })
+```
+
+Shows one panel from a pill of a bar: `isShown` marks the panel in view, `isActive` puts a dot on one something works in.
 
 **`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:137-149` · function · ×1 files · ×5 uses
 

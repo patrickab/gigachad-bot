@@ -13,6 +13,7 @@ import { Centered, isFramed, PreviewBody, type PreviewProps } from "./PreviewBod
 
 /** The file panel's pinned tab after the browser (2). */
 const PREVIEW_TAB_ORDER = 3
+export const PREVIEW_TAB_ID = "preview"
 
 /** The panel: the preview's address and "open as app" above its body; a note instead while it is shown as the app. */
 export function ThreadPreviewPanel({ preview, actions, isShownAsApp }: PreviewProps & { isShownAsApp: boolean }) {
@@ -32,7 +33,7 @@ export function ThreadPreviewPanel({ preview, actions, isShownAsApp }: PreviewPr
 
 export function PreviewTab(props: PreviewProps & { isShownAsApp: boolean }) {
   return (
-    <PinnedPanel id="preview" label="Preview" icon={Eye} order={PREVIEW_TAB_ORDER} onClose={props.actions.close} revealKey={props.actions.revealKey}>
+    <PinnedPanel id={PREVIEW_TAB_ID} label="Preview" icon={Eye} order={PREVIEW_TAB_ORDER} onClose={props.actions.close} revealKey={props.actions.revealKey}>
       <ThreadPreviewPanel {...props} />
     </PinnedPanel>
   )

@@ -571,8 +571,8 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   outcome (`WaveOutcome.tsx`: reviews newest first with findings and a link to the reviewer's session, failed gate
   runs, the merged commit range). Waves of one column sharing a tag
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
-- **Factory panel in a Pi tab** (`features/pi/FactorySidebar.tsx`): the top bar's Factory button reveals the file panel's
-  Factory tab (opening a brainstorm first when the session has none), with three tabs: Plans (the brainstorm, below), Analytics
+- **Factory panel in a Pi tab** (`features/pi/FactorySidebar.tsx`): the Factory button in the file panel's
+  own bar reveals its Factory tab (opening a brainstorm first when the session has none), with three tabs: Plans (the brainstorm, below), Analytics
   (`WaveAnalytics.tsx`: `insights` over all waves or one of the session) and Docs (`FactoryDocs.tsx`: what an agent loads of the
   repository's map). It shows only under the agent window host (`agentWindow.ts`, provided by `WorkspaceSurface.tsx`); every agent
   click in it opens that agent's floating window (`features/factory/AgentWindow.tsx`) by handle, never the task view.

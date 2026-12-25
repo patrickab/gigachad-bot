@@ -66,6 +66,7 @@ import { BrainstormDocument } from "./BrainstormDocument"
 import { documentOf, OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
 import { FactoryDocs } from "./FactoryDocs"
 import { FactoryReleaseRow } from "./FactoryRelease"
+import { FACTORY_TAB_ID } from "./factoryTab"
 import { DecideInbox } from "./DecideInbox"
 import { DecidedForYouList, useDecidedForYou } from "./DecidedForYou"
 import { decisionItems, decisionsByNode, type DecisionItem } from "./decideInbox"
@@ -79,8 +80,6 @@ import { useFastLaneTasks } from "./useFastLaneTasks"
 import type { SessionFactory } from "./useSessionWaves"
 import { WaveAnalytics } from "./WaveAnalytics"
 
-/** The panel's pinned tab in the file panel. */
-const FACTORY_TAB_ID = "factory"
 /** First of the file panel's pinned tabs, before `/btw`. */
 const FACTORY_TAB_ORDER = 0
 /** localStorage key prefix of the open document, followed by the brainstorm store. */

@@ -1,11 +1,11 @@
 // A thread's browser in the Pi tab (contract session-browser, "Frontend panel"): the `Agent` pinned tab of the file panel.
-// - Closed until the agent calls the `browser` tool or the user clicks `openButton`, which is there once the thread called it. Closed by
+// - Closed until the agent calls the `browser` tool or the user clicks its button in the panel's bar, which is there once the thread called it. Closed by
 //   the user during a turn it stays closed until a later turn's call or the click; closing leaves the browser to its idle shutdown
 // - The stream (`@/lib/client` `openThreadBrowser`) is open only while the tab is shown; the panel reports that from its size
 // - Frames are drawn straight into the panel's canvas, outside React state, and acked once drawn; only a change of the
 //   device size re-renders
 // - The transcript is read in its own component (`ThreadBrowserTab`), so a streamed delta re-renders neither `ThreadTab` nor
-//   the panel; `PiTab.tsx` passes `panel` into `ThreadView`'s `aside`
+//   the panel; `PiTab.tsx` passes it into `ThreadView`'s `aside`
 "use client"
 
 import { Globe } from "lucide-react"
@@ -14,16 +14,9 @@ import {
   openThreadBrowser, type BrowserConnection, type BrowserFrame, type BrowserInput, type BrowserPage, type BrowserStatus, type LiveThreadState,
   type ThreadBrowserSession,
 } from "@/lib/client"
-import { TopBarPanelButton } from "@/components/ui/PanelToggleButton"
+import { PanelLauncher } from "@/features/editor/FilePanel"
 import { useThreadSelector } from "@/features/threads/useThread"
-import { BrowserTab } from "./BrowserPanel"
-
-export interface ThreadBrowser {
-  /** The browser tab of the file panel; renders nothing while closed. */
-  panel: ReactNode
-  /** Opens the tab, and the browser with it, while the tab is closed and the thread called the browser tool. */
-  openButton: ReactNode
-}
+import { BROWSER_TAB_ID, BrowserTab } from "./BrowserPanel"
 
 export interface DeviceSize {
   width: number
@@ -48,6 +41,9 @@ export interface BrowserView {
   /** Start the browser when none runs. */
   start: () => void
 }
+
+/** In the file panel's bar after the findings (0). */
+const BROWSER_LAUNCHER_ORDER = 1
 
 /** The tool's name however a harness prefixes it: `browser`, `mcp__gigachad__browser`, `gigachad.browser`. */
 const BROWSER_TOOL_NAME = /(^|__|[.:/])browser$/
@@ -160,17 +156,17 @@ function ThreadBrowserTab({ threadId, opener, setOpener }: { threadId: string; o
   return <OpenBrowserTab threadId={threadId} isActing={isActing} opener={opener} onClose={close} />
 }
 
-function OpenBrowserButton({ threadId, onOpen }: { threadId: string; onOpen: () => void }) {
+/** The browser's button in the file panel's bar, there once the thread called the browser tool. */
+function BrowserLauncher({ threadId, onOpen }: { threadId: string; onOpen: () => void }) {
   const hasBrowserCall = useThreadSelector(threadId, selectHasBrowserCall)
-  return hasBrowserCall ? <TopBarPanelButton icon={Globe} label="Open the agent's browser" onClick={onOpen} /> : null
+  return hasBrowserCall ? <PanelLauncher id={BROWSER_TAB_ID} label="Browser" icon={Globe} order={BROWSER_LAUNCHER_ORDER} onOpen={onOpen} /> : null
 }
 
-export function useThreadBrowser(threadId: string): ThreadBrowser {
+/** The thread's browser for the file panel: its tab while open and its button. */
+export function useThreadBrowser(threadId: string): ReactNode {
   const [opener, setOpener] = useState<Opener>(null)
-  const panel = useMemo(() => <ThreadBrowserTab threadId={threadId} opener={opener} setOpener={setOpener} />, [threadId, opener])
-  const openButton = useMemo(
-    () => (opener === null ? <OpenBrowserButton threadId={threadId} onOpen={() => setOpener("user")} /> : null),
-    [threadId, opener],
-  )
-  return { panel, openButton }
+  return useMemo(() => <>
+    <BrowserLauncher threadId={threadId} onOpen={() => setOpener((current) => current ?? "user")} />
+    <ThreadBrowserTab threadId={threadId} opener={opener} setOpener={setOpener} />
+  </>, [threadId, opener])
 }

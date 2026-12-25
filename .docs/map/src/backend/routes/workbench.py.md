@@ -10,6 +10,7 @@ Consumes:
 - Agent roles named `workbench-<kind>`, which carry the prompt for each kind of file
 - LaTeX template sets for presentations and letters, including the image macro a set may have
 - PDF text extraction, whose markdown a PDF chat reads
+- The record of imported threads, which maps an old session id to the thread imported from it
 
 Provides:
 - For any supported path or stored key, the file to open and its kind
@@ -36,6 +37,7 @@ Facts:
 - Pasting an image into LaTeX can also edit the root file: `graphicx` is added when it is not loaded
 - A linked thread the user does not own is treated as lost: the active one is replaced, one asked for by id answers 404
 - Old links hold Pi session ids from before chats were threads; on open and list they are rewritten to the user's continuable imported thread, or stay when there is none, except an active one, which resuming the chat replaces by a new thread
+- That import is found by one database read on the session id ending the original's file name (`_<id>.jsonl`), without looking for the file on disk: a deleted original still resolves, one named otherwise does not
 - Inside the chat-opening handler a local `config` shadows the settings module of that name, so settings cannot be read there
 
 ## Directory

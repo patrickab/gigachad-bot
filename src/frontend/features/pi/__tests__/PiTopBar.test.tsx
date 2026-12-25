@@ -48,7 +48,7 @@ function topBarSlots(): PiTopBarSlots & { bar: HTMLElement } {
   const bar = document.createElement("div")
   const [thinking, model, usage] = [0, 1, 2].map(() => bar.appendChild(document.createElement("div")))
   document.body.append(bar)
-  return { bar, thinking, model, usage, brainstorm: null, panels: null }
+  return { bar, thinking, model, usage }
 }
 
 describe("PiTopBar", () => {

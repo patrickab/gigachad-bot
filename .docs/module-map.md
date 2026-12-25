@@ -1454,6 +1454,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── decideInbox.ts                Collects everything waiting for the owner's decision into one ordered inbox for the Factory sidebar
 │   │   │   │   ├── factoryCard.ts                Reads and checks the event cards the agent factory attaches to its notices, and derives what their view needs
 │   │   │   │   ├── factoryDetail.ts              Writes the markdown shown in the factory's agent windows: orchestrators, reviewers, plans and scouts
+│   │   │   │   ├── factoryTab.ts                 The factory panel's tab id, shared by the panel (./FactorySidebar) and its launcher (./useThreadFactory). On its own…
 │   │   │   │   ├── factoryView.tsx               Shows factory events in a chat transcript as cards or as the agent's raw text, with a switch per tab and per card
 │   │   │   │   ├── fastLaneCards.ts              Builds the Plans tab's cards for single factory tasks started outside a plan, as building or landed
 │   │   │   │   ├── mapAgentView.ts               Loads what an agent role is given of a repository's map and arranges it as a directory tree with token counts
@@ -1484,7 +1485,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── useThreadBrowser.tsx          Shows the web browser an agent is using as a live panel tab that the user can watch and take control of.
 │   │   │   │   ├── useThreadContextBreakdown.ts  Loads what fills an agent thread's context window, for the popover in the top bar.
 │   │   │   │   ├── useThreadFactory.tsx          Connects an agent thread to the agent factory: its Factory panel, the top bar's button, active agents and cost.
-│   │   │   │   ├── useThreadFindings.tsx         The findings of a thread's repository in the Pi tab: the top bar's Findings button and the pinned panel it opens.
+│   │   │   │   ├── useThreadFindings.tsx         The findings of a thread's repository in the Pi tab: the pinned panel and its button in the file panel's bar.
 │   │   │   │   ├── useThreadPreview.tsx          Shows the running preview of a thread's code changes in a panel tab or as a whole-window app.
 │   │   │   │   ├── useThreadRoster.tsx           Shows the subagents an agent thread started and fetches the details of the one the user inspects.
 │   │   │   │   ├── useThreadSideQuestion.tsx     Handles `/btw` side questions: asks them on a hidden copy of the thread, so the main conversation stays untouched.

@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/useThreadFindings.tsx`
 
-The findings of a thread's repository in the Pi tab: the top bar's Findings button and the pinned panel it opens.
+The findings of a thread's repository in the Pi tab: the pinned panel and its button in the file panel's bar.
 
 ## Directory
 
@@ -10,7 +10,6 @@ The findings of a thread's repository in the Pi tab: the top bar's Findings butt
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../components/ui/DocumentLoadState.tsx.md)
-- [`src/frontend/components/ui/PanelToggleButton.tsx`](../../components/ui/PanelToggleButton.tsx.md)
 - [`src/frontend/components/ui/SidePanel.tsx`](../../components/ui/SidePanel.tsx.md)
 - [`src/frontend/components/ui/StyledSelect.tsx`](../../components/ui/StyledSelect.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
@@ -28,22 +27,22 @@ The findings of a thread's repository in the Pi tab: the top bar's Findings butt
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadFindings`](#interface-useThreadFindings) | function | ×1 | ×1 | The Findings panel of a thread whose folder is `repo`, closed until its button is clicked. | `src/frontend/features/pi/useThreadFindings.tsx:78-91` |
-| [`FindingsView`](#interface-FindingsView) | function | ×0 | ×0 |  | `src/frontend/features/pi/useThreadFindings.tsx:40-75` |
+| [`useThreadFindings`](#interface-useThreadFindings) | function | ×1 | ×1 | The Findings panel of a thread whose folder is `repo`, closed until its button is clicked. | `src/frontend/features/pi/useThreadFindings.tsx:79-91` |
+| [`FindingsView`](#interface-FindingsView) | function | ×0 | ×0 |  | `src/frontend/features/pi/useThreadFindings.tsx:41-76` |
 
 <a id="interface-useThreadFindings"></a>
 
-**`useThreadFindings`** · `src/frontend/features/pi/useThreadFindings.tsx:78-91` · function · ×1 files · ×1 uses
+**`useThreadFindings`** · `src/frontend/features/pi/useThreadFindings.tsx:79-91` · function · ×1 files · ×1 uses
 
 ```tsx
-export function useThreadFindings(repo: string): { panel: ReactNode; openButton: ReactNode }
+export function useThreadFindings(repo: string): ReactNode
 ```
 
 The Findings panel of a thread whose folder is `repo`, closed until its button is clicked.
 
 <a id="interface-FindingsView"></a>
 
-**`FindingsView`** · `src/frontend/features/pi/useThreadFindings.tsx:40-75` · function · ×0 files · ×0 uses
+**`FindingsView`** · `src/frontend/features/pi/useThreadFindings.tsx:41-76` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FindingsView({ repo }: { repo: string })

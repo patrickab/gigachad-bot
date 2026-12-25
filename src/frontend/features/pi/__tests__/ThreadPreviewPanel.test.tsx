@@ -9,7 +9,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
-import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
+import { FilePanelProvider, FilePanelSlot, FilePanelToggle } from "@/features/editor/FilePanel"
 import { useThreadPreview } from "../useThreadPreview"
 import { KEEP_ALIVE_MS } from "../useWorkspacePreview"
 
@@ -35,8 +35,7 @@ function answer(state: ThreadWorkspaceState) {
 }
 
 function ThreadPreviewHarness({ id }: { id: string }) {
-  const { panel, openButton } = useThreadPreview(id)
-  return <>{openButton}{panel}</>
+  return useThreadPreview(id)
 }
 
 function tabValue(isActive: boolean): TabContextValue {
@@ -48,10 +47,17 @@ function threadTab(isActive: boolean) {
     <TabContext.Provider value={tabValue(isActive)}>
       <FilePanelProvider>
         <ThreadPreviewHarness id={threadId} />
+        <FilePanelToggle />
         <FilePanelSlot />
       </FilePanelProvider>
     </TabContext.Provider>
   )
+}
+
+/** Open the empty side panel and give its Preview button. */
+async function previewButton() {
+  fireEvent.click(await screen.findByRole("button", { name: "Open file panel" }))
+  return screen.getByRole("button", { name: "Preview" })
 }
 
 const renderThreadTab = (isActive = true) => render(threadTab(isActive))
@@ -78,7 +84,7 @@ describe("useThreadPreview", () => {
     renderThreadTab()
     await waitFor(() => expect(api.readThreadWorkspace).toHaveBeenCalled())
     await Promise.resolve()
-    expect(screen.queryByRole("tab", { name: /Preview/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Preview", hidden: true })).not.toBeInTheDocument()
     expect(screen.queryByTitle("Workspace preview")).not.toBeInTheDocument()
   })
 
@@ -86,7 +92,7 @@ describe("useThreadPreview", () => {
     answer({ workspace: OPEN_WORKSPACE, preview: preview({ state: "stopped", url: null }) })
     const view = renderThreadTab(false)
     view.rerender(threadTab(true))
-    await screen.findByRole("button", { name: "Open the preview" })
+    await previewButton()
     expect(api.selectThreadPreview).not.toHaveBeenCalled()
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
   })
@@ -96,12 +102,13 @@ describe("useThreadPreview", () => {
     const view = renderThreadTab()
     api.selectThreadPreview.mockResolvedValue({ workspace: OPEN_WORKSPACE, preview: preview() })
     api.stopThreadPreview.mockResolvedValue({ workspace: OPEN_WORKSPACE, preview: preview({ state: "stopped", url: null }) })
-    fireEvent.click(await screen.findByRole("button", { name: "Open the preview" }))
+    fireEvent.click(await previewButton())
     await screen.findByTitle("Workspace preview")
-    expect(screen.queryByRole("button", { name: "Open the preview" })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Preview" })).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }))
 
-    fireEvent.click(screen.getByRole("button", { name: /Close.*Preview/ }))
-    await screen.findByRole("button", { name: "Open the preview" })
+    fireEvent.click(screen.getByRole("button", { name: "Close Preview" }))
+    await waitFor(() => expect(screen.getByRole("button", { name: "Preview" })).toHaveAttribute("aria-pressed", "false"))
     expect(api.stopThreadPreview).toHaveBeenCalledWith(threadId)
     view.rerender(threadTab(false))
     view.rerender(threadTab(true))
@@ -114,7 +121,7 @@ describe("useThreadPreview", () => {
     answer({ workspace: OPEN_WORKSPACE, preview: preview({ state: "stopped", url: null }) })
     renderThreadTab()
     api.selectThreadPreview.mockRejectedValue(new Error("No free preview port"))
-    fireEvent.click(await screen.findByRole("button", { name: "Open the preview" }))
+    fireEvent.click(await previewButton())
     expect(await screen.findByText("No free preview port")).toBeInTheDocument()
   })
 

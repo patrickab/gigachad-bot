@@ -1,19 +1,18 @@
-// The findings of a thread's repository in the Pi tab: the top bar's Findings button and the pinned panel it opens.
+// The findings of a thread's repository in the Pi tab: the pinned panel and its button in the file panel's bar.
 // - The backend renders the overview as Markdown (open findings by priority, then what was closed or settled); this view only shows it
 // - Read again every 10 s while shown in the active tab, so findings an agent settles or closes move without a reload
 // - Read only: findings are settled and closed by telling the agent
-// - `PiTab.tsx` puts `panel` into `ThreadView`'s `aside` and `openButton` into the tab's top bar
+// - `PiTab.tsx` puts the panel into `ThreadView`'s `aside`
 "use client"
 
 import { ListChecks } from "lucide-react"
 import { useMemo, useState, type ReactNode } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
-import { TopBarPanelButton } from "@/components/ui/PanelToggleButton"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { useTabActive } from "@/contexts/TabContext"
-import { PinnedPanel, usePanelTabShown } from "@/features/editor/FilePanel"
+import { PanelLauncher, PinnedPanel, usePanelTabShown } from "@/features/editor/FilePanel"
 import { usePolling } from "@/hooks/usePolling"
 import { listExplorations, loadFindingsOverview } from "@/lib/client"
 import { baseName } from "@/lib/paths"
@@ -21,6 +20,8 @@ import { describeError } from "@/lib/utils"
 
 /** The file panel's last pinned tab, after the diff and the widgets (4). */
 const FINDINGS_TAB_ORDER = 5
+/** First in the file panel's bar, before the browser (1), the preview (2) and the factory (3). */
+const FINDINGS_LAUNCHER_ORDER = 0
 const FINDINGS_TAB_ID = "findings"
 const REFRESH_MS = 10_000
 
@@ -75,17 +76,16 @@ export function FindingsView({ repo }: { repo: string }) {
 }
 
 /** The Findings panel of a thread whose folder is `repo`, closed until its button is clicked. */
-export function useThreadFindings(repo: string): { panel: ReactNode; openButton: ReactNode } {
+export function useThreadFindings(repo: string): ReactNode {
   const [isOpen, setOpen] = useState(false)
   // Counts the clicks: each one reveals the tab, also while the panel is open behind another
   const [openCount, setOpenCount] = useState(0)
-  const panel = useMemo(() => isOpen && (
-    <PinnedPanel id={FINDINGS_TAB_ID} label="Findings" icon={ListChecks} order={FINDINGS_TAB_ORDER} onClose={() => setOpen(false)} revealKey={String(openCount)}>
-      <FindingsView repo={repo} />
-    </PinnedPanel>
-  ), [isOpen, openCount, repo])
-  const openButton = useMemo(() => (
-    <TopBarPanelButton icon={ListChecks} label="Findings" onClick={() => { setOpen(true); setOpenCount((count) => count + 1) }} />
-  ), [])
-  return { panel, openButton }
+  return useMemo(() => <>
+    <PanelLauncher id={FINDINGS_TAB_ID} label="Findings" icon={ListChecks} order={FINDINGS_LAUNCHER_ORDER} onOpen={() => { setOpen(true); setOpenCount((count) => count + 1) }} />
+    {isOpen && (
+      <PinnedPanel id={FINDINGS_TAB_ID} label="Findings" icon={ListChecks} order={FINDINGS_TAB_ORDER} onClose={() => setOpen(false)} revealKey={String(openCount)}>
+        <FindingsView repo={repo} />
+      </PinnedPanel>
+    )}
+  </>, [isOpen, openCount, repo])
 }

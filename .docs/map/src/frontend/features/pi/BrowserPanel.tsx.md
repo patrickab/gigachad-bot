@@ -9,8 +9,9 @@ Consumes:
 - The app-wide meaning of `data-terminal`: capture-phase shortcuts that check it leave the element's keys alone
 
 Provides:
-- Reports whether the panel has a size, by which the caller streams: a hidden tab stops the stream, a collapsed file panel does not
+- Reports whether its stage has a size; the caller streams only while it has one and the file panel shows the tab
 - Requests a page viewport that follows the panel's aspect ratio, debounced, at least desktop width and rounded to a step
+- The id of its pinned tab, by which the caller asks the file panel whether the tab is shown
 
 Invariants:
 - Input is sent only while this view holds control
@@ -22,7 +23,7 @@ State:
 - The measured stage size, kept by a ResizeObserver
 
 Facts:
-- Visibility is read from the panel's own size: a hidden pinned tab is display none and measures 0x0
+- A size alone does not mean the tab can be seen: a hidden pinned tab or app tab is display none and measures 0x0, but a collapsed file panel keeps its content's width
 - Keys are taken by native listeners on the canvas that stop the event: React's root can be the document, where a synthetic stopPropagation comes too late for the tab shortcuts
 - The desktop app's zoom keys listen in the window's capture phase without checking `data-terminal`, so they still zoom the app while control is held
 - The list of open pages is for display only; pages cannot be switched from here
@@ -47,12 +48,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrowserTab`](#interface-BrowserTab) | function | ×1 | ×1 | The browser as a tab of the file panel. | `src/frontend/features/pi/BrowserPanel.tsx:211-217` |
+| [`BROWSER_TAB_ID`](#interface-BROWSER_TAB_ID) | constant | ×1 | ×1 |  | `src/frontend/features/pi/BrowserPanel.tsx:210` |
+| [`BrowserTab`](#interface-BrowserTab) | function | ×1 | ×1 | The browser as a tab of the file panel. | `src/frontend/features/pi/BrowserPanel.tsx:213-219` |
 | [`BrowserPanel`](#interface-BrowserPanel) | function | ×0 | ×0 | The thread's browser: status and control on top, the live page below, fitted to the panel. | `src/frontend/features/pi/BrowserPanel.tsx:183-208` |
+
+<a id="interface-BROWSER_TAB_ID"></a>
+
+**`BROWSER_TAB_ID`** · `src/frontend/features/pi/BrowserPanel.tsx:210` · constant · ×1 files · ×1 uses
+
+```tsx
+export const BROWSER_TAB_ID
+```
 
 <a id="interface-BrowserTab"></a>
 
-**`BrowserTab`** · `src/frontend/features/pi/BrowserPanel.tsx:211-217` · function · ×1 files · ×1 uses
+**`BrowserTab`** · `src/frontend/features/pi/BrowserPanel.tsx:213-219` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BrowserTab({ isActing, onClose, revealKey, ...props }: BrowserProps & { isActing: boolean; onClose: () => void; revealKey: string | null })
