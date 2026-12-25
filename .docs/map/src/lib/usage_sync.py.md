@@ -25,7 +25,7 @@ Token usage of the user's other hosts: each host copies the others' records, so 
 | [`UsageFile`](#interface-UsageFile) | class | ×0 | ×0 | One session file's records, as rows of `usage_report.RECORD_COLUMNS`; none for a file that is gone. | `src/lib/usage_sync.py:33-37` |
 | [`changes_after`](#interface-changes_after) | function | ×0 | ×0 | The next batch of this host's own files for a host whose copy reaches change *after* of *feed*. | `src/lib/usage_sync.py:51-76` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/usage_sync.py:26` |
-| [`start`](#interface-start) | function | ×0 | ×0 | Follow the other hosts' usage for the backend's lifetime. Production only: they are its peers. | `src/lib/usage_sync.py:146-148` |
+| [`start`](#interface-start) | function | ×0 | ×0 | Follow the other hosts' usage for the backend's lifetime. It only reads from them, so the development backend may too. | `src/lib/usage_sync.py:146-148` |
 | [`stop`](#interface-stop) | function | ×0 | ×0 |  | `src/lib/usage_sync.py:151-155` |
 | [`store_changes`](#interface-store_changes) | function | ×0 | ×0 | Take a batch asked for at *position* over; False when another worker moved the copy on meanwhile. | `src/lib/usage_sync.py:86-101` |
 
@@ -84,7 +84,7 @@ log
 def start(pool: ConnectionPool) -> None
 ```
 
-Follow the other hosts' usage for the backend's lifetime. Production only: they are its peers.
+Follow the other hosts' usage for the backend's lifetime. It only reads from them, so the development backend may too.
 
 <a id="interface-stop"></a>
 

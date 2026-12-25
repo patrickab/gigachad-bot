@@ -28,6 +28,7 @@ Provides:
 - [`src/frontend/features/latex/DownloadPdfButton.tsx`](../../features/latex/DownloadPdfButton.tsx.md)
 - [`src/frontend/features/latex/present/PresentButton.tsx`](../../features/latex/present/PresentButton.tsx.md)
 - [`src/frontend/features/memory/MemoryWindow.tsx`](../../features/memory/MemoryWindow.tsx.md)
+- [`src/frontend/features/navigation/UsageDashboard.tsx`](../../features/navigation/UsageDashboard.tsx.md)
 - [`src/frontend/features/notebook/NotebookToolbar.tsx`](../../features/notebook/NotebookToolbar.tsx.md)
 - [`src/frontend/features/pi/BtwPanel.tsx`](../../features/pi/BtwPanel.tsx.md)
 - [`src/frontend/features/pi/PiSearchBar.tsx`](../../features/pi/PiSearchBar.tsx.md)
@@ -42,11 +43,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`IconButton`](#interface-IconButton) | function | ×21 | ×41 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
+| [`IconButton`](#interface-IconButton) | function | ×22 | ×42 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
 
 <a id="interface-IconButton"></a>
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:17-27` · function · ×21 files · ×41 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:17-27` · function · ×22 files · ×42 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, disabled, danger, className }: IconButtonProps)

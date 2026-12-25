@@ -36,6 +36,7 @@ Facts:
 ## Imported by
 
 - [`src/backend/routes/machines.py`](../backend/routes/machines.py.md)
+- [`src/backend/routes/threads.py`](../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../backend/routes/tool_server.py.md)
 - [`src/lib/login_sync.py`](login_sync.py.md)
 - [`src/lib/settings_sync.py`](settings_sync.py.md)
@@ -60,13 +61,14 @@ Facts:
 | [`Task`](#interface-Task) | constant | ×0 | ×0 |  | `src/lib/machines.py:39` |
 | [`host_addresses`](#interface-host_addresses) | function | ×0 | ×0 | This host's tailnet address, None when it is no host of a network, and those of the others. | `src/lib/machines.py:343-347` |
 | [`host_choices`](#interface-host_choices) | function | ×0 | ×0 | The hosts of the network, each asked now whether its gigachad answers. | `src/lib/machines.py:249-257` |
+| [`host_names`](#interface-host_names) | function | ×0 | ×0 | The machines' names by tailnet address, this one by ''. No machine is contacted. | `src/lib/machines.py:350-357` |
 | [`known_machines`](#interface-known_machines) | function | ×0 | ×0 | The saved machines with their tailnet addresses, then the user's other Linux machines on the tailnet. | `src/lib/machines.py:227-246` |
 | [`load_machines`](#interface-load_machines) | function | ×0 | ×0 |  | `src/lib/machines.py:211-218` |
 | [`machine_statuses`](#interface-machine_statuses) | function | ×0 | ×0 | Ask every machine that has a task at once; one that does not answer has a `problem`. | `src/lib/machines.py:260-262` |
 | [`machines_file`](#interface-machines_file) | function | ×0 | ×0 |  | `src/lib/machines.py:206-208` |
 | [`other_host_addresses`](#interface-other_host_addresses) | function | ×0 | ×0 | The tailnet addresses of the network's other hosts. | `src/lib/machines.py:338-340` |
 | [`save_machines`](#interface-save_machines) | function | ×0 | ×0 |  | `src/lib/machines.py:221-224` |
-| [`tailnet_login`](#interface-tailnet_login) | function | ×0 | ×0 | The login this machine belongs to on the tailnet, as Serve names it to the other hosts; None without a tailnet. | `src/lib/machines.py:350-356` |
+| [`tailnet_login`](#interface-tailnet_login) | function | ×0 | ×0 | The login this machine belongs to on the tailnet, as Serve names it to the other hosts; None without a tailnet. | `src/lib/machines.py:360-366` |
 
 <a id="interface-MachinesFileInvalid"></a>
 
@@ -212,6 +214,16 @@ async def host_choices() -> list[HostChoice]
 
 The hosts of the network, each asked now whether its gigachad answers.
 
+<a id="interface-host_names"></a>
+
+**`host_names`** · `src/lib/machines.py:350-357` · function · ×0 files · ×0 uses
+
+```python
+async def host_names() -> dict[str, str]
+```
+
+The machines' names by tailnet address, this one by ''. No machine is contacted.
+
 <a id="interface-known_machines"></a>
 
 **`known_machines`** · `src/lib/machines.py:227-246` · function · ×0 files · ×0 uses
@@ -270,7 +282,7 @@ def save_machines(machines: list[Machine]) -> None
 
 <a id="interface-tailnet_login"></a>
 
-**`tailnet_login`** · `src/lib/machines.py:350-356` · function · ×0 files · ×0 uses
+**`tailnet_login`** · `src/lib/machines.py:360-366` · function · ×0 files · ×0 uses
 
 ```python
 async def tailnet_login() -> str | None

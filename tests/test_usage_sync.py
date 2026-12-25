@@ -165,3 +165,47 @@ def test_a_database_restored_from_a_backup_gives_no_number_twice(sessions, pool)
 
     [file] = usage_sync.changes_after(pool, held.feed, held.change).files
     assert file.path.endswith("b.jsonl")
+
+
+def _hosts(pool: ConnectionPool, range_: usage_report.TimeRange = "all") -> list[tuple[str, bool, float]]:
+    report = usage_report.usage_report(pool, range_, "daily", {"": "desk", OTHER: "laptop"})
+    hosts = report["hostBreakdown"]
+    assert sum(host["cost"] for host in hosts) == pytest.approx(report["summary"]["totalCost"])
+    assert sum(host["tokens"] for host in hosts) == report["summary"]["totalTokens"]
+    return [(host["name"], host["isCurrent"], host["cost"]) for host in hosts]
+
+
+def test_the_hosts_add_up_to_the_total_and_a_shared_request_counts_for_this_host(sessions, pool) -> None:
+    _write(sessions / "here.jsonl", ("shared", 1.0), ("own", 2.0))
+    usage_report.refresh(pool)
+    assert _hosts(pool) == [("desk", True, 3.0)]
+
+    shared = "shared@2026-12-01T10:00:00.000Z"
+    usage_sync.store_changes(pool, OTHER, (None, 0), _batch(0, 5, {"/there.jsonl": [_record(shared, 1.0), _record("theirs", 4.0)]}))
+    assert _hosts(pool) == [("laptop", False, 4.0), ("desk", True, 3.0)]
+
+    (sessions / "here.jsonl").unlink()
+    usage_report.refresh(pool)
+    assert _hosts(pool) == [("laptop", False, 5.0)]
+
+
+def test_the_hosts_follow_the_time_range(sessions, pool) -> None:
+    today = ("today", datetime.now(UTC), *_record("", 3.0)[2:])
+    usage_sync.store_changes(pool, OTHER, (None, 0), _batch(0, 1, {"/a.jsonl": [today, _record("old", 4.0)]}))
+    with pool.connection() as connection:
+        connection.execute("UPDATE usage_records SET at = at - interval '2 years' WHERE entry_key = 'old'")
+        connection.execute("DELETE FROM usage_daily")
+    usage_report.refresh(pool)
+
+    assert _hosts(pool, "today") == [("laptop", False, 3.0)]
+    assert _hosts(pool) == [("laptop", False, 7.0)]
+
+
+def test_a_refresh_gives_older_daily_sums_their_host(sessions, pool) -> None:
+    usage_sync.store_changes(pool, OTHER, (None, 0), _batch(0, 1, {"/a.jsonl": [_record("theirs", 4.0)]}))
+    with pool.connection() as connection:
+        connection.execute("UPDATE usage_daily SET host = NULL")
+    assert _hosts(pool) == [("desk", True, 4.0)]
+
+    usage_report.refresh(pool)
+    assert _hosts(pool) == [("laptop", False, 4.0)]

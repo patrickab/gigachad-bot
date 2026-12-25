@@ -639,6 +639,7 @@ Keep the private hostname and loopback port stable.
 Schema and sync after a code rollback:
 
 - Step 0013 only deleted superseded `changes` rows (replay output identical) and added an index; older code just stops pruning.
+- Step 0044 added `usage_daily.host`: code from before it cannot read the table with it, so its usage dashboard answers 500 until rolled forward. Everything else works.
 - The sync stream tolerates frontend and backend from different revisions either way; an older backend replays from `since=0`.
 
 Repeat health, CORS, SSE and persistence verification before resuming use.

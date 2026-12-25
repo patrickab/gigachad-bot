@@ -278,8 +278,8 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`TopicEdit`](domain/memory.ts.md#interface-TopicEdit) | type | ×2 | ×2 | One edit of a batch; `expect` on update is the text last seen, a different stored text fails with `conflict`. | `src/frontend/lib/domain/memory.ts:20-25` |
 | [`TranscriptItem`](domain/threads.ts.md#interface-TranscriptItem) | type | ×2 | ×6 |  | `src/frontend/lib/domain/threads.ts:49` |
 | [`UsageGranularity`](domain/usageReport.ts.md#interface-UsageGranularity) | type | ×2 | ×3 |  | `src/frontend/lib/domain/usageReport.ts:5` |
-| [`UsageReport`](domain/usageReport.ts.md#interface-UsageReport) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/usageReport.ts:9-52` |
-| [`UsageTimeRange`](domain/usageReport.ts.md#interface-UsageTimeRange) | type | ×2 | ×3 |  | `src/frontend/lib/domain/usageReport.ts:4` |
+| [`UsageReport`](domain/usageReport.ts.md#interface-UsageReport) | interface | ×2 | ×7 |  | `src/frontend/lib/domain/usageReport.ts:9-54` |
+| [`UsageTimeRange`](domain/usageReport.ts.md#interface-UsageTimeRange) | type | ×2 | ×4 |  | `src/frontend/lib/domain/usageReport.ts:4` |
 | [`WIDGET_ERROR_UI_PART_TOOL`](domain/threads.ts.md#interface-WIDGET_ERROR_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:351` |
 | [`WIDGET_UI_PART_TOOL`](domain/threads.ts.md#interface-WIDGET_UI_PART_TOOL) | constant | ×2 | ×3 | The tool whose UI-only parts are widgets: HTML pages the agent shows the user. | `src/frontend/lib/domain/threads.ts:336` |
 | [`WorktreeList`](domain/files.ts.md#interface-WorktreeList) | type | ×2 | ×2 | A mount's worktrees; `is_clone`: the mount holds a `.git` folder, only clones have worktrees. | `src/frontend/lib/domain/files.ts:44` |
@@ -1621,13 +1621,13 @@ export type TranscriptItem
 export type UsageGranularity
 ```
 
-**`UsageReport`** · `src/frontend/lib/domain/usageReport.ts:9-52` · interface · ×2 files · ×3 uses
+**`UsageReport`** · `src/frontend/lib/domain/usageReport.ts:9-54` · interface · ×2 files · ×7 uses
 
 ```ts
 export interface UsageReport
 ```
 
-**`UsageTimeRange`** · `src/frontend/lib/domain/usageReport.ts:4` · type · ×2 files · ×3 uses
+**`UsageTimeRange`** · `src/frontend/lib/domain/usageReport.ts:4` · type · ×2 files · ×4 uses
 
 ```ts
 export type UsageTimeRange

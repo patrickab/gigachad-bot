@@ -144,7 +144,7 @@ _tasks: list[asyncio.Task[None]] = []
 
 
 def start(pool: ConnectionPool) -> None:
-    """Follow the other hosts' usage for the backend's lifetime. Production only: they are its peers."""
+    """Follow the other hosts' usage for the backend's lifetime. It only reads from them, so the development backend may too."""
     _tasks.append(asyncio.create_task(_pull_forever(pool), name="usage-sync"))
 
 

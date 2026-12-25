@@ -125,6 +125,7 @@ from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
 from lib import (
     engine,
     genai_host,
+    machines,
     pi_session_files,
     repository_index,
     thread_imports,
@@ -953,7 +954,8 @@ async def get_usage_report(
     """
     if refresh:
         await asyncio.to_thread(usage_report.refresh, get_postgres_pool())
-    return await asyncio.to_thread(usage_report.usage_report, get_postgres_pool(), time_range, granularity)
+    names = await machines.host_names()
+    return await asyncio.to_thread(usage_report.usage_report, get_postgres_pool(), time_range, granularity, names)
 
 
 @http_router.get("/usage/changes")

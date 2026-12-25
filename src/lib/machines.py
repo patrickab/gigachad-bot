@@ -347,6 +347,16 @@ async def host_addresses() -> tuple[str | None, list[str]]:
     return own, [host.address for host in hosts if host.ssh is not None and host.address is not None]
 
 
+async def host_names() -> dict[str, str]:
+    """The machines' names by tailnet address, this one by ''. No machine is contacted."""
+    try:
+        machines = await known_machines()
+    except MachinesFileInvalid:
+        return {}
+    names = {"" if machine.ssh is None else machine.address: machine.name for machine in machines}
+    return {address: name for address, name in names.items() if address is not None}
+
+
 async def tailnet_login() -> str | None:
     """The login this machine belongs to on the tailnet, as Serve names it to the other hosts; None without a tailnet."""
     output = await _tailnet_status()

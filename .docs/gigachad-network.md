@@ -26,7 +26,7 @@ Setting up a new host from scratch: [deployment.md, "Bring up a new machine"](de
 - **Host**: runs gigachad. May take tests (`ci`) beside `cpu` and `gpu` jobs.
 - **Workhorse**: compute only, reached over SSH. Nothing is installed on it and no root is needed.
 - The owner's selections (settings, model catalog and defaults, system prompts) are exchanged between the hosts by `src/lib/settings_sync.py`: the newest change wins.
-- The usage dashboard counts every host: each copies the others' usage records every few minutes (`src/lib/usage_sync.py`). A request that sits on several hosts counts once, a host that is off counts with what it sent last.
+- The usage dashboard counts every host: each copies the others' usage records every few minutes (`src/lib/usage_sync.py`). A request that sits on several hosts counts once, a host that is off counts with what it sent last. Per host, a shared request counts for the host whose dashboard is open, so the split differs between hosts while the total does not. The development app reads the other hosts too, previews never do.
 - Pi's logins for Anthropic, Mistral and OpenRouter are the same on every host (`src/lib/login_sync.py`): the newest wins, a logout counts too. One host renews them for all, because a renewal may replace the token the others hold. They never reach a workhorse.
 - Everything else stays on the machine it was made on: sessions, files, the list of machines, other keys and logins (`~/.secrets`, Claude Code, Codex). A synced model answers only where its login exists. Switching the host opens the other machine's gigachad, it does not move a session.
 - HTTPS and SSH are separate permissions: a host you can open may still refuse jobs, and the other way round.

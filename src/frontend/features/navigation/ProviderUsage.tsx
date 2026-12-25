@@ -6,6 +6,7 @@ import { useState } from "react"
 import { createPortal } from "react-dom"
 import { BarChart3, RefreshCw } from "lucide-react"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
+import { Meter } from "@/components/ui/Meter"
 import { cn } from "@/lib/utils"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { usePolling } from "@/hooks/usePolling"
@@ -44,12 +45,6 @@ const windowName = (id: string) => (id === "5h" ? "5-hour" : id)
 function UsagePercentage({ percent, label }: { percent: number | null; label: string }) {
   const rounded = percent == null ? null : Math.round(percent)
   return <span aria-label={`${label}: ${rounded == null ? "unavailable" : `${rounded}%`}`} className={cn("shrink-0 text-right tabular-nums", rounded != null && isHigh(rounded) ? "text-danger" : "text-ink-subtle")}>{rounded == null ? "—" : `${rounded}%`}</span>
-}
-
-function Meter({ percent }: { percent: number }) {
-  return <div className="h-0.5 overflow-hidden rounded-full bg-divider">
-    <div className="h-full rounded-full bg-ink-faint" style={{ width: `${Math.min(100, percent)}%` }} />
-  </div>
 }
 
 function AccountRow({ report }: { report: ProviderUsageReport }) {
@@ -132,7 +127,7 @@ export function ProviderUsage() {
       </button>
     </div>
     {/* In the body: the sidebar is a layer of its own, below a chat's composer */}
-    {dashboard && createPortal(<FloatingWindow label="Usage dashboard" onClose={() => setDashboard(false)} panelClassName="h-[80vh] max-h-full w-[min(72rem,90vw)] max-w-full bg-surface p-4">
+    {dashboard && createPortal(<FloatingWindow label="Usage dashboard" onClose={() => setDashboard(false)} panelClassName="h-[80vh] max-h-full max-w-4xl">
       <LazyUsageDashboard />
     </FloatingWindow>, document.body)}
     {open && <div className="mt-1 max-h-48 space-y-1 overflow-y-auto">{(reports ?? []).map((report, index) => <AccountRow key={`${report.provider}:${report.account ?? index}`} report={report} />)}</div>}

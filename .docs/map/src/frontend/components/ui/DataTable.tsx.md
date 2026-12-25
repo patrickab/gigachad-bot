@@ -26,19 +26,20 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/navigation/UsageDashboard.tsx`](../../features/navigation/UsageDashboard.tsx.md)
 - [`src/frontend/features/plugins/hostApi.ts`](../../features/plugins/hostApi.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DataTable`](#interface-DataTable) | function | ×1 | ×1 |  | `src/frontend/components/ui/DataTable.tsx:52-111` |
-| [`DataTableColumn`](#interface-DataTableColumn) | interface | ×0 | ×0 |  | `src/frontend/components/ui/DataTable.tsx:12-18` |
+| [`DataTable`](#interface-DataTable) | function | ×2 | ×2 |  | `src/frontend/components/ui/DataTable.tsx:52-111` |
+| [`DataTableColumn`](#interface-DataTableColumn) | interface | ×1 | ×2 |  | `src/frontend/components/ui/DataTable.tsx:12-18` |
 | [`DataTableProps`](#interface-DataTableProps) | interface | ×0 | ×0 |  | `src/frontend/components/ui/DataTable.tsx:20-29` |
 
 <a id="interface-DataTable"></a>
 
-**`DataTable`** · `src/frontend/components/ui/DataTable.tsx:52-111` · function · ×1 files · ×1 uses
+**`DataTable`** · `src/frontend/components/ui/DataTable.tsx:52-111` · function · ×2 files · ×2 uses
 
 ```tsx
 export function DataTable<R extends Row>({ rows, columns, sort: initialSort, filter = false, onRowClick }: DataTableProps<R>)
@@ -46,7 +47,7 @@ export function DataTable<R extends Row>({ rows, columns, sort: initialSort, fil
 
 <a id="interface-DataTableColumn"></a>
 
-**`DataTableColumn`** · `src/frontend/components/ui/DataTable.tsx:12-18` · interface · ×0 files · ×0 uses
+**`DataTableColumn`** · `src/frontend/components/ui/DataTable.tsx:12-18` · interface · ×1 files · ×2 uses
 
 ```tsx
 export interface DataTableColumn<R extends Row = Row>

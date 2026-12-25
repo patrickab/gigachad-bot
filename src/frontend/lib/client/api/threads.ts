@@ -240,7 +240,6 @@ export function fetchSideQuestions(threadId: ThreadId, signal?: AbortSignal): Pr
   return dataOf(apiClient.GET("/api/threads/{thread_id}/side-questions", { params: { path }, signal })) as Promise<ThreadSummary[]>
 }
 
-/** Tokens and cost of every harness's sessions on this machine, for the usage dashboard. */
 /** The usage dashboard's report; `refresh` makes the backend read changed session files first instead of serving its last refresh. */
 export async function fetchUsageReport(
   range: UsageTimeRange,

@@ -30,8 +30,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`UsageGranularity`](#interface-UsageGranularity) | type | ×2 | ×3 |  | `src/frontend/lib/domain/usageReport.ts:5` |
-| [`UsageReport`](#interface-UsageReport) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/usageReport.ts:9-52` |
-| [`UsageTimeRange`](#interface-UsageTimeRange) | type | ×2 | ×3 |  | `src/frontend/lib/domain/usageReport.ts:4` |
+| [`UsageReport`](#interface-UsageReport) | interface | ×2 | ×7 |  | `src/frontend/lib/domain/usageReport.ts:9-54` |
+| [`UsageTimeRange`](#interface-UsageTimeRange) | type | ×2 | ×4 |  | `src/frontend/lib/domain/usageReport.ts:4` |
 | [`UsageBreakdownView`](#interface-UsageBreakdownView) | type | ×1 | ×1 |  | `src/frontend/lib/domain/usageReport.ts:7` |
 | [`UsageMetricView`](#interface-UsageMetricView) | type | ×1 | ×1 |  | `src/frontend/lib/domain/usageReport.ts:6` |
 
@@ -45,7 +45,7 @@ export type UsageGranularity
 
 <a id="interface-UsageReport"></a>
 
-**`UsageReport`** · `src/frontend/lib/domain/usageReport.ts:9-52` · interface · ×2 files · ×3 uses
+**`UsageReport`** · `src/frontend/lib/domain/usageReport.ts:9-54` · interface · ×2 files · ×7 uses
 
 ```ts
 export interface UsageReport
@@ -53,7 +53,7 @@ export interface UsageReport
 
 <a id="interface-UsageTimeRange"></a>
 
-**`UsageTimeRange`** · `src/frontend/lib/domain/usageReport.ts:4` · type · ×2 files · ×3 uses
+**`UsageTimeRange`** · `src/frontend/lib/domain/usageReport.ts:4` · type · ×2 files · ×4 uses
 
 ```ts
 export type UsageTimeRange
