@@ -16,11 +16,9 @@ Provides:
 Invariants:
 - A section shows only when the model lists a heading for it; content prepared for an unlisted section is never drawn
 - Nothing is keyed by the loaded answer, so tab, drafts and scroll survive a re-read
-- The tab panel is keyed by the shown tab: without it an editor left open by a refused save would save its text into the next specification
 - Points and feedback are read only
 
 Facts:
-- Switching tabs discards an editor still open in the tab panel, with its unsaved text; the plan's header editors stay
 - The document prop shadows the browser's global document, so DOM access needs globalThis.document
 - A new section needs both a heading in the model and a content entry here; with only the heading it shows an empty section
 - A question on a plan is marked as waiting on the owner only when it is the plan's own open question and the plan's card needs the owner

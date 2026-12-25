@@ -49,6 +49,8 @@ dev = [
     "pytest-asyncio>=0.23",
     "pytest-xdist>=3.6",
     "ruff>=0.14",
+    "ty==1.5.0",
+    "import-linter==2.18",
 ]
 # Packages the sandbox plot tool offers its scripts (`lib/sandbox_plot.py` lists them in its prompt). A default group,
 # so every `uv sync` and `uv run` keeps polars.

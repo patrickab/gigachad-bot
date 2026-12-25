@@ -22,6 +22,7 @@ Provides:
 - The main locations of persistent state: factory home, map store, git directory and worktrees
 - The install steps and the external programs that must be on PATH
 - The protocol by which a chat thread of another app becomes a supervisor: issue, bind and revoke a grant
+- Who delivers notices to an engine session that is no bound supervisor: its own Pi process while it runs, the tool server once it is gone
 - The list of rules in which plans, waves and workspaces differ, each with its reason or the statement that none is recorded
 
 Facts:
@@ -40,6 +41,7 @@ Facts:
 - The factory brings a wave task's worktree up to date from the wave's central branch, not from the target branch; a task outside a wave gets the target branch itself
 - A workspace or wave that lands on a branch other than the default one stays local: no push and no `after_land` hook, for a workspace also no fix task
 - A restart of the tool server loses supervisor grants that were not bound yet: they have to be issued anew
+- Without the `engine` key in `agents.yaml` the tool server uses a Pi service that already runs at the default place and never starts one
 - Uncommitted files in the target's checkout that collide with a landing make a plan's landing wait; a workspace's landing is refused for them
 
 ## Directory

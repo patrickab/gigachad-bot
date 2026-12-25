@@ -1,12 +1,12 @@
 # `src/frontend/features/factory/FactorySettingsDialog.tsx`
 
-Dialog that shows a repository's factory settings read-only and edits the user's list of factory models
+Dialog for a repository's factory settings: rounds, preview, model per tier, tier per agent role
 
-Shows which models the factory's agents run on in a repository, where these settings are committed, and edits the user's list of models the factory may use at all. A repository's settings change only by a commit of its `factory.yaml` on the default branch, so the dialog does not edit them. A tier (mini, small, big, huge) names a model size; each agent role is assigned a tier. The new-task dialog borrows its model options and loaders.
+Shows which models the factory's agents run on in a repository, and edits the user's list of models the factory may use at all. Saving the repository's settings fails: the factory refuses every `settings.set` and takes them only from the `settings` section of the `factory.yaml` committed on the default branch. A tier (mini, small, big, huge) names a model size; each agent role is assigned a tier. The new-task dialog borrows its model options and loaders.
 
 Consumes:
-- Factory commands `settings.get`, `models.get` and `models.set`
-- The `source` of `settings.get`: file, branch and commit, null when the default branch has no `factory.yaml`
+- Factory commands `settings.get`, `settings.set`, `models.get` and `models.set`
+- The factory's own action schema for `settings.set`: which keys it declares and the bounds of the round count
 - The gateway's model catalogue, which supplies the models that can be added
 
 Provides:
@@ -14,16 +14,18 @@ Provides:
 - Loading of a repository's settings and of the factory models list for other factory dialogs
 
 Invariants:
-- Save sends the models list only when it differs from the loaded one; a list that failed to load is never sent
-- A refused save keeps the dialog open with the error
+- An empty select value means the factory's default and is never written, so the repository keeps following the defaults
+- Rounds and preview are sent only when the repository already held them or the user changed them
+- Saving stays disabled until the settings and the action schema are loaded
 
 State:
-- Settings and models list are reloaded on every opening, so a discarded edit does not linger
+- The draft is reloaded on every opening, so a discarded edit does not linger
 
 Facts:
 - The factory models list is shared by every repository, although the dialog belongs to one
-- The core refuses every `settings.set`: an editable repository setting here could not be saved
-- A value the repository does not store is marked `(default)`
+- A changed models list is saved before the settings: a refused settings save leaves the new list in place
+- Stored keys the schema does not declare are left out of the settings Save sends
+- In a coder tier list only the members and the last entry matter: the last one is the default tier
 
 ## Directory
 

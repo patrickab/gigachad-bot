@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/architecture/graphEdits.ts`
 
-Pure functions for the architecture diagram's edits: patch, duplicate, find a node's place or parent, end a drag.
+Pure functions for the architecture diagram's edits: patch, duplicate, find the enclosing box, end a drag.
 
 Consumes:
 - Card patches and dragged nodes in React Flow's form, positioned relative to their parent
@@ -8,7 +8,6 @@ Consumes:
 Provides:
 - New node lists with absolute positions; the input is never changed
 - The innermost element under a point, which decides where a drawn or dropped node belongs
-- A place for a new card that overlaps no node, inside the visible part of the diagram while there is room
 
 Invariants:
 - The search for the enclosing box reads nesting depth and subtrees from element ids, which are dotted full names; the end of a drag follows the nodes' parent links instead
@@ -19,7 +18,6 @@ Facts:
 - Drawing may nest into any element, dropping only into one that already frames others
 - Frames are skipped when duplicating, since a copy would not contain their children
 - Copies are drafts that keep the source's title, so the copy of a titled card becomes a new element in the model and the copy of an untitled draft stays a draft
-- The free place also avoids frames, so a card put there covers nothing and lies in no element
 
 ## Directory
 

@@ -44,7 +44,7 @@ A wrapper per case loads the document and mounts `CanvasEditor.tsx`, which holds
 | [`LazyCanvas.ts`](canvas/LazyCanvas.ts.md)                         | Loads the canvas editors on demand, so pages that only might show a canvas stay small. |
 | [`SharedCanvas.tsx`](canvas/SharedCanvas.tsx.md)                   | The canvas a visitor sees and edits after opening a share link. |
 | [`exportCanvasPdf.ts`](canvas/exportCanvasPdf.ts.md)               | Exports a canvas's pages as a PDF file into its project; currently not reachable from the UI. |
-| [`useCanvasHistory.ts`](canvas/useCanvasHistory.ts.md)             | Undo and redo for one canvas, built so that undoing spares the edits other people make during or after the step. |
+| [`useCanvasHistory.ts`](canvas/useCanvasHistory.ts.md)             | Undo and redo for one canvas, built so that undoing spares the edits other people make after the undone step. |
 | [`useCanvasPointer.ts`](canvas/useCanvasPointer.ts.md)             | Decides what a press on the canvas background does: pan, clear the selection or trigger the pen button's tools. |
 | [`useCanvasTextNotes.ts`](canvas/useCanvasTextNotes.ts.md)         | Creates and edits the canvas's text notes: typing on the bare canvas starts one at the pointer. |
 | [`useCanvasView.ts`](canvas/useCanvasView.ts.md)                   | Tracks what a tab's canvas mode shows: a canvas, the scratch canvas or a project's architecture diagram. |

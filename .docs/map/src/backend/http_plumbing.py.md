@@ -5,12 +5,10 @@ Shared HTTP helpers of the backend: error mapping, event streams, image decoding
 Routes use it to turn library errors into HTTP answers and to stream model output to the browser. Its middleware wraps the whole app, so that JSON and text answers are compressed and revalidated without each route doing it.
 
 Consumes:
-- Model output streamed by the completion library
-- sse-starlette closing the body generator when the client leaves
+- Model output from the completion library, read in a thread
 
 Provides:
 - Completion and tool event streams that end with `done`, or with `error` when the turn failed; long-lived change streams send neither
-- A client that leaves a completion or tool stream ends the model call and the tool behind it
 - Middleware that inflates gzip request bodies, gzips whole JSON and text answers from 1 KB for clients that accept it, and adds ETag and 304 to those that answer a GET
 - The one sandbox policy for user files served on the API origin, used by the file viewer, asset and share-link routes
 

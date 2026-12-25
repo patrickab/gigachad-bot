@@ -1,32 +1,33 @@
 # `src/frontend/lib/domain/edgeRouting.ts`
 
-Geometry of connection lines in diagrams, and the requests that have them routed around cards in the background
+Computes the paths of connection lines in diagrams so they avoid cards and do not run on top of each other
 
-Routing a dense diagram takes seconds, so this file hands it to web workers and answers later. It also holds what needs no library: attachment points spread along card sides, elbow lines, rounded corners, arrowheads, and the stretching of an old route after its cards.
+Routing is done by libavoid, a WebAssembly library loaded once on demand. Until it has loaded, or when it cannot load, the same file supplies simpler geometry: attachment points spread along card sides, elbow lines, rounded corners and arrowheads. The user's bend of a line is a single offset, for which this file holds the conversion in both directions.
 
 Consumes:
-- The routing worker `edgeRoutingWorker.ts`, which answers requests in the order they come
-- `/libavoid.wasm`, whose absolute address it gives the worker
+- `/libavoid.wasm`, served by the app itself
+- libavoid's untyped interface: the package ships no usable typings, so the slice used is declared by hand
 
 Provides:
-- Two routers in workers of their own: one for whole diagrams, one for the few connections a drag moves
-- One check whether routing is available; when it says no, callers leave connections unrouted
+- Right-angled routes for all connections of a diagram in one synchronous call
+- A choice of style per call: ends on any card side, or strictly from a right side to a left side, with its own clearances
 - Fallback geometry that needs no library
 - The basic point and rectangle types that other viewport and canvas code builds on
 
 Invariants:
-- Takes only types from the worker file: a value import would put libavoid into every page that uses this geometry
-- The worker file must not import this one as a value: the production build does not end on that loop
+- Connections that can come near each other must be routed in one call: libavoid can only nudge apart lines that share a router
+- Every plain libavoid value created must be registered for deletion; the router frees its own shapes, pins and connectors
+- A bend is measured from the midpoint of the card centres along the normal of source to target, so swapping the ends flips its sign
 
 State:
-- The started routers and the result of the availability check, module-wide for the page
+- The loaded library and its load promise, module-wide for the page
 
 Facts:
-- A router's worker starts with its first request, so a page that never drags runs one
-- A worker that fails with an uncaught error is given up for good: it logs once, and open and later requests answer null
-- A connection missing from an answer could not be routed, e.g. one card lies inside the other
-- The built worker reads its start-up configuration from the fragment of its URL; a browser that intercepts requests (agent-browser with `--allowed-domains`) drops the fragment, and connections stay unrouted there
-- A stretched route ignores cards in its way; it is meant for the moments until the next route
+- In the rightward style all ends on a side share one pin and nudging spreads them; one pin per end made the search many times slower
+- A failed load is remembered and never retried: it logs once and resolves false
+- A null result means the library is not loaded; a connection missing from the result could not be routed, e.g. one card lies inside the other
+- Frames that hold other cards are no obstacles: lines cross their border freely and attach at a given point, else the top centre
+- Fallback lines may still cross each other and cards
 
 ## Directory
 

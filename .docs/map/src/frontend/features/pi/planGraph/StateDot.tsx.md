@@ -1,19 +1,15 @@
 # `src/frontend/features/pi/planGraph/StateDot.tsx`
 
-The state sign of a plan, wave or task in the plan graph, shared by cards, toolbar and details.
-
-A thin mapping of the plan graph's state tones to the app's shared status dot.
+The coloured dot for the state of a plan, wave or task, shared by the plan graph's cards and details strip.
 
 Consumes:
 - The state tones of the plan graph's model
-- The shared status dot with its icon and size options
 
 Provides:
-- One colour and one sign or shape per state tone, so that states are told apart without colour
+- One colour per state tone, the same in the card and the strip
 
 Facts:
 - The dot is hidden from screen readers, so the state's words must stand beside it
-- The ring of a waiting node follows the diagram's stroke scale, else it vanishes zoomed out
 
 ## Directory
 

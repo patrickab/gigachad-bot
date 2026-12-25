@@ -2,17 +2,16 @@
 
 Answers a Pi session's regular check for news: what to tell it, retry, draw and watch.
 
-The notifier calls this when something may have changed; it runs for the factory's plugin in Pi, and for the factory's tool server, which serves supervisor threads and sessions without a running Pi process. One look gathers the session's tasks, waves, scouts and other sessions' relevant work, claims the notices that are due and returns them with the tree the plugin draws and the folders it watches next.
+The notifier calls this when something may have changed; it runs in the factory's plugin in Pi, and in the factory's tool server for each bound supervisor thread. One look gathers the session's tasks, waves, scouts and other sessions' relevant work, claims the notices that are due and returns them with the tree the plugin draws and the folders it watches next.
 
 Consumes:
-- What only the caller knows: its session, repository, last turn and the finished work it can skip
+- What only the plugin knows: its session, repository, last turn and the finished work it can skip
 - The factory's stored tasks, waves, scouts, gate proofs, land hooks and plans
 - The log of notices sent so far
 
 Provides:
 - Notices already claimed for this session, in sending order
 - One automatic retry for interrupted work, claimed so that no other session repeats it
-- Whether work the session itself started may still bring a notice
 
 Invariants:
 - Every returned notice or retry was claimed first, a folded line through the notices it stands for, so a key is delivered at most once, across sessions, processes and restarts
@@ -20,8 +19,7 @@ Invariants:
 - Folding works only on what this session claimed; notices a racing session claimed are that one's to deliver
 
 Facts:
-- Open work counts unfinished tasks and waves, unreported scouts, running gate proofs and a running architect turn of this origin; a running land hook and a scout the caller skips do not count
-- A look that claims a retry of interrupted work returns no notices; the caller makes the retries and looks again. Interrupted work whose one retry was claimed before is told as a notice instead
+- A look that claims a retry of interrupted work returns no notices; the plugin makes the retries and looks again. Interrupted work whose one retry was claimed before is told as a notice instead
 - An interrupted wave's retry covers its tasks, so those get none of their own
 - Blocked tasks are grouped before claiming, and a held group is not claimed until a later look
 - When a wave was last noticed is taken from notice keys of the form `wave:<id>:...`, so that key format matters here

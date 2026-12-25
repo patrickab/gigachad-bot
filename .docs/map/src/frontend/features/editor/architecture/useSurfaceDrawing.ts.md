@@ -3,7 +3,7 @@
 Pen drawing and lasso selection on the architecture diagram: a closed loop becomes a box or a selection.
 
 Consumes:
-- Pointer events of an element that fills the canvas box, and React Flow's conversion from screen to diagram coordinates
+- Pointer events of the diagram's viewport, and React Flow's conversion from screen to diagram coordinates
 - React Flow's class names for the pane, nodes and undraggable parts, to tell where a pen touched
 
 Provides:
@@ -13,7 +13,7 @@ Provides:
 
 Invariants:
 - Whether a gesture was a tap is judged in screen pixels, so it does not change with zoom
-- The pointer handler of the canvas starts a stroke only for a pen; touch and mouse pan
+- The viewport handler starts a stroke only for a pen; touch and mouse pan
 
 State:
 - The stroke's points, kept in a ref and copied to the preview once per frame

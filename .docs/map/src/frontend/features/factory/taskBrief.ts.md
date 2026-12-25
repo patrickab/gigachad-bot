@@ -6,13 +6,11 @@ Gives a reader the story of a task without its full session. The text appears in
 
 Consumes:
 - The task's timeline entries in append order, and its state and open question
-- The coder's last message as the factory answers it, passed in by the owner
 
 Provides:
 - Markdown with the brief, the final message once finished, an open question, then all messages oldest first
 
 Facts:
-- The final message is not taken from the timeline: its last coder entry can be a commit message the coder was asked for
 - The first user entry is skipped as a message because it is the request already shown as the brief
 - Of several coder messages in a row only the last one counts, as the one that ended the turn
 - Failed gates and reviews without an approval, also those that ended without a verdict, are listed as messages to the coder; a failed gate shows its last 15 lines

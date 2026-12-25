@@ -12,7 +12,6 @@ Provides:
 - Usage of a group, usage between two readings, and its memory peak from a chosen moment on
 - CPU and memory pressure of a group or the whole machine
 - The names of the factory's slices and where their groups lie
-- Where the user manager's socket lies, also for a process without `XDG_RUNTIME_DIR`: then `/run/user/<uid>`
 
 Invariants:
 - A missing, unreadable or malformed file never throws: that figure alone is null
@@ -22,7 +21,6 @@ Invariants:
 Facts:
 - A group is gone as soon as its last process ended: read a command's figures before that
 - A missing factory slice means that nothing runs in it only when the user manager is reachable, since systemd removes empty slices
-- A set `XDG_RUNTIME_DIR` wins, also an empty one or one that holds no manager: then the manager counts as unreachable
 - A peak between two readings is null unless it rose in between, so it is never an overestimate
 - Resetting the memory peak needs kernel 6.12; on older ones the tracked peak is null
 - The end of a memory peak tracker must be called: it closes the open file

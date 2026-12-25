@@ -2,21 +2,21 @@
 
 Watches the agent factory's state on disk and notifies listeners when it changes, so the interface need not poll.
 
-The factory keeps its records as files written by other processes. The backend's change socket registers here, and the factory board, the task view and the factory panel re-read their lists after notices while they are visible, resting at least two seconds between two reads. Reading the factory writes files as well, so changes no view shows are filtered out: they would make each read cause the next.
+The factory keeps its records as files written by other processes. The backend's change socket registers here, and the factory board, the task view and the factory panel re-read their lists on each notice. Reading the factory writes files as well, so changes no view shows are filtered out: they would make each read cause the next.
 
 Consumes:
-- The factory's state folder ~/.pi/agent/factory and the memory store ~/.pi/memory_store, including the wave folders its symlinks lead to
+- The factory's state folder in Pi's agent folder and the memory store, looked up at every scan unless the watch was given its own, including the wave folders its symlinks lead to
 - The factory's file names: they alone tell a runner's lock, another lock, a derived file and a session transcript apart
 - The watchfiles library for file system events
 
 Provides:
 - One callback per notice on the event loop, without saying what changed
 - At most one notice per half-second window however many files change
-- At most one notice per 10 seconds for writes to agents' session transcripts alone; the last write is told too, unless it falls between two watches (a rescan or a retry) or the last listener leaves first
+- At most one notice per 10 seconds for writes to agents' session transcripts alone; the last write is always told
 
 Invariants:
 - The releases folder and symlinks leading outside the two roots must stay unwatched: they hold tens of thousands to millions of folders
-- Runner locks must stay noticed: a runner that ends removes its lock, which tells its end; one killed outright leaves the lock file as it was, which causes no notice
+- Runner locks must stay noticed: only they tell that a runner died or ended
 - A transcript notice that waits for its interval never delays the notice of another change
 - Folders are watched one by one, not recursively, because a recursive watch follows every symlink below it
 - Listeners are added from the event loop
@@ -26,15 +26,15 @@ State:
 - The next notice's timer and the time until which transcript writes alone cause none
 
 Facts:
-- A new kind of runner lock in the factory needs its name added here unless a runner pattern already matches it (<id>.runner.lock is matched in any folder), else its runner's end goes unnoticed
+- A new kind of runner lock in the factory needs its name added here, else its runner's end goes unnoticed
 - A new file that factory reads write needs to be silent here, else open pages read in a loop
 - Any notice that covers a transcript write restarts the transcripts' 10 seconds
 - The hold files of pi-slots are silent, the queue markers in waiting/ are not: views show who waits, not who holds
 - A core booking is one file whether it waits or holds, so its start and end are noticed too; the command sizes kept beside the bookings are silent
 - A new folder ends the current watch and triggers a rescan, otherwise its files would go unnoticed
 - Some folders are watched only to see a brainstorm log folder appear; changes in them are no notice
-- With both roots missing, or after a watch failed with an OSError, the scan is tried again every 5 seconds; one missing root beside an existing one is looked for again only at the next rescan
-- A stopped watch can still post once; such late posts are dropped by comparing the event loop, unless a new listener has started a watch on the same loop by then
+- A missing root or a watch error is tried again every 5 seconds
+- A stopped watch can still post once; such late posts are dropped by comparing the event loop
 
 ## Directory
 

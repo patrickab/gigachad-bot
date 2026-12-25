@@ -6,7 +6,7 @@ The workbench is where a user edits a document on disk beside an agent that work
 
 Consumes:
 - The document, project and asset stores, and the allowed file roots that bound the disk paths a request opens, chats about or pastes into
-- The engine client, which creates, reads and moves the chat threads
+- The engine client, which creates and reads the chat threads
 - Agent roles named `workbench-<kind>`, which carry the prompt for each kind of file
 - LaTeX template sets for presentations and letters, including the image macro a set may have
 - PDF text extraction, whose markdown a PDF chat reads
@@ -27,11 +27,8 @@ State:
 - A per-file lock in this process makes concurrent first opens share one new thread; it does not span workers
 
 Facts:
-- A project rename moves a LaTeX document's folder but not its threads: opening the chat moves a resumed thread whose folder is gone to the document's present folder; one in use stays until a later open, one whose folder exists is left there
 - Opening a stored project document moves it to a folder on disk; stored PDFs and canvases stay stored, and notes are refused with 400
 - A stored PDF is read from its library copy on disk, which is written again when missing; a PDF given by its disk path is read in place
-- Preparing a project PDF first brings the library and its disk copy to that document's bytes, because the library holds one PDF per name
-- Project PDFs of one name share the disk path of the library copy, so they also share the chat threads linked to it
 - Turning a LaTeX file into a project folder cannot be undone
 - Pasting an image into LaTeX can also edit the root file: `graphicx` is added when it is not loaded
 - A linked thread the user does not own is treated as lost: the active one is replaced, one asked for by id answers 404
