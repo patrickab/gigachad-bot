@@ -165,7 +165,9 @@ a model or the network.
   `base` < `pool` < `agents` < `task`, `central` (one tier) < `wave` < `plan` < `workspace` < `stats`, `views`, `notify` (one tier) < `actions` < `pi` and the entry points
 
   - `src/central/` knows no kind: what only plans, waves or workspaces know reaches it as a value or a hook on the call,
-    and a difference between them is a field of `CentralRules`, never a branch on `kind`
+    and a difference between them is a field of `CentralRules` with its reason, never a branch on `kind`. A new or
+    changed field also changes the table in `README.md` ("What plans, waves and workspaces differ in")
+  - A rule all three kinds share is tested in `src/central/kinds.test.ts`, once per kind, and nowhere else
   - Code outside `src/central/` imports its operations from `src/central/central.ts` alone; the other files are internal
   - `src/answers.ts` imports nothing, so every tier may import it
   - Entry points are every `src/*.ts` but `answers.ts`, and the runner entries. A runner entry is its process's

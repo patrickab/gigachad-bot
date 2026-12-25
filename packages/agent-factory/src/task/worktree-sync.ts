@@ -7,7 +7,7 @@
  *   mainBranch is the repository's target and only a green tip (`targetGate`) merges. The coder is told only of a
  *   conflict, or, outside a wave, of an affected sync: a wave's orchestrator hears of the rest from the wave's sync record
  * - A task on a stack commit is not synced: its merge, which starts once the stack landed, brings the mainBranch in
- * - `worktreeRefusal`: the one check that a file-writing tool call stays inside the task's worktree, for both paths
+ * - `worktreeRefusal`: the one check that a file-writing tool call stays inside the task worktree, for both paths
  */
 import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";

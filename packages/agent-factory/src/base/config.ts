@@ -18,7 +18,8 @@ import { errorText, isRecord, outputTail } from "./util.ts";
 export interface FactoryConfig {
   /**
    * `after_create`: once, in a new task worktree (`launch.ts`). `after_land`: detached, in the main checkout once
-   * per fast-forward of a target: a plan's landing (`plans.finish`) and a lone task's merge (`land-hook.ts`).
+   * per fast-forward of a target: a plan's landing (`plans.finish`), a wave's or workspace's on the default branch and
+   * a lone task's merge (`land-hook.ts`).
    */
   hooks: { after_create: string[][]; after_merge: string[][]; after_land: string[][] };
   /**

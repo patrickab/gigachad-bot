@@ -3,6 +3,8 @@
  * `workspace-internals`), never while a tool of its agent runs: when the target moved and all agents rest
  * (`syncRestingWorkspace`), between two steps of a turn (`syncAtStep`), or when the host asks (`syncWorkspace`,
  * `workspaces.sync`). The merge is `syncCentral`'s, here are the record's lock and conflict and what its agent reads.
+ * - The step's and the host's syncs start at the workspace's target and merge only its green tip; the run of a moved
+ *   target (`syncDependents`) hands in the commit it judged, which merges as it is
  * - `conflict` lists the files of the worktree holding markers (the sync's and those left from before); with none, the
  *   files where the branch's own commits conflict with a green tip (nothing is merged there, no markers).
  *   A conflict with a tip that is not green is told to nobody: its commit may never be worth merging
@@ -19,7 +21,7 @@ import { git, isAncestor } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText, FactoryError, short } from "../base/util.ts";
-import { affectedFiles, changedFiles, commitConflicts, markedFiles, RULES, syncCentral, syncMessage, targetMoved, tipOf, touchedFiles, type SyncHooks } from "../central/central.ts";
+import { affectedFiles, changedFiles, commitConflicts, markedFiles, syncCentral, syncMessage, targetMoved, tipOf, touchedFiles, type SyncHooks } from "../central/central.ts";
 import { landedCommits, syncRecords } from "../plan/sync-facts.ts";
 import { refreshSlotPackages } from "../pool/pi-slots-folder.ts";
 import { localBranchExists } from "../task/launch.ts";
@@ -30,12 +32,16 @@ const SYNCABLE_STATES: readonly WorkspaceState[] = ["open", "conflict", "reviewi
 /** States in which the factory syncs without being asked: a reviewer reads a worktree that holds still. */
 const RESTING_STATES: readonly WorkspaceState[] = ["open", "conflict"];
 
-/** The hooks of the workspaces; whether one may take a merge is only known under its record's lock. */
+/** The hooks of the workspaces; whether an agent works in one now is only known under its record's lock. */
 export const syncedWorkspaces: SyncHooks = {
-  rules: RULES.chat,
-  openBranches: async (repo) => (await listWorkspaces({ repo })).map(workspaceCentral),
-  syncOwn: ({ id }, env) => syncRestingWorkspace(id, env),
+  openBranches: async (repo) => (await listWorkspaces({ repo })).filter(isSyncedAtRest).map(workspaceCentral),
+  syncOwn: ({ id }, commit, env) => syncRestingWorkspace(id, commit, env),
 };
+
+/** An agent that announces no turns is left to its host: nobody could tell whether it runs. */
+function isSyncedAtRest({ announcesTurns, state }: WorkspaceRecord): boolean {
+  return announcesTurns === true && RESTING_STATES.includes(state);
+}
 
 /** What a sync between two steps tells the agent; a conflict must be resolved, the rest is for information. */
 export interface StepSync {
@@ -49,7 +55,7 @@ export async function syncWorkspace(id: string, env: RunnerEnv): Promise<Workspa
   return withWorkspace(exactId, async (record, save) => {
     // A session of the same worktree is in a turn: its own step syncs, here nothing changes under its tools.
     if (record.path !== null && SYNCABLE_STATES.includes(record.state) && (await isTurnRunning(exactId, null))) return unsynced(record, record.path);
-    return (await syncRecord(record, save, env)).sync;
+    return (await syncRecord(record, save, { env })).sync;
   });
 }
 
@@ -65,11 +71,11 @@ export async function catchUp(id: string, env: RunnerEnv): Promise<void> {
   if (RESTING_STATES.includes(record.state) && (await needsSync(record))) await targetMoved(record.repo, record.target, env);
 }
 
-/** Syncs a workspace whose agents all rest (`workspace-turns.ts`) and that lacks commits of its target; any other is left alone. */
-async function syncRestingWorkspace(id: string, env: RunnerEnv): Promise<void> {
+/** Syncs a workspace whose agents all rest (`workspace-turns.ts`) and that lacks `commit` or, for null, commits of its target; any other is left alone. */
+async function syncRestingWorkspace(id: string, commit: string | null, env: RunnerEnv): Promise<void> {
   await withWorkspace(id, async (record, save) => {
-    if (record.announcesTurns !== true || !RESTING_STATES.includes(record.state) || (await isTurnRunning(id, null))) return;
-    if (await needsSync(record)) await syncRecord(record, save, env);
+    if (!isSyncedAtRest(record) || (await isTurnRunning(id, null))) return;
+    if (await needsSync(record, commit)) await syncRecord(record, save, { env, commit });
   });
 }
 
@@ -84,7 +90,7 @@ export async function syncAtStep(id: string, session: string, env: RunnerEnv): P
     if (record.path === null || !RESTING_STATES.includes(record.state) || (await isTurnRunning(id, session))) return null;
     if (await hasStagedChanges(record.path)) return null;
     const from = await git(runCommand, record.path, ["merge-base", "HEAD", `refs/heads/${record.target}`]);
-    const { sync: { merged, base, conflict }, isNewConflict } = await syncRecord(record, save, env, true);
+    const { sync: { merged, base, conflict }, isNewConflict } = await syncRecord(record, save, { env, isAtStep: true });
     const texts = conflict !== null && isNewConflict ? [conflictText(conflict)] : [];
     if (merged > 0) {
       const affected = await affectedText(record.path, from, base, conflict?.files ?? []).catch(affectedFailed);
@@ -116,10 +122,10 @@ function conflictText({ files, target }: NonNullable<WorkspaceRecord["conflict"]
   return `\`${target}\` moved, and this worktree conflicts with it in ${files.map((file) => `\`${file}\``).join(", ")}. Resolve this first, keeping what both sides intended, and commit, then go on with your work. Without conflict markers in these files: commit your work, run \`git merge ${target}\` and resolve what it reports. If the two sides contradict each other, ask the user.`;
 }
 
-/** The target has commits the branch lacks, or a recorded conflict may be resolved; false without the target branch. */
-async function needsSync({ repo, branch, target, conflict }: WorkspaceRecord): Promise<boolean> {
+/** The branch lacks `commit` (null: the target's tip), or a recorded conflict may be resolved; false without the target branch. */
+async function needsSync({ repo, branch, target, conflict }: WorkspaceRecord, commit: string | null = null): Promise<boolean> {
   if (!(await localBranchExists(repo, target))) return false;
-  return conflict !== null || !(await isAncestor(runCommand, repo, `refs/heads/${target}`, `refs/heads/${branch}`));
+  return conflict !== null || !(await isAncestor(runCommand, repo, commit ?? `refs/heads/${target}`, `refs/heads/${branch}`));
 }
 
 interface RecordSync {
@@ -128,17 +134,25 @@ interface RecordSync {
   isNewConflict: boolean;
 }
 
-/** `isAtStep`: the caller tells the running agent the new conflict files, which the record notes for the host. */
-async function syncRecord(record: WorkspaceRecord, save: (changed: WorkspaceRecord) => Promise<WorkspaceRecord>, env: RunnerEnv, isAtStep = false): Promise<RecordSync> {
+interface RecordSyncOptions {
+  env: RunnerEnv;
+  /** The commit of the target a run judged, merged as it is; null: the target's tip, merged only when it is green. */
+  commit?: string | null;
+  /** The caller tells the running agent the new conflict files, which the record notes for the host. */
+  isAtStep?: boolean;
+}
+
+async function syncRecord(record: WorkspaceRecord, save: (changed: WorkspaceRecord) => Promise<WorkspaceRecord>, { env, commit = null, isAtStep = false }: RecordSyncOptions): Promise<RecordSync> {
   if (record.state === "landing") throw new FactoryError("refused", `workspace ${short(record.id)} is landing: sync it once the land ended (tasks.wait)`);
   if (!SYNCABLE_STATES.includes(record.state) || record.path === null) {
     throw new FactoryError("refused", `workspace ${short(record.id)} is ${record.state} and holds no worktree: open a new one with workspaces.open`);
   }
   const path = record.path;
   if (!(await localBranchExists(record.repo, record.target))) return { sync: { merged: 0, base: "", conflict: record.conflict, reinstalled: await refreshSlotPackages(path) }, isNewConflict: false };
-  const tip = await tipOf(record.repo, record.target);
+  const tip = commit ?? (await tipOf(record.repo, record.target));
+  const proof = commit === null ? { landed: landedCommits, env } : undefined;
   const standing = await standingConflict(record, path);
-  const { merged, conflicts, deferred } = await syncCentral(workspaceCentral(record), tip, { landed: landedCommits, env });
+  const { merged, conflicts, deferred } = await syncCentral(workspaceCentral(record), tip, proof);
   // A conflict of the branch's commits merged nothing and left no markers.
   const mergedConflicts = merged > 0 ? conflicts : [];
   const markerFiles = [...new Set([...mergedConflicts, ...(await markedFiles(path))])].sort();

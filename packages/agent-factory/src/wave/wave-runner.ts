@@ -5,8 +5,8 @@
  *   stage (`step`: `build` for orchestrating and building, `review`, `merge`)
  * - Resumable from the log: a stopping runner records no stage change, the next one runs that step again from its start
  * - Never rests while a background job (an orchestrator turn, a task review) runs, and awaits them before it ends
- * - A started wave not yet final syncs its repository's target down every forked branch each step (`syncDependents`); a
- *   failing sync is only logged, it never stops the wave's own step
+ * - A started wave not yet final reports a move of its repository's target or of its own central branch through
+ *   `targetMoved`, whose detached run syncs every branch below; a failure is only logged, it never stops the wave's own step
  * - A wave blocked by gates is retried once its target's tip passed a gate proof (`retryOnGreenTarget`); a passing
  *   proof's end pokes it
  * - The process's composition root: it hands its stages what lies above wave (`callFactoryTool`, the plan's steps: points, closing minors task,
@@ -22,16 +22,16 @@ import { awaitsWaveRuling, waveRests, waveFinal, waveTasksMerged, type WaveFold 
 import { clearPoke, lockWave, waveLockPath, wavePokePath, appendWaveEvents, readWave } from "./wave-store.ts";
 import { unlockFile } from "../base/lock.ts";
 import type { WaveStage } from "../answers.ts";
-import { syncDependents, targetMoved } from "../central/central.ts";
+import { targetMoved } from "../central/central.ts";
 import { MARKER_POLL_MS, type Next, runner, stopping, stopRunner, log, choice, moveStage, releaseReviewSlot, isJobRunning, settleJobs } from "./wave-process.ts";
 import { build, findingLine, recordChangelog, rule } from "./wave-build.ts";
-import { suiteRulingDetail, review, merge } from "./wave-review.ts";
+import { followWaveLanding, suiteRulingDetail, review, merge } from "./wave-review.ts";
 import { landFinishedPlan, wavePlanDocument } from "../plan/plan-stage.ts";
 import { closingMinorsTask, recordWavePoints } from "../plan/plan-points.ts";
 import { readPlanState } from "../plan/plan-state.ts";
-import { planAndWaveSyncs } from "../plan/sync-facts.ts";
 import { waveRetryBase } from "../plan/plan-store.ts";
 import { retryOnGreenTarget } from "./wave-retry.ts";
+import { syncedState } from "./wave-sync.ts";
 import { writePlanReport } from "../stats/plan-report.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { recordOrchestration, type OrchestrationDoneParams } from "../pi/reviewer-tool.ts";
@@ -83,6 +83,11 @@ async function whileAt<T>(id: string, stage: WaveStage, act: () => Promise<T>): 
   }
 }
 
+/** What this runner reported moved last (`syncedState`); null before its first report. */
+interface ReportedSync {
+  state: string | null;
+}
+
 // DECISION GATE: Which stage runs next (start, ruling, orchestrate, build, review, merge): factory, from the wave's stage and events
 /**
  * One look at the wave and the step its stage asks for. `queued`: starts when every wave it waits for has merged
@@ -90,7 +95,7 @@ async function whileAt<T>(id: string, stage: WaveStage, act: () => Promise<T>): 
  * came after it and advances its plan (before the merge, so they start stacked on it); a final one also lands its plan,
  * and waits instead of resting while that landing waits on uncommitted files of the target's checkout (nothing pokes it).
  */
-async function step(id: string): Promise<Next> {
+async function step(id: string, reported: ReportedSync): Promise<Next> {
   const { fold, events } = await readWave(id);
   if (fold.stage === "queued") return (await startQueuedWave(id)) ? "again" : "rest";
   if (waveTasksMerged(fold.stage) || waveFinal(fold.stage)) {
@@ -103,7 +108,7 @@ async function step(id: string): Promise<Next> {
       await cancelStranded(fold, never);
       return "again";
     }
-    await syncRepositoryTarget(fold);
+    await reportMovedTarget(fold, reported);
   }
   if (awaitsWaveRuling(fold.stage, fold.goal !== undefined, events)) {
     const findings = (fold.reviews.at(-1)?.findings ?? []).map(findingLine);
@@ -121,8 +126,7 @@ async function step(id: string): Promise<Next> {
   const chosen = await moveStage(fold, fold.stage, choose);
   if (chosen?.to === "merged") {
     await rewritePlanReport(id);
-    // After its `merge` event: that is what makes the landed commit green without a proof.
-    await targetMoved(fold.repo, fold.target);
+    await followWaveLanding(id);
   }
   // The review folder is released unless the wave goes on to merge, also when the runner is stopping.
   if (chosen?.to !== "merging") await releaseReviewSlot();
@@ -135,12 +139,19 @@ async function repositoryTarget(fold: WaveFold): Promise<string> {
   return plan?.target ?? fold.target;
 }
 
-/** Syncs the repository target the wave's central branch descends from; a failure is only logged. */
-async function syncRepositoryTarget(fold: WaveFold): Promise<void> {
+/**
+ * Reports the wave's repository target as moved when it or the wave's own branch did since this runner's last report: a
+ * commit made outside the factory and a task's merge into the wave are told by nobody else. A failure is only logged.
+ */
+async function reportMovedTarget(fold: WaveFold, reported: ReportedSync): Promise<void> {
   try {
-    await syncDependents(fold.repo, await repositoryTarget(fold), process.env, { ...planAndWaveSyncs, origin: fold.origin });
+    const target = await repositoryTarget(fold);
+    const state = await syncedState(fold, target);
+    if (state === reported.state) return;
+    reported.state = state;
+    await targetMoved(fold.repo, target, process.env, fold.origin);
   } catch (error) {
-    log(fold.id, `syncing the target: ${errorText(error)}`);
+    log(fold.id, `reporting the moved target: ${errorText(error)}`);
   }
 }
 
@@ -196,12 +207,12 @@ async function takeLock(id: string): Promise<boolean> {
 }
 
 /** Runs the wave until it rests (or the runner stops); the caller holds the lock. */
-async function drive(id: string): Promise<void> {
+async function drive(id: string, reported: ReportedSync): Promise<void> {
   while (!stopping) {
     await clearPoke(id);
     let next: Next;
     try {
-      next = await step(id);
+      next = await step(id, reported);
     } catch (error) {
       log(id, `step: ${errorText(error)}`);
       // A removed wave has nothing left to drive.
@@ -227,9 +238,10 @@ export async function runWave(id: string): Promise<number> {
   };
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
+  const reported: ReportedSync = { state: null };
   try {
     for (;;) {
-      await drive(id);
+      await drive(id, reported);
       await unlockFile(waveLockPath(id));
       // A poke that found the lock still taken left its marker for this runner: look again if nobody else took over.
       if (stopping || !existsSync(wavePokePath(id))) return 0;

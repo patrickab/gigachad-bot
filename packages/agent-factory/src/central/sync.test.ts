@@ -1,7 +1,7 @@
 /**
- * How central branches follow their target (`sync.ts`), over real git repos: the runs of all three kinds, what comes of
- * them in a plan's, a wave's and a workspace's branch, and what an agent is told. Green tips have no `merge_gates`, or
- * a merged wave's `merge.to` marks them; a red one is proven failing.
+ * What a sync (`sync.ts`) does for one kind or one rule value, over real git repos: what a wave's orchestrator and a
+ * workspace's agent are told, when a workspace may be merged into, the merge into a checkout someone works in. The rules
+ * all kinds share are in `kinds.test.ts`. Green tips have no `merge_gates`, or a merged wave's `merge.to` marks them.
  */
 import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
@@ -10,22 +10,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WaveDeclaration } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
-import { lockFile, unlockFile } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import { registerRepo } from "../base/settings.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
-import { planAndWaveSyncs, syncRecords } from "../plan/sync-facts.ts";
+import { syncRecords } from "../plan/sync-facts.ts";
 import * as slotFolder from "../pool/pi-slots-folder.ts";
 import { approvedPlanStore, git, makeRepo, restoreEnv, until, useCoreFixture } from "../task/core-test-kit.ts";
-import { appendWaveEvent, appendWaveEvents, createWave, readWaveSyncs, wavePokePath } from "../wave/wave-store.ts";
+import { appendWaveEvent, createWave, listWaves, readWaveSyncs, wavePokePath } from "../wave/wave-store.ts";
+import { syncedWaves } from "../wave/wave-sync.ts";
 import * as waveKit from "../wave/wave-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { syncMovedTarget } from "../workspace/target-moved-runner.ts";
 import { syncAtStep } from "../workspace/workspace-sync.ts";
 import { announceSession, beginTurn, endTurn, workspaceOfRoot } from "../workspace/workspace-turns.ts";
-import { commitOnCentral, KINDS, makeCentral } from "./central-test-kit.ts";
-import { proofsOfCommit, targetGate } from "./proof.ts";
+import { makeCentral, recordAsWaveMerge } from "./central-test-kit.ts";
+import { proofsOfCommit } from "./proof.ts";
 import * as centralSync from "./sync.ts";
 
 const { affectedFiles, SYNC_DIFF_LINES, syncDependents, syncMessage, syncWorktree } = centralSync;
@@ -69,18 +69,13 @@ describe("plans and waves", () => {
   /** Commits on `main` a change a merged wave produced: the target's gate is green without a proof. */
   async function greenCommit(repo: string, file: string, text: string): Promise<string> {
     const commitId = commit(repo, file, text, "feat: the target moves");
-    const id = crypto.randomUUID();
-    await createWave(declaration(id, { repo, plan: null, tag: `factory/green-${id.slice(0, 8)}`, origin: null }));
-    await appendWaveEvents(id, [
-      { at: new Date().toISOString(), kind: "merge", from: "base", to: commitId },
-      { at: new Date().toISOString(), kind: "stage", stage: "merged", reason: null },
-    ]);
+    await recordAsWaveMerge(repo, commitId);
     return commitId;
   }
 
-  const sync = (repo: string, target = "main") => holding(() => syncDependents(repo, target, process.env, planAndWaveSyncs));
+  const sync = (repo: string, target = "main") => holding(() => syncMovedTarget(repo, target));
 
-  test("a green target reaches the central and its wave branch, with one WaveSync per new tip naming the affected tasks", async () => {
+  test("a green target reaches the plan's central branch and its wave's, with one WaveSync per new tip naming the affected tasks", async () => {
     const repo = await plannedWave("gates: []\n", [
       { key: "alpha-task", files: ["lib.ts"] },
       { key: "beta-task", files: ["docs/"] },
@@ -107,7 +102,7 @@ describe("plans and waves", () => {
     expect(await readWaveSyncs(WAVE())).toHaveLength(2);
   }, 30_000);
 
-  test("a task merged into the wave branch yields a WaveSync naming the affected sibling tasks, not the merged one", async () => {
+  test("a task merged into the wave's central branch yields a WaveSync naming the affected sibling tasks, not the merged one", async () => {
     const repo = await eachWave(["alpha", "beta", "gamma"], "running");
     setState("alpha", "done");
     // The merge of alpha: its work, and a change to the file beta added on its own branch.
@@ -127,58 +122,30 @@ describe("plans and waves", () => {
     expect(syncs[0].message).not.toContain("gamma");
   }, 30_000);
 
-  test("a failing target leaves every branch as it was", async () => {
-    const repo = await plannedWave('merge_gates:\n  - [sh, -c, "exit 1"]\n', [{ key: "alpha-task", files: ["lib.ts"] }]);
-    const tips = () => [git(repo, "rev-parse", CENTRAL), git(repo, "rev-parse", PLAN_WAVE_BRANCH)];
-    const before = tips();
-    const red = commit(repo, "lib.ts", "export const lib = 3;\n", "feat: a red change");
+  test("a wave whose review begins while the run syncs another branch does not get the target merged in", async () => {
+    const repo = await eachWave(["alpha"], "running");
+    const reviewedTip = git(repo, "rev-parse", BRANCH);
+    const slowBranch = await makeCentral("plan", repo);
+    const slowKind: centralSync.SyncHooks = {
+      openBranches: () => Promise.resolve([slowBranch]),
+      syncOwn: async () => void (await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null })),
+    };
+    const waves = syncedWaves(syncRecords, () => listWaves({ repo }));
+    await greenCommit(repo, "unrelated.txt", "unrelated\n");
 
-    await sync(repo);
-    await until(async () => (await targetGate(repo, "main", red, null, process.env)).state === "failing", 60_000);
-    await sync(repo);
+    await holding(() => syncDependents(repo, "main", process.env, { kinds: [slowKind, waves], landed: syncRecords.landed }));
 
-    expect(tips()).toEqual(before);
-    expect(await readWaveSyncs(WAVE())).toEqual([]);
-  }, 90_000);
-
-
-  test("a branch that fails holds back no other", async () => {
-    const repo = await plannedWave("gates: []\n", [{ key: "alpha-task", files: ["lib.ts"] }]);
-    await createWave(declaration(crypto.randomUUID(), { repo, plan: null, tag: "factory/gone", branch: "gone", target: CENTRAL, origin: null, createdAt: "2025-01-01T00:00:00.000Z" }));
-    const landed = await greenCommit(repo, "unrelated.txt", "unrelated\n");
-
-    await sync(repo);
-
-    expect([contains(repo, CENTRAL, landed), contains(repo, PLAN_WAVE_BRANCH, landed)]).toEqual([true, true]);
+    expect(git(repo, "rev-parse", BRANCH)).toBe(reviewedTip);
   }, 30_000);
-
-  test("a run started at a plan's branch gives the waves below its tip only once that is green", async () => {
-    const repo = await plannedWave("merge_gates:\n  - [test, -f, green.txt]\n", [{ key: "alpha-task", files: ["lib.ts"] }]);
-    const work = join(waveKit.caseDir, "central");
-    git(repo, "worktree", "add", "--quiet", work, CENTRAL);
-    const red = commit(work, "red.txt", "red\n", "feat: a red change");
-    const gateState = async (tip: string) => (await targetGate(repo, CENTRAL, tip, null, process.env)).state;
-
-    await sync(repo, CENTRAL);
-    expect(contains(repo, PLAN_WAVE_BRANCH, red)).toBe(false);
-    await until(async () => (await gateState(red)) === "failing", 60_000);
-    await sync(repo, CENTRAL);
-    expect(contains(repo, PLAN_WAVE_BRANCH, red)).toBe(false);
-
-    const green = commit(work, "green.txt", "green\n", "feat: a green change");
-    await until(async () => (await gateState(green)) === "green", 60_000);
-    await sync(repo, CENTRAL);
-    expect(contains(repo, PLAN_WAVE_BRANCH, green)).toBe(true);
-  }, 90_000);
 });
 
 describe("workspaces and what a sync tells", () => {
   const { declaration } = waveKit;
-  const runners = useInProcessRunners();
+  useInProcessRunners();
   useCoreFixture();
 
-  async function openOn(repo: string, target = "main", isAnnounced = true): Promise<{ id: string; path: string }> {
-    const { id, worktree } = await makeCentral("chat", repo, target);
+  async function openOn(repo: string, isAnnounced = true): Promise<{ id: string; path: string }> {
+    const { id, worktree } = await makeCentral("chat", repo);
     const path = worktree!;
     const record = await workspaceOfRoot(path);
     if (isAnnounced) await announceSession(record!);
@@ -199,20 +166,6 @@ describe("workspaces and what a sync tells", () => {
   }
 
   const holds = (path: string, file: string): boolean => existsSync(join(path, file));
-
-  test("a moved branch reaches the resting workspaces that land on it, whichever branch it is, and no others", async () => {
-    const repo = await registeredRepo();
-    git(repo, "branch", "feature");
-    const onMain = await openOn(repo);
-    const onFeature = await openOn(repo, "feature");
-    git(repo, "checkout", "--quiet", "feature");
-    commitTo(repo, "feature.txt", "feature\n");
-
-    await syncMovedTarget(repo, "feature");
-
-    expect(holds(onFeature.path, "feature.txt")).toBe(true);
-    expect(holds(onMain.path, "feature.txt")).toBe(false);
-  });
 
   test("a workspace in a turn is not touched from outside: it syncs itself at its step", async () => {
     const repo = await registeredRepo();
@@ -244,7 +197,7 @@ describe("workspaces and what a sync tells", () => {
 
   test("a workspace whose agent announces no turns is left to its host", async () => {
     const repo = await registeredRepo();
-    const { path } = await openOn(repo, "main", false);
+    const { path } = await openOn(repo, false);
     commitTo(repo, "b.txt", "b\n");
 
     await syncMovedTarget(repo, "main");
@@ -401,24 +354,6 @@ describe("workspaces and what a sync tells", () => {
     expect(holds(path, "b.txt")).toBe(true);
   });
 
-  test("a red tip reaches nobody; the passing proof of the next one syncs by itself", async () => {
-    const repo = await registeredRepo();
-    const { path } = await openOn(repo);
-    writeFileSync(join(repo, "factory.yaml"), `${readFileSync(join(repo, "factory.yaml"), "utf8")}\nmerge_gates:\n  - [test, -f, green.txt]\n`);
-    commitTo(repo, "red.txt", "red\n");
-    await callAction("workspaces.targetMoved", { repo, target: "main" });
-    const redTip = git(repo, "rev-parse", "main");
-    await until(async () => (await proofsOfCommit(repo, redTip))[0]?.state === "failing");
-    await runners.ended();
-    await syncMovedTarget(repo, "main");
-    expect(holds(path, "red.txt")).toBe(false);
-
-    commitTo(repo, "green.txt", "green\n");
-    await callAction("workspaces.targetMoved", { repo, target: "main" });
-
-    await until(() => holds(path, "green.txt"));
-  }, 60_000);
-
   /** Commits a factory.yaml whose merge gate is `gate` onto the repo's main. */
   function commitMergeGate(repo: string, gate: string): void {
     commitTo(repo, "factory.yaml", `${readFileSync(join(repo, "factory.yaml"), "utf8")}\nmerge_gates:\n  - ${gate}\n`);
@@ -467,47 +402,6 @@ describe("workspaces and what a sync tells", () => {
 
     expect(await proofsOfCommit(repo, git(repo, "rev-parse", "main"))).toHaveLength(1);
   }, 90_000);
-
-
-  test("a held lock of the plans' and waves' sync keeps no resting workspace from its green target", async () => {
-    const repo = await registeredRepo();
-    const { path } = await openOn(repo);
-    commitTo(repo, "b.txt", "b\n");
-    const lock = join(repo, ".git", "factory-sync-main.lock");
-    await lockFile(lock, "a sync of main runs");
-    try {
-      await syncMovedTarget(repo, "main");
-    } finally {
-      await unlockFile(lock);
-    }
-
-    expect(holds(path, "b.txt")).toBe(true);
-  });
-
-  test.each(KINDS)("a %s takes in its target's commit beside its own", async (kind) => {
-    const repo = makeRepo();
-    const central = await makeCentral(kind, repo);
-    const own = commitOnCentral(central, "own.txt", "own\n");
-    const targetTip = commitTo(repo, "b.txt", "b\n");
-
-    const sync = await centralSync.syncCentral(central);
-
-    const tip = git(repo, "rev-parse", central.branch);
-    expect(sync).toEqual({ tip, merged: 1, conflicts: [], deferred: null });
-    for (const held of [own, targetTip]) expect(git(repo, "merge-base", held, tip)).toBe(held);
-  });
-
-  test.each(KINDS)("a %s conflicting with its target answers the files, its own commits untouched", async (kind) => {
-    const repo = makeRepo();
-    const central = await makeCentral(kind, repo);
-    const own = commitOnCentral(central, "a.txt", "own\n");
-    commitTo(repo, "a.txt", "target\n");
-
-    const sync = await centralSync.syncCentral(central);
-
-    expect(sync).toEqual({ tip: own, merged: 0, conflicts: ["a.txt"], deferred: null });
-    expect(git(repo, "rev-parse", central.branch)).toBe(own);
-  });
 
   test("a refused checkout reset is answered with its files; tip and uncommitted changes stay as they were", async () => {
     const repo = makeRepo();

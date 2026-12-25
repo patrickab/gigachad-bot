@@ -35,14 +35,14 @@ import { isSandboxCall, runCommand } from "../base/run.ts";
 import { factoryHome, loadSettings, resolveSettings } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText, FactoryError, ifMissing, isBusy, short, writeAtomic } from "../base/util.ts";
-import { followLanding, landCentral } from "../central/central.ts";
+import { followLanding, isPublished, landCentral } from "../central/central.ts";
 import { writeCommitMessage } from "../task/commit-writer.ts";
 import { agreedCommitMessage, changelogText, COMMIT_MESSAGE_FORMAT, commitMessageFallback, parseCommitMessage, type CommitMessage } from "../task/commitmsg.ts";
 import { runGates } from "../task/gates.ts";
 import type { MergeResult } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
 import { resumeReview } from "./workspace-review.ts";
-import { isPublishedTarget, findWorkspace, listWorkspaces, releaseWorkspace, requireNoTurn, requireTargetBranch, restingState, updateWorkspace, withWorkspace, workspaceCentral, type WorkspaceRecord } from "./workspaces.ts";
+import { findWorkspace, listWorkspaces, releaseWorkspace, requireNoTurn, requireTargetBranch, restingState, updateWorkspace, withWorkspace, workspaceCentral, type WorkspaceRecord } from "./workspaces.ts";
 
 type LandOutcome = NonNullable<WorkspaceView["lastLand"]>;
 type Refusal = Extract<LandOutcome, { ok: false }>;
@@ -162,9 +162,9 @@ async function land(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
   if (!skipsGates) await repairWithGates(root, base, config);
   const repaired = await landableChange(record, root, base);
   if ("reason" in repaired) return endRefused(record.id, repaired);
-  const isPublished = await isPublishedTarget(record);
+  const isLandingPublished = await isPublished(workspaceCentral(record));
   const agreed = record.commitMessage === undefined ? null : agreedCommitMessage(record.commitMessage);
-  const isEntryMissing = isPublished && config.changelog && record.changelog === undefined;
+  const isEntryMissing = isLandingPublished && config.changelog && record.changelog === undefined;
   const written = agreed === null || isEntryMissing ? ((await askedCommitMessage(record, repaired)) ?? (await writtenCommitMessage(record, root, repaired))) : null;
   const message = agreed ?? (written as CommitMessage);
   const entry = { title: message.title, text: record.changelog ?? changelogText({ ...message, changelog: written?.changelog }), origin: "Interactive session" };

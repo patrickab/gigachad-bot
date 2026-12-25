@@ -209,11 +209,6 @@ export async function workspaceTargets(repo: string): Promise<WorkspaceTargets> 
   return { current: candidates.find((name) => name !== undefined && branches.includes(name)) ?? null, branches };
 }
 
-/** Whether landing on `target` publishes the work (push, `hooks.after_land`): only the default branch does, any other one stays local. */
-export async function isPublishedTarget({ repo, target }: Pick<WorkspaceRecord, "repo" | "target">): Promise<boolean> {
-  return (await defaultBranch(repo))?.branch === target;
-}
-
 /** Refuses a workspace whose target branch was deleted since it opened: nothing to review against or land on. */
 export async function requireTargetBranch({ id, repo, branch, target }: WorkspaceRecord): Promise<void> {
   if (await localBranchExists(repo, target)) return;

@@ -561,13 +561,13 @@ thread-workspaces).
   - The binding of thread to workspace lives in the backend's database, never in the factory
 - **Keeping up with the target**: the factory keeps every workspace up to the branch it lands on, whichever branch that is
   (`syncDependents` in `packages/agent-factory/src/central/sync.ts`). A merge, never a rebase: commits the agent knows keep their ids
-  - Only a commit whose gates passed is merged, and only a conflict with such a commit is told to an agent
+  - A repository branch's commit is merged only once its gates passed; a plan's central branch hands on its tip as it is in a
+    run started at the plan's target. Only a conflict with a commit that may be merged is told to an agent
   - Started by a wave's, plan's or task's landing and by a passed proof (`targetMoved`), which a session's landing gets
     from its full run. The backend reports a target that moved otherwise, e.g. by
     a commit in the main checkout, within about 30 seconds (`report_moved_targets` in `src/lib/workspace_follow_ups.py`)
-  - A run started at a branch reaches only the workspaces that land on that very branch: one on a plan's central branch does
-    not follow a run started at the plan's target
-  - A plan or wave whose sync fails is logged and holds back no other branch
+  - A run started at a branch reaches every plan, wave and workspace below it, also a workspace on a plan's central branch
+  - A branch whose sync fails is logged and holds back no other branch
   - A resting workspace is synced at once, one in a turn by its own session at the end of a step: never while a tool runs,
     nor while changes are staged.
     A turn holds a lock for that (`workspace-turns.ts`), taken by the factory's Pi extension

@@ -1,6 +1,6 @@
 /**
- * What follows a landing once a target branch fast-forwarded: a plan's landing (`plans.finish`), a workspace's on the
- * default branch (`central/land.ts`) and a lone task's merge (`ops.ts`), never a merge into a wave's or plan's central branch.
+ * What follows a landing once a target branch fast-forwarded: a plan's landing, a wave's or workspace's on the default
+ * branch (`central/land.ts`) and a lone task's merge (`ops.ts`), never a merge into a wave's or plan's central branch.
  * - `pushLanded`: the push of the target to its upstream (unless `push: false`), at once, so its outcome is recorded
  * - `pushPlanCentral`: the same push of a plan's central branch at a merged commit to the remote of its target's upstream, so
  *   another repository's plan can pin it by git (`plan-approval.ts`)

@@ -38,40 +38,33 @@ export interface CentralBranch {
   rules: CentralRules;
 }
 
-/** Every point in which the shared code treats the kinds differently. */
+/** The targets a step of a landing is done on: every one, or only the repository's default branch. */
+export type LandingTargets = "every-target" | "default-branch";
+
+/**
+ * Every point in which the shared code treats the kinds differently, each with its reason. What they share is tested once
+ * per kind in `kinds.test.ts`.
+ */
 export interface CentralRules {
   /**
    * The central worktree a fork gets.
-   * - `own-worktree` (plan): a worktree outside the pool; its landing runs there. Why not a pi-slot: no reason recorded
-   * - `none` (wave): only its review and landing need a folder, and lease a pi-slot for that time
-   * - `pinned-slot` (chat): a pi-slot, prepared as a lone task's is, and pinned, since it must outlive every process
-   *   working in it until the release
+   * - `own-worktree` (plan): a worktree outside the pool; its landing runs there. No agent writes it. Not a pi-slot only
+   *   because changing it gains nothing a user notices
+   * - `none` (wave): only its tasks' worktrees are written, the branch moves by merges. Its review and landing lease a
+   *   pi-slot for their time
+   * - `pinned-slot` (chat): its agent writes there and needs installed packages, so a pi-slot prepared as a lone task's
+   *   is, pinned since it must outlive every process working in it until the release
    */
   checkout: "own-worktree" | "none" | "pinned-slot";
   /**
-   * What a clean-up does with uncommitted changes in the central worktree.
-   * - `refuse` (plan): the clean-up fails naming the worktree and leaves everything as it is, because the worktree's
-   *   folder is deleted with it. Files git ignores do not count
+   * What a clean-up does with uncommitted changes in the central worktree; follows from who writes there (`checkout`).
+   * - `refuse` (plan): the clean-up fails naming the worktree and leaves everything as it is: nothing should write
+   *   there, so unknown work is neither dropped with the folder nor committed. Files git ignores do not count
    * - `none` (wave): it has no central worktree
-   * - `commit` (chat): onto the branch first, so a release loses nothing; not after a landing, which took the work
+   * - `commit` (chat): onto the branch first, as it is its agent's work and must not be lost; not after a landing, which
+   *   took the work
    */
   openWorkAtCleanUp: "refuse" | "none" | "commit";
-  /**
-   * When a clean-up may delete the branch; any other branch stays, as it may hold work nobody merged.
-   * - `held-by-target` (plan, chat): the target has every commit of it
-   * - `held-by-target-or-landed` (wave): also once it landed, because the target gets its commits squashed into one; the
-   *   commits themselves stay under the wave's ref
-   */
-  branchDeletableWhen: "held-by-target" | "held-by-target-or-landed";
-  /**
-   * Which source commits a sync may merge only with a passed proof (`targetGate`).
-   * - `repository-target` (plan, wave): those of the branch a sync run starts at, mostly the repository's target. A
-   *   central branch below it moves only by the factory's own merges, so its tip comes in without a proof
-   * - `every-source` (chat): also those of another central branch it was opened on. No reason recorded. A run asks for
-   *   the proof of its start branch alone, so it reaches such a branch only when it starts at the branch's own target: a
-   *   workspace on a plan's central branch does not follow a run started at the plan's target
-   */
-  provenSources: "repository-target" | "every-source";
   /**
    * Where a sync merges the source, and so what a conflict leaves behind.
    * - `branch` (plan, wave): built without a worktree, then a guarded move of the branch, a fast-forward when it has no
@@ -84,9 +77,10 @@ export interface CentralRules {
   syncMergesIn: "branch" | "worktree";
   /**
    * What of the branch the target gets.
-   * - `kept-commits` (plan): every commit, a moved target merged in: other repositories pin them, and each wave's commit
-   *   stays one of the target's
-   * - `squashed-branch` (wave): one commit for the branch's, which stay under the wave's ref: a wave is judged as a whole
+   * - `kept-commits` (plan): every commit, a moved target merged in: each is one reviewed wave that agents, stacked work
+   *   and other repositories know, so none is rewritten
+   * - `squashed-branch` (wave): one commit for the branch's, since its tasks' commits are one change. They stay under the
+   *   wave's ref, so a clean-up deletes the landed branch although the target never holds them
    * - `committed-worktree` (chat): one commit of the central worktree with its uncommitted changes, which its agents need
    *   not commit
    *
@@ -101,49 +95,47 @@ export interface CentralRules {
    *   them. The full run after the landing proves the commit and tells what lands on the target
    */
   landingGates: "merge-gates" | "blocking-gates";
-  /** Whether the landing commit gets the module map rendered into it. Not a wave's, on any target: no reason recorded. */
-  rendersMap: boolean;
+  /**
+   * On which targets the landing commit gets the module map rendered into it.
+   * - `every-target` (plan): its target is always a repository branch its owner named
+   * - `default-branch` (wave, chat): the target may be a plan's central branch, whose own landing renders once; pages
+   *   rendered there would conflict with the target's at every sync
+   */
+  rendersMap: LandingTargets;
   /**
    * On which targets a landing is followed by the push and `hooks.after_land`.
-   * - `every-target` (plan): a plan lands on a repository's target, whichever branch that is
-   * - `default-branch` (chat): its target may be another central branch or a side branch, which nobody deploys from
-   * - `none` (wave): a plan's wave reaches a repository's target with its plan; for a wave of its own no reason recorded
+   * - `every-target` (plan): its target is always a repository branch its owner named
+   * - `default-branch` (wave, chat): the target may be a plan's central branch, which must never be pushed or deployed
    */
-  publishesOn: "every-target" | "default-branch" | "none";
+  publishesOn: LandingTargets;
 }
 
 export const RULES: Record<CentralKind, CentralRules> = {
   plan: {
     checkout: "own-worktree",
     openWorkAtCleanUp: "refuse",
-    branchDeletableWhen: "held-by-target",
-    provenSources: "repository-target",
     syncMergesIn: "branch",
     landsAs: "kept-commits",
     landingGates: "merge-gates",
-    rendersMap: true,
+    rendersMap: "every-target",
     publishesOn: "every-target",
   },
   wave: {
     checkout: "none",
     openWorkAtCleanUp: "none",
-    branchDeletableWhen: "held-by-target-or-landed",
-    provenSources: "repository-target",
     syncMergesIn: "branch",
     landsAs: "squashed-branch",
     landingGates: "merge-gates",
-    rendersMap: false,
-    publishesOn: "none",
+    rendersMap: "default-branch",
+    publishesOn: "default-branch",
   },
   chat: {
     checkout: "pinned-slot",
     openWorkAtCleanUp: "commit",
-    branchDeletableWhen: "held-by-target",
-    provenSources: "every-source",
     syncMergesIn: "worktree",
     landsAs: "committed-worktree",
     landingGates: "blocking-gates",
-    rendersMap: true,
+    rendersMap: "default-branch",
     publishesOn: "default-branch",
   },
 };
@@ -162,7 +154,7 @@ export interface CentralSync {
 }
 
 export { cleanUpCentral, detachOrphanedBranch, forkCentral, isHeldByTarget, removeLeftover } from "./fork.ts";
-export { followLanding, landCentral } from "./land.ts";
+export { followLanding, isPublished, landCentral } from "./land.ts";
 export {
   failingLogPath,
   failingProof,

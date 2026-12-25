@@ -12,6 +12,7 @@
  *   suite, which runs only while the branch's tip is still the reviewed commit
  * - A wave with its closing minors task passes `reviewing` with its target brought in and `merge_gates` only: no second closing
  *   task, and a final review only when a task no reviewer judged came after the last approval (a conflict or fix task)
+ * - What follows a landing (`followWaveLanding`) is the runner's next step after the `merge` event, never part of the merge
  * - Its suite and merge gates are recorded as `landing` gate facts; a landing records one `landing` span from right before
  *   the target's move, after every gate, to the merged result (contract run-facts); a landing found done on resume none
  */
@@ -20,7 +21,7 @@ import { join } from "node:path";
 import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
 import { isUiCheckDue } from "./review-preview.ts";
 import { git, taskBase, treeDiff, worktreeChanges } from "../base/git.ts";
-import { cleanUpCentral, landCentral } from "../central/central.ts";
+import { cleanUpCentral, followLanding, landCentral } from "../central/central.ts";
 import { failingTests, innerReruns, runGates, type GateStep } from "../task/gates.ts";
 import { integrateTarget, squashSubjects, type FailedGateRun, type MergedTask, type SquashLanding } from "../task/merge.ts";
 import { lookWave, waveTaskViews } from "./wave-views.ts";
@@ -346,6 +347,7 @@ export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise
   }
   let before: string | null = null;
   let landingStartedAt: string | null = null;
+  let renderError: string | null = null;
   const outcome = await landCentral(waveCentral(fold), {
     recordAs: { kind: "landing", wave: id, plan: fold.plan, task: null },
     exec: runner.run,
@@ -359,6 +361,9 @@ export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise
       landingStartedAt = new Date().toISOString();
     },
     status: (text) => log(id, `merge: ${text}`),
+    renderFailed: (reason) => {
+      renderError = reason;
+    },
     acceptanceTests: fold.tasks.flatMap((task) => testFiles(task, ["acceptance"])),
     provenCommit: fold.gatedCommit,
     stop: () => stopping,
@@ -379,6 +384,7 @@ export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise
         log(id, `looking for a landing failed: ${errorText(error)}`);
         return null;
       });
+      if (renderError !== null) await noteToSupervisor(id, `The wave landed on ${fold.target} at ${result.merge.commit}, but ${renderError}`, null);
       const { files, config } = result.merge;
       return landed({ ...(squashed ?? { ...range, subjects: [] }), files, config }, gate);
     }
@@ -395,6 +401,27 @@ export async function merge(fold: WaveFold, recordPoints: RecordPoints): Promise
       return choice("blocked", "conflict", `the wave's change holds conflict markers in ${result.files.join(", ")}: resolve them on ${fold.branch} and waves.retry`, gate);
     case "failed":
       return choice("blocked", "infra", `the merge failed: ${oneLine(result.merge.error ?? "unknown")}`, gate);
+  }
+}
+
+/**
+ * What follows the wave's landing (`followLanding`), once its `merge` event is recorded: that makes the landed commit
+ * green without a proof. Nothing for a wave that had nothing to merge. The landing stands whatever fails here: the
+ * supervisor is told.
+ */
+export async function followWaveLanding(id: string): Promise<void> {
+  const { fold } = await readWave(id);
+  if (fold.merge === null) return;
+  const { repo, origin } = fold;
+  const { from, to: commit } = fold.merge;
+  try {
+    // The target's rules the landing ran under: they parsed, those the wave brought in may not.
+    const { config } = await loadTaskFiles(runner.cleanup, repo, from);
+    const push = await followLanding(waveCentral(fold), commit, { config, env: process.env, origin });
+    if (push !== null) log(id, push.line);
+  } catch (error) {
+    log(id, `what follows the landing: ${errorText(error)}`);
+    await noteToSupervisor(id, errorText(error), null);
   }
 }
 

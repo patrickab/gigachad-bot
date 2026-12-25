@@ -1,17 +1,17 @@
 /**
- * What plans hand in for the syncs of central branches (`central/sync.ts`; contract target-sync), and with them the waves,
- * whose messages name what a plan asked for.
+ * What plans hand in for the syncs of central branches (`central/sync.ts`; contract target-sync).
  * - `landedCommits`: what the target gate (`central/proof.ts`) cannot know itself, whether a wave's merge or a plan's
  *   landing produced a commit. Its gates ran on that tree then, so it is green without a proof
  * - `syncRecords`: that, and the specifications merged waves served, for whoever tells an agent of a sync
- * - `planAndWaveSyncs`: a sync run's reach from a wave's runner; the detached run adds the workspaces
+ * - `syncedPlans`: the open central branches of plans; nobody is told of a new tip, a plan has no agent
  */
 import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
-import { RULES, type CentralBranch, type LandedCommits, type SyncHooks, type SyncRecords, type SyncRun } from "../central/central.ts";
+import type { CentralBranch, LandedCommits, SyncHooks, SyncRecords } from "../central/central.ts";
 import { isWaveMerge } from "../wave/wave-proof-gate.ts";
+import type { WaveFile } from "../wave/wave-record.ts";
 import { listWaves } from "../wave/wave-store.ts";
-import { syncedWaves } from "../wave/wave-sync.ts";
+import type { RecentWaves } from "../wave/wave-sync.ts";
 import { findBrainstorm } from "./brainstorm.ts";
 import { readPlanState } from "./plan-state.ts";
 import { isPlanLanded, planCentral } from "./plan-store.ts";
@@ -20,19 +20,19 @@ export const landedCommits: LandedCommits = { isWaveMerge, isPlanLanding };
 
 export const syncRecords: SyncRecords = { landed: landedCommits, servedSpecifications };
 
-const syncedPlans: SyncHooks = { rules: RULES.plan, openBranches: openPlanCentrals };
+/** The hooks of the plans, found through the waves that name them. */
+export const syncedPlans = (recentWaves: RecentWaves): SyncHooks => ({
+  openBranches: async (repo) => openPlanCentrals(repo, await recentWaves(repo)),
+});
 
-export const planAndWaveSyncs: SyncRun = { kinds: [syncedPlans, syncedWaves(syncRecords)], landed: landedCommits };
-
-/** The plan stores the waves of `repo` name. */
-async function planStoresOf(repo: string): Promise<Set<string>> {
-  const waves = await listWaves({ repo });
+/** The plan stores `waves` name. */
+function planStoresOf(waves: readonly WaveFile[]): Set<string> {
   return new Set(waves.flatMap(({ declaration }) => (declaration.plan === null ? [] : [declaration.plan])));
 }
 
-async function openPlanCentrals(repo: string): Promise<CentralBranch[]> {
+async function openPlanCentrals(repo: string, waves: readonly WaveFile[]): Promise<CentralBranch[]> {
   const branches: CentralBranch[] = [];
-  for (const store of await planStoresOf(repo)) {
+  for (const store of planStoresOf(waves)) {
     const plan = await readPlanState(store);
     if (plan !== null && plan.repo === repo && !(await isPlanLanded(store))) branches.push(planCentral(plan));
   }
@@ -41,7 +41,7 @@ async function openPlanCentrals(repo: string): Promise<CentralBranch[]> {
 
 /** Whether a plan of `repo`'s waves landed `commit` last. */
 async function isPlanLanding(repo: string, commit: string): Promise<boolean> {
-  for (const store of await planStoresOf(repo)) {
+  for (const store of planStoresOf(await listWaves({ repo }))) {
     if ((await readPlanState(store))?.landed?.commit === commit) return true;
   }
   return false;

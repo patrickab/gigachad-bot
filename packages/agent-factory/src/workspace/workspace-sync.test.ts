@@ -1,6 +1,7 @@
 /**
- * `workspaces.sync` through the action against throwaway repos: what lands in the worktree, the conflict it reports
- * and clears, a tip that is not green (a real proof of a failing merge gate) and a released workspace.
+ * The syncs of a workspace against throwaway repos: `workspaces.sync` through the action, the one between two steps and
+ * the run of a moved target. What lands in the worktree, the conflict they record and clear, a tip that is not green (a
+ * real proof of a failing merge gate) and a released workspace.
  */
 import { expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -10,6 +11,9 @@ import { callAction } from "../actions/namespaces.ts";
 import { registerRepo } from "../base/settings.ts";
 import { git, makeRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { proofsOfCommit, proofView, targetGate } from "../central/central.ts";
+import { syncMovedTarget } from "./target-moved-runner.ts";
+import { syncAtStep } from "./workspace-sync.ts";
+import { announceSession, beginTurn, endTurn, workspaceOfRoot } from "./workspace-turns.ts";
 
 useCoreFixture();
 
@@ -107,6 +111,41 @@ test("a sandbox's sync of an unproven target tip merges nothing and starts no pr
   await sync(workspace.id);
   expect(await proofsOfCommit(repo, tip)).toHaveLength(1);
   await until(async () => (await proofsOfCommit(repo, tip))[0].state === "passed", 60_000);
+});
+
+test("a sync between two steps merges only a green tip of the target", async () => {
+  const { repo, workspace, path } = await openWorkspace();
+  await beginTurn(workspace.id, "session");
+  const head = git(path, "rev-parse", "HEAD");
+  const red = commitOnTarget(repo, { "factory.yaml": 'merge_gates:\n  - ["false"]\n' });
+
+  await syncAtStep(workspace.id, "session", process.env);
+  await until(async () => (await proofsOfCommit(repo, red))[0]?.state === "failing", 60_000);
+  await syncAtStep(workspace.id, "session", process.env);
+  expect(git(path, "rev-parse", "HEAD")).toBe(head);
+
+  const green = commitOnTarget(repo, { "factory.yaml": "gates: []\n" });
+  await syncAtStep(workspace.id, "session", process.env);
+  expect(git(path, "merge-base", "HEAD", "main")).toBe(green);
+});
+
+test("the run of a moved target leaves a workspace in a turn alone; at rest it records the conflict, told to nobody yet", async () => {
+  const { repo, workspace, path } = await openWorkspace();
+  await announceSession((await workspaceOfRoot(path))!);
+  await beginTurn(workspace.id, "session");
+  writeFileSync(join(path, "a.txt"), "workspace a\n");
+  const since = commitOnTarget(repo, { "a.txt": "target a\n" });
+
+  await syncMovedTarget(repo, "main");
+  expect(readFileSync(join(path, "a.txt"), "utf8")).toBe("workspace a\n");
+  expect(await view(workspace.id)).toMatchObject({ state: "open", conflict: null });
+
+  await endTurn(workspace.id, "session");
+  await syncMovedTarget(repo, "main");
+  expect(readFileSync(join(path, "a.txt"), "utf8")).toContain("<<<<<<<");
+  const { state, conflict } = await view(workspace.id);
+  expect(state).toBe("conflict");
+  expect(conflict).toEqual({ files: ["a.txt"], target: "main", since });
 });
 
 test("a released workspace is refused", async () => {

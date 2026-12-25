@@ -106,7 +106,7 @@ export interface OpsDeps {
 /** The commit message ask of a passed round awaiting the coder's answer: the state it passed into, the tree that passed. */
 export type CommitAsk = { passedInto: State; tree: string };
 
-/** The task's worktree section of the coder's context: where its work goes. */
+/** The task worktree section of the coder's context: where its work goes. */
 export async function worktreeSection(cwd: string): Promise<string> {
   const { primary } = await primaryCheckout(runCommand, cwd);
   return `Your worktree is ${cwd}: change files only there, with paths relative to it. ${primary} is this repository's main checkout, not yours: a path into it, also in your task, means the same relative path in your worktree.`;

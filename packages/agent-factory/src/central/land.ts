@@ -19,7 +19,7 @@ import type { GateRecord } from "../task/gates.ts";
 import { pushLanded, startLandHook, type PushOutcome } from "../task/land-hook.ts";
 import { mergeTask, type ChangelogEntry, type MergeInput, type MergeOutcome, type MergeResult, type SquashLanding } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
-import type { CentralBranch } from "./central.ts";
+import type { CentralBranch, LandingTargets } from "./central.ts";
 import { targetMoved } from "./sync.ts";
 
 /** What a kind supplies for one landing. */
@@ -70,6 +70,7 @@ export async function landCentral(central: CentralBranch, landing: CentralLandin
   if (root === null) throw new Error(`${branch} has no central worktree: its landing needs a folder`);
   const { base, config, recordAs, changelog, acceptanceTests, provenCommit, beforeMove, status, stop } = landing;
   const renderFailed = landing.renderFailed ?? ((reason: string) => console.error(`${branch}: ${reason}`));
+  const isMapRendered = await isAmong(rules.rendersMap, central);
   const outcome = await mergeTask({
     recordAs: { ...recordAs, taskId: null },
     exec: landing.exec ?? runCommand,
@@ -87,7 +88,7 @@ export async function landCentral(central: CentralBranch, landing: CentralLandin
     ignoreStaleNotes: true,
     ...commitOptions(central, landing),
     ...gateOptions(central, landing),
-    ...(rules.rendersMap ? { renderFailed } : {}),
+    ...(isMapRendered ? { renderFailed } : {}),
   });
   // `merged` always carries the landed commit; `MergeData` types it for every outcome.
   return outcome as LandingOutcome;
@@ -153,13 +154,12 @@ export async function followLanding(central: CentralBranch, commit: string, { co
   return push;
 }
 
-async function isPublished({ repo, target, rules }: CentralBranch): Promise<boolean> {
-  switch (rules.publishesOn) {
-    case "every-target":
-      return true;
-    case "default-branch":
-      return (await defaultBranch(repo))?.branch === target;
-    case "none":
-      return false;
-  }
+/** Whether a landing of the central branch is followed by the push and `hooks.after_land` (`rules.publishesOn`). */
+export async function isPublished(central: CentralBranch): Promise<boolean> {
+  return isAmong(central.rules.publishesOn, central);
+}
+
+/** Whether the target of the central branch is one of `targets`. */
+async function isAmong(targets: LandingTargets, { repo, target }: Pick<CentralBranch, "repo" | "target">): Promise<boolean> {
+  return targets === "every-target" || (await defaultBranch(repo))?.branch === target;
 }

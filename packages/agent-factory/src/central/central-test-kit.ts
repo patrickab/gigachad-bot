@@ -1,20 +1,27 @@
 /**
- * Makes a central branch of any kind in a test's temporary repository, for rule cases that run against all three.
+ * Makes a central branch of any kind in a test's temporary repository, for rule cases that run against all three
+ * (`kinds.test.ts`) and those of one rule value, and what forking, syncing and landing it needs.
  * - Each comes with its kind's real record and is read from it by the kind's own builder (`planCentral`, `waveCentral`,
  *   `workspaceCentral`), so a wrong builder fails the cases
  * - The wave is written into the wave store, not started: `waves.start` would run its runner beside the test
  * - Call it inside the tests of a file that set up `useCoreFixture()`, whose hooks remove everything made here
  */
+import { expect } from "bun:test";
 import { dirname, join } from "node:path";
+import { loadTaskFiles } from "../base/config.ts";
+import { runCommand } from "../base/run.ts";
 import { registerRepo } from "../base/settings.ts";
 import { planCentral } from "../plan/plan-store.ts";
+import { lookPiSlots } from "../pool/pi-slots.ts";
 import { git, startPlanStore } from "../task/core-test-kit.ts";
 import { waveCentralBranchName } from "../wave/wave-declare.ts";
 import { waveCentral } from "../wave/wave-record.ts";
-import { createWave, readWave } from "../wave/wave-store.ts";
+import { appendWaveEvents, createWave, readWave } from "../wave/wave-store.ts";
 import { commit, declaration } from "../wave/wave-test-kit.ts";
 import { openWorkspace, workspaceCentral } from "../workspace/workspaces.ts";
-import type { CentralBranch, CentralKind } from "./central.ts";
+import { RULES, type CentralBranch, type CentralKind } from "./central.ts";
+import type { CentralFork } from "./fork.ts";
+import type { CentralLanding } from "./land.ts";
 
 export const KINDS: readonly CentralKind[] = ["plan", "wave", "chat"];
 
@@ -31,10 +38,10 @@ export async function makeCentral(kind: CentralKind, repo: string, target = "mai
   }
 }
 
-/** A plan forks from the branch checked out in `repo`, so `target` is checked out meanwhile. */
+/** A plan forks from the branch checked out in `repo`, so `target` is checked out meanwhile, also when a worktree has it. */
 async function makePlan(repo: string, target: string): Promise<CentralBranch> {
   const checkedOut = git(repo, "branch", "--show-current");
-  git(repo, "checkout", "--quiet", target);
+  git(repo, "checkout", "--quiet", "--ignore-other-worktrees", target);
   try {
     return planCentral(await startPlanStore(repo));
   } finally {
@@ -42,13 +49,16 @@ async function makePlan(repo: string, target: string): Promise<CentralBranch> {
   }
 }
 
-async function makeWave(repo: string, target: string): Promise<CentralBranch> {
+/** A new wave of `plan` on its branch. A sync run finds a plan only through the waves that name it. */
+export const makeWaveOfPlan = (plan: CentralBranch): Promise<CentralBranch> => makeWave(plan.repo, plan.branch, plan.id);
+
+async function makeWave(repo: string, target: string, plan: string | null = null): Promise<CentralBranch> {
   const id = crypto.randomUUID();
   const tag = `factory/${id.slice(0, 8)}`;
   const branch = waveCentralBranchName(target, tag);
   const base = git(repo, "rev-parse", target);
   git(repo, "branch", branch, base);
-  await createWave(declaration(id, { repo, tag, plan: null, branch, target, base, origin: null }));
+  await createWave(declaration(id, { repo, tag, plan, branch, target, base, origin: null }));
   return waveCentral((await readWave(id)).fold);
 }
 
@@ -63,4 +73,77 @@ export function commitOnCentral({ repo, branch, worktree }: CentralBranch, file:
   } finally {
     git(repo, "worktree", "remove", "--force", checkout);
   }
+}
+
+// ---- fork and clean-up ----
+
+/** The branch of the forks made by hand (`forkOf`); one of `makeCentral` has a name of its own. */
+export const FORK_BRANCH = "collected";
+
+export const forkOf = (kind: CentralKind, repo: string, base: string | null = "refs/heads/main"): CentralFork => ({
+  kind,
+  id: `${kind}-1`,
+  repo,
+  branch: FORK_BRANCH,
+  target: "main",
+  base,
+  rules: RULES[kind],
+});
+
+export const branchExists = (repo: string, branch = FORK_BRANCH): boolean => git(repo, "branch", "--list", branch) !== "";
+export const isCheckedOut = (repo: string, branch = FORK_BRANCH): boolean => git(repo, "worktree", "list", "--porcelain").includes(`branch refs/heads/${branch}`);
+export const heldSlots = async (): Promise<number> => (await lookPiSlots()).slots.filter(({ owner }) => owner !== null).length;
+
+export async function expectNothingLeft(repo: string, branch = FORK_BRANCH): Promise<void> {
+  expect(branchExists(repo, branch)).toBe(false);
+  expect(isCheckedOut(repo, branch)).toBe(false);
+  expect(await heldSlots()).toBe(0);
+}
+
+// ---- sync ----
+
+/** Records that a wave's merge produced `commitId`: a target's gate is green on it without a proof. */
+export async function recordAsWaveMerge(repo: string, commitId: string): Promise<void> {
+  const id = crypto.randomUUID();
+  await createWave(declaration(id, { repo, plan: null, tag: `factory/green-${id.slice(0, 8)}`, origin: null }));
+  await appendWaveEvents(id, [
+    { at: new Date().toISOString(), kind: "merge", from: "base", to: commitId },
+    { at: new Date().toISOString(), kind: "stage", stage: "merged", reason: null },
+  ]);
+}
+
+// ---- landing ----
+
+/** The ref a wave's landing of `landingOf` keeps the squashed commits under. */
+export const COMMITS_REF = "refs/factory/test-commits";
+
+/** A central branch forked from `target` with two commits: `b.txt` and `c.txt`. */
+export async function makeCentralWithWork(kind: CentralKind, repo: string, target = "main"): Promise<CentralBranch> {
+  const central = await makeCentral(kind, repo, target);
+  commitOnCentral(central, "b.txt", "b\n");
+  commitOnCentral(central, "c.txt", "c\n");
+  return central;
+}
+
+/** The folder a landing runs in: a wave, which has no central worktree, is checked out for it. */
+function landingFolder({ repo, branch, worktree }: CentralBranch): string {
+  if (worktree !== null) return worktree;
+  const folder = join(dirname(repo), "landing");
+  git(repo, "worktree", "add", "-q", folder, branch);
+  return folder;
+}
+
+/** What a kind would supply to land `central` as `feat: landed`, under the factory.yaml of its target. */
+export async function landingOf(central: CentralBranch): Promise<CentralLanding> {
+  const { repo, target } = central;
+  const base = git(repo, "rev-parse", target);
+  const { config } = await loadTaskFiles(runCommand, repo, base);
+  return {
+    root: landingFolder(central),
+    base,
+    config,
+    recordAs: { kind: "landing", wave: null, plan: null, task: null },
+    message: { title: "feat: landed", body: "" },
+    squash: { ref: COMMITS_REF, message: () => "feat: landed", replaced: [] },
+  };
 }

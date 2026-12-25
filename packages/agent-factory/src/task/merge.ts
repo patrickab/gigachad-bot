@@ -31,10 +31,10 @@
  * - The factory's own commits run no commit hooks and are not signed (`--no-verify --no-gpg-sign`)
  * - Its gate runs are recorded for `recordAs`; a landed merge of a task (`recordAs.taskId` set) records one merge fact
  *   (contract run-facts) with the per-file lines of the one numstat its changed files come from
- * - A landing on the repository's target (`renderFailed` set: a plan's landing, a task outside a wave) gets the module
- *   map rendered into its commit (`renderInto`) after its merge gates passed, before the target fast-forwards; it
- *   adds only rendered pages, so no gate runs again. The merged branch follows its render only once that landed
- *   (`followRender`), a failed render lands without it.
+ * - A landing on the repository's target (`renderFailed` set: a plan's landing, a wave's or workspace's on the
+ *   default branch, a task outside a wave) gets the module map rendered into its commit (`renderInto`) after its merge
+ *   gates passed, before the target fast-forwards; it adds only rendered pages, so no gate runs again. The
+ *   merged branch follows its render only once that landed (`followRender`), a failed render lands without it.
  * - A landing given `changelog` gets it into its commit's `CHANGELOG.md` the same way where `factory.yaml` says `changelog: true`,
  *   and always into the repository's changelog log once it landed (a process that dies in between leaves it out of the log)
  *   With `keepCommits` the render is a child commit, so the pinned tip stays reachable; else it replaces the tip
@@ -212,7 +212,7 @@ async function staleNotesOfChange(exec: Exec, root: string, onto: string, head: 
   return staleNotes(root, changed, { store: await repoStoreName(root), commit: head });
 }
 
-/** Commits the task's worktree (`commitWorktree`) and squashes its branch onto its base (`squashOntoBase`). */
+/** Commits the task worktree (`commitWorktree`) and squashes its branch onto its base (`squashOntoBase`). */
 export async function prepareTaskBranch(exec: Exec, root: string, task: MergedTask, protectedGlobs: string[], message = task.title): Promise<void> {
   await commitWorktree(exec, root, message, protectedGlobs);
   await squashOntoBase(exec, root, task, message);

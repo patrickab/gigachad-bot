@@ -1,33 +1,56 @@
 /**
  * What waves hand in for the syncs of their central branches (`central/sync.ts`; contract target-sync).
- * - Only a building wave whose review has not begun takes a merge
+ * - Only a building wave whose review has not begun takes a merge; its record is read again right before it, since the
+ *   run may spend minutes on other branches after listing the wave
  * - Every new tip of its central branch (a source merge or a task's merge moved it) gets one `WaveSync`; its message names
  *   the wave's other unmerged tasks the move affects and pokes the wave's runner, null (nobody told) when none is
+ * - `syncedState`: by it a wave's runner sees that something moved a sync run has to look at
  */
 import { git, mergeTrees } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { short } from "../base/util.ts";
-import { affectedFiles, changedFiles, RULES, syncMessage, tipOf, type SyncHooks, type SyncRecords } from "../central/central.ts";
+import { affectedFiles, changedFiles, syncCentral, syncMessage, tipOf, type SyncHooks, type SyncRecords } from "../central/central.ts";
 import { isFinal } from "../task/state.ts";
 import type { TaskView } from "../task/task-views.ts";
-import { waveCentral, type FoldedTask, type WaveFold } from "./wave-record.ts";
-import { appendWaveSync, listWaves, pokeWave, readWave, readWaveSyncs } from "./wave-store.ts";
+import { waveCentral, type FoldedTask, type WaveFile, type WaveFold } from "./wave-record.ts";
+import { appendWaveSync, pokeWave, readWave, readWaveSyncs } from "./wave-store.ts";
 import { waveTaskViews } from "./wave-views.ts";
+
+/** The recent waves of a repository, read once per sync run. */
+export type RecentWaves = (repo: string) => Promise<WaveFile[]>;
 
 type AffectedTask = { key: string; files: string[]; conflicts: string[] };
 
-/** The hooks of the waves; `records` words what their orchestrators read of merged commits. */
-export const syncedWaves = (records: SyncRecords): SyncHooks => ({
-  rules: RULES.wave,
-  openBranches: async (repo) => (await listWaves({ repo })).map(({ fold }) => fold).filter(takesSyncs).map(waveCentral),
-  afterSync: async ({ id }, env) => recordWaveSync((await readWave(id)).fold, records, env),
+/** The hooks of the waves for one sync run; `records` words what their orchestrators read of merged commits. */
+export const syncedWaves = (records: SyncRecords, recentWaves: RecentWaves): SyncHooks => ({
+  openBranches: async (repo) => (await recentWaves(repo)).map(({ fold }) => fold).filter(takesSyncs).map(waveCentral),
+  syncOwn: async (central, commit) => {
+    if (commit === null) return;
+    const { fold } = await readWave(central.id);
+    if (takesSyncs(fold)) await syncCentral(central, commit);
+  },
+  afterSync: async ({ id, repo }, env) => {
+    const wave = (await recentWaves(repo)).find(({ fold }) => fold.id === id);
+    if (wave === undefined) throw new Error(`wave ${id} is not among the waves its sync run listed`);
+    await recordWaveSync(wave.fold, records, env);
+  },
 });
 
 /** A started wave still building whose review has not begun: its branch may take a merge (wave-record invariant 2). */
 function takesSyncs(fold: WaveFold): boolean {
   const isBuilding = fold.stage === "orchestrating" || fold.stage === "building";
   return fold.started && isBuilding && !fold.reviewBegan;
+}
+
+/**
+ * What a sync run started at `repositoryTarget` depends on for the wave, as one comparable text: the tips of that
+ * target and, while the wave takes syncs, of its central branch, which its tasks' merges move.
+ */
+export async function syncedState(fold: WaveFold, repositoryTarget: string): Promise<string> {
+  const branches = takesSyncs(fold) ? [repositoryTarget, fold.branch] : [repositoryTarget];
+  const tips = await Promise.all(branches.map((branch) => tipOf(fold.repo, branch)));
+  return tips.join(" ");
 }
 
 /** One WaveSync when the central branch's tip moved since the last one (or since the wave's base); pokes the wave when it has a message. */

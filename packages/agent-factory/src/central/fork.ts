@@ -133,7 +133,7 @@ export async function cleanUpCentral(central: CentralBranch, options: CleanUpOpt
   }
 
   const tip = await git(runCommand, repo, ["rev-parse", `refs/heads/${branch}`]);
-  const isTakenByLanding = isLanded && rules.branchDeletableWhen === "held-by-target-or-landed";
+  const isTakenByLanding = isLanded && rules.landsAs === "squashed-branch";
   const isBranchKept = !isTakenByLanding && !(await isHeldByTarget(central, tip));
   const isWorktreeKept = isBranchKept && rules.checkout === "own-worktree";
   if (!isWorktreeKept) await freeCheckout(central);

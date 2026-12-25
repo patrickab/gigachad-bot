@@ -268,6 +268,24 @@ test("a landed wave reaches the workspaces on its target without a proof of its 
   expect(await proofsOfCommit(repo, git(repo, "rev-parse", "main"))).toEqual([]);
 }, 30_000);
 
+test("a wave of its own on the default branch is pushed and followed by hooks.after_land", async () => {
+  const ranLog = join(caseDir, "after-land.log");
+  const repo = await waveRepo(`gates: []\nhooks:\n  after_land:\n    - [sh, -c, 'echo $FACTORY_COMMIT > ${ranLog}.new && mv ${ranLog}.new ${ranLog}']\n`);
+  const remote = join(caseDir, "remote.git");
+  git(repo, "init", "--quiet", "--bare", "-b", "main", remote);
+  git(repo, "remote", "add", "origin", remote);
+  git(repo, "push", "--quiet", "--set-upstream", "origin", "main");
+  await approveBranch(repo);
+
+  await runWave(WAVE());
+
+  const landed = git(repo, "rev-parse", "main");
+  expect((await getWave()).merge?.to).toBe(landed);
+  expect(git(remote, "rev-parse", "main")).toBe(landed);
+  await until(() => existsSync(ranLog));
+  expect(readFileSync(ranLog, "utf8").trim()).toBe(landed);
+}, 30_000);
+
 describe("the closing minors task of a plan's last wave", () => {
 
   /**

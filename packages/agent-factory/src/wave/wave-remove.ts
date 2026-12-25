@@ -6,12 +6,13 @@
  * - The wave's central branch goes through `cleanUpCentral`, which keeps one with commits the target lacks. It stays as
  *   well while an open wave holds it, and that of a wave that started and did not merge
  */
-import { cleanUpCentral, detachOrphanedBranch, RULES } from "../central/central.ts";
+import { cleanUpCentral, detachOrphanedBranch } from "../central/central.ts";
 import { deleteTask } from "../task/launch.ts";
 import { unlockFile } from "../base/lock.ts";
 import { droppedWork } from "../task/task-steps.ts";
 import { refusal, type TaskView } from "../task/task-views.ts";
 import { FactoryError, isBusy, short } from "../base/util.ts";
+import { waveCentral } from "./wave-record.ts";
 import { findWave, liveWaveRunners, listWaves, lockWave, readWave, removeWave, waveLockPath, waveRecords } from "./wave-store.ts";
 import { withTaskLock } from "./wave-task-steps.ts";
 import { removalBlockers, taskView } from "./wave-views.ts";
@@ -35,7 +36,7 @@ export async function removeWaveWithTasks(waveId: string, force: boolean): Promi
   try {
     if ((await liveWaveRunners(id)).length > 0) throw new FactoryError("refused", `wave ${shown} has a runner, cancel it first`);
     const removed = (await readWave(id)).fold;
-    const { stage, branch, started, target } = removed;
+    const { stage, branch, started } = removed;
     const blockers = removalBlockers(removed, await listWaves({ scope: "open" }));
     if (blockers.length > 0) {
       const names = blockers.map((fold) => `${fold.tag} (${short(fold.id)}, ${fold.stage}, ${fold.started ? "started on its change" : "not started"})`).join(", ");
@@ -66,7 +67,7 @@ export async function removeWaveWithTasks(waveId: string, force: boolean): Promi
     const isHeldByOpenWave = (await listWaves({ repo, scope: "open" })).some(({ fold }) => fold.id !== id && fold.branch === branch && fold.stage !== "merged" && fold.stage !== "cancelled");
     const isMerged = stage === "merged";
     if (isHeldByOpenWave || (started && !isMerged)) await detachOrphanedBranch(repo, branch);
-    else await cleanUpCentral({ kind: "wave", id, repo, branch, target, worktree: null, rules: RULES.wave }, { isLanded: isMerged });
+    else await cleanUpCentral(waveCentral(declaration), { isLanded: isMerged });
     await removeWave(id);
     return { removed: id };
   } finally {

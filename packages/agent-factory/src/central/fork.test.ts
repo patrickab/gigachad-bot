@@ -1,70 +1,25 @@
-/** Forks and clean-ups of central branches of every kind, on temp git repositories (`fork.ts`). */
+/**
+ * Forks and clean-ups of central branches (`fork.ts`) on temp git repositories: what one kind of checkout or open work adds.
+ * The rules all kinds share are in `kinds.test.ts`.
+ */
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
+import { acquireSlot } from "../pool/pi-slots.ts";
 import { expectError, git, makeRepo, setMachine, useCoreFixture } from "../task/core-test-kit.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
-import { commitOnCentral, KINDS, makeCentral } from "./central-test-kit.ts";
-import { RULES, type CentralBranch, type CentralKind } from "./central.ts";
-import { cleanUpCentral, forkCentral, removeLeftover, type CentralFork } from "./fork.ts";
+import { branchExists, commitOnCentral, expectNothingLeft, FORK_BRANCH, forkOf, isCheckedOut, makeCentral } from "./central-test-kit.ts";
+import type { CentralBranch } from "./central.ts";
+import { cleanUpCentral, forkCentral, removeLeftover } from "./fork.ts";
 
 useCoreFixture();
 
-/** The branch of the forks made by hand (`forkOf`); one of `makeCentral` has a name of its own. */
-const BRANCH = "collected";
-
-const forkOf = (kind: CentralKind, repo: string, base: string | null = "refs/heads/main"): CentralFork => ({
-  kind,
-  id: `${kind}-1`,
-  repo,
-  branch: BRANCH,
-  target: "main",
-  base,
-  rules: RULES[kind],
-});
-
-const branchExists = (repo: string, branch = BRANCH): boolean => git(repo, "branch", "--list", branch) !== "";
-const tipOf = (repo: string, branch = BRANCH): string => git(repo, "rev-parse", branch);
-const isCheckedOut = (repo: string, branch = BRANCH): boolean => git(repo, "worktree", "list", "--porcelain").includes(`branch refs/heads/${branch}`);
-const heldSlots = async (): Promise<number> => (await lookPiSlots()).slots.filter(({ owner }) => owner !== null).length;
+const tipOf = (repo: string): string => git(repo, "rev-parse", FORK_BRANCH);
 
 /** A commit the target lacks. */
 const commitOwnWork = (central: CentralBranch): string => commitOnCentral(central, "own.txt", "own\n");
 
-async function expectNothingLeft(repo: string, branch = BRANCH): Promise<void> {
-  expect(branchExists(repo, branch)).toBe(false);
-  expect(isCheckedOut(repo, branch)).toBe(false);
-  expect(await heldSlots()).toBe(0);
-}
-
 describe("forkCentral", () => {
-  test.each(KINDS)("%s: the branch at the base, checked out in the worktree its rules give it", async (kind) => {
-    const repo = makeRepo();
-
-    const { worktree } = await forkCentral(forkOf(kind, repo));
-
-    expect(tipOf(repo)).toBe(git(repo, "rev-parse", "main"));
-    expect(worktree === null).toBe(kind === "wave");
-    if (worktree !== null) expect(git(worktree, "branch", "--show-current")).toBe(BRANCH);
-  });
-
-  test.each(KINDS)("%s: a record that cannot be written leaves neither branch nor worktree", async (kind) => {
-    const repo = makeRepo();
-    let forked: CentralBranch | undefined;
-
-    const failed = forkCentral(forkOf(kind, repo), async (central) => {
-      forked = central;
-      // The undo of a fork made in the same call is not held back by open files.
-      if (central.worktree !== null) writeFileSync(join(central.worktree, "open.txt"), "open\n");
-      throw new Error("the disk is full");
-    });
-
-    await expect(failed).rejects.toThrow("the disk is full");
-    await expectNothingLeft(repo);
-    if (kind === "plan") expect(existsSync(forked!.worktree!)).toBe(false);
-  });
-
   test("no free pi-slot is busy and leaves no branch", async () => {
     setMachine({ agentSlots: 1 });
     const repo = makeRepo();
@@ -76,20 +31,9 @@ describe("forkCentral", () => {
     await lease!.release();
   });
 
-  test.each(KINDS)("%s: an existing branch is refused and stays, an unknown base is not found", async (kind) => {
-    const repo = makeRepo();
-    await expectError(forkCentral(forkOf(kind, repo, "missing")), "not_found");
-    expect(branchExists(repo)).toBe(false);
-    git(repo, "branch", BRANCH);
-
-    await expectError(forkCentral(forkOf(kind, repo)), "refused");
-
-    expect(branchExists(repo)).toBe(true);
-  });
-
   test("a branch gone on with keeps its commits, also when its record cannot be written", async () => {
     const repo = makeRepo();
-    git(repo, "branch", BRANCH);
+    git(repo, "branch", FORK_BRANCH);
     const own = commitOwnWork({ ...forkOf("chat", repo), worktree: null });
     const goneOnWith = forkOf("chat", repo, null);
 
@@ -136,7 +80,7 @@ describe("removeLeftover", () => {
 
     await expect(refused).rejects.toMatchObject({ code: "refused", message: expect.stringContaining(worktree) });
     expect(readFileSync(join(worktree, file), "utf8")).toBe("open\n");
-    expect(git(worktree, "branch", "--show-current")).toBe(BRANCH);
+    expect(git(worktree, "branch", "--show-current")).toBe(FORK_BRANCH);
   });
 
   test("ignored files hold back no removal, nor does a worktree whose folder is gone", async () => {
@@ -155,46 +99,6 @@ describe("removeLeftover", () => {
 });
 
 describe("cleanUpCentral", () => {
-  test.each(KINDS)("%s: a branch the target holds goes with its worktree, and a second run finds nothing to do", async (kind) => {
-    const repo = makeRepo();
-    const central = await makeCentral(kind, repo);
-
-    expect(await cleanUpCentral(central)).toEqual({ tip: git(repo, "rev-parse", "main"), isBranchKept: false });
-    await expectNothingLeft(repo, central.branch);
-    expect(await cleanUpCentral(central)).toEqual({ tip: null, isBranchKept: false });
-  });
-
-  test.each(KINDS)("%s: a branch with commits the target lacks stays, however often it is cleaned up", async (kind) => {
-    const repo = makeRepo();
-    const central = await makeCentral(kind, repo);
-    const own = commitOwnWork(central);
-
-    for (const _run of ["first", "second"]) expect(await cleanUpCentral(central)).toEqual({ tip: own, isBranchKept: true });
-
-    expect(tipOf(repo, central.branch)).toBe(own);
-    expect(await heldSlots()).toBe(0);
-  });
-
-  test("a branch whose target was deleted stays", async () => {
-    const repo = makeRepo();
-    const central = { ...(await makeCentral("wave", repo)), target: "deleted" };
-
-    expect((await cleanUpCentral(central)).isBranchKept).toBe(true);
-  });
-
-  test.each([
-    { kind: "wave", isBranchKept: false },
-    { kind: "chat", isBranchKept: true },
-  ] as const)("$kind: landed with commits the target lacks, the branch stays: $isBranchKept", async ({ kind, isBranchKept }) => {
-    const repo = makeRepo();
-    const central = await makeCentral(kind, repo);
-    commitOwnWork(central);
-
-    expect((await cleanUpCentral(central, { isLanded: true })).isBranchKept).toBe(isBranchKept);
-
-    expect(branchExists(repo, central.branch)).toBe(isBranchKept);
-  });
-
   test("a chat's open work is committed onto the branch; a second run leaves the freed slot's next files alone", async () => {
     const repo = makeRepo();
     const central = await makeCentral("chat", repo);

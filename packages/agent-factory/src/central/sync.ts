@@ -1,10 +1,11 @@
 /**
  * How a central branch follows its target (contracts central-branch and target-sync), deterministic and without a model.
- * - `targetMoved`: a branch moved or turned green; starts a detached run of `syncDependents`. Called once the new commit
- *   is recorded as mergeable, else the run would prove it again
- * - `syncDependents`: brings what lands on a branch up to its green tip, then what lands on those. Two ways, by
- *   `rules.provenSources`: the run itself merges into the branches that follow the start branch's one proof, under one
- *   lock per start branch; a branch that asks for its own proof is offered the tip outside that lock, held or not
+ * - One rule for which commit is merged: a look that starts at a branch merges that branch's tip only when it is green;
+ *   from there down the tips of the central branches merge as they are
+ * - `targetMoved`: a branch moved or turned green, the one way to say so; starts a detached run of `syncDependents` with
+ *   the hooks of all kinds. Called once the new commit is recorded as mergeable, else the run would prove it again
+ * - `syncDependents`: the one run: brings what lands on a branch up to its green tip, then what lands on those, under one
+ *   lock per start branch
  * - `syncCentral`: merges the target into one branch, where `rules.syncMergesIn` says. A conflict is answered, never thrown
  * - `syncWorktree`: the merge into a checkout someone works in, also a coder's (`task/worktree-sync.ts`)
  * - `affectedFiles`, `syncMessage`: which of the commits that came in matter to a branch's work, and what its agent reads
@@ -12,19 +13,19 @@
  *
  * What only a kind knows (its open branches, its record's lock, whom a new tip is told to) comes as `SyncHooks`.
  */
-import { mkdir, readdir, readFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { noteStates } from "memory-store/repo-map";
 import { assertCheckoutReady, commitSubjects, conflictMarkerFiles, git, isAncestor, mergeTrees, nulList, primaryCheckout, snapshotCommit, snapshotTree, worktreeChangedPaths } from "../base/git.ts";
-import { lockFile, unlockFile } from "../base/lock.ts";
+import { withLock } from "../base/lock.ts";
 import { isSandboxCall, runCommand, runnerEnv, type Exec } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
 import { onPath, spawnDetached, type RunnerEnv } from "../base/spawn.ts";
-import { errorText, FactoryError, ifMissing, isBusy, outputTail } from "../base/util.ts";
+import { errorText, FactoryError, outputTail } from "../base/util.ts";
 import { localBranchExists } from "../task/launch.ts";
 import { CHECKOUT_RESET_EXIT, MERGE_ATTEMPTS, mergeCommit, moveBranch, TARGET_MOVED_EXIT } from "../task/merge.ts";
 import { passed, type Task } from "../task/state.ts";
-import type { CentralBranch, CentralRules, CentralSync } from "./central.ts";
+import type { CentralBranch, CentralSync } from "./central.ts";
 import { recordedTargetGate, targetGate, type LandedCommits } from "./proof.ts";
 
 /** Lines of diff one sync message shows at most, over all its files. */
@@ -39,20 +40,22 @@ export function tipOf(repo: string, branch: string): Promise<string> {
 
 // ---- one branch ----
 
-/** Read only for a branch whose every source needs a proof (`rules.provenSources`). */
+/** What a look that starts at the target needs to tell whether its tip is green. */
 export interface SyncProof {
-  landed?: Partial<LandedCommits>;
+  landed: LandedCommits;
   /** The environment a new proof starts in. */
-  env?: RunnerEnv;
+  env: RunnerEnv;
+  /** The session told of the end of a new proof. */
+  origin?: string | null;
 }
 
 /**
  * Merges the target's tip, or `sourceCommit` of it, into the central branch.
- * - A branch under `provenSources: "repository-target"` takes the commit as it is: `syncDependents` proved it
+ * - With `proof` only a green commit is merged, else `deferred: "unproven"`; without, the commit as it is
  * - The caller holds what keeps its agents from writing meanwhile
  */
-export async function syncCentral(central: CentralBranch, sourceCommit?: string, proof: SyncProof = {}): Promise<CentralSync> {
-  return central.rules.syncMergesIn === "worktree" ? syncCheckedOut(central, sourceCommit, proof) : syncBranch(central, sourceCommit);
+export async function syncCentral(central: CentralBranch, sourceCommit?: string, proof?: SyncProof): Promise<CentralSync> {
+  return central.rules.syncMergesIn === "worktree" ? syncCheckedOut(central, sourceCommit, proof) : syncBranch(central, sourceCommit, proof);
 }
 
 export function syncMoveError({ branch, target }: CentralBranch, output: string): FactoryError {
@@ -65,12 +68,13 @@ export function syncMoveError({ branch, target }: CentralBranch, output: string)
  * - The branch moves through the merge step's guarded move (`moveBranch`): a checkout of it follows
  * - One that moved meanwhile is read again, `MERGE_ATTEMPTS` times at most
  */
-async function syncBranch(central: CentralBranch, sourceCommit?: string): Promise<CentralSync> {
+async function syncBranch(central: CentralBranch, sourceCommit?: string, proof?: SyncProof): Promise<CentralSync> {
   const { repo, branch, target } = central;
   for (let attempt = 1; ; attempt++) {
     const [tip, source] = await Promise.all([tipOf(repo, branch), sourceCommit ?? tipOf(repo, target)]);
     const unmerged: CentralSync = { tip, merged: 0, conflicts: [], deferred: null };
     if (await isAncestor(runCommand, repo, source, tip)) return unmerged;
+    if (proof !== undefined && !(await isGreen(repo, target, source, proof))) return { ...unmerged, deferred: "unproven" };
     let synced = source;
     if (!(await isAncestor(runCommand, repo, tip, source))) {
       const merge = await mergeCommit(runCommand, repo, tip, source, `Merge ${target} into ${branch}`);
@@ -88,7 +92,7 @@ async function syncBranch(central: CentralBranch, sourceCommit?: string): Promis
 }
 
 /** Merges into the central worktree with its uncommitted changes, unless markers of an earlier merge are left there. */
-async function syncCheckedOut(central: CentralBranch, sourceCommit: string | undefined, proof: SyncProof): Promise<CentralSync> {
+async function syncCheckedOut(central: CentralBranch, sourceCommit?: string, proof?: SyncProof): Promise<CentralSync> {
   const { repo, branch, target, worktree } = central;
   if (worktree === null) throw new Error(`${branch} has no central worktree to merge ${target} into`);
   const source = sourceCommit ?? (await tipOf(repo, target));
@@ -96,7 +100,7 @@ async function syncCheckedOut(central: CentralBranch, sourceCommit: string | und
   const unmerged: CentralSync = { tip, merged: 0, conflicts: [], deferred: null };
   if (await isAncestor(runCommand, worktree, source, tip)) return unmerged;
   if ((await markedFiles(worktree)).length > 0) return { ...unmerged, deferred: "busy" };
-  if (!(await isMergeable(central, source, proof))) return { ...unmerged, deferred: "unproven" };
+  if (proof !== undefined && !(await isGreen(repo, target, source, proof))) return { ...unmerged, deferred: "unproven" };
   const sync = await syncWorktree(runCommand, worktree, { branch, mainBranch: target }, source);
   if (sync !== null) {
     return { tip: await git(runCommand, worktree, ["rev-parse", "HEAD"]), merged: await commitCount(repo, sync.from, sync.to), conflicts: sync.conflicts, deferred: null };
@@ -106,10 +110,9 @@ async function syncCheckedOut(central: CentralBranch, sourceCommit: string | und
   return conflicts.length > 0 ? { ...unmerged, conflicts } : { ...unmerged, deferred: "busy" };
 }
 
-/** Whether `rules` let `source` in. A sandbox's call starts no proof. */
-async function isMergeable({ repo, target, rules }: CentralBranch, source: string, { landed, env = process.env }: SyncProof): Promise<boolean> {
-  if (rules.provenSources !== "every-source") return true;
-  const gate = isSandboxCall() ? await recordedTargetGate(repo, source, landed) : await targetGate(repo, target, source, null, env, landed);
+/** Whether a look that starts at `branch` may merge its `commit`. A sandbox's call starts no proof. */
+async function isGreen(repo: string, branch: string, commit: string, { landed, env, origin = null }: SyncProof): Promise<boolean> {
+  const gate = isSandboxCall() ? await recordedTargetGate(repo, commit, landed) : await targetGate(repo, branch, commit, origin, env, landed);
   return gate?.state === "green";
 }
 
@@ -180,14 +183,16 @@ async function placeTree(exec: Exec, root: string, commit: string, tree: string)
 
 /** What a kind hands in for its central branches. */
 export interface SyncHooks {
-  rules: CentralRules;
   /** Its central branches of `repo` that may take a merge now. */
   openBranches(repo: string): Promise<CentralBranch[]>;
   /**
-   * Offers `central` its target's tip in the kind's own way, for one that must look at its record under a lock first.
-   * Called only under `provenSources: "every-source"`. Default: `syncCentral`.
+   * Offers `central` its target's tip `commit` in the kind's own way, for one that must look at its record again
+   * first. Default: `syncCentral`.
+   * - `commit` merges as it is: the run judged it
+   * - null: the run started at the target and its tip was not green. The kind may still settle what its record says, and
+   *   merges nothing but a green tip
    */
-  syncOwn?(central: CentralBranch, env: RunnerEnv): Promise<void>;
+  syncOwn?(central: CentralBranch, commit: string | null, env: RunnerEnv): Promise<void>;
   /** Called after each look at `central`, also when nothing merged: its own work may have moved its tip. */
   afterSync?(central: CentralBranch, env: RunnerEnv): Promise<void>;
 }
@@ -201,19 +206,20 @@ export interface SyncRun {
 }
 
 /**
- * Offers what lands on `target` its green tip, recursively. A branch that fails is logged and holds back no other; a
- * failure before any is reached is thrown, after the branches that ask for their own proof had their turn.
+ * Offers what lands on `target` its green tip, then what lands on those whatever tip that leaves, recursively.
+ * - One run per start branch at a time: a held lock is waited for, never skipped. A wave's runner of an older release
+ *   holds it for a run that reaches no workspace and may have read the tip before this move
+ * - A branch that fails is logged and holds back no other; a failure before any is reached is thrown
  */
 export async function syncDependents(repo: string, target: string, env: RunnerEnv, run: SyncRun): Promise<void> {
   const { primary, gitDir } = await primaryCheckout(runCommand, repo);
   if (!(await localBranchExists(primary, target))) return;
-  const asksItself = ({ rules }: SyncHooks): boolean => rules.provenSources === "every-source";
-  try {
-    const followers = run.kinds.filter((hooks) => !asksItself(hooks));
-    await syncFollowers(primary, gitDir, target, env, { ...run, kinds: followers });
-  } finally {
-    await syncAskers(primary, target, env, { ...run, kinds: run.kinds.filter(asksItself) });
-  }
+  const lock = join(gitDir, `factory-sync-${encodeURIComponent(target)}.lock`);
+  await withLock(lock, `a sync of ${target} runs`, Infinity, async () => {
+    const branches = await openBranches(primary, run.kinds);
+    const commit = await greenTip(primary, target, branches, env, run);
+    await syncBranchesOn(target, commit, branches, env);
+  });
 }
 
 type OpenBranch = { central: CentralBranch; hooks: SyncHooks };
@@ -223,49 +229,23 @@ async function openBranches(repo: string, kinds: readonly SyncHooks[]): Promise<
   return perKind.flat();
 }
 
-/** Only those on `target` itself: a tip further down is no start of this run, so nobody here asked for its proof. */
-async function syncAskers(repo: string, target: string, env: RunnerEnv, { kinds, landed }: SyncRun): Promise<void> {
-  for (const { central, hooks } of await openBranches(repo, kinds)) {
-    if (central.target !== target) continue;
-    const syncOwn = hooks.syncOwn ?? (async () => void (await syncCentral(central, undefined, { landed, env })));
-    await syncOwn(central, env).catch((error: unknown) => logFailure(central, error));
-  }
-}
-
-/** One run per start branch at a time; a held lock skips. */
-async function syncFollowers(repo: string, gitDir: string, target: string, env: RunnerEnv, run: SyncRun): Promise<void> {
-  const lock = join(gitDir, `factory-sync-${encodeURIComponent(target)}.lock`);
-  try {
-    await lockFile(lock, `a sync of ${target} runs`);
-  } catch (error) {
-    if (isBusy(error)) return;
-    throw error;
-  }
-  try {
-    const branches = await openBranches(repo, run.kinds);
-    const commit = await provenTip(repo, target, branches, env, run);
-    await syncBranchesOn(target, commit, branches, env);
-  } finally {
-    await unlockFile(lock);
-  }
-}
-
 /** The tip of `target` when every branch on it holds it already or its gate is green; null: nothing of it is merged. */
-async function provenTip(repo: string, target: string, branches: readonly OpenBranch[], env: RunnerEnv, { landed, origin = null }: SyncRun): Promise<string | null> {
+async function greenTip(repo: string, target: string, branches: readonly OpenBranch[], env: RunnerEnv, { landed, origin }: SyncRun): Promise<string | null> {
   const tip = await tipOf(repo, target);
   const direct = branches.filter(({ central }) => central.target === target);
   // A branch that cannot be read counts as behind: its own sync logs why.
   const holdsTip = await Promise.all(direct.map(({ central }) => isAncestor(runCommand, repo, tip, `refs/heads/${central.branch}`).catch(() => false)));
   if (holdsTip.every(Boolean)) return tip;
-  return (await targetGate(repo, target, tip, origin, env, landed)).state === "green" ? tip : null;
+  return (await isGreen(repo, target, tip, { landed, env, origin })) ? tip : null;
 }
 
-/** Merges `sourceCommit` (null: none) into the branches on `source`, and into those below them whatever tip that leaves. */
+/** Offers `sourceCommit` (null: none is green) to the branches on `source`, and to those below them whatever tip that leaves. */
 async function syncBranchesOn(source: string, sourceCommit: string | null, branches: readonly OpenBranch[], env: RunnerEnv): Promise<void> {
-  for (const { central, hooks } of branches.filter((branch) => branch.central.target === source)) {
+  for (const branch of branches.filter(({ central }) => central.target === source)) {
+    const { central, hooks } = branch;
     try {
       // A conflict or refused move is met again, and handled, by the branch's landing; so is a failed one.
-      if (sourceCommit !== null) await syncCentral(central, sourceCommit).catch((error: unknown) => logFailure(central, error));
+      await offerCommit(branch, sourceCommit, env).catch((error: unknown) => logFailure(central, error));
       await syncBranchesOn(central.branch, await tipOf(central.repo, central.branch), branches, env);
       await hooks.afterSync?.(central, env);
     } catch (error) {
@@ -274,35 +254,31 @@ async function syncBranchesOn(source: string, sourceCommit: string | null, branc
   }
 }
 
+async function offerCommit({ central, hooks }: OpenBranch, commit: string | null, env: RunnerEnv): Promise<void> {
+  if (hooks.syncOwn !== undefined) return hooks.syncOwn(central, commit, env);
+  if (commit !== null) await syncCentral(central, commit);
+}
+
 function logFailure({ branch, target }: CentralBranch, error: unknown): void {
   console.error(`factory: syncing ${branch} with ${target}: ${errorText(error)}`);
 }
 
 /**
  * Starts the detached run of `syncDependents` for `target` of the repository `cwd` lies in; a failure is only logged.
- * Without an open workspace in the repository nothing starts (one may land on a plan's central branch that follows):
- * waves and tasks sync from their own runners.
+ * Session `origin` is told of the end of a proof the run starts.
  */
-export async function targetMoved(cwd: string, target: string, env: RunnerEnv = process.env): Promise<void> {
+export async function targetMoved(cwd: string, target: string, env: RunnerEnv = process.env, origin: string | null = null): Promise<void> {
   try {
     const { primary: repo } = await primaryCheckout(runCommand, cwd);
-    if (!(await hasOpenWorkspace(repo))) return;
     const bun = onPath("bun");
     if (bun === null) throw new Error("bun is not on PATH");
     const logs = join(factoryHome(), "target-syncs");
     await mkdir(logs, { recursive: true });
-    await spawnDetached([bun, RUNNER_PATH, repo, target], runnerEnv(env), join(logs, "runner.log"), import.meta.dirname);
+    const runner = [bun, RUNNER_PATH, repo, target, ...(origin === null ? [] : [origin])];
+    await spawnDetached(runner, runnerEnv(env), join(logs, "runner.log"), import.meta.dirname);
   } catch (error) {
-    console.error(`factory: the worktrees on ${target} were not synced: ${errorText(error)}`);
+    console.error(`factory: the branches on ${target} were not synced: ${errorText(error)}`);
   }
-}
-
-/** Read as plain JSON: the records belong to a higher area (`workspace/workspaces.ts`). */
-async function hasOpenWorkspace(repo: string): Promise<boolean> {
-  const dir = join(factoryHome(), "workspaces");
-  const names = (await ifMissing(readdir(dir), [])).filter((name) => name.endsWith(".json"));
-  const records = await Promise.all(names.map(async (name) => JSON.parse(await readFile(join(dir, name), "utf8")) as { repo: string; state: string }));
-  return records.some((record) => record.repo === repo && (record.state === "open" || record.state === "conflict"));
 }
 
 // ---- what came in ----

@@ -18,9 +18,9 @@ import { errorText, short } from "../base/util.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
 import { isFinal } from "../task/state.ts";
 import { listTasks, type TaskRecord } from "../task/tasks.ts";
-import { proofRests, proofView, proveCentral, targetMoved, type ProofView } from "../central/central.ts";
+import { isPublished, proofRests, proofView, proveCentral, targetMoved, type ProofView } from "../central/central.ts";
 import { startLoneTask } from "../wave/wave-task-steps.ts";
-import { findWorkspace, fixTaskLockPath, fullRunLockPath, isPublishedTarget, updateWorkspace, type FullRun, type WorkspaceRecord } from "./workspaces.ts";
+import { findWorkspace, fixTaskLockPath, fullRunLockPath, updateWorkspace, workspaceCentral, type FullRun, type WorkspaceRecord } from "./workspaces.ts";
 
 type FixTask = NonNullable<FullRun["fixTask"]>;
 type ProofFailure = NonNullable<ProofView["failing"]>;
@@ -84,7 +84,7 @@ const lastLine = (text: string): string => text.trimEnd().split("\n").at(-1) ?? 
 async function fixTaskOf(record: WorkspaceRecord, commit: string, failing: ProofFailure, env: RunnerEnv): Promise<FixTask | null> {
   const { id, repo, target } = record;
   try {
-    if (!(await isPublishedTarget(record))) return null;
+    if (!(await isPublished(workspaceCentral(record)))) return null;
     return await withLock(fixTaskLockPath(repo), `a fix task of ${repo} is starting`, Infinity, async () => {
       const task = (await unfinishedFixTask(repo)) ?? (await startFixTask(repo, target, commit, failing, env));
       return { id: task.id, title: task.title };

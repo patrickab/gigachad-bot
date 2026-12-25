@@ -71,12 +71,12 @@ export function taskRecord(repo: string, key: string, n: number): TaskRecord {
   return { id: taskId(n), repo, branch, title: `feat: Task ${key}`, sessionId: `session-${RUN}-${caseSerial()}-${key}`, sessionDir: join(caseDir, "sessions"), createdAt: `2026-01-01T00:00:0${n}.000Z`, tag: TAG, plan: null, wave: WAVE(), origin: null, start: "" };
 }
 
-/** Every task of the wave has a review of its own. A repo on `main` with `factory.yaml` (`config`) and the wave's central branch off it; `onBranch` commits there before the wave is declared with `specs`, the `n`th with id `taskId(n)`. */
+/** Every task of the wave has a review of its own. A repo on `main` with `factory.yaml` (`config` without the rendered map) and the wave's central branch off it; `onBranch` commits there before the wave is declared with `specs`, the `n`th with id `taskId(n)`. */
 async function declareWave(config: string, specs: { key: string; after: string[] }[], overrides: Overrides, onBranch: (work: string) => void = () => {}, plan: string | null = null, goal?: string): Promise<string> {
   const repo = join(caseDir, "repo");
   mkdirSync(repo);
   git(repo, "init", "--quiet", "-b", "main");
-  writeFileSync(join(repo, "factory.yaml"), config);
+  writeFileSync(join(repo, "factory.yaml"), `${config}render_map: false\n`);
   commit(repo, "a.txt", "a\n", "init");
   const base = git(repo, "rev-parse", "main");
   git(repo, "branch", BRANCH);
