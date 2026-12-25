@@ -14,7 +14,6 @@ Provides:
 - The list of mounts that still exist as folders, in registered order.
 - Writes are recorded, so the user's other devices learn of them.
 - Markdown read as rendered has its wiki links resolved.
-- A save that names its `base`, the text it was made from, gets changes the file got since merged in and answers the stored text; changes to the same lines answer 409 and write nothing
 
 Invariants:
 - Mounting, cloning and browsing need host access, because a mounted root is readable in full.
@@ -26,7 +25,6 @@ Facts:
 - Clones go to `~/git/<repository>`.
 - Unmounting carries no host access check of its own.
 - Handlers are plain functions on purpose: they block on the disk, and FastAPI runs them in its threadpool.
-- A save without `base` overwrites the file unchecked: a text merge would break JSON such as a canvas
 
 ## Directory
 

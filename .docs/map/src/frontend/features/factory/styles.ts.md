@@ -3,7 +3,7 @@
 Shared styles for the fields and buttons of the factory screens, so controls keep one shape
 
 Provides:
-- One look for text fields and for primary, quiet and icon buttons
+- One look for text fields, compact fields beside selects, and primary, quiet and icon buttons
 
 ## Directory
 

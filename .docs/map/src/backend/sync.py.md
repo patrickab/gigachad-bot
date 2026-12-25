@@ -8,20 +8,18 @@ Consumes:
 - PostgreSQL notifications on channel `gigachad_changes`: JSON metadata with the user id, in rising sequence order per user
 
 Provides:
-- A live stream of one user's changes that ends when changes may have been missed, so its client resumes from the last one it saw
+- A live stream of one user's changes, for as long as a subscriber holds it
 
 Invariants:
 - Notifications carry metadata only, never the changed content
-- Closing a subscriber discards its whole queue: delivering a change after a discarded one would move the client's cursor past the lost one
-- After a listener failure subscribers are closed only once the new LISTEN stands: a client that resumed earlier could miss a change again
 
 State:
 - One listening connection and the queues of all subscribers, in memory and per process
 
 Facts:
 - A subscriber more than 256 events behind is closed and has to reconnect: the change feed with `?since=<seq>`, a canvas stream with `?sinceRevision=<revision>`
-- A lost connection is retried with growing pauses up to 30 seconds; changes in between are not replayed here, the resuming clients read them from the database
-- The first successful LISTEN closes nobody, unless an attempt before it failed
+- A lost connection is retried with growing pauses up to 30 seconds; changes in between are not replayed here
+- Closing a full queue drops its oldest event to make room for the end marker
 
 ## Directory
 

@@ -28,7 +28,7 @@ Chat replies and text recognition come back as event streams from a POST request
 | [`deviceId.ts`](http/deviceId.ts.md)   | Creates and keeps the id that identifies this installation to the backend. |
 | [`request.ts`](http/request.ts.md)     | The data layer's one HTTP client to the backend, with typed calls, retries while it restarts and uniform errors. |
 | [`sse.ts`](http/sse.ts.md)             | Reads a server-sent event stream from a POST request, for chat replies and text recognition. |
-| [`streaming.ts`](http/streaming.ts.md) | Decodes the chat reply stream and folds its text and tool calls into the assistant message being shown. |
+| [`streaming.ts`](http/streaming.ts.md) | Turns the chat reply stream into the assistant message being shown, with its tool calls and errors. |
 
 ## Imports from
 

@@ -2,7 +2,7 @@
 
 React hook that reports changes to a set of files and folders, whoever made them, except moves of stored documents
 
-Open documents and builds have to react when an agent, a shell, another device or another view of this device edits a file. This hook joins the sources of such changes: the disk watch for absolute paths, and for documents the backend stores under keys the sync feed and this device's own announcements.
+Open documents and builds have to react when an agent, a shell or another device edits a file. This hook joins the two sources of such changes: the disk watch for absolute paths and the sync feed for documents the backend stores under keys.
 
 Consumes:
 - The data layer's disk file watch and its change notifications
@@ -11,12 +11,11 @@ Provides:
 - A callback per changed file that is in the set or inside a followed folder
 
 Invariants:
-- Only absolute paths are handed to the disk watch; stored keys rely on the sync feed and on announcements
+- Only absolute paths are handed to the disk watch; stored keys rely on the sync feed
 
 Facts:
-- The sync feed leaves out this device's own writes: a stored document written here is reported only when the writer announces it
 - Changes made by this device can be reported too, so callers must compare what they read with what they show
-- A file or folder on disk is also reported by its own path once the backend starts to watch it, changed or not, and once per reconnect
+- A folder also reports its own path once per reconnect
 - The path arrays may be new on every render: only their content decides what is watched
 
 ## Directory

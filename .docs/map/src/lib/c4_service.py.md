@@ -2,7 +2,7 @@
 
 Client for the local diagram service that parses, lays out and edits LikeC4 architecture files.
 
-LikeC4 runs as a separate service (`src/c4`) on the same host. The backend sends it the full text of all sources and saved layouts, and gets back the model the browser draws and, for edits, all sources and layouts as they are afterwards.
+LikeC4 runs as a separate service (`src/c4`) on the same host. The backend sends it the full text of all sources and saved layouts, and gets back the model the browser draws and, for edits, the changed files.
 
 Consumes:
 - The service's `/model` and `/apply` routes at `C4_SERVICE_URL`, by default `http://127.0.0.1:8011`
@@ -12,7 +12,7 @@ Provides:
 - Edited sources and layouts plus what each operation created
 
 Invariants:
-- HTTP 422 means the request was refused and becomes `ArchitectureError`; no answer or another HTTP error means the service is unavailable; an answer of an unknown shape raises `UpstreamContractError`
+- HTTP 422 means the request was refused and becomes `ArchitectureError`; every other failure means the service is unavailable
 
 Facts:
 - Parse error lines count from zero

@@ -33,7 +33,7 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`ChangelogView.tsx`](factory/ChangelogView.tsx.md)                 | Shows a repository's changelog: what each factory merge into its default branch changed, newest first. |
 | [`ConfigDraft.tsx`](factory/ConfigDraft.tsx.md)                     | Editor for the generated factory.yaml of a repository that does not have one yet |
 | [`FactoryBoard.tsx`](factory/FactoryBoard.tsx.md)                   | Board of a repository's factory tasks and waves in the columns Working, Merging and Finished |
-| [`FactorySettingsDialog.tsx`](factory/FactorySettingsDialog.tsx.md) | Dialog that shows a repository's factory settings read-only and edits the user's list of factory models |
+| [`FactorySettingsDialog.tsx`](factory/FactorySettingsDialog.tsx.md) | Dialog for a repository's factory settings: rounds, preview, model per tier, tier per agent role |
 | [`FactorySurface.tsx`](factory/FactorySurface.tsx.md)               | The factory tab of a repository: shows its task board, or one task's screen when the tab names a task |
 | [`LazyFactory.ts`](factory/LazyFactory.ts.md)                       | Loads the factory tab, the changelog and the agent window only when first shown, outside the start page's bundle |
 | [`NewTaskDialog.tsx`](factory/NewTaskDialog.tsx.md)                 | Dialog that starts a single factory task from a title, a request, images and an optional model choice |

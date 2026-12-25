@@ -2,24 +2,20 @@
 
 Plans deletions in a diagram, taking connections, scoped views, extend blocks and view entries of the element along.
 
-A leftover reference to a deleted element would be a parse error, so connections, views scoped to it, `extend` blocks and view entries go too. The same is done after a person removed an element by hand in the text; there a name that never meant a removed element, such as a typo, stays for the caller to report.
+A leftover reference to a deleted element would be a parse error, so connections, views scoped to it, `extend` blocks and view entries go too. The same search without a target cleans up after a person deleted an element by hand in the text.
 
 Consumes:
 - Resolved references across all source files of the workspace
-- For the cleanup after a hand edit: the sources from before that edit, parsed as a workspace of their own
 
 Provides:
 - Edits deleting the selected elements and connections with those uses of the elements
-- Edits dropping the connections, scoped views, `extend` blocks and view entries that name an element a hand edit removed
+- Edits dropping the connections, scoped views, `extend` blocks and view entries whose reference no longer resolves
 
 Invariants:
 - Spans inside another removed span are dropped, so the resulting edits never overlap
-- The cleanup never prunes for an unresolved tag or relationship kind
 
 Facts:
-- The cleanup takes an unresolved name as a use of a removed element when it is written as that element's full id, or when the same written name in the same file named only removed elements before the edit
-- A short name first typed in the edit that removes its element is not recognised and stays as an error, as does one that also named an element still there: LikeC4's scope rules are deliberately not imitated
-- An element whose id changed in the text counts as removed
+- The cleanup removes a whole connection for any unresolved reference in it, also a merely misspelled element, kind or tag; an unresolved reference elsewhere, such as an element's kind, stays
 - Deleting an element takes its nested elements and the same uses of them along; a reference in another place, such as a view's style rule or a dynamic view's step, stays, and the batch runner then refuses the deletion
 - A view rule loses only the entries naming the element and goes entirely when none remain
 

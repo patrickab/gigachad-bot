@@ -1,30 +1,28 @@
 # `src/lib/preview_cleanup.py`
 
-Background job that stops idle live previews and removes those of finished workspaces, removed tasks and dead reviews
+Background job that stops unused live previews and removes those of finished workspaces
 
-A preview runs a version of the app with its own processes, state directory and, where the repository's preview section asks for one, database: live from a factory workspace (a worktree an agent works in), or from a task's or a reviewed wave's code. Without this job previews would stay behind when their thread is not opened again, their task is removed or the process running their review is killed. A backend that is not itself a preview starts it for its whole lifetime, and it also triggers the more frequent upkeep of the app slots.
+A live preview runs the app from the folder of one factory workspace (a worktree an agent works in), with its own processes, state directory and, where the repository's preview section asks for one, database. Without this job previews would stay behind whenever nobody opens their thread again. A backend that is not itself a preview starts it for its whole lifetime, and it also triggers the more frequent upkeep of the app slots.
 
 Consumes:
-- The factory's `workspaces.list` and `tasks.list` answers, the only authority on which workspaces are open and which tasks exist
+- The factory's `workspaces.list` answer, the only authority on which workspaces are still open
 - Preview state directories and the preview databases on the preview PostgreSQL server
 - Private helpers of `factory_preview`, among them its lock: changing them there affects this job
 
 Provides:
-- Idle live previews stopped and unused previews dropped at start and every 10 minutes, app slot upkeep every minute
+- Idle previews stopped and ended ones dropped at start and every 10 minutes, app slot upkeep every minute
 
 Invariants:
-- Candidates are collected before the factory is asked, so a workspace or task made in between is never taken for an ended one
-- A failed listing or factory answer aborts the sweep before anything is dropped, reviews included
-- Only previews whose workspace, task or wave id is a full UUID are dropped, as test suites use other ids on the same server; stopping idle ones looks at every live preview's state
-- A review preview counts as left over by age alone, 12 hours after its start; the preview of a listed task is kept however old or finished the task is
+- Candidates are collected before the factory is asked, so a workspace opened in between is never taken for an ended one
+- A failed listing or factory answer aborts the sweep before anything is dropped
+- Only previews whose workspace id is a full UUID are dropped, as test suites use other ids on the same server; stopping idle ones looks at every live preview's state
 
 State:
 - The two background tasks, in a module list
 
 Facts:
-- A review's start is read from its directory's modification time: writing anything directly into that directory later would make it look younger
 - Every worker of a backend that is not itself a preview runs the job; overlapping sweeps are harmless because workspaces never reopen and drops take a lock
-- A preview started between the two locked steps of a drop (ending it by its state, then removing what no state named) is left alone, as only its state names the processes to end
+- A preview selected between the two locked steps of a drop (ending it by its state, then removing what no state named) is left alone, as only its state names the processes to end
 - One preview that cannot be dropped is logged and left for the next sweep
 - Leftover databases are dropped with `FORCE`, which disconnects their users
 

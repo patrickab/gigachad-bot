@@ -26,7 +26,6 @@ State:
 
 Facts:
 - No markdown does not mean an extraction is running: bytes that failed recently are not queued again, and callers that parse themselves switch queueing off
-- The queue calls back once per request for a PDF, and an open PDF is requested every few seconds: a background parse is written only when the library has no markdown yet, while each request still gets the markdown reported
 - An empty markdown is a finished extraction, not a missing one
 - Storing a PDF directly leaves its cached markdown in place, so changed content under a known name keeps the old extraction; only the replace and sync paths drop it
 - The check against given bytes also says yes when the library holds no PDF of that name

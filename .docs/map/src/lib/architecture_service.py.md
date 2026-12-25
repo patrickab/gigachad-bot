@@ -11,15 +11,13 @@ Consumes:
 
 Provides:
 - Validated writes: operations are validated again on freshly read files before each retry
-- Refusals of a strict change that name the file and line of the first parse error, and the name still referred to when it is a dangling reference
-- For a change that asks for pruning, the uses of elements it removed go with them: the C4 service gets the sources from before the edit
+- Refusals of a strict change that name the file and line of the first parse error, and the element still referred to when it is a dangling reference
 
 Invariants:
 - Store reads, project checks and commits block, so they run off the event loop
 - A strict change is refused on any parse error, any other only on errors it introduces
 
 Facts:
-- Pruning can move lines, so a refusal maps the error's line back to the text as the user typed it
 - New files, deletions, and files read but not changed are not revision-checked: two devices racing on those can overwrite each other, accepted because one user edits one workspace
 - After three lost races the storage conflict reaches the caller
 - A change to a workspace that has no sources yet is accepted only when the caller passes a project check; deleting the last source needs none

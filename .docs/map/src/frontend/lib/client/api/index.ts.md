@@ -43,6 +43,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/lib/client/api/references.ts`](references.ts.md)
 - [`src/frontend/lib/client/index.ts`](../index.ts.md)
 - [`src/frontend/lib/client/state/factoryReads.ts`](../state/factoryReads.ts.md)
 - [`src/frontend/lib/client/state/liveThread.ts`](../state/liveThread.ts.md)
@@ -63,6 +64,7 @@ Facts:
 | [`NewThread`](threads.ts.md#interface-NewThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`ThreadListFilter`](threads.ts.md#interface-ThreadListFilter) | re-export | ×1 | ×4 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`archiveThread`](threads.ts.md#interface-archiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`attachRootFile`](fileroots.ts.md#interface-attachRootFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:7` |
 | [`callFactory`](factory.ts.md#interface-callFactory) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/api/index.ts:21` |
 | [`deleteThread`](threads.ts.md#interface-deleteThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`fetchBackendConfig`](system.ts.md#interface-fetchBackendConfig) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:4` |
@@ -91,6 +93,7 @@ Facts:
 | [`listPlugins`](plugins.ts.md#interface-listPlugins) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/plugins.ts | `src/frontend/lib/client/api/index.ts:14` |
 | [`listProjectDocuments`](documents.ts.md#interface-listProjectDocuments) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`listProjects`](projects.ts.md#interface-listProjects) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/api/index.ts:13` |
+| [`loadFileViewerText`](fileroots.ts.md#interface-loadFileViewerText) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:7` |
 | [`loadTemplateSets`](latex.ts.md#interface-loadTemplateSets) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/api/index.ts:20` |
 | [`pinThread`](threads.ts.md#interface-pinThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`postThread`](threads.ts.md#interface-postThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
@@ -99,6 +102,9 @@ Facts:
 | [`renameThread`](threads.ts.md#interface-renameThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`searchThreads`](threads.ts.md#interface-searchThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`threadImageUrl`](threads.ts.md#interface-threadImageUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
+| [`writeArchitectureSource`](architecture.ts.md#interface-writeArchitectureSource) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/api/index.ts:12` |
+| [`writeDocument`](documents.ts.md#interface-writeDocument) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:9` |
+| [`writeRootFile`](fileroots.ts.md#interface-writeRootFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:7` |
 | [`currentConnectionPool`](../http/request.ts.md#interface-currentConnectionPool) | re-export | ×0 | ×0 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:2` |
 | [`leaveConnectionPool`](../http/request.ts.md#interface-leaveConnectionPool) | re-export | ×0 | ×0 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:2` |
 
@@ -137,6 +143,12 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-Th
 **`archiveThread`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-archiveThread)
+
+<a id="interface-attachRootFile"></a>
+
+**`attachRootFile`** · `src/frontend/lib/client/api/index.ts:7` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/fileroots.ts`](fileroots.ts.md#interface-attachRootFile)
 
 <a id="interface-callFactory"></a>
 
@@ -306,6 +318,12 @@ Defined in [`src/frontend/lib/client/api/documents.ts`](documents.ts.md#interfac
 
 Defined in [`src/frontend/lib/client/api/projects.ts`](projects.ts.md#interface-listProjects)
 
+<a id="interface-loadFileViewerText"></a>
+
+**`loadFileViewerText`** · `src/frontend/lib/client/api/index.ts:7` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/fileroots.ts`](fileroots.ts.md#interface-loadFileViewerText)
+
 <a id="interface-loadTemplateSets"></a>
 
 **`loadTemplateSets`** · `src/frontend/lib/client/api/index.ts:20` · re-export · ×1 files · ×1 uses
@@ -353,6 +371,24 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-se
 **`threadImageUrl`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-threadImageUrl)
+
+<a id="interface-writeArchitectureSource"></a>
+
+**`writeArchitectureSource`** · `src/frontend/lib/client/api/index.ts:12` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/architecture.ts`](architecture.ts.md#interface-writeArchitectureSource)
+
+<a id="interface-writeDocument"></a>
+
+**`writeDocument`** · `src/frontend/lib/client/api/index.ts:9` · re-export · ×1 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/api/documents.ts`](documents.ts.md#interface-writeDocument)
+
+<a id="interface-writeRootFile"></a>
+
+**`writeRootFile`** · `src/frontend/lib/client/api/index.ts:7` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/fileroots.ts`](fileroots.ts.md#interface-writeRootFile)
 
 <a id="interface-currentConnectionPool"></a>
 

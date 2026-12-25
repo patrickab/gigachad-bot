@@ -14,7 +14,6 @@ Consumes:
 
 Provides:
 - Named places in the top bar into which the views render their own controls
-- The public share link control of a canvas stored in the app, under the canvas's document key
 - The measured fit of the conversation bar to its controls and the chat column
 - The floating window of a factory agent, opened from anywhere in the surface
 - Tab activity marks for keystrokes on a canvas and edits in documents and workbenches
@@ -24,13 +23,11 @@ Invariants:
 - Every item kind has a case that returns its bar and body
 - A renamed workbench file keeps the `sessionKey` it was opened with, because that key keeps its editor mounted
 - The surface's `left` and `right` are written outside React, only while it runs under the sidebars: a style prop on it must not set them
-- The share button is keyed by the canvas, so a link created for one canvas is not shown for the next
 
 State:
 - Which side chats are open, the bar's fit and the open agent window, in component state
 
 Facts:
-- A canvas with an absolute path is a file of a mounted folder: it gets no share button, nor do the scratch canvas and an architecture, because share links point only to stored documents and assets
 - The sidebar insets are not custom properties: an inherited one restyles every element of the surface on each frame of a sidebar drag
 - The insets are written once in a layout effect before any resize event, because the canvas places its camera by the width it finds on mount
 - When the bar's controls cover the chat column even with their names collapsed, it becomes a card and the conversation starts below it; otherwise the conversation runs under the bar

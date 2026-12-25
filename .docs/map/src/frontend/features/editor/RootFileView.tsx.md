@@ -11,11 +11,9 @@ Consumes:
 Provides:
 - Text files opened later under the same mount become buffers of the running Neovim session
 - The preview follows the file on disk and refuses every write
-- A `center` top bar slot in the panel's header, where a notebook opened here puts its controls
 
 Invariants:
 - A notebook opens only inside a tab, else it throws
-- The notebook view has a top bar slot scope of its own around the panel, so its controls never reach the tab's top bar
 
 Facts:
 - The file panel and the agent thread view, which shows the preview, both load this file on demand: a static import from either would put the Neovim and notebook text code it pulls in into the start page

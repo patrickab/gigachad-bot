@@ -39,7 +39,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`answerSegments.ts`](lib/answerSegments.ts.md)   | Splits a stored chat answer into the model's reasoning and its answer text, in the order they were written. |
 | [`canvasExport.ts`](lib/canvasExport.ts.md)       | Draws a canvas's ink, text and images into a PNG or JPEG image for export and screenshots |
 | [`canvasRender.ts`](lib/canvasRender.ts.md)       | Turns a saved canvas document into a JPEG to attach to a chat, and places its images for PDF export and screenshots |
-| [`chatTurn.ts`](lib/chatTurn.ts.md)               | Runs one turn of the plain chat: builds the model's history, streams the reply, and saves without losing others' turns. |
+| [`chatTurn.ts`](lib/chatTurn.ts.md)               | Runs one turn of the plain chat: builds the history the model reads and streams its reply into a message. |
 | [`clientSetup.ts`](lib/clientSetup.ts.md)         | Tells the data layer where the backend is and how to reach browser storage and page signals |
 | [`diff.ts`](lib/diff.ts.md)                       | Parses unified patches into numbered lines for every diff view, inline or side by side |
 | [`download.ts`](lib/download.ts.md)               | Saves a generated file such as a PDF or Markdown to the user's device, in browser and desktop app |

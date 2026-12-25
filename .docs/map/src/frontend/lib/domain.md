@@ -32,10 +32,10 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`architecture.ts`](domain/architecture.ts.md)           | Types of the architecture diagram API: the LikeC4 workspace the frontend reads and the edit operations it may send |
 | [`architecturePaths.ts`](domain/architecturePaths.ts.md) | Recognises and splits architecture file paths, and picks the diagram a window opens by default |
 | [`brainstorm.ts`](domain/brainstorm.ts.md)               | Types of a factory brainstorm (ideas, questions, decisions, plans) and the rules for which card fields can be edited |
-| [`canvasAttachments.ts`](domain/canvasAttachments.ts.md) | Defines how each kind of window on a canvas behaves: its title, default size, resizing and renaming |
+| [`canvasAttachments.ts`](domain/canvasAttachments.ts.md) | Defines how each kind of window on a canvas behaves: its title, default size, resizing, renaming and export |
 | [`canvasDocument.ts`](domain/canvasDocument.ts.md)       | The canvas document model: what a canvas contains, how it loads, how changes are applied, compared and undone |
 | [`decisions.ts`](domain/decisions.ts.md)                 | Types of the decisions API: questions agents ask the owner, and decisions taken without the owner that can be overruled |
-| [`edgeRouting.ts`](domain/edgeRouting.ts.md)             | Geometry of connection lines in diagrams, and the requests that have them routed around cards in the background |
+| [`edgeRouting.ts`](domain/edgeRouting.ts.md)             | Computes the paths of connection lines in diagrams so they avoid cards and do not run on top of each other |
 | [`factory.ts`](domain/factory.ts.md)                     | Types of everything the agent factory answers, plus the shared cost, duration and wave stage texts of its views |
 | [`factoryAnswers.ts`](domain/factoryAnswers.ts.md)       | Checks the agent factory's answers before views use them, turning an unknown shape into one problem line |
 | [`files.ts`](domain/files.ts.md)                         | Types of browsed folders, worktrees and git changes, and the check whether a file is new since a folder was listed |

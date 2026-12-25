@@ -8,16 +8,13 @@ Consumes:
 - The backend's list of reasoning levels per model
 
 Provides:
-- The effort to send for a model: `none` when the backend lists no levels for it (it cannot reason, or the gateway is down or lacks it)
-- For a model that lacks the stored level: `medium` if offered, else the next higher offered level, else the next lower one
+- The effort to send for a model: `none` when the backend lists no levels for it (it cannot reason, or the gateway is down or lacks it), `medium` when it lacks the stored level
 - No control at all for a model without listed levels or whose levels are still loading
 
 Invariants:
-- The fallback order must match how the gateway's Pi adapter clamps `medium`; otherwise the level shown differs from the one the model runs at
+- `medium` is the fallback for a level the model lacks, without a check that the model offers it: the listed levels can lack `medium` too
 
 Facts:
-- The listed levels can lack `medium`: DeepSeek and Z.ai models offer only levels such as off, high and max
-- The fallback starts from `medium`, not from the stored level: a stored `xhigh` becomes `medium`, not `high`, on a model that offers both
 - While levels load, the stored effort is used as it is; the backend passes it on, and the gateway's Pi adapter clamps it to a level the model supports
 - The level `none` is shown to the user as "off"
 

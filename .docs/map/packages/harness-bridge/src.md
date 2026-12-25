@@ -4,11 +4,11 @@ Lets applications configure, run and follow coding agents through one interface,
 
 gigachad-bot and agent-factory use this library so that their code does not have to know how a particular agent program (a harness, such as Pi) works. They still name Pi to connect and as the harness their agents run on by default, and agent-factory runs its agents on Pi processes of its own, past this library, unless the machine's settings turn the engine on for them. The operations and events not every harness offers are named capabilities that callers can check first; a built-in tool or extra setting a harness cannot apply has none, and an agent definition holding it is refused.
 
-`contract.ts` defines the engine operations, and `pi/` implements them for Pi in a background service that outlives the calling program, unless that program is a systemd unit whose stop ends every process of the unit. For a thread's setup, `places/` merges global, role, project and per-thread settings into one agent definition; `roles/` runs a reusable agent description as a session and returns its result. During a session the agent calls the application's own tools through the server in `tools/`. `conformance/` tests an engine against a large part of what the contract's comments promise.
+`contract.ts` defines the engine operations, and `pi/` implements them for Pi in a background service that outlives the calling program, unless that program is a systemd unit whose stop ends every process of the unit. For a thread's setup, `places/` merges global, role, project and per-thread settings into one agent definition and completes its Pi settings for the engine; `roles/` runs a reusable agent description as a session and returns its result. During a session the agent calls the application's own tools through the server in `tools/`. `conformance/` tests an engine against a large part of what the contract's comments promise.
 
 ## Boundaries
 
-- The main entry exports no engine code, apart from the Pi extras and the lookup of Pi's agent directory; the Pi engine, tool server and conformance kit have entries of their own
+- The main entry exports no engine code, apart from the Pi extras, their completion and the lookup of Pi's agent directory; the Pi engine, tool server and conformance kit have entries of their own
 - The contract stays free of engine specifics, except for the Pi settings type and its path checks
 
 ## Where to change

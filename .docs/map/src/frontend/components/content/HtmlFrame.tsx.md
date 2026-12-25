@@ -2,7 +2,7 @@
 
 Shows an untrusted HTML document in an isolated frame that cannot reach the app or the network APIs.
 
-HTML written by agents or plugins has to be displayed without giving it the user's session. Tool output, widgets in the thread's panel, the file preview and plugins' HTML pages show such documents through this one sandbox; a widget opened as a browser tab of its own gets the same limits from the backend, and a plugin's React page runs in the app itself. Small scripts injected ahead of the document report its height and script errors back to the app.
+HTML written by agents or plugins has to be displayed without giving it the user's session. Widgets, the file preview and plugin pages all show such documents through this one sandbox. Small scripts injected ahead of the document report its height and script errors back to the app.
 
 Consumes:
 - Untrusted HTML text, plus an optional app-written bridge script that runs before the page's own scripts

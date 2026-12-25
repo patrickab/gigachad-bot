@@ -24,7 +24,6 @@ State:
 - The catalog lives in one document in the chat namespace, each project's state in its own project.json there
 
 Facts:
-- Saving a tab writes the chat first, so a refused chat save leaves the tab as it was, while a `project.json` that keeps changing raises after the chat is stored
 - The write that first creates the catalog or a project.json has no revision to guard it, so two first writes at the same moment can lose one
 - A taken project directory is refused only when the current catalog has no entry for it, else the creation runs again: the entry came from a parallel creation
 - Changing a project deleted meanwhile raises FileNotFoundError instead of storing its entry again

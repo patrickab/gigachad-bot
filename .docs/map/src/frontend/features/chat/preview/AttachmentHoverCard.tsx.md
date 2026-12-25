@@ -6,14 +6,12 @@ Used by the chips above the message box, by attachments in sent messages and by 
 
 Consumes:
 - An attachment, or plain text to show instead
-- The message box (marked `data-composer`) of the attachment's own tab (`.workspace-tab`), whose size sets the card's width and height budget; outside a tab, the first message box of the page
+- The message box on the page (marked `data-composer`), whose size sets the card's width and height budget
 
 Provides:
 - Properties for the hovered element and the card to render
 
 Facts:
-- Hidden tabs stay mounted, so a page-wide search for the message box can find one that is zero wide
-- Without a message box, or with one of no width, the card takes a fixed default width
 - The card is rendered into the page's body, but React events still bubble to where it is placed: do not put it inside the button
 - A short delay before hiding lets the pointer move onto the card to scroll it
 - Space for the scrollbar is always reserved, so content laid out at the measured width never overflows sideways

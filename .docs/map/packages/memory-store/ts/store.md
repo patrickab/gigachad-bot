@@ -30,7 +30,7 @@ A batch of edits first has its store checked, then runs under the one lock of th
 | [`index.ts`](store/index.ts.md)   | Public surface of the memory store: which reading, listing and writing operations the rest of the package may use. |
 | [`memory.ts`](store/memory.ts.md) | Defines the memory file format: strict parsing, stable JSON output, fact ids, timestamps and which facts are live. |
 | [`paths.ts`](store/paths.ts.md)   | Decides which paths in the memory store are valid and where they lie on disk, and keeps access inside the root. |
-| [`read.ts`](store/read.ts.md)     | Lists the memories, documents and logs of memory stores and reads the first two, as data or as text for agents. |
+| [`read.ts`](store/read.ts.md)     | Lists and reads memory stores: their memories, documents and logs, as data or as text for agents. |
 | [`write.ts`](store/write.ts.md)   | Changes memory stores: creates them and applies batches of fact and document edits under one lock. |
 
 ## Imports from

@@ -13,9 +13,6 @@ Invariants:
 - Properties stand before nested elements in a body, so a new property goes after the last property or tag
 
 Facts:
-- The end of a connection's target is read from the target node: a lookup by property name finds nothing for a dotted reference like `shop.api`
-- A new property goes to the end of the last property's line, after a trailing comment
-- A nested element that opens on the last property's line and spans lines is not handled: the new property lands inside the nested body
 - An element drawn without a parent on a view scoped to an element becomes that element's child
 - A connection is written once, into the file of its source element, and not into any view
 - A second inline string after the title is LikeC4's summary, not the description

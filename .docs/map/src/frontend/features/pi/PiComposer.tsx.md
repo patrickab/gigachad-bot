@@ -32,7 +32,7 @@ Facts:
 - A shell command does not use staged chips: they are staged again in a microtask, because the input clears them right after the send
 - While a text question is open, the next send is its answer and not a prompt; choice questions use the completion menu
 - Only images and videos are accepted; a video is sent as an `@path` mention, which the user's own Pi extension turns into frames
-- Two status keys of the background-process extension render inside the box as buttons that open the agent terminal; all others show above it
+- The terminal tool's status line (`agent-proc`) renders inside the box as a button that opens the terminal on this thread's processes, so the session key must be the thread's id there; all other status lines show above it
 
 ## Directory
 

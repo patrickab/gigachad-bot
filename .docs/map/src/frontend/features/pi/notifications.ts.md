@@ -2,16 +2,16 @@
 
 Raises desktop notifications when an agent thread finishes, fails or waits for the user's answer
 
-The app shell starts this once. It compares successive reads of the user's thread list, notifies about threads that are not in view, and marks the thread in view as read. A click on a notification focuses the window and asks the shell to open the thread, whether or not a tab shows it.
+The app shell starts this once. It compares successive reads of the user's thread list, notifies about threads that are not in view, and marks the thread in view as read. A click on a notification focuses the window and brings the thread's tab to the front if one is open; a thread without a tab is not opened.
 
 Consumes:
-- The observed list of the user's threads with their status and title
-- The tab state: which thread is in front, a tab's own title and how to open a thread
+- The observed list of the user's threads with their status
+- The tab state: which thread is in front, a tab's title and how to bring an open tab to the front
 - The browser's Notification API and its permission
 
 Provides:
 - A start function that returns the stop
-- The pure comparison of two reads into run events, each carrying the thread's summary
+- The pure comparison of two reads into run events
 
 Invariants:
 - A thread seen for the first time raises nothing, so loading the app does not notify
@@ -21,7 +21,6 @@ State:
 - The last seen status per thread and the open notifications, in memory for as long as it runs
 
 Facts:
-- A notification is titled by the tab's own title, else the thread's title, else "Pi"
 - Notifications come only while a page is open: there is no Web Push
 - Permission is asked on the first event that would notify, not at start
 - The thread list has no abort flag, so an interrupted run reads "Finished"

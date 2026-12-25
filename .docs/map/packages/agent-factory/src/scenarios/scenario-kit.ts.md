@@ -1,8 +1,8 @@
 # `packages/agent-factory/src/scenarios/scenario-kit.ts`
 
-Test kit that runs the whole factory end to end in a temporary folder, with the language model faked.
+Test kit that runs the whole factory end to end in a temporary folder, with only the language model faked.
 
-Scenario tests use real git, the real background runners and the real Pi with the factory plugin; a local server plays the model and answers from the test's script. Each test gets its own home, repository and settings, and its task runners, wave runners and Pi hosts are stopped afterwards.
+Scenario tests use real git, the real background runners and the real Pi with the factory plugin; a local server plays the model and answers from the test's script. Each test gets its own home, repository and settings, and everything it started is stopped afterwards.
 
 Consumes:
 - A real `pi` on the user's PATH

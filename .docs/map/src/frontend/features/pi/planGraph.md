@@ -25,7 +25,7 @@ The panel loads `PlanGraph.tsx` on demand through `LazyPlanGraph.ts`; it holds t
 | [`PlanGraphConnection.tsx`](planGraph/PlanGraphConnection.tsx.md) | Draws one connection of the plan graph, from a dependency to the card that waits for it. |
 | [`PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)       | The content of the plan graph's details panel: what a selected plan, wave or task does, needs and allows. |
 | [`PlanGraphSurface.tsx`](planGraph/PlanGraphSurface.tsx.md)       | The plan graph's drawing: shows plans left to right, opens them in place, highlights what a selected card depends on. |
-| [`StateDot.tsx`](planGraph/StateDot.tsx.md)                       | The state sign of a plan, wave or task in the plan graph, shared by cards, toolbar and details. |
+| [`StateDot.tsx`](planGraph/StateDot.tsx.md)                       | The coloured dot for the state of a plan, wave or task, shared by the plan graph's cards and details strip. |
 | [`planGraphLayout.ts`](planGraph/planGraphLayout.ts.md)           | Computes where each card of the plan graph lies: dependencies run left to right, an open card frames its contents. |
 | [`planGraphModel.ts`](planGraph/planGraphModel.ts.md)             | The rules of the plan graph: which plans, waves and tasks are shown, what connects them, and how states are worded. |
 

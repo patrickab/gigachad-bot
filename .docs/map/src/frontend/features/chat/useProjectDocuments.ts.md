@@ -8,15 +8,12 @@ Consumes:
 Provides:
 - Picker state and lists, and attaching the chosen document
 - One text attachment holding all of the project's architecture sources
-- One error for a canvas or architecture that was not attached, which the tab shows at the composer
 - Adding a document to the project
 
 Facts:
 - A canvas is attached as a rendered image of its saved content, any other document as a live reference
-- A canvas with no ink, text or images sets the error, as does a failed read, render or upload; the next choice clears it
-- A failed list, a failed live reference and a failed add to the project show no message
-- The picker has closed before it attaches
 - The shortcut works only in the active tab while its chat shows
+- A failed list or attach shows no message, and the picker has closed before it attaches; only the architecture attach reports its error
 - The architecture action is absent when the project has no architecture sources
 
 ## Directory

@@ -12,7 +12,6 @@ Consumes:
 Provides:
 - The resolved harness, model, definition, tool server tools, provenance and list of layers read
 - A config version that changes only when a layer is added, dropped or changes its bytes
-- For a role run inside places: a definition whose Pi extras are already completed for the engine
 
 Invariants:
 - Layers from lowest to highest: global, role chain, project, thread
@@ -21,7 +20,6 @@ Invariants:
 - The version hashes neither the paths of the layers' files nor any referenced file's content, so a linked worktree shares its main checkout's version unless its deviations differ, such as in a path they name
 
 Facts:
-- A place resolved for a thread keeps the Pi extras as the files write them: its caller completes them before the engine gets the definition
 - Empty deviations are a layer and missing deviations are none: the two give different versions
 - A missing picked role is a `PlaceError`, a missing base role in its chain a `RoleError`
 - When a loaded role is run inside places, no file's `role:` pick applies

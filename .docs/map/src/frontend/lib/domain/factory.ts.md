@@ -17,7 +17,6 @@ Invariants:
 - Waves, plans, wave reviews and agents are aliases of the release's types, never copies; settings, review findings and merge results are hand-written although the release publishes types for them
 - Only types are imported from the factory package, so the bundle carries nothing of the release
 - A null or absent cost, time or token count means unknown and must never be shown as 0
-- The coder's last message is typed only on the answer of `tasks.get`: the factory leaves it out of listed tasks
 
 Facts:
 - Hand-written shapes (tasks, settings, timeline, release status, wave detail) follow the factory core by hand: no type check catches a drift

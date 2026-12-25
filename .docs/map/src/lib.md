@@ -12,7 +12,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 
 - The backend app, its routes and the LaTeX template scripts import from here; modules here do not import the routes
 - `engine.py` and the stores of thread settings, secrets, status lines and tool output do not check who owns a thread: the routes a browser calls check it through `thread_owners.py`, the routes genai-host calls check its token instead
-- Factory actions go through `factory_cli.py`, which keeps backend-only environment variables from the runners it starts
+- Factory actions go through `factory_cli.py`; every program started for a user, the factory's runners included, gets the environment of `process_owner.py`, which keeps backend-only variables out
 - `plugin_runner.py` runs in a project's own Python when the project has a `.venv`, else in the backend's: standard library only, valid on Python 3.9
 
 ## Where to change
@@ -40,7 +40,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`architecture_service.py`](lib/architecture_service.py.md)     | Applies edits to a project's architecture diagram, checks them and saves them, retrying when another edit came first. |
 | [`architecture_workspace.py`](lib/architecture_workspace.py.md) | Reads and saves a project's architecture diagram files, from the database or from a linked repository on disk. |
 | [`asset_store.py`](lib/asset_store.py.md)                       | Stores one user's binary files (uploads, PDFs, drawings, parsed output) in PostgreSQL. |
-| [`async_utils.py`](lib/async_utils.py.md)                       | Helper for async code: take a lock per key, so work on the same thing runs one after another. |
+| [`async_utils.py`](lib/async_utils.py.md)                       | Helpers for async code: iterate a blocking source without blocking, and take a lock per key. |
 | [`atomic_write.py`](lib/atomic_write.py.md)                     | Replaces a file on disk in one step, so readers never see half-written content. |
 | [`attachment_materialize.py`](lib/attachment_materialize.py.md) | Keeps each user's shared PDF library: the PDFs, their extracted markdown and images, and the Nextcloud copy. |
 | [`attachments.py`](lib/attachments.py.md)                       | Handles files attached to chats: uploads, their parsed text, and mounted files and project PDFs referenced in place. |
@@ -106,8 +106,8 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`plugin_service.py`](lib/plugin_service.py.md)                 | Connects each backend worker to the one shared service that runs the project plugins |
 | [`plugins.py`](lib/plugins.py.md)                               | Finds the plugins of each project and starts, watches and stops the processes behind them |
 | [`postgres_data_store.py`](lib/postgres_data_store.py.md)       | Stores a user's documents in PostgreSQL behind the app's file-like storage interface |
-| [`postgres_pool.py`](lib/postgres_pool.py.md)                   | Keeps the pool of PostgreSQL connections a backend process shares, and listens to notification channels beside it |
-| [`preview_cleanup.py`](lib/preview_cleanup.py.md)               | Background job that stops idle live previews and removes those of finished workspaces, removed tasks and dead reviews |
+| [`postgres_pool.py`](lib/postgres_pool.py.md)                   | Keeps the one pool of PostgreSQL connections that a backend process shares |
+| [`preview_cleanup.py`](lib/preview_cleanup.py.md)               | Background job that stops unused live previews and removes those of finished workspaces |
 | [`process_owner.py`](lib/process_owner.py.md)                   | Ends programs the backend started and marked as its own, at its shutdown or at the next start after a crash |
 | [`project_rename.py`](lib/project_rename.py.md)                 | Renames a project or moves one stored document, rewriting references to it in the app's documents in one transaction. |
 | [`project_store.py`](lib/project_store.py.md)                   | Stores a user's projects: the catalog, and each project's kanban cards, open tabs, file list and linked folder. |
@@ -126,7 +126,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`storage_namespace.py`](lib/storage_namespace.py.md)           | Defines the key layout under which the app stores chats, projects, attachments, PDFs and sandbox data. |
 | [`synctex.py`](lib/synctex.py.md)                               | Jumps between a spot in a built PDF and the LaTeX source line that produced it, in both directions. |
 | [`tex_source.py`](lib/tex_source.py.md)                         | Text helpers for LaTeX sources: find the slide around a line, place a new slide, fill an image placeholder. |
-| [`text_merge.py`](lib/text_merge.py.md)                         | Merges two edited versions of a text with their common original; on a conflict the other side wins or it is refused. |
+| [`text_merge.py`](lib/text_merge.py.md)                         | Merges two edited versions of a text with their common original; on a conflict the other side wins. |
 | [`thread_configs.py`](lib/thread_configs.py.md)                 | Stores each agent thread's role and the settings in which it differs from the defaults. |
 | [`thread_imports.py`](lib/thread_imports.py.md)                 | Serves agent threads that were once imported from old Pi and OMP session files on disk. |
 | [`thread_owners.py`](lib/thread_owners.py.md)                   | Records which user owns which agent thread and answers every ownership check. |

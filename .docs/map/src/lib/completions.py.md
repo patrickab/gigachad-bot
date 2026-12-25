@@ -11,20 +11,18 @@ Consumes:
 Provides:
 - Raw streamed chunks for callers that use tools
 - Streamed text with reasoning wrapped in `<thought>` tags and one usage dict at the end
-- A plain text answer without streaming, from a blocking call that belongs in a thread
-- Closing or cancelling a stream closes its gateway request at once, also before the first chunk
+- A plain text answer without streaming
 - Images shrunk to a token budget as JPEG data URIs
 
 Invariants:
 - A model the gateway lacks and a gateway that does not answer raise distinct errors, the first naming the stored selector
-- Streams are read inside `aclosing`: leaving a bare `async for` early keeps the request open until garbage collection
 
 State:
-- One cached SDK client for blocking calls and one for streams, each replaced when the gateway's URL or token changes
+- One cached SDK client, replaced when the gateway's URL or token changes
 
 Facts:
 - Two model users bypass this module although its docstring calls it the one path: deep research (GPT-Researcher calls the gateway itself, and Ollama for embeddings) and the Pi inside a sandbox container
-- The OpenAI package is imported on the first call because loading it takes about half a second; a stream does that in a thread to keep the event loop free
+- The OpenAI package is imported on the first call because loading it takes about half a second
 - Text stream consumers must tell text from the final usage dict by type
 - Errors are translated when the call starts; one raised while a stream is read reaches the caller untranslated
 - The image budget assumes 28-pixel patches plus one token per row

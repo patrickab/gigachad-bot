@@ -2,10 +2,10 @@
 
 Background job that turns agent sessions started in the terminal into the owner's threads in the app.
 
-Sessions of the Pi coding agent opened in a terminal belong to no app user, so the app would not show them. Every 30 seconds this job, started with the backend, looks for settled ones on disk that no user owns, asks the engine about each, and assigns them to the configured owner, whose open pages hear of each through the adoption itself.
+Sessions of the Pi coding agent opened in a terminal belong to no app user, so the app would not show them. Every 30 seconds this job, started with the backend, looks for settled ones on disk that no user owns, asks the engine about each, assigns them to the configured owner and announces them to the owner's open pages.
 
 Consumes:
-- The terminal session files under ~/.pi/agent/sessions
+- The terminal session files in the `sessions` folder of Pi's agent folder, looked up at every sweep
 - The engine's answer about each session left to adopt
 - The host-wide record of threads that backends created
 - The configured owner login, matched against the users table
@@ -15,10 +15,10 @@ Provides:
 - Start and stop for the backend's lifetime, and a single sweep that answers how many sessions it adopted
 
 Invariants:
-- Threads in the record of threads that backends created are never adopted: development and production share one engine but not a database, so an unowned one can belong to the other instance's user
+- Threads the engine created for a backend are never adopted: development and production share one engine but not a database, so an unowned one can belong to the other instance's user
 - A session the engine serves under another id than its file's (moved from the retired engine) is never adopted: the app already shows it under its old thread id
 - An unreadable record of created threads means nothing is adopted in that round
-- Sweeps of several backend workers may overlap: each thread is still adopted and announced once
+- Sweeps of several backend workers may overlap: each thread is still adopted once and announced only by the worker that adopted it
 - No user is created and no other user is chosen when the owner does not resolve
 
 State:

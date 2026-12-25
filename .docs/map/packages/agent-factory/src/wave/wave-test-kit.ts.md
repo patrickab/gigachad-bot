@@ -5,12 +5,11 @@ Shared fixture for the wave tests: real git repositories, ready-made waves and t
 It lets a test begin with a wave in a chosen state, for example all tasks done or awaiting review, without running any agent. The sessions are written by hand in Pi's on-disk format, and the fake Pi on PATH answers where the runner would start a reviewer or a coder.
 
 Consumes:
-- The fake Pi, case numbering, git environment and copied repositories of task/core-test-kit.ts
+- The fake Pi, case numbering and git environment of task/core-test-kit.ts
 - Pi's session file format, copied by hand into the entries written here
 
 Provides:
 - A fresh case directory and environment per test, with every wave, task and slot process stopped after it
-- A repository per test with the wave's and its tasks' branches, copied from one built once per process for each config and set of branches
 - A way to hold the runner's lock during a test, so a poke leaves its marker and starts no runner
 
 Invariants:
@@ -23,7 +22,7 @@ State:
 - The current case directory and a counter of waves, as module variables; files in a temporary directory removed after the test file
 
 Facts:
-- The extra commit a test puts on the wave's branch is made by `git fast-import` without a checkout: a worktree that has the branch checked out keeps its files and then shows a difference
+- The repository's factory.yaml turns the module map's render off, so a landed wave holds its own files only; a config handed in must end with a newline and not set `render_map` itself
 - The first 8 characters of a wave's id name its home, so the ids read counts up differ there; the ready-made wave's are the same in every test, each of which has a factory home of its own
 - The sessions' recorded folder does not exist on purpose, as an earlier run would have left it: the runner moves the session to its own folder
 

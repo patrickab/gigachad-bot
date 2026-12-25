@@ -9,7 +9,6 @@ Consumes:
 - The shared PDF library for cached markdown and extraction
 - The extraction queue's memory of recent failures
 - MinerU, which needs a real file on disk and can be cancelled
-- The cross-process lock, under which uploads are named and stored
 
 Provides:
 - One result shape for every attached file: name, type, inline text or parsed markdown
@@ -19,13 +18,11 @@ Provides:
 
 Invariants:
 - A filename that would escape the chat's folder is refused
-- Finding a free upload name and writing the upload happen under one lock over all backend processes, so uploads sent together get different names
-- Storing an upload blocks its thread while another is stored, so it must run off the event loop
+- Finding a free upload name and writing the upload happen under one lock, so uploads sent together to one backend process get different names
 - A mounted or project PDF is synced into the library before its markdown is looked up there, since the library is keyed by name alone
 - Store and file work of a parse runs off the event loop, except creating and removing its temporary folder
 
 Facts:
-- The upload lock is one for all chats, because chats share the PDF library an upload also writes
 - Another chat can replace the library PDF of the same name: an upload then gets its own parse, which is not stored in the library
 - Parsed markdown is never stored beside the upload: `<stem>.md` there is a file of the user's own
 - A failed MinerU parse returns the attachment without text and with `extractionFailed` set instead of raising; a missing upload returns without text and without that mark

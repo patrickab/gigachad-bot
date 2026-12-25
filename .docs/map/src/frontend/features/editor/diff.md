@@ -4,7 +4,7 @@ Code review views: show changed files as a diff, take comments on lines and send
 
 A person uses these views to check what an agent or they themselves changed, and to hand comments back. There are two: the folder diff shows a git checkout's uncommitted changes live and can open a file in Neovim, and the branch diff shows what a factory task (background agent work) or a thread workspace changed.
 
-The folder diff polls the backend for changed files and fetches a file's patch unless it already holds the one for the file's current size and modification time; the branch diff gets its files from its caller, parsed by `branchPatch.ts`. Both render each file through `FileSection.tsx`, and a text selection becomes a comment anchored to a line. Because the code keeps changing during a review, `review.ts` finds the line again by its text and neighbours and marks a comment as outdated when it cannot; it also words the review message for both views. `useReviewSession.ts` keeps pending comments in the browser and sends them to the receiver the caller names, or copies them to the clipboard; after a failed send they stay.
+The folder diff polls the backend for changed files and fetches a file's patch again when the backend's fingerprint of the file changed; the branch diff gets its files from its caller, parsed by `branchPatch.ts`, which also marks those the backend left out of the diff as too large to show. Both render each file through `FileSection.tsx`, and a text selection becomes a comment anchored to a line. Because the code keeps changing during a review, `review.ts` finds the line again by its text and neighbours and marks a comment as outdated when it cannot. `useReviewSession.ts` keeps pending comments in the browser and sends them to the receiver the caller names, or copies them to the clipboard; after a failed send they stay. The message is worded by `review.ts` for the folder diff and by `branchPatch.ts` for the branch diff.
 
 ## Boundaries
 
@@ -14,7 +14,7 @@ The folder diff polls the backend for changed files and fetches a file's patch u
 ## Where to change
 
 - Change the layout or toolbar of the diff in both views: `src/frontend/features/editor/diff/BranchDiff.tsx`, `src/frontend/features/editor/diff/DiffViewer.tsx`
-- Change the text an agent receives as a review: `src/frontend/features/editor/diff/review.ts`
+- Change the text an agent receives as a review: `src/frontend/features/editor/diff/branchPatch.ts`, `src/frontend/features/editor/diff/review.ts`
 - Change how a comment finds its line after the code moved: `src/frontend/features/editor/diff/review.ts`
 - Change what can be selected for a comment: `src/frontend/features/editor/diff/FileSection.tsx`, `src/frontend/features/editor/diff/diffSelection.ts`
 - Change how often the folder diff refreshes: `src/frontend/features/editor/diff/useRootDiff.ts`
@@ -32,7 +32,7 @@ The folder diff polls the backend for changed files and fetches a file's patch u
 | [`FileSection.tsx`](diff/FileSection.tsx.md)             | Renders one file of a diff, unified or side by side, with its review notes under their lines |
 | [`LazyDiffViewer.ts`](diff/LazyDiffViewer.ts.md)         | Loads the code review views (folder diff, branch diff) on demand, in the browser only |
 | [`ReviewAnnotations.tsx`](diff/ReviewAnnotations.tsx.md) | Shows review notes and the note editor below a diff line, with edit and delete |
-| [`branchPatch.ts`](diff/branchPatch.ts.md)               | Parses a branch's diff from the backend into files for the diff view |
+| [`branchPatch.ts`](diff/branchPatch.ts.md)               | Parses a branch's diff from the backend into files for the diff view, and writes the text of its review |
 | [`diffSelection.ts`](diff/diffSelection.ts.md)           | Turns the browser's text selection in a diff into the anchor of a review note |
 | [`diffTree.tsx`](diff/diffTree.tsx.md)                   | The changed-files tree of the diff views, with git status, line counts, note counts and totals |
 | [`review.ts`](diff/review.ts.md)                         | Review notes on diff lines: anchoring, finding the line again after changes, storage and review text |

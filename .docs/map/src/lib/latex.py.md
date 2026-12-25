@@ -7,7 +7,6 @@ Compiling runs `latexmk` in the source's folder, with its output in a hidden bui
 Consumes:
 - `latexmk` and a TeX distribution on the host
 - `% !TEX root` and `% !TEX program` comments in the first five lines of a file
-- The cross-process lock, so that two backend workers never build one document at once
 
 Provides:
 - Build results with errors, a log tail and the path of the last good PDF
@@ -16,13 +15,13 @@ Provides:
 - Edits to sources: choosing the root document, adding a needed package, the text of a new document
 
 Invariants:
-- One build at a time per source file over all backend processes that share a state folder
+- One build at a time per source file within a process
 - A published PDF is never changed: a successful build is published under a name from its content hash, since the viewer reads it in byte ranges
 - The root document search never reads above the ceiling the caller gives
 
 State:
 - Build output in `.latex-build` beside the source, with the three newest published PDFs per document
-- The build lock lies in the app's state folder, not in `.latex-build`: discarding a build cannot remove it, and a read-only folder still gets latexmk's own error
+- Build locks in memory
 
 Facts:
 - A failed build still returns the PDF of an earlier successful one, so check `ok` and not the path
@@ -30,7 +29,6 @@ Facts:
 - A timeout after 120 seconds kills the whole process group, because latexmk starts the TeX engine as a child
 - TeX's 79-character log wrapping is switched off, it would cut error messages
 - `build_output` points to TeX's own PDF, which is rewritten in place during a build
-- Discarding a build does not wait for a build that is running
 - Adding a package looks only at the root file, so one loaded through an included preamble is added again
 - Adding a package or a root comment rewrites the file without a lock against a concurrent save
 

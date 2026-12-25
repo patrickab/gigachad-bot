@@ -13,7 +13,7 @@ Invariants:
 - History filenames hold folders, so their slashes must stay path separators; the default path serializer would encode them
 
 Facts:
-- A save sends null for title, usage, chat id or expected revision when the caller omits it; without an expected revision it overwrites
+- A save sends null for title, usage or chat id when the caller omits it
 - An unreadable chat's branch metadata is an empty object, so every field must be read as optional
 - Tool options are sent only when at least one tool is offered
 - Saved messages and usage are loose in the schema and only cast to the domain types

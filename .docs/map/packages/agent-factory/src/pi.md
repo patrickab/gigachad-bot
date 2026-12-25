@@ -49,8 +49,8 @@ Pi enters through two extensions. `index.ts` decides at every session start whet
 | [`supervisor-session.ts`](pi/supervisor-session.ts.md) | What a Pi session without a task gets: factory notices, the waves widget, scouts and the brainstorm |
 | [`task-detail-tui.ts`](pi/task-detail-tui.ts.md)       | The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail |
 | [`task-session.ts`](pi/task-session.ts.md)             | Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge |
-| [`test-preload.ts`](pi/test-preload.ts.md)             | Makes tests start faster by loading a few large libraries only when one of their functions is called |
-| [`thread-supervisors.ts`](pi/thread-supervisors.ts.md) | Delivers factory notices to engine threads that cannot receive them in a Pi process of their own |
+| [`test-preload.ts`](pi/test-preload.ts.md)             | Makes tests start faster by loading the Pi coding agent's library only when one of its functions is called |
+| [`thread-supervisors.ts`](pi/thread-supervisors.ts.md) | Delivers factory notices to supervisors that run as engine threads, by waking each thread with one line |
 | [`tool.ts`](pi/tool.ts.md)                             | The factory tool in Pi, and the way every Pi module runs factory actions: in a fresh CLI process |
 | [`workspace-session.ts`](pi/workspace-session.ts.md)   | Hooks of a Pi session in a factory workspace: syncs its worktree and keeps runs out while it lands |
 

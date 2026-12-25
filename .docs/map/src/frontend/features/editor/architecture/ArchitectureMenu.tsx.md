@@ -1,21 +1,14 @@
 # `src/frontend/features/editor/architecture/ArchitectureMenu.tsx`
 
-The architecture editor's own controls: its popover menu, the row its menus are made of, and its text button.
+Popover menu shell of the architecture editor: a trigger button with a styled menu under it.
 
-Gives the diagram's tools, the connection style menu, the "Add to view" picker, the window's bar and the remove question one look.
+Gives the connection style menu and the "Add to view" picker the same frame.
 
 Consumes:
-- The shared menu popover for opening state, closing on an outside press or Escape, and opening upward where there is no room below
+- The shared menu popover for opening state and closing on an outside press or Escape
 
 Provides:
 - Menu contents receive a `close` callback and must call it themselves after a choice
-- A menu item with `checked` set is a radio choice with a tick, without it a plain item
-- Menu items and buttons grow to 44 px on a coarse pointer
-
-Facts:
-- The menu sets its own `left` before paint to stay inside whatever clips it; `align` only holds where there is room
-- The menu's layout width is measured, not its rect: the entrance animation scales the rect
-- A button with `aria-expanded` or `aria-pressed` true looks pressed without a further prop
 
 ## Directory
 

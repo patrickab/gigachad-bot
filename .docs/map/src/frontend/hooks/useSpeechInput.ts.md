@@ -16,11 +16,9 @@ Invariants:
 - Audio must be recorded at 16 kHz mono, because the backend does no conversion
 - A preview answer for a segment that has closed since is dropped
 - Only one preview request runs at a time; slow answers skip ticks
-- A toggle while microphone access is still being asked for is ignored: it neither asks again nor cancels the start
 
 State:
-- The running recording, its segments and pending requests live in a ref; unmounting stops its microphone
-- Refs hold whether a start is waiting for the microphone and whether the hook is mounted; a microphone granted after the unmount is stopped at once and nothing is recorded
+- The running recording, its segments and pending requests live in a ref; unmounting stops the microphone of a running recording, not one whose microphone access is still being asked for
 
 Facts:
 - Speech is a block louder than four times a noise floor that follows the quietest recent level

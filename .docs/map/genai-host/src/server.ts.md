@@ -30,8 +30,7 @@ Facts:
 - Slow engine calls are missing from the request log here, because the engine bridge logs them itself by method
 - One websocket handler serves engine events and the browser stream; the socket's data decides which one gets a frame
 - The config versions file is named for Pi so that versions recorded under the retired engine never count as applied
-- Deleting a thread also closes its browser and ends its terminal processes, after the deletion answered; a failure of either is only logged
-- Idle browsers are looked for once a minute
+- Deleting a thread also closes its browser; idle browsers are looked for once a minute
 
 ## Directory
 

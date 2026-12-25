@@ -13,12 +13,10 @@ Provides:
 - The current canvas together with the revision that produced it
 - All batches after a given revision, in order
 - Safe retries: a mutation sent again is not applied twice; a batch of repetitions alone is answered with the latest revision they landed at, one that also holds new mutations with its own new revision
-- For a rename that rewrote a stored canvas itself: the changed entities logged as the next revision, none when no entity changed
 
 Invariants:
-- The lock on the document row serializes all writers of a canvas; whoever logs a rewrite must hold it
-- The log entries, the stored canvas and the change-log row commit together; for a logged rewrite the caller writes the canvas and the change-log row
-- A logged rewrite keeps the order, number and canonical ids of entities
+- The lock on the document row serializes all writers of a canvas
+- The log entries, the stored canvas and the change-log row commit together
 - Every entity has an id unique within its collection
 - A stored canvas that is not valid version 1 JSON is refused, so no batch overwrites it; an empty document counts as an empty canvas and the next batch fills it
 - Top-level fields this version does not know survive a write; the snapshot routes leave them out through their response model

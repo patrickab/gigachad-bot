@@ -3,7 +3,7 @@
 Keeps a pool of warm running apps and switches one to the code of whichever worktree claims it.
 Entry: Command line for app slots (claim, refresh, release, visit, status, maintain), run by `factory/preview.sh app`
 
-Starting a full app for every agent that wants to look at its change is slow and takes much memory. A slot is a permanent checkout with fixed ports and running processes: a claim checks the claimant's files out there and hot reload or a restart of the processes concerned picks up the difference, a release resets the data for the next one. The factory reaches it through `factory/preview.sh app ...`, and a scheduled cleanup freezes or ends slots nobody uses.
+Starting a full app for every agent that wants to look at its change is slow and takes much memory. A slot is a checkout at a fixed path with fixed ports and running processes: a claim checks the claimant's files out there and hot reload or a restart of the processes concerned picks up the difference, a release resets the data for the next one. The factory reaches it through `factory/preview.sh app ...`, and a scheduled cleanup freezes, ends and at last removes slots nobody uses.
 
 Consumes:
 - The `preview` section of the claiming worktree's `factory.yaml`: which processes an app runs, its sync rules, `on_claim` commands and version URL
@@ -17,9 +17,12 @@ Provides:
 - A claim or refresh returns only once every process answers and, with a declared version, the app serves the claimed commit
 - A command line whose answer is one JSON line on stdout, a `PreviewError` on stderr with exit 1
 - Scheduled upkeep of unused slots: freeze, compress into swap, stop, remove
+- A stopped slot gives its ports, checkout and database back after 6 hours without use, or after 5 minutes while fewer than 20 preview ports are free, longest unused first
 
 Invariants:
-- Whoever needs both locks takes the slot's lock file before the global one; checkout, installs and starts run outside the global one, while upkeep resets, ends or removes a slot under it
+- Whoever needs both locks takes the slot's lock file before the global one; checkout, installs, starts and a slot's removal run outside the global one, while upkeep resets or ends a slot under it
+- Upkeep marks a slot not built under both locks before it removes it, so no claim picks it; one left half removed is finished by the next run
+- A removal deletes the slot's `state.json` last: until then its name and ports count as taken, else a new slot of the same name would be deleted with it
 - The machine's settings are read once at the start of a claim or upkeep run, before a lock is taken or a slot touched
 - A slot's path never changes, because a dev server's build state is tied to it
 - The claimant's branch, index and files stay untouched: the snapshot uses a copy of its index
@@ -31,6 +34,7 @@ State:
 - A `<key>.lock` file per slot beside its directory, and `released-<hash>` marks kept for a day
 
 Facts:
+- `_remove` takes the global lock itself: calling it while holding that lock hangs
 - While the machine's settings cannot be read, every claim fails and upkeep does nothing; refresh, visit and release still work
 - A failed switch keeps the claim; the packages, fresh data or `on_claim` it left undone are recorded and made up by the next switch
 - A claim lapses after 30 minutes without use or when its recorded holder process is gone

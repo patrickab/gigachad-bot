@@ -24,6 +24,7 @@ State:
 Facts:
 - NOTIFY payloads are limited to 8000 bytes: a notice's text is cut to 1000 characters, then halved until the JSON fits 7900 bytes
 - A notice too large even without its text, for example through its action, raises `ValueError`
+- The notification iterator must be closed before its connection, else closing hangs on the connection's lock
 - Callers check thread ownership themselves; the module only refuses a thread nobody registered
 
 ## Directory

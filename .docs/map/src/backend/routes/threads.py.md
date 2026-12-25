@@ -37,7 +37,7 @@ Facts:
 - A refused resume cursor becomes a `resync` frame, so the browser reloads instead of retrying a cursor that cannot work
 - The browser socket refuses threads a preview instance did not create: browser sessions are machine-wide and named by thread id, so it would steer the real thread's browser
 - A read-only import has no engine thread: engine actions answer 409, except checkpoints, usage, fork and rewind, which skip that check and fail at the engine; its items are empty, a subscribe yields nothing, and its transcript comes from `/history`
-- Listing threads has a side effect: it mounts each thread's repository as a file root with a project, under a process lock so concurrent tabs do not create two
+- Listing threads has a side effect: it mounts each thread's repository, unless the user unmounted it, as a file root and gives each new mount a project, under a process lock so concurrent tabs do not create two
 - Side questions are hidden forks, absent from lists and search; their registration is notified like any, and the relay drops it because it announces listed threads only
 - A side question the engine no longer has counts as deleted when its parent is deleted; the parent itself missing in the engine answers 404 and stays owned
 - The items of a side question leave out what it inherited from its parent: only items whose time is later than the fork's registration are answered; an ordinary fork is answered whole

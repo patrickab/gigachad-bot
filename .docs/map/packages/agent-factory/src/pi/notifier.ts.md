@@ -7,16 +7,15 @@ Factory work runs in the background for a long time, and the session that starte
 Consumes:
 - The core's `notices.pending`, through the CLI child: it decides what is due and claims it
 - File system events in the directories that call names
-- From its owner: which scouts a tool call is already waiting for, and optionally whether it may deliver now
+- From its session: which scouts a tool call is already waiting for
 
 Provides:
 - Each claimed notice handed to the session, with at most one turn started per look
 - The retry of interrupted work the core claimed, told to the session
-- The input of the waves widget and whether the session's own work is still open, after each look except one that failed or made retries
+- The input of the waves widget after each look, except one that failed or made retries
 
 Invariants:
 - Looks never overlap; a change during a look causes another one
-- Nothing is claimed while the owner says it cannot deliver
 - A file is stamped before the read that finds its work final: a stamp taken afterwards would hide a write in between for good
 - The session's finished tasks and waves are skipped only while their file still has that stamp; reported scouts and other sessions' settled tasks are skipped for good
 
@@ -24,7 +23,6 @@ State:
 - In memory per session: watchers, finished tasks and waves with their file stamps, reported scouts and settled tasks of other sessions
 
 Facts:
-- Stopping aborts a running look, so notices it had not claimed go to the next deliverer; one stopped between its claim and its answer loses them
 - A slow periodic look is needed besides the watchers: a runner that died changes no file
 - Runner `.log` files are ignored, since they are written all the time
 - A failed retry is not repeated; the next look reports the interruption instead

@@ -8,7 +8,6 @@ Consumes:
 - Shared document, notes and LaTeX template set resources, kept current elsewhere
 - The platform's file chooser: the browser's or the desktop app's
 - The branch context's chat move, for dragged chats
-- The new path the backend answers to a move
 
 Provides:
 - File creation: LaTeX on disk (a plain file, or a folder with `main.tex` from a template set), Markdown and unknown kinds stored in the project
@@ -18,7 +17,6 @@ Provides:
 
 Invariants:
 - Every action refreshes the project lists it changed
-- A document's move is announced before the lists are read again: until then an open editor still saves to the old path and would recreate the file there
 - Architecture sources never move
 - The pending delete key is `document:<scope>:<path>`: the sidebar hides the row by that exact key
 
@@ -28,7 +26,8 @@ State:
 Facts:
 - Creating a stored file or canvas under a taken name rejects and leaves the existing document alone, also while its deletion waits for undo and its row is hidden
 - An upload replaces a stored document of the same name without asking
-- Every path the backend reports as removed is announced, so tabs showing it close; a canvas only unlinked from the project stays shown
+- Every path the backend reports as removed is announced, so tabs showing it close
+- Moving a file calls the canvas-deleted callback for its old path too, since that path no longer exists
 - Any dragged path that is no canvas, stored file or architecture source is treated as a chat
 - Without the workbench there is no file type choice and new files are Markdown unless the typed name has its own extension
 

@@ -1,32 +1,27 @@
 # `packages/agent-factory/src/pi/thread-supervisors.ts`
 
-Delivers factory notices to engine threads that cannot receive them in a Pi process of their own
+Delivers factory notices to supervisors that run as engine threads, by waking each thread with one line
 
-A session in Pi watches for notices itself, but a supervisor thread has no such extension, and a coding thread's Pi process is closed when it rests. The tool server process therefore watches for both kinds: it wakes a bound supervisor with one line, and gives a coding thread whose process is gone its notices through the engine.
+A supervisor in Pi watches for notices itself; one that runs as a thread of another engine has no extension to do so. The tool server process therefore runs a notifier for each bound thread supervisor and wakes the thread when there is news.
 
 Consumes:
-- Supervisor binding files, one per bound supervisor thread
-- Delivery records, one per engine session with open factory work, naming the Pi process that delivers while it runs
-- From its caller: the wake of a supervisor thread, the engine, and where errors go
+- The directory of supervisor binding files, one per bound session, owned by the tool server
+- From its caller: how to wake a session and where errors go
 
 Provides:
-- To a bound supervisor: one wake line of limited length per look that claimed notices; each retry of interrupted work gets a line of its own
-- To a recorded session without a process: the briefs of one look as one injected context, which starts a turn only when a notice would start one in the session's own process
+- One wake line of limited length per look that claimed notices, with their briefs, cut off with the number of notices when too long; each retry of interrupted work gets a wake line of its own
 
 Invariants:
-- A recorded session's notices are claimed only while its recorded process is gone, it has no supervisor binding and the engine knows it
-- What was claimed for a recorded session is delivered even when its process came back meanwhile; nothing reaches a supervisor whose binding is gone
-- Starts and stops of notifiers run one after another, so a removal during a start is applied by the next pass
+- A session's notifier starts once its binding file appears and can be read, and stops once the file is gone; a file rewritten in place keeps it
+- Starts and stops run one after another, so a removal during a start is applied by the next pass
+- Nothing reaches a session whose binding is gone, even when a look had already claimed its notices
 
 State:
-- In memory: one notifier per file, and claimed notices waiting for a session another program has open; a restart loses the latter
+- In memory: one notifier per bound session
 
 Facts:
-- A failed supervisor wake is not retried although its notices are claimed
-- A delivery to a recorded session is retried only after a conflict, since after any other failure the engine may have added it
-- The end of a Pi process changes no file here: the next change of the factory's records or the periodic look of 60 seconds notices it
-- Plan waves without an origin are not claimed for recorded sessions
-- A look sends its notices synchronously, which is why collecting them until the next microtask yields one delivery
+- A failed wake is not retried, though its notices are already claimed: they are not delivered again
+- A look sends its notices synchronously, which is why collecting them until the next microtask yields one wake; an asynchronous send would split it
 
 ## Directory
 
