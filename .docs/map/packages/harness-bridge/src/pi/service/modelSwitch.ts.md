@@ -4,25 +4,18 @@ Changes a session's model and thinking level, also while a turn runs.
 
 Consumes:
 - Pi's list of available models with their thinking levels
-- The session's running Pi process when there is one, else the session file
-- The per-session writer lock, which refuses a session open in another Pi and records the service's own writes
+- The shared way of making a recorded change (`recordedChange.ts`), which decides between the running Pi process and the session file and takes the writer lock
 
 Provides:
 - The change recorded the way Pi records it, and the session's new summary, announced
 
 Invariants:
 - The input is checked before anything changes: the model must be offered and the level must exist for the target model
-- With a running Pi process the change goes through it, since that process is the file's writer; the file is written directly only without one
-- Outside a turn running in Pi the change holds the writer lock, and a Pi process that lacks entries of the file is restarted before it takes the change; otherwise the other writer's turns drop off the active branch
 - A passed thinking level is set after the model, because switching the model can move the level
 
 Facts:
-- While a turn runs in Pi the change takes no lock: the turn holds it until its end, so waiting would delay the change past the turn
-- A change that arrives while a turn is still on its way to Pi waits for that turn's end
-- For a process started while waiting for the lock, the change calls liveSessionHoldingFile of the sessions, since writeThroughPi takes the lock itself and would deadlock
-- Without a process none is started for a switch: the next one reads the change from the file
 - A model alone behaves differently by case: a running Pi applies its configured level for that model, without a process the recorded level stays
-- The entries appended directly hang on the file's last entry
+- Without a process a model is recorded every time, a level only when it differs from the current one
 
 ## Directory
 

@@ -146,7 +146,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │       ├── deps.ts                           Defines what every agent tool gets from genai-host: sessions, waking, secrets, widgets, plugins, workspaces.
 │   │       ├── host.ts                           Starts the MCP tool server that gives agent threads gigachad's own tools, and connects the tools to engine and backend.
 │   │       ├── index.ts                          The list of all agent tool modules genai-host's tool server offers.
-│   │       ├── intercom.ts                       The agent tool by which agent sessions message each other: list, send, ask and wait, reply, read.
+│   │       ├── intercom.ts                       The agent tool by which agent sessions message each other: list, send, ask, reply, read.
 │   │       ├── memory.ts                         The agent tools for the user's long-term memory: browse, read, remember and edit topics.
 │   │       ├── plugins.ts                        The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use.
 │   │       ├── preview.ts                        The agent tool that opens a file of the thread's working directory in the user's file panel.
@@ -521,7 +521,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── outsideWriters.ts         Decides whether a Pi started outside the service, such as one in a terminal, has a session open.
 │   │   │   │   │   ├── paths.ts                  Names where the Pi service keeps its state, log and socket.
 │   │   │   │   │   ├── protocol.ts               Defines the messages the Pi service and its clients exchange over their socket.
-│   │   │   │   │   ├── recordedChange.ts         A change to a session that Pi records as entries in the session file, made through whoever may write the file:
+│   │   │   │   │   ├── recordedChange.ts         Makes a change that Pi records in the session file, such as a new model or name, through whoever may write the file.
 │   │   │   │   │   ├── rename.ts                 Operation group of a session's name: `rename` (capability `rename`).
 │   │   │   │   │   ├── runUsage.ts               Reports the tokens and cost of a running turn while it runs.
 │   │   │   │   │   ├── search.ts                 Finds the sessions whose conversation contains a text, newest first.

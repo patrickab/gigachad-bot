@@ -39,7 +39,7 @@ At start, `host.ts` launches one tool server with the tool modules listed in `in
 | [`deps.ts`](tools/deps.ts.md)                       | Defines what every agent tool gets from genai-host: sessions, waking, secrets, widgets, plugins, workspaces. |
 | [`host.ts`](tools/host.ts.md)                       | Starts the MCP tool server that gives agent threads gigachad's own tools, and connects the tools to engine and backend. |
 | [`index.ts`](tools/index.ts.md)                     | The list of all agent tool modules genai-host's tool server offers. |
-| [`intercom.ts`](tools/intercom.ts.md)               | The agent tool by which agent sessions message each other: list, send, ask and wait, reply, read. |
+| [`intercom.ts`](tools/intercom.ts.md)               | The agent tool by which agent sessions message each other: list, send, ask, reply, read. |
 | [`memory.ts`](tools/memory.ts.md)                   | The agent tools for the user's long-term memory: browse, read, remember and edit topics. |
 | [`plugins.ts`](tools/plugins.ts.md)                 | The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use. |
 | [`preview.ts`](tools/preview.ts.md)                 | The agent tool that opens a file of the thread's working directory in the user's file panel. |

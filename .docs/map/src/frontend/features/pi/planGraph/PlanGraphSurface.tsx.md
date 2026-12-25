@@ -32,7 +32,7 @@ Facts:
 - Times are words in the card's data, so a clock tick renders only the cards whose words change
 - Switching ended plans holds the selected card in place; without one on the surface the graph is framed again
 - A selected id without a visible card highlights and dims nothing
-- In a toolbar narrower than 20rem the counts show sign and number only, the word stays for screen readers
+- In a toolbar narrower than 28rem the ended switch shows only the count and is marked while on, below 20rem the counts show sign and number only; the words stay for screen readers
 
 ## Directory
 
