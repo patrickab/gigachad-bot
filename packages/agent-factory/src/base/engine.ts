@@ -4,7 +4,9 @@
  * - Options: the `engine` key of the user-level agent configuration (`agentConfig`, `<factoryHome>/agents.yaml`);
  *   `connectPi` reaches the engine service of its state dir and starts it detached when none runs
  * - Connected once per process and reused; unconfigured or unreachable answers null, logged once per process
- * - The tool server, supervisor threads and transcripts use `connectEngine`; agents use `agentEngine`, which connects
+ * - The tool server uses `toolServerEngine`: without the `engine` key it still connects, to the service that runs at
+ *   `connectPi`'s default place, which it never starts nor replaces; a lost service is reached again by a later call
+ * - Workspace lands and transcripts use `connectEngine`; agents use `agentEngine`, which connects
  *   only with `engine.agents: true`, else agents run on Pi in pi-slot hosts
  * - Unconfigured is not kept: the configuration is read again on the next call, so an engine configured later (a test's
  *   own factory home) is connected then
@@ -14,6 +16,8 @@ import { connectPi } from "harness-bridge/pi";
 import { agentConfig, agentConfigPath, type EngineConfig } from "./settings.ts";
 import { errorText } from "./util.ts";
 
+/** How long the tool server waits for a service another process is just starting. */
+const RUNNING_SERVICE_WAIT_MS = 5_000;
 const PI_AGENTS = "agents run on Pi in pi-slot hosts";
 
 let connection: Promise<Engine | null> | undefined;
@@ -49,9 +53,17 @@ export function connectEngine(log: (line: string) => void): Promise<Engine | nul
   return connection;
 }
 
-async function connect({ agentDir, stateDir, piCommand }: EngineConfig, log: (line: string) => void): Promise<Engine | null> {
+/** The configured engine, else the Pi service already running at its default place; null when it cannot be reached. */
+export function toolServerEngine(log: (line: string) => void): Promise<Engine | null> {
+  if (agentConfig().engine !== undefined) return connectEngine(log);
+  return connect({ runningServiceOnly: { waitMs: RUNNING_SERVICE_WAIT_MS } }, log);
+}
+
+type ConnectOptions = NonNullable<Parameters<typeof connectPi>[0]>;
+
+async function connect({ agentDir, stateDir, piCommand, runningServiceOnly }: ConnectOptions, log: (line: string) => void): Promise<Engine | null> {
   try {
-    return await connectPi({ agentDir, stateDir, piCommand });
+    return await connectPi({ agentDir, stateDir, piCommand, runningServiceOnly });
   } catch (error) {
     log(`the Pi engine cannot be reached (${errorText(error)})`);
     return null;

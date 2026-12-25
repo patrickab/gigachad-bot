@@ -188,7 +188,7 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 ```
 
 - On PATH: `pi`, `git`, `bun`, `sh`, `awk`, `flock`, `sleep`; optional `systemd-run` (with `setsid` and `tail`: measured commands), `memory-store`, `agent-worktree`; Linux
-- Engine: `engine: {agents, agentDir?, stateDir?, piCommand?}` in `<home>/agents.yaml`: the Pi engine of tool server and supervisors; `agents: true` runs agents on it
+- Engine: `engine: {agents, agentDir?, stateDir?, piCommand?}` in `<home>/agents.yaml`: the Pi engine of tool server and supervisors; `agents: true` runs agents on it. Without the key the tool server uses the Pi service that already runs at the default place, never starting or replacing it
 - The target branch needs a committed `factory.yaml` (`/factory init` drafts one)
 
 ## Where state lives
@@ -239,3 +239,7 @@ The **tool server** (one per machine, on demand) serves a run's token only its g
 - `grants.revoke {session}` drops the session's tokens and binding (`{grant}`: an unbound grant)
 - A second kit server (`supervisor-port`) serves `factory` and `brainstorm` as the Pi supervisor's; `brainstorm.open` comes first
 - Notices (`src/pi/thread-supervisors.ts`): one wake line of at most 500 characters
+
+**Engine session without a binding** (a coding thread that started factory work):
+- Its own Pi process delivers its notices while it runs, as in a terminal
+- While work it started is open, that process keeps a record `<home>/engine-sessions/<session>.json`. Once the process is gone (idle close, service restart) the tool server delivers through the engine, as injected context, until the session has a process again or nothing is open

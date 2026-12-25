@@ -4,7 +4,9 @@
  * A look runs its action in this process; one test keeps the CLI child (`useCliChild`), the way of the real extension.
  */
 import { afterAll, afterEach, describe, expect, setSystemTime, spyOn } from "bun:test";
-import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { once } from "node:events";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -15,6 +17,7 @@ import type { AgentTable, FactoryTree } from "../answers.ts";
 import { agentTable, factoryTree, type TreeInput } from "../views/view-rows.ts";
 import { callAction } from "../core.ts";
 import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
+import { deliveryRecordPath, readDeliveryRecord, toolServerPaths } from "../agents/tool-server.ts";
 import { ASSIGNMENT_ENV } from "./agent-values.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import * as cliCalls from "./tool.ts";
@@ -81,8 +84,8 @@ async function taskOf(n: number, origin: string | null, state: string, fields: P
   return file;
 }
 
-/** The extension in a session `sessionId`; `branch` = the session's entries. */
-function piSession(sessionId: string, branch: { type: string; customType?: string; data?: unknown; message?: unknown; timestamp?: string }[] = []) {
+/** The extension in a session `sessionId`; `branch` = the session's entries, `mode` Pi's. */
+function piSession(sessionId: string, branch: { type: string; customType?: string; data?: unknown; message?: unknown; timestamp?: string }[] = [], mode?: "tui" | "rpc") {
   const handlers = new Map<string, (event: unknown, ctx: unknown) => unknown>();
   const sent: { message: { customType: string; content: string; display?: boolean; details?: unknown }; options: unknown }[] = [];
   const entries: { customType: string; data: { text: string; brief: string } }[] = [];
@@ -100,6 +103,7 @@ function piSession(sessionId: string, branch: { type: string; customType?: strin
   };
   const ctx = {
     cwd: scratch,
+    mode,
     ui: { setStatus: () => undefined, notify: () => undefined, setWidget: () => undefined },
     sessionManager: { getSessionId: () => sessionId, getBranch: () => branch },
   };
@@ -117,6 +121,29 @@ function notifierOf(origin: string, lastTurnAt: string | null = null) {
   stops.push(() => notifier.stop());
   return { sent, peers, look: () => notifier.look() };
 }
+
+/** A listener where the tool server's socket is: a session that needs the server finds it running and starts none. */
+async function runningToolServer(): Promise<void> {
+  const { dir, socket } = toolServerPaths();
+  mkdirSync(dir, { recursive: true });
+  const server = createServer((connection) => connection.end()).listen(socket);
+  stops.push(() => server.close());
+  await once(server, "listening");
+}
+
+test("an engine session with open work names its process as the deliverer; the same session in a terminal takes that back", async () => {
+  await runningToolServer();
+  await taskOf(1, "sess-A", "blocked");
+  const engineSession = piSession("sess-A", [], "rpc");
+  await engineSession.emit("session_start");
+  await until(() => existsSync(deliveryRecordPath("sess-A")));
+  expect(await readDeliveryRecord("sess-A")).toMatchObject({ session: "sess-A", pid: process.pid });
+  await engineSession.emit("session_shutdown");
+  expect(existsSync(deliveryRecordPath("sess-A"))).toBe(true);
+
+  await piSession("sess-A", [], "tui").emit("session_start");
+  await until(() => !existsSync(deliveryRecordPath("sess-A")));
+});
 
 /** A wave of `origin` on the test repository, targeting `main`, with `events` in its log. */
 async function waveOf(n: number, origin: string, events: NewWaveEvent[] = []): Promise<void> {

@@ -10,6 +10,8 @@
  * - A final, delivered task or wave is skipped only while its file (session file, wave log) is unchanged since a stamp
  *   taken before the read that found it final: a later write (a plan's landing note) makes the next look read it again
  * - A look's notices start one turn at most: only its last message starts one, when any of them needs an answer
+ * - A look claims only what its session can still be sent: none while `canDeliver` says no, and `stop` aborts a running
+ *   one, so what it had not claimed yet is left to the next deliverer
  * - A look that claimed retries of interrupted work makes them (`waves.retry`, `tasks.retry`) and looks again; a
  *   failed retry is not repeated, the work's interruption is reported
  */
@@ -34,6 +36,10 @@ export interface NotifierOptions {
   onError?: (error: unknown) => void;
   /** After every look: the tree's input `noticeInputs` built, as `waves.list {origin}` builds it. */
   onWaves?: (input: TreeInput) => void;
+  /** Asked before each look: false leaves the notices to the session's other deliverer. */
+  canDeliver?: () => Promise<boolean>;
+  /** After every look that made no retries, its notices sent: whether work this origin started may still bring one. */
+  onOpenWork?: (hasOpenWork: boolean) => void;
   /** A scout whose report a tool call is waiting for: the call delivers it. */
   skipScout?: (id: string) => boolean;
   /** The time of the session's last assistant message before this start; null: none, nothing is folded. */
@@ -58,6 +64,7 @@ type NoticeLook = ActionResult<"notices.pending">;
 export function startNotifier(options: NotifierOptions): Notifier {
   const { origin, repo, send, lastTurnAt } = options;
   let stopped = false;
+  const stopping = new AbortController();
   let running: Promise<void> | undefined;
   let again = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -123,6 +130,7 @@ export function startNotifier(options: NotifierOptions): Notifier {
 
   const once = async () => {
     if (stopped || options.isTaskSession()) return;
+    if (options.canDeliver !== undefined && !(await options.canDeliver())) return;
     const skippedTasks = new Set<string>();
     for (const [id, seen] of finishedTasks) {
       if (fileStamp(seen.path) === seen.stamp) skippedTasks.add(id);
@@ -134,7 +142,7 @@ export function startNotifier(options: NotifierOptions): Notifier {
     const wavesBefore = new Map([...settledWavesRead].filter((id) => !finishedWaves.has(id)).map((id) => [id, fileStamp(wavePath(id))]));
     const skip = { tasks: [...skippedTasks], waves: [...finishedWaves.keys()], peers: [...settledPeers], scouts: [...reportedScouts, ...[...scoutDirs.keys()].filter((id) => options.skipScout?.(id))] };
     const params = { origin, repo, skip, ...(lastTurnAt === null ? {} : { lastTurnAt }) };
-    const look = await factoryCall("notices.pending", params, { cwd: process.cwd(), origin });
+    const look = await factoryCall("notices.pending", params, { cwd: process.cwd(), origin, signal: stopping.signal });
     for (const dir of look.watch.dirs) watchDir(dir, relevant);
     sessionIds = new Set([...look.tasks.map((task) => task.sessionId), ...[...finishedTasks.values()].map((seen) => seen.sessionId)]);
     for (const task of look.tasks) {
@@ -178,6 +186,7 @@ export function startNotifier(options: NotifierOptions): Notifier {
     settledWavesRead = settledWaves;
     const finishedLooks = [...finishedWaves.values()].map((seen) => seen.wave);
     if (!stopped) options.onWaves?.({ ...look.tree, waves: [...look.tree.waves.filter((wave) => !finishedWaves.has(wave.view.id)), ...finishedLooks] });
+    if (!stopped) options.onOpenWork?.(look.hasOpenWork);
   };
 
   const look = (): Promise<void> => {
@@ -188,7 +197,9 @@ export function startNotifier(options: NotifierOptions): Notifier {
     running = (async () => {
       do {
         again = false;
-        await once().catch((error: unknown) => options.onError?.(error));
+        await once().catch((error: unknown) => {
+          if (!stopped) options.onError?.(error);
+        });
       } while (again && !stopped);
     })().finally(() => {
       running = undefined;
@@ -212,6 +223,7 @@ export function startNotifier(options: NotifierOptions): Notifier {
     look,
     stop() {
       stopped = true;
+      stopping.abort();
       clearTimeout(timer);
       clearInterval(fallback);
       for (const watcher of watchers.values()) watcher.close();

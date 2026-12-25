@@ -1,9 +1,10 @@
 /**
  * A role thread's place (contract thread-config, contract places): resolved by harness-bridge's `resolvePlace` from the
  * global place file, the role file picked by name from the roles folder, the workspace repository's project place file
- * and the thread's deviations, then completed with what harness-bridge leaves to the caller.
+ * and the thread's deviations, its Pi extras completed by harness-bridge's `completedDefinition`, the rest here.
  *
- * - Consumes: harness-bridge's `resolvePlace` and `piAgentDir`; `roles/<name>.role.md` under the roles folder;
+ * - Consumes: harness-bridge's `resolvePlace`, `completedDefinition` and `copiedAgentDirFiles`; `roles/<name>.role.md`
+ *   under the roles folder;
  *   genai-host's tool server (`../tools/host.ts`, contract gigachad-tool-server) for the resolved `serverTools.gigachad`;
  *   agent-factory's grants (`factoryGrants.ts`, contract thread-supervisor) for its `serverTools.factory`
  * - Provides: `resolveThreadPlace` and `parseDeviations` for the engine bridge (`index.ts`: thread start, import,
@@ -14,10 +15,8 @@
  * - Every file is read anew on every call: an edit applies to the next resolution without restart
  * - A `PlaceError` or `RoleError` becomes `invalid_input` naming the file and its issues; so do deviations with a key
  *   other than `harness`, `model`, `thinking`, `hide.tools`, `contextFiles` (absolute paths), and a resolved server other than the running one or `factory`
- * - The caller's own completions of the resolved definition: skills folders expanded into their skills; Pi
- *   `extensions` made absolute against the folder of the layer that listed them (provenance `from.path`), since the
- *   fork accepts only absolute paths; `agentDirCopies` replaced by `agentDirFiles`, the listed files of `piAgentDir()`
- *   read anew at every call (a missing path is skipped, any other read failure fails `invalid_input`)
+ * - Skills folders are expanded into their skills here; the Pi `extensions` and `agentDirCopies` are completed by
+ *   harness-bridge (`places/piExtras.ts`), which reads the copied files anew at every call
  * - The plugin tools (`../tools/plugins.ts`) are left out unless the workspace's project has a plugin; with one, the
  *   version says so, so the first plugin reaches a running thread with its next turn
  * - The version covers the place and role files, the deviations, that plugin suffix, and a hash of the copied agent dir
@@ -27,17 +26,16 @@
  *   first (the CLI call may fail), then the gigachad one; their MCP entries follow the layers' own `mcpServers`,
  *   gigachad's first. The caller binds them to the new session or revokes them. No `serverTools.factory`, no CLI call
  */
-import { access, readdir, readFile, stat } from "node:fs/promises";
-import { homedir } from "node:os";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { access, readdir } from "node:fs/promises";
+import { isAbsolute, join, resolve } from "node:path";
 import {
+  completedDefinition,
+  copiedAgentDirFiles,
   EngineError,
   PlaceError,
-  piAgentDir,
   resolvePlace,
   RoleError,
   type AgentDefinition,
-  type Json,
   type ResolvedPlace,
   type ThreadDeviations,
 } from "harness-bridge";
@@ -52,7 +50,6 @@ export const ROLES_DIRECTORY = resolve(import.meta.dir, "../../../roles");
 const ROLE_NAME = /^[a-z][a-z0-9-]*$/;
 const ROLE_FILE_SUFFIX = ".role.md";
 const SKILL_FILE = "SKILL.md";
-const EXTENSIONS_FIELD = "extras.extensions";
 const DEVIATION_FIELDS: ReadonlySet<string> = new Set(["harness", "model", "thinking", "hide", "contextFiles"]);
 const DEVIATION_TEXT_FIELDS = ["harness", "model", "thinking"] as const;
 
@@ -132,7 +129,7 @@ function isHiddenTools(hide: unknown): boolean {
 /** `place` with a version that also changes with the agent dir files it copies and the skills its folders hold. */
 async function withFilesInVersion(place: ResolvedPlace): Promise<ResolvedPlace> {
   const { extras, skills } = place.definition;
-  const copiedFiles = Object.entries(await agentDirFiles(agentDirCopies(extras)));
+  const copiedFiles = Object.entries(await copiedAgentDirFiles(extras));
   const sortedFiles = copiedFiles.toSorted(([first], [second]) => (first < second ? -1 : 1));
   const sortedSkillPaths = (await expandedSkills(skills)).map((skill) => skill.path).toSorted();
   const filesHash = new Bun.CryptoHasher("sha256").update(JSON.stringify([sortedFiles, sortedSkillPaths])).digest("hex");
@@ -165,15 +162,13 @@ function roleFilePath(roleName: unknown, rolesDirectory: string): string {
 
 /** The definition `place` stands for without grants, its server names checked against `toolServer`. */
 export async function placeSetup(place: ResolvedPlace, toolServer?: ToolServer): Promise<PlaceSetup> {
-  const { definition } = place;
-  const extras = definition.extras === undefined ? undefined : await resolvedExtras(definition.extras, place);
+  const definition = await completedDefinition(place);
   const agent: AgentDefinition = {
     ...definition,
     tools: [...definition.tools],
     mcpServers: [...definition.mcpServers],
     skills: await expandedSkills(definition.skills),
     contextFiles: [...definition.contextFiles],
-    ...(extras === undefined ? {} : { extras }),
   };
   return { agent, gigachadTools: gigachadServerTools(place, toolServer), factoryTools: place.serverTools[FACTORY_SERVER] };
 }
@@ -225,86 +220,6 @@ function gigachadServerTools(place: ResolvedPlace, toolServer: ToolServer | unde
     throw new EngineError("invalid_input", `the place names tool server ${unknownServer}; genai-host serves ${running}`);
   }
   return place.serverTools[toolServer.name];
-}
-
-/** `extras` as the harness receives them: `extensions` absolute, `agentDirCopies` replaced by `agentDirFiles`. */
-async function resolvedExtras(extras: Json, place: ResolvedPlace): Promise<Json> {
-  if (!isRecord(extras)) return extras;
-  const { agentDirCopies: copies, ...otherExtras } = extras;
-  const resolved: { [key: string]: Json } = { ...(otherExtras as { [key: string]: Json }) };
-  if (Array.isArray(extras.extensions)) resolved.extensions = absoluteExtensions(extras.extensions, place);
-  if (Array.isArray(copies)) resolved.agentDirFiles = await agentDirFiles(agentDirCopies(extras));
-  return resolved;
-}
-
-/** The `agentDirCopies` of `extras`; the place file reader has checked that each is a relative path inside the agent dir. */
-function agentDirCopies(extras: Json | undefined): readonly string[] {
-  const hasCopies = isRecord(extras) && Array.isArray(extras.agentDirCopies);
-  return hasCopies ? (extras.agentDirCopies as string[]) : [];
-}
-
-/** Each extension path absolute: a relative one against the folder of the layer that listed it. */
-function absoluteExtensions(extensions: Json[], place: ResolvedPlace): Json[] {
-  return extensions.map((extension) => {
-    if (typeof extension !== "string") return extension;
-    const path = expandHome(extension);
-    if (isAbsolute(path)) return path;
-    const listedBy = place.provenance.find((entry) => entry.field === EXTENSIONS_FIELD && entry.item === path && !entry.hiddenBy);
-    const layerPath = listedBy && "path" in listedBy.from ? listedBy.from.path : undefined;
-    if (layerPath === undefined) throw new EngineError("invalid_input", `extension ${extension} is relative, but no place file listed it`);
-    return resolve(dirname(layerPath), path);
-  });
-}
-
-/** The content of every file `copies` lists in the user's Pi agent dir, keyed by its path relative to it. */
-async function agentDirFiles(copies: readonly string[]): Promise<Record<string, string>> {
-  const agentDirectory = piAgentDir();
-  const files: Record<string, string> = {};
-  for (const copy of copies) {
-    const listedPath = join(agentDirectory, copy);
-    try {
-      for (const filePath of await listedFiles(listedPath)) {
-        const key = relative(agentDirectory, filePath).split(sep).join("/");
-        files[key] = await readFile(filePath, "utf8");
-      }
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new EngineError("invalid_input", `agentDirCopies entry ${copy} cannot be copied from ${agentDirectory}: ${reason}`);
-    }
-  }
-  return files;
-}
-
-/** The files at `path`: itself when a file (a symlink there followed), every regular file below it when a directory. */
-async function listedFiles(path: string): Promise<string[]> {
-  const status = await stat(path).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === "ENOENT") return undefined;
-    throw error;
-  });
-  if (status === undefined) return [];
-  if (status.isFile()) return [path];
-  if (status.isDirectory()) return regularFilesBelow(path);
-  throw new Error(`${path} is neither a file nor a directory`);
-}
-
-/** Every regular file below `directory`, recursively; symlinks inside it are not followed. */
-async function regularFilesBelow(directory: string): Promise<string[]> {
-  const entries = await readdir(directory, { withFileTypes: true });
-  const nested = await Promise.all(
-    entries.map(async (entry) => {
-      const path = join(directory, entry.name);
-      if (entry.isDirectory()) return regularFilesBelow(path);
-      return entry.isFile() ? [path] : [];
-    }),
-  );
-  return nested.flat();
-}
-
-/** `~` and `~/…` against the home directory, as harness-bridge's merge names extension items in provenance. */
-function expandHome(path: string): string {
-  if (path === "~") return homedir();
-  if (path.startsWith("~/")) return join(homedir(), path.slice(2));
-  return path;
 }
 
 async function exists(path: string): Promise<boolean> {

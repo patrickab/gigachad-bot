@@ -5,6 +5,8 @@
 //   back or changed, until the moment the agent takes it. The list is `pendingMessages`, in send order
 // - Follow-up (`queue`): gets its turn key when it is queued; when the turn before it ends (`Sessions.onTurnEnded`) the
 //   oldest one starts as a turn of its own, behind its own turn marker. On an idle session it starts at once, as `send`
+// - Held messages whose turn cannot start (the session is open in another Pi) are not held again: their turn ends
+//   failed, and an error notice per message keeps its text in the thread
 // - Steer: Pi reads steers at one point, between the end of a step (one model answer and its tool calls) and the next
 //   model call. Right before it the engine's extension asks for them (`isSteerOpening`) and Pi waits for the answer:
 //   the held steers go to Pi as one prompt with `streamingBehavior: "steer"` (`mergedPrompt`), then the ask is
@@ -303,10 +305,13 @@ export class TurnControl {
       if (running.isInterruptRequested) await this.stopLateSteers(live, disposition);
     } catch (error) {
       forget();
-      const reason = error instanceof Error ? error.message : String(error);
-      const text = `The agent did not get your message "${steers.map((steer) => steer.pending.text).join(" ")}": ${reason}`;
-      this.sessions.addNotice(live.id, running.id, "error", text);
+      this.noticeNotReceived(live.id, running.id, steers.map((steer) => steer.pending.text).join(" "), reasonOf(error));
     }
+  }
+
+  /** Tells the user, in the session, that the message `text` is lost, so it can be sent again. */
+  private noticeNotReceived(id: SessionId, turn: TurnId, text: string, reason: string): void {
+    this.sessions.addNotice(id, turn, "error", `The agent did not get your message "${text}": ${reason}`);
   }
 
   /** Takes back from Pi the steers it took, as `disposition` says, only after their turn was interrupted. */
@@ -354,13 +359,15 @@ export class TurnControl {
     this.release(id, starting);
     this.announcePending(id);
     // A follow-up steered into the turn that ended now has a turn after all.
-    this.resultsWithoutTurn.delete(encodeTurnId(id, first.key));
+    const turn = encodeTurnId(id, first.key);
+    this.resultsWithoutTurn.delete(turn);
     const started = this.sessions.runTurn(id, first.key, mergedPrompt(starting));
     const running = this.sessions.runningTurnOf(id);
     if (running?.key === first.key) void running.result.then(first.result.resolve);
     started.catch((error: unknown) => {
-      const message = error instanceof Error ? error.message : String(error);
-      first.result.resolve({ status: "failed", reason: "error", message });
+      const reason = reasonOf(error);
+      for (const { pending } of starting) this.noticeNotReceived(id, turn, pending.text, reason);
+      first.result.resolve({ status: "failed", reason: "error", message: reason });
     });
   }
 
@@ -451,6 +458,10 @@ function isReadAlone({ prompt, pending }: HeldMessage): boolean {
 function mergedPrompt(messages: readonly HeldMessage[]): TurnPrompt {
   const texts = messages.map(({ prompt }) => prompt.text).filter((text) => text !== "");
   return { text: texts.join("\n\n"), images: messages.flatMap(({ prompt }) => prompt.images) };
+}
+
+function reasonOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function alreadyTaken(messageId: string): EngineError {

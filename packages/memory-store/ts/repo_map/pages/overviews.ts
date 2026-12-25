@@ -4,7 +4,10 @@
  *
  * - A legacy store may also hold `overviews.jsonl` (record `overview` with a `directory` field), written by the pinned
  *   factory: read-only history, never appended to or rewritten. A directory's history is its legacy versions, then its
- *   own log's; so its latest is its own log's last, else its last legacy version
+ *   own log's
+ * - A directory's overview is chosen by baseline (`versionForBaseline`): of its versions the newest one current for the
+ *   directory as it is in the tree read, else the newest. Worktrees share one store, so the newest version alone may
+ *   describe another checkout
  * - A version stores `text` always (free prose, or the rendering of its parts made at the write, never re-rendered at a
  *   read: parents digest it) and `parts` as JSON or null; a line stored before `parts` existed reads as null
  * - The two records have different names, so a new id (`directory-overview-<n>`) never equals a legacy id (`overview-<n>`)
@@ -12,15 +15,18 @@
  * - Every read goes through `readStoreLog`: a malformed log fails the read and the append, and is never rewritten
  *   - An append reads the directory's own log before `appendWith`: `appendWith` reads strictly before its callback,
  *     so a damaged log would otherwise surface as memory-store's `corrupt` instead of `store_malformed`
- * - An append compares `base` with the latest version under the directory log's own lock (`appendWith`), so of
- *   concurrent appends on the same base exactly one is stored; the store is prepared by `prepareStoreForAppend`
- * - Consumes memory-store (`Log`), ts/store.ts and the shapes of ts/types.ts; knows nothing of git
- * - Provides `latestOverviews` and `appendOverview` to ts/pages/page.ts and ts/notes/snapshot.ts, `Baseline` to ts/pages/staleness.ts
+ * - An append compares `base` with the version chosen for its own baseline, under the directory log's own lock
+ *   (`appendWith`). The version it stores is the newest for that baseline, so of concurrent appends from one tree on
+ *   the same base exactly one is stored; the store is prepared by `prepareStoreForAppend`
+ * - Consumes memory-store (`Log`), ts/store.ts, `staleReasons` of ts/pages/staleness.ts and the shapes of ts/types.ts; knows nothing of git
+ * - Provides `overviewVersions`, `versionForBaseline` and `appendOverview` to ts/pages/page.ts, the first also to
+ *   ts/notes/snapshot.ts, `Baseline` to ts/pages/staleness.ts
  */
 import { join } from "node:path";
 import { Log, json, line, record, text, type Action, type Item } from "../../plugin-kit.ts";
 import { prepareStoreForAppend, readStoreLog, type ResolvedStore } from "../store.ts";
 import { RepoMapError, type Author, type DirectoryPath, type OverviewParts, type OverviewVersion } from "../types.ts";
+import { staleReasons } from "./staleness.ts";
 
 /** What an overview was written against: each part of its directory with a digest of that part's description. */
 export interface Baseline {
@@ -46,10 +52,10 @@ export interface StoredOverview {
 
 export interface OverviewAppend {
   directory: DirectoryPath;
-  /** The version the writer read; null = none existed. */
+  /** The version the writer read in the tree `baseline` is of; null = none existed. */
   base: OverviewVersion | null;
   author: Author;
-  /** Omitted = keep the latest version's text and parts. */
+  /** Omitted = keep the text and parts of `base`. */
   text?: string;
   /** The parts `text` renders; only with `text`, omitted = free prose. */
   parts?: OverviewParts;
@@ -107,40 +113,39 @@ function storedOverview(directory: DirectoryPath, item: VersionItem): StoredOver
   };
 }
 
-const lastBySeq = <T extends { seq: number }>(items: T[]): T | undefined =>
-  items.sort((first, second) => first.seq - second.seq).at(-1);
+const inOrderStored = <T extends { seq: number }>(items: readonly T[]): T[] =>
+  [...items].sort((first, second) => first.seq - second.seq);
 
-/** The last legacy version of each directory that has one; empty without a legacy log. */
-async function latestLegacyItems(store: ResolvedStore): Promise<Map<DirectoryPath, LegacyOverviewItem>> {
-  const items = await readStoreLog(legacyLog(store));
-  const itemsBySeq = items.sort((first, second) => first.seq - second.seq);
-  return new Map(itemsBySeq.map((item) => [item.directory, item] as const));
-}
-
-/** The latest version of `directory`: its own log's last, else `legacyItem`. */
-async function latestOverviewOf(
+/** Every version of each of `directories` that has one, oldest first; creates nothing. */
+export async function overviewVersions(
   store: ResolvedStore,
-  directory: DirectoryPath,
-  legacyItem: LegacyOverviewItem | undefined,
-): Promise<StoredOverview | undefined> {
-  const ownItem = lastBySeq(await readStoreLog(directoryLog(store, directory)));
-  const latestItem = ownItem ?? legacyItem;
-  return latestItem === undefined ? undefined : storedOverview(directory, latestItem);
+  directories: readonly DirectoryPath[],
+): Promise<Map<DirectoryPath, StoredOverview[]>> {
+  const legacyItems = inOrderStored(await readStoreLog(legacyLog(store)));
+  const legacyItemsByDirectory = Map.groupBy(legacyItems, (item) => item.directory);
+  const versionsByDirectory = new Map<DirectoryPath, StoredOverview[]>();
+  // One log after the other: a large tree must not open every log at once.
+  for (const directory of directories) {
+    const ownItems = inOrderStored(await readStoreLog(directoryLog(store, directory)));
+    const items: VersionItem[] = [...(legacyItemsByDirectory.get(directory) ?? []), ...ownItems];
+    if (items.length > 0) versionsByDirectory.set(directory, items.map((item) => storedOverview(directory, item)));
+  }
+  return versionsByDirectory;
 }
 
-/** The latest version of each of `directories` that has one; creates nothing. */
+/** Of a directory's `versions` (oldest first) the newest that is current for `baseline`, else the newest. */
+export function versionForBaseline(versions: readonly StoredOverview[], baseline: Baseline): StoredOverview | undefined {
+  const newestCurrent = versions.findLast((version) => staleReasons(version.baseline, baseline).length === 0);
+  return newestCurrent ?? versions.at(-1);
+}
+
+/** The latest version of each of `directories` that has one, whatever tree it was written for. */
 export async function latestOverviews(
   store: ResolvedStore,
   directories: readonly DirectoryPath[],
 ): Promise<Map<DirectoryPath, StoredOverview>> {
-  const legacyItems = await latestLegacyItems(store);
-  const latest = new Map<DirectoryPath, StoredOverview>();
-  // One log after the other: a large tree must not open every log at once.
-  for (const directory of directories) {
-    const overview = await latestOverviewOf(store, directory, legacyItems.get(directory));
-    if (overview !== undefined) latest.set(directory, overview);
-  }
-  return latest;
+  const versionsByDirectory = await overviewVersions(store, directories);
+  return new Map([...versionsByDirectory].map(([directory, versions]) => [directory, versions.at(-1)!] as const));
 }
 
 /** Throws `no_overview` when `next` confirms or names a base while the directory has no version. */
@@ -158,7 +163,7 @@ function checkAppendable(current: StoredOverview | undefined, next: OverviewAppe
 const itemOf = (action: Action): OverviewItem =>
   ({ ...action.data, id: action.id, seq: action.seq, at: action.at, by: action.by }) as OverviewItem;
 
-/** Appends a version to the directory's own log when `base` is its latest version (legacy included), else answers that latest version and writes nothing. */
+/** Appends a version to the directory's own log when `base` is the version chosen for `baseline` (legacy included), else answers that version and writes nothing. */
 export async function appendOverview(store: ResolvedStore, next: OverviewAppend): Promise<AppendResult> {
   const log = directoryLog(store, next.directory);
   // A checked read first: a malformed log fails before anything is written.
@@ -166,7 +171,8 @@ export async function appendOverview(store: ResolvedStore, next: OverviewAppend)
   await prepareStoreForAppend(store);
   let current: StoredOverview | undefined;
   const appended = await log.appendWith(async () => {
-    current = (await latestOverviews(store, [next.directory])).get(next.directory);
+    const versions = (await overviewVersions(store, [next.directory])).get(next.directory) ?? [];
+    current = versionForBaseline(versions, next.baseline);
     checkAppendable(current, next);
     if (current !== undefined && current.version !== next.base) return null;
     const isConfirm = next.text === undefined;

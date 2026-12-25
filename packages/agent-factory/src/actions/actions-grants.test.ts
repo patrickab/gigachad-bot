@@ -105,6 +105,15 @@ test(
   CALL_TIMEOUT_MS,
 );
 
+test.each(["coding", "orchestrator"])(
+  "a grant for the role %s is invalid: only supervisor threads get the factory's tools",
+  async (role) => {
+    const { answer } = await cliCall("grants.issue", { ...SUPERVISOR_GRANT, role });
+    expect(answer).toMatchObject({ error: { code: "invalid" } });
+  },
+  CALL_TIMEOUT_MS,
+);
+
 test(
   "a grant naming a tool outside the supervisor's is invalid",
   async () => {

@@ -2,7 +2,7 @@
  * genai-host's tool server end to end (contract gigachad-tool-server, "Threads get their tools"): the engine bridge over
  * a fake `Engine` creates a thread from a role listing server tools, the thread reaches exactly those over `/mcp` with
  * the token of its definition, and loses them on `deleteSession`. UI-only parts and status lines reach a fake backend; a secret value
- * pushed through `PUT /tools/secret-values/{id}` resolves by its handle.
+ * pushed through `PUT /tools/secret-values/{id}` resolves by its handle. Publishes refused by a closed backend port arrive once it listens.
  */
 import { afterEach, expect, spyOn, test } from "bun:test";
 import type { Server } from "bun";
@@ -66,11 +66,11 @@ function fakeEngine(definitions: AgentDefinition[]): Engine {
 
 type BackendRequest = { path: string; authorization: string | null; body: Json };
 
-/** A backend answering every internal route with `status` and reporting each request it got. */
-function fakeBackend(onRequest: (request: BackendRequest) => void = () => undefined, status = 204): string {
+/** A backend answering every internal route with `status` and reporting each request it got; port 0 takes a free one. */
+function fakeBackend(onRequest: (request: BackendRequest) => void = () => undefined, status = 204, port = 0): string {
   const server = Bun.serve({
     hostname: "127.0.0.1",
-    port: 0,
+    port,
     async fetch(request) {
       const body = (await request.json()) as Json;
       onRequest({ path: new URL(request.url).pathname, authorization: request.headers.get("authorization"), body });
@@ -79,6 +79,14 @@ function fakeBackend(onRequest: (request: BackendRequest) => void = () => undefi
   });
   cleanups.push(() => server.stop(true));
   return `http://127.0.0.1:${server.port}`;
+}
+
+/** A loopback port nothing listens on. */
+async function closedPort(): Promise<number> {
+  const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
+  const port = server.port!;
+  await server.stop(true);
+  return port;
 }
 
 type Setup = { bridge: EngineBridge; host: ToolHost; deps: ToolDeps; definitions: AgentDefinition[]; address: string };
@@ -231,6 +239,29 @@ test("a thread item for a session the backend does not know is dropped without a
   await Bun.sleep(50);
 
   expect(errors).toEqual([]);
+});
+
+test("publishes refused by a restarting backend arrive once it listens, only the newest status of a key; a lookup fails at once", async () => {
+  const port = await closedPort();
+  const { deps } = await setUp(`http://127.0.0.1:${port}`);
+
+  deps.status(THREAD_ID, "agent-proc", "2 running");
+  await deps.publishUiPart({ session: THREAD_ID, role: "worker", tool: "terminal", at: new Date().toISOString(), content: "exit output" });
+  deps.status(THREAD_ID, "agent-proc", "1 running");
+  await expect(deps.widgets.read(THREAD_ID, "chart")).rejects.toMatchObject({ code: "ECONNREFUSED" });
+
+  const received: Json[] = [];
+  const bothArrived = Promise.withResolvers<void>();
+  fakeBackend(({ body }) => {
+    received.push(body);
+    if (received.length === 2) bothArrived.resolve();
+  }, 204, port);
+  await bothArrived.promise;
+
+  expect(received).toMatchObject([
+    { tool: "terminal", content: "exit output" },
+    { item: { type: "status", key: "agent-proc", text: "1 running" } },
+  ]);
 });
 
 test("a value answered through PUT /tools/secret-values resolves by its handle in its thread only", async () => {

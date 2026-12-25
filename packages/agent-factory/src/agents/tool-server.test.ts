@@ -8,6 +8,9 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Engine, HarnessId, ModelId, SessionId } from "harness-bridge";
+import { connectPi } from "harness-bridge/pi";
+import { fakePiNativeCommand } from "../../../harness-bridge/test/support/fakePi.ts";
+import { stopService } from "../../../harness-bridge/src/pi/client.ts";
 import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry } from "../../../harness-bridge/test/support/mcpClient.ts";
 import { connectEngine } from "../base/engine.ts";
 import { lockHeld } from "../base/lock.ts";
@@ -15,7 +18,7 @@ import { agentConfigPath } from "../base/settings.ts";
 import { stopProcesses } from "../base/spawn.ts";
 import { fakePiEngine, TASK_ENTRY, until, writeSession, type FakePiEngine } from "../task/core-test-kit.ts";
 import { writeTask, type TaskRecord } from "../task/tasks.ts";
-import { bindGrant, issueGrant, revokeSession, supervisorBindingPath, threadRecordPath, toolServerFor, toolServerPaths, type SupervisorBinding, type ThreadRecord } from "./tool-server.ts";
+import { bindGrant, deliveryRecordPath, issueGrant, recordDelivery, revokeSession, supervisorBindingPath, threadRecordPath, toolServerFor, toolServerPaths, type DeliveryRecord, type SupervisorBinding, type ThreadRecord } from "./tool-server.ts";
 
 const ENGINE_START_TIMEOUT_MS = 60_000;
 const WAKE_TIMEOUT_MS = 60_000;
@@ -50,15 +53,15 @@ async function stopToolServer(): Promise<void> {
   await stopProcesses(async () => ((await lockHeld(lock)) ? [pid] : []), "the tool server");
 }
 
-/** A blocked task whose origin is `origin`: a notice its supervisor is woken with. */
-async function blockedTaskOf(origin: string): Promise<TaskRecord> {
+/** A blocked task whose origin is `origin`: a notice its supervisor is woken with. `digits`: the 8 its id starts with. */
+async function blockedTaskOf(origin: string, digits: string): Promise<TaskRecord> {
   const record: TaskRecord = {
-    id: "0000beef-0000-4000-8000-000000000000",
+    id: `${digits}-0000-4000-8000-000000000000`,
     repo: join(root, "repo"),
     branch: "task-1",
     title: "task 1",
-    sessionId: "session-blocked",
-    sessionDir: join(root, "agent", "factory", "sessions", "repo"),
+    sessionId: `session-blocked-${digits}`,
+    sessionDir: join(process.env.PI_CODING_AGENT_DIR!, "factory", "sessions", "repo"),
     createdAt: "2026-01-01T00:00:00.000Z",
     tag: "team/a",
     plan: null,
@@ -106,6 +109,60 @@ test("a bound grant lists its tools and runs them with the thread record's value
   expect(await callMcpTool(entry, "bash", PRINT_VALUE_AND_CWD)).toEqual({ text: `scout-7 ${workspace}`, isError: false });
 });
 
+test(
+  "an engine session whose own Pi process is gone is woken through the engine",
+  async () => {
+    const session = (await engine.createSession({ agent: EMPTY_AGENT, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace })).id;
+    const task = await blockedTaskOf(session, "0000cafe");
+    await toolServerFor({ role: "scout", tools: [] });
+    await writeFile(deliveryRecordPath(session), JSON.stringify({ session, pid: process.pid, start: "ended" } satisfies DeliveryRecord));
+    await until(async () => JSON.stringify((await engine.transcript(session)).items).includes(task.id.slice(0, 8)), WAKE_TIMEOUT_MS);
+  },
+  WAKE_TIMEOUT_MS + 30_000,
+);
+
+test(
+  "without the engine key the tool server uses only a service that already runs, starts at most once while there is none, and survives the service's restart",
+  async () => {
+    const configuredAgentDir = process.env.PI_CODING_AGENT_DIR;
+    const agentDir = join(root, "agent-without-engine-key");
+    const stateDir = join(agentDir, "harness-bridge");
+    const startDefaultService = () => connectPi({ piCommand: fakePiNativeCommand() });
+    process.env.PI_CODING_AGENT_DIR = agentDir;
+    await mkdir(toolServerPaths().dir, { recursive: true });
+    try {
+      expect(await recordDelivery("waiting").then(() => "started", () => "failed")).toBe("failed");
+      const failedStartLog = await readFile(toolServerPaths().log, "utf8");
+      await recordDelivery("waiting");
+      expect(await readFile(toolServerPaths().log, "utf8")).toBe(failedStartLog);
+      expect(existsSync(join(stateDir, "service.log"))).toBe(false);
+
+      const firstService = await startDefaultService();
+      const session = (await firstService.createSession({ agent: EMPTY_AGENT, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace })).id;
+      const transcriptHolds = async (service: Engine, task: TaskRecord) => JSON.stringify((await service.transcript(session)).items).includes(task.id.slice(0, 8));
+      // Recorded and blocked before the tool server starts.
+      const waiting = await blockedTaskOf(session, "0000face");
+      await writeFile(deliveryRecordPath(session), JSON.stringify({ session, pid: process.pid, start: "ended" } satisfies DeliveryRecord));
+      const { mcpServer } = await issueGrant({ role: "supervisor", tools: ["factory"] });
+      await until(() => transcriptHolds(firstService, waiting), WAKE_TIMEOUT_MS);
+      const unbound = mcpServer as McpHttpEntry;
+      expect((await fetch(unbound.url, { method: "POST", headers: { ...unbound.headers, "Content-Type": "application/json" }, body: "{}" })).status).toBe(401);
+
+      await firstService.close();
+      await stopService(stateDir);
+      const secondService = await startDefaultService();
+      const later = await blockedTaskOf(session, "0000fade");
+      await until(() => transcriptHolds(secondService, later), WAKE_TIMEOUT_MS);
+      await secondService.close();
+    } finally {
+      await stopToolServer();
+      await stopService(stateDir);
+      process.env.PI_CODING_AGENT_DIR = configuredAgentDir;
+    }
+  },
+  2 * WAKE_TIMEOUT_MS + 30_000,
+);
+
 test.each([
   ["a session without a thread record", "session-unrecorded", "bash"],
   ["a tool outside the record's role", "session-architect", "git"],
@@ -134,7 +191,7 @@ test(
     await initializeMcp(entry);
     expect((await callMcpTool(entry, "factory", { action: "help" })).isError).toBe(false);
 
-    const task = await blockedTaskOf(session);
+    const task = await blockedTaskOf(session, "0000beef");
     const isWokenThroughEngineSession = async () => JSON.stringify((await engine.transcript(engineSession)).items).includes(task.id.slice(0, 8));
     await until(isWokenThroughEngineSession, WAKE_TIMEOUT_MS);
 

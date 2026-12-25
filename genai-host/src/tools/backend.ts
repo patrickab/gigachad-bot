@@ -5,7 +5,7 @@
  * - Consumes: the backend's `/api/internal/tools/*` routes at `GIGACHAD_BACKEND_URL` (default: the development
  *   backend of `deploy/addresses.json`), authenticated with genai-host's full token
  * - Provides: `createBackendClient` for the tool host (`host.ts`) and for the engine bridge's turn-start refresh, which
- *   reads and adopts threads' records (contract thread-config, a 404 is no record, a 409 an existing one); `SecretValues`, the in-memory store of secrets
+ *   reads and adopts threads' records (contract thread-config, a 404 is no record, a 409 an existing one); `isConnectionRefused`, by which the host repeats publishes; `SecretValues`, the in-memory store of secrets
  *   answered by value, and its route `PUT /tools/secret-values/{requestId}` that `server.ts` mounts behind the full token
  *
  * Invariants:
@@ -37,6 +37,11 @@ export class BackendError extends Error {
   ) {
     super(message);
   }
+}
+
+/** Whether a call failed because nothing listens at the backend's address, as during its restart: it got no request. */
+export function isConnectionRefused(error: unknown): boolean {
+  return error instanceof Error && "code" in error && error.code === "ECONNREFUSED";
 }
 
 export type SecretRequestOutcome = { state: "answered"; handle: string } | { state: "declined" } | { state: "timedOut" };

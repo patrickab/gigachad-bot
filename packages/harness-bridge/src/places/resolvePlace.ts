@@ -6,7 +6,8 @@
 // - The config version hashes each layer's bytes as read (deviations in a canonical, key-sorted form) and nothing
 //   else: no paths, so a linked worktree shares its main checkout's version, and no referenced file's content
 // - `deviations: {}` is a thread layer (empty) and `undefined` is none: the two differ in `layers` and `version`
-// - `resolveRoleInPlaces` serves `runRole`: a loaded `Role` stands in for the role layer, no `role:` pick applies
+// - `resolveRoleInPlaces` serves `runRole`: a loaded `Role` stands in for the role layer, no `role:` pick applies. Its
+//   definition is completed for the engine (`piExtras.ts`); `resolvePlace` answers the extras as the files write them
 // Works with `layerFile.ts` (parsing, role chains), `projectFile.ts` (git), `merge.ts` (the one merge); never writes.
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -15,6 +16,7 @@ import { RoleError, type Role } from "../roles/role";
 import type { ContextFileRef, PlaceLayer } from "./layer";
 import { readRoleChain, parsePlaceFile } from "./layerFile";
 import { emptyLayer, resolveLayers, roleLayer } from "./merge";
+import { completedDefinition } from "./piExtras";
 import { findProjectPlaceFile, readCommittedFile, type CommittedFile } from "./projectFile";
 import { isPlainObject } from "../values";
 import {
@@ -48,7 +50,7 @@ export async function resolvePlace(
   return { ...resolved, layers: layers.map((layer) => layer.source), version: configVersion(readLayers) };
 }
 
-/** `runRole`'s place: `role` as the role layer between the global and project layers, `deviations` on top; no `role:` pick applies. */
+/** `runRole`'s place: `role` as the role layer between the global and project layers, `deviations` on top; no `role:` pick applies. The definition is ready for the engine but for tool server grants. */
 export async function resolveRoleInPlaces(
   role: Role,
   cwd: string,
@@ -58,10 +60,11 @@ export async function resolveRoleInPlaces(
   const global = await readGlobalPlace(options.globalFile);
   const project = options.project === false ? null : await readProjectPlace(cwd);
   const layers = [global?.layer, roleLayer(role), project?.read.layer, threadPlace(deviations).layer];
-  return resolveLayers(
+  const resolved = await resolveLayers(
     layers.filter((layer) => layer !== undefined),
     cwd,
   );
+  return { ...resolved, definition: await completedDefinition(resolved) };
 }
 
 async function readGlobalPlace(globalFile: string | null | undefined): Promise<ReadLayer | null> {

@@ -45,7 +45,7 @@ import {
 import { canUseUserScope, childEnv } from "./tools/childEnv.ts";
 import { browserSessions } from "./tools/browserSessions.ts";
 import { createBackendClient } from "./tools/backend.ts";
-import { endTerminals } from "./tools/process.ts";
+import { endSessionTerminals, endTerminals } from "./tools/process.ts";
 import { startToolHost, TOOL_SERVER_STATE_PATH, type ToolHost } from "./tools/host.ts";
 
 /** What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. */
@@ -177,6 +177,9 @@ if (import.meta.main) {
   engine.onSessionDeleted((session) => {
     browserSessions.close(session).catch((error) => {
       console.error(`genai-host: closing the browser of deleted thread ${session} failed: ${String(error)}`);
+    });
+    endSessionTerminals(session).catch((error) => {
+      console.error(`genai-host: ending the terminals of deleted thread ${session} failed: ${String(error)}`);
     });
   });
   /**

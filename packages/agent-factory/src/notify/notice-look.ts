@@ -48,6 +48,7 @@ export type LookRequest = {
  * - `tasks`: the tasks read, `isFinal` as read; `settled`: the waves final and delivered (read now or skipped and still
  *   in the listing's scope; one that left it comes as its kept fold) and the peers' tasks final when read
  * - `scouts`: `open` not reported yet, `reported` delivered by now; `watch`: the dirs to watch besides session dirs
+ * - `hasOpenWork`: work this session is the origin of may still bring a notice; a running land hook does not count
  */
 type NoticeLook = {
   retries: Retry[];
@@ -57,6 +58,7 @@ type NoticeLook = {
   settled: { waves: string[]; peers: string[] };
   scouts: { open: { id: string; dir: string }[]; reported: string[] };
   watch: { dirs: string[]; brainstorm: string | null };
+  hasOpenWork: boolean;
 };
 
 const isTaskFinal = (task: TaskView) => task.state !== null && isFinal(task.state);
@@ -126,7 +128,7 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
   // Every look, not only the first: work interrupted while the session runs is retried too.
   const retries = await claimRetries(origin, tasks, waves);
   if (retries.length > 0) {
-    return { retries, notices: [], tree, tasks: taskFiles, settled: { waves: [], peers: [] }, scouts: { open: [], reported: [] }, watch };
+    return { retries, notices: [], tree, tasks: taskFiles, settled: { waves: [], peers: [] }, scouts: { open: [], reported: [] }, watch, hasOpenWork: true };
   }
   const landedPlans = await landedPlansOf(waves);
   const delivered = await readDelivered();
@@ -148,6 +150,12 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
   const keys = new Set(all.map((notice) => notice.key));
   // Claimed here or by a racing session: delivered either way.
   const newlyReported = scouts.open.filter((scout) => keys.has(scoutNoticeKey(scout.view.id))).map((scout) => scout.view.id);
+  const isOwn = (work: { origin: string | null }) => work.origin === origin;
+  const hasOpenWork =
+    openWork(tasks.filter(isOwn), waves.filter((wave) => isOwn(wave.view))).length > 0 ||
+    scouts.open.length > newlyReported.length ||
+    looked.gates.some((proof) => proof.running) ||
+    looked.brainstorm.some((plan) => plan.architect?.turns.at(-1)?.state === "running");
   const finalWaves = waves.filter((wave) => waveFinal(wave.view.stage)).map((wave) => wave.view.id);
 
   return {
@@ -158,5 +166,6 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
     settled: { waves: [...finalWaves, ...settled], peers: peers.tasks.filter(isTaskFinal).map((task) => task.id) },
     scouts: { open: scouts.open.map((scout) => ({ id: scout.view.id, dir: scout.dir })), reported: [...scouts.reported, ...newlyReported] },
     watch,
+    hasOpenWork,
   };
 }

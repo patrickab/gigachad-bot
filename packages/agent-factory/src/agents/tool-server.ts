@@ -17,6 +17,9 @@
  *   supervisor grant, dropped with the session's tokens on `revoke`; a session never has both a record and a binding.
  *   A supervisor's session is gigachad's id of its thread; the engine's id, where it differs, is the binding's
  *   `engineSession`, used for engine calls only
+ * - Delivery records `<factoryHome>/engine-sessions/<session id>.json`: an engine session whose own Pi process delivers
+ *   its notices, written by that process while the session has open factory work. Once the process is gone the tool
+ *   server delivers instead (`pi/thread-supervisors.ts`), so writing one starts the server
  */
 import { once } from "node:events";
 import { readFile, rm } from "node:fs/promises";
@@ -25,13 +28,15 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import type { McpServer, SessionId } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
-import { lockFile, lockHeld, startRunner } from "../base/lock.ts";
+import { lockFile, lockHeld, procStart, startRunner } from "../base/lock.ts";
 import { factoryHome } from "../base/settings.ts";
-import { FactoryError, type FactoryErrorCode } from "../base/util.ts";
+import { FactoryError, writeAtomic, type FactoryErrorCode } from "../base/util.ts";
 
 export const TOOL_SERVER_NAME = "factory";
 
 const START_TIMEOUT_MS = 30_000;
+/** Between two tries of one process to have the tool server run for its delivery record. */
+const DELIVERY_START_INTERVAL_MS = 5 * 60_000;
 const POLL_MS = 50;
 const LOG_TAIL_LINES = 20;
 // `import.meta.dirname`, not Bun's `import.meta.dir`: inside Pi the latter is not this directory.
@@ -55,6 +60,9 @@ export type ControlAnswer = { ok: true; url: string; grant?: string; mcpServer?:
  * its digest told it.
  */
 export type SupervisorBinding = { session: string; engineSession?: string; workspace: string; boundAt: number; seen?: Record<string, number> };
+
+/** The Pi process that delivers the session's notices while it runs: its pid and start time (`procStart`). */
+export type DeliveryRecord = { session: string; pid: number; start: string };
 
 /** The assignment file shape of a pi-slot host plus the thread's workspace as given (a symlink is not resolved). */
 export type ThreadRecord = { role: string; systemPrompt: string; values: Record<string, string>; startedAt: number; workspace: string };
@@ -86,6 +94,14 @@ export function supervisorBindingPath(session: string): string {
   return join(supervisorBindingsDir(), `${session}.json`);
 }
 
+export function deliveryRecordsDir(): string {
+  return join(factoryHome(), "engine-sessions");
+}
+
+export function deliveryRecordPath(session: string): string {
+  return join(deliveryRecordsDir(), `${session}.json`);
+}
+
 /** The JSON file at `path`; null when it is missing. */
 async function readJsonFile<Value>(path: string): Promise<Value | null> {
   const text = await readFile(path, "utf8").catch((error: NodeJS.ErrnoException) => {
@@ -103,6 +119,34 @@ export function readThreadRecord(session: string): Promise<ThreadRecord | null> 
 /** The supervisor binding of the engine session; null when it has none. */
 export function readSupervisorBinding(session: string): Promise<SupervisorBinding | null> {
   return readJsonFile(supervisorBindingPath(session));
+}
+
+/** The delivery record of the engine session; null when it has none. */
+export function readDeliveryRecord(session: string): Promise<DeliveryRecord | null> {
+  return readJsonFile(deliveryRecordPath(session));
+}
+
+let nextDeliveryStartAt = 0;
+
+/**
+ * Records this process as the one delivering the session's notices, and starts the tool server that follows it when
+ * none runs. Called at every look: a server that cannot start is tried again only after `DELIVERY_START_INTERVAL_MS`.
+ */
+export async function recordDelivery(session: string): Promise<void> {
+  const start = await procStart(process.pid);
+  if (start === null) throw new FactoryError("failed", `the start time of process ${process.pid} cannot be read from /proc`);
+  const recorded = await readDeliveryRecord(session);
+  const isRecorded = recorded?.pid === process.pid && recorded.start === start;
+  const record: DeliveryRecord = { session, pid: process.pid, start };
+  if (!isRecorded) await writeAtomic(deliveryRecordPath(session), JSON.stringify(record));
+  if (Date.now() < nextDeliveryStartAt) return;
+  nextDeliveryStartAt = Date.now() + DELIVERY_START_INTERVAL_MS;
+  await ensureToolServer();
+}
+
+/** Ends the delivery to the session outside its own process. */
+export async function dropDeliveryRecord(session: string): Promise<void> {
+  await rm(deliveryRecordPath(session), { force: true });
 }
 
 /** A `ToolServer` whose one `issue` answers `grant`, obtained from the running process (started when needed). */

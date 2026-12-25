@@ -1,16 +1,20 @@
 /**
  * Delivery of notices to thread supervisors against a temp factory home: binding files of the contract's shape, task
- * records with a session file holding their state, a fake `wake` (the engine is the boundary).
+ * records with a session file holding their state, a fake `wake` (the engine is the boundary). Engine sessions without
+ * a binding: delivery records of a dead or this living process, a fake engine noting its injections.
  */
 import { afterAll, afterEach, expect } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { caseSerial, caseTests, restoreEnv, TASK_ENTRY, until } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
-import { supervisorBindingPath, type SupervisorBinding } from "../agents/tool-server.ts";
+import { EngineError, type InjectedContext, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
+import { deliveryRecordPath, supervisorBindingPath, type DeliveryRecord, type SupervisorBinding } from "../agents/tool-server.ts";
+import { procStart } from "../base/lock.ts";
 import { ASSIGNMENT_ENV } from "./agent-values.ts";
-import { startThreadSupervisors } from "./thread-supervisors.ts";
+import { startNotifier } from "./notifier.ts";
+import { startEngineSessionDelivery, startThreadSupervisors } from "./thread-supervisors.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "factory-thread-supervisors-test-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -44,6 +48,89 @@ function bind(session: string, fields: Partial<SupervisorBinding> = {}): void {
   mkdirSync(join(supervisorBindingPath(session), ".."), { recursive: true });
   writeFileSync(supervisorBindingPath(session), JSON.stringify(binding));
 }
+
+/** The delivery record of `session`, whose own process is this one or, with `isGone`, one that ended. */
+async function recordDeliveryOf(session: string, { isGone }: { isGone: boolean }): Promise<void> {
+  const start = isGone ? "ended" : (await procStart(process.pid))!;
+  const record: DeliveryRecord = { session, pid: process.pid, start };
+  mkdirSync(join(deliveryRecordPath(session), ".."), { recursive: true });
+  writeFileSync(deliveryRecordPath(session), JSON.stringify(record));
+}
+
+/** The outside delivery on a fake engine that knows every session but `unknown`; `onInjecting` runs before each is taken. */
+function engineDelivery(onInjecting: () => Promise<void> = async () => {}) {
+  const injections: ({ session: string } & InjectedContext)[] = [];
+  const errors: unknown[] = [];
+  const engine = {
+    getSession: async (id: SessionId) => {
+      if (id === "unknown") throw new EngineError("not_found", "no such session");
+      return { id } as SessionSummary;
+    },
+    injectContext: async (id: SessionId, context: InjectedContext) => {
+      await onInjecting();
+      injections.push({ session: id, ...context });
+      return { into: "started" as const, turn: "turn" as TurnId };
+    },
+  };
+  const delivery = startEngineSessionDelivery({ engine, onError: (error) => errors.push(error) });
+  stops.push(() => delivery.stop());
+  return { injections, errors };
+}
+
+test("an engine session without a process is woken once with its notice; one with a process, a binding or unknown to the engine is not", async () => {
+  const { injections, errors } = engineDelivery();
+  for (const [n, session] of ["served-itself", "bound", "unknown", "idle-closed"].entries()) await blockedTaskOf(n + 1, session);
+  bind("bound");
+  await recordDeliveryOf("served-itself", { isGone: false });
+  await recordDeliveryOf("bound", { isGone: true });
+  await recordDeliveryOf("unknown", { isGone: true });
+  await recordDeliveryOf("idle-closed", { isGone: true });
+  await until(() => injections.length > 0 && !existsSync(deliveryRecordPath("unknown")));
+  // A second notice shows that the first look has long ended and nothing was sent again.
+  await blockedTaskOf(5, "idle-closed");
+  await until(() => injections.length > 1);
+
+  expect(injections.map(({ session, react }) => ({ session, react }))).toEqual([
+    { session: "idle-closed", react: true },
+    { session: "idle-closed", react: true },
+  ]);
+  expect([injections[0].text.includes(taskId(4).slice(0, 8)), injections[1].text.includes(taskId(4).slice(0, 8))]).toEqual([true, false]);
+  expect(errors).toEqual([]);
+
+  // The notice of the session with a process was left to that process.
+  const ownNotices: string[] = [];
+  const own = startNotifier({ origin: "served-itself", send: (brief) => ownNotices.push(brief), isTaskSession: () => false, lastTurnAt: null });
+  stops.push(() => own.stop());
+  await own.look();
+  expect(ownNotices.filter((brief) => brief.includes(taskId(1).slice(0, 8)))).toHaveLength(1);
+});
+
+test("a session whose own process comes back during the delivery gets the notice once", async () => {
+  const ownNotices: string[] = [];
+  const { injections, errors } = engineDelivery(async () => {
+    await recordDeliveryOf("returning", { isGone: false });
+    const own = startNotifier({ origin: "returning", send: (brief) => ownNotices.push(brief), isTaskSession: () => false, lastTurnAt: null });
+    stops.push(() => own.stop());
+    await own.look();
+  });
+  await blockedTaskOf(1, "returning");
+  await recordDeliveryOf("returning", { isGone: true });
+  await until(() => injections.length > 0);
+  // From here on its own process delivers alone.
+  await blockedTaskOf(2, "returning");
+  await until(() => ownNotices.length > 0);
+
+  const holds = (text: string, n: number) => text.includes(taskId(n).slice(0, 8));
+  expect(injections.map(({ text }) => [holds(text, 1), holds(text, 2)])).toEqual([[true, false]]);
+  expect(ownNotices.map((brief) => [holds(brief, 1), holds(brief, 2)])).toEqual([[false, true]]);
+  expect(errors).toEqual([]);
+});
+
+test("a session whose work has all ended is no longer served", async () => {
+  engineDelivery();
+  await recordDeliveryOf("finished", { isGone: true });
+  await until(() => !existsSync(deliveryRecordPath("finished")));
+});
 
 test("a bound session is woken once per notice with one short line; after its binding goes, nothing", async () => {
   const wakes: { session: string; line: string }[] = [];

@@ -20,6 +20,9 @@
 //   text never holds output; an engine rejecting it `unsupported`, `not_found` or `conflict` (a terminal Pi holds the
 //   session) gets the wake line instead.
 //   `notify` matches stay wakes. Neither carries log output
+// - A deleted session's runs end with it (`endSession`): its processes, also those that ignore the hangup, its folder and
+//   what the watcher holds; nothing more is reported for it. A process counts as long as it is in a window's kernel
+//   session or has an ancestor there: a daemon that detached itself from both may serve others and lives on
 // - The tmux server runs outside a session's read-only mount (contract reading-session): for a session that only reads
 //   its workspace, every op that could write through a process is refused (`OPERATIONS_REFUSED_WHILE_READING`)
 // - A process's environment is genai-host's child allowlist (childEnv.ts) plus its own secrets: the tmux server
@@ -59,6 +62,8 @@ export type ProcessTools = {
   tools: Tool[];
   /** One pass of the watcher: report exits and `notify` matches; a pass already running is joined. */
   poll(): Promise<void>;
+  /** End every process of a deleted session, remove its folder and report nothing more for it; rejects when a process survives. */
+  endSession(session: SessionId): Promise<void>;
   /** Stops the watcher; processes keep running. */
   close(): void;
 };
@@ -90,6 +95,8 @@ const TAIL_LINES = 20;
 const MAX_WAKE_CHARS = 500;
 const STOP_GRACE_MS = 3_000;
 const STOP_CHECK_MS = 100;
+/** How long a killed process may take to be gone. */
+const KILL_TIMEOUT_MS = 2_000;
 const LOST_GRACE_MS = 5_000;
 const SECRET_HANDOFF_TIMEOUT_MS = 10_000;
 const PIPE_FLUSH_MS = 300;
@@ -99,8 +106,18 @@ const SHELL_CONNECTED_MARK = "\n";
 
 const execFileAsync = promisify(execFile);
 
+let productionTools: ProcessTools | undefined;
+
 /** The `terminal` tool with the production state directory and tmux socket; its watcher runs for genai-host's lifetime. */
-export const processTools: ToolFactory = (deps) => createProcessTools(deps, DEFAULT_OPTIONS).tools;
+export const processTools: ToolFactory = (deps) => {
+  productionTools = createProcessTools(deps, DEFAULT_OPTIONS);
+  return productionTools.tools;
+};
+
+/** `ProcessTools.endSession` of the production `terminal` tool. */
+export async function endSessionTerminals(session: SessionId): Promise<void> {
+  await productionTools?.endSession(session);
+}
 
 /** End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. */
 export async function endTerminals(tmuxSocketPath = DEFAULT_OPTIONS.tmuxSocketPath): Promise<void> {
@@ -162,6 +179,8 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
   const openRuns = new Map<string, RunRecord>();
   /** Every session with a run, so one with only finished runs gets its null status line too. */
   const sessionsWithRuns = new Set<SessionId>();
+  /** Deleted sessions: the watcher skips them, and an op still under way for one is cleaned up after. */
+  const endedSessions = new Set<SessionId>();
   let runningPoll: Promise<void> | undefined;
 
   const tmux = async (args: string[]): Promise<string> => {
@@ -365,6 +384,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
   async function reportExit(record: RunRecord, paths: RunPaths, exit: string): Promise<void> {
     const key = runKey(record.session, record.name);
     await writeFile(paths.reported, "");
+    if (endedSessions.has(record.session)) return;
     notifyWatches.delete(key);
     // Only a `stop` writes `stopped`; its exit is in the stop's result, so nobody is told again
     if (exit !== "stopped") {
@@ -426,7 +446,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     watch.logOffset += lastLineEnd + 1;
     const completeLines = plainLines(newOutput.subarray(0, lastLineEnd + 1).toString("utf8"));
     const matchCount = completeLines.filter((line) => watch.pattern.test(line)).length;
-    if (matchCount === 0) return;
+    if (matchCount === 0 || endedSessions.has(record.session)) return;
     const line = `agent-${record.name} printed ${matchCount} line(s) matching /${watch.source}/ and is still running. Read them with terminal logs (grep).`;
     await deps.wake(record.session, toWakeLine(maskFor(record.session, record.name)(line))).catch(logFailure(`notify wake for agent-${record.name}`));
   }
@@ -434,7 +454,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
   /** Set the `agent-proc` line of every session whose count differs from the one last reported. */
   function reportRunningCounts(runningCounts: Map<SessionId, number>): void {
     for (const [session, count] of runningCounts) {
-      if (reportedRunningCounts.get(session) === count) continue;
+      if (endedSessions.has(session) || reportedRunningCounts.get(session) === count) continue;
       try {
         deps.status(session, STATUS_KEY, count > 0 ? `${count} running` : null);
         reportedRunningCounts.set(session, count);
@@ -454,7 +474,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     for (const [key, record] of runsOfPass) {
       // A `start` during the pass took over the name and its files
       const isReplaced = openRuns.get(key) !== record;
-      if (isReplaced) continue;
+      if (isReplaced || endedSessions.has(record.session)) continue;
       const paths = runPaths(sessionDirectory(record.session), record.name);
       try {
         const state = await runState(record, paths, windows);
@@ -485,6 +505,41 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
   };
   const timer = setInterval(() => void poll(), options.pollIntervalMs);
 
+  async function endSession(session: SessionId): Promise<void> {
+    endedSessions.add(session);
+    try {
+      await endWindows(tmuxSessionOf(session));
+    } finally {
+      // A pass under way may still write into the folder and mask with the secrets
+      await poll();
+      forgetSession(session);
+      await rm(sessionDirectory(session), { recursive: true, force: true });
+    }
+  }
+
+  /** End every process in the windows of `tmuxSession`: by hangup, and by SIGKILL those still there after the grace. */
+  async function endWindows(tmuxSession: string): Promise<void> {
+    const paneProcessIds = await tmux(["list-panes", "-s", "-t", `=${tmuxSession}:`, "-F", "#{pane_pid}"]).catch(() => "");
+    // Taken before the hangup: a child whose parent it ends can no longer be found
+    const processIds = await withDescendants(new Set(paneProcessIds.split("\n").filter(Boolean).map(Number)));
+    if (processIds.size === 0) return;
+    await tmux(["kill-session", "-t", `=${tmuxSession}`]).catch(logFailure(`ending tmux session ${tmuxSession}`));
+    const hangupSurvivors = await survivorsAfter(processIds, STOP_GRACE_MS);
+    hangupSurvivors.forEach(killProcess);
+    const killSurvivors = await survivorsAfter(hangupSurvivors, KILL_TIMEOUT_MS);
+    if (killSurvivors.size > 0) throw new Error(`processes ${[...killSurvivors].join(", ")} of ${tmuxSession} are still running`);
+  }
+
+  function forgetSession(session: SessionId): void {
+    const runKeyPrefix = runKey(session, "");
+    for (const runs of [openRuns, secretsByRun, notifyWatches]) {
+      const sessionKeys = [...runs.keys()].filter((key) => key.startsWith(runKeyPrefix));
+      sessionKeys.forEach((key) => runs.delete(key));
+    }
+    sessionsWithRuns.delete(session);
+    reportedRunningCounts.delete(session);
+  }
+
   const operations: Record<string, (input: ToolInput, context: ToolContext) => Promise<string>> = {
     start,
     logs,
@@ -503,13 +558,16 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
       const operation = operations[operationName];
       if (operation === undefined) throw new Error(`op must be one of ${Object.keys(operations).join(", ")}`);
       if (OPERATIONS_REFUSED_WHILE_READING.has(operationName)) await requireWritableSession(context.session, operationName);
-      const text = await operation(input, context);
+      const text = await operation(input, context).finally(async () => {
+        // The session was deleted meanwhile: a `start` may have left a process and files behind its cleanup
+        if (endedSessions.has(context.session)) await endSession(context.session).catch(logFailure(`cleanup of deleted ${context.session}`));
+      });
       if (input.op === "start" || input.op === "stop") void poll();
       return { text };
     },
   };
 
-  return { tools: [tool], poll, close: () => clearInterval(timer) };
+  return { tools: [tool], poll, endSession, close: () => clearInterval(timer) };
 }
 
 type ToolInput = { [key: string]: Json };
@@ -632,6 +690,47 @@ async function readFrom(path: string, offset: number): Promise<Buffer> {
 async function waitForFile(path: string, timeoutMs: number): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline && (await readIfPresent(path)) === undefined) await Bun.sleep(STOP_CHECK_MS);
+}
+
+/** `rootIds` still alive, with every process in the kernel session of one or descending from one. */
+async function withDescendants(rootIds: ReadonlySet<number>): Promise<Set<number>> {
+  if (rootIds.size === 0) return new Set();
+  const { stdout } = await execFileAsync("ps", ["-eo", "pid=,ppid=,sid=,stat="], { env: childEnv([]) });
+  const rows = stdout.split("\n").filter(Boolean).map((line) => line.trim().split(/\s+/));
+  const liveProcesses = rows
+    .filter(([, , , state]) => !state!.startsWith("Z"))
+    .map(([id, parentId, kernelSessionId]) => ({ id: Number(id), parentId: Number(parentId), kernelSessionId: Number(kernelSessionId) }));
+
+  const familyIds = new Set(rootIds);
+  let knownCount: number;
+  do {
+    knownCount = familyIds.size;
+    for (const { id, parentId, kernelSessionId } of liveProcesses) {
+      if (familyIds.has(parentId) || familyIds.has(kernelSessionId)) familyIds.add(id);
+    }
+  } while (familyIds.size > knownCount);
+  return new Set(liveProcesses.map(({ id }) => id).filter((id) => familyIds.has(id)));
+}
+
+/** The processes of `withDescendants(processIds)` left once all are gone or `timeoutMs` is over. */
+async function survivorsAfter(processIds: ReadonlySet<number>, timeoutMs: number): Promise<Set<number>> {
+  const deadline = Date.now() + timeoutMs;
+  let survivors = await withDescendants(processIds);
+  while (survivors.size > 0 && Date.now() < deadline) {
+    await Bun.sleep(STOP_CHECK_MS);
+    survivors = await withDescendants(processIds);
+  }
+  return survivors;
+}
+
+function killProcess(processId: number): void {
+  try {
+    process.kill(processId, "SIGKILL");
+  } catch (error) {
+    // Logged only, so the others are killed too; one that lives on fails the caller's check
+    const isAlreadyGone = (error as NodeJS.ErrnoException).code === "ESRCH";
+    if (!isAlreadyGone) logFailure(`killing process ${processId}`)(error);
+  }
 }
 
 function errorMessage(error: unknown): string {
