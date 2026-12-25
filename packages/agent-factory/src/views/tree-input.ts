@@ -18,12 +18,8 @@ import { readPlanState } from "../plan/plan-state.ts";
 import { planView, sessionPlanViews } from "../plan/plan-views.ts";
 import { LISTED_WINDOW, type PlanIdentity, type RunsInput, type TreeFold, type TreeInput, type TreeWave } from "./view-rows.ts";
 import { readMapReport, type MapReport } from "../agents/map-use.ts";
-<<<<<<< a78f869bfc1300f391ea0ab0c6d1d15a2562f6d5
-import { readScouts, taskLook, type TaskWave } from "../task/task-views.ts";
+import { readScouts, taskLook, type TaskLook, type TaskWave } from "../task/task-views.ts";
 import type { TaskView } from "../answers.ts";
-=======
-import { readScouts, taskLook, type TaskLook, type TaskView, type TaskWave } from "../task/task-views.ts";
->>>>>>> 27d2c682e3d861ae23020f5e07f8787354e93dd8
 import { indexedTasks, tagInGroup, tasksWithIds, type IndexedTask, type TaskRecord } from "../task/tasks.ts";
 import { errorText, oneLine } from "../base/util.ts";
 import { waveFinal, type EndedFold, type WaveFile, type WaveFold } from "../wave/wave-record.ts";

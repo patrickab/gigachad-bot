@@ -14,12 +14,8 @@
 import { existsSync } from "node:fs";
 import { lstat, mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
-<<<<<<< a78f869bfc1300f391ea0ab0c6d1d15a2562f6d5
 import type { Promotion, ReleaseStatus } from "../answers.ts";
-import { factoryPackageDir, git, packagePathspec } from "../base/git.ts";
-=======
 import { factoryPackageDir, git, releasedPathspec } from "../base/git.ts";
->>>>>>> 27d2c682e3d861ae23020f5e07f8787354e93dd8
 import { readJob, runJob, startJob, type JobKind } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome, linkedCommit, releasesDir } from "../base/settings.ts";

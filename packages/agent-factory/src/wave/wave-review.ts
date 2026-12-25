@@ -22,16 +22,11 @@ import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
 import { isUiCheckDue } from "./review-preview.ts";
 import { git, taskBase, treeDiff, worktreeChanges } from "../base/git.ts";
 import { cleanUpCentral, followLanding, landCentral } from "../central/central.ts";
-<<<<<<< a78f869bfc1300f391ea0ab0c6d1d15a2562f6d5
 import { failingTests, innerReruns, runGates } from "../task/gates.ts";
 import type { GateData, GateStep } from "../answers.ts";
-import { integrateTarget, squashSubjects, type FailedGateRun, type MergedTask, type SquashLanding } from "../task/merge.ts";
-=======
-import { failingTests, innerReruns, runGates, type GateStep } from "../task/gates.ts";
 import { squashSubjects, type SquashLanding } from "../task/landing-commit.ts";
 import type { FailedGateRun } from "../task/merge.ts";
 import { integrateTarget, type MergedTask } from "../task/prepare-branch.ts";
->>>>>>> 27d2c682e3d861ae23020f5e07f8787354e93dd8
 import { lookWave, waveTaskViews } from "./wave-views.ts";
 import { conflictTask, ProtectedConflictError, REVIEWER_FIX_CAP, reviewerFixEvents } from "./wave-fixes.ts";
 import { fitFix, reviewFit } from "./review-each.ts";

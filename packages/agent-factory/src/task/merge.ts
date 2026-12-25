@@ -32,57 +32,12 @@ import {
 import { withBorrowedFolder } from "../pool/borrowed-folder.ts";
 import type { SlotOwner } from "../pool/pi-slots.ts";
 import { timedOut, type Exec } from "../base/run.ts";
-import type { MergeData } from "../answers.ts";
-<<<<<<< a78f869bfc1300f391ea0ab0c6d1d15a2562f6d5
-import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
-import { passed, rebuild, type MergeIntentData, type Task } from "./state.ts";
-import type { GateData } from "../answers.ts";
-import { readTask } from "./tasks.ts";
-import { ERROR_TAIL_CHARS, errorText, FactoryError, outputTail } from "../base/util.ts";
-
-/** A task as `mergeTask` takes it, also a wave or a plan landing: its agents play no part in a merge. */
-export type MergedTask = Omit<Task, "agents">;
-
-/** How long a merge waits for the merge lock, polling once a second. */
-const LOCK_WAIT_MS = 60_000;
-/** `flock -n -E` exit code of a lock someone else holds. */
-const LOCK_BUSY_EXIT = 75;
-/** How often a queued merge looks whether it is its turn, or the target moved. */
-const QUEUE_POLL_MS = 2_000;
-/** The merge queues' directory under the git common dir; `targets` keeps them apart from the one queue older releases have in it. */
-const MERGE_QUEUES_DIR = join("factory-merge-pool", "targets");
-/** Held in the git common dir while a branch moves. */
-const MERGE_LOCK = "factory-merge.lock";
-/** Held in the git common dir while the `after_merge` hooks run in the primary checkout. */
-const AFTER_MERGE_LOCK = "factory-after-merge.pid";
-/** There from the start of `hooks.after_merge` until all of them passed: the primary checkout's packages may lag behind its lockfiles. */
-const AFTER_MERGE_OWED = "factory-after-merge.owed";
-/** A merge queue's one slot. */
-const MERGE_SLOT = 1;
-/** Exit code of `move-target.sh` when the branch moved past the base of the commit it was to move to: read again and retry. */
-export const TARGET_MOVED_EXIT = 4;
-/** Exit code of `move-target.sh` when the checkout's uncommitted changes did not apply back: it was reset, nothing moved. */
-export const CHECKOUT_RESET_EXIT = 5;
-/** How often a merge brings the main branch in and runs its gates, again when that or the merged branch moved meanwhile. */
-export const MERGE_ATTEMPTS = 3;
-/** The shell program that moves the main branch (arguments and exit codes in its header); a release holds it beside this file. */
-const MOVE_TARGET_SCRIPT = join(import.meta.dirname, "move-target.sh");
-/**
- * Replaces HEAD's commit $1 by $2 as `git reset --keep` does, but only while HEAD is still at $1: a commit that arrived
- * since is not thrown away. Uncommitted changes in the way refuse it, HEAD back at $1.
- */
-const REPLACE_HEAD_SCRIPT = `
-git update-ref -m "factory: render" HEAD "$2" "$1" || exit
-git read-tree -m -u "$1" "$2" && exit
-git update-ref HEAD "$1" "$2"
-exit 1`;
-=======
+import type { GateData, MergeData } from "../answers.ts";
 import { needsAfterMerge, runAfterMerge } from "./after-merge.ts";
 import { followRender, renderInto, squashCommit, type ChangelogEntry, type SquashLanding } from "./landing-commit.ts";
 import { deleteAcceptanceTests, integrateTarget, prepareTaskBranch, saveDeadTaskWork, squashOntoBase, type MergedTask } from "./prepare-branch.ts";
-import type { GateData, MergeIntentData } from "./state.ts";
+import type { MergeIntentData } from "./state.ts";
 import { ERROR_TAIL_CHARS, errorText } from "../base/util.ts";
->>>>>>> 27d2c682e3d861ae23020f5e07f8787354e93dd8
 
 /** Whose merge it is: its gate runs' record, and the task's id for its merge fact (null: no merge fact, a wave or plan landing). */
 export type MergeRecord = GateRecord & { taskId: string | null };
