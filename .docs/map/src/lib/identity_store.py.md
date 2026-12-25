@@ -25,17 +25,18 @@ Facts:
 ## Imported by
 
 - [`src/backend/identity.py`](../backend/identity.py.md)
+- [`src/lib/settings_sync.py`](settings_sync.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolve_user`](#interface-resolve_user) | function | ×1 | ×1 | Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently. | `src/lib/identity_store.py:17-49` |
+| [`resolve_user`](#interface-resolve_user) | function | ×2 | ×2 | Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently. | `src/lib/identity_store.py:17-49` |
 | [`DEVICE_SEEN_INTERVAL`](#interface-DEVICE_SEEN_INTERVAL) | constant | ×0 | ×0 |  | `src/lib/identity_store.py:14` |
 
 <a id="interface-resolve_user"></a>
 
-**`resolve_user`** · `src/lib/identity_store.py:17-49` · function · ×1 files · ×1 uses
+**`resolve_user`** · `src/lib/identity_store.py:17-49` · function · ×2 files · ×2 uses
 
 ```python
 def resolve_user(pool: ConnectionPool, login: str, device_id: UUID | None) -> UUID

@@ -117,6 +117,8 @@ report_file=""
 failures=()
 # The areas a deploy began and did not finish, one per line: every later run deploys them again.
 owed_areas="$state_dir/deploy-owed"
+# `<commit> <tries> <time of the last>` of the catch-ups that did not finish
+catch_up_tries="$state_dir/catch-up-tries"
 
 # Writes `<status> <step>: <detail>` to stdout and the report file; a `failed` status also marks the run failed.
 report() {
@@ -296,6 +298,11 @@ is_lockfile_due() {
     [[ $'\n'$was_owed$'\n' == *$'\n'$1$'\n'* ]] || ! git -C "$prod" diff --quiet "$2" "$3" -- "$4"
 }
 
+# Succeeds when production's <folder> holds other packages than the main checkout's: npm lists what it installed there.
+are_packages_stale() {
+    ! cmp -s "$main_dir/$1/.package-lock.json" "$prod/$1/.package-lock.json"
+}
+
 # Rebases the production worktree onto origin/master (fetched) and takes the main checkout's packages the range changed.
 update_production_clone() {
     local old=$1 new=$2
@@ -318,7 +325,7 @@ update_production_clone() {
         report skipped "python deps" unchanged
     fi
     ensure_backend_entry_points
-    if [[ ! -d $prod/src/c4/node_modules ]] || is_lockfile_due packages "$old" "$new" src/c4/package-lock.json; then
+    if are_packages_stale src/c4/node_modules || is_lockfile_due packages "$old" "$new" src/c4/package-lock.json; then
         take_node_modules "$main_dir" "$prod" src/c4/node_modules
         report ran "c4 deps" "snapshot of the main checkout"
     else
@@ -502,7 +509,7 @@ deploy_gigachad() {
 # Builds the UI at production's commit and switches to it; the last five stay for pages still open on them.
 build_ui() {
     local old=$1 new=$2 build ui=$state_dir/ui builds
-    if [[ ! -d $prod/src/frontend/node_modules ]] || is_lockfile_due frontend "$old" "$new" src/frontend/package-lock.json; then
+    if are_packages_stale src/frontend/node_modules || is_lockfile_due frontend "$old" "$new" src/frontend/package-lock.json; then
         require_main_lockfiles "$prod" "$new" "$main_dir" src/frontend/package-lock.json
         take_node_modules "$main_dir" "$prod" src/frontend/node_modules
     fi
@@ -540,6 +547,26 @@ tell_other_hosts() {
     done <<<"$addresses"
 }
 
+# Succeeds unless catch-ups to <commit> failed lately: the wait doubles with each, after five only a new commit or a full
+# deploy starts one. Counts this try, which `deploy_catch_up` forgets once nothing is owed.
+may_catch_up() {
+    local tried="" tries=0 last=0 wait_minutes now
+    now="$(date +%s)"
+    read -r tried tries last 2>/dev/null <"$catch_up_tries" || true
+    [[ $tried == "$1" ]] || tries=0
+    if [[ $tries -ge 5 ]]; then
+        echo "catch-up to ${1:0:9} failed $tries times: waiting for a new commit, or run redeploy.sh"
+        return 1
+    fi
+    # 0, 15, 45, 105: the timer itself runs every 15 minutes
+    wait_minutes=$((tries < 2 ? 0 : (2 ** (tries - 1) - 1) * 15))
+    if ((now < last + wait_minutes * 60)); then
+        echo "catch-up to ${1:0:9} failed $tries times: the next try is $((last + wait_minutes * 60 - now)) s away"
+        return 1
+    fi
+    printf '%s %s %s\n' "$1" $((tries + 1)) "$now" >"$catch_up_tries"
+}
+
 # Brings the main checkout and production to what other hosts landed.
 deploy_catch_up() {
     local new old
@@ -548,6 +575,7 @@ deploy_catch_up() {
     new="$(git -C "$prod" rev-parse origin/master)"
     # Not production's HEAD: a landing nothing of production needs leaves that behind.
     [[ $(cat "$state_dir/caught-up" 2>/dev/null) != "$new" || -s $owed_areas ]] || return 0
+    may_catch_up "$new" || return 0
     start_report catch-up "$(short "$prod" "$old")..$(short "$prod" "$new")"
     # Its packages are the ones production takes, and new work forks from it.
     if ! (cd "$main_dir" && bun packages/agent-factory/src/task/upstream-runner.ts . master) >&2; then
@@ -560,6 +588,7 @@ deploy_catch_up() {
     fi
     # What failed is owed.
     printf '%s\n' "$new" >"$state_dir/caught-up"
+    [[ -s $owed_areas ]] || rm -f "$catch_up_tries"
 }
 
 # Promotes what production runs, other hosts' landings included, from the checkout <repo>.
@@ -578,6 +607,7 @@ deploy_full() {
     old="$(git -C "$prod" rev-parse HEAD)"
     git -C "$prod" fetch origin master
     new="$(git -C "$prod" rev-parse origin/master)"
+    rm -f "$catch_up_tries"
     start_report full "$(short "$prod" "$old")..$(short "$prod" "$new")"
     # A factory change stays owed: the next catch-up promotes it.
     begin_areas $'backend\nfrontend\n'"$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas gigachad)"

@@ -95,7 +95,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0037_thread_workspace_merge_call_off.sql  Unused column for a merge the user called off before the thread's agent was told of it.
 │       ├── 0038_thread_workspace_worktree_request.sql  Database step that stores a read-only agent's pending request for a worktree of its own to make changes in.
 │       ├── 0039_change_commit_order.sql          Number a user's changes in the order they become visible, so a device that reads on from the last `seq` it saw misses…
-│       └── 0040_removed_mounts.sql               Folders the user unmounted, which listing threads must not mount again; mounting one by hand deletes its row. Apart…
+│       ├── 0040_removed_mounts.sql               Folders the user unmounted, which listing threads must not mount again; mounting one by hand deletes its row. Apart…
+│       └── 0041_setting_changes.sql              When each synced setting last changed, for the exchange between the user's hosts (`lib/settings_sync.py`, the only…
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            ?
 │   ├── gigachad-bot-catch-up.service             Deploys what other hosts landed (redeploy.sh catch-up); started by its timer
@@ -789,7 +790,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── run.sh                                        Starts the whole development stack with one command: agent engine, genai-host, preview gate, backend, frontend.
 ├── scripts/                                      Maintenance commands for developers: set up or refill the development database, refresh copied factory types.
 │   ├── dev-db-from-prod.sh                       Replaces the development database with a copy of production's, to try things on real data.
-│   ├── machine-job.sh                            Runs a project's job in a `screen` session reserved by `src/lib/machines.py`, on another machine or on this one.
+│   ├── machine-job.sh                            Runs a project's job in a `tmux` or `screen` session reserved by `src/lib/machines.py`, on another machine or on this…
 │   ├── machine-settings.sh                       Prints every setting of this machine, its effective value and where it comes from: one line `<entry> <value> <source>`…
 │   ├── setup-postgres.sh                         Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker.
 │   └── sync-factory-answers.sh                   Copies the installed agent factory's answer types and action schemas into the frontend.
@@ -1837,6 +1838,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── sandbox_service.py                    Runs agent tasks and scripts in an isolated sandbox and keeps each chat's workspace between runs.
 │       ├── sandbox_store.py                      Stores the JSON records of a chat's sandbox: its runs, workspace manifests and which manifest is current.
 │       ├── secret_allow_list.py                  Reads the owner's list of secrets that agent tools may use by name without asking.
+│       ├── settings_sync.py                      The user's selections, kept the same on every host of the network: settings, model catalog and defaults, system prompts.
 │       ├── share_links.py                        Creates, checks and revokes secret links that give anyone holding them access to one stored item.
 │       ├── storage_namespace.py                  Defines the key layout under which the app stores chats, projects, attachments, PDFs and sandbox data.
 │       ├── synctex.py                            Jumps between a spot in a built PDF and the LaTeX source line that produced it, in both directions.

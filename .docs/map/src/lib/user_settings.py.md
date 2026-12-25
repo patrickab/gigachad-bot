@@ -31,29 +31,20 @@ Facts:
 
 - [`src/backend/routes/config.py`](../backend/routes/config.py.md)
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
+- [`src/lib/settings_sync.py`](settings_sync.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserSettingsStore`](#interface-UserSettingsStore) | class | ×2 | ×5 | One user's settings. | `src/lib/user_settings.py:72-92` |
-| [`UserSettings`](#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/user_settings.py:38-56` |
-| [`EnabledTools`](#interface-EnabledTools) | class | ×0 | ×0 | The chat tools enabled for new chats, and every tool known when they were saved, so a newly added default tool starts… | `src/lib/user_settings.py:31-35` |
-| [`LaunchModel`](#interface-LaunchModel) | class | ×0 | ×0 | The harness and model a new thread starts on, when it is not Pi. | `src/lib/user_settings.py:23-28` |
-
-<a id="interface-UserSettingsStore"></a>
-
-**`UserSettingsStore`** · `src/lib/user_settings.py:72-92` · class · ×2 files · ×5 uses
-
-```python
-class UserSettingsStore
-```
-
-One user's settings.
+| [`UserSettings`](#interface-UserSettings) | class | ×2 | ×8 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/user_settings.py:39-57` |
+| [`UserSettingsStore`](#interface-UserSettingsStore) | class | ×2 | ×5 | One user's settings. | `src/lib/user_settings.py:73-93` |
+| [`EnabledTools`](#interface-EnabledTools) | class | ×0 | ×0 | The chat tools enabled for new chats, and every tool known when they were saved, so a newly added default tool starts… | `src/lib/user_settings.py:32-36` |
+| [`LaunchModel`](#interface-LaunchModel) | class | ×0 | ×0 | The harness and model a new thread starts on, when it is not Pi. | `src/lib/user_settings.py:24-29` |
 
 <a id="interface-UserSettings"></a>
 
-**`UserSettings`** · `src/lib/user_settings.py:38-56` · class · ×1 files · ×5 uses
+**`UserSettings`** · `src/lib/user_settings.py:39-57` · class · ×2 files · ×8 uses
 
 ```python
 class UserSettings(BaseModel)
@@ -61,9 +52,19 @@ class UserSettings(BaseModel)
 
 Every per-user setting; None means unset, the frontend's default applies.
 
+<a id="interface-UserSettingsStore"></a>
+
+**`UserSettingsStore`** · `src/lib/user_settings.py:73-93` · class · ×2 files · ×5 uses
+
+```python
+class UserSettingsStore
+```
+
+One user's settings.
+
 <a id="interface-EnabledTools"></a>
 
-**`EnabledTools`** · `src/lib/user_settings.py:31-35` · class · ×0 files · ×0 uses
+**`EnabledTools`** · `src/lib/user_settings.py:32-36` · class · ×0 files · ×0 uses
 
 ```python
 class EnabledTools(BaseModel)
@@ -73,7 +74,7 @@ The chat tools enabled for new chats, and every tool known when they were saved,
 
 <a id="interface-LaunchModel"></a>
 
-**`LaunchModel`** · `src/lib/user_settings.py:23-28` · class · ×0 files · ×0 uses
+**`LaunchModel`** · `src/lib/user_settings.py:24-29` · class · ×0 files · ×0 uses
 
 ```python
 class LaunchModel(BaseModel)

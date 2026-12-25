@@ -49,6 +49,7 @@ Facts:
 - [`src/lib/references.py`](references.py.md)
 - [`src/lib/sandbox_service.py`](sandbox_service.py.md)
 - [`src/lib/sandbox_store.py`](sandbox_store.py.md)
+- [`src/lib/settings_sync.py`](settings_sync.py.md)
 - [`src/lib/workbench/links.py`](workbench/links.py.md)
 
 ## Interfaces
@@ -63,14 +64,15 @@ Facts:
 | [`ATTACHMENT`](#interface-ATTACHMENT) | constant | ×3 | ×6 |  | `src/lib/storage_namespace.py:18` |
 | [`CHAT`](#interface-CHAT) | constant | ×3 | ×15 |  | `src/lib/storage_namespace.py:15` |
 | [`MINERU`](#interface-MINERU) | constant | ×3 | ×5 |  | `src/lib/storage_namespace.py:25` |
+| [`PROMPT`](#interface-PROMPT) | constant | ×3 | ×13 |  | `src/lib/storage_namespace.py:20` |
 | [`SANDBOX`](#interface-SANDBOX) | constant | ×3 | ×6 |  | `src/lib/storage_namespace.py:26` |
 | [`pdf_stem`](#interface-pdf_stem) | function | ×3 | ×6 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage_namespace.py:74-76` |
 | [`upload_id`](#interface-upload_id) | function | ×3 | ×7 | `&lt;chat id>/&lt;name>` of the chat upload at *key*, None for any other key. | `src/lib/storage_namespace.py:111-121` |
 | [`DEFAULT_SANDBOX_SCOPE`](#interface-DEFAULT_SANDBOX_SCOPE) | constant | ×2 | ×3 |  | `src/lib/storage_namespace.py:35` |
+| [`MODEL`](#interface-MODEL) | constant | ×2 | ×7 |  | `src/lib/storage_namespace.py:23` |
 | [`PROJECT`](#interface-PROJECT) | constant | ×2 | ×6 |  | `src/lib/storage_namespace.py:16` |
 | [`PROJECTS_META`](#interface-PROJECTS_META) | constant | ×2 | ×7 |  | `src/lib/storage_namespace.py:34` |
 | [`PROJECT_JSON`](#interface-PROJECT_JSON) | constant | ×2 | ×4 |  | `src/lib/storage_namespace.py:31` |
-| [`PROMPT`](#interface-PROMPT) | constant | ×2 | ×8 |  | `src/lib/storage_namespace.py:20` |
 | [`WORKBENCH_CHATS`](#interface-WORKBENCH_CHATS) | constant | ×2 | ×4 |  | `src/lib/storage_namespace.py:30` |
 | [`architecture_prefix`](#interface-architecture_prefix) | function | ×2 | ×2 | One LikeC4 workspace per project: its `.c4` sources plus `.likec4/` saved layouts. | `src/lib/storage_namespace.py:90-92` |
 | [`chat_upload_prefix`](#interface-chat_upload_prefix) | function | ×2 | ×2 | Attachment prefix for a chat, project-scoped when *slug* is given. | `src/lib/storage_namespace.py:95-100` |
@@ -81,7 +83,6 @@ Facts:
 | [`sandbox_scope`](#interface-sandbox_scope) | function | ×2 | ×2 |  | `src/lib/storage_namespace.py:124-125` |
 | [`MEMORY`](#interface-MEMORY) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:22` |
 | [`META_JSON`](#interface-META_JSON) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:33` |
-| [`MODEL`](#interface-MODEL) | constant | ×1 | ×2 |  | `src/lib/storage_namespace.py:23` |
 | [`PDF_ANNOTATION`](#interface-PDF_ANNOTATION) | constant | ×1 | ×5 |  | `src/lib/storage_namespace.py:27` |
 | [`WORKBENCH`](#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:28` |
 | [`chat_upload`](#interface-chat_upload) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:107-108` |
@@ -166,6 +167,14 @@ CHAT
 MINERU
 ```
 
+<a id="interface-PROMPT"></a>
+
+**`PROMPT`** · `src/lib/storage_namespace.py:20` · constant · ×3 files · ×13 uses
+
+```python
+PROMPT
+```
+
 <a id="interface-SANDBOX"></a>
 
 **`SANDBOX`** · `src/lib/storage_namespace.py:26` · constant · ×3 files · ×6 uses
@@ -204,6 +213,14 @@ It leaves out the project slug: a chat's message names the slug of upload time, 
 DEFAULT_SANDBOX_SCOPE
 ```
 
+<a id="interface-MODEL"></a>
+
+**`MODEL`** · `src/lib/storage_namespace.py:23` · constant · ×2 files · ×7 uses
+
+```python
+MODEL
+```
+
 <a id="interface-PROJECT"></a>
 
 **`PROJECT`** · `src/lib/storage_namespace.py:16` · constant · ×2 files · ×6 uses
@@ -226,14 +243,6 @@ PROJECTS_META
 
 ```python
 PROJECT_JSON
-```
-
-<a id="interface-PROMPT"></a>
-
-**`PROMPT`** · `src/lib/storage_namespace.py:20` · constant · ×2 files · ×8 uses
-
-```python
-PROMPT
 ```
 
 <a id="interface-WORKBENCH_CHATS"></a>
@@ -324,14 +333,6 @@ MEMORY
 
 ```python
 META_JSON
-```
-
-<a id="interface-MODEL"></a>
-
-**`MODEL`** · `src/lib/storage_namespace.py:23` · constant · ×1 files · ×2 uses
-
-```python
-MODEL
 ```
 
 <a id="interface-PDF_ANNOTATION"></a>

@@ -202,6 +202,10 @@ def deployment(tmp_path: Path, cloned_repositories: Path) -> Deployment:
     (main / "src/c4/node_modules").mkdir(parents=True)
     (main / "src/c4/node_modules/package").write_text("from main\n")
     (main / "src/frontend/node_modules").mkdir()
+    (prod / "src/frontend/node_modules").mkdir()
+    for packages in ("src/c4/node_modules", "src/frontend/node_modules"):
+        for checkout in (main, prod):
+            (checkout / packages / ".package-lock.json").write_text("installed\n")
     install_python_environment(main)
     environment = environment_with(
         binaries,
@@ -364,6 +368,40 @@ def test_catch_up_repeats_a_failed_factory_release(deployment: Deployment):
 
     assert has_line(failed, "failed factory release")
     assert has_line(repeated, "ran factory release")
+
+
+def test_a_failing_catch_up_waits_longer_each_time_and_ends_until_a_new_commit(deployment: Deployment):
+    bring_main_up_to_date(deployment)
+    push_from_another_host(deployment, "src/frontend/app/page.tsx", "new page\n")
+    deployment.environment["FAILING_BUILD"] = "1"
+    tries = deployment.state / "catch-up-tries"
+
+    def run_after(minutes: int) -> bool:
+        """Whether a run *minutes* after the last one tried again."""
+        if tries.exists():
+            commit, count, last = tries.read_text().split()
+            tries.write_text(f"{commit} {count} {int(last) - minutes * 60}\n")
+        builds = len(deployment.calls("npm"))
+        deployment.run("catch-up")
+        return len(deployment.calls("npm")) > builds
+
+    assert [run_after(minutes) for minutes in (0, 1, 14, 2, 30, 20, 60, 50, 10_000)] == [
+        True, True, False, True, False, True, False, True, False,
+    ]
+    push_from_another_host(deployment, "src/frontend/app/page.tsx", "newer page\n")
+    bring_main_up_to_date(deployment)
+    del deployment.environment["FAILING_BUILD"]
+    assert run_after(0)
+    assert not tries.exists()
+
+
+def test_a_ui_build_replaces_packages_that_differ_from_the_main_checkouts(deployment: Deployment):
+    (deployment.main / "src/frontend/node_modules/.package-lock.json").write_text("newer\n")
+
+    landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "new page\n")
+    deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert (deployment.prod / "src/frontend/node_modules/.package-lock.json").read_text() == "newer\n"
 
 
 def test_catch_up_stops_before_production_when_the_main_checkout_cannot_follow(deployment: Deployment):

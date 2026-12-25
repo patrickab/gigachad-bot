@@ -68,3 +68,4 @@ Later steps change, replace or drop what earlier ones made, so a single file doe
 | [`0038_thread_workspace_worktree_request.sql`](schema/0038_thread_workspace_worktree_request.sql.md) | Database step that stores a read-only agent's pending request for a worktree of its own to make changes in. |
 | [`0039_change_commit_order.sql`](schema/0039_change_commit_order.sql.md)                             | Number a user's changes in the order they become visible, so a device that reads on from the last `seq` it saw misses… |
 | [`0040_removed_mounts.sql`](schema/0040_removed_mounts.sql.md)                                       | Folders the user unmounted, which listing threads must not mount again; mounting one by hand deletes its row. Apart… |
+| [`0041_setting_changes.sql`](schema/0041_setting_changes.sql.md)                                     | When each synced setting last changed, for the exchange between the user's hosts (`lib/settings_sync.py`, the only… |

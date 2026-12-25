@@ -1,7 +1,9 @@
-"""scripts/machine-job.sh and the reservation of `lib.machines` on this machine, over a stand-in for `screen`."""
+"""scripts/machine-job.sh and the reservation of `lib.machines` on this machine: in the real `tmux`, and in a stand-in for
+`screen` as on a machine without `tmux`."""
 
 import asyncio
 from collections.abc import Iterator
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -34,13 +36,34 @@ esac
 """
 
 
-@pytest.fixture
-def project(tmp_path, monkeypatch) -> Iterator[Path]:
+TMUX = shutil.which("tmux")
+
+
+def path_without_tmux(folder: Path) -> str:
+    """One folder with a link to every command on PATH but the session tools."""
+    folder.mkdir()
+    for source in os.environ["PATH"].split(":"):
+        for command in Path(source).glob("*"):
+            link = folder / command.name
+            if command.name not in ("tmux", "screen") and not link.is_symlink():
+                link.symlink_to(command)
+    return str(folder)
+
+
+@pytest.fixture(params=["tmux", "screen"])
+def project(request, tmp_path, monkeypatch) -> Iterator[Path]:
     """A repository with one ignored file, and a home folder of its own for the machine `local`."""
     binaries, home, project = tmp_path / "bin", tmp_path / "home", tmp_path / "project"
     for folder in (binaries, home, project):
         folder.mkdir()
-    fake_command(binaries, "screen", SCREEN)
+    if request.param == "screen":
+        monkeypatch.setenv("PATH", path_without_tmux(tmp_path / "commands"))
+        fake_command(binaries, "screen", SCREEN)
+    elif TMUX is None:
+        pytest.skip("needs tmux")
+    else:
+        # The real one, with its server in this test's folder.
+        fake_command(binaries, "tmux", f'export TMUX_TMPDIR="{tmp_path}"; exec {TMUX} "$@"\n')
     for name, value in environment_with(binaries, HOME=str(home)).items():
         monkeypatch.setenv(name, value)
     monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
@@ -52,6 +75,8 @@ def project(tmp_path, monkeypatch) -> Iterator[Path]:
     yield project
     for pid in home.glob("screens/*/pid"):
         subprocess.run(["kill", "--", f"-{pid.read_text().strip()}"], check=False)
+    if request.param == "tmux":
+        subprocess.run(["tmux", "-L", "gigachad", "kill-server"], check=False, capture_output=True)
 
 
 def job(project: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -142,6 +167,11 @@ def test_a_gpu_is_reserved_once(project):
     first, second = (asyncio.run(machines._reserve(here, RunnerRequest(task="gpu"), gpu)) for _ in range(2))
     assert first is not None and second is None
 
+    # The next session must not inherit the GPU of the first.
+    for session, card in ((first, "0"), (reserve(), "none")):
+        done = job(project, "run", "local", session, "--", "echo card ${CUDA_VISIBLE_DEVICES-none}")
+        assert f"card {card}\n" in done.stdout, done.stdout + done.stderr
+
 
 def test_the_probe_reads_this_machine_and_its_sessions(project):
     reserve()
@@ -151,3 +181,17 @@ def test_the_probe_reads_this_machine_and_its_sessions(project):
 
 
 pytestmark = pytest.mark.skipif(shutil.which("rsync") is None or shutil.which("flock") is None, reason="needs rsync and flock")
+
+
+@pytest.mark.parametrize(("version", "is_enough"), [
+    ("tmux 3.1c", False), ("tmux 2.9", False),
+    ("tmux 3.2a", True), ("tmux 3.10", True), ("tmux next-3.5", True), ("tmux master", True),
+])
+def test_only_a_tmux_that_sets_variables_per_session_is_used(tmp_path, version, is_enough):
+    fake_command(tmp_path, "tmux", f"echo '{version}'\n")
+
+    checked = subprocess.run(
+        ["bash", "-c", machines._SESSIONS + "has_tmux"], env=environment_with(tmp_path), capture_output=True, text=True, check=False
+    )
+
+    assert (checked.returncode == 0, checked.stderr) == (is_enough, "")
