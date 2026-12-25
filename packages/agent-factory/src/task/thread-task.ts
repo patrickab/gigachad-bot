@@ -13,7 +13,7 @@
  * - A passed round's commit message is asked outside the conversation (`askThread`), so no later round pays for it; the
  *   ask runs as a turn of the thread only when that gives no answer
  * - The task log (the session file: Pi's header and the factory's entries) has one writer, this process; no transcript
- *   item goes there
+ *   item goes there. Each `factory-*` entry signals the task's change (`signalTaskChanged`); a message to the coder does not
  * - What a message does by the task's state is `routeMessage`'s (`ops.ts`); this host refuses with an `OpResult`.
  *   A message for the coder is delivered at once: a new run, steered into the active run, or, inside a run end, the
  *   `continue` of that run end. One that waits when a round's steps end gets a round of its own (`hasPendingMessages`).
@@ -27,6 +27,8 @@
  *   the round with `OUTPUT_LIMIT_REASON`. Before the round's steps a run end carries the round on: a rate-limited run
  *   runs again after role-child's growing wait, and a sync of the worktree (`boundarySync`) the coder must read
  *   continues the run. A new run's message also carries such a sync (Pi's `before_agent_start`)
+ * - The wait for the task's rest reads the log for its state only on the task's signal, a new inbox line, a run's start or
+ *   end, and every `CHECK_INTERVAL_MS` in case one was missed
  * - The output stop counts the round's finished runs from the session's entries (`agentSessionEntries`), read once per
  *   run, plus the active run's usage; the stop told is a `custom_message` in the log, so a later runner sees it
  */
@@ -46,7 +48,7 @@ import { threadRecordPath, TOOL_SERVER_NAME, type ThreadRecord } from "../agents
 import { recordTimeoutsIn } from "../base/run.ts";
 import { moveSession, sessionFolder } from "../base/session-move.ts";
 import { threadHarness } from "../base/settings.ts";
-import { errorText, jsonLines, writeAtomic } from "../base/util.ts";
+import { errorText, fileStamp, jsonLines, writeAtomic } from "../base/util.ts";
 import type { PiEvent } from "../pool/pi-slot-host.ts";
 import { COMMIT_MESSAGE_PROMPT } from "./commitmsg.ts";
 import { DONE_REFUSAL, MERGING_REFUSAL, TASK_ID_VALUE } from "./launch.ts";
@@ -73,7 +75,7 @@ import {
 import { readFactoryStates, readInboxOffset, sessionEntries, TASK_SESSION_ENV, unreadInboxLines, writeInboxOffset } from "./session-inbox.ts";
 import { isOutputStopped, isStopDue, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL, tellingDraft, type SessionEntry } from "./output-limits.ts";
 import { COMMIT_ASK_TYPE, isResting, rebuild, type Draft, type Snapshot } from "./state.ts";
-import { readTask } from "./tasks.ts";
+import { readTask, signalTaskChanged, taskChangedPath } from "./tasks.ts";
 import { drainOutbox } from "./tool-outbox.ts";
 import type { SyncRecords } from "../central/central.ts";
 import { boundarySync, SYNC_MESSAGE_TYPE, worktreeRefusal } from "./worktree-sync.ts";
@@ -81,8 +83,12 @@ import { boundarySync, SYNC_MESSAGE_TYPE, worktreeRefusal } from "./worktree-syn
 /** The commands that start from a resting state and must leave it before the runner may end. */
 export const LEAVES_REST = /^\/factory\s+(retry|reviewed)(\s|$)/;
 
+/** How often a runner looks for the task's signal and new inbox lines, which costs no read of the session log. */
+export const NEWS_POLL_MS = 250;
+/** How often a runner reads the task's state without any news: the safety net for a missed signal. */
+export const CHECK_INTERVAL_MS = 2000;
+
 const FACTORY_COMMAND = "/factory ";
-const INBOX_POLL_MS = 250;
 const RUN_DONE: RunEndDecision = { action: "done" };
 const RATE_LIMIT_RERUN_MESSAGE = "Your last run ended on the provider's rate limit. Continue where you left off.";
 
@@ -112,25 +118,41 @@ export interface ThreadTaskInput {
   signal: AbortSignal;
 }
 
+/** Differs from an earlier look once the task was signalled (`signalTaskChanged`) or its inbox written since. */
+export function taskNewsStamp(taskId: string, inboxPath: string): string {
+  return `${fileStamp(taskChangedPath(taskId))} ${fileStamp(inboxPath)}`;
+}
+
 /**
  * Runs `command` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it
  * left its rest, sending the inbox's lines meanwhile; resolves with the runner's exit code.
  */
 export async function runThreadTask(input: ThreadTaskInput, command: string): Promise<number> {
   const { session } = input;
-  const startCount = (await readFactoryStates(session.dir, session.id)).count;
+  let states = await readFactoryStates(session.dir, session.id);
+  const startCount = states.count;
   const task = await openThreadTask(input);
   const isPlain = !command.trimStart().startsWith("/");
   const mustLeave = isPlain || LEAVES_REST.test(command.trim());
   const commandResult = await task.command(command);
   if (!commandResult.ok) console.error(`runner: factory: ${commandResult.error}`);
   let inboxOffset = await readInboxOffset(input.inboxPath);
+  let seenNews: string | undefined;
+  let nextCheckAt = 0;
   while (!input.signal.aborted) {
-    await Bun.sleep(INBOX_POLL_MS);
-    const { count, last } = await readFactoryStates(session.dir, session.id);
+    await Bun.sleep(NEWS_POLL_MS);
+    // Taken before the read: what changes during it is news for the next pass.
+    const news = `${task.isRunActive()} ${taskNewsStamp(input.taskId, input.inboxPath)}`;
+    if (news !== seenNews || Date.now() >= nextCheckAt) {
+      seenNews = news;
+      nextCheckAt = Date.now() + CHECK_INTERVAL_MS;
+      states = await readFactoryStates(session.dir, session.id);
+    }
+    const { count, last } = states;
     const hasLeftRest = !mustLeave || count > startCount;
     // Into an active run while the task runs; at rest a line opens the next run, once this runner's command left rest.
     const isInboxOpen = last !== undefined && (task.isRunActive() ? last.state === "running" : isResting(last.state) && hasLeftRest && commandResult.ok);
+    // Read after the state: a line sent before the task came to rest is seen before the runner ends.
     const { texts, next } = await unreadInboxLines(input.inboxPath, inboxOffset);
     if (isInboxOpen && next > inboxOffset) {
       // The offset is stored before the lines go out: a line is never sent twice, by this runner or the next.
@@ -210,7 +232,10 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
   const deps: OpsDeps = {
     session: taskSession,
     cwd: workspace,
-    appendEntry: (customType, data) => log.append({ type: "custom", customType, data }),
+    appendEntry: (customType, data) => {
+      log.append({ type: "custom", customType, data });
+      signalTaskChanged(input.taskId);
+    },
     sendUserMessage: deliver,
     sendMessage: (message, { triggerTurn }) => tell(message, triggerTurn),
     setStatus: () => {},
@@ -221,6 +246,7 @@ async function openThreadTask(input: ThreadTaskInput): Promise<ThreadTask> {
     hasPendingMessages: () => outgoing.length > 0,
     sessionId: () => session.id,
     contextSession: () => session,
+    taskRecord: () => readTask(input.taskId),
     wave: input.wave,
     retitle: input.retitle,
   };

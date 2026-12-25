@@ -12,6 +12,8 @@
  *   until `MAX_CUT_OFF_TURNS` in a row were cut off, then the plan reads stuck (`plan-standing.ts`)
  * - Its records live in `<factory home>/architects/<store URI-encoded>/`: `log.jsonl` (turns and their ends), one
  *   directory per turn (its fresh Pi session and `brief.md`), `lock` and `runner.log`
+ * - Every append to a log rewrites the empty marker `architects/<store URI-encoded>.changed`: the notifier watches
+ *   `architectsDir()` alone, so one watch hears every store
  * - A turn runs in a reading folder at the tip of the plan's central branch (detached), released after the turn
  */
 import { mkdir, readdir, writeFile } from "node:fs/promises";
@@ -48,8 +50,9 @@ export type ArchitectEvent =
   | { at: string; kind: "end"; id: string; state: "failed"; error: string };
 type Distribute<T> = T extends unknown ? Omit<T, "at"> : never;
 
-const architectsRoot = (): string => join(factoryHome(), "architects");
-export const architectDir = (store: string): string => join(architectsRoot(), encodeURIComponent(store));
+export const architectsDir = (): string => join(factoryHome(), "architects");
+export const architectDir = (store: string): string => join(architectsDir(), encodeURIComponent(store));
+const architectChangedPath = (store: string): string => `${architectDir(store)}.changed`;
 
 const architectTurn = record("architect_turn", { describe: "an architect turn's start and end", fields: {} });
 const architectLog = (store: string) => new Log(architectTurn, join(architectDir(store), "log.jsonl"), {});
@@ -70,7 +73,7 @@ export const architectJob: JobKind<ArchitectEvent[]> = {
   runner: join(import.meta.dirname, "architect-runner.ts"),
   files: (store) => ({ lock: join(architectDir(store), "lock"), log: join(architectDir(store), "runner.log") }),
   ids: async () => {
-    const entries = await readdir(architectsRoot(), { withFileTypes: true }).catch(() => []);
+    const entries = await readdir(architectsDir(), { withFileTypes: true }).catch(() => []);
     return entries.filter((entry) => entry.isDirectory()).map((entry) => decodeURIComponent(entry.name));
   },
   read: readArchitectLog,
@@ -93,6 +96,8 @@ export function cutOffTurns({ state, record: events }: Job<ArchitectEvent[]>): n
 
 export async function appendArchitectEvent(store: string, event: Distribute<ArchitectEvent>): Promise<void> {
   await architectLog(store).event(event, "factory");
+  // The event is recorded: a marker that cannot be written only delays its notice to the notifier's slow look.
+  await writeFile(architectChangedPath(store), "", "utf8").catch(() => undefined);
 }
 
 // DECISION GATE: Whether a plan store needs the architect: factory, from its plan record's `architect: yes` until a done turn; never by default

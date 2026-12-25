@@ -11,11 +11,14 @@
  * - `appendWaveEvents` is a compare-and-append (`Log.appendWith`): appends never interleave, and a line cut short by a
  *   crash is skipped by the primitive's reads
  * - A log this release cannot fold (an event kind of a newer one) throws `UnreadableWave`: `readWave` and `listWaves`
- *   pass it on, so nothing decides on a listing that lacks a wave; `listReadableWaves` and `readWaveFolds`, for views
- *   only, leave the wave out and name it
+ *   pass it on, so nothing decides on a listing that lacks a wave; `listReadableWaves` and `sessionWaveFolds`, for
+ *   views only, leave the wave out and name it
  * - Per repository an index of its waves, `wavesDir()/index/<repo>.json`: open ones null, final ones the time of their
  *   latest event, kept `RECENT_WAVES_MS` from it; `listWaves` reads it instead of every wave ever written. Updated after an append, under its
  *   own lock, never under the log's
+ * - `wavesDir()/index/origins.jsonl` keeps the origin of every wave `sessionWaveFolds` read once: an origin never changes
+ *   after the declaration. It is only a cache, filled by each lookup without a lock: a wave twice in it does no harm, one
+ *   missing from it is read again, and only waves still linked from `wavesDir()` are taken from it
  * - Every append rewrites the empty marker `wavesDir()/<id>.changed` (`waveChangedPath`): the notifier watches
  *   `wavesDir()`, while the log lies in the wave's home
  * - `pokeWave` writes the poke marker first: a live runner that holds the lock sees it and looks again before it ends.
@@ -223,6 +226,13 @@ function indexPath(repo: string): string {
   return join(wavesDir(), "index", `${encodeURIComponent(repo)}.json`);
 }
 
+/** A line of the origins file: the session that declared the wave, null for none. */
+type WaveOrigin = Pick<WaveDeclaration, "id" | "origin">;
+
+function originsPath(): string {
+  return join(wavesDir(), "index", "origins.jsonl");
+}
+
 /** `state` of a declared wave; a log without its declaration throws. */
 function declaredState(state: WaveState | undefined, id: string): NonNullable<WaveState> {
   if (state == null) throw new UnreadableWave(id, "the declaration is missing or corrupt");
@@ -409,10 +419,36 @@ async function waveHomesUnder(dir: string): Promise<string[]> {
   return (await Promise.all(subdirs.map(waveHomesUnder))).flat();
 }
 
-/** The kept fold of every wave linked from `wavesDir()`: one read of its kept fold each while current. For views, as `listReadableWaves`. */
-export async function readWaveFolds(): Promise<{ folds: WaveFold[]; unreadable: Unknown[] }> {
-  const { read, unreadable } = await readLinked(await linkedWaveIds(), async (id) => (await keptState(await linkedLog(id), id)).fold);
-  return { folds: read, unreadable: unreadable.map((error) => error.unknown) };
+/**
+ * The folds of the linked waves the session `origin` declared. For views, as `listReadableWaves`: `unreadable` names its
+ * waves that cannot be read, and those of unknown origin.
+ */
+export async function sessionWaveFolds(origin: string): Promise<{ folds: WaveFold[]; unreadable: Unknown[] }> {
+  const linkedIds = await linkedWaveIds();
+  const { origins, unreadable: unknownOrigin } = await waveOrigins(linkedIds);
+  const ownIds = linkedIds.filter((id) => origins.get(id) === origin);
+  const { read: folds, unreadable } = await readLinked(ownIds, readFold);
+  return { folds, unreadable: [...unknownOrigin, ...unreadable].map((error) => error.unknown) };
+}
+
+/** The origins of the waves `ids` by id, those of removed waves among them; reads only the waves the origins file lacks, and adds them to it. */
+async function waveOrigins(ids: readonly string[]): Promise<{ origins: Map<string, string | null>; unreadable: UnreadableWave[] }> {
+  const kept = await readJsonl<WaveOrigin>(originsPath());
+  const origins = new Map(kept.map(({ id, origin }) => [id, origin]));
+  const missingIds = ids.filter((id) => !origins.has(id));
+  const { read, unreadable } = await readLinked(missingIds, readFold);
+  if (read.length > 0) await appendOrigins(read.map(({ id, origin }) => ({ id, origin })));
+  for (const { id, origin } of read) origins.set(id, origin);
+  return { origins, unreadable };
+}
+
+async function appendOrigins(origins: readonly WaveOrigin[]): Promise<void> {
+  await mkdir(dirname(originsPath()), { recursive: true });
+  await appendFile(originsPath(), origins.map((origin) => `${JSON.stringify(origin)}\n`).join(""));
+}
+
+async function readFold(id: string): Promise<WaveFold> {
+  return (await keptState(await linkedLog(id), id)).fold;
 }
 
 /** The ids of the open waves (and with `recent` the final ones last written within the window) of `repo`, of every repository without one. */

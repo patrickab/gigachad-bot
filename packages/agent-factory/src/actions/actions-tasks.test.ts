@@ -17,7 +17,7 @@ import { summarize, type TaskView, type TimelineEntry } from "../task/task-views
 import { caseDir, commitSettings, expectError, failure, fakeRecord, git, ID_1, ID_2, makeRepo, RUN, noted, prompts, recordOf, registeredRepo, runnerEnded, runnerHolding, setMachine, startTask, stateOf, until, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { taskInboxPath } from "../task/launch.ts";
 import { takeInboxLine, writeInboxOffset } from "../task/session-inbox.ts";
-import { listTasks, lockTask, taskLockPath, taskLogPath, writeTask, type TaskRecord } from "../task/tasks.ts";
+import { listTasks, lockTask, taskLockPath, taskLogPath, taskStart, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { unlockFile } from "../base/lock.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
@@ -223,7 +223,7 @@ describe("task actions", () => {
     const params = { title: "feat: Add b", request: "add b.txt", tier: "small", thinking: "low" };
     const started = (await callAction("tasks.start", params, { cwd: repo })) as TaskView;
     const record = await recordOf(started);
-    const payload = JSON.parse(record.start.slice("/factory start ".length)) as StartPayload;
+    const payload = JSON.parse((await taskStart(record)).slice("/factory start ".length)) as StartPayload;
     expect(payload.settings).not.toHaveProperty("models");
     expect(payload.settings).not.toHaveProperty("thinking");
     expect(payload.agents.coder).toEqual({ tier: "small", model: "a/b", thinking: "low" });
@@ -234,7 +234,7 @@ describe("task actions", () => {
     const repo = makeRepo();
     const started = (await callAction("tasks.start", { title: "feat: Add b", request: "add b.txt" }, { cwd: repo })) as TaskView;
     const record = await recordOf(started);
-    const payload = JSON.parse(record.start.slice("/factory start ".length)) as StartPayload;
+    const payload = JSON.parse((await taskStart(record)).slice("/factory start ".length)) as StartPayload;
     expect(payload.settings).toEqual({ branch: "main", maxRounds: 2, outputReportTokens: 25000, outputStopTokens: 100000, lane: "fast" });
     expect(Object.keys(payload.agents)).toEqual(["coder"]);
     expect(started.contextHandles.reviewer).toBeNull();

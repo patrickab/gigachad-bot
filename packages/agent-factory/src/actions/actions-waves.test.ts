@@ -506,7 +506,7 @@ describe("waves", () => {
     expect([wave.stage, wave.interrupted, taskOf(wave, "a").interrupted]).toEqual(["building", true, true]);
     expect(((await callAction("waves.retry", { id: wave.id })) as { retried: string[] }).retried).toEqual([record.id]);
     await until(async () => (await stateOf(record)) !== undefined);
-    expect(prompts()).toEqual([record.start]);
+    expect(prompts()).toEqual([record.start!]);
   });
 
   test("tasks.start refuses the branch of a wave not merged or cancelled (invariant 13)", async () => {

@@ -10,7 +10,7 @@ import { waveCard } from "../views/cards.ts";
 import { callAction } from "../core.ts";
 import type { TaskView } from "../task/task-views.ts";
 import { approvedPlanStore, startPlanStore, caseDir, caseTests, expectError, getWave, git, makeRepo, recordById, registeredRepo, reviewGate, spec, startWave, TAG, taskOf, until, useCoreFixture, waveId, writeRestingTask } from "../task/core-test-kit.ts";
-import { listTasks } from "../task/tasks.ts";
+import { listTasks, taskStart } from "../task/tasks.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
@@ -250,7 +250,7 @@ describe("waves", () => {
     expect(task.request).toContain("src/a.test.ts");
     expect("change" in task || "tests" in task).toBe(false);
     const record = await recordById(task.taskId);
-    const startPayload = JSON.parse(record.start.slice("/factory start ".length)) as { request: string };
+    const startPayload = JSON.parse((await taskStart(record)).slice("/factory start ".length)) as { request: string };
     expect(startPayload.request).toBe(task.request as string);
   });
 

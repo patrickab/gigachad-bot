@@ -441,8 +441,9 @@ One per target branch, shared by every task's session through ticket files in
 
 ## Notices
 
-The factory tells the Pi session that declared a task or wave (`origin`) whatever needs it, and each notice starts a
-turn there. No session has to poll.
+The factory tells the Pi session that declared a task or wave (`origin`) whatever needs it. Notices sent together start
+one turn there at most, and only if one of them needs an answer or tells that a plan, or the last open wave of a tag
+group without a plan, has ended. No session has to poll.
 
 | Event | Notice |
 |---|---|
@@ -459,6 +460,7 @@ turn there. No session has to poll.
     the claim back would retry the work a second time
 - Work declared outside a Pi session (the CLI, the board) has no origin: watch the board, or block on
   `factory tasks.wait '{"wave": "<id>"}'`.
+- How a session's notifier learns that something is due: [below](#how-a-supervisor-hears-of-news)
 - In a Pi tab a notice with a card (`details.card`, version 1; `details.key` names it) shows the card; one without
   (only in old transcripts) its first line that opens to its text (`features/pi/FactoryNotices.tsx`, custom message type `factory-notice`). A
   settled `factory` tool result with a card shows it the same way (`FactoryTool.tsx`), otherwise its row.
@@ -474,6 +476,32 @@ turn there. No session has to poll.
 - **Orchestrator question**: its card (row next `waves.message`) has an "Answer the orchestrator" button that opens an
   input sending `waves.message` to the wave. The answer is not remembered across reloads: a message the app sends is
   logged as no decision.
+
+### How a supervisor hears of news
+
+Each supervising session has a notifier (`src/pi/notifier.ts`). A look asks the factory once what is due
+(`notices.pending`, `src/notify/notice-look.ts`), delivers it and redraws the panel. Three things start a look:
+
+| Trigger | When |
+|---|---|
+| a file changes in a watched folder | 0.5 s after the last change of a burst: tasks, waves, the session's scouts, gate proofs, landing hooks, architects, the logs of the session's brainstorm |
+| `lookAgainAt` in a look's answer | at that time: a notice is held back until then (blocked tasks that may share a cause), and its falling due changes no file |
+| the safety net | every 60 s, and 10 s after a look or delivery failed (a second failure in a row waits for the 60 s) |
+
+- **Rule for a new source of notices**: its writer changes a file in a watched folder, or the look sets `lookAgainAt`.
+  Agents' transcripts are not watched, so nothing is noticed by chance along with one
+- Task news is the marker `<task id>.changed`; another session's task starts no look with it. The removal of a task's
+  lock counts too: a runner of an older release, which writes no marker, is heard by it
+- Heard only at the 60 s look:
+  - a runner that died, an agent gone silent
+  - an architect turn that ended on an older release, which writes no marker
+  - a scout whose waiting tool call is aborted just after the scout ended: while the call waits, looks leave the scout to it
+- The panel shows these up to 60 s late while no news arrives:
+  - output tokens and cost of running agents, and the wave and plan sums built from them
+  - the time of a running orchestrator or reviewer
+  - the note that an agent waits for cores or a slot
+- `packages/agent-factory/scripts/measure-looks.ts [factory root] [seconds]` measures looks and their CPU on a synthetic
+  store, for this checkout or any installed release
 
 ## Failures
 

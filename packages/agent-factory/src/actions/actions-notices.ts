@@ -27,7 +27,8 @@ export function noticesNamespace(namespaceNotices: NamespaceNotices) {
           "- `origin`: the session; `repo`: its primary checkout, whose origin-less plan waves report to it",
           "- `lastTurnAt`: informing notices of older states come folded",
           "- `skip`: ids not read again (final tasks and waves, settled peers' tasks, reported and waited scouts)",
-          "- Answers `{retries, notices, tree, tasks, settled, scouts, watch}`: every notice answered is claimed, so no other call answers it again",
+          "- Answers `{retries, notices, tree, tasks, settled, scouts, watch, lookAgainAt}`: every notice answered is claimed, so no other call answers it again",
+          "- `lookAgainAt`: when a notice held back now is due, though no watched file changes; null: none is held",
           "- A notice's `sendings`: what `notices.release` takes when it could not be delivered",
         ].join("\n"),
         params: {

@@ -10,7 +10,9 @@
  * - Informing wave and task notices older than `lastTurnAt` come folded, one line per plan, before the others
  * - Each wave carries when its last notice was sent (`noticedAt`, from `notified.jsonl`): its next shows what changed since
  * - Blocks of one cause are grouped among the notices not delivered yet (`groupBlockedTasks`); a held group comes in a
- *   later look
+ *   later look, at `lookAgainAt` at the latest: the end of its window changes no file
+ * - `watch` names where the writer of every other notice leaves a change. A source read here whose writer changes nothing
+ *   in those folders needs a marker there: no look comes along by chance
  * - A plan with a wave this release cannot read counts as not landed: its failed landing is told, the look goes on
  */
 import { basename, join } from "node:path";
@@ -20,7 +22,8 @@ import { card } from "../base/card.ts";
 import { proofsDir, proofsOf } from "../central/central.ts";
 import { endedLandHooksOf, landHooksDir } from "../task/land-hook.ts";
 import { claimSendings, readDelivered, type Claimed, type Sending } from "./notified.ts";
-import { foldedNotices, groupBlockedTasks, isFoldable, openWork, peerNotices, pendingNotices, scoutNoticeKey, type NamespaceNotices, type Notice, type NoticeWave } from "./notify.ts";
+import { foldedNotices, groupBlockedTasks, heldBlocksUntil, isFoldable, openWork, peerNotices, pendingNotices, scoutNoticeKey, type NamespaceNotices, type Notice, type NoticeWave } from "./notify.ts";
+import { architectsDir } from "../plan/architect.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
 import { architectNoticePlans } from "../plan/plan-views.ts";
 import { scoutDirs, scoutsDir, scoutView, type ScoutView } from "../agents/scouts.ts";
@@ -53,16 +56,18 @@ export type LookRequest = {
  * - `notices`: claimed, in sending order; the last starts a turn when one of them needs an answer
  * - `tasks`: the tasks read, `isFinal` as read; `settled`: the waves final and delivered (read now or skipped and still
  *   in the listing's scope; one that left it comes as its kept fold) and the peers' tasks final when read
- * - `scouts`: `open` not reported yet, `reported` delivered by now; `watch`: the dirs to watch besides session dirs
+ * - `scouts`: `open` not reported yet, `reported` delivered by now; `watch`: the dirs to watch besides the open scouts'
+ * - `lookAgainAt`: when a held notice is due without a file changing; null: none is held
  */
 type NoticeLook = {
   retries: Retry[];
   notices: ClaimedNotice[];
   tree: TreeInput;
-  tasks: { id: string; sessionId: string; sessionPath: string | null; isFinal: boolean }[];
+  tasks: { id: string; sessionPath: string | null; isFinal: boolean }[];
   settled: { waves: string[]; peers: string[] };
   scouts: { open: { id: string; dir: string }[]; reported: string[] };
   watch: { dirs: string[]; brainstorm: string | null };
+  lookAgainAt: string | null;
 };
 
 const isTaskFinal = (task: TaskView) => task.state !== null && isFinal(task.state);
@@ -144,14 +149,14 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
   const { tasks, waves, tree, settled, peers } = await noticeInputs(origin, skip, request.repo);
   const { brainstorm } = tree;
   const watch = {
-    dirs: [tasksDir(), wavesDir(), join(scoutsDir(), callerKey({ kind: "session", id: origin })), proofsDir(), landHooksDir()],
+    dirs: [tasksDir(), wavesDir(), join(scoutsDir(), callerKey({ kind: "session", id: origin })), proofsDir(), landHooksDir(), architectsDir()],
     brainstorm: brainstorm === null ? null : join(memoryStoreRoot(), brainstorm.store, "run"),
   };
-  const taskFiles = tasks.map((task) => ({ id: task.id, sessionId: task.sessionId, sessionPath: task.sessionPath, isFinal: isTaskFinal(task) }));
+  const taskFiles = tasks.map((task) => ({ id: task.id, sessionPath: task.sessionPath, isFinal: isTaskFinal(task) }));
   // Every look, not only the first: work interrupted while the session runs is retried too.
   const retries = await claimRetries(origin, tasks, waves);
   if (retries.length > 0) {
-    return { retries, notices: [], tree, tasks: taskFiles, settled: { waves: [], peers: [] }, scouts: { open: [], reported: [] }, watch };
+    return { retries, notices: [], tree, tasks: taskFiles, settled: { waves: [], peers: [] }, scouts: { open: [], reported: [] }, watch, lookAgainAt: null };
   }
   const landedPlans = await landedPlansOf(waves);
   const delivered = await readDelivered();
@@ -166,7 +171,9 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
   // First: a look's last message starts its turn, a peer note never does.
   const all = [...peerNotices(origin, open, waves, peers), ...pendingNotices(tasks, noticedWaves, looked, origin, namespaceNotices)];
   const undelivered = all.filter((notice) => !delivered.has(notice.key));
-  const claimed = await claimSendings(groupBlockedTasks(undelivered, tasks, Date.now()));
+  const now = Date.now();
+  const heldUntil = heldBlocksUntil(undelivered, tasks, now);
+  const claimed = await claimSendings(groupBlockedTasks(undelivered, tasks, now));
   // Only this session's claims are folded: a racing session's are its own to deliver.
   const folded = claimed.filter(({ notice }) => isFoldable(notice, request.lastTurnAt));
   const complete = claimed.filter((claim) => !folded.includes(claim)).map(({ notice, sendings }) => ({ ...notice, sendings }));
@@ -183,5 +190,6 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
     settled: { waves: [...finalWaves, ...settled], peers: peers.tasks.filter(isTaskFinal).map((task) => task.id) },
     scouts: { open: scouts.open.map((scout) => ({ id: scout.view.id, dir: scout.dir })), reported: [...scouts.reported, ...newlyReported] },
     watch,
+    lookAgainAt: heldUntil === null ? null : new Date(heldUntil).toISOString(),
   };
 }

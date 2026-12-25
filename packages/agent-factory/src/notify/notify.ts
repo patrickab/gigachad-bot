@@ -80,19 +80,21 @@ function blockCause(task: TaskView): string | null {
 
 const isAtWork = (task: TaskView): boolean => task.running && (task.state === "running" || task.state === "merging");
 
+/** Blocks of one cause and their tasks, in the same order. Held: not told before `windowEnd` (epoch ms). */
+type BlockGroup = { blocks: Notice[]; members: TaskView[]; windowEnd: number; isHeld: boolean };
+
 /**
- * `pending` (notices not delivered yet) with the blocks of one cause grouped: the blocks within `BLOCK_GROUP_WINDOW_MS`
- * of the earliest are one notice naming each task, keyed by the earliest's and covering the others'. A group is held
- * (left out, the next look judges it again) while its window is open and another task of its repository is at work.
+ * The blocks of one cause among `pending` within `BLOCK_GROUP_WINDOW_MS` of their earliest, earliest first. A group is
+ * held while its window is open and another task of its repository is at work.
  */
-export function groupBlockedTasks(pending: readonly Notice[], tasks: readonly TaskView[], now: number): Notice[] {
+function blockGroups(pending: readonly Notice[], tasks: readonly TaskView[], now: number): BlockGroup[] {
   const blockKeys = new Map<string, TaskView>();
   for (const task of tasks) {
     const key = taskNotice(task, "")?.key;
     if (key !== undefined && blockCause(task) !== null) blockKeys.set(key, task);
   }
   const blocks = pending.filter((each) => blockKeys.has(each.key)).sort((a, b) => Date.parse(a.at ?? "") - Date.parse(b.at ?? ""));
-  const replaced = new Map<Notice, Notice | null>();
+  const groups: BlockGroup[] = [];
   for (const sameCause of Map.groupBy(blocks, (each) => blockCause(blockKeys.get(each.key)!)).values()) {
     let rest = sameCause;
     while (rest.length > 0) {
@@ -102,12 +104,29 @@ export function groupBlockedTasks(pending: readonly Notice[], tasks: readonly Ta
       rest = rest.slice(group.length);
       const members = group.map((each) => blockKeys.get(each.key)!);
       const isOthersAtWork = tasks.some((task) => task.repo === members[0].repo && !members.includes(task) && isAtWork(task));
-      const isHeld = now < windowEnd && isOthersAtWork;
-      for (const each of group) replaced.set(each, null);
-      if (!isHeld) replaced.set(group[0], group.length === 1 ? group[0] : groupNotice(group, members));
+      groups.push({ blocks: group, members, windowEnd, isHeld: now < windowEnd && isOthersAtWork });
     }
   }
+  return groups;
+}
+
+/**
+ * `pending` (notices not delivered yet) with each group of blocks (`blockGroups`) as one notice naming each task, keyed
+ * by the earliest's and covering the others'. A held group is left out: a look at `heldBlocksUntil` judges it again.
+ */
+export function groupBlockedTasks(pending: readonly Notice[], tasks: readonly TaskView[], now: number): Notice[] {
+  const replaced = new Map<Notice, Notice | null>();
+  for (const { blocks, members, isHeld } of blockGroups(pending, tasks, now)) {
+    for (const each of blocks) replaced.set(each, null);
+    if (!isHeld) replaced.set(blocks[0], blocks.length === 1 ? blocks[0] : groupNotice(blocks, members));
+  }
   return pending.flatMap((each) => (replaced.has(each) ? (replaced.get(each) ?? []) : [each]));
+}
+
+/** When the first window of a group `groupBlockedTasks` holds back ends (epoch ms); null when none is held. */
+export function heldBlocksUntil(pending: readonly Notice[], tasks: readonly TaskView[], now: number): number | null {
+  const windowEnds = blockGroups(pending, tasks, now).flatMap(({ isHeld, windowEnd }) => (isHeld ? [windowEnd] : []));
+  return windowEnds.length === 0 ? null : Math.min(...windowEnds);
 }
 
 /** One notice for the blocks of one cause: keyed by the first, covering the others' keys. */

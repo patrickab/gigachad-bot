@@ -8,7 +8,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { assignAgentValues, caseDigits, caseSerial, caseTests, restoreEnv, TASK_ENTRY, until } from "../task/core-test-kit.ts";
+import { assignAgentValues, caseDigits, caseSerial, caseTests, restoreEnv, runnerHolding, TASK_ENTRY, until } from "../task/core-test-kit.ts";
 import factory from "./index.ts";
 import { startNotifier } from "./notifier.ts";
 import type { AgentTable, FactoryTree } from "../answers.ts";
@@ -18,7 +18,10 @@ import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
 import { ASSIGNMENT_ENV } from "./agent-values.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import * as cliCalls from "./tool.ts";
-import { taskLockPath, writeTask, type TaskRecord } from "../task/tasks.ts";
+import { taskLockPath, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
+import { landHooksDir } from "../task/land-hook.ts";
+import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
+import { BLOCK_GROUP_WINDOW_MS } from "../notify/notify.ts";
 import { lockFile } from "../base/lock.ts";
 import { recordScoutState, scoutDir, scoutLockPath, writeScoutDeclaration } from "../agents/scouts.ts";
 import { appendArchitectEvent } from "../plan/architect.ts";
@@ -56,6 +59,8 @@ afterEach(() => {
 
 const ID = (n: number) => `00000000-0000-4000-8000-${caseDigits(caseSerial() * 10 + n)}`;
 
+const sessionIdOf = (n: number) => `session-${caseSerial()}-${n}`;
+
 /** A task of `origin` whose session holds the state `state`, `fields` over the record's. Answers the session file's path. */
 async function taskOf(n: number, origin: string | null, state: string, fields: Partial<TaskRecord> = {}): Promise<string> {
   const sessionDir = join(process.env.PI_CODING_AGENT_DIR!, "factory", "sessions", "repo");
@@ -64,7 +69,7 @@ async function taskOf(n: number, origin: string | null, state: string, fields: P
     repo: join(scratch, "repo"),
     branch: `task-${n}`,
     title: `task ${n}`,
-    sessionId: `session-${caseSerial()}-${n}`,
+    sessionId: sessionIdOf(n),
     sessionDir,
     createdAt: `2026-01-01T00:00:0${n}.000Z`,
     tag: "team/a",
@@ -80,6 +85,9 @@ async function taskOf(n: number, origin: string | null, state: string, fields: P
   await writeTask(record);
   return file;
 }
+
+/** What the writer of a task's state leaves (contract task-records), by its path. */
+const signalTask = (n: number) => writeFileSync(join(tasksDir(), `${ID(n)}.changed`), "");
 
 /** The extension in a session `sessionId`; `branch` = the session's entries. */
 function piSession(sessionId: string, branch: { type: string; customType?: string; data?: unknown; message?: unknown; timestamp?: string }[] = []) {
@@ -175,6 +183,141 @@ describe("scout reports to the session that started them", () => {
   });
 });
 
+describe("what starts a look", () => {
+  /** Longer than a heard change waits for its look (`DEBOUNCE_MS`). */
+  const SETTLE_MS = 1_200;
+
+  /** A notifier of sess-A at rest whose looks are counted; `duringLook` runs once, inside the next look, after its read. */
+  async function countedNotifier() {
+    const looks = { count: 0, duringLook: undefined as (() => void) | undefined };
+    spyOn(cliCalls, "factoryCall").mockImplementation((async (action, params, options) => {
+      const answer = await callInProcess(action, params, options);
+      if (action !== "notices.pending") return answer;
+      looks.count++;
+      looks.duringLook?.();
+      looks.duringLook = undefined;
+      return answer;
+    }) as FactoryCall);
+    const notifier = notifierOf("sess-A");
+    await notifier.look();
+    // What the case's own setup changed is heard and looked at before the count starts.
+    await Bun.sleep(SETTLE_MS);
+    await notifier.look();
+    looks.count = 0;
+    return { looks, notifier };
+  }
+
+  /** A task at work: a stand-in for its runner holds its lock until the test ends. */
+  async function workingTask(n: number, origin: string): Promise<string> {
+    const file = await taskOf(n, origin, "running");
+    const runner = await runnerHolding(taskLockPath(ID(n)), sessionIdOf(n), { ...process.env, FAKE_RUNNER_END: join(scratch, "runner-end") });
+    stops.push(() => runner.kill("SIGKILL"));
+    return file;
+  }
+
+  // Each prepares its records and answers what makes the news.
+  const news: [string, () => Promise<() => unknown>][] = [
+    [
+      "a task's marker",
+      async () => {
+        await workingTask(1, "sess-A");
+        return () => signalTask(1);
+      },
+    ],
+    [
+      "a task's lock removed, as by a runner of an older release",
+      async () => {
+        await workingTask(1, "sess-A");
+        return () => rmSync(taskLockPath(ID(1)));
+      },
+    ],
+    [
+      "a wave's event",
+      async () => {
+        await waveOf(1, "sess-A");
+        await lockFile(waveLockPath(ID(1)), "held by the test");
+        return () => appendWaveEvent(ID(1), { kind: "stage", stage: "building", reason: null });
+      },
+    ],
+    [
+      "a proof's end",
+      async () => {
+        const file = proofOf(1, "sess-A");
+        return () => appendFileSync(file, `${JSON.stringify({ seq: 2, at: "2026-01-01T00:01:00.000Z", by: "factory", op: "event", data: { state: "passed", steps: [] } })}\n`);
+      },
+    ],
+    [
+      "a scout's report",
+      async () => {
+        const dir = await scoutOf(1, "sess-A");
+        return () => scoutDone(dir, "the report");
+      },
+    ],
+    ["a landing hook's exit code", async () => () => writeFileSync(join(landHooksDir(), "hook.exit"), "0")],
+    [
+      "an architect turn's end",
+      async () => {
+        const store = `app/plan-${caseSerial()}`;
+        await appendArchitectEvent(store, { kind: "turn", id: ID(9), origin: "sess-A" });
+        return () => appendArchitectEvent(store, { kind: "end", id: ID(9), state: "failed", error: "no slot" });
+      },
+    ],
+    [
+      "a brainstorm record",
+      async () => {
+        process.env.MEMORY_STORE_ROOT = join(scratch, `stores-${caseSerial()}`);
+        const repo = join(scratch, "repo");
+        await markBrainstormSession("sess-A", repo);
+        const brainstorm = await openBrainstorm(repo);
+        return () => brainstorm.logs.plan.add({ plan_name: "p", approved: "no" }, "user");
+      },
+    ],
+  ];
+  for (const [name, prepare] of news) {
+    test(`${name} does`, async () => {
+      const makeNews = await prepare();
+      const { looks } = await countedNotifier();
+      await makeNews();
+      await until(() => looks.count > 0);
+    });
+  }
+
+  test("an append to a task's session file and the marker of another session's task do not", async () => {
+    const file = await workingTask(1, "sess-A");
+    await workingTask(2, "sess-B");
+    const { looks } = await countedNotifier();
+    appendFileSync(file, `${JSON.stringify({ type: "message", message: { role: "assistant", content: [] } })}\n`);
+    signalTask(2);
+    await Bun.sleep(SETTLE_MS);
+    expect(looks.count).toBe(0);
+  });
+
+  test("a signal written while a look runs leads to another look", async () => {
+    await workingTask(1, "sess-A");
+    const { looks, notifier } = await countedNotifier();
+    looks.duringLook = () => signalTask(1);
+    await notifier.look();
+    await until(() => looks.count === 2);
+  });
+
+  test("the end of a held block's window does, though no file changes", async () => {
+    await workingTask(1, "sess-A");
+    const blockedFile = await taskOf(2, "sess-A", "running");
+    const windowEnd = Date.now() + 3_000;
+    const at = new Date(windowEnd - BLOCK_GROUP_WINDOW_MS).toISOString();
+    const entries = [
+      { type: "custom", customType: "factory-merge", timestamp: at, data: { ok: false, commit: null, error: "the target is gone", depsSynced: false } },
+      { type: "custom", customType: "factory-state", timestamp: at, data: { state: "blocked", round: 1, reason: "merge_failed" } },
+    ];
+    appendFileSync(blockedFile, entries.map((entry) => `${JSON.stringify(entry)}\n`).join(""));
+    const { sent, look } = notifierOf("sess-A");
+    await look();
+    expect(sent).toEqual([]);
+    await until(() => sent.length > 0);
+    expect(Date.now()).toBeGreaterThanOrEqual(windowEnd);
+  });
+});
+
 describe("the widget's input", () => {
   test("holds every wave's look (a merged one as read again after a write) and its plans' agents", async () => {
     process.env.MEMORY_STORE_ROOT = join(scratch, `stores-${caseSerial()}`);
@@ -263,7 +406,8 @@ describe("the extension delivers notices", () => {
     expect(a.sent).toEqual([]);
     appendFileSync(file, `${JSON.stringify({ type: "custom", customType: "factory-question", data: { text: "Which branch?" } })}\n`);
     appendFileSync(file, `${JSON.stringify({ type: "custom", customType: "factory-state", data: { state: "waiting_answer", round: 1, reason: "asked" }, timestamp: "2026-01-01T00:02:00.000Z" })}\n`);
-    // Heard through the watch of the session dir: no look of the test's.
+    signalTask(1);
+    // Heard through the watch of the tasks dir: no look of the test's.
     await until(() => a.sent.length > 0);
     expect(a.sent).toHaveLength(1);
   });

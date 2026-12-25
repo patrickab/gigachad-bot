@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { ExtensionAPI, ToolLoadout } from "@earendil-works/pi-coding-agent";
 import { assignAgentValues } from "../task/core-test-kit.ts";
 import { ORCHESTRATOR_PLAN_ENV } from "../wave/orchestrator.ts";
+import { TASK_ID_VALUE } from "../task/launch.ts";
 import { writeTask } from "../task/tasks.ts";
 import { readToolFailures } from "../stats/tool-failures.ts";
 import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
@@ -82,6 +83,7 @@ test("without a role the extension loads, and a run or a tool call throws", asyn
 const STORE = "plan-store";
 const MAP_STORE = "map-store";
 const ERROR = "unknown action";
+const TASK_ID = "abc10000-0000-4000-8000-000000000001";
 
 /** A memory-store root holding the plan store and a map store, and a factory home, all under a temp dir; returns the undo. */
 function useStores(): () => void {
@@ -104,7 +106,7 @@ const errorResult = { content: [{ type: "text", text: ERROR }] };
 
 const attributions: { role: string; values: Record<string, string>; sessionId: string }[] = [
   { role: "orchestrator", values: { [ORCHESTRATOR_PLAN_ENV]: STORE }, sessionId: "orchestrator-session" },
-  { role: "coder", values: {}, sessionId: "coder-session" },
+  { role: "coder", values: { [TASK_ID_VALUE]: TASK_ID }, sessionId: "coder-session" },
   { role: "scout", values: { [SCOUT_PLAN_ENV]: STORE, [SCOUT_MAP_STORE_ENV]: MAP_STORE }, sessionId: "scout-session" },
 ];
 
@@ -114,7 +116,7 @@ for (const { role, values, sessionId } of attributions) {
     const undoValues = assignAgentValues({ [AGENT_ROLE_ENV]: role, ...values });
     unassign = () => { undoValues(); undoStores(); };
     await writeTask({
-      id: "abc10000-0000-4000-8000-000000000001",
+      id: TASK_ID,
       repo: "/repo",
       branch: "b",
       title: "feat: t",

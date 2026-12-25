@@ -14,7 +14,7 @@ import type { SlotOwner } from "../pool/pi-slots.ts";
 import { AGENT_ROLE_ENV, ROLES } from "../agents/agent-roles.ts";
 import { TASK_SESSION_ENV } from "../task/session-inbox.ts";
 import { SCOUT_COMMIT_ENV, SCOUT_DIR_ENV, SCOUT_ID_ENV, SCOUT_MAP_STORE_ENV, SCOUT_PLAN_ENV } from "../agents/scouts.ts";
-import { TASK_WAVE_ENV } from "../task/launch.ts";
+import { TASK_ID_VALUE, TASK_WAVE_ENV } from "../task/launch.ts";
 import { FactoryError } from "../base/util.ts";
 
 /** Set only in the environment of a host's pi (and by an agent call): the absolute path of the assignment file. */
@@ -29,6 +29,7 @@ export const REVIEW_PLAN_ENV = ROLES.reviewer.planValue;
 export const AGENT_VALUE_NAMES: readonly string[] = [
   AGENT_ROLE_ENV,
   TASK_SESSION_ENV,
+  TASK_ID_VALUE,
   TASK_WAVE_ENV,
   "FACTORY_TASK_LOCK",
   "PI_SESSION_ID",

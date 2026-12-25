@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { listTasks, lockTask, removeTask, taskLockPath, taskLogPath, tasksDir, taskStart, writeTask, type TaskRecord } from "./tasks.ts";
+import { listTasks, lockTask, removeTask, signalTaskChanged, taskLockPath, taskLogPath, tasksDir, taskStart, writeTask, writeTaskStart, type TaskRecord } from "./tasks.ts";
 import { unlockFile } from "../base/lock.ts";
 import { restoreEnv } from "./core-test-kit.ts";
 
@@ -57,10 +57,12 @@ describe("task records", () => {
     expect((await listTasks("/repo/a")).map((task) => task.id)).toEqual([early, late]);
   });
 
-  test("removeTask removes the record, its log and its lock, and tolerates a missing one", async () => {
+  test("removeTask removes the record, its start command, its log, its lock and its marker, and tolerates a missing one", async () => {
+    await writeTaskStart(ONE, "/factory start {}");
     await writeTask(record(ONE));
     writeFileSync(taskLogPath(ONE), "log");
     await lockTask(ONE);
+    signalTaskChanged(ONE);
     await removeTask(ONE);
     expect(readdirSync(tasksDir())).toEqual([]);
     await removeTask(ONE);
@@ -71,11 +73,12 @@ describe("task start command", () => {
   const command = '/factory start {"title":"feat: a"}';
   const { start: _start, ...withoutStart } = record(ONE);
 
-  test("an inline field and a start file answer the same command", async () => {
-    expect(await taskStart(record(ONE, { start: command }))).toBe(command);
-    mkdirSync(tasksDir(), { recursive: true });
-    writeFileSync(join(tasksDir(), `${ONE}.start`), command);
-    expect(await taskStart(withoutStart)).toBe(command);
+  test("an old record with the inline field and a new one with a start file answer the same command", async () => {
+    await writeTask(record(uuid(2), { start: command }));
+    await writeTaskStart(ONE, command);
+    await writeTask(withoutStart);
+    const starts = await Promise.all((await listTasks()).map(taskStart));
+    expect(starts).toEqual([command, command]);
   });
 
   test("with neither it fails and names the task", async () => {

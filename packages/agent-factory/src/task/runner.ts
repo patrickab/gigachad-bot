@@ -5,6 +5,9 @@
  *   after appending its agent record (`agent-runs.ts`)
  * - Closes the run once it is idle, no inbox line is unsent and the task rests after it left its rest (a command or
  *   message starts at rest). A `/` command or message the factory plugin did not handle is refused
+ * - Reads the session log for the task's state only on what can change it or what is waited for: the task's signal
+ *   or a new inbox line (`taskNewsStamp`), Pi's answer and the turns and runs (`STATE_EVENTS`), never on streamed content;
+ *   every `CHECK_INTERVAL_MS` in case one was missed
  * - Commits the task's work on its branch (`commitRestingWork`) before it releases the lease; when that fails, the slot
  *   keeps the task as its holder and its next lease tries again (`releaseWithUnsavedWork`). Work in a checkout off the
  *   task's branch or in the middle of a rebase or merge is not saved then either: that lease logs it and resets the folder
@@ -19,7 +22,6 @@
  * - Imports node built-ins, flat `src/` modules and packages from the checkout's `node_modules`
  */
 import { TASK_ROLES, type TaskRole } from "../answers.ts";
-import { stat } from "node:fs/promises";
 import { recordAgentLaunch, sessionFile } from "../agents/agent-runs.ts";
 import { contractCheck } from "../wave/contracts.ts";
 import { compose, factParts } from "../agents/context-launcher.ts";
@@ -27,9 +29,9 @@ import { recordContext } from "../agents/agent-contexts.ts";
 import { acquireSlot, lookPiSlots, type PiSlot } from "../pool/pi-slots.ts";
 import { isAssistantEnd, recordLaunch, startAgent, type AgentRun, type Assignment, type PiEvent, type SlotWait } from "../pool/pi-slot-host.ts";
 import { agentEngine } from "../base/engine.ts";
-import { retitleSessionTask, sessionWave } from "../pi/task-session.ts";
+import { retitleTask, taskWave } from "../pi/task-session.ts";
 import { syncRecords } from "../plan/sync-facts.ts";
-import { LEAVES_REST, runThreadTask } from "./thread-task.ts";
+import { CHECK_INTERVAL_MS, LEAVES_REST, NEWS_POLL_MS, runThreadTask, taskNewsStamp } from "./thread-task.ts";
 import { lastSlotDir } from "../base/session-move.ts";
 import { readTask } from "./tasks.ts";
 import { rebuild, isResting, type StartPayload, type StateData } from "./state.ts";
@@ -40,11 +42,11 @@ import { cacheHitRate, errorText, FactoryError, isRecord, piUsage } from "../bas
 import { lastFactoryState, readFactoryStates, readInboxOffset, sessionEntries, TASK_SESSION_ENV, unreadInboxLines, writeInboxOffset } from "./session-inbox.ts";
 import { waveFinal } from "../wave/wave-record.ts";
 import { pokeWave, readWave, waveSlotDependencies } from "../wave/wave-store.ts";
-import { TASK_WAVE_ENV } from "./launch.ts";
+import { TASK_ID_VALUE, TASK_WAVE_ENV } from "./launch.ts";
 
 const DIALOG_METHODS = new Set(["select", "confirm", "input", "editor"]);
-const CHECK_INTERVAL_MS = 2000;
-const INBOX_POLL_MS = 250;
+/** The Pi events after which the task's state or what may be sent to Pi can differ. */
+const STATE_EVENTS: ReadonlySet<unknown> = new Set(["response", "agent_start", "turn_end", "agent_end", "agent_settled"]);
 
 /** Commits the task's work in `worktree` on its branch, whatever state its pi left it in; false when that failed, which is logged. */
 async function commitTaskWork(worktree: string, sessionDir: string, sessionId: string): Promise<boolean> {
@@ -73,9 +75,9 @@ export async function taskLaunch(sessionDir: string, sessionId: string, message:
 const START_PREFIX = "/factory start ";
 
 /** The follow-ups of the task's changed contracts (`contractCheck`), null when none; a failed look is logged and says none. */
-async function contractNotes(sessionId: string): Promise<string | null> {
+async function contractNotes(taskId: string): Promise<string | null> {
   try {
-    return await contractCheck(sessionId);
+    return await contractCheck(taskId);
   } catch (error) {
     console.error(`runner: looking at the task's contracts: ${errorText(error)}`);
     return null;
@@ -125,7 +127,7 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
     /** Not a command: a message for the coder, which the factory plugin opens a run for (a `factory-state` entry). */
     const plain = !command.trimStart().startsWith("/");
     // Before a coder turn this runner starts: a changed contract goes with its message (an answer included).
-    const startNotes = plain ? await contractNotes(sessionId) : null;
+    const startNotes = plain ? await contractNotes(taskId) : null;
     const message = startNotes === null ? command : `${command}\n\n${startNotes}`;
     const mustLeave = plain || LEAVES_REST.test(message.trim());
     let inboxOffset = await readInboxOffset(inboxPath);
@@ -141,7 +143,7 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
       agent: coder,
       systemPrompt: composed.system,
       session: { dir: sessionDir, id: sessionId },
-      values: { [TASK_SESSION_ENV]: "1" },
+      values: { [TASK_SESSION_ENV]: "1", [TASK_ID_VALUE]: taskId },
       message,
     };
     if (isStopping) return 0;
@@ -170,10 +172,10 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
           systemPrompt: composed.system,
           systemParts,
           inboxPath,
-          wave: () => sessionWave(sessionId),
-          retitle: (title) => retitleSessionTask(sessionId, title),
+          wave: () => taskWave(record),
+          retitle: (title) => retitleTask(taskId, title),
           syncRecords,
-          contractNotes: () => contractNotes(sessionId),
+          contractNotes: () => contractNotes(taskId),
           onRunEvents: (events) => events.forEach(observeLaunch),
           signal: threadStop.signal,
         },
@@ -253,7 +255,7 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
       await writeInboxOffset(inboxPath, next);
       inboxOffset = next;
       if (texts.length > 0) {
-        const notes = await contractNotes(sessionId);
+        const notes = await contractNotes(taskId);
         if (notes !== null) texts[texts.length - 1] = `${texts.at(-1)}\n\n${notes}`;
       }
       for (const text of texts) sendPrompt(text);
@@ -263,7 +265,7 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
     /** A coder run began (the plugin's next round, a retry): a changed contract goes to it as a follow-up. */
     const contractFollowUp = async () => {
       if ((await lastFactoryState(sessionDir, sessionId).catch(() => undefined))?.state !== "running" || isFinished) return;
-      const notes = await contractNotes(sessionId);
+      const notes = await contractNotes(taskId);
       if (notes !== null) sendPrompt(notes);
     };
     /** One look at the session state and the inbox: sends unread lines, refuses or ends when it is time. */
@@ -335,7 +337,7 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
         console.error(`runner: ${text}`);
         if (text.startsWith("factory: ")) commandFailed = true;
       }
-      void check();
+      if (STATE_EVENTS.has(event.type)) void check();
     };
     const readEvents = (async () => {
       for await (const event of agent.events()) onEvent(event);
@@ -346,23 +348,19 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
     })();
 
     const tick = setInterval(() => void check(), CHECK_INTERVAL_MS);
-    let inboxSize = -1;
-    const inboxWatch = setInterval(() => {
-      void stat(inboxPath).then(
-        (stats) => {
-          if (stats.size === inboxSize) return;
-          inboxSize = stats.size;
-          if (stats.size > inboxOffset) void check();
-        },
-        () => undefined,
-      );
-    }, INBOX_POLL_MS);
+    let seenNews: string | undefined;
+    const newsWatch = setInterval(() => {
+      const news = taskNewsStamp(taskId, inboxPath);
+      if (news === seenNews) return;
+      seenNews = news;
+      void check();
+    }, NEWS_POLL_MS);
     watchIdle();
     await finished;
     // A signal from now on has no work to abort, and the host may be gone.
     run = undefined;
     clearInterval(tick);
-    clearInterval(inboxWatch);
+    clearInterval(newsWatch);
     await agent.close();
     await readEvents;
     await firstAnswerRecord;

@@ -5,7 +5,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { appendWaveEvent, appendWaveEvents, createWave, findWave, listReadableWaves, listWaves, readWave, RECENT_WAVES_MS, type WaveFilter, waveDir, wavePath } from "./wave-store.ts";
+import { appendWaveEvent, appendWaveEvents, createWave, findWave, listReadableWaves, listWaves, readWave, RECENT_WAVES_MS, removeWave, sessionWaveFolds, type WaveFilter, waveDir, wavePath, wavesDir } from "./wave-store.ts";
 import { declaration, spec, uuid } from "./wave-test-kit.ts";
 import { restoreEnv } from "../task/core-test-kit.ts";
 
@@ -25,6 +25,13 @@ beforeEach(() => {
 });
 
 const ONE = uuid(1);
+const NEWER_KIND = "from_a_newer_release";
+
+/** Appends an event kind this release does not know to the wave's log. */
+function makeUnreadable(id: string): void {
+  const lastAction = JSON.parse(readFileSync(wavePath(id), "utf8").trimEnd().split("\n").at(-1)!);
+  appendFileSync(wavePath(id), `${JSON.stringify({ ...lastAction, seq: lastAction.seq + 1, data: { kind: NEWER_KIND } })}\n`);
+}
 
 describe("wave records", () => {
 
@@ -127,10 +134,9 @@ for (let i = 0; i < ${appendsPerProcess}; i++) await appendWaveEvents(${JSON.str
     mkdirSync(join(scratch, "stores", plan, "run"), { recursive: true });
     const [readable, unreadable] = ["41", "52"].map((head) => `${head}000000-0000-4000-8000-000000000000`);
     for (const id of [readable, unreadable]) await createWave(declaration(id, { repo: "/r1", tag: `t/${id.slice(0, 2)}`, plan }));
-    const lastAction = JSON.parse(readFileSync(wavePath(unreadable), "utf8").trimEnd().split("\n").at(-1)!);
-    appendFileSync(wavePath(unreadable), `${JSON.stringify({ ...lastAction, seq: lastAction.seq + 1, data: { kind: "from_a_newer_release" } })}\n`);
+    makeUnreadable(unreadable);
 
-    const reason = expect.stringContaining("from_a_newer_release");
+    const reason = expect.stringContaining(NEWER_KIND);
     await expect(readWave(unreadable)).rejects.toMatchObject({ message: reason });
     const filters: WaveFilter[] = [{ repo: "/r1", scope: "all" }, { repo: "/r1", scope: "open" }, {}, { plan }];
     for (const filter of filters) {
@@ -140,4 +146,50 @@ for (let i = 0; i < ${appendsPerProcess}; i++) await appendWaveEvents(${JSON.str
     }
   });
 
+});
+
+describe("sessionWaveFolds", () => {
+  const [own, other, later] = [uuid(71), uuid(72), uuid(73)];
+  const declare = (id: string, origin: string | null) => createWave(declaration(id, { tag: `t/${id}`, plan: null, origin }));
+  const lookup = async (origin = "session-a") => {
+    const { folds, unreadable } = await sessionWaveFolds(origin);
+    return { found: folds.map((fold) => fold.id).sort(), unreadable: unreadable.map((item) => item.id).sort() };
+  };
+
+  test("a second lookup reads no other session's wave log and finds a wave declared since", async () => {
+    await declare(own, "session-a");
+    await declare(other, "session-b");
+    expect(await lookup()).toEqual({ found: [own], unreadable: [] });
+    // Reading the other session's log would now name it as unreadable.
+    makeUnreadable(other);
+    await declare(later, "session-a");
+    expect(await lookup()).toEqual({ found: [own, later], unreadable: [] });
+  });
+
+  test("an unreadable wave is named to every session while its origin is unknown, then to its own only", async () => {
+    await declare(own, "session-a");
+    await declare(other, null);
+    makeUnreadable(other);
+    expect(await lookup()).toEqual({ found: [own], unreadable: [other] });
+    makeUnreadable(own);
+    expect(await lookup()).toEqual({ found: [], unreadable: [other, own].sort() });
+    expect(await lookup("session-b")).toEqual({ found: [], unreadable: [other] });
+  });
+
+  test("a removed wave and one whose home is gone never appear, also when their origins are kept", async () => {
+    for (const id of [own, other, later]) await declare(id, "session-a");
+    expect(await lookup()).toEqual({ found: [own, other, later], unreadable: [] });
+    await removeWave(own);
+    rmSync(realpathSync(waveDir(other)), { recursive: true });
+    expect(await lookup()).toEqual({ found: [later], unreadable: [] });
+  });
+
+  test("lookups filling the origins at once, and a line cut short, lose no wave", async () => {
+    for (const id of [own, other]) await declare(id, "session-a");
+    const expected = { found: [own, other], unreadable: [] };
+    expect(await Promise.all([lookup(), lookup()])).toEqual([expected, expected]);
+    appendFileSync(join(wavesDir(), "index", "origins.jsonl"), '{"id":"');
+    await declare(later, "session-a");
+    for (let look = 0; look < 2; look++) expect(await lookup()).toEqual({ found: [own, other, later], unreadable: [] });
+  });
 });

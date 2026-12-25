@@ -10,7 +10,7 @@ import { callAction } from "../actions/namespaces.ts";
 import { modelsPath } from "../base/models.ts";
 import { failingLogPath } from "../central/central.ts";
 import { caseDir, git, registeredRepo, until, useCoreFixture } from "../task/core-test-kit.ts";
-import { listTasks } from "../task/tasks.ts";
+import { listTasks, taskStart } from "../task/tasks.ts";
 import { useInProcessRunners } from "./runner-test-kit.ts";
 import { landWithFullRun } from "./workspace-full-run.ts";
 import { findWorkspace, updateWorkspace } from "./workspaces.ts";
@@ -73,7 +73,8 @@ test(
     const landedCommit = git(repo, "rev-parse", "main");
     expect(task).toMatchObject({ wave: null, origin: null });
     expect(git(repo, "rev-parse", task!.branch)).toBe(landedCommit);
-    for (const fact of [landedCommit, "rerun: only-this", failingLogPath(first.fullRun!.proof)]) expect(task!.start).toContain(fact);
+    const start = await taskStart(task!);
+    for (const fact of [landedCommit, "rerun: only-this", failingLogPath(first.fullRun!.proof)]) expect(start).toContain(fact);
 
     const second = await followLanded(repo);
 
@@ -109,7 +110,7 @@ test.each([
     const [task] = await listTasks(repo);
     expect(target).toBe("main");
     expect(fullRun!.fixTask?.id).toBe(task!.id);
-    expect(task!.start).toContain('"branch":"main"');
+    expect(await taskStart(task!)).toContain('"branch":"main"');
     expect(git(repo, "rev-parse", task!.branch)).toBe(git(repo, "rev-parse", "main"));
     expect(git(repo, "rev-parse", "--abbrev-ref", "HEAD")).toBe(headBefore);
   },

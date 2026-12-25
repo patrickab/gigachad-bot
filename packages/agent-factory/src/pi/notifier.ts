@@ -3,8 +3,13 @@
  * session of a repository for its plans' waves declared without origin (contract supervisor-notice-routing).
  * A look is one `notices.pending` call through the CLI child (`factoryCall`, `actions-notices.ts`): the core decides
  * and claims, this plugin watches files, sends what it is answered and feeds the widget (`onWaves`)
- * - Looks whenever the watched files change; a slow look (`FALLBACK_MS`) catches a runner that died, which changes no
- *   file. Looks never overlap
+ * - Looks whenever the watched files change, at the time a look names for a notice it held back (`lookAgainAt`) and once
+ *   more `RETRY_MS` after a look or delivery that failed. A slow look (`FALLBACK_MS`) is the safety net for what changes
+ *   no file: a runner that died, an agent gone silent. Looks never overlap
+ * - No transcript is watched: a task is heard through its marker `<task id>.changed` in the tasks dir (contract
+ *   task-records) and the removal of its lock there, all that a runner of an older release writes. The marker of a task
+ *   that is not this origin's starts no look
+ * - A dir watched from now on makes another look follow: what was written between the look's read and the watch is read
  * - What only this process knows goes into each call: the final records it skips, the scouts a tool call waits for
  *   (`skipScout`)
  * - A final, delivered task or wave is skipped only while its file (session file, wave log) is unchanged since a stamp
@@ -18,11 +23,11 @@
  *   not be delivered waits here, in memory only, for the next look: it is never told when the notifier stops before that
  */
 import { mkdirSync, watch, type FSWatcher } from "node:fs";
-import { basename, dirname } from "node:path";
 import { factoryCall } from "./tool.ts";
 import type { ActionResult } from "../core.ts";
 import type { ClaimedNotice } from "../notify/notice-look.ts";
 import type { Notice } from "../notify/notify.ts";
+import { tasksDir } from "../task/tasks.ts";
 import type { TreeInput, TreeWave } from "../views/view-rows.ts";
 import { fileStamp } from "../base/util.ts";
 import { wavePath } from "../wave/wave-store.ts";
@@ -62,6 +67,10 @@ export interface Notifier {
 
 const DEBOUNCE_MS = 500;
 const FALLBACK_MS = 60_000;
+/** A second failure in a row waits for the slow look: each try costs a child process and lines in the log of sendings. */
+const RETRY_MS = 10_000;
+/** The end of a task's marker file, after its id. */
+const CHANGED_SUFFIX = ".changed";
 /** A look's calls have no time limit of their own; a look still running after this loses its claims if the process ends. */
 const STOP_WAIT_MS = 5_000;
 /** `.log` files are runners' output, written all the time: no record changes there. */
@@ -77,11 +86,18 @@ export function startNotifier(options: NotifierOptions): Notifier {
   let running: Promise<void> | undefined;
   let again = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let plannedLook: ReturnType<typeof setTimeout> | undefined;
+  /** When the notice the last look held back is due (epoch ms). */
+  let heldUntil: number | null = null;
+  /** Whether the last look, or a delivery of it, failed. */
+  let hasFailed = false;
   const watchers = new Map<string, FSWatcher>();
-  /** The session ids of this origin's tasks, whose files in their session dirs are watched. */
-  let sessionIds = new Set<string>();
+  /** This origin's tasks: only their markers start a look. */
+  let ownTaskIds = new Set<string>();
+  /** The other tasks whose markers were heard since the running look began: one it finds to be this origin's is read again. */
+  const unknownTaskIds = new Set<string>();
   /** This origin's finished tasks whose notices are delivered, by id: their session file as it was before the read that found them final. */
-  const finishedTasks = new Map<string, { sessionId: string; path: string; stamp: string | null }>();
+  const finishedTasks = new Map<string, { path: string; stamp: string | null }>();
   /** The session file of every task of this origin read so far, by id: stamped before the next read. */
   const sessionPaths = new Map<string, string>();
   /** This origin's waves in the listing's scope that are final and delivered, by id: their log as it was before the read that found them final, their look as last read standing in for a fresh one. */
@@ -98,9 +114,9 @@ export function startNotifier(options: NotifierOptions): Notifier {
   let undeliveredSendings: string[] = [];
   /** The notices of retries that were made, not delivered yet. */
   let untoldRetries: ClaimedNotice[] = [];
-  /** Watches `dir` unless it is watched already; true when it was not. */
-  const watchDir = (dir: string, filter: (name: string | Buffer | null) => boolean): boolean => {
-    if (stopped || watchers.has(dir)) return false;
+  /** Watches `dir` unless it is watched already; a new watch makes another look follow. */
+  const watchDir = (dir: string, filter: (name: string | Buffer | null) => boolean): void => {
+    if (stopped || watchers.has(dir)) return;
     try {
       mkdirSync(dir, { recursive: true });
       const watcher = watch(dir, (_event, name) => {
@@ -109,11 +125,19 @@ export function startNotifier(options: NotifierOptions): Notifier {
       watcher.on("error", () => undefined);
       watcher.unref?.();
       watchers.set(dir, watcher);
-      return true;
+      again = true;
     } catch (error) {
       onError(error);
-      return false;
     }
+  };
+
+  const isTaskNews = (name: string | Buffer | null): boolean => {
+    const file = String(name);
+    if (!file.endsWith(CHANGED_SUFFIX)) return relevant(name);
+    const taskId = file.slice(0, -CHANGED_SUFFIX.length);
+    if (ownTaskIds.has(taskId)) return true;
+    unknownTaskIds.add(taskId);
+    return false;
   };
 
   const unwatch = (dir: string | undefined) => {
@@ -148,6 +172,7 @@ export function startNotifier(options: NotifierOptions): Notifier {
     // One failed wake fails all of its notices with the same error.
     const errors = new Set(outcomes.flatMap((outcome) => (outcome.status === "rejected" ? [outcome.reason as unknown] : [])));
     errors.forEach((error) => onError(error));
+    if (errors.size > 0) hasFailed = true;
     return notices.filter((_notice, index) => outcomes[index].status === "rejected");
   };
 
@@ -160,8 +185,11 @@ export function startNotifier(options: NotifierOptions): Notifier {
 
   const once = async () => {
     if (stopped || options.isTaskSession()) return;
+    // A window that ended is this look's to judge: should the look fail, `RETRY_MS` brings the next one.
+    if (heldUntil !== null && heldUntil <= Date.now()) heldUntil = null;
     await releaseUndelivered();
     untoldRetries = await deliver(untoldRetries);
+    unknownTaskIds.clear();
     const skippedTasks = new Set<string>();
     for (const [id, seen] of finishedTasks) {
       if (fileStamp(seen.path) === seen.stamp) skippedTasks.add(id);
@@ -174,16 +202,13 @@ export function startNotifier(options: NotifierOptions): Notifier {
     const skip = { tasks: [...skippedTasks], waves: [...finishedWaves.keys()], peers: [...settledPeers], scouts: [...reportedScouts, ...[...scoutDirs.keys()].filter((id) => options.skipScout?.(id))] };
     const params = { origin, repo, skip, ...(lastTurnAt === null ? {} : { lastTurnAt }) };
     const look = await factoryCall("notices.pending", params, { cwd: process.cwd(), origin });
-    for (const dir of look.watch.dirs) watchDir(dir, relevant);
-    sessionIds = new Set([...look.tasks.map((task) => task.sessionId), ...[...finishedTasks.values()].map((seen) => seen.sessionId)]);
-    for (const task of look.tasks) {
-      if (task.sessionPath === null) continue;
-      sessionPaths.set(task.id, task.sessionPath);
-      // A session dir watched from now on: what was written to it during this read is read by the next look.
-      if (watchDir(dirname(task.sessionPath), (name) => name === null || [...sessionIds].some((id) => basename(String(name)).includes(id)))) again = true;
-    }
+    heldUntil = look.lookAgainAt === null ? null : Date.parse(look.lookAgainAt);
+    for (const dir of look.watch.dirs) watchDir(dir, dir === tasksDir() ? isTaskNews : relevant);
+    ownTaskIds = new Set([...look.tasks.map((task) => task.id), ...finishedTasks.keys()]);
+    if ([...unknownTaskIds].some((id) => ownTaskIds.has(id))) again = true;
+    for (const task of look.tasks) if (task.sessionPath !== null) sessionPaths.set(task.id, task.sessionPath);
     // A user's edit of the brainstorm from another view shows at the next look at once.
-    if (look.watch.brainstorm !== null && watchDir(look.watch.brainstorm, (name) => name === null || String(name).endsWith(".jsonl"))) again = true;
+    if (look.watch.brainstorm !== null) watchDir(look.watch.brainstorm, (name) => name === null || String(name).endsWith(".jsonl"));
     if (look.retries.length > 0) {
       await retry(look.retries);
       await releaseUndelivered();
@@ -210,7 +235,7 @@ export function startNotifier(options: NotifierOptions): Notifier {
       for (const task of look.tasks) {
         const seen = before.get(task.id);
         // Final when read, the file stamped before that read: a task first read here is read once more first.
-        if (seen !== undefined && seen.path === task.sessionPath && task.isFinal) finishedTasks.set(task.id, { sessionId: task.sessionId, path: seen.path, stamp: seen.stamp });
+        if (seen !== undefined && seen.path === task.sessionPath && task.isFinal) finishedTasks.set(task.id, seen);
       }
     }
     // Kept only while in the look's scope (`settled`): a final wave that left it comes as its kept fold.
@@ -226,16 +251,32 @@ export function startNotifier(options: NotifierOptions): Notifier {
     options.onWaves?.({ ...look.tree, waves: [...look.tree.waves.filter((wave) => !finishedWaves.has(wave.view.id)), ...finishedLooks] });
   };
 
+  /** Sets the one timer of the next look that no file starts: a held notice's time or, after a first failure, a retry. */
+  const planLook = (isRetryDue: boolean) => {
+    clearTimeout(plannedLook);
+    if (stopped) return;
+    const times = [...(heldUntil === null ? [] : [heldUntil]), ...(isRetryDue ? [Date.now() + RETRY_MS] : [])];
+    if (times.length === 0) return;
+    plannedLook = setTimeout(() => void look(), Math.max(0, Math.min(...times) - Date.now()));
+    plannedLook.unref?.();
+  };
+
   const look = (): Promise<void> => {
     if (running) {
       again = true;
       return running;
     }
     running = (async () => {
+      const hadFailed = hasFailed;
       do {
         again = false;
-        await once().catch(onError);
+        hasFailed = false;
+        await once().catch((error: unknown) => {
+          hasFailed = true;
+          onError(error);
+        });
       } while (again && !stopped);
+      planLook(hasFailed && !hadFailed);
     })().finally(() => {
       running = undefined;
     });
@@ -259,6 +300,7 @@ export function startNotifier(options: NotifierOptions): Notifier {
     async stop() {
       stopped = true;
       clearTimeout(timer);
+      clearTimeout(plannedLook);
       clearInterval(fallback);
       for (const watcher of watchers.values()) watcher.close();
       watchers.clear();

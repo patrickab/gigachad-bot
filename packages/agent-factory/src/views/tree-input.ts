@@ -21,7 +21,7 @@ import { readScouts, taskLook, type TaskView, type TaskWave } from "../task/task
 import { listTasks, tagInGroup, type TaskRecord } from "../task/tasks.ts";
 import { errorText, oneLine } from "../base/util.ts";
 import { waveFinal, type EndedFold, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
-import { listReadableWaves, planNameOf, readWaveFolds, UnreadableWave } from "../wave/wave-store.ts";
+import { listReadableWaves, planNameOf, sessionWaveFolds, UnreadableWave } from "../wave/wave-store.ts";
 import { byStarted, coderRow, lookWave, scoutAgentRow, taskWave, type RunPlace, type WaveLook } from "../wave/wave-views.ts";
 import { keptOf } from "../wave/wave-kept.ts";
 import { listWorkspaces, workspaceView } from "../workspace/workspaces.ts";
@@ -155,18 +155,17 @@ function taskViewReader(looks: readonly WaveLook[], files: readonly WaveFile[]):
 
 /**
  * The folds of the final waves the Pi session `origin` declared, narrowed by `filter`, but those in `shownIds`, each
- * with its kept record: one without is computed from its session files (`keptOf`), and when that fails it is in `unknown`, as is every
- * wave that cannot be read: whose it is is not known.
+ * with its kept record: one without is computed from its session files (`keptOf`), and when that fails it is in `unknown`, as are
+ * the session's waves that cannot be read and those whose origin is not known (`sessionWaveFolds`).
  */
 async function sessionEndedFolds(origin: string, shownIds: ReadonlySet<string>, filter: { repo?: string; tag?: string }): Promise<{ ended: EndedFold[]; unknown: Unknown[] }> {
   const isChosen = (fold: WaveFold) =>
     waveFinal(fold.stage) &&
-    fold.origin === origin &&
     !shownIds.has(fold.id) &&
     (filter.repo === undefined || fold.repo === filter.repo) &&
     (filter.tag === undefined || tagInGroup(fold.tag, filter.tag));
   const ended: EndedFold[] = [];
-  const { folds, unreadable } = await readWaveFolds();
+  const { folds, unreadable } = await sessionWaveFolds(origin);
   const unknown: Unknown[] = [...unreadable];
   for (const fold of folds.filter(isChosen)) {
     try {
