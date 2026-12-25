@@ -1,7 +1,10 @@
+// The app's select list: a trigger, boxed or as plain text, and the list of options under it.
+// Escape inside its box closes an open list and reaches nothing around it (components/ui/MenuPopover.tsx).
 "use client"
 
 import { Check, ChevronDown } from "lucide-react"
 import { useRef, useState } from "react"
+import { closeMenuOnEscape } from "@/components/ui/MenuPopover"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useOutsidePress } from "@/hooks/useOutsidePress"
 import { cn } from "@/lib/utils"
@@ -29,6 +32,11 @@ export function StyledSelect({ options, value, onChange, ariaLabel = "Select opt
   useOutsidePress(ref, close, { active: open })
   useEventListener("document", "keydown", (e) => { if (e.key === "Escape") close() }, { active: open })
 
+  const closeToTrigger = () => {
+    ref.current?.querySelector("button")?.focus()
+    close()
+  }
+
   const select = (next: string) => { onChange(next); setOpen(false) }
   const move = (direction: 1 | -1) => {
     if (options.length === 0) return
@@ -45,7 +53,7 @@ export function StyledSelect({ options, value, onChange, ariaLabel = "Select opt
     " ": toggle,
   }
 
-  return <div ref={ref} className={cn("relative", inline && "inline-block")}>
+  return <div ref={ref} className={cn("relative", inline && "inline-block")} onKeyDown={open ? (event) => closeMenuOnEscape(event, closeToTrigger) : undefined}>
     <button type="button" aria-label={ariaLabel} aria-haspopup="listbox" aria-expanded={open} disabled={disabled} onClick={toggle} onKeyDown={(event) => {
       const action = keyActions[event.key]
       if (!action || disabled) return

@@ -1,0 +1,23 @@
+/* React Flow ships a light palette of its own. Mapped to the app's tokens, so its selection box, handles and
+   connection being drawn follow the theme too; Tailwind cannot reach these. */
+.diagram-surface {
+  --xy-background-color: transparent;
+  --xy-background-pattern-color: color-mix(in oklab, var(--ink) 14%, transparent);
+  --xy-node-color: var(--ink);
+  --xy-handle-background-color: var(--ink-muted);
+  --xy-handle-border-color: var(--paper);
+  --xy-edge-stroke: var(--ink-muted);
+  --xy-edge-stroke-selected: var(--ink);
+  --xy-connectionline-stroke: var(--ink-muted);
+  --xy-selection-background-color: var(--hover-overlay);
+  --xy-selection-border: 1px dotted var(--divider-strong);
+  --xy-edge-label-background-color: var(--paper);
+  --xy-edge-label-color: var(--ink-muted);
+  /* Lines, borders and outlines are drawn this much thicker, so that they stay visible zoomed out */
+  --diagram-stroke-scale: 1;
+  background: var(--paper);
+  /* React Flow sets this on its background only: on a card a finger would scroll the page instead of the diagram */
+  touch-action: none;
+}
+.diagram-surface[data-detail="compact"] { --diagram-stroke-scale: 1.5; }
+.diagram-surface[data-detail="minimal"] { --diagram-stroke-scale: 2.5; }

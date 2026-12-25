@@ -1,6 +1,11 @@
+// A trigger with a dropdown menu, and what every menu of components/ui does with Escape.
+// - Escape pressed inside a menu's box ends there, so a panel or dialog around it stays open; pressed anywhere else, the
+//   document listener of the open menu closes it
+// - The trigger must render one element and the menu be the one after it: placement and fading address the second child
+// Used by the menus of the features; PillPopover and StyledSelect share `closeMenuOnEscape`.
 "use client"
 
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react"
 import { animate, useReducedMotion } from "framer-motion"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useOutsidePress } from "@/hooks/useOutsidePress"
@@ -8,6 +13,14 @@ import { cn } from "@/lib/utils"
 
 /** How long a closed menu fades out before it unmounts. */
 const MENU_EXIT_S = 0.12
+
+/** Handles a key pressed inside an open menu's box: Escape runs `close` and reaches nothing around the menu. */
+export function closeMenuOnEscape(event: KeyboardEvent, close: () => void) {
+  if (event.key !== "Escape") return
+  event.preventDefault()
+  event.stopPropagation()
+  close()
+}
 
 interface MenuPopoverState {
   /** Wraps the trigger and the menu; a press outside it closes the menu. */
@@ -74,7 +87,7 @@ function useFlipUp(ref: RefObject<HTMLDivElement | null>, open: boolean) {
 }
 
 /**
- * A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape.
+ * A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the focus back on the trigger.
  *
  * - `trigger` renders the button, `children` the menu; both get the open state, so the menu decides how it appears (conditionally, or inside `AnimatePresence`)
  * - The menu, the element after the trigger, fades and rises from the trigger on mount (`motion-popover` in globals.css): up from a `bottom-full` menu, down otherwise
@@ -116,8 +129,12 @@ export function MenuPopover({ trigger, children, className }: {
       clearTimeout(done)
     }
   }, [ref, open, leaving])
+  const closeToTrigger = () => {
+    ref.current?.querySelector("button")?.focus()
+    close()
+  }
   return (
-    <div ref={ref} data-menu-popover className={cn("relative", className)}>
+    <div ref={ref} data-menu-popover className={cn("relative", className)} onKeyDown={open ? (event) => closeMenuOnEscape(event, closeToTrigger) : undefined}>
       {trigger(open, toggle)}
       {children(shown, close)}
     </div>

@@ -65,7 +65,6 @@
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
     "remark-parse": "^11.0.0",
-    "roughjs": "^4.6.6",
     "shiki": "^4.6.1",
     "streamdown": "^2.8.3",
     "tailwind-merge": "^3.7.3",

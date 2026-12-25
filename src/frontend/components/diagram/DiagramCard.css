@@ -1,0 +1,15 @@
+/* Outlines of a diagram card. In an editable diagram the keyboard focus sits on React Flow's node, the card's parent. */
+.diagram-card-selected {
+  outline: calc(2px * var(--diagram-stroke-scale, 1)) solid var(--ink);
+  outline-offset: 2px;
+}
+.diagram-card:focus-visible,
+.react-flow__node:focus-visible > .diagram-card {
+  outline: calc(2px * var(--diagram-stroke-scale, 1)) dashed var(--ink-muted);
+  outline-offset: 2px;
+}
+/* Both at once: two solid lines. */
+.diagram-card-selected:focus-visible,
+.react-flow__node:focus-visible > .diagram-card-selected {
+  outline: calc(5px * var(--diagram-stroke-scale, 1)) double var(--ink);
+}

@@ -175,6 +175,20 @@ describe('applyOperations', () => {
     assert.doesNotMatch(cleared.sources['model.c4'], /description/)
   })
 
+  it('sets and clears the label of a connection between nested elements', async () => {
+    const unlabelled = SOURCE.replace("    api = container 'API'\n", "    api = container 'API'\n    db = container 'DB'\n    api -> shop.db\n")
+    const labelled = unlabelled.replace('api -> shop.db', "api -> shop.db 'reserves stock'")
+    const relabel = async (source: string, label: string) => {
+      const { model } = await apply([], {}, source)
+      const edges = model.views.find((view) => view.id === 'shopView')!.edges
+      const relation = edges.find((edge) => edge.target === 'shop.db')!.relations[0]
+      const result = await apply([{ op: 'setLabel', relation, label }], {}, source)
+      return result.sources['model.c4']
+    }
+    assert.equal(await relabel(unlabelled, 'reserves stock'), labelled)
+    assert.equal(await relabel(labelled, ''), unlabelled)
+  })
+
   it('marks views built from element includes and excludes as editable', async () => {
     const { model } = await apply([])
     assert.deepEqual(Object.fromEntries(model.views.map((view) => [view.id, [view.editable, view.scope, view.file]])), {

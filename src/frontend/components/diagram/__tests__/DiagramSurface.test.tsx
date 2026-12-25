@@ -1,0 +1,171 @@
+// Tests of the camera a diagram's users rely on: what moves the view, by how much, and what does not.
+// React Flow is the real one; only the box sizes it asks jsdom for are given.
+import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react"
+import { createRef } from "react"
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import type { Edge, Node } from "@xyflow/react"
+import { DiagramSurface, type DiagramSurfaceHandle, type DiagramSurfaceProps } from "../DiagramSurface"
+import { nestCards, type NestableCard } from "../nestedNodes"
+import { useDiagramDetail } from "../useDiagramDetail"
+
+const BOX = { width: 800, height: 600 }
+const CARD = { width: 200, height: 100 }
+
+const DetailCard = () => <span>{useDiagramDetail()}</span>
+const nodeTypes = { card: DetailCard }
+const card = (id: string, x: number, y: number, parent?: string): NestableCard => ({ id, position: { x, y }, parent, ...CARD })
+const flowNodes = (cards: NestableCard[]): Node[] =>
+  nestCards(cards, () => ({ type: "card", data: {}, measured: CARD }))
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
+  // Glides are jumps, so a move is complete when the call returns
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
+  for (const side of ["offset", "client"]) {
+    vi.spyOn(HTMLElement.prototype, `${side}Width` as "offsetWidth", "get").mockReturnValue(BOX.width)
+    vi.spyOn(HTMLElement.prototype, `${side}Height` as "offsetHeight", "get").mockReturnValue(BOX.height)
+  }
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+function renderSurface(cards: NestableCard[], props: Partial<DiagramSurfaceProps<Node, Edge>> = {}) {
+  const ref = createRef<DiagramSurfaceHandle>()
+  const surface = (shown: NestableCard[]) =>
+    <DiagramSurface ref={ref} label="Diagram" mode="view" framing="readable-start" nodes={flowNodes(shown)} edges={[]} nodeTypes={nodeTypes} {...props} />
+  const { rerender } = render(surface(cards))
+  // React Flow hands out its instance after a tick, only then the first view starts to settle
+  act(() => { vi.advanceTimersByTime(10) })
+  act(() => { vi.advanceTimersByTime(1000) })
+  const viewport = () => ref.current!.flow!.getViewport()
+  return {
+    handle: () => ref.current!,
+    show: (shown: NestableCard[]) => act(() => rerender(surface(shown))),
+    viewport,
+    screenSpot: ({ position }: NestableCard) => ({ x: position.x * viewport().zoom + viewport().x, y: position.y * viewport().zoom + viewport().y }),
+  }
+}
+
+it("keeps a held card at its spot on the screen when the next nodes move it", () => {
+  const { handle, show, screenSpot } = renderSurface([card("plan", 0, 0), card("task", 40, 60, "plan")])
+  const before = screenSpot(card("task", 40, 60))
+  act(() => handle().hold("task"))
+  show([card("plan", 100, 0), card("task", 340, 260, "plan")])
+  expect(screenSpot(card("task", 340, 260))).toEqual(before)
+})
+
+it.each([["null", null], ["a card that is gone", "old"]])("frames the graph anew after holding %s", (_name, heldId) => {
+  const { handle, show, viewport } = renderSurface([card("old", 0, 0)])
+  const firstView = viewport()
+  act(() => { void handle().flow!.setViewport({ x: -900, y: -900, zoom: 0.5 }) })
+  act(() => handle().hold(heldId))
+  show([card("new", 0, 0)])
+  expect(viewport()).toEqual(firstView)
+})
+
+it("reveals a card by the least distance, and does not move for one that is visible or unknown", () => {
+  const { handle, viewport } = renderSurface([card("near", 0, 0), card("far", 2000, 0)])
+  const before = viewport()
+  act(() => { handle().reveal("near"); handle().reveal("unknown") })
+  expect(viewport()).toEqual(before)
+
+  act(() => handle().reveal("far"))
+  const { x, y, zoom } = viewport()
+  expect({ y, zoom }).toEqual({ y: before.y, zoom: before.zoom })
+  const rightEdge = (2000 + CARD.width) * zoom + x
+  expect(rightEdge).toBeLessThanOrEqual(BOX.width)
+  expect(rightEdge).toBeGreaterThan(BOX.width - 40)
+})
+
+it.each(["fit", "readable-start"] as const)("never moves the %s view for new nodes alone", (framing) => {
+  const { show, viewport } = renderSurface([card("a", 0, 0)], { framing })
+  const before = viewport()
+  show([card("a", 500, 500), card("b", 3000, 3000)])
+  act(() => { vi.advanceTimersByTime(1000) })
+  expect(viewport()).toEqual(before)
+})
+
+it("keeps the view of an empty editable diagram when a card is added after a press on it", () => {
+  const { handle, show, viewport } = renderSurface([], { mode: "edit", framing: "fit" })
+  expect(handle().flow).not.toBeNull()
+  const before = viewport()
+  fireEvent.pointerDown(screen.getByRole("group", { name: "Diagram" }))
+  show([card("drawn", 500, 400)])
+  act(() => { vi.advanceTimersByTime(1000) })
+  expect(viewport()).toEqual(before)
+})
+
+it.each([
+  ["fit", false], ["readable-start", false], ["fit", true],
+] as const)("frames the first cards that reach an empty editable diagram by itself (%s, autoFit %s)", (framing, autoFit) => {
+  const cards = [card("a", 900, 700), card("b", 3000, 2000)]
+  const filled = renderSurface(cards, { mode: "edit", framing, autoFit })
+  const expected = filled.viewport()
+  cleanup()
+
+  const { show, viewport } = renderSurface([], { mode: "edit", framing, autoFit })
+  expect(viewport()).not.toEqual(expected)
+  show(cards)
+  expect(viewport()).toEqual(expected)
+})
+
+it("has no flow in view mode until there is a card", () => {
+  expect(renderSurface([]).handle().flow).toBeNull()
+})
+
+it("zooms a mouse wheel at the pointer and pans a trackpad", () => {
+  const { viewport } = renderSurface([card("a", 0, 0)])
+  const surface = screen.getByRole("group", { name: "Diagram" })
+  const wheel = (init: WheelEventInit & { wheelDeltaY: number }, timeStamp: number) => {
+    const event = createEvent.wheel(surface, init)
+    Object.defineProperties(event, { wheelDeltaY: { value: init.wheelDeltaY }, timeStamp: { value: timeStamp } })
+    fireEvent(surface, event)
+  }
+  const start = viewport()
+  const pointer = { clientX: 300, clientY: 200 }
+  const underPointer = () => [(pointer.clientX - viewport().x) / viewport().zoom, (pointer.clientY - viewport().y) / viewport().zoom]
+  const [flowX, flowY] = underPointer()
+
+  wheel({ ...pointer, deltaY: -120, wheelDeltaY: 120 }, 1000)
+  expect(viewport().zoom).toBeGreaterThan(start.zoom)
+  expect(underPointer()[0]).toBeCloseTo(flowX!)
+  expect(underPointer()[1]).toBeCloseTo(flowY!)
+
+  const zoomed = viewport()
+  wheel({ ...pointer, deltaX: 3, deltaY: 5, wheelDeltaY: -15 }, 2000)
+  // The same swipe, fast enough to look like a notch
+  wheel({ ...pointer, deltaY: 40, wheelDeltaY: -120 }, 2016)
+  expect(viewport()).toEqual({ x: zoomed.x - 3, y: zoomed.y - 45, zoom: zoomed.zoom })
+})
+
+it("tells cards how much to show by the zoom on the screen, whatever its host's scale", () => {
+  const { handle } = renderSurface([card("a", 0, 0)], { hostScale: 0.5 })
+  const zoomTo = (zoom: number) => act(() => { void handle().flow!.setViewport({ x: 0, y: 0, zoom }) })
+  for (const [zoom, detail] of [[0.65, "full"], [0.64, "compact"], [0.34, "minimal"]] as const) {
+    zoomTo(zoom)
+    expect(screen.getByText(detail)).toBeInTheDocument()
+  }
+})
+
+it("brings a nested card that gets the keyboard focus into view, and moves nothing for a visible one", () => {
+  const cards = [card("near", 0, 0), card("plan", 2000, 1500), card("task", 2040, 1560, "plan")]
+  const { viewport, screenSpot } = renderSurface(cards, { mode: "edit" })
+  const focusCard = (id: string) => act(() => document.querySelector<HTMLElement>(`.react-flow__node[data-id="${id}"]`)!.focus())
+  const before = viewport()
+
+  focusCard("near")
+  expect(viewport()).toEqual(before)
+
+  focusCard("task")
+  const { x, y } = screenSpot(cards[2]!)
+  const { zoom } = viewport()
+  expect(zoom).toBe(before.zoom)
+  expect(x).toBeGreaterThanOrEqual(0)
+  expect(y).toBeGreaterThanOrEqual(0)
+  expect(x + CARD.width * zoom).toBeLessThanOrEqual(BOX.width)
+  expect(y + CARD.height * zoom).toBeLessThanOrEqual(BOX.height)
+})

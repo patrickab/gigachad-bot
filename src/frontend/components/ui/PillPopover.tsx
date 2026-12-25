@@ -1,6 +1,7 @@
 // Pill trigger with an animated popover panel, inline or portaled to `document.body` at the trigger.
 // Traps: a portaled panel is positioned from the trigger's rect, measured on open and on resize;
 // `align="center"` also needs the panel's own width, so it is placed again once the panel has mounted.
+// Escape inside the trigger or the panel, portaled or not, closes the popover and reaches nothing around it.
 // Used by the pickers and popovers in features/pi and by CommandPicker and PopoverSelector.
 
 "use client"
@@ -8,6 +9,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react"
 import { createPortal } from "react-dom"
+import { closeMenuOnEscape } from "@/components/ui/MenuPopover"
 import { useEventListener } from "@/hooks/useEventListener"
 import { cn } from "@/lib/utils"
 
@@ -140,7 +142,12 @@ export function PillPopover({
       panelClassName,
     )}
   >{children}</motion.div>}</AnimatePresence>
-  return <div ref={rootRef} onKeyDown={onKeyDown} className="relative min-w-0">
+  // A portaled panel's keys arrive here too: React bubbles them through the component tree
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(event)
+    if (open) closeMenuOnEscape(event, close)
+  }
+  return <div ref={rootRef} onKeyDown={handleKeyDown} className="relative min-w-0">
     <button
       ref={triggerRef}
       type="button"

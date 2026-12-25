@@ -72,69 +72,25 @@ export function graphFromView(view: ArchitectureView): DiagramGraph {
 /** Room a parent keeps around its children, and above them for its own title (as the C4 service's layout does). */
 const FRAME_PADDING = 32
 const FRAME_TITLE = 64
-/** Space between siblings that had to be pushed apart. */
-const SIBLING_GAP = 24
-
 /**
- * Makes every node fit what it shows, once, before anything is drawn: each is
- * at least `minWidth` wide, overlapping siblings are pushed right (with
- * everything inside them), and each parent grows around its children. Done
- * innermost first, so a child that grows pushes its siblings and its parent
- * grows to hold them, all the way up. Nothing ever shrinks, and a layout that
- * already fits comes back unchanged.
+ * Grows each frame on the sides where a child lies outside it, innermost first.
+ * Every other node is drawn as saved, and comes back as the same object.
  */
-export function fitGraph(nodes: DiagramNode[], minWidth: (node: DiagramNode) => number): DiagramNode[] {
-  const byId = new Map(nodes.map((node) => [node.id, node]))
-  const children = new Map<string | null, string[]>()
-  for (const node of nodes) {
-    const parent = node.parent && byId.has(node.parent) ? node.parent : null
-    children.set(parent, [...children.get(parent) ?? [], node.id])
+export function growFrames(nodes: DiagramNode[]): DiagramNode[] {
+  const grow = (node: DiagramNode): DiagramNode => {
+    const own = edgesOf(node)
+    const children = nodes.filter((child) => child.parent === node.id).map((child) => edgesOf(grow(child)))
+    const left = Math.min(own.left, ...children.filter((child) => child.left < own.left).map((child) => child.left - FRAME_PADDING))
+    const top = Math.min(own.top, ...children.filter((child) => child.top < own.top).map((child) => child.top - FRAME_TITLE))
+    const right = Math.max(own.right, ...children.filter((child) => child.right > own.right).map((child) => child.right + FRAME_PADDING))
+    const bottom = Math.max(own.bottom, ...children.filter((child) => child.bottom > own.bottom).map((child) => child.bottom + FRAME_PADDING))
+    const holdsItsChildren = left === own.left && top === own.top && right === own.right && bottom === own.bottom
+    return holdsItsChildren ? node : { ...node, position: { x: left, y: top }, width: right - left, height: bottom - top }
   }
-  const rect = (id: string) => rectOf(byId.get(id)!)
-  const shift = (id: string, dx: number) => {
-    const node = byId.get(id)!
-    byId.set(id, { ...node, position: { x: node.position.x + dx, y: node.position.y } })
-    for (const child of children.get(id) ?? []) shift(child, dx)
-  }
-  const fit = (parent: string | null) => {
-    const ids = children.get(parent) ?? []
-    for (const id of ids) fit(id)
-    // Left to right; a push can only move a node further right, so repeat until nothing overlaps.
-    for (let moved = true; moved;) {
-      moved = false
-      const ordered = [...ids].sort((a, b) => rect(a).x - rect(b).x || rect(a).y - rect(b).y)
-      for (let j = 1; j < ordered.length; j++) {
-        for (let i = 0; i < j; i++) {
-          const a = rect(ordered[i]!)
-          const b = rect(ordered[j]!)
-          if (b.x >= a.x + a.width || b.y >= a.y + a.height || a.y >= b.y + b.height) continue
-          shift(ordered[j]!, a.x + a.width + SIBLING_GAP - b.x)
-          moved = true
-        }
-      }
-    }
-    if (parent === null) return
-    const node = byId.get(parent)!
-    const own = rect(parent)
-    const inner = ids.map(rect)
-    const x = Math.min(own.x, ...inner.map((child) => child.x - FRAME_PADDING))
-    const y = Math.min(own.y, ...inner.map((child) => child.y - FRAME_TITLE))
-    const right = Math.max(own.x + Math.max(own.width, minWidth(node)), ...inner.map((child) => child.x + child.width + FRAME_PADDING))
-    const bottom = Math.max(own.y + own.height, ...inner.map((child) => child.y + child.height + FRAME_PADDING))
-    if (x !== own.x || y !== own.y || right - x !== own.width || bottom - y !== own.height) byId.set(parent, { ...node, position: { x, y }, width: right - x, height: bottom - y })
-  }
-  for (const node of nodes) {
-    const width = minWidth(node)
-    if ((children.get(node.id) ?? []).length === 0 && width > rect(node.id).width) byId.set(node.id, { ...node, width })
-  }
-  fit(null)
-  // Untouched nodes keep their identity, so nothing downstream sees a change that did not happen.
-  return nodes.map((node) => {
-    const next = byId.get(node.id)!
-    const same = next.position.x === node.position.x && next.position.y === node.position.y && next.width === node.width && next.height === node.height
-    return same ? node : next
-  })
+  return nodes.map(grow)
 }
+
+const edgesOf = ({ position, width, height }: DiagramNode) => ({ left: position.x, top: position.y, right: position.x + width, bottom: position.y + height })
 
 interface GraphChange {
   /** Model, view, and layout operations, in the order to apply them. */
@@ -165,6 +121,9 @@ export function diffGraph(before: DiagramGraph, after: DiagramGraph, view: strin
     const title = node.title.trim()
     if (isDraft(node.id)) {
       if (!title) { drafts.push(node); continue }
+      // Titled before this edit: the write that creates it is still under way.
+      const isBeingCreated = Boolean(previous.get(node.id)?.title.trim())
+      if (isBeingCreated) continue
       ops.push({
         // Drawn nodes are components unless chosen otherwise; systems and containers come from the tree.
         op: "addElement", parent: node.parent, kind: node.kind || (kinds.includes("component") ? "component" : kinds[0] ?? "component"), title,

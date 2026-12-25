@@ -1,18 +1,25 @@
+// One connection of the architecture diagram: a DiagramLine plus what only the editor has, the bend handle and label editing.
+// - The connections of a selected card are lit, so they can be followed through a dense diagram
+// - A bend always means the same: how far off the midpoint between the two card centres the connection passes, see `bendPoint`
+// - Without a route (libavoid not loaded, or it cannot route this one) an elbow through that same point stands in,
+//   so a connection keeps its bend when its route arrives
 "use client"
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
-import { BaseEdge, type EdgeProps } from "@xyflow/react"
-import { edgeSketchPaths, roughSeed } from "@/features/editor/architecture/architectureSketch"
+import { useStore, type EdgeProps } from "@xyflow/react"
+import { DiagramLine } from "@/components/diagram/DiagramLine"
 import type { DiagramEdge } from "@/features/editor/architecture/diagramGraph"
+import { useDiagramDetail } from "@/components/diagram/useDiagramDetail"
 import { trackPointer } from "@/lib/pointer"
+import { cn } from "@/lib/utils"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import {
-  CORNER_RADIUS, arrowHeadPath, bendPoint, bendThrough, normalOffset, normalPoint, orthogonalRoute, polylineMidpoint, roundedPath,
-  type EdgeAttachment, type EdgeStyle, type Point, type RouteCard,
+  bendPoint, bendThrough, orthogonalRoute, polylineMidpoint,
+  type EdgeAttachment, type EdgeStyle, type Point, type RouteCard, type Side,
 } from "@/lib/domain/edgeRouting"
-import { cn } from "@/lib/utils"
 import type { GraphFlowEdge } from "./architectureFlow"
+import "./ArchitectureEdge.css"
 
 /** What the surface lets a user do to a connection; absent when read-only. */
 export interface EdgeEdits {
@@ -36,94 +43,46 @@ export interface EdgeGeometry {
 
 export const EdgeGeometryContext = createContext<EdgeGeometry>({ edgeStyle: "elbow", cards: new Map(), attachments: new Map(), routes: null, bendPreview: null })
 
-// A routed connection drawn curved: its corners rounded this far, so it flows instead of stepping.
-const CURVE_RADIUS = 48
+/** How far a stand-in elbow leaves a card before it turns. */
+const STUB_LENGTH = 16
 
-// A connection label wraps at about this many characters, roughly 90px in the
-// 13px hand-drawn font, so it fits the gap between two neighbouring cards.
-const LABEL_LINE_CHARS = 12
-const LABEL_LINE_HEIGHT = 15
+const OUTWARD: Record<Side, Point> = { top: { x: 0, y: -1 }, right: { x: 1, y: 0 }, bottom: { x: 0, y: 1 }, left: { x: -1, y: 0 } }
 
-/** A label split into lines of whole words, each at most `LABEL_LINE_CHARS` unless one word is longer. */
-function wrapLabel(label: string): string[] {
-  const lines: string[] = []
-  for (const word of label.split(/\s+/).filter(Boolean)) {
-    const last = lines.at(-1)
-    if (last !== undefined && last.length + 1 + word.length <= LABEL_LINE_CHARS) lines[lines.length - 1] = `${last} ${word}`
-    else lines.push(word)
-  }
-  return lines
+const stubEnd = ({ x, y, position }: EdgeAttachment["source"]): Point =>
+  ({ x: x + OUTWARD[position].x * STUB_LENGTH, y: y + OUTWARD[position].y * STUB_LENGTH })
+
+/** The two corners an elbow between two points may turn at. */
+const cornersBetween = (a: Point, b: Point): Point[] => [{ x: b.x, y: a.y }, { x: a.x, y: b.y }]
+
+/** How the path a-b-c goes on at b: straight, around a corner, or back over itself. */
+function turnAt(a: Point, b: Point, c: Point): "straight" | "corner" | "back" {
+  const before = { x: b.x - a.x, y: b.y - a.y }
+  const after = { x: c.x - b.x, y: c.y - b.y }
+  if (Math.abs(before.x * after.y - before.y * after.x) > 0.01) return "corner"
+  return before.x * after.x + before.y * after.y < 0 ? "back" : "straight"
 }
 
-/** How dragging or nudging the bend handle moves a connection: along one axis, or off its line in any direction. */
-type BendAxis = "x" | "y" | "free"
+const TURN_COST = { straight: 0, corner: 1, back: 100 }
 
-/** The arrow keys that nudge the bend, and by which sign. */
-const NUDGES: Record<BendAxis, Partial<Record<string, 1 | -1>>> = {
-  free: { ArrowUp: 1, ArrowDown: -1, ArrowLeft: -1, ArrowRight: 1 },
-  x: { ArrowLeft: -1, ArrowRight: 1 },
-  y: { ArrowUp: -1, ArrowDown: 1 },
+/** An elbow between two attach points that passes `via`, of the possible ones the one with the fewest turns. */
+function elbowThrough({ source, target }: EdgeAttachment, via: Point): Point[] {
+  const start = stubEnd(source)
+  const end = stubEnd(target)
+  const elbows = cornersBetween(start, via).flatMap((first) => cornersBetween(via, end).map((second) => {
+    const stops = [source, start, first, via, second, end, target]
+    const points = stops.filter((point, index) => index === 0 || Math.hypot(point.x - stops[index - 1].x, point.y - stops[index - 1].y) > 0.01)
+    const turns = points.slice(1, -1).map((point, index) => turnAt(points[index], point, points[index + 2]))
+    // Rounding a corner at `via` would miss it, so that one weighs more than any detour
+    const turnsAtVia = turns[points.indexOf(via) - 1] === "corner"
+    const cost = turns.reduce((sum, turn) => sum + TURN_COST[turn], turnsAtVia ? 10 : 0)
+    return { points: points.filter((_, index) => index === 0 || index === points.length - 1 || turns[index - 1] !== "straight"), cost }
+  }))
+  return elbows.reduce((best, elbow) => elbow.cost < best.cost ? elbow : best).points
 }
 
-interface EdgeShape {
-  rough: boolean
-  edgePath: string
-  arrows: string
-  /** Where the bend handle sits; null when the connection cannot be bent. */
-  handle: Point | null
-  labelPoint: Point
-  axis: BendAxis | null
-  /** The bend that makes the connection pass this point. */
-  project: (point: Point) => number | null
-}
-
-// Routed (once libavoid has loaded): libavoid's path, which passes the bend
-// point; `bend` offsets that point from the midpoint between the card centres,
-// along the normal of the line joining them, as the saved positions store it.
-// Unrouted: curved `bend` is relative to the chord (endpoint-to-endpoint line),
-// elbow `bend` is the Z's middle-lane offset along its axis. All stay correct as nodes drag.
-function edgeShape(elbow: boolean, bend: number, route: readonly Point[] | undefined, attachment: EdgeAttachment | undefined, source: RouteCard | undefined, target: RouteCard | undefined): EdgeShape | null {
-  if (route) {
-    if (!source || !target) return null
-    const through = bend ? bendPoint(source, target, bend) : polylineMidpoint(route)
-    return {
-      rough: !elbow,
-      edgePath: roundedPath(route, elbow ? CORNER_RADIUS : CURVE_RADIUS),
-      arrows: arrowHeadPath(route[route.length - 1], route[route.length - 2]),
-      handle: through,
-      labelPoint: through,
-      axis: "free",
-      project: (point) => bendThrough(source, target, point),
-    }
-  }
-  if (!attachment) return null
-  const { source: from, target: to } = attachment
-  if (elbow) {
-    const { points, d, axis, handle } = orthogonalRoute(from, to, bend)
-    const laneBase = axis ? (from[axis] + to[axis]) / 2 : 0
-    return {
-      rough: false,
-      edgePath: d,
-      arrows: arrowHeadPath(points[points.length - 1], points[points.length - 2] ?? from),
-      handle,
-      labelPoint: handle ?? points[Math.floor(points.length / 2)],
-      axis,
-      project: (point) => axis ? point[axis] - laneBase : null,
-    }
-  }
-  // A quadratic Bézier does not pass through its control point, so the
-  // control sits twice as far out as the point the user actually sees.
-  const pathPoint = normalPoint(from, to, bend)
-  const control = normalPoint(from, to, 2 * bend)
-  return {
-    rough: true,
-    edgePath: `M ${from.x} ${from.y} Q ${control.x} ${control.y} ${to.x} ${to.y}`,
-    arrows: arrowHeadPath(to, control),
-    handle: pathPoint,
-    labelPoint: pathPoint,
-    axis: "free",
-    project: (point) => normalOffset(from, to, point),
-  }
+/** The arrow keys that nudge the bend, and the way each moves it. */
+const NUDGES: Partial<Record<string, Point>> = {
+  ArrowUp: OUTWARD.top, ArrowRight: OUTWARD.right, ArrowDown: OUTWARD.bottom, ArrowLeft: OUTWARD.left,
 }
 
 export function ArchitectureEdge({ id, source, target, data, selected }: EdgeProps<GraphFlowEdge>) {
@@ -131,6 +90,8 @@ export function ArchitectureEdge({ id, source, target, data, selected }: EdgePro
   const stopDragRef = useRef<(() => void) | null>(null)
   // End a drag still running at unmount so its window listeners do not leak.
   useEffect(() => () => stopDragRef.current?.(), [])
+  const joinsSelectedCard = useStore(({ nodeLookup }) => !!nodeLookup.get(source)?.selected || !!nodeLookup.get(target)?.selected)
+  const detail = useDiagramDetail()
   const [editingLabel, setEditingLabel] = useState(false)
   // Deselecting ends label editing.
   useResetOnChange(selected, (isSelected) => { if (!isSelected) setEditingLabel(false) })
@@ -148,20 +109,22 @@ export function ArchitectureEdge({ id, source, target, data, selected }: EdgePro
   const attachment = attachments.get(id)
   const sourceCard = cards.get(source)
   const targetCard = cards.get(target)
-  const geometry = useMemo(
-    () => edgeShape(edgeStyle === "elbow", bend, route, attachment, sourceCard, targetCard),
-    [edgeStyle, bend, route, attachment, sourceCard, targetCard],
-  )
-  const sketch = useMemo(
-    () => geometry?.rough ? edgeSketchPaths(geometry.edgePath, roughSeed(id), selected ? 2 : 1.7) : [],
-    [geometry, id, selected],
-  )
+  const via = useMemo(() => bend && sourceCard && targetCard ? bendPoint(sourceCard, targetCard, bend) : null, [bend, sourceCard, targetCard])
+  const points = useMemo(() => {
+    if (route) return route
+    if (!attachment) return []
+    return via ? elbowThrough(attachment, via) : orthogonalRoute(attachment.source, attachment.target, 0).points
+  }, [route, attachment, via])
 
-  if (!geometry) return null
-  const { labelPoint, handle, axis } = geometry
-  const edgeProps = { className: cn("architecture-diagram-edge", selected && "architecture-diagram-edge-selected"), pointerEvents: "none" as const, stroke: "currentColor" }
+  if (!sourceCard || !targetCard || points.length < 2) return null
+  const handle = via ?? polylineMidpoint(points)
 
-  const startDrag = (event: ReactPointerEvent<SVGCircleElement>) => {
+  const startLabelEdit = () => {
+    if (!edit) return
+    setLabelDraft(data?.label ?? "")
+    setEditingLabel(true)
+  }
+  const startDrag = (event: ReactPointerEvent<SVGGElement>) => {
     event.preventDefault()
     event.stopPropagation()
     // The latest bend, read when the drag ends: a parent update must not run inside a state updater.
@@ -170,11 +133,8 @@ export function ArchitectureEdge({ id, source, target, data, selected }: EdgePro
       (pointer) => {
         const point = edit?.toFlowPoint(pointer.clientX, pointer.clientY)
         if (!point) return
-        const value = geometry.project(point)
-        if (value !== null) {
-          latest = value
-          edit?.onBendPreview(id, value)
-        }
+        latest = bendThrough(sourceCard, targetCard, point)
+        edit?.onBendPreview(id, latest)
       },
       () => {
         stopDragRef.current = null
@@ -183,29 +143,47 @@ export function ArchitectureEdge({ id, source, target, data, selected }: EdgePro
       },
     )
   }
-  const nudge = (event: KeyboardEvent<SVGCircleElement>) => {
-    const sign = axis && NUDGES[axis][event.key]
-    if (!sign) return
+  const nudge = (event: KeyboardEvent<SVGGElement>) => {
+    const direction = NUDGES[event.key]
+    if (!direction) return
     event.preventDefault()
-    edit?.onPathChange(id, { bend: savedBend + sign * (event.shiftKey ? 10 : 1) })
+    // A connection without a bend starts from where its handle is
+    const bendAtHandle = bendThrough(sourceCard, targetCard, handle)
+    const moved = bendThrough(sourceCard, targetCard, { x: handle.x + direction.x, y: handle.y + direction.y }) - bendAtHandle
+    // A key along the connection moves nothing
+    if (Math.abs(moved) < 0.01) return
+    edit?.onPathChange(id, { bend: bendAtHandle + Math.sign(moved) * (event.shiftKey ? 10 : 1) })
   }
 
-  return <>
-    <g onDoubleClick={() => { if (edit) { setLabelDraft(data?.label ?? ""); setEditingLabel(true) } }}>
-      <BaseEdge id={id} path={geometry.edgePath} interactionWidth={20} style={{ stroke: "transparent" }} />
+  const isLabelEdited = !!selected && editingLabel && !!edit
+  const label = isLabelEdited
+    ? (
+      <input
+        autoFocus aria-label="Connection label" placeholder="Label" value={labelDraft}
+        onChange={(event) => setLabelDraft(event.target.value)} onBlur={commitLabel}
+        // Else selecting a word by double click would start the edit over
+        onDoubleClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur() }
+          else if (event.key === "Escape") { event.preventDefault(); setEditingLabel(false) }
+        }}
+        className="block nodrag nopan nowheel h-7 w-36 rounded-md bg-surface-elevated px-2 text-center text-ink outline-none ring-1 ring-inset ring-ink-muted/40 placeholder:text-ink-faint focus:ring-ink-muted/70 pointer-coarse:h-11"
+      />
+    )
+    // Zoomed out it is drawn larger, where a second line would reach the card above
+    : data?.label && <span className={cn("block w-max rounded bg-paper px-1 text-center", detail === "full" ? "max-w-24 text-balance break-words" : "max-w-36 truncate")}>{data.label}</span>
+
+  return (
+    <g onDoubleClick={startLabelEdit}>
+      <DiagramLine points={points} shape={edgeStyle} selected={selected} emphasis={joinsSelectedCard ? "lit" : "normal"} label={label} labelAbove={handle} isLabelEdited={isLabelEdited}>
+        {selected && edit && (
+          <g role="button" tabIndex={0} aria-label="Adjust connection curve" aria-keyshortcuts={Object.keys(NUDGES).join(" ")}
+            transform={`translate(${handle.x} ${handle.y})`} className="architecture-bend-handle nodrag nopan" onPointerDown={startDrag} onKeyDown={nudge}>
+            <circle className="architecture-bend-handle-reach" />
+            <circle className="architecture-bend-handle-knob" />
+          </g>
+        )}
+      </DiagramLine>
     </g>
-    {geometry.rough
-      ? sketch.map((path, index) => <path key={index} d={path.d} fill="none" strokeWidth={path.strokeWidth} strokeLinecap="round" {...edgeProps} />)
-      : <path d={geometry.edgePath} fill="none" strokeWidth={selected ? 2 : 1.6} strokeLinecap="round" strokeLinejoin="round" {...edgeProps} />}
-    <path d={geometry.arrows} fill="currentColor" strokeWidth={1.2} strokeLinejoin="round" {...edgeProps} />
-    {selected && editingLabel && edit
-      ? <foreignObject x={labelPoint.x - 70} y={labelPoint.y - 26} width={140} height={24} overflow="visible"><input autoFocus aria-label="Connection label" value={labelDraft} placeholder="Label" onChange={(event) => setLabelDraft(event.target.value)} onBlur={commitLabel} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur() } else if (event.key === "Escape") { event.preventDefault(); setEditingLabel(false) } }} className="architecture-diagram-edge-label-input nodrag nopan nowheel" /></foreignObject>
-      : data?.label && (
-        // Lines stack upwards, so the last sits where a one-line label would.
-        <text y={labelPoint.y - 12 - (wrapLabel(data.label).length - 1) * LABEL_LINE_HEIGHT} className="architecture-diagram-edge-label" textAnchor="middle" dominantBaseline="central">
-          {wrapLabel(data.label).map((line, index) => <tspan key={index} x={labelPoint.x} dy={index === 0 ? 0 : LABEL_LINE_HEIGHT}>{line}</tspan>)}
-        </text>
-      )}
-    {selected && handle && edit && <circle cx={handle.x} cy={handle.y} r={6} role="button" tabIndex={0} aria-label="Adjust connection curve" aria-keyshortcuts={axis ? Object.keys(NUDGES[axis]).join(" ") : undefined} className="architecture-diagram-path-handle nodrag nopan" onPointerDown={startDrag} onKeyDown={nudge} />}
-  </>
+  )
 }

@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { fileURLToPath } from "node:url"
 import { beforeAll, describe, expect, it } from "vitest"
-import { bendPoint, edgeAttachments, loadRouter, routeEdges, type Point, type RouteCard } from "@/lib/domain/edgeRouting"
+import { bendPoint, edgeAttachments, type Point, type RouteCard } from "@/lib/domain/edgeRouting"
+import { loadLibrary, routeEdges } from "@/lib/domain/edgeRoutingWorker"
 
 const card = (id: string, x: number, y: number, extra: Partial<RouteCard> = {}): RouteCard =>
   ({ id, x, y, width: 200, height: 100, parent: null, compound: false, ...extra })
@@ -17,7 +18,7 @@ function crosses(route: Point[], rect: RouteCard): boolean {
 
 describe("routeEdges", () => {
   beforeAll(async () => {
-    expect(await loadRouter(fileURLToPath(new URL("../../../node_modules/libavoid-js/dist/libavoid.wasm", import.meta.url)))).toBe(true)
+    await loadLibrary(fileURLToPath(new URL("../../../node_modules/libavoid-js/dist/libavoid.wasm", import.meta.url)))
   })
 
   it("routes around cards a connection does not join, including a card right between its ends", () => {

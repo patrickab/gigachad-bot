@@ -4,6 +4,8 @@ import type { Edge, Node, ReactFlowInstance } from "@xyflow/react"
 import type { DiagramEdge, DiagramNode } from "@/features/editor/architecture/diagramGraph"
 import { nestCards } from "@/components/diagram/nestedNodes"
 
+/** The narrowest card a user can draw or resize one to; the text wraps inside it. */
+export const NODE_MIN_WIDTH = 80
 export const NODE_MIN_HEIGHT = 48
 
 // Drag/resize commits round to this grid, so autosaved positions stay stable

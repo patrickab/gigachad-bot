@@ -1,23 +1,44 @@
 // An architecture window: the tree beside the LikeC4 diagram (or text) of the `.c4` file it is on.
 "use client"
 
-import { useCallback, useEffect, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { LayoutGrid, ListTree } from "lucide-react"
 import { writeArchitectureSource } from "@/lib/client"
 import { architectureSlug, architectureSource, defaultArchitectureEntry } from "@/lib/domain/architecturePaths"
 import type { EdgeStyle } from "@/lib/domain/edgeRouting"
-import { cn } from "@/lib/utils"
-import { SEPARATOR, ToolButton, toolButton } from "@/features/editor/canvas/CanvasToolbar"
+import { SEPARATOR } from "@/features/editor/canvas/CanvasToolbar"
 import { TopBarSlot, TopBarSlotProvider, useTopBarSlot } from "@/features/navigation/TopBarSlots"
 import { TextDocumentEditor } from "@/features/editor/TextDocumentEditor"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { ArchitectureDiagramSurface } from "./ArchitectureDiagramSurface"
+import { ArchitectureButton } from "./ArchitectureMenu"
 import { ArchitectureTree } from "./ArchitectureTree"
 import { ArchitectureViewPicker } from "./ArchitectureViewPicker"
 import { RemoveReferenceDialog } from "./RemoveReferenceDialog"
 import { useArchitectureView } from "./useArchitectureView"
 import { useRemoveFromViewOffer } from "./useRemoveFromViewOffer"
+
+/** Below this width the file tree lies over the diagram instead of beside it. */
+const NARROW_WIDTH_PX = 640
+
+/** Whether `element` is too narrow to show the tree beside the diagram; a hidden one keeps its last answer. */
+function useIsNarrow(element: HTMLElement | null): boolean {
+  const [isNarrow, setIsNarrow] = useState(false)
+  useLayoutEffect(() => {
+    if (!element) return
+    const measure = () => {
+      if (element.offsetWidth > 0) setIsNarrow(element.offsetWidth < NARROW_WIDTH_PX)
+    }
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [element])
+  return isNarrow
+}
 
 // An architecture window owns only its canvas-local frame, connection style, and
 // the file it is on; the model lives in the project's LikeC4 workspace (every
@@ -28,6 +49,7 @@ import { useRemoveFromViewOffer } from "./useRemoveFromViewOffer"
 export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "elbow", onEdgeStyleChange, onNavigate }: {
   path: string
   maximized: boolean
+  /** Zoom of the drawing canvas around the window; without meaning while `maximized`. */
   hostScale: number
   /** How connections are drawn: a window preference, LikeC4 has no such setting. */
   edgeStyle?: EdgeStyle
@@ -37,14 +59,25 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
 }) {
   const slug = architectureSlug(path)
   const file = architectureSource(path)
-  const [treeOpen, setTreeOpen] = useState(true)
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null)
+  const isNarrow = useIsNarrow(frame)
+  // The user's own choice; without one, the tree is open beside a diagram, and where there is nothing to draw yet.
+  const [treeChoice, setTreeChoice] = useState<boolean | null>(null)
   const [mode, setMode] = useState<"diagram" | "text">("diagram")
-  // With the tab's drawing and view slots the window renders its controls into the top bar and floats its file tree as a sidebar card; otherwise the controls sit inside the window.
+  const [detailsShown, setDetailsShown] = useState(true)
+  // With the tab's drawing and view slots the window renders its controls into the top bar; otherwise, and where the bar has no room for them all, they sit inside the window.
   const drawingSlot = useTopBarSlot("drawing")
   const viewSlot = useTopBarSlot("view")
-  const inTopBar = drawingSlot !== null && viewSlot !== null
+  const inTopBar = !isNarrow && drawingSlot !== null && viewSlot !== null
   const { workspace, entry, view, graph, error, onChange, run, mutate } = useArchitectureView(slug, file)
+  const hasDiagram = workspace !== null && !!defaultArchitectureEntry(workspace.model.tree)
+  const treeOpen = treeChoice ?? (!isNarrow || !hasDiagram)
   const open = useCallback((next: string) => onNavigate(`graph/${slug}/${next}`), [onNavigate, slug])
+  const openFromTree = (next: string) => {
+    open(next)
+    // Over the diagram, the tree makes way for the file just picked.
+    if (isNarrow && next) setTreeChoice(null)
+  }
   // A new window, or one whose file was just deleted, opens the first system.
   useEffect(() => {
     if (file || !workspace) return
@@ -55,7 +88,7 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
   // LikeC4's own complaints about the source, e.g. an unresolved reference; it counts lines from zero.
   const diagnostics = workspace?.model.errors ?? []
   const notice = (text: string, action?: ReactNode) => (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-4 text-center text-[10px] text-ink-faint">
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-4 text-center text-sm text-ink-subtle">
       <p>{text}</p>
       {action}
     </div>
@@ -72,29 +105,29 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
     </div>
   )
   else if (!view || !graph) body = notice(`${file} declares no view yet.`, (
-    <button type="button" className="architecture-diagram-button" onClick={() => run([{ op: "addFileView" }])}>Add a view of this file</button>
+    <ArchitectureButton label="Add a view of this file" raised onClick={() => run([{ op: "addFileView" }])} />
   ))
   else {
     // A landscape view shows what it names; a scoped one shows its system's surroundings.
     const landscape = view.editable && view.scope === null
     const toolbar = !view.editable
-      ? <span className="text-[10px] text-ink-faint">Read-only: this view uses filters or styles, edit it as text</span>
+      ? <span className="min-w-0 truncate text-xs text-ink-subtle">Read-only: this view uses filters or styles, edit it as text</span>
       : <>
         {landscape && <>
           {SEPARATOR}
-          <ArchitectureViewPicker elements={workspace.model.elements} shown={view.nodes} onInclude={(elements, descendants) => run([{ op: "includeInView", view: view.id, elements, descendants }])} />
+          <ArchitectureViewPicker iconOnly={isNarrow} elements={workspace.model.elements} shown={view.nodes} onInclude={(elements, descendants) => run([{ op: "includeInView", view: view.id, elements, descendants }])} />
         </>}
         {/* Hands every position back to LikeC4: arrows decide the ranks, the rest lines up. */}
         {view.manual && (
-          <button type="button" className={cn(toolButton(false), "flex items-center gap-1 text-xs")}
-            onClick={() => run([{ op: "layout", view: view.id, nodes: Object.fromEntries(view.nodes.map((node) => [node.id, null])), edges: Object.fromEntries(view.edges.map((edge) => [edge.id, null])) }])}>
-            <LayoutGrid className="h-3.5 w-3.5" /> Auto layout
-          </button>
+          <ArchitectureButton icon={LayoutGrid} label="Auto layout" iconOnly={isNarrow}
+            onClick={() => run([{ op: "layout", view: view.id, nodes: Object.fromEntries(view.nodes.map((node) => [node.id, null])), edges: Object.fromEntries(view.edges.map((edge) => [edge.id, null])) }])} />
         )}
       </>
     body = (
       <ArchitectureDiagramSurface
-        key={view.id} graph={graph} onChange={onChange} readOnly={!view.editable} className="min-h-0 flex-1" autoFit={maximized} hostScale={hostScale}
+        key={view.id} graph={graph} onChange={onChange} readOnly={!view.editable} className="min-h-0 flex-1"
+        // Only inside a drawing canvas does the camera follow the box, elsewhere the details panel would move it
+        autoFit={maximized} hostScale={maximized ? undefined : hostScale} detailsShown={detailsShown} onDetailsShownChange={setDetailsShown}
         edgeStyle={edgeStyle} onEdgeStyleChange={onEdgeStyleChange}
         toolbar={toolbar} onRemoveFromView={landscape ? removeFromView : undefined}
         select={entry?.role === "module" ? entry.element : null} kinds={workspace.model.kinds} topLevelDrawing={!landscape}
@@ -102,15 +135,17 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
     )
   }
   const treeToggle = workspace && (
-    <ToolButton icon={ListTree} label={treeOpen ? "Hide files" : "Show files"} active={treeOpen} aria-expanded={treeOpen} onClick={() => setTreeOpen((current) => !current)} />
+    <ArchitectureButton icon={ListTree} label={treeOpen ? "Hide files" : "Show files"} iconOnly aria-expanded={treeOpen} onClick={() => setTreeChoice(!treeOpen)} />
   )
   const modeToggle = entry && (
-    <ViewSwitch value={mode} onChange={setMode} options={[["diagram", "Diagram"], ["text", "Text"]]} />
+    <ViewSwitch value={mode} onChange={setMode} options={[["diagram", "Diagram"], ["text", "Text"]]}
+      buttonClass="rounded px-2 py-0.5 text-xs transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3" />
   )
   return (
-    // The surface's own slot scope: the window's mounting points inside the top-bar slots, so its controls keep a fixed order.
+    // The surface's own slot scope: the window's mounting points inside the top-bar slots or its own bar, so its controls keep a fixed order.
     <TopBarSlotProvider>
-      <div className="flex h-full">
+      {/* Its own font: a drawing canvas around the window sets the handwriting one */}
+      <div ref={setFrame} className="flex h-full flex-col font-sans">
         {inTopBar && <>
           {createPortal(
             <div className="flex shrink-0 items-center gap-1">
@@ -127,24 +162,33 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
             viewSlot,
           )}
         </>}
-        {treeOpen && workspace && <ArchitectureTree slug={slug} workspace={workspace} current={file} onOpen={open} mutate={mutate} floating={inTopBar} />}
-        <div className="flex min-w-0 flex-1 flex-col">
-          {!inTopBar && (
-            <div className="flex h-7 shrink-0 items-center gap-2 border-b border-divider/50 px-1.5 text-[10px] text-ink-faint">
+        {!inTopBar && (
+          <div className="shrink-0 border-b border-divider/50 px-1.5 text-xs text-ink-subtle">
+            <div className="flex min-h-8 items-center gap-2">
               {treeToggle}
               <span className="min-w-0 flex-1 truncate">{file}</span>
               {modeToggle}
             </div>
-          )}
-          {(error || diagnostics.length > 0) && (
-            <div className="max-h-20 shrink-0 overflow-y-auto px-2 py-1 text-[10px] text-danger">
-              {error && <p role="alert">{error}</p>}
-              {diagnostics.map((diagnostic, index) => <p key={index}>{diagnostic.file}:{diagnostic.line + 1}: {diagnostic.message}</p>)}
+            {/* The diagram's tools sit here rather than above the diagram, so the tree lying over it leaves them free. */}
+            <div className="flex items-center gap-1">
+              <TopBarSlot name="drawing">{(ref) => <div ref={ref} className="flex min-h-8 min-w-0 items-center gap-1 empty:hidden" />}</TopBarSlot>
+              <TopBarSlot name="view">{(ref) => <div ref={ref} className="ml-auto flex shrink-0 items-center empty:hidden" />}</TopBarSlot>
             </div>
-          )}
-          {offeredElements.length > 0 && <RemoveReferenceDialog elements={offeredElements} onAnswer={answer} />}
-          {body}
+          </div>
+        )}
+        <div className="relative flex min-h-0 flex-1">
+          {workspace && <ArchitectureTree slug={slug} workspace={workspace} current={file} onOpen={openFromTree} mutate={mutate} open={treeOpen} overlay={isNarrow} />}
+          <div className="flex min-w-0 flex-1 flex-col">
+            {(error || diagnostics.length > 0) && (
+              <div className="max-h-24 shrink-0 space-y-1 overflow-y-auto px-3 py-2 text-xs text-danger">
+                <ErrorText>{error}</ErrorText>
+                {diagnostics.map((diagnostic, index) => <p key={index}>{diagnostic.file}:{diagnostic.line + 1}: {diagnostic.message}</p>)}
+              </div>
+            )}
+            {body}
+          </div>
         </div>
+        {offeredElements.length > 0 && <RemoveReferenceDialog elements={offeredElements} onAnswer={answer} />}
       </div>
     </TopBarSlotProvider>
   )
