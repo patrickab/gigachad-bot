@@ -14,6 +14,7 @@ Provides:
 - Session creation, summaries, lists, transcripts and turn results
 - Hooks for turn start and end, new Pi processes and deleted sessions
 - Writing to an idle session through its Pi process, checked as a turn start is
+- The Pi process of a running turn, waited for while the turn starts until that process holds the whole file
 - The one rule for a Pi process that lacks entries of its file: it is restarted before it is written through, also for a caller that already holds the writer lock
 - The one rule for a starting Pi's own entries: the writer lock of the turn or write that started the process is held until that Pi answered a first request or is gone, so the entries count as the service's own
 - A warning notice when another writer appended to the file during a turn, logged before the turn's end event

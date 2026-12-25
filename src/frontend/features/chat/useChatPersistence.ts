@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef } from "react"
 import type { Tab } from "@/contexts/TabContext"
 import type { ChatStore } from "@/features/chat/chatStore"
+import { moveComposerDraft, tabDraftKey } from "@/features/chat/composer/useComposerDraft"
 import { ApiError, loadChatHistory, saveChat } from "@/lib/client"
 import { buildHistoryFile, parseHistoryFile } from "@/lib/domain/historyFile"
 import type { Message, Usage } from "@/lib/domain/types"
@@ -54,7 +55,7 @@ export function useChatPersistence({
   // By the tab's chat id: a running turn keeps the save functions it was sent with, and must find its own chat's file
   const chatFiles = useRef(new Map<string, ChatFile>())
   const shownChatId = useRef<string | null>(null)
-  const { chatId: tabChatId, historyFile: tabHistoryFile, title: tabTitle } = tab
+  const { id: tabId, chatId: tabChatId, historyFile: tabHistoryFile, title: tabTitle } = tab
 
   useEffect(() => {
     if (tabHistoryFile) chatFiles.current.set(tabChatId, { historyFile: tabHistoryFile, title: tabTitle })
@@ -118,11 +119,13 @@ export function useChatPersistence({
     const isChatStillShown = shownChatId.current === tabChatId
     if (isChatStillShown) {
       // The tab keeps its messages under the new file (see useTabChat), so it takes the title the file holds
+      // The composer keeps its text and comments by the chat's file
+      moveComposerDraft(tabDraftKey(tabId, projectSlug, tabHistoryFile), tabDraftKey(tabId, projectSlug, historyFile))
       setTitle(name)
       setHistoryFile(historyFile)
     }
     await refreshAll().catch(() => {})
-  }, [chat, chatId, tabChatId, projectSlug, enqueue, setHistoryFile, setTitle, refreshAll])
+  }, [chat, chatId, tabId, tabChatId, tabHistoryFile, projectSlug, enqueue, setHistoryFile, setTitle, refreshAll])
 
   return {
     isTitled,

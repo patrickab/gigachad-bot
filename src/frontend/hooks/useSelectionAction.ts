@@ -3,6 +3,11 @@
 import { useCallback, useRef, useState, type RefObject } from "react"
 import { useEventListener } from "@/hooks/useEventListener"
 
+/** Bounds of the last line `range` selects, where a floating action goes. */
+export function lastLineBounds(range: Range): DOMRect {
+  return [...range.getClientRects()].findLast((rect) => rect.width > 0 && rect.height > 0) ?? range.getBoundingClientRect()
+}
+
 /**
  * The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`.
  *

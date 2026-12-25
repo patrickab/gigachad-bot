@@ -43,6 +43,7 @@ Facts:
 
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/chat/chatStore.ts`](chatStore.ts.md)
+- [`src/frontend/features/chat/composer/useComposerDraft.ts`](composer/useComposerDraft.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/historyFile.ts`](../../lib/domain/historyFile.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
@@ -56,11 +57,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useChatPersistence`](#interface-useChatPersistence) | function | ×1 | ×1 | Save a tab's chat: explicit save-as, quick save, and autosaves once it has a history file. | `src/frontend/features/chat/useChatPersistence.ts:36-134` |
+| [`useChatPersistence`](#interface-useChatPersistence) | function | ×1 | ×1 | Save a tab's chat: explicit save-as, quick save, and autosaves once it has a history file. | `src/frontend/features/chat/useChatPersistence.ts:37-137` |
 
 <a id="interface-useChatPersistence"></a>
 
-**`useChatPersistence`** · `src/frontend/features/chat/useChatPersistence.ts:36-134` · function · ×1 files · ×1 uses
+**`useChatPersistence`** · `src/frontend/features/chat/useChatPersistence.ts:37-137` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatPersistence({

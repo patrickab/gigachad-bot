@@ -2,7 +2,7 @@
 
 Records what happened to a plan (declared, landed, failed to land) and answers its current state.
 
-This log is a plan's identity: its repository, central branch, worktree, target and brainstorm are read from here by everything that works on plans. A store without this log is no plan.
+This log is a plan's identity: its repository, central branch, worktree, target and brainstorm are read from here by everything that works on plans. A store without this log is no plan. Beside it lies the intent of a landing in progress, from which a landing whose process died is finished.
 
 Consumes:
 - memory-store's log with a kept fold: the state computed from all events and stored beside them
@@ -10,18 +10,23 @@ Consumes:
 Provides:
 - The current state of a plan store, null when the store is no plan
 - An append that can decide on the current state under the log's lock
+- The stored intent of a landing: its commit, when it read its waves and which it covers first
 
 Invariants:
 - The first event of a log is `declared`; any other is an error
 - The fold's version must change whenever the event handling or the state's shape does, or old states are read as current
+- No new event kind: the fold of an older release has no case for it and would lose the plan, so the intent is a file
 
 State:
 - `run/plan.jsonl` with the events and `run/plan.fold` with the computed state, in the plan's store
+- `run/landing.json`, there only while a landing is under way or was interrupted
 
 Facts:
 - The log's existence is checked before reading, because reading the fold takes a lock that would write a file into a store that is no plan
 - The stage stays landed when a wave is declared afterwards: whether the plan counts as landed is judged against its waves in `plan-store.ts`
 - A landing clears an earlier landing failure; a failed landing keeps an earlier landing's record
+- An intent alone does not say that the target moved: that is judged from the branch, in `plan-store.ts`
+- A `landed` event of an older release lacks the time its waves were read
 
 ## Directory
 

@@ -88,6 +88,7 @@ change log + SSE                    |-- /v1 completion gateway
   - What the user typed is kept on the device until sent or saved: composer drafts in `drafts.ts`, unsaved file edits in `files/SourceEditor`.
   - `drafts.ts` also carries every send, outside the screens: a screen left during a send neither loses nor repeats the message. Never hold a draft or a sending state in a component.
 - A new kind of tab needs an entry in `ITEM_KINDS` (`features/navigation/itemKinds.ts`), one in `SURFACE_OF` (`contexts/TabContext.tsx`) and a case in `WorkspaceSurface`.
+- Commenting on selected content goes through `components/content/PassageComments`: a viewer hands it its root and a `read` that names the passage and its source, the owner decides what a comment or question does. The PDF assistant and the diff review keep their own notes so far.
 
 ### Settings
 
