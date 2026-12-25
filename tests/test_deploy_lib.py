@@ -51,6 +51,7 @@ def test_the_launchers_npm_install_holds_the_lock_a_deploy_waits_for(tmp_path: P
 
 AREA_CASES = [
     ("gigachad", ["src/frontend/app/page.tsx"], ["frontend"]),
+    ("gigachad", ["scripts/compress_ui.py"], ["frontend"]),
     ("gigachad", [".docs/x.md"], []),
     ("gigachad", ["packages/memory-store/ts/index.ts", "bun.lock"], ["genai-host"]),
     ("gigachad", ["genai-host/src/server.ts"], ["genai-host"]),

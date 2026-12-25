@@ -45,7 +45,7 @@ From the repository root:
 (cd src/frontend && npm run build) && (cd src/desktop && mise exec -- cargo tauri build)
 ```
 
-- The export step downloads the ambient video from GitHub on every run and rewrites `src/frontend/next-env.d.ts`
+- The export step rewrites `src/frontend/next-env.d.ts`
   (`.next/dev/types` → `.next/types`); do not commit that change
 - `cargo tauri build` embeds `src/frontend/out` into the binary: it fails when the export is missing, and a changed export
   needs a rebuild

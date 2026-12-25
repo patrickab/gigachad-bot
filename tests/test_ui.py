@@ -1,5 +1,10 @@
 """The UI at the host's own address (`backend.ui`)."""
 
+import gzip
+import os
+from pathlib import Path
+import runpy
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import pytest
@@ -75,3 +80,63 @@ def test_a_missing_file_is_not_kept_by_the_browser(ui):
     (folder / "1-a/404.html").write_text("no such page")
     missing = client.get("/_next/static/gone.js")
     assert (missing.status_code, missing.headers["cache-control"]) == (404, "no-cache")
+
+
+COMPRESS_UI = Path(__file__).parents[1] / "scripts/compress_ui.py"
+SCRIPT = "x = 1;" * 1000
+
+
+def compressed_build(folder, commit, former=None):
+    build(folder, commit)
+    (folder / commit / "_next/static/app.js").write_text(SCRIPT)
+    (folder / commit / "sea.webm").write_bytes(b"sea" * 1000)
+    compress = runpy.run_path(str(COMPRESS_UI))["main"]
+    compress(folder / commit, former and folder / former)
+
+
+@pytest.mark.parametrize(
+    ("accepted", "sent"), [("gzip, deflate, br", "br"), ("gzip", "gzip"), ("br;q=0, gzip", "gzip"), ("identity", None)]
+)
+def test_sends_the_compressed_copy_a_browser_accepts(ui, accepted, sent):
+    client, folder = ui
+    compressed_build(folder, "1-a")
+    script = client.get("/_next/static/app.js", headers={"Accept-Encoding": accepted})
+    assert (script.text, script.headers.get("content-encoding"), script.headers["vary"]) == (SCRIPT, sent, "Accept-Encoding")
+    assert script.headers["content-type"].startswith("text/javascript")
+    assert (int(script.headers["content-length"]) < len(SCRIPT)) == (sent is not None)
+
+    again = client.get(
+        "/_next/static/app.js", headers={"Accept-Encoding": accepted, "If-None-Match": script.headers["etag"]}
+    )
+    assert (again.status_code, again.headers["vary"]) == (304, "Accept-Encoding")
+
+
+def test_a_range_counts_the_bytes_of_the_file_itself(ui):
+    client, folder = ui
+    compressed_build(folder, "1-a")
+    part = client.get("/_next/static/app.js", headers={"Accept-Encoding": "br", "Range": "bytes=0-4"})
+    assert (part.status_code, part.content, "content-encoding" in part.headers) == (206, SCRIPT[:5].encode(), False)
+
+
+def test_an_unchanged_file_is_not_sent_again_after_a_deploy(ui):
+    client, folder = ui
+    compressed_build(folder, "1-a")
+    for name in ("sea.webm", "_next/static/app.js", "_next/static/app.js.br"):
+        os.utime(folder / "1-a" / name, (1000, 1000))
+    before = {path: client.get(path).headers["etag"] for path in ("/sea.webm", "/_next/static/app.js")}
+    compressed_build(folder, "2-b", former="1-a")
+    for path, etag in before.items():
+        assert client.get(path, headers={"If-None-Match": etag}).status_code == 304
+
+    (folder / "2-b/sea.webm").write_bytes(b"new" * 1000)
+    assert client.get("/sea.webm", headers={"If-None-Match": before["/sea.webm"]}).status_code == 200
+
+
+def test_a_changed_file_gets_copies_of_its_own(ui):
+    client, folder = ui
+    compressed_build(folder, "1-a")
+    build(folder, "2-b")
+    (folder / "2-b/index.html").write_text("changed" * 1000)
+    runpy.run_path(str(COMPRESS_UI))["main"](folder / "2-b", folder / "1-a")
+    assert client.get("/", headers={"Accept-Encoding": "br"}).text == "changed" * 1000
+    assert gzip.decompress((folder / "2-b/index.html.gz").read_bytes()) == b"changed" * 1000

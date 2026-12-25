@@ -2,7 +2,7 @@
 
 import asyncio
 import base64
-from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterator
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterable, Iterator
 from contextlib import aclosing, contextmanager
 import gzip
 import hashlib
@@ -11,6 +11,7 @@ import re
 from typing import Any
 import zlib
 
+import brotli
 from fastapi import HTTPException, Request, Response
 from sse_starlette.sse import EventSourceResponse
 from starlette.datastructures import Headers, MutableHeaders
@@ -104,9 +105,11 @@ def live_stream(events: AsyncIterator[dict[str, str]]) -> EventSourceResponse:
 # Cacheable per browser, but revalidated on every use, so a change shows on the next request.
 REVALIDATE = "private, no-cache"
 _TRANSFER_TYPES = ("application/json", "text/")
-_GZIP_MIN_BYTES = 1024
+_COMPRESS_MIN_BYTES = 1024
 # Level 1: the 3.5 MB ink canvas compresses to 1.38 MB in 48 ms, level 6 only reaches 1.20 MB in 173 ms.
 _GZIP_LEVEL = 1
+# Quality 5: a 4.2 MB thread compresses to 0.65 MB in 61 ms, gzip level 1 only reaches 1.66 MB in 45 ms.
+_BROTLI_QUALITY = 5
 _OFF_LOOP_BYTES = 256 * 1024
 # Bounds what a gzip request body may inflate to, a few KB of zeros would otherwise expand without limit.
 _MAX_INFLATED_REQUEST_BYTES = 512 * 1024 * 1024
@@ -163,6 +166,24 @@ def _gzip(body: bytes) -> bytes:
     return gzip.compress(body, _GZIP_LEVEL, mtime=0)
 
 
+def _brotli(body: bytes) -> bytes:
+    return brotli.compress(body, quality=_BROTLI_QUALITY)
+
+
+# The first one a client accepts is used. Browsers offer brotli only over HTTPS and on localhost.
+_ENCODERS = {"br": _brotli, "gzip": _gzip}
+
+
+def accepted_encoding(request_headers: Headers, available: Iterable[str]) -> str | None:
+    """The first of the *available* encodings the request's `Accept-Encoding` names without refusing it (`q=0`)."""
+    accepted = set()
+    for offer in request_headers.get("accept-encoding", "").lower().split(","):
+        name, _, weight = offer.partition(";")
+        if not re.fullmatch(r"\s*q\s*=\s*0(\.0*)?\s*", weight):
+            accepted.add(name.strip())
+    return next((encoding for encoding in available if encoding in accepted), None)
+
+
 def _inflating(receive: Receive) -> Receive:
     """*receive* with its gzip request body inflated: 400 for a corrupt one, 413 past `_MAX_INFLATED_REQUEST_BYTES`."""
     inflater = zlib.decompressobj(16 + zlib.MAX_WBITS)
@@ -188,11 +209,11 @@ def _inflating(receive: Receive) -> Receive:
 
 
 class TransferMiddleware:
-    """Inflate gzip request bodies, validate and gzip whole JSON/text responses.
+    """Inflate gzip request bodies, validate and compress whole JSON/text responses.
 
     - ``Content-Encoding: gzip`` request bodies (large JSON the frontend sends, e.g. chat saves) reach routes inflated
     - GET: the route's weak ETag, else one of the body, plus ``private, no-cache``, a matching ``If-None-Match`` gets 304 without it
-    - Gzip when the client accepts it and the body has at least ``_GZIP_MIN_BYTES``
+    - Brotli, else gzip, when the client accepts it and the body has at least ``_COMPRESS_MIN_BYTES``
     - Streamed bodies (SSE, proxies, files), ranges and responses with their own strong ETag or encoding pass through
     """
 
@@ -242,9 +263,10 @@ class TransferMiddleware:
                 await send({**start, "status": 304})
                 await send({"type": "http.response.body", "body": b""})
                 return
-        if len(body) >= _GZIP_MIN_BYTES and "gzip" in request_headers.get("accept-encoding", ""):
-            body = await _off_loop_if_large(_gzip, body)
-            headers["Content-Encoding"] = "gzip"
+        encoding = accepted_encoding(request_headers, _ENCODERS) if len(body) >= _COMPRESS_MIN_BYTES else None
+        if encoding is not None:
+            body = await _off_loop_if_large(_ENCODERS[encoding], body)
+            headers["Content-Encoding"] = encoding
             headers["Content-Length"] = str(len(body))
         await send(start)
         await send({"type": "http.response.body", "body": body})

@@ -44,7 +44,7 @@ change log + SSE                    |-- /v1 completion gateway
 - In development genai-host restarts itself only after a commit that touches `genai-host/`, `packages/` or `bun.lock`. Uncommitted edits need a restart by hand.
 - `openai` and GPT-Researcher are imported on first use: a module-level import moves their cost into startup.
 - Upstream failures escape the routes and are mapped once, in `UPSTREAM_ERRORS` (`routes/upstream.py`): unavailable 503, unexpected answer 502, a refusal keeps its status. A preview that cannot be set up (`PreviewError`) answers 503 there too. LikeC4 failures are mapped in `server.py`.
-- `TransferMiddleware` (`backend/http_plumbing.py`) adds weak `ETag`s and gzip to whole `200` JSON and text bodies. Streams, files, ranges and routes with their own strong validator pass through; a route's weak `ETag` is kept and its body still gzipped.
+- `TransferMiddleware` (`backend/http_plumbing.py`) adds weak `ETag`s and brotli or gzip to whole `200` JSON and text bodies. Streams, files, ranges and routes with their own strong validator pass through; a route's weak `ETag` is kept and its body still compressed.
 
 ### Child processes
 

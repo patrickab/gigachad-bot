@@ -1173,6 +1173,7 @@ source = { editable = "." }
 default-groups = ["dev", "sandbox-plot"]
 dependencies = [
     { name = "agent-sandbox" },
+    { name = "brotli" },
     { name = "ddgs" },
     { name = "fastapi" },
     { name = "filetype" },
@@ -1216,6 +1217,7 @@ sandbox-plot = [
 [package.metadata]
 requires-dist = [
     { name = "agent-sandbox", git = "https://github.com/patrickab/Agents-in-a-box?branch=main" },
+    { name = "brotli", specifier = ">=1.2" },
     { name = "ddgs", specifier = ">=9.0" },
     { name = "fastapi", specifier = ">=0.139.0" },
     { name = "filetype", specifier = ">=1.2.0" },

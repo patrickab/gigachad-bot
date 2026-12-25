@@ -12,6 +12,7 @@ The database setup starts PostgreSQL in Docker; when no password is stored or se
 
 | Name                                                            | Description |
 | --------------------------------------------------------------- | --- |
+| [`compress_ui.py`](scripts/compress_ui.py.md)                   | Prepares a built UI for transfer: `compress_ui.py &lt;build> [&lt;former build>]`, run by `redeploy.sh` before it switches. |
 | [`dev-db-from-prod.sh`](scripts/dev-db-from-prod.sh.md)         | Replaces the development database with a copy of production's, to try things on real data. |
 | [`machine-job.sh`](scripts/machine-job.sh.md)                   | Runs a project's job in a `tmux` or `screen` session reserved by `src/lib/machines.py`, on another machine or on this… |
 | [`machine-settings.sh`](scripts/machine-settings.sh.md)         | Prints every setting of this machine, its effective value and where it comes from: one line `&lt;entry> &lt;value> &lt;source>`… |

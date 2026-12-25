@@ -560,6 +560,10 @@ build_ui() {
         report failed frontend "the UI did not build, the former one stays"
         return
     fi
+    if ! "$prod/.venv/bin/python" "$prod/scripts/compress_ui.py" "$prod/src/frontend/out" "$ui/current" >&2; then
+        report failed frontend "the UI could not be compressed, the former one stays"
+        return
+    fi
     mkdir -p "$ui"
     # A folder of its own also for a commit built before: the one being served is never touched.
     build="$(date +%s%N)-$(git -C "$prod" rev-parse HEAD)"
