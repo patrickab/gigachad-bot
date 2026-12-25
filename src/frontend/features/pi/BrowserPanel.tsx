@@ -209,8 +209,6 @@ export function BrowserPanel({ browser, onShownChange }: BrowserProps) {
   )
 }
 
-export const BROWSER_TAB_ID = "browser"
-
 /** The browser as a tab of the file panel. */
 export function BrowserTab({ isActing, onClose, revealKey, ...props }: BrowserProps & { isActing: boolean; onClose: () => void; revealKey: string | null }) {
   return (

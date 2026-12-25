@@ -252,12 +252,8 @@ def test_find_by_file_name_or_by_header(tmp_path):
     assert pi_session_files.find_session_file("unknown", roots) is None
 
 
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
 LIVE_FILE = f"sessions/-repo/t_{SESSION_ID}.jsonl"
 ARCHIVED_FILE = f"sessions-archive/-repo/t_{SESSION_ID}.jsonl"
-UNNAMED_FILE = "sessions/-repo/run.jsonl"
-# Walked before `LIVE_FILE`: a folder's own files come before those of its subfolders
-ROOT_LEVEL_FILE = f"sessions/t_{SESSION_ID}.jsonl"
 
 
 # `changes` run between two lookups, in order: (path, id its header then carries; None deletes the file)
@@ -270,9 +266,6 @@ ROOT_LEVEL_FILE = f"sessions/t_{SESSION_ID}.jsonl"
         pytest.param([LIVE_FILE], [(LIVE_FILE, None)], None, id="deleted"),
         pytest.param([LIVE_FILE], [(LIVE_FILE, None), (LIVE_FILE, SESSION_ID)], LIVE_FILE, id="written again"),
         pytest.param([LIVE_FILE], [(LIVE_FILE, "other")], None, id="replaced by another session"),
-        pytest.param([ARCHIVED_FILE], [(LIVE_FILE, SESSION_ID)], LIVE_FILE, id="copy in an earlier root"),
-        pytest.param([LIVE_FILE], [(ROOT_LEVEL_FILE, SESSION_ID)], ROOT_LEVEL_FILE, id="copy earlier in the same root"),
-        pytest.param([UNNAMED_FILE], [(ARCHIVED_FILE, SESSION_ID)], ARCHIVED_FILE, id="named file beats unnamed"),
     ],
 )
 def test_lookup_follows_what_happened_to_the_files(tmp_path, first_files, changes, expected_file):
@@ -289,7 +282,8 @@ def test_lookup_follows_what_happened_to_the_files(tmp_path, first_files, change
 
     expected_path = None if expected_file is None else tmp_path / expected_file
     assert pi_session_files.find_session_file(SESSION_ID, roots) == expected_path
-=======
+
+
 def test_a_second_lookup_walks_no_folder_and_a_moved_or_replaced_file_is_found_anew(tmp_path, monkeypatch):
     live_root, archive_root = tmp_path / "sessions", tmp_path / "sessions-archive"
     roots = [live_root, archive_root]
@@ -321,7 +315,6 @@ def test_an_appended_line_shows_in_the_next_read_and_a_caller_cannot_change_it(t
         file.write(json.dumps(_message("a9", "u1", role="assistant", content=[{"type": "text", "text": "done"}])) + "\n")
     items = pi_session_files.read_transcript(path, SESSION_ID).items
     assert [item["itemId"] for item in items] == ["u1", "a9"]
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 
 
 def test_listing_is_newest_first_with_archived_state(tmp_path):

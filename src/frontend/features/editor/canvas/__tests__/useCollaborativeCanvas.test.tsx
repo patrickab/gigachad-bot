@@ -1,3 +1,5 @@
+// Tests of `useCollaborativeCanvas`: sending, retrying, resyncing and closing a canvas's collaboration.
+// - The API and the mutation stream are faked; the fake timers drive the send debounce and the retry backoff
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { CanvasAcceptedBatch, CanvasDocument, CanvasMutation } from "@/lib/domain/canvasDocument"
@@ -142,6 +144,21 @@ describe("useCollaborativeCanvas", () => {
     expect(stream.subscribeToCanvasMutationBatches.mock.lastCall![1]).toBe(7)
     expect(sent(1).map((change) => change.id)).toEqual(["second"])
     expect(result.current.document!.frames.map((frame) => frame.id)).toEqual(["first", "remote", "second"])
+  })
+
+  it("closes the stream of the earlier of two overlapping reloads", async () => {
+    renderHook(() => useCollaborativeCanvas(SOURCE))
+    await flush()
+
+    act(() => {
+      resync()
+      window.dispatchEvent(new Event("online"))
+    })
+    await flush()
+
+    const [, earlierClose, laterClose] = stream.subscribeToCanvasMutationBatches.mock.results.map((result) => result.value)
+    expect(earlierClose).toHaveBeenCalled()
+    expect(laterClose).not.toHaveBeenCalled()
   })
 
   it("rebases pending local edits over remote batches", async () => {

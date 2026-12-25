@@ -90,47 +90,6 @@ def test_retried_mutations_are_acknowledged_at_their_original_revision(postgres_
     assert [text["text"] for text in store.snapshot(key)[0]["texts"]] == ["first", "second"]
 
 
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-def test_a_batch_leaves_what_its_mutations_leave_one_by_one(postgres_pool):
-    user_id = create_user(postgres_pool, "batch@example.test")
-    batched, single = "notes/batched.canvas", "notes/single.canvas"
-    box = {"width": 1, "height": 1}
-    start = {**EMPTY, "texts": [{"id": name, "text": name, **box} for name in ("a", "b", "c")]}
-    for key in (batched, single):
-        _canvas(postgres_pool, user_id, key, start)
-    store = CanvasMutationStore(UserScope(postgres_pool, user_id))
-
-    def mutations() -> list[CanvasMutation]:
-        applied = CanvasMutation(uuid4(), "delete", "text", "c")
-        repeated = CanvasMutation(uuid4(), "upsert", "text", "d", {"text": "d", **box})
-        return [
-            applied,
-            CanvasMutation(uuid4(), "delete", "text", "a"),
-            CanvasMutation(uuid4(), "upsert", "stroke", "s", {"points": []}),
-            CanvasMutation(uuid4(), "upsert", "text", "a", {"text": "again", **box}),
-            repeated,
-            CanvasMutation(uuid4(), "upsert", "frame", "f", {"kind": "page"}),
-            CanvasMutation(uuid4(), "upsert", "text", "b", {"text": "changed", **box}),
-            repeated,
-        ]
-
-    for key, apply in (
-        (batched, lambda batch: store.apply(batched, batch)),
-        (single, lambda batch: [store.apply(single, [mutation]) for mutation in batch]),
-    ):
-        applied, *rest = mutations()
-        store.apply(key, [applied])
-        apply([applied, *rest])
-
-    document, revision = store.snapshot(batched)
-    assert document == store.snapshot(single)[0]
-    assert [text["id"] for text in document["texts"]] == ["b", "a", "d"]
-    assert revision == 2
-    logged = [(m.kind, m.entity, m.entity_id, m.value) for batch in store.replay(batched, 1) for m in batch.mutations]
-    assert logged == [
-        (m.kind, m.entity, m.entity_id, m.value) for batch in store.replay(single, 1) for m in batch.mutations
-    ]
-=======
 def test_apply_runs_as_many_statements_for_a_large_batch_as_for_a_small_one(postgres_pool, monkeypatch):
     user_id = create_user(postgres_pool, "batch@example.test")
     key = "notes/board.canvas"
@@ -157,11 +116,11 @@ def test_a_batch_ends_like_its_mutations_applied_one_by_one(postgres_pool):
     user_id = create_user(postgres_pool, "mixed@example.test")
     store = CanvasMutationStore(UserScope(postgres_pool, user_id))
 
-    def mutation(key: str, label: str, kind: str, entity_id: str) -> CanvasMutation:
+    def mutation(key: str, label: str, kind: str, entity_id: str, entity: str = "text") -> CanvasMutation:
         value = {"text": label, "width": 1, "height": 1} if kind == "upsert" else None
-        return CanvasMutation(uuid5(NAMESPACE_URL, f"{key}:{label}"), kind, "text", entity_id, value)
+        return CanvasMutation(uuid5(NAMESPACE_URL, f"{key}:{label}"), kind, entity, entity_id, value)
 
-    def run(key: str, one_by_one: bool) -> tuple[dict, list]:
+    def run(key: str, one_by_one: bool) -> tuple[dict, int, list]:
         _canvas(postgres_pool, user_id, key, EMPTY)
         retried = mutation(key, "retried", "upsert", "a")
         store.apply(key, [retried, mutation(key, "other", "upsert", "b")])
@@ -175,21 +134,26 @@ def test_a_batch_ends_like_its_mutations_applied_one_by_one(postgres_pool):
             recreated,
             mutation(key, "gone", "delete", "c"),
             mutation(key, "never there", "delete", "d"),
+            mutation(key, "drawn", "upsert", "s", "stroke"),
+            mutation(key, "framed", "upsert", "f", "frame"),
+            mutation(key, "changed", "upsert", "b"),
         ]
         for part in [[item] for item in batch] if one_by_one else [batch]:
             store.apply(key, part)
         log = [
-            (item.kind, item.entity_id, item.value)
+            (item.kind, item.entity, item.entity_id, item.value)
             for replayed in store.replay(key, 0)
             for item in replayed.mutations
         ]
-        return store.snapshot(key)[0], log
+        document, revision = store.snapshot(key)
+        return document, revision, log
 
-    document, log = run("notes/batched.canvas", one_by_one=False)
+    document, revision, log = run("notes/batched.canvas", one_by_one=False)
+    single_document, _, single_log = run("notes/single.canvas", one_by_one=True)
 
-    assert (document, log) == run("notes/single.canvas", one_by_one=True)
-    assert [text["text"] for text in document["texts"]] == ["other", "recreated"]
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
+    assert (document, log) == (single_document, single_log)
+    assert revision == 2
+    assert [text["text"] for text in document["texts"]] == ["changed", "recreated"]
 
 
 def test_legacy_canvas_reads_with_the_ids_its_first_write_persists(postgres_pool):

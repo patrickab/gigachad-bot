@@ -2,15 +2,9 @@
 // Shared by the desktop workbench chat (`features/workbench`) and the phone's document chat (`features/mobile/workbench`).
 // - The item's binding keeps its session names, the ids it holds are thread ids (old Pi session ids are carried over by the backend)
 // - The lead's rules (its lines, when it is owed) live in `lib/workbenchLead`, shared with the phone's document chat
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-// - Whether the thread holds a user message is read once per opened chat from its live transcript (`liveThread`), which the
-//   chat view shows too, so the transcript is downloaded once. A chat shows only after that answer: no prompt can be sent
-//   without it, and a later message never changes it
-=======
 // - Whether a thread holds a user message comes from its live thread (imported history included), held while `enabled`,
 //   and is kept from its first load: a command sent meanwhile leaves the lead owed. The composers stay disabled until
 //   that load, so no prompt goes out before it is known
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 "use client"
 
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react"
@@ -33,7 +27,7 @@ export interface DocumentChatBinding {
 export interface DocumentChat {
   /** The chat's link key: an absolute file, a LaTeX project folder or a canvas key. */
   path: string
-  /** The open thread, null while it opens and its transcript loads. */
+  /** The open thread, null while it opens. */
   opened: OpenedWorkbenchChat | null
   error: string | null
   /** The lines the next prompt starts with, undefined when the thread already knows the file. */
@@ -47,38 +41,11 @@ export interface DocumentChat {
   reset: (model: ModelRef | null) => void
 }
 
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-/** A chat the backend opened for the file at `path`. */
-interface ArrivedChat {
-  path: string
-  chat: OpenedWorkbenchChat
-}
-
-/** An arrived chat whose thread's transcript is read: the one the views show. */
-interface AnsweredChat extends ArrivedChat {
-  hasUserMessage: boolean
-}
-
-const subscribeToNothing = () => () => {}
-
-/** Why the transcript of a live thread cannot be read right now, null while nothing stands in the way. */
-function transcriptFailureOf(state: LiveThreadState | null): string | null {
-  // The thread is read once its socket subscribes: a socket that stays down would else leave the chat opening
-  const isSocketDown = state?.connection === "offline"
-  return state?.error ?? (isSocketDown ? "Disconnected, retrying" : null)
-}
-
-/** The live state of thread `threadId` if someone holds it, null without a thread. */
-function useLiveThreadState(threadId: string | undefined): LiveThreadState | null {
-  const store = threadId ? liveThread(threadId).store : null
-  const read = () => store?.get() ?? null
-  return useSyncExternalStore(store?.subscribe ?? subscribeToNothing, read, read)
-=======
 const subscribeToNothing = () => () => {}
 
 /** Whether the loaded transcript holds a user message, null while it is not loaded. */
 function hasLoadedUserMessage({ isLoaded, thread }: LiveThreadState): boolean | null {
-  return isLoaded ? thread.transcript.items.some((item) => item.kind === "user") : null
+  return isLoaded ? holdsUserMessage(thread.transcript.items) : null
 }
 
 /** Whether the thread of `chat` held a user message when first loaded after `chat` opened, null until then. */
@@ -92,7 +59,6 @@ function useHadUserMessage(chat: OpenedWorkbenchChat | null, isHeld: boolean): b
   // Set while rendering, so the answer is there in the same render that enables the composer
   if (chat && loaded !== null) setFirst({ chat, hadUserMessage: loaded })
   return loaded
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 }
 
 /**
@@ -105,31 +71,16 @@ function useHadUserMessage(chat: OpenedWorkbenchChat | null, isHeld: boolean): b
  * - Nothing opens (no thread starts) while `enabled` is false, e.g. while a workbench's chat drawer is closed. A thread already open stays
  */
 export function useDocumentChat(path: string, lead: (cwd: string) => string, binding?: DocumentChatBinding, enabled = true): DocumentChat {
-  const [answered, setAnswered] = useState<AnsweredChat | null>(null)
-  const [arrived, setArrived] = useState<ArrivedChat | null>(null)
+  const [opened, setOpened] = useState<{ path: string; chat: OpenedWorkbenchChat } | null>(null)
   const [failure, setFailure] = useState<{ path: string; message: string } | null>(null)
   const [localId, setLocalId] = useState<string | undefined>(undefined)
   const [leadSent, setLeadSent] = useState<ReadonlySet<string>>(() => new Set())
   const requested = binding ? binding.sessionId : localId
-  const shown = answered?.path === path ? answered : null
-  const current = shown?.chat ?? null
+  const current = opened?.path === path ? opened.chat : null
   const shownId = current?.thread.threadId
-  // Opened but not yet shown: the shown chat stays until this one's transcript is read
-  const incoming = arrived?.path === path ? arrived : null
-  const openedId = incoming?.chat.thread.threadId ?? shownId
-
-  // Held here because the chat view mounts only once the transcript is read
-  const heldId = enabled ? openedId : undefined
-  useEffect(() => (heldId ? liveThread(heldId).attach() : undefined), [heldId])
-
-  const incomingState = useLiveThreadState(incoming?.chat.thread.threadId)
-  if (incoming && incomingState?.isLoaded) {
-    setAnswered({ ...incoming, hasUserMessage: holdsUserMessage(incomingState.thread.transcript.items) })
-    setArrived(null)
-  }
 
   const show = (chat: OpenedWorkbenchChat) => {
-    setArrived({ path, chat })
+    setOpened({ path, chat })
     setFailure(null)
     const threadId = chat.thread.threadId
     if (binding) {
@@ -141,33 +92,29 @@ export function useDocumentChat(path: string, lead: (cwd: string) => string, bin
   const onFailed = useEffectEvent(fail)
 
   useEffect(() => {
-    if (!enabled || (openedId && (requested === undefined || requested === openedId))) return
+    if (!enabled || (shownId && (requested === undefined || requested === shownId))) return
     let cancelled = false
     openWorkbenchChat({ path, threadId: requested })
       // A thread the item names that the user or the engine lost falls back to the file's active one
       .catch((cause: unknown) => (requested !== undefined && cause instanceof ApiError && cause.status === 404 ? openWorkbenchChat({ path }) : Promise.reject(cause)))
       .then((chat) => { if (!cancelled) onOpened(chat) }, (cause: unknown) => { if (!cancelled) onFailed(cause) })
     return () => { cancelled = true }
-  }, [enabled, path, requested, openedId])
+  }, [enabled, path, requested, shownId])
 
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-  const owed = !!shown && !leadSent.has(shown.chat.thread.threadId) && isLeadOwed(shown.chat, shown.hasUserMessage)
-=======
   const hadUserMessage = useHadUserMessage(current, enabled)
   // Counts as owed while the transcript is unknown: a pending PDF must not be sent anything yet
   const owed = !!current && !!shownId && !leadSent.has(shownId) && isLeadOwed(current, hadUserMessage === true)
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
   const pdfText = current?.pdfText ?? null
   const pending = owed && pdfText?.state === "pending"
 
   usePolling(async (signal) => {
     try {
       const chat = await openWorkbenchChat({ path, threadId: shownId })
-      if (!signal.aborted) setArrived({ path, chat })
+      if (!signal.aborted) setOpened({ path, chat })
     } catch (cause) {
       if (!signal.aborted) fail(cause)
     }
-  }, { intervalMs: PDF_TEXT_POLL_MS, active: enabled && pending && !incoming, runWhileHidden: true })
+  }, { intervalMs: PDF_TEXT_POLL_MS, active: enabled && pending, runWhileHidden: true })
 
   const shownLead = owed && current && !pending && hadUserMessage !== null ? workbenchLead(lead(current.cwd), current) : undefined
 
@@ -176,13 +123,13 @@ export function useDocumentChat(path: string, lead: (cwd: string) => string, bin
     setLeadSent((sent) => new Set(sent).add(shownId))
     if (!hasFileMoved(current)) return
     markWorkbenchChatInformed(path, shownId).then(
-      (link) => setAnswered((held) => (held?.path === path && held.chat.thread.threadId === shownId ? { ...held, chat: { ...held.chat, link } } : held)),
+      (link) => setOpened((held) => (held?.path === path && held.chat.thread.threadId === shownId ? { path, chat: { ...held.chat, link } } : held)),
       (cause: unknown) => setFailure({ path, message: errorMessage(cause, "Could not update the chat of this file") }),
     )
   }
 
   const select = (threadId: string) => {
-    if (threadId === openedId) return
+    if (threadId === shownId) return
     if (binding) binding.onSessionChange(threadId)
     else setLocalId(threadId)
   }
@@ -193,7 +140,7 @@ export function useDocumentChat(path: string, lead: (cwd: string) => string, bin
   return {
     path,
     opened: current,
-    error: failure?.path === path ? failure.message : transcriptFailureOf(incomingState),
+    error: failure?.path === path ? failure.message : null,
     lead: shownLead,
     pending,
     onLeadSent,

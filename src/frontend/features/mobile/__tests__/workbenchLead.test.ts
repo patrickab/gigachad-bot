@@ -49,7 +49,6 @@ describe("workbench lead text", () => {
 })
 
 describe("whether the lead is owed", () => {
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
   const at = "2026-01-01T00:00:00Z"
   const userItem: TranscriptItem = { id: "u1", turn: "turn-1", at, type: "user", content: [{ type: "text", text: "hi" }] }
   const assistantItem: TranscriptItem = { id: "a1", turn: "turn-1", at, type: "assistant", text: "hello" }
@@ -65,24 +64,5 @@ describe("whether the lead is owed", () => {
   ])("%s", (_case, items, history, chat, expected) => {
     const transcript = loadThreadState(THREAD_ID, items, "idle", [], history).transcript
     expect(isLeadOwed(chat, holdsUserMessage(transcript.items))).toBe(expected)
-=======
-  it.each([
-    ["a thread without user message", openedChat({}), false, true],
-    ["a thread with a user message", openedChat({}), true, false],
-    [
-      "a thread the file moved away from",
-      openedChat({ link: { active: THREAD_ID, sessionIds: [THREAD_ID], moved: [THREAD_ID] } }),
-      true,
-      true,
-    ],
-    [
-      "a thread when only another thread was moved from",
-      openedChat({ link: { active: THREAD_ID, sessionIds: [THREAD_ID, "other"], moved: ["other"] } }),
-      true,
-      false,
-    ],
-  ])("%s", (_case, chat, hasUserMessage, expected) => {
-    expect(isLeadOwed(chat, hasUserMessage)).toBe(expected)
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
   })
 })

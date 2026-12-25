@@ -201,16 +201,11 @@ def deployment(tmp_path: Path, cloned_repositories: Path) -> Deployment:
     landed, prod, main = tmp_path / "landed", tmp_path / "prod", tmp_path / "main"
     (main / "src/c4/node_modules").mkdir(parents=True)
     (main / "src/c4/node_modules/package").write_text("from main\n")
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
     (main / "src/frontend/node_modules").mkdir(parents=True)
     (main / "src/frontend/node_modules/package").write_text("from main\n")
-=======
-    (main / "src/frontend/node_modules").mkdir()
-    (prod / "src/frontend/node_modules").mkdir()
-    for packages in ("src/c4/node_modules", "src/frontend/node_modules"):
-        for checkout in (main, prod):
-            (checkout / packages / ".package-lock.json").write_text("installed\n")
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
+    (prod / "src/frontend/node_modules").mkdir(parents=True)
+    for checkout in (main, prod):
+        (checkout / "src/frontend/node_modules/.package-lock.json").write_text("installed\n")
     install_python_environment(main)
     environment = environment_with(
         binaries,

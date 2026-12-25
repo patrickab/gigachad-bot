@@ -21,30 +21,21 @@ vi.mock("@/features/threads/useThread", async () => {
 vi.mock("@/lib/client", () => ({ openThreadBrowser: fake.open }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
 import { Globe } from "lucide-react"
 import { FilePanelProvider, FilePanelSlot, FilePanelToggle, PinnedPanel } from "@/features/editor/FilePanel"
 import { useThreadBrowser } from "../useThreadBrowser"
 
-function Harness() {
-  const { panel, openButton } = useThreadBrowser("thread-1")
+function Harness({ hasOtherTab }: { hasOtherTab: boolean }) {
+  const browser = useThreadBrowser("thread-1")
   return (
     <>
-      {openButton}
-      {panel}
-      <PinnedPanel id="other" label="Other" icon={Globe} order={9}>Other content</PinnedPanel>
+      {browser}
+      {hasOtherTab && <PinnedPanel id="other" label="Other" icon={Globe} order={9}>Other content</PinnedPanel>}
     </>
   )
-=======
-import { FilePanelProvider, FilePanelSlot, FilePanelToggle } from "@/features/editor/FilePanel"
-import { useThreadBrowser } from "../useThreadBrowser"
-
-function Harness() {
-  return useThreadBrowser("thread-1")
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 }
 
-const tab = () => <FilePanelProvider><Harness /><FilePanelToggle /><FilePanelSlot /></FilePanelProvider>
+const tab = ({ hasOtherTab = false } = {}) => <FilePanelProvider><Harness hasOtherTab={hasOtherTab} /><FilePanelToggle /><FilePanelSlot /></FilePanelProvider>
 
 /** The thread with one browser call: running, or answered; the turn runs as long as the call unless told otherwise. */
 function setBrowserCall(isRunning: boolean, isTurnRunning = isRunning) {
@@ -92,7 +83,7 @@ it("stays closed for an earlier browser call and opens, starting the browser, on
 
 it("streams only while the Browser tab is shown in an expanded panel", () => {
   setBrowserCall(true)
-  render(tab())
+  render(tab({ hasOtherTab: true }))
   expect(fake.openStreams).toBe(1)
 
   fireEvent.click(screen.getByRole("button", { name: "Close file panel" }))
@@ -102,7 +93,7 @@ it("streams only while the Browser tab is shown in an expanded panel", () => {
 
   fireEvent.click(screen.getByRole("tab", { name: "Other" }))
   expect(fake.openStreams).toBe(0)
-  fireEvent.click(screen.getByRole("tab", { name: /Agent/ }))
+  fireEvent.click(screen.getByRole("button", { name: "Browser" }))
   expect(fake.openStreams).toBe(1)
 })
 

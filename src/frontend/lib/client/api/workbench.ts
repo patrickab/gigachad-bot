@@ -1,9 +1,6 @@
 // Workbench preparation, chat and image routes (`backend/routes/workbench.py`, contract workbench-chat).
 // - A workbench chat is an agent thread of role `workbench-<kind>`; the link's ids are thread ids, its wire keys keep their session names
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-=======
 // - Opening a chat reads no transcript: whether the lead is owed comes from the live thread (`hooks/useDocumentChat`)
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 // - Typed by the backend's schema through `apiClient`; the image's multipart form comes from a body serializer over a placeholder body
 import type { components } from "../generated/openapi"
 import { apiClient, dataOf, fileForm } from "../http/request"

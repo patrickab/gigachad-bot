@@ -1,14 +1,8 @@
 // Tests of the "Decided for you" list: one line per entry with and without an alternative, and an overrule posting the entry's
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-// id, correction and decider, after which the re-read entry shows overruled with its delivery state. Hidden, nothing is read.
-import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
-=======
 // id, correction and decider, after which the re-read entry shows overruled with its delivery state. Nothing is read while the
 // list, its app tab or the page is hidden.
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import type { DecidedEntry, Overrule } from "@/lib/domain/decisions"
 
 const api = vi.hoisted(() => ({ listDecided: vi.fn(), overruleDecided: vi.fn() }))

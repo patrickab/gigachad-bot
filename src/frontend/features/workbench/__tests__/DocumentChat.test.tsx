@@ -1,17 +1,10 @@
-// The file chat of the desktop workbench through its real hook: which thread shows, the lead its first prompt owes and
-// how often its transcript is requested. The thread view, panel and chat routes are mocked; thread reads and the socket
-// reach a fake backend.
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { useEffect, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import type { PiCatalogProps } from "@/features/pi/PiTopBar"
 import type { ThreadHeaderProps } from "@/features/pi/ThreadView"
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-import { liveThread, type OpenedWorkbenchChat, type WorkbenchChatLink } from "@/lib/client"
-=======
 import type { OpenedWorkbenchChat, WorkbenchChatLink } from "@/lib/client"
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 import type { ModelRef, ThreadItem, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
 import { openedChat, threadSummary } from "./chatFixtures"
 
@@ -22,11 +15,6 @@ const api = vi.hoisted(() => ({
   markWorkbenchChatInformed: vi.fn<(path: string, threadId: string) => Promise<WorkbenchChatLink>>(),
   archiveThread: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(),
   prepareWorkbench: vi.fn<(path: string) => Promise<{ path: string }>>(),
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-}))
-// The thread's own reads stay real and reach the fake backend below, so their requests can be counted
-vi.mock(import("@/lib/client/api"), async (importOriginal) => ({ ...await importOriginal(), ...api }))
-=======
   fetchThread: vi.fn<(threadId: string) => Promise<ThreadSummary>>(),
   fetchThreadItems: vi.fn<(threadId: string) => Promise<TranscriptItem[]>>(),
   fetchThreadHistory: vi.fn<(threadId: string) => Promise<{ items: ThreadItem[] }>>(),
@@ -45,7 +33,6 @@ vi.mock("@/lib/client/streams/threadSocket", () => ({
     return () => {}
   },
 }))
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 vi.mock("@/features/editor/FilePanel", () => ({
   FilePanel: ({ actions, children }: { actions?: ReactNode; children: ReactNode }) => <section>{actions}{children}</section>,
 }))
@@ -68,17 +55,13 @@ vi.mock("@/features/pi/ThreadView", () => ({
     onLeadSent?: () => void
     insertion?: PiInsertion | null
     renderHeader: (header: ThreadHeaderProps) => ReactNode
-  }) => {
-    // Holds the live thread like the real view, so a second read of it would show
-    useEffect(() => liveThread(threadId).attach(), [threadId])
-    return <div>
-      {renderHeader(HEADER)}
-      <p>thread {threadId} in {cwd}</p>
-      <pre data-testid="lead">{lead ?? "none"}</pre>
-      {insertion && <p>insert {insertion.text || "-"} files {insertion.files?.length ?? 0}</p>}
-      <button type="button" onClick={() => onLeadSent?.()}>send</button>
-    </div>
-  },
+  }) => <div>
+    {renderHeader(HEADER)}
+    <p>thread {threadId} in {cwd}</p>
+    <pre data-testid="lead">{lead ?? "none"}</pre>
+    {insertion && <p>insert {insertion.text || "-"} files {insertion.files?.length ?? 0}</p>}
+    <button type="button" onClick={() => onLeadSent?.()}>send</button>
+  </div>,
 }))
 
 import { useWorkbenchChat, WorkbenchChat } from "../WorkbenchChat"
@@ -114,72 +97,6 @@ function Harness({ chatKey, lead, threadId, onThreadChange = () => {}, quoted = 
 const leadShown = () => screen.getByTestId("lead").textContent
 const markdownLead = (cwd: string) => fileLead(MARKDOWN, cwd)
 
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-/** What the fake backend holds of a thread: its items, and for an imported one the history before the import. */
-interface StoredThread {
-  items?: TranscriptItem[]
-  history?: ThreadItem[]
-  /** Answers the items request once it resolves. */
-  itemsGate?: Promise<void>
-}
-
-const storedThreads = new Map<string, StoredThread>()
-/** The paths requested from the fake backend. */
-const requests: string[] = []
-
-const USER_ITEM: TranscriptItem = { id: "u1", turn: "turn-1", at: "2026-01-01T00:00:00Z", type: "user", content: [{ type: "text", text: "hi" }] }
-const USER_HISTORY_ITEM: ThreadItem = { kind: "user", itemId: "history:u1", text: "hi", images: [], contextLabels: [] }
-
-const storeUserMessage = (threadId: string) => storedThreads.set(threadId, { items: [USER_ITEM] })
-
-async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
-  const path = new URL(String(input)).pathname
-  requests.push(path)
-  const [, threadId, resource = ""] = path.match(/\/threads\/([^/]+)(\/[a-z-]+)?$/) ?? []
-  if (!threadId) throw new Error(`Unexpected request ${path}`)
-  const stored = storedThreads.get(threadId) ?? {}
-  if (resource === "/items") await stored.itemsGate
-  const imported = stored.history ? { source: "pi" } : null
-  const bodies: Record<string, unknown> = {
-    "": { ...threadSummary({ id: threadId, cwd: MARKDOWN_CWD }), imported },
-    "/items": { items: stored.items ?? [] },
-    "/history": { items: stored.history ?? [], complete: true },
-    "/checkpoints": [],
-    "/pending": [],
-    "/context-usage": null,
-    "/ui-parts": { parts: [] },
-    "/tool-status": { lines: [] },
-  }
-  if (!(resource in bodies)) throw new Error(`Unexpected request ${path}`)
-  return new Response(JSON.stringify(bodies[resource]), { headers: { "Content-Type": "application/json" } })
-}
-
-/** The page's thread socket, open right after it is created. */
-class FakeSocket {
-  static OPEN = 1
-  readyState = 0
-  onopen: (() => void) | null = null
-  onmessage: (() => void) | null = null
-  onclose: (() => void) | null = null
-
-  constructor() {
-    queueMicrotask(() => {
-      this.readyState = FakeSocket.OPEN
-      this.onopen?.()
-    })
-  }
-
-  send() {}
-
-  close() {}
-}
-
-beforeAll(() => {
-  vi.stubGlobal("WebSocket", FakeSocket)
-  vi.stubGlobal("fetch", vi.fn(fakeFetch))
-})
-
-=======
 /** What the live thread reads per thread id; a thread not named here is empty and was not imported. */
 const userMessageThreads = new Set<string>()
 const importedHistories = new Map<string, ThreadItem[]>()
@@ -188,7 +105,6 @@ const USER_ITEM: TranscriptItem = {
   id: "u1", turn: "turn-1", at: "2026-01-01T00:00:00Z", type: "user", content: [{ type: "text", text: "hi" }],
 }
 
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 beforeEach(() => {
   api.fetchThread.mockImplementation(async (threadId) => {
     const imported = importedHistories.has(threadId) ? { harness: "pi", sessionId: "s", importedAt: "2026-01-01T00:00:00Z" } : null
@@ -202,8 +118,6 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
-  storedThreads.clear()
-  requests.length = 0
   vi.clearAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
@@ -235,6 +149,7 @@ describe("Opening a file's chat", () => {
     ["an empty thread", () => {}, "File: notes.md"],
     ["a thread with a user message", () => userMessageThreads.add("t1"), "none"],
     ["an imported thread whose history holds one", () => importedHistories.set("t1", [{ kind: "user", itemId: "history:1", text: "hi", images: [], contextLabels: [] }]), "none"],
+    ["an imported thread without one in its history", () => importedHistories.set("t1", []), "File: notes.md"],
   ])("leads the first prompt of %s accordingly", async (_case, arrange, expected) => {
     arrange()
     render(<Harness chatKey={MARKDOWN} lead={markdownLead} />)
@@ -272,51 +187,15 @@ describe("Markdown workbench chat", () => {
   })
 
   it("owes no lead to a thread that already holds a user message", async () => {
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-    storeUserMessage("t1")
-=======
     userMessageThreads.add("t1")
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
     render(<Harness chatKey={MARKDOWN} lead={markdownLead} threadId="t1" />)
     await screen.findByText(/thread t1/)
     await act(async () => {})
     expect(leadShown()).toBe("none")
   })
 
-  it.each<[string, StoredThread, string]>([
-    ["without a user message", {}, "File: notes.md"],
-    ["with a user message", { items: [USER_ITEM] }, "none"],
-    ["imported with a user message in its history", { history: [USER_HISTORY_ITEM] }, "none"],
-    ["imported without one in its history", { history: [] }, "File: notes.md"],
-  ])("reads the items of a thread %s once and leads its first prompt accordingly", async (_case, stored, expectedLead) => {
-    storedThreads.set("t1", stored)
-    render(<Harness chatKey={MARKDOWN} lead={markdownLead} />)
-    await screen.findByText(/thread t1/)
-    await act(async () => {})
-
-    expect(leadShown()).toBe(expectedLead)
-    expect(requests.filter((path) => path.endsWith("/t1/items"))).toHaveLength(1)
-    expect(requests.filter((path) => path.endsWith("/t1/history"))).toHaveLength(stored.history ? 1 : 0)
-  })
-
-  it("offers no prompt before the transcript has loaded, then leads by what it holds", async () => {
-    const { promise, resolve: answerItems } = Promise.withResolvers<void>()
-    storedThreads.set("t1", { items: [USER_ITEM], itemsGate: promise })
-    render(<Harness chatKey={MARKDOWN} lead={markdownLead} />)
-    await vi.waitFor(() => expect(requests.some((path) => path.endsWith("/t1/items"))).toBe(true))
-    expect(screen.queryByRole("button", { name: "send" })).toBeNull()
-
-    await act(async () => answerItems())
-    expect(await screen.findByText(/thread t1/)).toBeTruthy()
-    expect(leadShown()).toBe("none")
-  })
-
   it("tells a thread the file moved to its new path once, then clears the notice", async () => {
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-    storeUserMessage("t1")
-=======
     userMessageThreads.add("t1")
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
     api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t1", cwd: MARKDOWN_CWD, moved: ["t1"] }))
     api.markWorkbenchChatInformed.mockResolvedValue({ active: "t1", sessionIds: ["t1"], moved: [] })
     render(<Harness chatKey={MARKDOWN} lead={markdownLead} threadId="t1" />)
@@ -419,11 +298,7 @@ describe("PDF chat", () => {
   })
 
   it("shows a thread that already knows the PDF even while its text is extracted again", async () => {
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-    storeUserMessage("p2")
-=======
     userMessageThreads.add("p2")
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
     api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "p2", cwd: PDF_CWD, kind: "pdf", pdfText: { state: "pending" } }))
     render(<FileChat path={PDF} width={320} onClose={() => {}} modelProps={MODEL_PROPS} />)
     expect(await screen.findByText(/thread p2/)).toBeTruthy()

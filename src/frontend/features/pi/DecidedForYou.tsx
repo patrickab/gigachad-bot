@@ -1,13 +1,8 @@
 // The factory sidebar's "Decided for you" list: decisions taken on the owner's behalf (contract decision-asks-api,
 // `GET /api/decisions/decided?origin=`), newest first as the backend sends them, each overrulable once.
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-// - `useDecidedForYou` polls every `DECIDED_POLL_MS` while visible (page, app tab, `isShown`), at once when shown again,
-//   and reads on `refresh`; a failed read keeps the last entries and reports its error, which the list shows above them
-=======
 // - `useDecidedForYou` reads on `refresh` and, while `isShown`, its app tab is in front and the page is visible, at once and
 //   every `DECIDED_POLL_MS`: each read starts a factory process. The last entries stay meanwhile
 // - A failed read keeps the last entries and reports its error, which the list shows above them
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 // - A row: what was decided, the rejected alternative when recorded, who decided, how long ago; "Overrule" opens a field that posts
 //   the correction with the entry's id and decider (`overruleDecided`), then `onOverruled` re-reads the list
 // - An overruled row shows the correction and its delivery: sent, pending (its session is no thread of the app; nothing
@@ -30,13 +25,8 @@ const DECIDED_POLL_MS = 30_000
 const NO_ENTRIES: readonly DecidedEntry[] = []
 const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-xs text-ink-muted ring-1 ring-ink-muted/40 hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-60"
 
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-/** The decided entries of the session `origin` (recorded ones only when null), polled while the view is visible. */
-export function useDecidedForYou(origin: string | null, isShown = true): {
-=======
 /** The decided entries of the session `origin` (recorded ones only when null), read every `DECIDED_POLL_MS` while shown. */
 export function useDecidedForYou(origin: string | null, isShown: boolean): {
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
   entries: readonly DecidedEntry[]
   readError: string | null
   refresh: () => void
@@ -58,16 +48,7 @@ export function useDecidedForYou(origin: string | null, isShown: boolean): {
       (failure) => isCurrent() && setReadError(describeError(failure)),
     )
   }, [origin])
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
   usePolling(refresh, { intervalMs: DECIDED_POLL_MS, active: isTabActive && isShown, restartKey: origin ?? "" })
-=======
-  useEffect(() => {
-    isMounted.current = true
-    return () => { isMounted.current = false }
-  }, [])
-  const isTabActive = useTabActive()
-  usePolling(refresh, { intervalMs: DECIDED_POLL_MS, active: isShown && isTabActive, restartKey: origin ?? "" })
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
   return { entries, readError, refresh }
 }
 

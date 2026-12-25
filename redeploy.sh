@@ -300,17 +300,13 @@ is_lockfile_due() {
     [[ $'\n'$was_owed$'\n' == *$'\n'$1$'\n'* ]] || ! git -C "$prod" diff --quiet "$2" "$3" -- "$4"
 }
 
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-# Rebases the production worktree onto origin/master (fetched) and takes the main checkout's Python packages if the range
-# changed them.
-=======
 # Succeeds when production's <folder> holds other packages than the main checkout's: npm lists what it installed there.
 are_packages_stale() {
     ! cmp -s "$main_dir/$1/.package-lock.json" "$prod/$1/.package-lock.json"
 }
 
-# Rebases the production worktree onto origin/master (fetched) and takes the main checkout's packages the range changed.
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
+# Rebases the production worktree onto origin/master (fetched) and takes the main checkout's Python packages if the range
+# changed them.
 update_production_clone() {
     local old=$1 new=$2
     # `next build` rewrites this tracked file.
@@ -332,15 +328,6 @@ update_production_clone() {
         report skipped "python deps" unchanged
     fi
     ensure_backend_entry_points
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-=======
-    if are_packages_stale src/c4/node_modules || is_lockfile_due packages "$old" "$new" src/c4/package-lock.json; then
-        take_node_modules "$main_dir" "$prod" src/c4/node_modules
-        report ran "c4 deps" "snapshot of the main checkout"
-    else
-        report skipped "c4 deps" unchanged
-    fi
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
     settle packages "${#failures[@]}"
     if [[ -e $HOME/.config/systemd/user/$pi_host_unit ]]; then
         replace_pi_host_unit

@@ -15,23 +15,9 @@ import {
   openThreadBrowser, type BrowserConnection, type BrowserFrame, type BrowserInput, type BrowserPage, type BrowserStatus, type LiveThreadState,
   type ThreadBrowserSession,
 } from "@/lib/client"
-<<<<<<< e179ade430d622544e4d54d78ef357be50a882e1
-import { TopBarPanelButton } from "@/components/ui/PanelToggleButton"
-import { usePanelTabShown } from "@/features/editor/FilePanel"
+import { PanelLauncher, usePanelTabShown } from "@/features/editor/FilePanel"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { BROWSER_TAB_ID, BrowserTab } from "./BrowserPanel"
-
-export interface ThreadBrowser {
-  /** The browser tab of the file panel; renders nothing while closed. */
-  panel: ReactNode
-  /** Opens the tab, and the browser with it, while the tab is closed and the thread called the browser tool. */
-  openButton: ReactNode
-}
-=======
-import { PanelLauncher } from "@/features/editor/FilePanel"
-import { useThreadSelector } from "@/features/threads/useThread"
-import { BROWSER_TAB_ID, BrowserTab } from "./BrowserPanel"
->>>>>>> 19d981bcb4e370e7e5a33be0ed2643cee8591995
 
 export interface DeviceSize {
   width: number
