@@ -1,13 +1,15 @@
 # `pyproject.toml`
 
-The Python project definition: backend dependencies, supply-chain rules, and the ruff and pytest settings.
+The Python project definition: backend dependencies, supply-chain rules, and settings of lint, types, imports and tests.
 
 Consumes:
 - agent-sandbox from the main branch of a GitHub repository, not from PyPI
+- ty-baseline.json: the type errors ty tolerates
 
 Provides:
 - The dependency set uv.lock is resolved from
-- Lint, import order and test settings for all Python code
+- Lint, import order, type check and test settings for all Python code
+- The package boundary import-linter checks: backend may import lib, never the reverse, and neither holds import cycles
 - The `gigachad-install` command
 
 Invariants:
@@ -20,6 +22,8 @@ Facts:
 - `sandbox-plot` is a default group: otherwise a plain `uv sync` or `uv run` would remove polars
 - Imports of field types in pydantic models must stay real imports: pydantic resolves annotations at runtime, and ruff is configured for that
 - Tests see `src` as an import root, so they import `lib` and `backend` without a prefix
+- import-linter ignores `TYPE_CHECKING` imports on purpose: three cycles exist only through them and are harmless at run time
+- import-linter needs `src` on PYTHONPATH to find `lib` and `backend`
 
 ## Directory
 

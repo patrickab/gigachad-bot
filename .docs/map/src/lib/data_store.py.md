@@ -69,7 +69,7 @@ Facts:
 | [`DataStore`](#interface-DataStore) | class | ×15 | ×49 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError. | `src/lib/data_store.py:64-101` |
 | [`validate_key`](#interface-validate_key) | function | ×15 | ×42 | Normalize a logical key and reject paths outside the storage root. | `src/lib/data_store.py:136-153` |
 | [`InvalidStorageKey`](#interface-InvalidStorageKey) | class | ×13 | ×17 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/data_store.py:33-34` |
-| [`StorageConflictError`](#interface-StorageConflictError) | class | ×12 | ×23 | A file changed after the caller read the revision it is trying to save. | `src/lib/data_store.py:25-26` |
+| [`StorageConflictError`](#interface-StorageConflictError) | class | ×12 | ×24 | A file changed after the caller read the revision it is trying to save. | `src/lib/data_store.py:25-26` |
 | [`Revision`](#interface-Revision) | class | ×5 | ×28 | Opaque content revision; a digest of the stored bytes. | `src/lib/data_store.py:38-41` |
 | [`Entry`](#interface-Entry) | class | ×4 | ×18 | Listing item. `size` and `revision` are None for directories, `modified` (last write) is set for files where it is… | `src/lib/data_store.py:45-51` |
 | [`Meta`](#interface-Meta) | constant | ×4 | ×20 |  | `src/lib/data_store.py:18` |
@@ -124,7 +124,7 @@ A caller supplied an absolute or traversal-containing storage key.
 
 <a id="interface-StorageConflictError"></a>
 
-**`StorageConflictError`** · `src/lib/data_store.py:25-26` · class · ×12 files · ×23 uses
+**`StorageConflictError`** · `src/lib/data_store.py:25-26` · class · ×12 files · ×24 uses
 
 ```python
 class StorageConflictError(StorageError)

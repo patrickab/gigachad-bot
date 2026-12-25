@@ -759,7 +759,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── files.ts                                  Pi extension adding `/files`: pick a file the agent changed in this session and open it.
 │   ├── tool-server-wake.ts                       Pi extension that wakes terminal Pi when gigachad's tool server reports something, such as a finished process.
 │   └── tsconfig.json                             TypeScript settings for checking the Pi extensions, based on those of genai-host.
-├── pyproject.toml                                The Python project definition: backend dependencies, supply-chain rules, and the ruff and pytest settings.
+├── pyproject.toml                                The Python project definition: backend dependencies, supply-chain rules, and settings of lint, types, imports and tests.
 ├── redeploy.sh                                   The one way to deploy production: updates its checkout, takes dependencies and restarts the services.
 ├── roles/                                        Defines the kinds of agent threads the app can start, each with its model, tools, skills and instructions.
 │   ├── coding.role.md                            Role of the Pi tab's coding threads: adds an own workspace, its review and merge tools, and the user memory.
@@ -1842,70 +1842,71 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   └── prompts.py                        Names the kinds of workbench chat: LaTeX, Markdown, PDF, canvas and notebook.
 │       ├── workspace_follow_ups.py               Background driver that carries an agent workspace's review and merge through to the end without the user stepping in.
 │       └── workspace_preview.py                  Runs a live preview of an agent's workspace, so its edits show in a running copy of the app at once.
-└── templates/                                    Texts and documents the app starts from: LaTeX templates, selectable chat prompts and prompts for document agents.
-    ├── latex/                                    Starting templates for the LaTeX documents users create in the app: draft talks, polished slide decks and letters.
-    │   ├── AGENTS.md                             Rules for changing the LaTeX template sets: what a set contains, how slides are named and what to rebuild.
-    │   ├── draft/                                LaTeX template for drafting a talk: plain slides that settle the content before any design work.
-    │   │   ├── STYLE.md                          Guide for the agent while a slide deck is a draft: settle the story with the user, leave layout alone.
-    │   │   ├── beamerthemedraft.sty              Plain slide theme for drafting a talk, with placeholders for planned visuals and open questions.
-    │   │   ├── skeleton.tex                      Starting document of a new draft slide deck: title, agenda, two chapters and a closing line.
-    │   │   └── template.toml                     Registers the draft slide deck as a template: its name in the app and the theme file a new deck gets.
-    │   ├── letter/                               LaTeX template for German business letters (DIN 5008) with the sender's details already filled in.
-    │   │   ├── layout.lco                        Design of the letter template: one font, sender block at the top right, no fold marks or lines.
-    │   │   ├── sender.lco                        Sender details printed on every new letter: name, address, phone, mail, place and signature.
-    │   │   ├── skeleton.tex                      Starting document of a new German business letter: recipient, subject, greeting, text and closing.
-    │   │   └── template.toml                     Registers the letter as a template: its name in the app and the design and sender files a new letter gets.
-    │   ├── presentation/                         LaTeX template for polished slide decks: the theme, ready-made slide patterns and the guide for using them.
-    │   │   ├── STYLE.md                          Guide for building slides in the presentation theme: which slide pattern to use when, and the design rules.
-    │   │   ├── beamerthemepresentation.sty       The polished slide theme: colours, fonts, agenda and chapter slides, and the macros every slide pattern uses.
-    │   │   ├── example.tex                       Generated example deck that shows every slide pattern of the presentation theme once.
-    │   │   ├── primitives/                       Library of ready-made example slides for LaTeX presentations, grouped by what a slide has to show.
-    │   │   │   ├── figures/                      Ready-made LaTeX slides built around an image or a chart: full-page, annotated, compared or as proof of a claim.
-    │   │   │   │   ├── 01-fullbleed.tex          Slide pattern: one image fills the whole slide, with a short claim on a band at the lower left.
-    │   │   │   │   ├── 02-evidence.tex           Slide pattern: a claim in words on the left, the figure, table or chart that proves it on the right.
-    │   │   │   │   ├── 03-annotated.tex          Slide pattern: numbered markers on a figure with matching notes beside it, revealed one by one.
-    │   │   │   │   ├── 04-chart.tex              Slide pattern: a line chart with labels at the line ends and one series in the accent colour.
-    │   │   │   │   ├── 05-bars.tex               Slide pattern: a few named values as horizontal bars, with one bar in the accent colour.
-    │   │   │   │   └── 06-figrow.tex             Slide pattern: equally sized images side by side for comparison, one caption each.
-    │   │   │   ├── numbers/                      Ready-made LaTeX slides whose message is a number or an equation: key figures, one large value, explained formulas.
-    │   │   │   │   ├── 01-hero.tex               Slide pattern: one very large number with a line saying what it measures.
-    │   │   │   │   ├── 02-keyfigures.tex         Slide pattern: two or three key numbers side by side, optionally with a bar against a reference.
-    │   │   │   │   ├── 03-keyequation.tex        Slide pattern: one large equation with every term named below it and one term highlighted.
-    │   │   │   │   └── 04-equations.tex          Slide pattern: two or three related equations as rows, each with its name on the left.
-    │   │   │   ├── process/                      Ready-made LaTeX slides for things that unfold over time: a sequence of steps and a project timeline.
-    │   │   │   │   ├── 01-steps.tex              Slide pattern: a sequence of numbered steps on one rail, moving on one step per click.
-    │   │   │   │   └── 02-gantt.tex              Slide pattern: a project timeline with task bars, milestones and a mark for today.
-    │   │   │   ├── tables/                       Ready-made LaTeX slides that compare options in a table, by measured values or by ratings against criteria.
-    │   │   │   │   ├── 01-datatable.tex          Slide pattern: a table of options against measured values, with the winning row tinted.
-    │   │   │   │   └── 02-decision.tex           Slide pattern: options rated against criteria with filled circles, ending in when to pick each.
-    │   │   │   └── text/                         Ready-made LaTeX slides that make their point in words: bullet list, idea cards, a single statement, references.
-    │   │   │       ├── 01-bullets.tex            Slide pattern: a short bullet list of causes and their effects.
-    │   │   │       ├── 02-cards.tex              Slide pattern: two to four parallel ideas as cards of equal height, each with a few short points.
-    │   │   │       ├── 03-statement.tex          Slide pattern: one large sentence alone on the slide, for a thesis or a quote.
-    │   │   │       └── 04-references.tex         Slide pattern: the full reference for every source named on the slides, up to six per slide.
-    │   │   ├── skeleton.tex                      Starting document of a new polished slide deck: title, agenda, two placeholder chapters and a closing sentence.
-    │   │   └── template.toml                     Registers the presentation template: its name, theme file, image macro and the groups of slide patterns.
-    │   └── render.py                             Command that builds the example deck and the slide preview images of every presentation template set.
-    ├── prompts/                                  The system prompts a user can choose for a chat, each setting how the model answers: as tutor, critic, article writer.
-    │   ├── _blocks/                              Text passages that chat prompts insert: teaching style, answer format, emoji use and wiki structure.
-    │   │   ├── didactics.md                      Shared prompt text on how to teach: intuition first, core concepts, correct but simple, takeaways at the end.
-    │   │   ├── format-emoji.md                   Shared prompt text that allows a few emojis with fixed meanings in answers.
-    │   │   ├── format-general.md                 Shared prompt text on answer format: Obsidian Markdown, LaTeX for math, no opening phrases.
-    │   │   └── wiki-style.md                     Shared prompt text on wiki structure: overview first, table of contents, then sections that go deeper.
-    │   ├── _order                                Lists the chat's selectable system prompts in their order, one prompt file name per line.
-    │   ├── advisor.md                            Chat prompt "Advisor": a blunt strategic critic that tests ideas and plans against evidence.
-    │   ├── article.md                            Chat prompt "Concept - Article": writes a wiki-style reference article to keep and reread.
-    │   ├── concept-in-depth.md                   Chat prompt "Concept - In-Depth": explains a topic as one continuous lesson from intuition to mastery.
-    │   ├── empty.md                              Chat prompt "<empty prompt>": the choice to chat without instructions from a prompt.
-    │   ├── feynman.md                            Chat prompt "Feynman": plays a sceptical student while the user explains a concept, to expose gaps.
-    │   ├── quick-overview.md                     Chat prompt "Quick Overview": the shortest answer that still gives a correct picture of a topic.
-    │   └── tutor.md                              Chat prompt "Tutor": guides a learner to the answer with one question and one hint per turn.
-    └── workbench/                                Instructions for the AI agents that work beside an open document in the app, one prompt per document type.
-        ├── canvas.md                             Instructions for the agent that answers questions about a whiteboard canvas beside it.
-        ├── latex.md                              Instructions for the agent that edits a LaTeX project beside its live PDF: papers, slide decks and letters.
-        ├── markdown.md                           Instructions for the agent that edits a Markdown document, Mermaid diagram or mind map beside it.
-        ├── notebook.md                           Instructions for the agent that edits a Jupyter notebook while the user runs it in the browser.
-        └── pdf.md                                Instructions for the agent that answers questions about a PDF from its extracted text.
+├── templates/                                    Texts and documents the app starts from: LaTeX templates, selectable chat prompts and prompts for document agents.
+│   ├── latex/                                    Starting templates for the LaTeX documents users create in the app: draft talks, polished slide decks and letters.
+│   │   ├── AGENTS.md                             Rules for changing the LaTeX template sets: what a set contains, how slides are named and what to rebuild.
+│   │   ├── draft/                                LaTeX template for drafting a talk: plain slides that settle the content before any design work.
+│   │   │   ├── STYLE.md                          Guide for the agent while a slide deck is a draft: settle the story with the user, leave layout alone.
+│   │   │   ├── beamerthemedraft.sty              Plain slide theme for drafting a talk, with placeholders for planned visuals and open questions.
+│   │   │   ├── skeleton.tex                      Starting document of a new draft slide deck: title, agenda, two chapters and a closing line.
+│   │   │   └── template.toml                     Registers the draft slide deck as a template: its name in the app and the theme file a new deck gets.
+│   │   ├── letter/                               LaTeX template for German business letters (DIN 5008) with the sender's details already filled in.
+│   │   │   ├── layout.lco                        Design of the letter template: one font, sender block at the top right, no fold marks or lines.
+│   │   │   ├── sender.lco                        Sender details printed on every new letter: name, address, phone, mail, place and signature.
+│   │   │   ├── skeleton.tex                      Starting document of a new German business letter: recipient, subject, greeting, text and closing.
+│   │   │   └── template.toml                     Registers the letter as a template: its name in the app and the design and sender files a new letter gets.
+│   │   ├── presentation/                         LaTeX template for polished slide decks: the theme, ready-made slide patterns and the guide for using them.
+│   │   │   ├── STYLE.md                          Guide for building slides in the presentation theme: which slide pattern to use when, and the design rules.
+│   │   │   ├── beamerthemepresentation.sty       The polished slide theme: colours, fonts, agenda and chapter slides, and the macros every slide pattern uses.
+│   │   │   ├── example.tex                       Generated example deck that shows every slide pattern of the presentation theme once.
+│   │   │   ├── primitives/                       Library of ready-made example slides for LaTeX presentations, grouped by what a slide has to show.
+│   │   │   │   ├── figures/                      Ready-made LaTeX slides built around an image or a chart: full-page, annotated, compared or as proof of a claim.
+│   │   │   │   │   ├── 01-fullbleed.tex          Slide pattern: one image fills the whole slide, with a short claim on a band at the lower left.
+│   │   │   │   │   ├── 02-evidence.tex           Slide pattern: a claim in words on the left, the figure, table or chart that proves it on the right.
+│   │   │   │   │   ├── 03-annotated.tex          Slide pattern: numbered markers on a figure with matching notes beside it, revealed one by one.
+│   │   │   │   │   ├── 04-chart.tex              Slide pattern: a line chart with labels at the line ends and one series in the accent colour.
+│   │   │   │   │   ├── 05-bars.tex               Slide pattern: a few named values as horizontal bars, with one bar in the accent colour.
+│   │   │   │   │   └── 06-figrow.tex             Slide pattern: equally sized images side by side for comparison, one caption each.
+│   │   │   │   ├── numbers/                      Ready-made LaTeX slides whose message is a number or an equation: key figures, one large value, explained formulas.
+│   │   │   │   │   ├── 01-hero.tex               Slide pattern: one very large number with a line saying what it measures.
+│   │   │   │   │   ├── 02-keyfigures.tex         Slide pattern: two or three key numbers side by side, optionally with a bar against a reference.
+│   │   │   │   │   ├── 03-keyequation.tex        Slide pattern: one large equation with every term named below it and one term highlighted.
+│   │   │   │   │   └── 04-equations.tex          Slide pattern: two or three related equations as rows, each with its name on the left.
+│   │   │   │   ├── process/                      Ready-made LaTeX slides for things that unfold over time: a sequence of steps and a project timeline.
+│   │   │   │   │   ├── 01-steps.tex              Slide pattern: a sequence of numbered steps on one rail, moving on one step per click.
+│   │   │   │   │   └── 02-gantt.tex              Slide pattern: a project timeline with task bars, milestones and a mark for today.
+│   │   │   │   ├── tables/                       Ready-made LaTeX slides that compare options in a table, by measured values or by ratings against criteria.
+│   │   │   │   │   ├── 01-datatable.tex          Slide pattern: a table of options against measured values, with the winning row tinted.
+│   │   │   │   │   └── 02-decision.tex           Slide pattern: options rated against criteria with filled circles, ending in when to pick each.
+│   │   │   │   └── text/                         Ready-made LaTeX slides that make their point in words: bullet list, idea cards, a single statement, references.
+│   │   │   │       ├── 01-bullets.tex            Slide pattern: a short bullet list of causes and their effects.
+│   │   │   │       ├── 02-cards.tex              Slide pattern: two to four parallel ideas as cards of equal height, each with a few short points.
+│   │   │   │       ├── 03-statement.tex          Slide pattern: one large sentence alone on the slide, for a thesis or a quote.
+│   │   │   │       └── 04-references.tex         Slide pattern: the full reference for every source named on the slides, up to six per slide.
+│   │   │   ├── skeleton.tex                      Starting document of a new polished slide deck: title, agenda, two placeholder chapters and a closing sentence.
+│   │   │   └── template.toml                     Registers the presentation template: its name, theme file, image macro and the groups of slide patterns.
+│   │   └── render.py                             Command that builds the example deck and the slide preview images of every presentation template set.
+│   ├── prompts/                                  The system prompts a user can choose for a chat, each setting how the model answers: as tutor, critic, article writer.
+│   │   ├── _blocks/                              Text passages that chat prompts insert: teaching style, answer format, emoji use and wiki structure.
+│   │   │   ├── didactics.md                      Shared prompt text on how to teach: intuition first, core concepts, correct but simple, takeaways at the end.
+│   │   │   ├── format-emoji.md                   Shared prompt text that allows a few emojis with fixed meanings in answers.
+│   │   │   ├── format-general.md                 Shared prompt text on answer format: Obsidian Markdown, LaTeX for math, no opening phrases.
+│   │   │   └── wiki-style.md                     Shared prompt text on wiki structure: overview first, table of contents, then sections that go deeper.
+│   │   ├── _order                                Lists the chat's selectable system prompts in their order, one prompt file name per line.
+│   │   ├── advisor.md                            Chat prompt "Advisor": a blunt strategic critic that tests ideas and plans against evidence.
+│   │   ├── article.md                            Chat prompt "Concept - Article": writes a wiki-style reference article to keep and reread.
+│   │   ├── concept-in-depth.md                   Chat prompt "Concept - In-Depth": explains a topic as one continuous lesson from intuition to mastery.
+│   │   ├── empty.md                              Chat prompt "<empty prompt>": the choice to chat without instructions from a prompt.
+│   │   ├── feynman.md                            Chat prompt "Feynman": plays a sceptical student while the user explains a concept, to expose gaps.
+│   │   ├── quick-overview.md                     Chat prompt "Quick Overview": the shortest answer that still gives a correct picture of a topic.
+│   │   └── tutor.md                              Chat prompt "Tutor": guides a learner to the answer with one question and one hint per turn.
+│   └── workbench/                                Instructions for the AI agents that work beside an open document in the app, one prompt per document type.
+│       ├── canvas.md                             Instructions for the agent that answers questions about a whiteboard canvas beside it.
+│       ├── latex.md                              Instructions for the agent that edits a LaTeX project beside its live PDF: papers, slide decks and letters.
+│       ├── markdown.md                           Instructions for the agent that edits a Markdown document, Mermaid diagram or mind map beside it.
+│       ├── notebook.md                           Instructions for the agent that edits a Jupyter notebook while the user runs it in the browser.
+│       └── pdf.md                                Instructions for the agent that answers questions about a PDF from its extracted text.
+└── ty-baseline.json                              ?
 ```
 
 ## Entry points
@@ -2058,3 +2059,4 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`skills/`](map/skills.md)
 - [`src/`](map/src.md)
 - [`templates/`](map/templates.md)
+- [`ty-baseline.json`](map/ty-baseline.json.md)

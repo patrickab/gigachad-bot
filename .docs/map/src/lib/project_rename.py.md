@@ -13,7 +13,7 @@ Provides:
 - A project rename that is all or nothing across rows, with folders moved back when the transaction fails
 - Relocation of a document to a new key, or to a disk path, after which the stored row is deleted and the file is read from disk
 - Change events for every touched document and asset, so open clients follow a move
-- A storage conflict error when the destination key or folder is already taken
+- A storage conflict error when the destination key or folder is already taken, or when a document to rekey was moved or deleted meanwhile
 
 Invariants:
 - The Python check for rewritable documents and its SQL counterpart must select the same keys
@@ -24,6 +24,8 @@ Invariants:
 
 Facts:
 - Prose and similarly named projects must stay untouched: matching depends on the boundary patterns around keys and paths
+- Callers check that a document exists before the transaction, so another device can move or delete it in between: rekeying then finds no row and rolls back
+- Relocating to a disk path does not check that the stored row still exists
 - Stored uploads are named by asset URL with whatever origin was active at upload time, so URLs match below any http(s) origin; the same path below a disk directory is left alone
 - Asset URLs hold the slug percent-encoded, so canvas log values are searched for that form of a non-ASCII slug too
 - Stored file viewer URLs (`/api/fileviewer/raw?path=...`) hold a document's key percent-encoded and are not rewritten by a rename or a relocation
@@ -57,7 +59,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PostgresKeyRelocator`](#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/project_rename.py:296-350` |
+| [`PostgresKeyRelocator`](#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/project_rename.py:296-353` |
 | [`PostgresProjectRenamer`](#interface-PostgresProjectRenamer) | class | ×1 | ×2 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/project_rename.py:219-293` |
 | [`CONTENT_NAMESPACES`](#interface-CONTENT_NAMESPACES) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:46` |
 | [`HISTORY_FIELDS`](#interface-HISTORY_FIELDS) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:44` |
@@ -74,7 +76,7 @@ Facts:
 
 <a id="interface-PostgresKeyRelocator"></a>
 
-**`PostgresKeyRelocator`** · `src/lib/project_rename.py:296-350` · class · ×1 files · ×1 uses
+**`PostgresKeyRelocator`** · `src/lib/project_rename.py:296-353` · class · ×1 files · ×1 uses
 
 ```python
 class PostgresKeyRelocator

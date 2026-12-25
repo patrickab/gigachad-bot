@@ -14,6 +14,7 @@ Consumes:
 - The network, mise and the WebKitGTK headers, for the desktop build only
 - The caller's machine file, read through scripts/machine-settings.sh for the core count; not read when FACTORY_TEST_JOBS is set
 - A `types` script in the package.json of each package
+- ty and import-linter in the .venv, configured in pyproject.toml, and ty-baseline.json, the known Python type errors
 
 Provides:
 - Exit 0 for passed, 1 for a failed step, 75 for a broken environment, which the factory does not hand to the coder
@@ -37,6 +38,7 @@ Invariants:
 - The booked part must not signal the run's end (`end_run`): the outer run still reports from the temp folder
 - The main checkout's packages are never installed or changed here, only a worktree's own
 - Steps get a GIGACHAD_MACHINE_FILE that does not exist; `factory slot` and the booked part it starts get the caller's, and the booked part hides it again
+- The import rules run before ruff, and ty before the TypeScript checks: a summary keeps its first 50 lines, so later findings cannot hide theirs
 
 State:
 - A temp folder gates.<random> per run, the TMPDIR of its steps, which also carries the requests to the owner process and, in a booked run, the selection and the steps' exit codes
@@ -70,6 +72,10 @@ Facts:
 - The c4 step records no test times: factory/suite_times.py does not know the suite
 - Skipped pytest and vitest tests are read from the JUnit report, because the runners' own output does not name them
 - A dry run's output must not hold the word "skipped" for a step that would run: tests/test_gates_selection.py takes it for a reused pass
+- ty reports no baseline entry whose error is gone: a leftover entry hides the error's return until ty runs with --update-baseline
+- import-linter runs through the interpreter: a worktree's .venv has the main checkout's packages but not its scripts
+- --affected never runs lint, so a broken import rule does not block a task's merge; a run with the lint step finds it
+- A summary names at most 25 Python type errors, also when no TypeScript error stands beside them
 
 ## Directory
 
