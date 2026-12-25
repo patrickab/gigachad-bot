@@ -1,6 +1,7 @@
 // One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory) beside it.
 // - An empty chat's composer offers the Pi workspace picker: a picked folder opens the new-thread launcher there with the chat's
 //   draft, a picked session opens its thread (`threadItem`)
+// - A file picked in an empty chat opens over the surface and stays mounted while open, its keys gated by the editor on the tab in front
 // - A coding session takes images only: a folder picked with any other file attached is refused with a notice, the draft stays
 // - Works with useTabChat (the chat's state), WorkspaceSurface (the item's surface) and TabContext
 "use client"
@@ -198,8 +199,9 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
           launcher={{ carried, onCarriedTaken: dropCarried, onFolder: openFolder, onOpenThread }}
           launchHarness={isEmptyChat && hostAccess ? launchHarness : null}
         />
-        {isActive && standaloneFile && (
+        {standaloneFile && (
           // File-picker overlays sit below the bar, over whatever surface is open.
+          // Mounted in a hidden tab too: unmounting the editor would drop its unsaved text.
           <div className={`absolute inset-x-0 ${BARRIER_TOP} bottom-0`}>
             {/* Its own scope: a canvas opened here keeps its toolbar inline, the top bar belongs to the surface underneath. */}
             {standaloneFile.kind === "edit" && (

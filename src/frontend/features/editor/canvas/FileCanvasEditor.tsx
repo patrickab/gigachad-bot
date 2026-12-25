@@ -1,21 +1,24 @@
 // Full-screen editor of a file-root canvas: loads through the file viewer and autosaves to the same file.
 // - A file that is no readable canvas is refused with a message and never written, an empty one is a new canvas
 // - A failed save is told above the canvas until one succeeds; the next edit, Ctrl+S and closing save again
+// - A save refused because the file changed elsewhere stops autosave and the save on closing: only Ctrl+S or
+//   Ctrl+Enter, taken while the tab is in front, replace the file
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { CanvasEditor } from "./CanvasEditor"
 import { EditorShell } from "@/features/editor/EditorShell"
 import { parseCanvasDoc, serializeCanvasDoc, type CanvasDocument } from "@/lib/domain/canvasDocument"
 import { baseName } from "@/lib/paths"
 import { useDisplayName } from "@/contexts/ProjectContext"
+import { useTabActive } from "@/contexts/TabContext"
 import { errorMessage, isModKey } from "@/lib/utils"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useModeLabel } from "@/hooks/useModeLabel"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
-import { useRootFileDocument, type DocumentCodec } from "@/hooks/useRootFileDocument"
+import { isRefusedOverStored, useRootFileDocument, type DocumentCodec } from "@/hooks/useRootFileDocument"
 import { useDebouncedSave } from "@/hooks/useDebouncedSave"
 import { writeRootFile } from "@/lib/client"
 
@@ -35,7 +38,7 @@ interface FileCanvasEditorProps {
 
 /** Full-screen overlay for a file-root canvas: loads through the file viewer, autosaves to the same file. */
 export function FileCanvasEditor({ path, slug, onClose, onModeLabel }: FileCanvasEditorProps) {
-  const write = useCallback((content: string) => writeRootFile(path, content), [path])
+  const write = useCallback((content: string, base?: string) => writeRootFile(path, content, base), [path])
   // A confirmed-missing document legitimately starts blank.
   const { value: canvasDoc, loadError, reload, setValue, persist } = useRootFileDocument({
     path, codec: CANVAS_CODEC, write, blankWhenMissing: true,
@@ -45,13 +48,23 @@ export function FileCanvasEditor({ path, slug, onClose, onModeLabel }: FileCanva
   useModeLabel(shownName, true, onModeLabel)
 
   const [saveError, setSaveError] = useState("")
-  const save = (doc: CanvasDocument, force: boolean) => {
-    persist(doc, !force).then(() => setSaveError(""), (cause: unknown) => setSaveError(errorMessage(cause, "unknown error")))
+  const isRefused = useRef(false)
+  const save = (doc: CanvasDocument, isRequested: boolean) => {
+    if (isRefused.current && !isRequested) return
+    persist(doc, !isRequested).then(() => {
+      isRefused.current = false
+      setSaveError("")
+    }, (cause: unknown) => {
+      if (isRefusedOverStored(cause)) isRefused.current = true
+      const hint = isRefused.current ? " Autosave has stopped, Ctrl+S replaces the file with this canvas." : ""
+      setSaveError(errorMessage(cause, "unknown error") + hint)
+    })
   }
-  // Autosave once the canvas has been quiet for a second; a forced save also writes unchanged text.
+  // Autosave once the canvas has been quiet for a second; a requested save also writes unchanged text.
   const flush = useDebouncedSave(canvasDoc, save, AUTOSAVE_DELAY_MS)
+  const isTabActive = useTabActive()
   useEventListener("document", "keydown", (event) => {
-    if (isModKey(event) && (event.key === "s" || event.key === "Enter")) {
+    if (isTabActive && isModKey(event) && (event.key === "s" || event.key === "Enter")) {
       event.preventDefault()
       if (!loadError) flush(true)
     }

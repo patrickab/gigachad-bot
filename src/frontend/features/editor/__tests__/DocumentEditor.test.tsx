@@ -50,7 +50,9 @@ function canvasWithNote(text: string) {
   return { version: 1, frames: [], strokes: [], attachments: [], texts: [{ id: "note-1", x: 0, y: 0, width: 200, height: 40, size: 16, color: "#000", text }] }
 }
 vi.mock("@/features/editor/AssistedConsoleEditor", () => ({
-  AssistedConsoleEditor: ({ value, children }: { value: string; children: React.ReactNode }) => <div><textarea aria-label="Document text" value={value} readOnly />{children}</div>,
+  AssistedConsoleEditor: ({ value, onChange, children }: { value: string; onChange: (next: string) => void; children: React.ReactNode }) => (
+    <div><textarea aria-label="Document text" value={value} onChange={(e) => onChange(e.target.value)} />{children}</div>
+  ),
 }))
 vi.mock("@/components/content/PlotElement", () => ({
   PlotElement: ({ figure }: { figure: unknown }) => <output data-testid="rendered-plot">{JSON.stringify(figure)}</output>,
@@ -72,7 +74,8 @@ describe("DocumentEditor canvas collaboration", () => {
   })
 
   it("saves a canvas on disk to its file when leaving it", async () => {
-    api.loadFileViewerText.mockResolvedValueOnce(JSON.stringify({ version: 1, frames: [], strokes: [{ id: "s", points: [["root"]], color: "#000", width: 2 }], attachments: [], texts: [] }))
+    const loaded = JSON.stringify({ version: 1, frames: [], strokes: [{ id: "s", points: [["root"]], color: "#000", width: 2 }], attachments: [], texts: [] })
+    api.loadFileViewerText.mockResolvedValueOnce(loaded)
     api.writeRootFile.mockResolvedValue(undefined)
     const { unmount } = render(<DocumentEditor path="/notes/sketch.canvas" slug="" onClose={vi.fn()} />)
 
@@ -81,12 +84,13 @@ describe("DocumentEditor canvas collaboration", () => {
 
     fireEvent.click(screen.getByTestId("canvas"))
     unmount() // leaving flushes the pending autosave
-    await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledWith("/notes/sketch.canvas", expect.stringContaining("\"strokes\":[]")))
+    await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledWith("/notes/sketch.canvas", expect.stringContaining("\"strokes\":[]"), loaded))
     expect(api.writeDocument).not.toHaveBeenCalled()
   })
 
   it("opens a canvas on disk as a file and autosaves it there", async () => {
-    api.loadFileViewerText.mockResolvedValueOnce(JSON.stringify({ version: 1, frames: [], strokes: [{ id: "s", points: [["disk"]], color: "#000", width: 2 }], attachments: [], texts: [] }))
+    const loaded = JSON.stringify({ version: 1, frames: [], strokes: [{ id: "s", points: [["disk"]], color: "#000", width: 2 }], attachments: [], texts: [] })
+    api.loadFileViewerText.mockResolvedValueOnce(loaded)
     api.writeRootFile.mockResolvedValue(undefined)
     collaboration.useCollaborativeCanvas.mockClear()
     render(<DocumentEditor path="/repo/board.canvas" slug="proj" onClose={() => {}} />)
@@ -101,7 +105,7 @@ describe("DocumentEditor canvas collaboration", () => {
     } finally {
       vi.useRealTimers()
     }
-    expect(api.writeRootFile).toHaveBeenCalledWith("/repo/board.canvas", expect.stringContaining("\"strokes\":[]"))
+    expect(api.writeRootFile).toHaveBeenCalledWith("/repo/board.canvas", expect.stringContaining("\"strokes\":[]"), loaded)
   })
 
   it("keeps a loaded canvas mounted when sync is transiently unavailable", async () => {
@@ -185,6 +189,36 @@ describe("DocumentEditor text files", () => {
     fireEvent.keyDown(document, { key: "s", ctrlKey: true })
     await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledWith("/repo/notes.md", "# Notes", "# Notes"))
     expect(api.writeDocument).not.toHaveBeenCalled()
+  })
+})
+
+describe("DocumentEditor stored documents another device changed", () => {
+  const key = "project/proj/document/notes.md"
+
+  async function typeAndSave(text: string) {
+    api.loadFileViewerText.mockResolvedValueOnce("one\ntwo")
+    render(<DocumentEditor path={key} slug="proj" onClose={vi.fn()} />)
+    const textbox = await screen.findByRole("textbox", { name: "Document text" })
+    fireEvent.change(textbox, { target: { value: text } })
+    fireEvent.keyDown(document, { key: "s", ctrlKey: true })
+    return textbox
+  }
+
+  it("saves over the text the edit was made from and shows the merged text", async () => {
+    api.writeDocument.mockReset().mockResolvedValue({ content: "theirs\nmine" })
+    const textbox = await typeAndSave("one\nmine")
+
+    await waitFor(() => expect(textbox).toHaveValue("theirs\nmine"))
+    expect(api.writeDocument).toHaveBeenCalledWith("proj", "notes.md", "one\nmine", "one\ntwo")
+  })
+
+  it("keeps the typed text of a refused save and shows why", async () => {
+    api.writeDocument.mockReset().mockRejectedValue(new api.ApiError("Not saved.", 409))
+    api.loadFileViewerText.mockResolvedValue("theirs")
+    const textbox = await typeAndSave("mine")
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not saved. Save again to replace it")
+    expect(textbox).toHaveValue("mine")
   })
 })
 

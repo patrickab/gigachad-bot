@@ -1,6 +1,6 @@
 // The Pi sessions shown in the workspace sidebar: each repository's Sessions folder with its rows, pins and deletes, plus the
 // checkout lookup, status dots and repository list the session picker, workspace picker and tab picker share.
-// - Rows are threads (`features/threads/threadSessions`)
+// - Rows are threads (`features/threads/threadSessions`), without the archived ones
 // - Deleting a thread also forgets its composer draft and chips, so they do not stay in `localStorage`
 "use client"
 
@@ -152,7 +152,7 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
   const [pins, setPins] = useState<ReadonlyMap<string, boolean>>(() => new Map())
   const [error, setError] = useState("")
   const shownThreadId = itemOf(tab, "pi")?.pi?.threadId ?? null
-  const rows = listed.filter((row) => !deleted.has(row.key))
+  const rows = listed.filter((row) => !row.thread.archived && !deleted.has(row.key))
   const statuses = useSessionStatuses(listed)
   /** Each row's checkout, resolved once per list. */
   const checkouts = useMemo(() => new Map(listed.map((row) => [row.key, piSessionRepository(row, repositories)])), [listed, repositories])

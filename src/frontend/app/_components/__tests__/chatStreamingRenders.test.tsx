@@ -172,7 +172,7 @@ const noop = () => {}
 const tab: TabContextValue = {
   tab: {
     id: "t1", chatId: "c1", historyFile: "c1.json", title: null,
-    config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }, projectSlug: null, workspaceItem: null, itemHidden: false,
+    config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false,
   },
   isActive: true,
   setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,

@@ -125,10 +125,6 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
       if (persistence.isTitled) persistence.handleQuickSave().then(() => setTurnError(null), (reason) => setTurnError(chatUnsaved(reason)))
       else setNaming(true)
     }
-    if (e.altKey && e.key === "r") {
-      e.preventDefault()
-      chat.reset()
-    }
     if (e.altKey && e.key.toLowerCase() === "o") {
       e.preventDefault()
       if (filesEnabled) filePicker.openFilePicker()

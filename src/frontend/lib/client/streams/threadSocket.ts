@@ -5,13 +5,15 @@
 //   thread's cursor: expired or invalid) reloads a thread, so a refused cursor is never retried
 // - Per-thread resume lives here, not in the core (one cursor per stream there): each thread keeps its last event cursor and
 //   every open resubscribes with it, so the engine replays exactly what was missed
+// - UI parts, status lines and secret requests live outside the engine's events and are not replayed: every resubscription
+//   tells the subscriber and the observers to read them again
 // - A subscribe without a cursor (the first, after the server's `resync` frame, or a reopen before any event) asks the
 //   subscriber to `onReload`: it reads `items` after the subscribe is sent, so no event falls between the two
 // - An `error` frame is a drop of that thread: it resubscribes from its cursor with the same backoff, while the thread
 //   reads `reconnecting`
 // - `liveThread.ts` is the one per-thread subscriber (events, summary, `ui_parts_changed`, `tool_status_changed`,
 //   `tool_notice`); lists observe `threads_changed`
-//   and `features/threads/useThreadSecrets.ts` observes `secrets_changed` and cursorless subscribes through `observeThreadSocket`
+//   and `features/threads/useThreadSecrets.ts` observes `secrets_changed` and subscribes through `observeThreadSocket`
 import { threadsSocketUrl } from "../urls"
 import type { Cursor, EngineEvent, ThreadClientFrame, ThreadId, ThreadServerFrame, ToolNotice } from "@/lib/domain/threads"
 import { createReconnectingStream, type ConnectionState, type StreamLink, type StreamTransport } from "./connection"
@@ -22,9 +24,9 @@ export interface ThreadSubscriber {
   onReload: () => void
   /** The thread's summary may have changed (`threads_changed`, or frames lost while the socket was down). */
   onSummaryChanged: () => void
-  /** The thread's UI-only parts changed (`ui_parts_changed`). */
+  /** The thread's UI-only parts may have changed (`ui_parts_changed`, or a resubscribe from a cursor). */
   onUiPartsChanged: () => void
-  /** The thread's tool-server status lines changed (`tool_status_changed`). */
+  /** The thread's tool-server status lines may have changed (`tool_status_changed`, or a resubscribe from a cursor). */
   onToolStatusChanged?: () => void
   /** A tool server raised a notice on the thread (`tool_notice`). */
   onToolNotice?: (notice: ToolNotice) => void
@@ -38,8 +40,8 @@ export interface SocketObserver {
   onThreadsChanged?: (threadIds: ThreadId[]) => void
   /** The thread's open secret requests changed. Only arrives for a subscribed thread. */
   onSecretsChanged?: (threadId: ThreadId) => void
-  /** The thread was subscribed without a cursor: frames before now were not delivered. */
-  onSubscribedWithoutCursor?: (threadId: ThreadId) => void
+  /** The thread was subscribed: frames sent before now may not have been delivered. */
+  onSubscribed?: (threadId: ThreadId) => void
   /** The socket reopened after a drop: frames sent while it was down are lost. */
   onResync?: () => void
 }
@@ -87,9 +89,14 @@ function sendSubscribe(threadId: ThreadId, watched: WatchedThread) {
   if (!openSocket) return
   const { cursor, subscriber } = watched
   send(cursor === undefined ? { type: "subscribe", threadId } : { type: "subscribe", threadId, cursor })
-  if (cursor !== undefined) return subscriber.onSummaryChanged()
-  subscriber.onReload()
-  for (const observer of observers) observer.onSubscribedWithoutCursor?.(threadId)
+  if (cursor === undefined) {
+    subscriber.onReload()
+  } else {
+    subscriber.onSummaryChanged()
+    subscriber.onUiPartsChanged()
+    subscriber.onToolStatusChanged?.()
+  }
+  for (const observer of observers) observer.onSubscribed?.(threadId)
 }
 
 /** The engine stream of `threadId` broke: resubscribe from its cursor after the backoff. */

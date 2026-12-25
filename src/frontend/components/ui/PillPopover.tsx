@@ -1,7 +1,8 @@
 // Pill trigger with an animated popover panel, inline or portaled to `document.body` at the trigger.
 // Traps: a portaled panel is positioned from the trigger's rect, measured on open and on resize;
 // `align="center"` also needs the panel's own width, so it is placed again once the panel has mounted.
-// Escape inside the trigger or the panel, portaled or not, closes the popover and reaches nothing around it.
+// An open popover is an escape layer (hooks/useEscapeLayer.ts): Escape closes it and nothing around it. Pressed on the
+// trigger or in the panel, portaled or not, the key handlers there have it first.
 // Used by the pickers and popovers in features/pi and by CommandPicker and PopoverSelector.
 
 "use client"
@@ -10,6 +11,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react"
 import { createPortal } from "react-dom"
 import { closeMenuOnEscape } from "@/components/ui/MenuPopover"
+import { useEscapeLayer, useEscapeWithin } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
 import { cn } from "@/lib/utils"
 
@@ -61,7 +63,10 @@ export function usePillPopover(onClose: () => void = closeNothing): PillPopoverS
     const target = event.target as Node
     if (!rootRef.current?.contains(target) && !panelRef.current?.contains(target)) close()
   }, { active: open })
-  useEventListener("document", "keydown", (event) => { if (event.key === "Escape") close() }, { active: open })
+  useEscapeLayer(close, open)
+  // Registered after it, so they lie on top: a key pressed in these boxes reaches the handlers there
+  useEscapeWithin(rootRef, open)
+  useEscapeWithin(panelRef, open)
   return { open, show, close, rootRef, triggerRef, panelRef }
 }
 

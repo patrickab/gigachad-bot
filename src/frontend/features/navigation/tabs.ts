@@ -4,14 +4,14 @@
 // - Works with TabManager (navigation) and TabContext (the tab and item shapes)
 import { createContext } from "react"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
-import { scratchItem, showingItem, shownItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
+import { chatProjectOf, scratchItem, showingItem, shownItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { ITEM_KINDS, type ShownName } from "@/features/navigation/itemKinds"
 import { relocatedWorkbenchPath, workbenchKindOf } from "@/lib/domain/workbench"
 import { baseName, isInside, kindOf } from "@/lib/paths"
 
 /** A fresh chat tab with `config` over the default tab config. */
 export function nextTab(config?: Partial<TabConfig>): Tab {
-  return { id: `tab-${crypto.randomUUID()}`, chatId: crypto.randomUUID(), historyFile: null, title: null, config: { ...DEFAULT_TAB_CONFIG, ...config }, projectSlug: null, workspaceItem: null, itemHidden: false }
+  return { id: `tab-${crypto.randomUUID()}`, chatId: crypto.randomUUID(), historyFile: null, title: null, config: { ...DEFAULT_TAB_CONFIG, ...config }, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false }
 }
 
 /** `tab` with its project references moved from `oldSlug` to `newSlug`, or `tab` itself when it has none. A file in the project's workbench folder moves with it. Reads the held item, shown or not. */
@@ -28,11 +28,13 @@ export function relocatedTab(tab: Tab, oldSlug: string, newSlug: string): Tab {
     path: relocatedWorkbenchPath(itemInProject ? relocate(relocate(item.path, "project/"), "graph/") : item.path, oldSlug, newSlug),
   }
   const itemMoved = itemInProject || (!!item && movedItem?.path !== item.path)
-  if (tab.projectSlug !== oldSlug && historyFile === tab.historyFile && !itemMoved) return tab
+  const isInProject = tab.projectSlug === oldSlug || tab.chatProjectSlug === oldSlug
+  if (!isInProject && historyFile === tab.historyFile && !itemMoved) return tab
   return {
     ...tab,
     historyFile,
     projectSlug: tab.projectSlug === oldSlug ? newSlug : tab.projectSlug,
+    chatProjectSlug: tab.chatProjectSlug === oldSlug ? newSlug : tab.chatProjectSlug,
     workspaceItem: itemMoved ? movedItem : item,
   }
 }
@@ -103,6 +105,13 @@ export function tabShowingItem(tabs: Tab[], item: WorkspaceItem, activeId: strin
 /** Open tabs saved across a reload of this browser tab. */
 export interface SavedTabs { tabs: Tab[]; activeId: string }
 
+/** `tab` with its chat's project, which a tab saved by an older build lacks: only its file, else the tab, still tells it. */
+function withChatProject(tab: Tab): Tab {
+  if (tab.chatProjectSlug !== undefined) return tab
+  const chatProjectSlug = chatProjectOf({ ...tab, chatProjectSlug: tab.projectSlug })
+  return { ...tab, chatProjectSlug, projectSlug: shownItem(tab) ? tab.projectSlug : chatProjectSlug }
+}
+
 /** The tabs `raw` (a `JSON.stringify(SavedTabs)`) holds with current config defaults, or null when it holds none or is malformed. */
 export function parseSavedTabs(raw: string | null): SavedTabs | null {
   if (!raw) return null
@@ -115,7 +124,7 @@ export function parseSavedTabs(raw: string | null): SavedTabs | null {
       // An older build's tab: `appMode` named its surface, "chat" over an item hid it, "canvas" without one was the scratch canvas
       const workspaceItem = appMode === "canvas" && !tab.workspaceItem ? scratchItem(tab.projectSlug) : tab.workspaceItem
       const itemHidden = tab.itemHidden ?? (appMode === "chat" && workspaceItem !== null)
-      return { ...tab, config: { ...DEFAULT_TAB_CONFIG, ...tab.config }, workspaceItem, itemHidden }
+      return withChatProject({ ...tab, config: { ...DEFAULT_TAB_CONFIG, ...tab.config }, workspaceItem, itemHidden })
     })
     if (tabs.length === 0) return null
     return { tabs, activeId: tabs.some((tab) => tab.id === saved.activeId) ? saved.activeId! : tabs[0].id }

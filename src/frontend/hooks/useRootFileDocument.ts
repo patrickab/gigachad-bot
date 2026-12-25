@@ -1,6 +1,8 @@
 // Load, edit, save and follow one file the backend serves, through a codec for its text.
 // - Saves are chained; any load failure but a tolerated 404 leaves the value null, so a blank never overwrites the file
 // - An edit no save has stored yet is never replaced, also when it was made while a save or a read ran
+// - A refused save (409) hands the refusing text to `onFollowed`, and a later save replaces it: an editor that saves
+//   by itself must merge it first or wait for the user
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
@@ -33,8 +35,13 @@ interface RootFileDocumentOptions<T> {
   /** Re-read the stored text after each save, for stores that normalize what they keep. */
   readBackAfterSave?: boolean
   onSaved?: (text: string) => void
-  /** Called with the text of a followed change whatever the state of the edit, and the value it replaces (as last loaded or saved), for editors that merge it themselves. */
+  /** Called with the text of a followed change, or of one that refused a save, whatever the state of the edit, and the value it replaces (as last loaded or saved), for editors that merge it themselves. */
   onFollowed?: (text: string, path: string, replaced: T | null) => void
+}
+
+/** Whether a write failed because the store holds text it cannot merge with the written one. */
+export function isRefusedOverStored(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 409
 }
 
 /** Why a failed read of a file could not load it. */
@@ -64,6 +71,8 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, r
   const savedRef = useRef<{ value: T | null; text: string }>({ value: null, text: "" })
   // The file's text the shown value was made from: as last read or written, which a codec may have normalized in `savedRef`.
   const diskTextRef = useRef<string | null>(null)
+  // The bases of `persist` calls still queued: each moves along when an earlier save writes over that same text
+  const queuedBases = useRef(new Set<{ text: string | null }>())
 
   const hasUnsavedEdit = useCallback(() => editRef.current !== null && editRef.current.value !== savedRef.current.value, [])
   const showStored = useCallback((stored: T | null) => {
@@ -145,11 +154,17 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, r
   /** Take what the file holds now like a followed change, without waiting for its event. Never rejects. */
   const refresh = useCallback(() => latestFollow.current(path), [path])
 
+  const latestOnFollowed = useRef(onFollowed)
+  useLayoutEffect(() => { latestOnFollowed.current = onFollowed })
+
   /** Go on as if the unsaved edit had been made from what the file holds now, so the next save replaces that text and nothing newer. */
   const rebaseOnStored = useCallback(async () => {
     const stored = await loadFileViewerText(path).catch(() => null)
     if (stored === null) return
-    savedRef.current = { value: codec.parse(stored), text: stored }
+    const parsed = codec.parse(stored)
+    // The followed read of this change will find nothing new
+    latestOnFollowed.current?.(stored, path, savedRef.current.value)
+    savedRef.current = { value: parsed, text: stored }
     diskTextRef.current = stored
   }, [path, codec])
 
@@ -158,9 +173,11 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, r
     try {
       answered = await write(text, base)
     } catch (error) {
-      const isRefusedOverStored = error instanceof ApiError && error.status === 409
-      if (isRefusedOverStored) await rebaseOnStored()
+      if (isRefusedOverStored(error)) await rebaseOnStored()
       throw error
+    }
+    for (const queued of queuedBases.current) {
+      if (queued.text === base) queued.text = text
     }
     savedRef.current = { value: next, text }
     diskTextRef.current = text
@@ -180,26 +197,31 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, r
   /** The value as last loaded or saved, null before the first load. */
   const saved = useCallback(() => savedRef.current.value, [])
 
-  /**
-   * Queue a save of what `produce` returns once every earlier save and followed read has finished, null saves nothing.
-   * `produce` gets the value as last loaded or saved, which a value changing outside React state needs to be judged against.
-   */
-  const persistFrom = useCallback((produce: (saved: T | null) => T | null) => {
-    // Taken now: a followed read still queued before this save may replace it, but not in the text the caller holds
-    const base = diskTextRef.current ?? undefined
+  const queueSave = useCallback((produce: (saved: T | null) => T | null, baseOf: () => string | null) => {
     const run = saveChain.current.then(async () => {
       const next = produce(saved())
-      if (next !== null) await persistNow(next, codec.serialize(next), base)
+      if (next !== null) await persistNow(next, codec.serialize(next), baseOf() ?? undefined)
     })
     saveChain.current = run.catch(() => {})
     return run
   }, [codec, persistNow, saved])
 
+  /**
+   * Queue a save of what `produce` returns once every earlier save and followed read has finished, null saves nothing.
+   * `produce` gets the value as last loaded or saved, which a value changing outside React state needs to be judged against.
+   * It runs then, so the save's base is the stored text of that moment.
+   */
+  const persistFrom = useCallback((produce: (saved: T | null) => T | null) => queueSave(produce, () => diskTextRef.current), [queueSave])
+
   /** Queue a save of `next`; `onlyIfChanged` skips text equal to the last loaded or saved one. */
   const persist = useCallback((next: T, onlyIfChanged = false) => {
-    return persistFrom(() => onlyIfChanged && codec.serialize(next) === savedRef.current.text ? null : next)
-  }, [codec, persistFrom])
-
+    // Taken now: a followed read still queued before this save may replace it, but not in the text the caller holds.
+    // Only this editor's own writes move it, the caller's text holds those.
+    const base = { text: diskTextRef.current }
+    queuedBases.current.add(base)
+    const produce = () => onlyIfChanged && codec.serialize(next) === savedRef.current.text ? null : next
+    return queueSave(produce, () => base.text).finally(() => queuedBases.current.delete(base))
+  }, [codec, queueSave])
 
   /** Neovim owns the text while it runs: persist `text`, then show what was stored, unless `setValue` ran meanwhile, and return it. */
   const saveFromNeovim = useCallback(async (text: string) => {

@@ -23,6 +23,8 @@ export const UNTITLED_SESSION = "Untitled session"
 export const PROMPT_CACHE_LIFETIME_MS = 5 * 60_000
 const READ_MARKS_KEY = "thread-read-marks"
 const SESSION_FILE_SUFFIX = ".jsonl"
+/** The shortest query the engine's thread search accepts. */
+const MIN_CONTENT_QUERY_LENGTH = 2
 
 /** One row of a session list: a thread. */
 export interface SessionRow {
@@ -318,8 +320,8 @@ export async function readSessionTranscript(row: SessionRow, signal?: AbortSigna
   return loadThreadState(threadId, items, status, [], history).transcript
 }
 
-/** Threads whose transcripts match `query`, none for a blank query. */
+/** Threads whose transcripts match `query`, none for a query too short for the engine, which would refuse it. */
 export async function searchSessionThreads(query: string, signal?: AbortSignal): Promise<ThreadSearchResult[]> {
   const trimmed = query.trim()
-  return trimmed ? searchThreads(trimmed, signal) : []
+  return trimmed.length >= MIN_CONTENT_QUERY_LENGTH ? searchThreads(trimmed, signal) : []
 }

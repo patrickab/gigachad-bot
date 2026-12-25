@@ -19,6 +19,7 @@ import {
   liveReferencePaths,
   readReferences,
   saveAttachmentEdit,
+  attachmentText,
   toolArtifactDocument,
   withAttachment,
   withAttachments,
@@ -277,6 +278,7 @@ export function useChatTurns({
     if (!attachment) return
     const saved = await saveAttachmentEdit(attachment, newContent)
     chat.update((current) => withMessageAt(current, messageIndex, (msg) => withAttachment(msg, attachmentName, () => saved)))
+    return attachmentText(saved)
   }, [chat])
 
   return {

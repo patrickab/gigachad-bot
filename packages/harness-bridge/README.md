@@ -593,6 +593,7 @@ const engine = await connectPi({
 - A crash of a Pi process or of the service ends the running turn `failed` / `error` with an `error` notice (at the latest when the service is up again); the session reads `failed`, and the next `send` continues it
   - Messages still waiting are lost with either, unread injected context only with the service: the notice says so, and `pending.updated` announces the empty list
 - Cursors stay valid across service restarts, or reject `cursor_expired`
+- `events({ session })` without a cursor also gets the session's still open dialogs after the live values, so another device or a reloaded page can answer them
 - `events({ all: true })` carries `session.updated`, `session.deleted`, `dialog.requested` and `dialog.ended` of every session, so one stream tells which sessions wait for a dialog. A service of protocol version 3 or lower sends no dialog event there
 - `events()` called without a cursor holds a subscription on the service from the call ("from now" is the call's now) until the stream is iterated and ended or the connection closes: a stream never iterated is held until `close()`
 

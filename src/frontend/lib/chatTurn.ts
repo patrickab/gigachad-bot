@@ -19,27 +19,40 @@ const MAX_SAVE_ATTEMPTS = 5
 
 export type ChatHistoryEntry = { role: string; content: string }
 
-/** The mind map the answer's first `mindmap` tool call returned, which the model reads back as part of the answer. */
-function mindmapOutput(toolCalls: ToolCallRecord[] | undefined): string | null {
-  for (const call of toolCalls ?? []) {
-    const payload = toolPayload(call)
-    if (payload.family === "mindmap") return payload.content
-  }
+/** The source of the picture a tool call drew, null when it drew none or left no source. */
+function pictureSource(call: ToolCallRecord): { family: string; source: string } | null {
+  const payload = toolPayload(call)
+  const { family } = payload
+  if (family === "mindmap" && payload.content) return { family, source: payload.content }
+  if (family === "diagram" && payload.mermaid) return { family, source: `\`\`\`mermaid\n${payload.mermaid}\n\`\`\`` }
+  if (family === "plot" && payload.script) return { family, source: `\`\`\`python\n${payload.script}\n\`\`\`` }
   return null
+}
+
+/** The source of the conversation's latest mind map, diagram and plot, by the call that drew it. */
+function latestPictureSources(messages: Message[]): Map<ToolCallRecord, string> {
+  const latestByFamily = new Map<string, [ToolCallRecord, string]>()
+  for (const call of messages.flatMap((message) => message.tool_calls ?? [])) {
+    const picture = pictureSource(call)
+    if (picture) latestByFamily.set(picture.family, [call, picture.source])
+  }
+  return new Map(latestByFamily.values())
 }
 
 /**
  * The prior messages as the model reads them: hidden attachment text before user turns, answers without their reasoning,
- * mind map output after assistant turns. An answer of nothing but reasoning is left out.
+ * the source of the latest mind map, diagram and plot after the turn that drew it. An answer of nothing but reasoning is
+ * left out.
  */
 export function buildHistory(messages: Message[]): ChatHistoryEntry[] {
+  const pictureSources = latestPictureSources(messages)
   return messages
     .filter((message) => message.role === "user" || message.role === "assistant")
     .map((message) => {
       let content = message.role === "assistant" ? answerText(message.content) : message.content
       if (message.role === "user" && message.hiddenContent) content = message.hiddenContent + "\n\n" + content
-      const mindmap = mindmapOutput(message.tool_calls)
-      if (mindmap) content = [content, mindmap].filter(Boolean).join("\n\n")
+      const drawnSources = (message.tool_calls ?? []).map((call) => pictureSources.get(call))
+      content = [content, ...drawnSources].filter(Boolean).join("\n\n")
       return { role: message.role, content }
     })
     .filter((entry) => entry.role === "user" || entry.content !== "")

@@ -73,7 +73,7 @@ function tabShowing(chatId: string): TabContextValue {
   return {
     tab: {
       id: "t1", chatId, historyFile: `${chatId}.json`, title: null,
-      config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }, projectSlug: null, workspaceItem: null, itemHidden: false,
+      config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false,
     },
     isActive: true,
     setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,

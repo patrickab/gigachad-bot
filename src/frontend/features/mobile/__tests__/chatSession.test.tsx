@@ -1,14 +1,18 @@
 // The phone's chat session at 390x844 against a fake backend (chat stream, chat history, models and settings routes faked at fetch):
 // a sent turn streams its reply into the view and is saved with both messages; an interrupted reply keeps what arrived and
 // is saved as such; a failed save is shown and the exchange stays; a reply's reasoning folds apart from its answer; turns
-// another device stored meanwhile are kept and shown. The fake history refuses a save over another revision, as the backend does.
+// another device stored meanwhile are kept and shown, and a message is answered on them; a chat that cannot be read sends
+// nothing. The fake history refuses a save over another revision, as the backend does. The chat is shown in the phone's
+// screen frame, which loads the settings once: the first case opens it with none cached.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Message, ModelsResponse } from "@/lib/domain/types"
 import { ChatConversation } from "../chat/ChatConversation"
 import { beginChat } from "../chat/newChat"
 import { useChatSession } from "../chat/useChatSession"
-import { loadUserSettings } from "@/lib/settings/userSettings"
+import { MobileScreen } from "../MobileScreen"
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ back: vi.fn() }), usePathname: () => "/m/chat" }))
 
 const PHONE_WIDTH_PX = 390
 const PHONE_HEIGHT_PX = 844
@@ -51,10 +55,13 @@ const stored = new Map<string, string>()
 const chatStreams: FakeChatStream[] = []
 const chatRequests: Record<string, unknown>[] = []
 let isSaveFailing = false
+let isReadFailing = false
 let storedMessages = savedMessages
 let storedRevision = 1
 /** What a save waits for before it is answered. */
 let saveGate: Promise<void> = Promise.resolve()
+/** What the next read waits for before it is answered, with what the chat held when asked. */
+let nextReadGate: Promise<void> | null = null
 const historySaves: { messages: Message[]; chat_id: string | null; title: string | null; expected_revision: string | null }[] = []
 
 /** How the fake backend answers an upload. */
@@ -81,8 +88,13 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
     return new Response(stream.body, { status: 200, headers: { "Content-Type": "text/event-stream" } })
   }
   if (path.startsWith("/api/chat-histories/") && request.method === "GET") {
+    if (isReadFailing) return jsonResponse({ detail: "disk gone" }, 500)
     const messages = path.endsWith(HISTORY_FILE) ? storedMessages : []
-    return jsonResponse({ messages, chat_id: "chat-1", title: "Notes", usage: null, filename: HISTORY_FILE, revision: String(storedRevision) })
+    const response = jsonResponse({ messages, chat_id: "chat-1", title: "Notes", usage: null, filename: HISTORY_FILE, revision: String(storedRevision) })
+    const gate = nextReadGate
+    nextReadGate = null
+    await gate
+    return response
   }
   if (path.startsWith("/api/chat-histories/") && request.method === "PUT") {
     const save = await request.json()
@@ -100,7 +112,8 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
 }
 
 function PhoneChat({ historyFile = HISTORY_FILE }: { historyFile?: string }) {
-  return <ChatConversation session={useChatSession(historyFile)} />
+  const session = useChatSession(historyFile)
+  return <MobileScreen title="Chat" back="/m/sessions"><ChatConversation session={session} /></MobileScreen>
 }
 
 async function sendMessage(text: string): Promise<FakeChatStream> {
@@ -155,19 +168,24 @@ beforeAll(() => {
   window.dispatchEvent(new Event("resize"))
 })
 
-beforeEach(() => loadUserSettings())
-
 afterEach(() => {
   isSaveFailing = false
+  isReadFailing = false
   storedMessages = savedMessages
   storedRevision = 1
   saveGate = Promise.resolve()
+  nextReadGate = null
   chatStreams.length = 0
   chatRequests.length = 0
   historySaves.length = 0
 })
 
 describe("the phone's chat session", () => {
+  it("has the user's default model selected when opened without cached settings", async () => {
+    render(<PhoneChat />)
+    expect(await screen.findByRole("button", { name: "Model: gpt" })).toBeEnabled()
+  })
+
   it("streams the reply into the view and saves the chat with both messages", async () => {
     const stream = await openChatAndSend("And three plus three?")
     expect(chatRequests[0]).toMatchObject({
@@ -356,6 +374,49 @@ describe("the phone's chat session", () => {
     await expectShown(allTurns)
   })
 
+  it("answers on the turns another device added while the screen stayed open, and shows and saves them", async () => {
+    render(<PhoneChat />)
+    await screen.findByText("Four.")
+    await waitFor(() => expect(screen.getByRole("button", { name: "Model: gpt" })).toBeEnabled())
+    const continued = [...savedMessages, ...turn("Asked on the desktop", "Answered there.")]
+    storeMessages(continued)
+
+    const stream = await sendMessage("And three plus three?")
+    expect(chatRequests[0].messages).toEqual(continued)
+    await expectShown([...continued, ...turn("And three plus three?", "")])
+
+    finishReply(stream, "Six.")
+    const allTurns = [...continued, ...turn("And three plus three?", "Six.")]
+    await waitFor(() => expect(storedMessages).toEqual(allTurns))
+    await expectShown(allTurns)
+  })
+
+  it("sends nothing and keeps the draft when the chat cannot be read", async () => {
+    render(<PhoneChat />)
+    await screen.findByText("Four.")
+    await waitFor(() => expect(screen.getByRole("button", { name: "Model: gpt" })).toBeEnabled())
+    isReadFailing = true
+    fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: "And three plus three?" } })
+    fireEvent.click(screen.getByRole("button", { name: "Send" }))
+
+    expect(await screen.findByText(/disk gone/)).toBeInTheDocument()
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("And three plus three?")
+    expect(chatRequests).toHaveLength(0)
+  })
+
+  it("does not send a turn twice whose save was stored although its answer was lost", async () => {
+    isSaveFailing = true
+    finishReply(await openChatAndSend("And three plus three?"), "Six.")
+    await screen.findByText(/could not be saved/)
+    isSaveFailing = false
+    const landed = [...savedMessages, ...turn("And three plus three?", "Six.")]
+    storeMessages(landed)
+
+    const stream = await sendMessage("And four plus four?")
+    expect(chatRequests[1].messages).toEqual(landed)
+    await endWithSave(stream)
+  })
+
   it("keeps a reply streaming behind the other device's turns when the save before it answers", async () => {
     let answerSave = () => {}
     saveGate = new Promise((resolve) => { answerSave = resolve })
@@ -397,6 +458,26 @@ describe("the phone's chat session", () => {
     const allTurns = [...continued, ...turn("And three plus three?", "Six."), ...turn("And four plus four?", "Eight.")]
     await waitFor(() => expect(storedMessages).toEqual(allTurns))
     await expectShown(allTurns)
+  })
+
+  it("answers on a turn whose save landed while the chat was read again", async () => {
+    let answerSave = () => {}
+    saveGate = new Promise((resolve) => { answerSave = resolve })
+    finishReply(await openChatAndSend("And three plus three?"), "Six.")
+    await waitFor(() => expect(historySaves).toHaveLength(1))
+
+    let answerRead = () => {}
+    nextReadGate = new Promise((resolve) => { answerRead = resolve })
+    const secondStream = sendMessage("And four plus four?")
+    await waitFor(() => expect(nextReadGate).toBeNull())
+    answerSave()
+    await waitFor(() => expect(storedMessages).toHaveLength(savedMessages.length + 2))
+    // One macrotask lets the save's answer reach the session before the older read does
+    await new Promise((resolve) => setTimeout(resolve))
+    answerRead()
+
+    await endWithSave(await secondStream)
+    expect(chatRequests[1]).toMatchObject({ messages: [...savedMessages, ...turn("And three plus three?", "Six.")] })
   })
 
   it("saves a turn whose save failed together with the next one", async () => {

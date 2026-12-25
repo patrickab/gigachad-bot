@@ -56,6 +56,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   const url = new URL(request.url)
   const query = url.searchParams.get("q") ?? ""
   if (url.pathname.endsWith("/threads/search")) {
+    if (query.length < 2) return new Response(JSON.stringify({ detail: "A search query must be 2 to 200 characters" }), { status: 400 })
     return json((backend.threadSearch.get(query) ?? []).map((threadId) => ({ threadId, hits: [] })))
   }
   if (url.pathname.endsWith("/chat-histories/search")) {
@@ -120,6 +121,37 @@ describe("mobile sessions list", () => {
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Search sessions" }), { target: { value: "" } })
     expect(await rowTitles(4)).toHaveLength(4)
+  })
+
+  it.each(["tax report", "ledger"])("finds a renamed session by its shown name or folder: %s", async (query) => {
+    backend.threads = [...backend.threads, thread("renamed", "2026-01-02T00:00:00Z", { title: "Tax report", cwd: "/work/ledger" })]
+    render(<MobileSessionsPage />)
+    await rowTitles(5)
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search sessions" }), { target: { value: query } })
+    await waitFor(() => expect(screen.queryByText("Thread busy")).not.toBeInTheDocument())
+    expect(await rowTitles(1)).toEqual(["Tax report"])
+  })
+
+  it("shows chat hits and no error for one typed letter", async () => {
+    backend.chatSearch.set("z", [chat("c2.json", "2025-12-31T00:00:00Z", "physics")])
+    render(<MobileSessionsPage />)
+    await rowTitles(4)
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search sessions" }), { target: { value: "z" } })
+    await waitFor(() => expect(screen.queryByText("Searching…")).not.toBeInTheDocument())
+    expect(await rowTitles(1)).toEqual(["Chat c2.json"])
+    expect(screen.queryByText(/2 to 200 characters/)).not.toBeInTheDocument()
+  })
+
+  it("leaves an archived session out of the list and finds it by search", async () => {
+    backend.threads = [...backend.threads, thread("gone", "2026-01-05T00:00:00Z", { archived: true })]
+    render(<MobileSessionsPage />)
+    expect(await rowTitles(4)).not.toContain("Thread gone")
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search sessions" }), { target: { value: "gone" } })
+    await waitFor(() => expect(screen.queryByText("Thread busy")).not.toBeInTheDocument())
+    expect(await rowTitles(1)).toEqual(["Thread gone"])
   })
 
   it("links thread rows to the thread route and chat rows to the chat route", async () => {

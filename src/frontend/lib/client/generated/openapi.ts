@@ -97,6 +97,8 @@ export interface paths {
          * @description Hand edits must parse cleanly; the model is never saved in a state the diagram cannot show.
          *     Connections and view entries left naming an element the edit removed are dropped with it; any
          *     other name that does not resolve, like a typo, refuses the save.
+         *
+         *     With a `base` the changes the source got since are merged in, 409 and nothing written when they touch the same lines.
          */
         put: operations["write_source_api_architecture__slug__source_put"];
         /**
@@ -261,6 +263,7 @@ export interface paths {
          *     otherwise the project's documents/ directory.
          *
          *     - With `create` a taken name answers 409 and the existing document stays as it is
+         *     - With a `base` the changes the document got since are merged in, 409 and nothing written when they cannot be
          */
         post: operations["write_document_api_documents_write_post"];
         delete?: never;
@@ -1532,7 +1535,7 @@ export interface paths {
          * Write File
          * @description Write a file-root file and record the change for the user's other devices.
          *
-         *     With a `base` the changes the file got since are merged in, 409 and nothing written when they touch the same lines.
+         *     With a `base` the changes the file got since are merged in, 409 and nothing written when they cannot be.
          */
         post: operations["write_file_api_fileroots_file_post"];
         delete?: never;
@@ -4993,6 +4996,24 @@ export interface components {
             moved: string[];
         };
         /**
+         * ListedDocument
+         * @description A project's document. An extraction names the path of the PDF it was made from.
+         */
+        ListedDocument: {
+            /** Path */
+            path: string;
+            /** Name */
+            name: string;
+            /** Mime */
+            mime: string;
+            /** Children */
+            children?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Extraction Of */
+            extraction_of?: string | null;
+        };
+        /**
          * Machine
          * @description One machine; `ssh` is what follows `ssh` on the command line, None for the machine gigachad runs on.
          */
@@ -5609,6 +5630,11 @@ export interface components {
             /** Linked Root */
             linked_root?: string | null;
         };
+        /** ProjectDocumentList */
+        ProjectDocumentList: {
+            /** Documents */
+            documents: components["schemas"]["ListedDocument"][];
+        };
         /** ProjectList */
         ProjectList: {
             /** Projects */
@@ -6163,12 +6189,17 @@ export interface components {
             /** Description */
             description: string | null;
         };
-        /** SourceFile */
+        /**
+         * SourceFile
+         * @description A hand edit of a source. `base` is the text it was made from; without it the source is overwritten unchecked.
+         */
         SourceFile: {
             /** Path */
             path: string;
             /** Content */
             content: string;
+            /** Base */
+            base?: string | null;
         };
         /** StartKernelRequest */
         StartKernelRequest: {
@@ -7038,6 +7069,8 @@ export interface components {
         /**
          * WriteDocumentRequest
          * @description A text document to store. With `create` it is new, so a taken name is refused instead of overwritten.
+         *
+         *     `base` is the text a save was made from; without it the document is overwritten unchecked.
          */
         WriteDocumentRequest: {
             /** Slug */
@@ -7054,6 +7087,26 @@ export interface components {
              * @default false
              */
             create: boolean;
+            /** Base */
+            base?: string | null;
+        };
+        /**
+         * WrittenDocument
+         * @description The written document, with the stored text when the save named its `base`.
+         */
+        WrittenDocument: {
+            /** Path */
+            path: string;
+            /** Name */
+            name: string;
+            /** Mime */
+            mime: string;
+            /** Children */
+            children?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Content */
+            content: string | null;
         };
     };
     responses: never;
@@ -7456,7 +7509,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FileListResponse"];
+                    "application/json": components["schemas"]["ProjectDocumentList"];
                 };
             };
             /** @description Validation Error */
@@ -7595,7 +7648,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FileMeta"];
+                    "application/json": components["schemas"]["WrittenDocument"];
                 };
             };
             /** @description Validation Error */

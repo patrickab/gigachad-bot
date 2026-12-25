@@ -1,5 +1,5 @@
 // Per-user settings: the one registry of settings that follow the user to every device, stored on the server (`/api/settings`).
-// - Consumes `fetchUserSettings`/`updateUserSettings`; provides `useUserSetting`, `setUserSetting`, `loadUserSettings`
+// - Consumes `fetchUserSettings`/`updateUserSettings`; provides `useUserSetting`, `setUserSetting`, `loadUserSettings`, `loadUserSettingsAtStart`
 // - The server keeps only what the user changed; the defaults live here, in `USER_SETTING_DEFAULTS`
 // - A copy is cached in the browser ("user-settings") so the layout's startup script applies theme and glass before the first paint
 // - A page follows changes made elsewhere: another tab's cache by its `storage` event (adopted without writing it back),
@@ -67,6 +67,7 @@ const changedDuringLoad = new Set<keyof UserSettingsData>()
 /** One entry per store the server has not answered yet. */
 const unansweredStores: (keyof UserSettingsData)[] = []
 let loading: Promise<void> | null = null
+let hasLoadedAtStart = false
 const listeners = new Set<() => void>()
 
 const SERVER_STATE: State = { stored: {}, ready: false }
@@ -139,6 +140,13 @@ export function loadUserSettings(): Promise<void> {
   return loading
 }
 
+/** Loads the settings on the first call of an app start; a failed load leaves the cached ones. */
+export function loadUserSettingsAtStart() {
+  if (hasLoadedAtStart) return
+  hasLoadedAtStart = true
+  void loadUserSettings().catch(() => {})
+}
+
 /** Changes one setting for the user: shown at once, stored on the server; a failed store reloads the server's value. */
 export function setUserSetting<K extends UserSettingName>(name: K, value: UserSettings[K]) {
   const { stored, ready } = current()
@@ -165,6 +173,7 @@ export function resetUserSettings() {
   state = null
   legacyImport = null
   loading = null
+  hasLoadedAtStart = false
   changedDuringLoad.clear()
   unansweredStores.length = 0
 }

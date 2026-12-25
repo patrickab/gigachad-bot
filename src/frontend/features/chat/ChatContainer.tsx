@@ -61,7 +61,7 @@ function chatHighlight(hit: ChatRevealHit, globalIndex: number): TextHighlight {
 export interface AttachmentActions {
   onToggleActive: (messageIndex: number, attachmentName: string) => void
   onRemove: (messageIndex: number, attachmentName: string) => void
-  onContentChange: (messageIndex: number, attachmentName: string, newContent: string) => void | Promise<void>
+  onContentChange: (messageIndex: number, attachmentName: string, newContent: string) => void | Promise<string | void>
   /** Re-read the reference `path`, so its preview shows the file as it is now. */
   onPreviewOpen: (path: string) => Promise<void>
 }

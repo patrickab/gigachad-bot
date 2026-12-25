@@ -25,6 +25,7 @@ import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import { PassageComments, passageMessage } from "@/components/content/PassageComments"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useMarkTabActivity, useTabShown } from "@/contexts/TabContext"
+import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useLoaded } from "@/hooks/useLoaded"
 import { ComposerDock, useComposerDock } from "@/features/chat/ComposerDock"
 import { piDraftKey, useComposerDraft } from "@/features/chat/composer/useComposerDraft"
@@ -36,7 +37,7 @@ import {
   type NoticeAction, type OutgoingImage, type TakenBackMessage, type ThreadCommand, type ThreadSummary, fetchThreadCommands, liveThread,
   type PiFileScope,
 } from "@/lib/client"
-import { firstNamedModel, INHERITED_MODEL, modelRefFor, selectableHarnesses } from "@/lib/domain/threads"
+import { firstNamedModel, INHERITED_MODEL, isTurnInProgress, modelRefFor, selectableHarnesses } from "@/lib/domain/threads"
 import { sendModeOf, withLead } from "@/lib/workbenchLead"
 import { typedPrompt } from "@/features/threads/skillText"
 import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
@@ -261,7 +262,7 @@ export function ThreadView({
   const [notice, setNotice] = useState<Notice | null>(null)
   const [returned, setReturned] = useState<PiInsertion | null>(null)
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
-  const isRunning = status === "running"
+  const isRunning = isTurnInProgress(status)
   // A message sent and a model turn that ended count as the tab's activity (the tab picker's order)
   const markActivity = useMarkTabActivity()
   const wasRunning = useRef(isRunning)
@@ -274,6 +275,12 @@ export function ThreadView({
 
   const showError = useCallback((reason: unknown) => setNotice({ id: String(Date.now()), text: describeError(reason), tone: "error" }), [])
   const setModel = (model: ModelRef) => void actions.setModel(model).catch(showError)
+  const answerDialog: ComponentProps<typeof PiComposer>["onAnswerDialog"] = (dialogId, answer) =>
+    void actions.answerDialog(dialogId, answer).catch(showError)
+  // A select or confirm dialog takes Escape in the composer's picker; a text dialog needs this layer, else Escape stops the turn
+  useEscapeLayer(() => {
+    if (dialog) answerDialog(dialog.request.requestId, { cancelled: true })
+  }, dialog?.request.kind === "input")
   const { controls, harnessChoice } = threadModelControls(harnesses, summary?.model ?? null, setModel)
   const header: ThreadHeaderProps = {
     summary,
@@ -473,7 +480,7 @@ export function ThreadView({
             trailing={composerTrailing?.(header)}
             onSubmit={submit}
             onAbort={interrupt}
-            onAnswerDialog={(dialogId, answer) => void actions.answerDialog(dialogId, answer).catch(showError)}
+            onAnswerDialog={answerDialog}
           />
         </ComposerDock>
       </section>

@@ -47,7 +47,8 @@ from lib.document_service import (
 from lib.file_roots import FileRoots
 from lib.project_store import ProjectStore
 from lib.references import References
-from lib.storage_namespace import GRAPH, NOTE, architecture_prefix, pdf_stem, project_document
+from lib.storage_namespace import GRAPH, NOTE, architecture_prefix, project_document
+from lib.text_merge import TextMergeConflict, TextMergeError
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
 
@@ -58,15 +59,36 @@ _DOCUMENT_ERRORS = (
     (ProjectNotFound, 404, None),
     (InvalidDocumentName, 400, None),
 )
+_CHANGED_MEANWHILE = "The document changed meanwhile and cannot be merged, so your text was not saved."
 
 
 class WriteDocumentRequest(BaseModel):
-    """A text document to store. With `create` it is new, so a taken name is refused instead of overwritten."""
+    """A text document to store. With `create` it is new, so a taken name is refused instead of overwritten.
+
+    `base` is the text a save was made from; without it the document is overwritten unchecked.
+    """
 
     slug: str
     name: str
     content: str = ""
     create: bool = False
+    base: str | None = None
+
+
+class ListedDocument(FileMeta):
+    """A project's document. An extraction names the path of the PDF it was made from."""
+
+    extraction_of: str | None = None
+
+
+class ProjectDocumentList(BaseModel):
+    documents: list[ListedDocument]
+
+
+class WrittenDocument(FileMeta):
+    """The written document, with the stored text when the save named its `base`."""
+
+    content: str | None
 
 
 class AddDocumentRequest(BaseModel):
@@ -151,13 +173,15 @@ def _follow_moved_reference(store: ProjectStore, roots: FileRoots, slug: str, pa
 
 # Every handler is sync: FastAPI runs it in its threadpool, so blocking store and file IO never stalls the event loop.
 # Uploads are read through `UploadFile.file`, the spooled body FastAPI already received.
-@router.get("", response_model=FileListResponse)
+@router.get("", response_model=ProjectDocumentList)
 def list_documents(
     slug: str = Query(...),
     store: ProjectStore = Depends(get_project_store),
     architecture: ArchitectureStore = Depends(get_architecture_store),
     roots: FileRoots = Depends(get_file_roots),
-) -> FileListResponse:
+    docs: DataStore = Depends(get_document_store),
+    assets: AssetStore = Depends(get_asset_store),
+) -> ProjectDocumentList:
     """The project's referenced documents plus every architecture source, found
     from the workspace root downward and named by their path inside it.
 
@@ -169,9 +193,13 @@ def list_documents(
             followed = _follow_moved_reference(store, roots, slug, path)
             # A file shown under its own name keeps doing so where it moved.
             files.append((followed, Path(followed).name if name == Path(path).name else name))
+        extracted_from = document_service.extractions(store, docs, assets, slug)
     sources = [file_meta(f"{architecture_prefix(slug)}/{relative}", name=relative) for relative in architecture.source_paths()]
     # The workspace is the source of truth for its files, so a stray reference never duplicates one.
-    return FileListResponse(documents=_meta_list([(path, name) for path, name in files if not under(path, GRAPH)]) + sources)
+    listed = _meta_list([(path, name) for path, name in files if not under(path, GRAPH)]) + sources
+    return ProjectDocumentList(
+        documents=[ListedDocument(**meta.model_dump(), extraction_of=extracted_from.get(meta.path)) for meta in listed],
+    )
 
 
 @router.get("/all", response_model=FileListResponse)
@@ -187,24 +215,27 @@ def list_notes(docs: DataStore = Depends(get_document_store)) -> FileListRespons
     return FileListResponse(documents=_meta_list([(path, Path(path).name) for path in paths]))
 
 
-@router.post("/write", response_model=FileMeta)
+@router.post("/write", response_model=WrittenDocument)
 def write_document(
     req: WriteDocumentRequest,
     store: ProjectStore = Depends(get_project_store),
     docs: DataStore = Depends(get_document_store),
     assets: AssetStore = Depends(get_asset_store),
-) -> FileMeta:
+) -> WrittenDocument:
     """Create or overwrite a document. Empty slug = non-project note,
     otherwise the project's documents/ directory.
 
     - With `create` a taken name answers 409 and the existing document stays as it is
+    - With a `base` the changes the document got since are merged in, 409 and nothing written when they cannot be
     """
     name = _safe_filename(req.name)
     scope = DocumentScope(req.slug)
-    with http_errors(*_DOCUMENT_ERRORS):
+    with http_errors(*_DOCUMENT_ERRORS, (TextMergeConflict, 409, _CHANGED_MEANWHILE), (TextMergeError, 500, None)):
         if req.create:
-            return file_meta(document_service.create(store, docs, scope, name, req.content))
-        return file_meta(document_service.write(store, docs, assets, scope, name, req.content))
+            key, stored = document_service.create(store, docs, scope, name, req.content), None
+        else:
+            key, stored = document_service.write(store, docs, assets, scope, name, req.content, req.base)
+    return WrittenDocument(**file_meta(key).model_dump(), content=None if req.base is None else stored)
 
 
 @router.post("/write-binary", response_model=FileMeta)
@@ -228,8 +259,9 @@ def write_binary_document(
     content = file.file.read()
     docs.write_bytes(key, content)
     store.add_file(slug, key)
+    store.unmark_extraction(slug, key)
     if kind_of(name) == "pdf":
-        sync_pdf(assets, name, content, partial(publish, slug, pdf_stem(name)))
+        sync_pdf(assets, name, content, partial(publish, slug, key))
     return file_meta(key)
 
 

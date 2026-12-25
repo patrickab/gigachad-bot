@@ -24,7 +24,7 @@ const noop = () => {}
 /** Provides a tab whose frontmost state is `value`. */
 function TabActiveProvider({ value, children }: { value: boolean; children: React.ReactNode }) {
   const tab: TabContextValue = {
-    tab: { id: "t1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, workspaceItem: { kind: "scratch", path: "", projectSlug: null }, itemHidden: false },
+    tab: { id: "t1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: { kind: "scratch", path: "", projectSlug: null }, itemHidden: false },
     isActive: value,
     setModeLabel: noop,
     updateConfig: noop,

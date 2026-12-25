@@ -130,9 +130,19 @@ describe("saveAttachmentEdit", () => {
     backend.mockClear()
   })
 
-  it("writes an edit to the attachment's source", async () => {
-    expect(await saveAttachmentEdit(reference, "new")).toMatchObject({ content: "new" })
-    expect(backend).toHaveBeenCalledTimes(1)
+  const sentBody = () => new Response(backend.mock.calls[0][1]?.body ?? (backend.mock.calls[0][0] as Request).body).json()
+
+  it("writes an edit over the attachment's text and takes the stored one", async () => {
+    backend.mockResolvedValueOnce(Response.json({ ok: true, content: "theirs and new" }))
+
+    expect(await saveAttachmentEdit(reference, "new")).toMatchObject({ content: "theirs and new" })
+    expect(await sentBody()).toEqual({ path: "/notes.md", content: "new", base: "old" })
+  })
+
+  it("rejects an edit the source refuses", async () => {
+    backend.mockResolvedValueOnce(Response.json({ detail: "changed" }, { status: 409 }))
+
+    await expect(saveAttachmentEdit(reference, "new")).rejects.toThrow("notes.md changed meanwhile")
   })
 
   it("refuses an edit of an attachment whose source was deleted and writes nothing", async () => {

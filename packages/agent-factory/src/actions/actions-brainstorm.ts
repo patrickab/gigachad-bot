@@ -98,6 +98,7 @@ export const BRAINSTORM = namespace({
         "  - another `plan_name` for a specification that has a wave, unless that wave is cancelled: nothing is written",
         "  - an `after` with a malformed line, a plan named twice, the plan itself, an id of no live plan record, or a loop of plans waiting for each other: nothing is written",
         "  - `after`, `approved` `no` or another `plan_name` on a plan that has started (its `factory_plans` names a store): nothing is written",
+        "  - another `plan_name` that a started plan already has: nothing is written",
         "  - `purge` of a plan that has started and is still running or stuck; a landed or cancelled one can be deleted",
         "  - after the write, when the approved plan cannot start, also when it has to wait: no specification, an open question on its ideas, a link to no live record, a title that is no conventional commit title, a builds-on cycle, a repository that is no git repository, a reserved plan name, a foreign store or a branch of that name, or no committed factory.yaml on the repository's checked-out branch; the item stays written",
       ].join("\n"),

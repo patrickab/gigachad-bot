@@ -37,7 +37,6 @@ from lib.file_roots import FileRoots
 from lib.latex import holds_root_document
 from lib.project_store import ProjectStore
 from lib.references import is_project_document
-from lib.storage_namespace import pdf_stem
 
 router = APIRouter(prefix="/api/fileroots", tags=["fileroots"])
 
@@ -104,12 +103,14 @@ def add_to_project(
         store.add_file(body.slug, str(folder))
         added.append(folder_meta(folder, folder.name))
     for file in files:
-        if kind_of(file.name) == "pdf":
-            sync_pdf(assets, file.name, file.read_bytes(), partial(publish, body.slug, pdf_stem(file.name)))
-        elif read_text_or_none(file) is None:
+        is_pdf = kind_of(file.name) == "pdf"
+        if not is_pdf and read_text_or_none(file) is None:
             continue
         key = str(file)
         store.add_file(body.slug, key)
+        # After listing: a cached Markdown is published at once, and marked only for a listed PDF
+        if is_pdf:
+            sync_pdf(assets, file.name, file.read_bytes(), partial(publish, body.slug, key))
         added.append(file_meta(key))
     return FileListResponse(documents=added)
 

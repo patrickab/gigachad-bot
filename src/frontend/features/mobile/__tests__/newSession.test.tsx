@@ -34,7 +34,6 @@ vi.mock("@/features/factory/useFactoryTasks", async (importOriginal) => ({ ...(a
 import { chatDraftKey, takeFirstModel } from "../chat/newChat"
 import { readDraft, updateDraft } from "../drafts"
 import { NewSession } from "../new/NewSession"
-import { loadUserSettings } from "@/lib/settings/userSettings"
 
 const CATALOG = { ollama: [], providers: [{ label: "OpenAI", provider_id: "openai", models: ["gpt"], source: null }], unavailable: [], defaults: {}, tab_order: [] }
 const LAST_MODEL = "openai/gpt"
@@ -79,7 +78,6 @@ describe("NewSession", () => {
     backend.saveChat.mockResolvedValue(undefined)
     backend.fetchThreadDefaults.mockResolvedValue({ harness: "pi-bare", model: "anthropic/opus", thinking: null, modelPlace: "user" })
     backend.fetchThreadBranches.mockResolvedValue({ current: "main", branches: ["main", "next"] })
-    await act(async () => { await loadUserSettings() })
   })
 
   it("keeps what was typed onto a link's text across a switch of the kind and a reload", async () => {

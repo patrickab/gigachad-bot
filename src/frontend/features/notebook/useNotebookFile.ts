@@ -1,10 +1,11 @@
 // Loads, saves and follows one notebook file, with debounced saves of the editor's shared model.
+// - A save refused over a change made elsewhere is retried only after that change was merged into the bound model
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useDebouncedCall } from "@/hooks/useDebouncedSave"
-import { useRootFileDocument, type DocumentCodec, type FileLoadFailure } from "@/hooks/useRootFileDocument"
+import { isRefusedOverStored, useRootFileDocument, type DocumentCodec, type FileLoadFailure } from "@/hooks/useRootFileDocument"
 import { writeRootFile } from "@/lib/client"
 import {
   applyIncomingNotebook,
@@ -64,12 +65,13 @@ function savedModel(model: SharedNotebookLike, saved: DiskState | null): DiskSta
  *   in the file's own style, and a save that would not change the file does not write
  * - `save` writes at once (Ctrl+S, Neovim) and resolves false when that failed. A failed save of either kind sets `saveError` until the next one succeeds
  * - Changes written on disk by anyone else are merged into the bound model (`applyIncomingNotebook`), this hook's own writes are ignored when they echo back
+ * - A save the store refuses, because the file changed first, merges that change into the bound model and saves the result
  * - A new `path` (rename) moves the reads and writes to it without a reload. `reload` retries a failed load
  *
  * Load, echo guard, follow and the ordering of saves and reads are `useRootFileDocument`'s, the debounce is `useDebouncedCall`'s. What is left here is the model: when to save it and how a disk change merges into it.
  */
 export function useNotebookFile(path: string) {
-  const write = useCallback((text: string) => writeRootFile(path, text), [path])
+  const write = useCallback((text: string, base?: string) => writeRootFile(path, text, base), [path])
   const modelRef = useRef<SharedNotebookLike | null>(null)
   const file = useRootFileDocument({
     path,
@@ -99,10 +101,17 @@ export function useNotebookFile(path: string) {
   const initialRef = useRef(initial)
   useEffect(() => { initialRef.current = initial })
 
-  const { run: runSave, error: saveFailure } = useAsyncAction(
-    useCallback((model: SharedNotebookLike) => latest.current.persistFrom((saved) => savedModel(model, saved)), []),
-    "Save failed",
-  )
+  const persistModel = useCallback(async (model: SharedNotebookLike) => {
+    const persist = () => latest.current.persistFrom((saved) => savedModel(model, saved))
+    try {
+      await persist()
+    } catch (error) {
+      // The refusing change has been merged into the bound model only: any other would be saved over it
+      if (!isRefusedOverStored(error) || modelRef.current !== model) throw error
+      await persist()
+    }
+  }, [])
+  const { run: runSave, error: saveFailure } = useAsyncAction(persistModel, "Save failed")
   const { schedule, flush, cancel } = useDebouncedCall(NOTEBOOK_SAVE_DELAY_MS, NOTEBOOK_SAVE_MAX_WAIT_MS)
 
   const save = useCallback(async () => {

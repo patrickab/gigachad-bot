@@ -317,13 +317,14 @@ describe("Project navigation", () => {
     act(() => { manager.current!.openTab(other); manager.current!.openTab(tab) })
     const draft = view.getAllByRole("textbox", { hidden: true }).at(-1)!
     fireEvent.change(draft, { target: { value: "unsaved content" } })
+    const openedOther = manager.current!.getTabs().find((current) => current.id === other.id)
     act(() => manager.current!.relocateProject("proj", "renamed"))
     const tabs = manager.current!.getTabs()
     expect(tabs.find((current) => current.id === tab.id)).toMatchObject({
       id: tab.id, chatId: tab.chatId, historyFile: "renamed/chat.json", projectSlug: "renamed",
       workspaceItem: { path: "project/renamed/document/board.canvas", projectSlug: "renamed" },
     })
-    expect(tabs.find((current) => current.id === other.id)).toBe(other)
+    expect(tabs.find((current) => current.id === other.id)).toBe(openedOther)
     expect(draft).toHaveValue("unsaved content")
   })
 
@@ -605,7 +606,7 @@ describe("Project navigation", () => {
     api.listProjectDocuments.mockImplementation(async (slug) => slug === "proj"
       ? [
         { path: "PDFs/Paper.pdf", name: "Paper.pdf", mime: "application/pdf" },
-        { path: "project/proj/document/Paper.md", name: "Paper.md", mime: "text/markdown" },
+        { path: "project/proj/document/Paper.md", name: "Paper.md", mime: "text/markdown", extraction_of: "PDFs/Paper.pdf" },
       ]
       : [])
     vi.mocked(removeDocument).mockResolvedValue([])

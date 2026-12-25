@@ -1,7 +1,10 @@
 // The rows of the phone's sessions list: agent sessions (`SessionRow`) and chat sessions (`ChatListing`) as one list,
-// newest first, and the subset a server search found.
+// newest first, and the subset a search found.
+// - A search finds agent sessions by content (the engine's thread search) and by title and folder, chats by the server's
+//   chat search
 // - A chat a search found shows even when the chat listing has not caught up with it
-import { searchChats, searchThreads, type ChatListing, type SessionRow } from "@/lib/client"
+import { isSessionNamed } from "@/features/threads/threadSessions"
+import { searchChats, searchSessionThreads, type ChatListing, type SessionRow } from "@/lib/client"
 import { abbreviatePath, dirName, shortPath } from "@/lib/paths"
 
 /** Most chats one search asks for: the backend's ceiling, so the list filters as wide as it can. */
@@ -39,17 +42,17 @@ export function sessionEntries(rows: readonly SessionRow[], chats: readonly Chat
   return [...rows.map(agentEntry), ...chats.map(chatEntry)].sort(byNewest)
 }
 
-/** The listed agent sessions a search found, with the chats it found, newest first. */
-export function matchedEntries(rows: readonly SessionRow[], matches: readonly SessionMatch[]): SessionEntry[] {
+/** The agent sessions `query` names or whose content a search found, with the chats it found, newest first. */
+export function matchedEntries(rows: readonly SessionRow[], query: string, matches: readonly SessionMatch[]): SessionEntry[] {
   const matchedThreadIds = new Set(matches.flatMap((match) => (match.kind === "thread" ? [match.threadId] : [])))
-  const matchedRows = rows.filter((row) => matchedThreadIds.has(row.thread.threadId))
+  const matchedRows = rows.filter((row) => isSessionNamed(row, query) || matchedThreadIds.has(row.thread.threadId))
   const matchedChats = matches.flatMap((match) => (match.kind === "chat" ? [match.chat] : []))
   return sessionEntries(matchedRows, matchedChats)
 }
 
 /** Threads and chats whose content holds `query`, asked of both server searches at once. */
 export async function searchSessions(query: string, signal: AbortSignal): Promise<SessionMatch[]> {
-  const [threadResults, chatHits] = await Promise.all([searchThreads(query, signal), searchChats(query, CHAT_SEARCH_LIMIT, signal)])
+  const [threadResults, chatHits] = await Promise.all([searchSessionThreads(query, signal), searchChats(query, CHAT_SEARCH_LIMIT, signal)])
   return [
     ...threadResults.map((result): SessionMatch => ({ kind: "thread", threadId: result.threadId })),
     ...chatHits.map(({ historyFile, projectSlug, title, updatedAt }): SessionMatch => ({ kind: "chat", chat: { historyFile, projectSlug, title, updatedAt } })),

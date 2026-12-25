@@ -5,8 +5,9 @@
 // - Re-render scope: this component selects only chrome (status, model, connection); `TranscriptList` alone follows deltas
 // - Beside the model picker stands where a session with a workspace is (contract reading-session): in its worktree, or only
 //   reading the main checkout, by the live summary's `isReadOnly`; nothing for a session without a workspace
-// - Sends while idle start a turn; while running the user steers or queues a follow-up, both held by the engine and
-//   changeable until the agent reads them (`PendingMessages`); Stop interrupts and puts their texts back into the draft
+// - Sends while idle start a turn; while a turn is in progress, also one waiting for an answer, the user steers or queues a
+//   follow-up, both held by the engine and changeable until the agent reads them (`PendingMessages`); Stop interrupts and
+//   puts their texts back into the draft
 // - Images of a message taken back, from the engine's queue or held here, come back into the draft with its text
 // - `beforeSend` rewrites sent and held texts alike; `onSent` follows either, so a one-time lead is used once
 "use client"
@@ -21,6 +22,7 @@ import { PendingMessages } from "@/features/threads/PendingMessages"
 import { typedPrompt } from "@/features/threads/skillText"
 import { isEngineOutdated, useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import type { ConnectionState, LiveThreadState, ModelRef, TakenBackMessage } from "@/lib/client"
+import { isTurnInProgress } from "@/lib/domain/threads"
 import { filesOfMessage, isImageFile, outgoingImages } from "../composerFiles"
 import type { DraftMessage } from "../drafts"
 import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
@@ -86,7 +88,7 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
   const actions = useThreadActions(threadId)
   const followUps = useThreadFollowUps(threadId)
   const [actionError, setActionError] = useState<string | null>(null)
-  const isRunning = status === "running"
+  const isRunning = isTurnInProgress(status)
 
   const send = async (text: string, mode: ComposerSendMode, files: readonly File[]) => {
     if (!files.every(isImageFile)) throw new Error("An agent takes images only")

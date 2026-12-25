@@ -350,8 +350,8 @@ it("a drawing not saved yet goes to its own canvas when another one opens", asyn
   await screen.findByText("draw on 0 pages")
   pressSave()
   await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledTimes(2))
-  expect(api.writeRootFile).toHaveBeenCalledWith("/repo/first.canvas", expect.stringContaining("drawn"))
-  expect(api.writeRootFile).toHaveBeenCalledWith("/repo/second.canvas", expect.not.stringContaining("drawn"))
+  expect(api.writeRootFile).toHaveBeenCalledWith("/repo/first.canvas", expect.stringContaining("drawn"), "")
+  expect(api.writeRootFile).toHaveBeenCalledWith("/repo/second.canvas", expect.not.stringContaining("drawn"), "")
 })
 
 it("a canvas that becomes unreadable on disk is refused, not overwritten, and shown again once repaired", async () => {

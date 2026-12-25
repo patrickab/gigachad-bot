@@ -18,10 +18,10 @@
 //   imported thread reads it again and replaces the shown block, so terminal turns written after the import appear.
 //   A failed re-read keeps the last good history. This only follows the display: continuing the thread in the app
 //   resumes from the engine's import-time copy, without the later terminal turns (contract terminal-session-import)
-// - UI-only parts (`/ui-parts`) are read beside every reload and again on `ui_parts_changed`; the last read is placed
+// - UI-only parts (`/ui-parts`) are read beside every reload, on `ui_parts_changed` and on a resubscribe from a cursor; the last read is placed
 //   among the items of every later reload and event batch, so a part never waits for its tool call's re-read
 // - Pending messages (`/pending`, 409: none) are read with every reload, then replaced by each `pending.updated`
-// - Tool-server status lines (`/tool-status`) are read beside every reload and again on `tool_status_changed`, kept like
+// - Tool-server status lines (`/tool-status`) are read at the same times (`tool_status_changed` for theirs), kept like
 //   UI-only parts and merged with the engine's status items into `thread.statusLines`
 // - `notices` are toasts: engine `notice` items that arrive as `item.added` events and `tool_notice` frames, oldest first,
 //   each dropped `NOTICE_DURATION_MS` after it arrived; never filled from a read, so a reload shows none again

@@ -660,6 +660,8 @@ export interface Engine {
    * `{ session }` carries every event of that session; `{ all: true }` carries `session.updated`, `session.deleted`,
    * `dialog.requested` and `dialog.ended` of every session, and no other kind.
    * - Every `dialog.requested` is followed by exactly one `dialog.ended`, unless the engine's service ended in between
+   * - A `{ session }` subscription without a cursor gets the session's still open dialogs as `dialog.requested`, after
+   *   its live values; an ended one never again. One with a cursor gets only the events after it, besides the live values
    * - A cursor resumes only the scope kind it came from: one of the other kind rejects `invalid_input`
    */
   events(scope: { session: SessionId } | { all: true }, from?: Cursor): AsyncIterable<EngineEvent>;

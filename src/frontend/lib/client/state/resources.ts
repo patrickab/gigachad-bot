@@ -158,6 +158,18 @@ const PROJECT_KEY = /^chat\/([^/]+)(\/project\.json)?$/
 /** Prefix of the loose notes' keys. */
 const NOTE_PREFIX = "note/"
 
+/** Path of the chat stored under `key`, none for the project catalog, a project's file list or any other file. */
+function chatPath(key: string): string | undefined {
+  const [, path, name] = /^chat\/((?:.*\/)?([^/]+\.json))$/.exec(key) ?? []
+  return name === "project.json" || name === "projects-meta.json" ? undefined : path
+}
+
+/** Whether the chat histories hold the chat at `path`: `files` has those outside projects, `branchMeta` also the projects'. */
+function isListedChat(path: string): boolean {
+  const histories = historiesResource.get()
+  return histories !== undefined && (histories.files.includes(path) || path in histories.branchMeta)
+}
+
 /** `documents` without the entries at or inside the deleted `path`, the same array when none is. */
 function withoutRemoved(documents: ProjectDocument[], path: string): ProjectDocument[] {
   const kept = documents.filter((doc) => !isInside(doc.path, path))
@@ -167,6 +179,7 @@ function withoutRemoved(documents: ProjectDocument[], path: string): ProjectDocu
 /**
  * Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe.
  *
+ * - A chat created, moved or deleted on any device reads the chat histories again, not the save of a listed one
  * - A mount added or removed, on any device or by listing Pi sessions (which mounts their repositories), reads the mounts again
  * - A change to the project catalog, on any device, reads the projects again
  * - A change to a project's file list, on any device, reads that project's documents and all documents again
@@ -191,6 +204,9 @@ export function watchDocumentLists(): () => void {
       const key = event.resource_key
       // Creates, renames and deletes of projects all rewrite the catalog.
       if (key === "chat/projects-meta.json") projectsResource.invalidate()
+      const chat = chatPath(key)
+      // Every answer autosaves its chat, which changes nothing the histories list.
+      if (chat && !(event.operation === "write" && isListedChat(chat))) historiesResource.invalidate()
       if (key.startsWith("graph/") && event.device_id !== getDeviceId()) architectureResource(key.split("/")[1]).invalidate()
       const [, project, catalog] = PROJECT_KEY.exec(key) ?? []
       if (project && event.operation === "delete") {

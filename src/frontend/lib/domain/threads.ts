@@ -247,6 +247,9 @@ export type ThreadBranches = Schemas["WorkspaceTargets"]
 /** `waiting`: a dialog or secret request is open. */
 export type ThreadStatus = "idle" | "running" | "failed" | "waiting"
 
+/** A turn that waits for an answer still runs: the user can stop it, steer it or queue a follow-up. */
+export const isTurnInProgress = (status: ThreadStatus) => status === "running" || status === "waiting"
+
 /** An image a transcript item shows, `url` under `/api/threads`. */
 export interface ThreadImage {
   url: string

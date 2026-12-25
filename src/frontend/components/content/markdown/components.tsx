@@ -74,7 +74,8 @@ export function proseComponents(renderers: CodeRenderers): Components {
       const isFenced = "data-block" in props
       if (!isFenced) return <code {...props} />
       const { className, children } = props
-      const match = /language-(\w+)/.exec(className || "")
+      // Names such as `c++` and `c#` count, attribute syntax such as `{python}` does not
+      const match = /language-([\w+#.-]+)/.exec(className || "")
       const codeString = String(children).replace(/\n$/, "")
       if (match?.[1] === "markmap" || className?.includes("markmap")) {
         return <Markmap code={codeString} />

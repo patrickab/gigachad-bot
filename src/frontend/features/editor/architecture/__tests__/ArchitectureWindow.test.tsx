@@ -21,8 +21,8 @@ vi.mock("@/features/editor/architecture/ArchitectureDiagramSurface", () => ({
   ),
 }))
 vi.mock("@/features/editor/TextDocumentEditor", () => ({
-  TextDocumentEditor: ({ path, persistOverride }: { path: string, persistOverride: (content: string) => Promise<void> }) => (
-    <button type="button" data-testid="text-editor" onClick={() => { persistOverride("model {}").catch(() => {}) }}>{path}</button>
+  TextDocumentEditor: ({ path, persistOverride }: { path: string, persistOverride: (content: string, base?: string) => Promise<void> }) => (
+    <button type="button" data-testid="text-editor" onClick={() => { persistOverride("model {}", "model").catch(() => {}) }}>{path}</button>
   ),
 }))
 
@@ -343,7 +343,7 @@ describe("ArchitectureWindow", () => {
     await act(async () => {})
     act(() => { button("Diagram").click() })
 
-    expect(api.writeArchitectureSource).toHaveBeenCalledWith("proj", "backend/backend.c4", "model {}")
+    expect(api.writeArchitectureSource).toHaveBeenCalledWith("proj", "backend/backend.c4", "model {}", "model")
     await findByText("Saved as text")
     expect(api.readArchitecture).toHaveBeenCalledTimes(1)
   })

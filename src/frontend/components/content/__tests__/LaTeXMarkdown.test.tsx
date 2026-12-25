@@ -216,6 +216,22 @@ describe("LaTeXMarkdown blocks and outline", () => {
     expect(text).not.toContain("Gone")
   })
 
+  it.each([
+    ["writes into the paragraph, not an earlier heading with its text", "# T\n\n## Notes on tests\n\nNotes\n", ["# T\n\n## Notes on tests\n\nMy notes\n"]],
+    ["writes nothing and stays open once the block is gone", "# T\n\nNotes on tests\n", []],
+  ])("when the text changes under an open block, %s", async (_, changed, expected) => {
+    const writes: string[] = []
+    const markdown = (content: string) => <LaTeXMarkdown content={content} onContentChange={(next) => writes.push(next)} />
+    const { rerender } = render(markdown("# T\n\nNotes\n"))
+    fireEvent.click(await screen.findByText("Notes", { selector: "p" }))
+    fireEvent.change(screen.getByRole("textbox", { name: "Block" }), { target: { value: "My notes" } })
+    rerender(markdown(changed))
+    fireEvent.blur(screen.getByRole("textbox", { name: "Block" }))
+
+    expect(writes).toEqual(expected)
+    expect(screen.queryByDisplayValue("My notes") !== null).toBe(expected.length === 0)
+  })
+
   it("never opens an editor in read-only markdown", async () => {
     render(<LaTeXMarkdown content={source} />)
     fireEvent.click(await screen.findByText("b"))

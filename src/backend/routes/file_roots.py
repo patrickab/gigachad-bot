@@ -130,14 +130,14 @@ def browse_directories(path: Annotated[str, Query()] = "~") -> DirectoryListing:
     return DirectoryListing(path=str(directory), parent=parent, directories=names)
 
 
-_CHANGED_ON_DISK = "The file changed on disk in the same lines, so your text was not saved. Save again to replace the file with it."
+_CHANGED_ON_DISK = "The file changed on disk and cannot be merged, so your text was not saved. Save again to replace the file with it."
 
 
 @router.post("/file", response_model=RootFileWritten)
 def write_file(body: RootFileWrite, files: Annotated[DiskFiles, Depends(get_disk_files)]) -> RootFileWritten:
     """Write a file-root file and record the change for the user's other devices.
 
-    With a `base` the changes the file got since are merged in, 409 and nothing written when they touch the same lines.
+    With a `base` the changes the file got since are merged in, 409 and nothing written when they cannot be.
     """
     with http_errors(
         (TextMergeConflict, 409, _CHANGED_ON_DISK),

@@ -117,7 +117,10 @@ const decisionRecord = formattedRecord("decision", {
 /** Whether the plan record names a plan store: its start was claimed. */
 const isStartedPlan = (plan: Record<string, unknown> | undefined): boolean => ((plan?.factory_plans as string[] | undefined) ?? []).length > 0;
 
-/** Refuses wrong links, and new links, a withdrawn approval or a new name of a plan that has started: its stores and waves are found by its name. */
+/**
+ * Refuses wrong links, and new links, a withdrawn approval or a new name of a plan that has started: its stores and waves are found by its name.
+ * For the same reason no plan is renamed to the name of a started one, whose specifications it would join.
+ */
 function validatePlanWrite({ id, changes, items }: Pick<RecordWrite, "id" | "changes" | "items">): void {
   const after = changes.after as string[] | undefined;
   const current = items.find((plan) => plan.id === id);
@@ -126,6 +129,8 @@ function validatePlanWrite({ id, changes, items }: Pick<RecordWrite, "id" | "cha
   if (isStarted && isHistoryChange) throw new FactoryError("refused", `${id} has started: its links and its approval can no longer change`);
   const isRename = changes.plan_name !== undefined && changes.plan_name !== current?.plan_name;
   if (isStarted && isRename) throw new FactoryError("refused", `${id} has started: its name ${current?.plan_name} can no longer change, its stores and waves are found by it`);
+  const isNameOfStartedPlan = items.some((plan) => plan.plan_name === changes.plan_name && isStartedPlan(plan));
+  if (current && isRename && isNameOfStartedPlan) throw new FactoryError("refused", `${id} can not be renamed to ${changes.plan_name}: a started plan has that name`);
   if (after !== undefined) requirePlanLinks(id, after, items);
 }
 

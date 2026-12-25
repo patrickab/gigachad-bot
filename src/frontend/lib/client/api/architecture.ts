@@ -7,8 +7,8 @@ import type { ArchitectureOperation, ArchitectureWorkspace } from "@/lib/domain/
 
 // Architecture writes carry no revision. Structured operations are revalidated
 // against the server's current model: one that no longer fits is rejected with a
-// 400 and a reason. A source save replaces the file with the supplied text,
-// whatever it held meanwhile, provided the model then parses without errors.
+// 400 and a reason. A source save without a `base` replaces the file with the
+// supplied text, whatever it held meanwhile.
 const slugPath = (slug: string) => ({ path: { slug } })
 
 async function asWorkspace(answer: Promise<components["schemas"]["WorkspaceResponse"]>): Promise<ArchitectureWorkspace> {
@@ -25,9 +25,14 @@ export function applyArchitectureOperations(slug: string, ops: ArchitectureOpera
   return asWorkspace(dataOf(apiClient.POST("/api/architecture/{slug}/ops", { params: slugPath(slug), body: { ops, file } })))
 }
 
-/** Replaces `path` with `content`; rejected unless the model then parses without errors. */
-export function writeArchitectureSource(slug: string, path: string, content: string): Promise<ArchitectureWorkspace> {
-  return asWorkspace(dataOf(apiClient.PUT("/api/architecture/{slug}/source", { params: slugPath(slug), body: { path, content } })))
+/**
+ * Replaces `path` with `content`; rejected unless the model then parses without errors.
+ * - With `base`, the text `content` was made from, changes the file got since are merged in; an `ApiError` of status 409
+ *   when they touch the same lines, nothing is written then
+ */
+export function writeArchitectureSource(slug: string, path: string, content: string, base?: string): Promise<ArchitectureWorkspace> {
+  const body = { path, content, base }
+  return asWorkspace(dataOf(apiClient.PUT("/api/architecture/{slug}/source", { params: slugPath(slug), body })))
 }
 
 /** Adds a source file exactly as named, empty: for writing `.c4` by hand. */

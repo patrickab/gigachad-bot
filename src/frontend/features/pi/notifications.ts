@@ -11,7 +11,7 @@
  *   in its tab or a new one
  */
 import { markThreadRead, observeSessionThreads, type ThreadStatus, type ThreadSummary } from "@/lib/client"
-import { isTurnInProgress } from "./subagents"
+import { isTurnInProgress } from "@/lib/domain/threads"
 
 export type ThreadRunEventType = "settled" | "waiting" | "failed"
 

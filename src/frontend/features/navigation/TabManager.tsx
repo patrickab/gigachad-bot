@@ -8,7 +8,7 @@ import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutE
 import { isEditableTarget } from "@/lib/utils"
 import { PICKER_PANEL_RADIUS_PX } from "@/components/ui/CommandPicker"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
-import { ChromeTabContext, TabActivityContext, TabContext, TabPeekContext, showingItem, shownItem, type Tab, type TabActions, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { ChromeTabContext, TabActivityContext, TabContext, TabPeekContext, chatProjectOf, showingItem, shownItem, type Tab, type TabActions, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
 import { useDisplayName } from "@/contexts/ProjectContext"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { useEventListener } from "@/hooks/useEventListener"
@@ -105,8 +105,8 @@ function tabActions(id: string, updateTab: UpdateTab, setMode: SetMode): TabActi
     setModeLabel: (label, loading) => setMode(id, label, loading),
     updateConfig: (config) => updateTab(id, (t) => ({ config: { ...t.config, ...config } })),
     setWorkspaceItem: (workspaceItem) => updateTab(id, () => showingItem(workspaceItem)),
-    hideItem: () => updateTab(id, () => ({ itemHidden: true })),
-    dropItem: () => updateTab(id, () => ({ workspaceItem: null, itemHidden: false })),
+    hideItem: () => updateTab(id, (t) => ({ itemHidden: true, projectSlug: chatProjectOf(t) })),
+    dropItem: () => updateTab(id, (t) => ({ workspaceItem: null, itemHidden: false, projectSlug: chatProjectOf(t) })),
     setHistoryFile: (historyFile) => updateTab(id, () => ({ historyFile })),
     setTitle: (title) => updateTab(id, () => ({ title })),
   }
@@ -171,7 +171,8 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
     switchToTab: (tabId: string) => setActiveTab(tabId),
     getTabs: () => tabs,
     openTab: (tab: Tab) => {
-      setTabs((prev) => [...prev, tab])
+      // A tab opened here brings a new chat, in the tab's project
+      setTabs((prev) => [...prev, { ...tab, chatProjectSlug: tab.projectSlug }])
       setActiveTab(tab.id)
     },
     showChat: (historyFile, tabId = activeTab) => {
@@ -194,7 +195,7 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
       }
       // An image never replaces a LaTeX workbench: it opens in a new tab, so the editor session survives.
       if (opensBesideWorkbench(tabs.find((tab) => tab.id === activeTab), item)) {
-        const opened = { ...nextTab(defaultConfig), ...showingItem(item) }
+        const opened = { ...nextTab(defaultConfig), ...showingItem(item), chatProjectSlug: item.projectSlug }
         setTabs((prev) => [...prev, opened])
         setActiveTab(opened.id)
         return
@@ -260,6 +261,7 @@ export function TabManager({ children, chrome, onTabsChange, onActiveTabChange, 
   const addTab = useCallback(({ activate = true }: { activate?: boolean } = {}) => {
     const tab = nextTab(defaultConfig)
     tab.projectSlug = tabs.find((current) => current.id === activeTab)?.projectSlug ?? null
+    tab.chatProjectSlug = tab.projectSlug
     setTabs((prev) => [...prev, tab])
     if (activate) setActiveTab(tab.id)
     return tab.id

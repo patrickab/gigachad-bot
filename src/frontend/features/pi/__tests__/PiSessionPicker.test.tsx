@@ -66,7 +66,7 @@ function thread(threadId: string, ageMs: number, extra: Partial<ThreadSummary> =
   }
 }
 
-const TAB: Tab = { id: "tab", chatId: "chat", historyFile: null, title: null, config: {} as Tab["config"], projectSlug: null, workspaceItem: null, itemHidden: false }
+const TAB: Tab = { id: "tab", chatId: "chat", historyFile: null, title: null, config: {} as Tab["config"], projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false }
 
 const tabShowing = (threadId: string): Tab => ({ ...TAB, workspaceItem: { kind: "pi", path: "proj", projectSlug: null, pi: { threadId, repo: "/git/proj" } } })
 

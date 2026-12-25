@@ -8,8 +8,12 @@ type Schemas = components["schemas"]
 /**
  * A project file; `name` is its display name, else its file name.
  * A folder entry (`mime` "inode/directory", a promoted LaTeX project) carries its file tree in `children`, null for a file.
+ * A PDF's extraction, listed in a project, names the PDF's path in `extraction_of`.
  */
-export type ProjectDocument = Omit<Schemas["FileMeta"], "children"> & { children?: FileTreeNode[] | null }
+export type ProjectDocument = Omit<Schemas["FileMeta"], "children"> & {
+  children?: FileTreeNode[] | null
+  extraction_of?: Schemas["ListedDocument"]["extraction_of"]
+}
 
 export type KanbanColumnId = "backlog" | "doing" | "done"
 

@@ -30,8 +30,11 @@ vi.mock("@/lib/client/api", () => ({
     if (text === undefined) throw new world.ApiError("missing", 404)
     return text
   },
-  writeRootFile: async (path: string, text: string) => {
+  writeRootFile: async (path: string, text: string, base?: string) => {
     if (world.failWrites) throw world.failWrites
+    // The backend never merges a notebook
+    const stored = world.files.get(path)
+    if (base !== undefined && stored !== undefined && stored !== base && stored !== text) throw new world.ApiError("nothing was saved", 409)
     // The file changes when the write starts, its reply comes later
     world.files.set(path, text)
     world.writes.push({ path, text })
@@ -218,6 +221,17 @@ describe("save", () => {
     expect(hook.result.current.saveError).toBeNull()
     expect(world.writes[0].text).toContain('"a = 2"')
     expect(world.writes[0].text).toContain('"b = 2"')
+  })
+
+  it("merges a change that refused a save into the notebook and saves both", async () => {
+    const { hook, model } = await open()
+    model.edit(1, "b = typed")
+    world.files.set(PATH, fileText(notebook(code("a", "a = agent"), code("b", "b = 1"))))
+    await elapse(NOTEBOOK_SAVE_DELAY_MS)
+
+    expect(model.cells.map((cell) => cell.source)).toEqual(["a = agent", "b = typed"])
+    expect(world.files.get(PATH)).toBe(fileText(notebook(code("a", "a = agent"), code("b", "b = typed"))))
+    expect(hook.result.current.saveError).toBeNull()
   })
 
   it("saves what is pending when the model goes away", async () => {

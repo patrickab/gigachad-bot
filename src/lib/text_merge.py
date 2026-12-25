@@ -1,8 +1,9 @@
-"""Three-way text merge through `git merge-file`.
+"""Three-way text merge through `git merge-file`, and the rule every file write with a base follows (`text_over`).
 
 - `merge_theirs` settles conflicting hunks for the other side, so it can drop lines of *ours*
 - `merge_separate` refuses them, for callers that must not lose either side
 - git counts changes to neighbouring lines as conflicting
+- `.canvas` and `.ipynb` files are one JSON document each, a merge by lines can break them: `text_over` never merges them
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ import tempfile
 _MERGE_SECONDS = 10
 # `git merge-file` exits with the number of conflicts up to this one, a higher status is a failure.
 _MOST_CONFLICTS = 127
+_UNMERGEABLE_SUFFIXES = (".canvas", ".ipynb")
 
 
 class TextMergeError(RuntimeError):
@@ -21,7 +23,21 @@ class TextMergeError(RuntimeError):
 
 
 class TextMergeConflict(Exception):
-    """Both sides changed the same lines."""
+    """Both sides changed the same lines, or a file that is never merged."""
+
+
+def text_over(name: str, content: str, base: str | None, stored: str | None) -> str:
+    """The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*.
+
+    - No *base* or nothing *stored*: *content*
+    - Changes *stored* got since *base* are merged in, TextMergeConflict when they touch those of *content*
+    - A file that is never merged raises TextMergeConflict on any such change
+    """
+    if base is None or stored is None or stored in (base, content):
+        return content
+    if name.lower().endswith(_UNMERGEABLE_SUFFIXES):
+        raise TextMergeConflict(f"{name} changed and cannot be merged")
+    return merge_separate(base, content, stored)
 
 
 def merge_theirs(base: str, ours: str, theirs: str) -> str:

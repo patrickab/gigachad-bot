@@ -26,7 +26,7 @@ function thread(threadId: string, ageMs: number, archived = false): ThreadSummar
   }
 }
 
-const TAB: Tab = { id: "tab", chatId: "chat", historyFile: null, title: null, config: {} as Tab["config"], projectSlug: null, workspaceItem: { kind: "pi", path: "proj", projectSlug: null, pi: { threadId: "front", repo: "/git/proj" } }, itemHidden: false }
+const TAB: Tab = { id: "tab", chatId: "chat", historyFile: null, title: null, config: {} as Tab["config"], projectSlug: null, chatProjectSlug: null, workspaceItem: { kind: "pi", path: "proj", projectSlug: null, pi: { threadId: "front", repo: "/git/proj" } }, itemHidden: false }
 const cards = () => screen.queryAllByRole("button", { name: /^Archive / }).map((button) => button.getAttribute("aria-label")?.replace("Archive ", ""))
 
 async function renderInbox(shown: string[]) {

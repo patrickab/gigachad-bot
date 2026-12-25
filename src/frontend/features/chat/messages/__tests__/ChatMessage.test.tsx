@@ -1,6 +1,6 @@
 // An answer's reasoning: folded out of the text however many blocks it has, mounted only while open. Its texts still count as one.
 // And a message's files: an attachment opens with the message's index, a stored file that is gone is named as missing.
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { Attachment, SandboxOutputRecord } from "@/lib/domain/types"
 import { AssistantMessageContent, ChatMessage } from "../ChatMessage"
@@ -15,6 +15,15 @@ describe("reasoning of an answer", () => {
   it("folds every block where it was written and shows only the answer's text", () => {
     const { container } = render(<AssistantMessageContent content={TWO_ROUNDS} />)
     expect(container.textContent).toBe("ReasoningLet me look.ReasoningIt is 42.")
+  })
+
+  it("copies only the answer's text", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal("navigator", { clipboard: { writeText } })
+    render(<ChatMessage role="assistant" content={TWO_ROUNDS} index={1} />)
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy message" })) })
+    expect(writeText).toHaveBeenCalledWith("Let me look.\n\nIt is 42.")
+    vi.unstubAllGlobals()
   })
 
   it("mounts all of a block's reasoning while its fold is open", () => {

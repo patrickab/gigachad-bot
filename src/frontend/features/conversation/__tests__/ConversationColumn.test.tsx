@@ -52,6 +52,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   Reflect.deleteProperty(HTMLElement.prototype, "scrollTop")
+  Reflect.deleteProperty(HTMLElement.prototype, "setPointerCapture")
 })
 
 describe("ConversationColumn window", () => {
@@ -120,13 +121,15 @@ describe("ConversationColumn edges", () => {
     })
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(960)
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(2000)
+    // jsdom has no pointer capture: the drag's moves and release reach the strip itself
+    HTMLElement.prototype.setPointerCapture = () => {}
     const { container } = render(<Column turns={turnsOf(1)} />)
     const strips = container.querySelectorAll(".gc-turn > [aria-hidden='true']")
     expect(strips).toHaveLength(2)
 
     fireEvent(strips[1], pointer("pointerdown", 500))
-    fireEvent(window, pointer("pointermove", 550))
-    fireEvent(window, pointer("pointerup", 550))
+    fireEvent(strips[1], pointer("pointermove", 550))
+    fireEvent(strips[1], pointer("pointerup", 550))
     expect(container.querySelector<HTMLElement>("[data-chat-column]")!.style.maxWidth).toBe("1060px")
   })
 })

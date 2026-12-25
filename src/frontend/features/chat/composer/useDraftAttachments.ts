@@ -5,7 +5,7 @@
 
 import { useCallback, useRef, useState } from "react"
 import { uploadFile, attachReference, objectUrlOf, releaseObjectUrl } from "@/lib/client"
-import { readReferences, saveAttachmentEdit, withReferenceRead } from "@/features/chat/attachments"
+import { attachmentText, readReferences, saveAttachmentEdit, withReferenceRead } from "@/features/chat/attachments"
 import type { Attachment } from "@/lib/domain/types"
 import { describeError } from "@/lib/utils"
 
@@ -98,6 +98,7 @@ export function useDraftAttachments(chatId: string, slug: string | null) {
     if (!attachment) return
     const saved = await saveAttachmentEdit(attachment, content)
     replaceNamed(name, () => saved)
+    return attachmentText(saved)
   }
 
   /** Open a draft attachment's preview, a reference re-read first so Neovim never edits a stale copy. */

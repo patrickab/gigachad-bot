@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from lib.text_merge import merge_separate
+from lib.text_merge import text_over
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -40,14 +40,14 @@ class DiskFiles:
     def write_over(self, path: str, content: str, base: str) -> str:
         """Write *content*, made from *base*, over whatever *path* holds now and return the stored text.
 
-        - Changes the file got since *base* are merged in; TextMergeConflict, and nothing written, when they touch those of *content*
+        - See `text_over`: TextMergeConflict, and nothing written, when the changes since *base* cannot be merged
         - A file that is gone is written anew, it holds nothing to lose
         """
         try:
             on_disk = self._roots.read(path)
         except FileNotFoundError:
-            on_disk = base
-        stored = content if on_disk == base else merge_separate(base, content, on_disk)
+            on_disk = None
+        stored = text_over(path, content, base, on_disk)
         self.write(path, stored)
         return stored
 

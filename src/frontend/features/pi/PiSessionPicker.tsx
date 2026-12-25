@@ -15,7 +15,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { SESSION_TEXT_WIDTH, SessionCard } from "@/components/ui/SessionCard"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
-import { useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
+import { isSessionNamed, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import {
   archiveSessionRow, deleteSessionRow, readSessionTranscript, searchSessionThreads,
   type PiRepository, type SessionRow, type SessionStatus, type Transcript,
@@ -210,13 +210,10 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
     }
   }
 
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const isSearching = query.trim() !== ""
   const groups: PickerGroup<Entry>[] = []
-  if (words.length > 0) {
-    const named = rows.filter((row) => {
-      const text = [row.title, row.cwd].join(" ").toLowerCase()
-      return words.every((word) => text.includes(word))
-    })
+  if (isSearching) {
+    const named = rows.filter((row) => isSessionNamed(row, query))
     const shown = new Set(named.map((row) => row.key))
     const found = (search.hits ?? []).flatMap((result) => {
       const row = rowsByKey.get(result.threadId)
@@ -250,7 +247,7 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
         {filter.bar}
       </>
       : undefined}
-    emptyText={words.length > 0 && search.hits === null ? "Searching…" : "No sessions"}
+    emptyText={isSearching && search.hits === null ? "Searching…" : "No sessions"}
     renderItem={(entry) => <SessionRowView entry={entry} status={statuses.get(entry.row.key)} repositories={repositories} now={now} />}
     renderPreview={(entry, neighbours) => <SessionPreview row={entry.row} neighbours={neighbours.map((neighbour) => neighbour.row)} />}
     previewHasControls

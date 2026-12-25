@@ -149,6 +149,13 @@ it("zooms a mouse wheel at the pointer and pans a trackpad", () => {
   expect(viewport()).toEqual({ x: zoomed.x - 3, y: zoomed.y - 45, zoom: zoomed.zoom })
 })
 
+it("keeps a ctrl+wheel over the drawing from the browser, which would zoom the page", () => {
+  renderSurface([card("a", 0, 0)])
+  const surface = screen.getByRole("group", { name: "Diagram" })
+  const isLeftToBrowser = fireEvent.wheel(surface, { ctrlKey: true, deltaY: -100 })
+  expect(isLeftToBrowser).toBe(false)
+})
+
 it("tells cards how much to show by the zoom on the screen, whatever its host's scale", () => {
   const { handle } = renderSurface([card("a", 0, 0)], { hostScale: 0.5 })
   const zoomTo = (zoom: number) => act(() => { void handle().flow!.setViewport({ x: 0, y: 0, zoom }) })

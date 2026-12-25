@@ -1,13 +1,16 @@
+// Width the user drags by a box's side edges, kept in localStorage: the chat column's, shared by chats, agent sessions and diffs.
+// - The drag captures the pointer on the strip (`lib/pointer.ts`): a release over an embedded page would otherwise be lost
 "use client"
 
-import { useCallback, type PointerEvent as ReactPointerEvent } from "react"
+import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react"
 import { useStoredString } from "@/hooks/useStoredString"
+import { capturePointerDrag } from "@/lib/pointer"
 import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 
 /** Default chat column width, also the narrowest a dragged column gets. */
 export const CHAT_COLUMN_MAX_PX = 960
 
-export type ResizeStart = (e: ReactPointerEvent, side: "left" | "right") => void
+export type ResizeStart = (e: ReactPointerEvent<HTMLElement>, side: "left" | "right") => void
 
 /** A centered box whose width the user drags, kept in localStorage. */
 export interface ResizableWidth {
@@ -31,25 +34,24 @@ export function useResizableWidth(box: ResizableWidth): { width: number; startRe
   const parsed = Number(stored)
   const isStoredWidthValid = stored !== null && Number.isFinite(parsed) && parsed >= minPx
   const width = isStoredWidthValid ? parsed : defaultPx
+  const stopDrag = useRef<(() => void) | null>(null)
+  useEffect(() => () => stopDrag.current?.(), [])
   const startResize = useCallback<ResizeStart>((e, side) => {
     const element = e.currentTarget.closest<HTMLElement>(boxSelector)
     const bounds = element?.parentElement
-    if (!element || !bounds) return
+    if (e.button !== 0 || !element || !bounds) return
     e.preventDefault()
     const startX = e.clientX
     const startWidth = element.offsetWidth
     const sign = side === "right" ? 2 : -2
-    const move = (ev: PointerEvent) => {
-      const next = startWidth + sign * (ev.clientX - startX)
-      const maxPx = Math.max(bounds.clientWidth, minPx)
-      store(String(Math.round(Math.min(maxPx, Math.max(minPx, next)))))
-    }
-    const up = () => {
-      window.removeEventListener("pointermove", move)
-      window.removeEventListener("pointerup", up)
-    }
-    window.addEventListener("pointermove", move)
-    window.addEventListener("pointerup", up)
+    stopDrag.current?.()
+    stopDrag.current = capturePointerDrag(e.currentTarget, e.pointerId, {
+      onMove: (moved) => {
+        const next = startWidth + sign * (moved.clientX - startX)
+        const maxPx = Math.max(bounds.clientWidth, minPx)
+        store(String(Math.round(Math.min(maxPx, Math.max(minPx, next)))))
+      },
+    })
   }, [boxSelector, minPx, store])
   return { width, startResize }
 }
@@ -77,56 +79,4 @@ export function ResizeEdges({ onResizeStart }: { onResizeStart?: ResizeStart }) 
       className={`absolute inset-y-3 z-10 w-1.5 cursor-col-resize touch-none rounded-full transition-colors hover:bg-hover active:bg-hover ${side === "left" ? "left-0" : "right-0"}`}
     />
   ))
-}
-
-export type HeightResizeStart = (e: ReactPointerEvent) => void
-
-/** A box whose most height the user drags by its upper edge, kept in localStorage. */
-export interface ResizableHeight {
-  storageKey: string
-  /** CSS selector of the box, found from the drag strip with `closest`. */
-  boxSelector: string
-  minPx: number
-  /** The most height as a share of `window.innerHeight` (0..1). */
-  maxViewportShare: number
-}
-
-/** `maxHeight`: px, null until dragged (or a stored value that is no number or below `minPx`): the box keeps its own CSS limit. */
-export function useResizableHeight(box: ResizableHeight): { maxHeight: number | null; startResize: HeightResizeStart } {
-  const { storageKey, boxSelector, minPx, maxViewportShare } = box
-  const [stored, store] = useStoredString(storageKey)
-  const parsed = Number(stored)
-  const isStoredHeightValid = stored !== null && Number.isFinite(parsed) && parsed >= minPx
-  const maxHeight = isStoredHeightValid ? parsed : null
-  const startResize = useCallback<HeightResizeStart>((e) => {
-    const element = e.currentTarget.closest<HTMLElement>(boxSelector)
-    if (!element) return
-    e.preventDefault()
-    const startY = e.clientY
-    const startHeight = element.offsetHeight
-    const move = (ev: PointerEvent) => {
-      const next = startHeight + (startY - ev.clientY)
-      const maxPx = Math.max(maxViewportShare * window.innerHeight, minPx)
-      store(String(Math.round(Math.min(maxPx, Math.max(minPx, next)))))
-    }
-    const up = () => {
-      window.removeEventListener("pointermove", move)
-      window.removeEventListener("pointerup", up)
-    }
-    window.addEventListener("pointermove", move)
-    window.addEventListener("pointerup", up)
-  }, [boxSelector, minPx, maxViewportShare, store])
-  return { maxHeight, startResize }
-}
-
-/** An invisible drag strip on a box's upper edge; the box must be `relative`. */
-export function ResizeTopEdge({ onResizeStart }: { onResizeStart?: HeightResizeStart }) {
-  if (!onResizeStart) return null
-  return (
-    <div
-      aria-hidden="true"
-      onPointerDown={onResizeStart}
-      className="absolute top-0 left-0 right-0 z-10 h-2 cursor-row-resize touch-none"
-    />
-  )
 }

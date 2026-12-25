@@ -2,7 +2,7 @@
 // device stored meanwhile.
 // - The backend is a stubbed `fetch`; for saves it is one stored chat, refusing a stale `expected_revision` as the real one does
 import { afterEach, describe, expect, it, vi } from "vitest"
-import type { Message } from "@/lib/domain/types"
+import type { Message, ToolCallRecord } from "@/lib/domain/types"
 import { answerText, splitAnswer } from "../answerSegments"
 import { buildHistory, ChatContinuedElsewhere, saveOverBase, streamChatReply } from "../chatTurn"
 
@@ -23,6 +23,26 @@ describe("buildHistory", () => {
     expect(history[1].content).toContain("Looking it up.")
     expect(history[1].content).toContain("A tag.")
     expect(history[1].content).not.toMatch(/thought|first|second/)
+  })
+
+  it("holds the source of the latest mind map, diagram and plot of the conversation", () => {
+    const drawn = (name: string, detail: ToolCallRecord["detail"]): ToolCallRecord => ({ id: name, name, arguments: {}, status: "done", detail })
+    const history = buildHistory([
+      { role: "assistant", content: "", tool_calls: [drawn("diagram", { mermaid: "flowchart TD\n  Old" })] },
+      {
+        role: "assistant", content: "Drawn.", tool_calls: [
+          drawn("mindmap", { mindmap: "# Topic" }),
+          drawn("diagram", { mermaid: "flowchart TD\n  New" }),
+          drawn("sandbox_plot", { script: "fig = go.Figure()" }),
+        ],
+      },
+      { role: "assistant", content: "Drawn without a script.", tool_calls: [drawn("sandbox_plot", { figure: { data: [] } })] },
+    ])
+
+    expect(history.map((entry) => entry.content)).toEqual([
+      "Drawn.\n\n# Topic\n\n```mermaid\nflowchart TD\n  New\n```\n\n```python\nfig = go.Figure()\n```",
+      "Drawn without a script.",
+    ])
   })
 })
 

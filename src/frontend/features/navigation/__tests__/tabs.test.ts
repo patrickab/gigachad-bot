@@ -220,6 +220,21 @@ describe("parseSavedTabs", () => {
     expect(saved).toEqual({ tabs: [tab], activeId: tab.id })
   })
 
+  it.each([
+    ["an unsaved chat, the tab's", null, "file", "file"],
+    ["a saved chat, its file's", "chats/talk.json", "file", "chats"],
+    ["a loose saved chat, none", "talk.json", "file", null],
+  ])("gives a tab saved before chats had their own project %s", (_case, historyFile, tabSlug, chatSlug) => {
+    const covered = { ...tabWith({ kind: "document", path: "notes.md", projectSlug: tabSlug }), historyFile, itemHidden: true, chatProjectSlug: undefined }
+    const [restored] = parseSavedTabs(JSON.stringify({ tabs: [covered], activeId: covered.id }))!.tabs
+    expect(restored).toMatchObject({ projectSlug: chatSlug, chatProjectSlug: chatSlug })
+  })
+
+  it("renames the chat's project behind an open file", () => {
+    const tab = { ...tabWith({ kind: "document", path: "project/other/document/notes.md", projectSlug: "other" }), chatProjectSlug: "old" }
+    expect(relocatedTab(tab, "old", "new")).toMatchObject({ projectSlug: "other", chatProjectSlug: "new" })
+  })
+
   it("rejects missing, empty and malformed saves", () => {
     for (const raw of [null, "", "{", "{}", JSON.stringify({ tabs: [] })]) expect(parseSavedTabs(raw)).toBeNull()
   })

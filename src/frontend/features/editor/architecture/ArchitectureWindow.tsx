@@ -101,7 +101,7 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
     <div className="relative min-h-0 flex-1">
       {/* The save answers with the whole workspace, which replaces the shown one; a refused save rejects with the reason. */}
       <TextDocumentEditor key={file} path={`graph/${slug}/${file}`} slug={slug} onClose={() => setMode("diagram")}
-        persistOverride={(content) => mutate(() => writeArchitectureSource(slug, file, content)).then(() => undefined)} />
+        persistOverride={(content, base) => mutate(() => writeArchitectureSource(slug, file, content, base)).then(() => undefined)} />
     </div>
   )
   else if (!view || !graph) body = notice(`${file} declares no view yet.`, (

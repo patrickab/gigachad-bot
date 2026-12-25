@@ -236,7 +236,7 @@ def get_relocate(scope: UserScope = Depends(get_user_scope)) -> Relocate:
 
 
 def get_extraction_publisher(scope: UserScope = Depends(get_user_scope)) -> ExtractionPublisher:
-    """List a finished extraction `(slug, stem, markdown)` in a project's files.
+    """List a finished extraction `(slug, pdf path, markdown)` in a project's files.
 
     Written as no device, so the device that queued the extraction refreshes its sidebar too.
     """

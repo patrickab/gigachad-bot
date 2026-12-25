@@ -35,31 +35,34 @@ export async function attachReference(path: string): Promise<Attachment> {
  * Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`) and tell every open view of it.
  *
  * - Mount files in place, project documents (`project/<slug>/document/<name>`) and loose notes (`note/<name>`) by name, architecture sources in their workspace, whose shared value is updated
+ * - `base` is the text `content` was made from: changes the source got since are merged in, an `ApiError` of status 409 when
+ *   they cannot be, nothing is written then
+ * - Answers the text the source holds afterwards
  * - Stored documents are announced (`announceFileChange`), the file watch reports mount files
  * - Throws for sources that are not text documents (PDFs, images), so a text edit never overwrites them
  */
-export async function writeReference(path: string, content: string): Promise<void> {
+export async function writeReference(path: string, content: string, base: string | undefined): Promise<string> {
   if (!documentMime(path).startsWith("text/")) throw new Error(`Not a text document: ${path}`)
-  if (path.startsWith("/")) return writeRootFile(path, content)
-  await writeStoredDocument(path, content)
+  if (path.startsWith("/")) return await writeRootFile(path, content, base) ?? content
+  const stored = await writeStoredDocument(path, content, base)
   announceFileChange(path)
+  return stored
 }
 
-async function writeStoredDocument(path: string, content: string): Promise<void> {
+async function writeStoredDocument(path: string, content: string, base: string | undefined): Promise<string> {
   if (isArchitecturePath(path)) {
     const slug = architectureSlug(path)
-    architectureResource(slug).set(await writeArchitectureSource(slug, architectureSource(path), content))
-    return
+    architectureResource(slug).set(await writeArchitectureSource(slug, architectureSource(path), content, base))
+    // The answer holds no source text, which may be merged and pruned
+    return loadFileViewerText(path).catch(() => content)
   }
   const projectDocument = /^project\/([^/]+)\/document\/([^/]+)$/.exec(path)
   if (projectDocument) {
-    await writeDocument(projectDocument[1], projectDocument[2], content)
-    return
+    return (await writeDocument(projectDocument[1], projectDocument[2], content, base)).content ?? content
   }
   const note = /^note\/([^/]+)$/.exec(path)
   if (note) {
-    await writeDocument("", note[1], content)
-    return
+    return (await writeDocument("", note[1], content, base)).content ?? content
   }
   throw new Error(`Not a text document: ${path}`)
 }

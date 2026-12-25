@@ -1,9 +1,9 @@
 """Validated architecture writes: read the workspace, apply through the C4 service, commit, retry on a lost race.
 
 The commit writes every changed file in one transaction, each checked against the
-revision it was read at. When another edit got there first, ``apply`` rereads the
-workspace and re-validates the operations before retrying. New files, deletions, and
-files read but not changed are not revision-checked: two devices racing on those can
+revision it was read at, a new source against its absence. When another edit got there
+first, ``apply`` rereads the workspace and re-validates the operations before retrying.
+New layouts, deletions, and files read but not changed are not revision-checked: two devices racing on those can
 still overwrite each other. That is accepted, as one user edits one workspace.
 """
 
@@ -88,7 +88,8 @@ async def apply(store: ArchitectureStore, change: Change, *, check_project: Call
     for attempt in range(_COMMIT_ATTEMPTS):
         # Store reads, the project check and the commit block on Postgres or the mount, so they run off the event loop.
         snapshot = await asyncio.to_thread(read)
-        sources = change.edit(snapshot.sources) if change.edit else snapshot.sources
+        # An edit may merge texts through git, so it runs off the event loop too.
+        sources = await asyncio.to_thread(change.edit, snapshot.sources) if change.edit else snapshot.sources
         deleted = set(snapshot.sources) - set(sources)
         ops = [{"op": "pruneDangling", "before": snapshot.sources}, *change.ops] if change.prune else change.ops
         result = await c4_service.apply_operations(sources, snapshot.snapshots, ops, change.file)

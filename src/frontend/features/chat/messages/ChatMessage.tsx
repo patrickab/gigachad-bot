@@ -1,5 +1,6 @@
 /**
  * One message of a chat: a question with its attachments, or an answer with its reasoning folded (split in `answerSegments.ts`).
+ * - Copying an answer takes its text without the reasoning
  * - `data-chat-text` tags the searched text; a hit revealed in an answer needs its reasoning mounted (`reasoningRevealSeq`, set by `ChatContainer`)
  * - The texts between an answer's reasoning share one outline and one set of heading links: they are direct children of the answer's element (`anchors.ts`)
  * - Trap: a handler or object created per render re-renders a settled message on every streamed frame
@@ -13,7 +14,7 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { followAnchorLink } from "@/components/content/markdown/anchors"
 import { Outline } from "@/components/content/markdown/Outline"
 import { TurnAnswer, TurnQuestion } from "@/features/conversation/TurnQuestion"
-import { segmentsHead, splitAnswer } from "@/lib/answerSegments"
+import { answerText, segmentsHead, splitAnswer } from "@/lib/answerSegments"
 import { MessageAttachments } from "./MessageAttachments"
 import type { Attachment } from "@/lib/domain/types"
 
@@ -153,7 +154,7 @@ function ChatMessageInner({ role, content, index, onEdit, laterTurnsOf, onBranch
   }
   return (
     <TurnAnswer
-      text={content}
+      text={answerText(content)}
       live={isStreaming}
       onBranch={onBranch && (() => onBranch(index))}
       branchLabel="Branch conversation from this point"

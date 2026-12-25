@@ -194,6 +194,25 @@ describe("the phone's thread session", () => {
   })
 
   it.each([
+    { choice: "Steer", mode: "steer" },
+    { choice: "Follow up", mode: "followUp" },
+  ])("offers Stop while a dialog is open and sends a message as $mode", async ({ choice, mode }) => {
+    const threadId = `dialog-${mode}`
+    await openThread(threadId)
+    socket().emit(threadId, { type: "turn.started", turn: "t2" })
+    socket().emit(threadId, {
+      type: "dialog.requested",
+      request: { requestId: "d1", session: threadId, title: "Delete the folder?", message: null, timeoutMs: null, kind: "confirm" },
+    })
+
+    expect(await screen.findByRole("button", { name: "Stop" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("radio", { name: choice }))
+    typeAndSend("Keep the readme")
+
+    await waitFor(() => expect(sends()).toEqual([{ text: "Keep the readme", images: [], mode }]))
+  })
+
+  it.each([
     { outcome: "succeeds", status: 204, draft: "Second thought" },
     { outcome: "fails", status: 503, draft: "First thought\n\nSecond thought" },
   ])("keeps text typed while a send is pending when the send $outcome", async ({ outcome, status, draft }) => {

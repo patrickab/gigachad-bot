@@ -55,7 +55,8 @@ export async function readFileRootRendered(path: string): Promise<string> {
  * Write a mounted file.
  * - Without `base` it is overwritten whatever it holds
  * - With `base`, the text `content` was made from, changes the file got since are merged in and the stored text is answered;
- *   an `ApiError` of status 409 when they touch the same lines, nothing is written then. Never for JSON, a merge can break it
+ *   an `ApiError` of status 409 when they cannot be, nothing is written then: they touch the same lines, or the file is a
+ *   `.canvas` or `.ipynb`, which is never merged
  */
 export async function writeRootFile(path: string, content: string): Promise<void>
 export async function writeRootFile(path: string, content: string, base: string | undefined): Promise<string | undefined>

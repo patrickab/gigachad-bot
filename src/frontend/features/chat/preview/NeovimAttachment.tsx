@@ -1,3 +1,5 @@
+// A text attachment edited in Neovim, stored through the preview's `onContentChange`.
+// - A save answers the stored text, which may hold changes merged from its source: the buffer has to take it, or the next `:w` drops them
 "use client"
 
 import { useCallback } from "react"
@@ -14,8 +16,7 @@ export function NeovimAttachment({ attachment, content, onContentChange, onClose
 }) {
   const save = useCallback(async (text: string) => {
     if (!onContentChange) return content
-    await onContentChange(text)
-    return text
+    return await onContentChange(text) ?? text
   }, [content, onContentChange])
   const session = useNeovimTerminal({ key: attachment.name, path: attachment.name, filename: attachment.name, content }, save, onClose)
   return <NeovimEditor terminal={session.terminal} status={session.status} onRestart={session.restart} />

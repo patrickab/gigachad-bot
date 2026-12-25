@@ -53,18 +53,21 @@ interface Heard {
   events: string[]
   reloads: number
   errors: number[]
+  uiPartsChanges: number
+  toolStatusChanges: number
   connection: ConnectionState[]
 }
 
 const releases: (() => void)[] = []
 
 function watch(threadId: ThreadId): Heard {
-  const heard: Heard = { events: [], reloads: 0, errors: [], connection: [] }
+  const heard: Heard = { events: [], reloads: 0, errors: [], uiPartsChanges: 0, toolStatusChanges: 0, connection: [] }
   const subscriber: ThreadSubscriber = {
     onEvent: (event) => heard.events.push(event.cursor),
     onReload: () => { heard.reloads += 1 },
     onSummaryChanged: () => {},
-    onUiPartsChanged: () => {},
+    onUiPartsChanged: () => { heard.uiPartsChanges += 1 },
+    onToolStatusChanged: () => { heard.toolStatusChanges += 1 },
     onError: (status) => heard.errors.push(status),
     onConnection: (state) => heard.connection.push(state),
   }
@@ -117,6 +120,23 @@ describe("the thread socket", () => {
     expect(b.events).toEqual(["b1"])
     expect([a.reloads, b.reloads]).toEqual([1, 1])
     expect(a.connection.at(-1)).toBe("open")
+  })
+
+  it("tells the subscriber to read UI parts and status lines again on a resubscription with a cursor", () => {
+    const slept = watch("s")
+    const first = currentSocket()
+    first.open()
+    first.emit(eventFrame("s", "s1"))
+    expect([slept.uiPartsChanges, slept.toolStatusChanges]).toEqual([0, 0])
+
+    first.drop()
+    vi.advanceTimersByTime(LONGEST_BACKOFF_MS)
+    currentSocket().open()
+    expect([slept.uiPartsChanges, slept.toolStatusChanges]).toEqual([1, 1])
+
+    currentSocket().emit({ type: "error", threadId: "s", status: 503, message: "engine down" })
+    vi.advanceTimersByTime(LONGEST_BACKOFF_MS)
+    expect([slept.uiPartsChanges, slept.toolStatusChanges]).toEqual([2, 2])
   })
 
   it("reloads only the resynced thread, once, and subscribes it without a cursor", () => {

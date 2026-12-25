@@ -1,18 +1,19 @@
-// One saved chat on the phone: its history read once, a turn sent at a time with its reply streamed in, saved after it.
+// One saved chat on the phone: its history read, a turn sent at a time with its reply streamed in, saved after it.
 // - The reply streams through `lib/chatTurn.ts`, the desktop chat's own send loop, with the prior messages as it builds them
 // - Every reply that ends, completed, interrupted or failed, is saved with its question, so the desktop reads the same history
 // - Chats have no steer or follow-up: one reply streams at a time; leaving the screen aborts it and still saves what arrived.
 //   A chat opened again waits for that save; one left while its files upload sends nothing and gets its message back
 // - Saves go through `saveOverBase`, one after another: turns another device added meanwhile are kept, and shown once a save answers
+// - A message is answered on the turns the chat holds when it is sent: they are read again, and it is not sent when they cannot be
 // - A turn whose save failed stays on screen and goes out with the next save
-// - Reads its history file once: a caller showing another file mounts it anew (`key={historyFile}`)
+// - Loads one history file: a caller showing another file mounts it anew (`key={historyFile}`)
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { loadChatHistory, parseFiles, uploadFile } from "@/lib/client"
 import { buildAttachedSend, deactivateSentImages, withAttachments } from "@/features/chat/attachments"
 import { oneByOne, scaledPhoto } from "../composerFiles"
-import { buildHistory, saveOverBase, streamChatReply, type ChatBase } from "@/lib/chatTurn"
+import { buildHistory, saveOverBase, startsWithConversation, streamChatReply, type ChatBase } from "@/lib/chatTurn"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import type { Message, Usage } from "@/lib/domain/types"
 import { describeError } from "@/lib/utils"
@@ -72,6 +73,12 @@ function withTurns(base: ChatBase, turns: ChatTurn[], answeredImages: string[]):
   return deactivateSentImages(messages, answeredImages)
 }
 
+/** Whether `stored` holds `turn` behind what `base` held: a save landed although its answer was lost. */
+function isStoredSince(stored: Message[], base: ChatBase, { question, answer }: ChatTurn): boolean {
+  const added = stored.slice(base.messages.length)
+  return added.some((_, index) => startsWithConversation(added.slice(index), [question, answer]))
+}
+
 export function useChatSession(historyFile: string): ChatSession {
   const [chat, setChat] = useState<SavedChat | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
@@ -114,6 +121,20 @@ export function useChatSession(historyFile: string): ChatSession {
     () => baseRef.current ? withTurns(baseRef.current, unsavedTurnsRef.current, answeredImagesRef.current) : [], [],
   )
 
+  /** Takes over what the chat holds now, turns added elsewhere included. */
+  const catchUp = useCallback(async () => {
+    let base = baseRef.current
+    let stored = await loadChatHistory(historyFile)
+    // A save that answered while this read ran may hold more than the read does: read again
+    while (baseRef.current !== base) {
+      base = baseRef.current
+      stored = await loadChatHistory(historyFile)
+    }
+    if (!base) return
+    unsavedTurnsRef.current = unsavedTurnsRef.current.filter((turn) => !isStoredSince(stored.messages, base, turn))
+    baseRef.current = { messages: stored.messages, revision: stored.revision }
+  }, [historyFile])
+
   const send = useCallback(async (text: string, model: string, files: readonly File[] = []) => {
     if (!chat) throw new Error("The chat is not loaded yet")
     if (abortRef.current || isPreparingRef.current) throw new Error("Wait for the reply to finish")
@@ -121,6 +142,7 @@ export function useChatSession(historyFile: string): ChatSession {
 
     const prepare = async () => {
       const attachments = await oneByOne(files, async (file) => ({ ...await uploadFile(chatId, await scaledPhoto(file), projectSlug), active: true }))
+      await catchUp()
       const prior = conversation()
       return buildAttachedSend(
         { text, attachments, priorMessages: prior, chatId, slug: projectSlug, baseParams: { model, messages: buildHistory(prior) } }, parseFiles,
@@ -128,7 +150,7 @@ export function useChatSession(historyFile: string): ChatSession {
     }
     isPreparingRef.current = true
     const { enriched, request } = await prepare().finally(() => { isPreparingRef.current = false })
-    if (isLeftRef.current) throw new Error("Not sent: you left the chat while its files were uploading")
+    if (isLeftRef.current) throw new Error("Not sent: you left the chat before it went out")
     const typed: Message = { role: "user", content: text }
     const question = enriched.length > 0 ? withAttachments(typed, enriched) : typed
     const answer: Message = { role: "assistant", content: "" }
@@ -144,12 +166,12 @@ export function useChatSession(historyFile: string): ChatSession {
     const saveUpToThisTurn = async () => {
       const base = baseRef.current
       if (!base) return
-      const turnCount = unsavedTurnsRef.current.indexOf(turn) + 1
+      const savedTurns = unsavedTurnsRef.current.slice(0, unsavedTurnsRef.current.indexOf(turn) + 1)
       const target = { historyFile, projectSlug: chat.projectSlug, chatId: chat.chatId, title: chat.title, usage: savedUsage(usage) }
       try {
-        baseRef.current = await saveOverBase(target, base, withTurns(base, unsavedTurnsRef.current.slice(0, turnCount), answeredImagesRef.current))
+        baseRef.current = await saveOverBase(target, base, withTurns(base, savedTurns, answeredImagesRef.current))
         // A turn sent while this save ran stays behind the saved ones
-        unsavedTurnsRef.current = unsavedTurnsRef.current.slice(turnCount)
+        unsavedTurnsRef.current = unsavedTurnsRef.current.filter((unsaved) => !savedTurns.includes(unsaved))
         showConversation()
         setError(null)
       } catch (reason) {
@@ -176,7 +198,7 @@ export function useChatSession(historyFile: string): ChatSession {
       await lastSaveRef.current
     }).finally(() => { if (pendingTurns.get(historyFile) === pendingTurn) pendingTurns.delete(historyFile) })
     pendingTurns.set(historyFile, pendingTurn)
-  }, [chat, historyFile, conversation])
+  }, [chat, historyFile, conversation, catchUp])
 
   const interrupt = useCallback(() => abortRef.current?.(), [])
 

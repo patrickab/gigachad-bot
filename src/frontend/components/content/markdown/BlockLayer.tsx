@@ -1,13 +1,14 @@
 // Editing of a markdown document block by block: the block's source in place, a pencil in the gutter on hover.
 // - A sibling of the rendered blocks with its own state: hovering re-renders nothing of the markdown
 // - Blocks are matched to the source by order (sourceBlocks.ts); where that is not certain, nothing is offered
+// - The source may change under an open block: saving replaces only a whole block that still has the original text
 // - Editing: a click on the text or the gutter's pencil opens it, blur and Ctrl/Cmd+Enter save, Escape cancels, lists by listEditing.ts
 "use client"
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react"
 import { Pencil } from "lucide-react"
 import { handleListKey, itemEnd } from "@gigachad/chat-ui"
-import { blocksShownBy, withBlock } from "@/components/content/markdown/sourceBlocks"
+import { blocksShownBy, sourceBlocks, withBlock, type SourceBlock } from "@/components/content/markdown/sourceBlocks"
 
 /** Where a click has its own meaning, so it does not open the block. */
 const OWN_CLICK_SELECTOR = "a, button, input, textarea, summary, img, .gc-markdown-table-frame, .gc-diagram, .gc-markmap"
@@ -33,6 +34,13 @@ function draftAt(root: HTMLElement, target: EventTarget | null, source: string):
   const item = target instanceof Element ? target.closest("li") : null
   const index = item ? [...block.element.querySelectorAll("li")].indexOf(item) : -1
   return { ...block, original: block.text, caret: index < 0 ? block.text.length : itemEnd(block.text, index) }
+}
+
+/** The block of `source` with exactly the text `original` that lies nearest to `from`. */
+function nearestBlock(source: string, original: string, from: number): SourceBlock | undefined {
+  const unchanged = sourceBlocks(source).filter((block) => source.slice(block.from, block.to) === original)
+  const distance = (block: SourceBlock) => Math.abs(block.from - from)
+  return unchanged.sort((first, second) => distance(first) - distance(second))[0]
 }
 
 /** Hides `element` below its editor and gives it the editor's height, null shows it again. */
@@ -101,9 +109,9 @@ export function BlockLayer({ root, readSource, writeSource, onEditingChange }: {
     const source = readSource()
     const { original, text } = draft
     if (text !== original) {
-      const from = source.startsWith(original, draft.from) ? draft.from : source.indexOf(original)
-      if (from < 0) return
-      writeSource(withBlock(source, { from, to: from + original.length, type: "" }, text))
+      const block = nearestBlock(source, original, draft.from)
+      if (!block) return
+      writeSource(withBlock(source, block, text))
     }
     setDraft(null)
   }

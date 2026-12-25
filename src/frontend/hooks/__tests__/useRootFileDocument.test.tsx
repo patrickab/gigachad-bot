@@ -55,13 +55,13 @@ afterEach(() => {
 
 it.each(DOCUMENT_KEYS)("an attachment edit of %s reaches its unedited open editor", async (key) => {
   const editor = await openEditor(key)
-  await act(() => writeReference(key, "edited in chat"))
+  await act(() => writeReference(key, "edited in chat", "original"))
   await waitFor(() => expect(editor.current.value).toBe("edited in chat"))
 })
 
 it("an attachment edit of an architecture source updates the shared workspace", async () => {
   architectureResource("proj").set({ ...WORKSPACE, created: ["stale"] })
-  await writeReference("graph/proj/backend/api.c4", "model {}")
+  await writeReference("graph/proj/backend/api.c4", "model {}", "original")
   expect(architectureResource("proj").get()).toEqual(WORKSPACE)
 })
 
@@ -69,7 +69,7 @@ it("an editor with unsaved text keeps it through an attachment edit", async () =
   const onFollowed = vi.fn()
   const editor = await openEditor(NOTE, onFollowed)
   act(() => editor.current.setValue("typed"))
-  await act(() => writeReference(NOTE, "edited in chat"))
+  await act(() => writeReference(NOTE, "edited in chat", "original"))
   await waitFor(() => expect(onFollowed).toHaveBeenCalled())
   expect(editor.current.value).toBe("typed")
 })

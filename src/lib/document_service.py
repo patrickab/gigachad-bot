@@ -8,10 +8,21 @@ import logging
 from pathlib import Path, PurePosixPath
 from typing import Callable
 
-from lib import latex, latex_references
+import config
+from lib import latex, latex_references, workbench
 from lib.asset_store import AssetStore
-from lib.attachment_materialize import sync_library_pdf
-from lib.data_store import DataStore, InvalidStorageKey, create_text, validate_key, write_text
+from lib.attachment_materialize import cached_markdown, sync_library_pdf
+from lib.data_store import (
+    ABSENT,
+    DataStore,
+    InvalidStorageKey,
+    StorageConflictError,
+    StorageNotFoundError,
+    create_text,
+    read_text,
+    validate_key,
+    write_text,
+)
 from lib.disk_files import DiskFiles
 from lib.file_roots import FileRoots
 from lib.project_store import ProjectStore
@@ -21,10 +32,14 @@ from lib.storage_namespace import (
     NOTE,
     PDFS,
     library_pdf,
+    pdf_stem,
     project_attachment_prefix,
     project_document,
     project_document_prefix,
 )
+from lib.text_merge import text_over
+
+_WRITE_ATTEMPTS = 3
 
 logger = logging.getLogger(__name__)
 
@@ -92,10 +107,10 @@ class DocumentScope:
         except FileNotFoundError as exc:
             raise ProjectNotFound(str(exc)) from exc
 
-    def link(self, store: ProjectStore, key: str, name: str | None = None) -> None:
-        """Reference *key* from the project, shown as *name* when given."""
+    def link(self, store: ProjectStore, key: str, name: str | None = None, extraction_of: str | None = None) -> None:
+        """Reference *key* from the project, shown as *name* and marked as the extraction of *extraction_of* when given."""
         if self.slug:
-            store.add_file(self.slug, key)
+            store.add_file(self.slug, key, extraction_of)
             if name is not None:
                 store.set_file_name(self.slug, key, name)
 
@@ -155,35 +170,103 @@ def create(store: ProjectStore, docs: DataStore, scope: DocumentScope, name: str
     return key
 
 
-def write(store: ProjectStore, docs: DataStore, assets: AssetStore, scope: DocumentScope, name: str, content: str) -> str:
-    """Create or overwrite the text document *name* in *scope*, returning its key.
+def _write_over(docs: DataStore, key: str, content: str, base: str) -> str:
+    """Write *content*, made from *base*, over whatever *key* holds and return the stored text (see `text_over`).
 
-    A project document name is validated as one key segment, and its chat attachment copies with that file name are refreshed.
+    A write landing in between is compared again, StorageConflictError when that keeps happening.
     """
-    if not scope.slug:
+    attempts_left = _WRITE_ATTEMPTS
+    while True:
+        try:
+            current, revision = read_text(docs, key)
+        except StorageNotFoundError:
+            current, revision = None, ABSENT
+        stored = text_over(key, content, base, current)
+        try:
+            write_text(docs, key, stored, expected=revision)
+            return stored
+        except StorageConflictError:
+            attempts_left -= 1
+            if not attempts_left:
+                raise
+
+
+def write(
+    store: ProjectStore, docs: DataStore, assets: AssetStore, scope: DocumentScope, name: str, content: str, base: str | None = None,
+) -> tuple[str, str]:
+    """Create or overwrite the text document *name* in *scope*, returning its key and the stored text.
+
+    - With *base*, the text *content* was made from, changes the document got since are merged in (see `text_over`)
+    - A project document name is validated as one key segment, and its chat attachment copies with that file name are refreshed
+    """
+    if scope.slug:
+        scope.require(store)
+        key = project_document(scope.slug, name)
+    else:
         key = scope.key_for(name)
+    if base is None:
         write_text(docs, key, content)
-        return key
-    scope.require(store)
-    key = project_document(scope.slug, name)
-    write_text(docs, key, content)
+    else:
+        content = _write_over(docs, key, content, base)
+    if not scope.slug:
+        return key, content
     scope.link(store, key)
     encoded = content.encode("utf-8")
     for asset in assets.list(project_attachment_prefix(scope.slug), kind="upload"):
         if PurePosixPath(asset.logical_path).name == name:
             assets.write("upload", asset.logical_path, encoded)
-    return key
+    return key, content
 
 
-def add_extraction(store: ProjectStore, docs: DataStore, slug: str, stem: str, markdown: str) -> None:
-    """List the MinerU *markdown* of a PDF in project *slug*'s files as `<stem>.md`.
+def add_extraction(store: ProjectStore, docs: DataStore, slug: str, pdf: str, markdown: str) -> None:
+    """List the MinerU *markdown* of the PDF at *pdf* in project *slug*'s files as `<stem>.md`, marked as its extraction.
 
-    A document already stored under that name is kept.
+    - A document already stored under that name is kept, and not marked
+    - Nor is one whose PDF left *pdf* meanwhile: `extractions` finds it by its text if the PDF kept its file name
     """
-    key = project_document(slug, f"{stem}.md")
-    if not docs.exists(key):
+    key = project_document(slug, f"{pdf_stem(PurePosixPath(pdf).name)}.md")
+    is_new = not docs.exists(key)
+    if is_new:
         write_text(docs, key, markdown)
-    store.add_file(slug, key)
+    is_marked = is_new and pdf in store.list_files(slug)
+    store.add_file(slug, key, extraction_of=pdf if is_marked else None)
+
+
+def extractions(store: ProjectStore, docs: DataStore, assets: AssetStore, slug: str) -> dict[str, str]:
+    """The PDF each extraction listed in project *slug* was made from, by the Markdown's path.
+
+    - Marked by `add_extraction`
+    - Stored before marks existed: `<stem>.md` of a listed PDF, while its text is still the library's Markdown of that PDF
+    """
+    files = store.list_files(slug)
+    marked = store.extraction_marks(slug)
+    unmarked = set(files) - set(marked)
+    found = {}
+    for pdf in files:
+        if not pdf.lower().endswith(".pdf"):
+            continue
+        name = PurePosixPath(pdf).name
+        stem = pdf_stem(name)
+        # Where extractions are stored, and where opening one in the workbench moves it.
+        places = (
+            f"{project_document_prefix(slug)}/{stem}.md",
+            str(workbench.kind_directory(config.WORKBENCH, "markdown") / slug / stem / f"{stem}.md"),
+        )
+        candidates = [path for path in places if path in unmarked]
+        if not candidates:
+            continue
+        library = cached_markdown(assets, name)
+        if library is None:
+            continue
+        found.update({path: pdf for path in candidates if _content(docs, path) == library.encode()})
+    return {**found, **marked}
+
+
+def _content(docs: DataStore, path: str) -> bytes | None:
+    """The bytes of the disk file or stored document at *path*, None when there is none."""
+    if Path(path).is_absolute():
+        return Path(path).read_bytes() if Path(path).is_file() else None
+    return docs.read_bytes(path)[0] if docs.is_file(path) else None
 
 
 def move(store: ProjectStore, docs: DataStore, relocate: Relocate, key: str, source: DocumentScope, target: DocumentScope) -> str:
@@ -201,8 +284,9 @@ def move(store: ProjectStore, docs: DataStore, relocate: Relocate, key: str, sou
         if docs.exists(destination):
             raise DocumentNameConflict(destination)
         relocate(key, destination)
+    extraction_of = store.extraction_marks(source.slug).get(destination) if source.slug else None
     source.unlink(store, destination)
-    target.link(store, destination, shown)
+    target.link(store, destination, shown, extraction_of)
     return destination
 
 

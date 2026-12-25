@@ -1,13 +1,13 @@
 // A trigger with a dropdown menu, and what every menu of components/ui does with Escape.
-// - Escape pressed inside a menu's box ends there, so a panel or dialog around it stays open; pressed anywhere else, the
-//   document listener of the open menu closes it
+// - An open menu is an escape layer (hooks/useEscapeLayer.ts): Escape closes it and nothing around it, e.g. its dialog
+// - Pressed inside the menu's box, the key handlers there have it first; unhandled, `closeMenuOnEscape` ends it
 // - The trigger must render one element and the menu be the one after it: placement and fading address the second child
 // Used by the menus of the features; PillPopover shares `closeMenuOnEscape`.
 "use client"
 
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react"
 import { animate, useReducedMotion } from "framer-motion"
-import { useEventListener } from "@/hooks/useEventListener"
+import { useEscapeLayer, useEscapeWithin } from "@/hooks/useEscapeLayer"
 import { useOutsidePress } from "@/hooks/useOutsidePress"
 import { cn } from "@/lib/utils"
 
@@ -30,16 +30,17 @@ interface MenuPopoverState {
   close: () => void
 }
 
-/** Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape on the document. */
+/** Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape. */
 export function useMenuPopover({ escape = true }: { escape?: boolean } = {}): MenuPopoverState {
   const ref = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const toggle = useCallback(() => setOpen((current) => !current), [])
   const close = useCallback(() => setOpen(false), [])
   useOutsidePress(ref, close, { active: open })
-  useEventListener("document", "keydown", (event) => {
-    if (event.key === "Escape") close()
-  }, { active: open && escape })
+  const closesOnEscape = open && escape
+  useEscapeLayer(close, closesOnEscape)
+  // Registered second, so it lies on top: a key pressed in the box reaches the handlers there
+  useEscapeWithin(ref, closesOnEscape)
   return { ref, open, toggle, close }
 }
 

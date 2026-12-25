@@ -1,12 +1,12 @@
 // Text document editor of a workspace file, and the `.c4` architecture source editor built on it.
 // - The backend resolves wiki links and images by searching every mounted folder, which can take over a minute:
 //   its rendered copy is asked for only while a Markdown preview shows it, and again after each change of the file
-// - Every save names the text it was made from, except Neovim's: its session merged the file into its text already
-// - A mounted file is saved over the text it was read with, so the backend merges in what others wrote since or refuses the save
+// - A save names the text it was made from, so the backend merges in what others wrote since or refuses the save.
+//   Neovim's names none: its session merged the file into its text already
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { cn, isModKey } from "@/lib/utils"
+import { cn, errorMessage, isModKey } from "@/lib/utils"
 import { AssistedConsoleEditor } from "./AssistedConsoleEditor"
 import { NeovimEditor, useNeovimTerminal } from "./NeovimEditor"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
@@ -15,11 +15,11 @@ import {
   readFileRootRendered, writeArchitectureSource, writeDocument, writeRootFile, architectureResource,
 } from "@/lib/client"
 import { architectureSlug, architectureSource, isArchitecturePath } from "@/lib/domain/architecturePaths"
-import { baseName, kindOf } from "@/lib/paths"
+import { baseName, isDiskPath, kindOf } from "@/lib/paths"
 import { useTabActive } from "@/contexts/TabContext"
 import { useDisplayName } from "@/contexts/ProjectContext"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
-import { TEXT_CODEC, useRootFileDocument } from "@/hooks/useRootFileDocument"
+import { TEXT_CODEC, isRefusedOverStored, useRootFileDocument } from "@/hooks/useRootFileDocument"
 import { plotFigureOf } from "@/lib/domain/types"
 import { ARTIFACT_FILL, followFileLink, isMarkdownArtifact, useEditorView } from "./useEditorView"
 import { usePreviewEdits } from "./usePreviewEdits"
@@ -39,7 +39,7 @@ export interface DocumentEditorProps {
   slug: string
   onClose: () => void
   onSaved?: () => void
-  persistOverride?: (content: string) => Promise<void>
+  persistOverride?: (content: string, base?: string) => Promise<void>
   onModeLabel?: (label: string) => void
   onNavigate?: (path: string) => void
   model?: string
@@ -71,7 +71,7 @@ function useRenderedCopy(path: string, fileVersion: number, isShown: boolean): s
 /** Edit a workspace's `.c4` source as text; the architecture route refuses text that no longer parses into a model. The answer is what every window of the project shows. */
 export function ArchitectureSourceEditor(props: DocumentEditorProps) {
   const slug = architectureSlug(props.path)
-  return <TextDocumentEditor {...props} persistOverride={async (content) => { architectureResource(slug).set(await writeArchitectureSource(slug, architectureSource(props.path), content)) }} />
+  return <TextDocumentEditor {...props} persistOverride={async (content, base) => { architectureResource(slug).set(await writeArchitectureSource(slug, architectureSource(props.path), content, base)) }} />
 }
 
 /** Text document editor; `persistOverride` replaces the default document write. */
@@ -85,10 +85,10 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
   const shownName = useDisplayName()(slug, path) ?? filename
   const store = useCallback(async (next: string, base?: string) => {
     let stored: string | undefined
-    if (persistOverride) await persistOverride(next)
+    if (persistOverride) await persistOverride(next, base)
     // An absolute path is a file mount file, referenced by a project or opened directly: save it in place.
-    else if (path.startsWith("/")) stored = await writeRootFile(path, next, base)
-    else await writeDocument(slug, filename, next)
+    else if (isDiskPath(path)) stored = await writeRootFile(path, next, base)
+    else stored = (await writeDocument(slug, filename, next, base)).content
     setFileVersion((version) => version + 1)
     return stored
   }, [slug, filename, path, persistOverride])
@@ -125,7 +125,17 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
     onClose,
   )
 
-  const { run: save, pending: saving, error: saveError } = useAsyncAction(persist, "Save failed")
+  const saveOnRequest = useCallback(async (next: string) => {
+    try {
+      await persist(next)
+    } catch (error) {
+      // Only the refusal of a file on disk says itself that saving again replaces what is stored
+      if (!isRefusedOverStored(error) || isDiskPath(path)) throw error
+      throw new Error(`${errorMessage(error, "Save failed")} Save again to replace it with your text.`)
+    }
+  }, [persist, path])
+
+  const { run: save, pending: saving, error: saveError } = useAsyncAction(saveOnRequest, "Save failed")
   const handleSave = () => {
     if (isLoaded && !loadError && !saving) void save(content)
   }
