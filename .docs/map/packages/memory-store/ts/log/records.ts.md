@@ -11,6 +11,7 @@ Provides:
 - Current items, changes since a point and a rendered view per audience
 - Batches of changes decided under the lock and all checked before any is written, then written in one append or, with a purge, one atomic rewrite
 - A generated agent tool over all logs an actor may see
+- A hook by which a subclass decides what a tool's list without an id answers
 - An optional folded state a consumer computes from the log's actions
 - Optional rules of a record across fields and items, enforced on every add and edit whichever way it is written
 - Optional limits per audience on which fields an add and an edit may write, apart from what is shown and filterable
@@ -53,25 +54,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Log`](#interface-Log) | class | ×8 | ×18 |  | `packages/memory-store/ts/log/records.ts:307-647` |
+| [`Log`](#interface-Log) | class | ×8 | ×18 |  | `packages/memory-store/ts/log/records.ts:307-652` |
 | [`record`](#interface-record) | function | ×7 | ×9 |  | `packages/memory-store/ts/log/records.ts:134-150` |
-| [`line`](#interface-line) | constant | ×6 | ×19 |  | `packages/memory-store/ts/log/records.ts:73` |
+| [`line`](#interface-line) | constant | ×6 | ×22 |  | `packages/memory-store/ts/log/records.ts:73` |
 | [`text`](#interface-text) | constant | ×5 | ×13 |  | `packages/memory-store/ts/log/records.ts:74` |
 | [`Item`](#interface-Item) | type | ×4 | ×7 |  | `packages/memory-store/ts/log/records.ts:107` |
 | [`Action`](#interface-Action) | type | ×3 | ×5 |  | `packages/memory-store/ts/log/records.ts:160` |
 | [`json`](#interface-json) | function | ×3 | ×5 | Any JSON value, stored as itself; `T` is the caller's claim and is not checked. No default: a missing value is refused. | `packages/memory-store/ts/log/records.ts:87` |
 | [`Field`](#interface-Field) | type | ×2 | ×2 |  | `packages/memory-store/ts/log/records.ts:37-48` |
 | [`lines`](#interface-lines) | constant | ×2 | ×6 | A list of one-line strings. | `packages/memory-store/ts/log/records.ts:77-78` |
-| [`Change`](#interface-Change) | type | ×1 | ×1 | One change `appendWith`'s decide asks for. | `packages/memory-store/ts/log/records.ts:650-655` |
+| [`Change`](#interface-Change) | type | ×1 | ×1 | One change `appendWith`'s decide asks for. | `packages/memory-store/ts/log/records.ts:655-660` |
 | [`RecordTool`](#interface-RecordTool) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:284-290` |
 | [`RecordWrite`](#interface-RecordWrite) | type | ×1 | ×1 | An add or edit as a record's `validate` sees it; it is an edit when `items` holds `id`. | `packages/memory-store/ts/log/records.ts:121-130` |
-| [`Role`](#interface-Role) | class | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:747-813` |
-| [`choice`](#interface-choice) | function | ×1 | ×3 |  | `packages/memory-store/ts/log/records.ts:81-84` |
+| [`Role`](#interface-Role) | class | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:752-818` |
+| [`choice`](#interface-choice) | function | ×1 | ×4 |  | `packages/memory-store/ts/log/records.ts:81-84` |
 | [`number`](#interface-number) | constant | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:75` |
 | [`schema`](#interface-schema) | function | ×1 | ×3 | What one audience sees and may edit. The owning record is known once a Log binds the schema. | `packages/memory-store/ts/log/records.ts:207-273` |
 | [`Fold`](#interface-Fold) | type | ×0 | ×0 | A consumer's reduction of a log's actions into one state, kept in `&lt;base>.fold` beside the log. | `packages/memory-store/ts/log/records.ts:163-169` |
 | [`Folded`](#interface-Folded) | type | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:170` |
-| [`LogView`](#interface-LogView) | type | ×0 | ×0 | The log as `appendWith`'s decide sees it under the lock. | `packages/memory-store/ts/log/records.ts:658-665` |
+| [`LogView`](#interface-LogView) | type | ×0 | ×0 | The log as `appendWith`'s decide sees it under the lock. | `packages/memory-store/ts/log/records.ts:663-670` |
 | [`Op`](#interface-Op) | type | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:159` |
 | [`RecordType`](#interface-RecordType) | type | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:109-117` |
 | [`Schema`](#interface-Schema) | type | ×0 | ×0 |  | `packages/memory-store/ts/log/records.ts:176-182` |
@@ -82,7 +83,7 @@ Facts:
 
 <a id="interface-Log"></a>
 
-**`Log`** · `packages/memory-store/ts/log/records.ts:307-647` · class · ×8 files · ×18 uses
+**`Log`** · `packages/memory-store/ts/log/records.ts:307-652` · class · ×8 files · ×18 uses
 
 ```ts
 export class Log<F extends Fields = Fields, S = unknown>
@@ -98,7 +99,7 @@ export function record<F extends Fields>(name: string, definition: RecordDefinit
 
 <a id="interface-line"></a>
 
-**`line`** · `packages/memory-store/ts/log/records.ts:73` · constant · ×6 files · ×19 uses
+**`line`** · `packages/memory-store/ts/log/records.ts:73` · constant · ×6 files · ×22 uses
 
 ```ts
 export const line
@@ -158,7 +159,7 @@ A list of one-line strings.
 
 <a id="interface-Change"></a>
 
-**`Change`** · `packages/memory-store/ts/log/records.ts:650-655` · type · ×1 files · ×1 uses
+**`Change`** · `packages/memory-store/ts/log/records.ts:655-660` · type · ×1 files · ×1 uses
 
 ```ts
 export type Change<F extends Fields = Fields>
@@ -186,7 +187,7 @@ An add or edit as a record's `validate` sees it; it is an edit when `items` hold
 
 <a id="interface-Role"></a>
 
-**`Role`** · `packages/memory-store/ts/log/records.ts:747-813` · class · ×1 files · ×1 uses
+**`Role`** · `packages/memory-store/ts/log/records.ts:752-818` · class · ×1 files · ×1 uses
 
 ```ts
 export class Role
@@ -194,7 +195,7 @@ export class Role
 
 <a id="interface-choice"></a>
 
-**`choice`** · `packages/memory-store/ts/log/records.ts:81-84` · function · ×1 files · ×3 uses
+**`choice`** · `packages/memory-store/ts/log/records.ts:81-84` · function · ×1 files · ×4 uses
 
 ```ts
 export function choice<const Options extends readonly string[], O extends FieldOptions = {}>(options: Options, fieldOptions = {} as O): Field<Typed<Options[number], O>>
@@ -238,7 +239,7 @@ export type Folded<S>
 
 <a id="interface-LogView"></a>
 
-**`LogView`** · `packages/memory-store/ts/log/records.ts:658-665` · type · ×0 files · ×0 uses
+**`LogView`** · `packages/memory-store/ts/log/records.ts:663-670` · type · ×0 files · ×0 uses
 
 ```ts
 export type LogView<F extends Fields = Fields, S = unknown>

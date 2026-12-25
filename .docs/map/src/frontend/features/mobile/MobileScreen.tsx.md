@@ -5,10 +5,12 @@ The frame of the phone's screens: header with back link, title and connection st
 Consumes:
 - The data layer's aggregate connection state
 - The browser platform the data layer needs before its first request
+- The user's settings load, which no settings provider starts under `/m`
 
 Provides:
 - Configures the shared data layer for the phone UI when its module loads
-- The bottom navigation between sessions, canvases and workbench on screens without a back link
+- Loads the user's settings with the first screen of an app start; a failed load leaves the cached ones
+- The bottom navigation between the root lists on screens without a back link
 
 Invariants:
 - A phone page that makes requests must render this frame, or the data layer is not configured before them; the `/m` entry page only redirects and does without

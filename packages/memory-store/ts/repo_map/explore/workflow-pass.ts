@@ -21,7 +21,7 @@ import { lastJsonBlock, listAt, objectAt, REPORT_SHAPE_RULES, textAt } from "../
 import type { ScoutJob } from "../scouting/scout-rounds.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
-import { FINDING_RULES, FINDINGS_FORM, findingsAt, MAP_RULES } from "./findings.ts";
+import { FINDING_RULES, FINDINGS_FORM, findingsAt, knownFindingsRules, MAP_RULES } from "./findings.ts";
 import { collectOpenJobs, pathsOfJob, runRecordedJobs, WORKFLOW_LIST_LABEL } from "./recorded-jobs.ts";
 import { readScoutLog } from "./records.ts";
 import type {
@@ -45,6 +45,8 @@ interface WorkflowRun {
   store: ResolvedStore;
   /** Findings added to the exploration so far. */
   findingCount: number;
+  /** Worded for the first workflow scout, then told to every later one. */
+  knownRules?: Promise<string[]>;
 }
 
 /** What the scout log says about the exploration's workflows. */
@@ -197,8 +199,11 @@ function workflowAt(value: unknown, place: string, scope: readonly string[], fil
 // What a scout is told
 
 async function concernOf(run: WorkflowRun, job: ExplorationJob, refusal: string | null): Promise<string[]> {
-  const { exploration } = run.options;
-  if (job.kind === "workflow") return exploringConcern(job.workflow, exploration, refusal);
+  const { exploration, workDirectory } = run.options;
+  if (job.kind === "workflow") {
+    const knownRules = await (run.knownRules ??= knownFindingsRules(run.store, workDirectory));
+    return exploringConcern(job.workflow, exploration, refusal, knownRules);
+  }
   if (job.kind !== "workflow-list") throw new Error(`the workflow pass has no scout for a job of kind ${job.kind}`);
   const { explored } = await readProgress(run.store, run.options);
   return listingConcern(job.scope, explored, exploration, refusal);
@@ -220,7 +225,12 @@ function listingConcern(scope: readonly string[], explored: readonly Workflow[],
   ];
 }
 
-function exploringConcern({ name, description, paths }: Workflow, exploration: string, refusal: string | null): string[] {
+function exploringConcern(
+  { name, description, paths }: Workflow,
+  exploration: string,
+  refusal: string | null,
+  knownRules: readonly string[],
+): string[] {
   return [
     `Follow the workflow "${name}" through the whole repository and record what is worth changing, for the exploration \`${exploration}\`.`,
     "",
@@ -233,6 +243,7 @@ function exploringConcern({ name, description, paths }: Workflow, exploration: s
     ...MAP_RULES,
     ...TRACING_RULES,
     ...FINDING_RULES,
+    ...knownRules,
     ...REPORT_SHAPE_RULES,
     ...FINDINGS_FORM,
   ];

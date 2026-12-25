@@ -8,6 +8,7 @@ Consumes:
 - The scout log, its only memory of lists and explored workflows
 - The recorded scout runs, which survive an abort and retry a refused job once
 - An exploration the caller has started, which takes the findings
+- The rules on findings; those on findings already known go to the scouts that follow a workflow, not to the one that lists them
 
 Provides:
 - Explored, already explored and unexplored workflows with reasons, and the number of findings added
@@ -19,7 +20,7 @@ Invariants:
 - The request names its exploration, so that the factory does not join it to the same request of another exploration, whose log would then keep the result
 
 State:
-- None of its own: lists and progress live in the scout log, findings in the exploration
+- The list of known findings, worded once per pass; lists and progress live in the scout log, findings in the exploration
 
 Facts:
 - The last usable list of the same scope is kept and reused, also an empty one, so a later run of the exploration makes no new list
@@ -51,12 +52,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`exploreWorkflows`](#interface-exploreWorkflows) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:66-90` |
-| [`planWorkflows`](#interface-planWorkflows) | function | ×1 | ×1 | What the pass would do by the scout log as it is now; scouts an aborted run left open are not waited for. | `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:93-97` |
+| [`exploreWorkflows`](#interface-exploreWorkflows) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:68-92` |
+| [`planWorkflows`](#interface-planWorkflows) | function | ×1 | ×1 | What the pass would do by the scout log as it is now; scouts an aborted run left open are not waited for. | `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:95-99` |
 
 <a id="interface-exploreWorkflows"></a>
 
-**`exploreWorkflows`** · `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:66-90` · function · ×1 files · ×1 uses
+**`exploreWorkflows`** · `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:68-92` · function · ×1 files · ×1 uses
 
 ```ts
 export async function exploreWorkflows(options: ExplorePassOptions): Promise<WorkflowOutcome>
@@ -64,7 +65,7 @@ export async function exploreWorkflows(options: ExplorePassOptions): Promise<Wor
 
 <a id="interface-planWorkflows"></a>
 
-**`planWorkflows`** · `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:93-97` · function · ×1 files · ×1 uses
+**`planWorkflows`** · `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:95-99` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planWorkflows(options: Omit<ExplorePassOptions, "factoryCommand" | "workDirectory">): Promise<WorkflowPlan>

@@ -977,6 +977,8 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 4. **Judges**: fresh scouts try to refute each proposed finding and confirm it, reject it or mark it as a duplicate, up to ten findings each; a duplicate whose original is rejected is judged anew
 5. **Render and report**: stdout ends with the exploration's report, also after a single pass
 
+The finders (checking, workflow and decoupling scouts) are given the known findings of all explorations of the repository, so they are not recorded again. The report shows open findings; `memory-store exploration report <path> --all` shows all.
+
 | Run | Command |
 | --- | --- |
 | See what would start | `repo-map populate <name> --explore <exploration> --dry-run` (starts no exploration; the workflows are unknown until a scout listed them) |

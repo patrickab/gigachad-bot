@@ -8,6 +8,7 @@ Consumes:
 - Coupling facts from imports and git history
 - The recorded scout runs, which survive an abort and retry missed folders once
 - A started exploration that takes the findings
+- The rules on findings, among them those on findings already known
 
 Provides:
 - Examined, already examined and unexamined folders with reasons, and the number of findings added
@@ -27,6 +28,7 @@ Facts:
 - A folder is not divided between scouts, so one larger than the 50,000-token target forms a group of its own
 - Facts longer than 8,000 characters go into part files that the request names
 - Per pair of folders at most five imports are listed, the rest as a count
+- The list of known findings is written once, when the first request is worded, and every later scout of the pass is told the same one
 
 ## Directory
 
