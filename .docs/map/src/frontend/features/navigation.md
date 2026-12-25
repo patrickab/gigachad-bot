@@ -87,10 +87,10 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | --- | --- | --- | --- | --- | --- |
 | [`InTopBar`](navigation/TopBarSlots.tsx.md#interface-InTopBar) | function | ×8 | ×26 | Renders `children` into the `name` slot, or nothing while that slot is not mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:49-52` |
 | [`TopBarSlotProvider`](navigation/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×4 | ×10 | A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer… | `src/frontend/features/navigation/TopBarSlots.tsx:20-28` |
-| [`TopBarPill`](navigation/TopBar.tsx.md#interface-TopBarPill) | function | ×3 | ×26 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/features/navigation/TopBar.tsx:191-195` |
-| [`TopBarSlot`](navigation/TopBarSlots.tsx.md#interface-TopBarSlot) | function | ×3 | ×34 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/features/navigation/TopBarSlots.tsx:31-35` |
+| [`TopBarPill`](navigation/TopBar.tsx.md#interface-TopBarPill) | function | ×3 | ×27 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/features/navigation/TopBar.tsx:191-195` |
+| [`TopBarSlot`](navigation/TopBarSlots.tsx.md#interface-TopBarSlot) | function | ×3 | ×36 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/features/navigation/TopBarSlots.tsx:31-35` |
 | [`useHasTopBarSlot`](navigation/TopBarSlots.tsx.md#interface-useHasTopBarSlot) | function | ×2 | ×2 | Whether every one of `names` has a mounted slot, for layouts that differ when their controls live in the top bar. | `src/frontend/features/navigation/TopBarSlots.tsx:43-46` |
-| [`useTopBarSlot`](navigation/TopBarSlots.tsx.md#interface-useTopBarSlot) | function | ×2 | ×6 | The element registered as the `name` slot, null while none is mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:38-40` |
+| [`useTopBarSlot`](navigation/TopBarSlots.tsx.md#interface-useTopBarSlot) | function | ×2 | ×7 | The element registered as the `name` slot, null while none is mounted. | `src/frontend/features/navigation/TopBarSlots.tsx:38-40` |
 | [`BranchProvider`](navigation/BranchContext.tsx.md#interface-BranchProvider) | function | ×1 | ×2 | Owns chat history list and branch metadata. | `src/frontend/features/navigation/BranchContext.tsx:42-106` |
 | [`ITEM_KINDS`](navigation/itemKinds.ts.md#interface-ITEM_KINDS) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/itemKinds.ts:33-97` |
 | [`ProviderUsagePoll`](navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:83-87` |
@@ -101,7 +101,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | [`TabPicker`](navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: most recently active first, the highlight starting on the tab in front,… | `src/frontend/features/navigation/TabPicker.tsx:103-191` |
 | [`TopBar`](navigation/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/features/navigation/TopBar.tsx:161-186` |
 | [`TopBarTransparent`](navigation/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×11 | Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot.… | `src/frontend/features/navigation/TopBar.tsx:198-200` |
-| [`nextTab`](navigation/tabs.ts.md#interface-nextTab) | function | ×1 | ×1 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:13-15` |
+| [`nextTab`](navigation/tabs.ts.md#interface-nextTab) | function | ×1 | ×2 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:13-15` |
 | [`tabShowingItem`](navigation/tabs.ts.md#interface-tabShowingItem) | function | ×1 | ×1 | The tab already showing file, plugin or Pi thread `item`, the active one first: opening it again switches there instead… | `src/frontend/features/navigation/tabs.ts:94-101` |
 | [`useBranchActions`](navigation/BranchContext.tsx.md#interface-useBranchActions) | function | ×1 | ×1 |  | `src/frontend/features/navigation/BranchContext.tsx:112-114` |
 | [`useSidebar`](navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarContext.tsx:32-34` |
@@ -122,7 +122,7 @@ export function TopBarSlotProvider({ children }: { children: ReactNode })
 
 A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer ones.
 
-**`TopBarPill`** · `src/frontend/features/navigation/TopBar.tsx:191-195` · function · ×3 files · ×26 uses
+**`TopBarPill`** · `src/frontend/features/navigation/TopBar.tsx:191-195` · function · ×3 files · ×27 uses
 
 ```tsx
 export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean })
@@ -130,7 +130,7 @@ export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<
 
 Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a portal slot.
 
-**`TopBarSlot`** · `src/frontend/features/navigation/TopBarSlots.tsx:31-35` · function · ×3 files · ×34 uses
+**`TopBarSlot`** · `src/frontend/features/navigation/TopBarSlots.tsx:31-35` · function · ×3 files · ×36 uses
 
 ```tsx
 export function TopBarSlot({ name, children }: { name: TopBarSlotName; children: (ref: RefCallback<HTMLElement>) => ReactNode })
@@ -146,7 +146,7 @@ export function useHasTopBarSlot(...names: TopBarSlotName[]): boolean
 
 Whether every one of `names` has a mounted slot, for layouts that differ when their controls live in the top bar.
 
-**`useTopBarSlot`** · `src/frontend/features/navigation/TopBarSlots.tsx:38-40` · function · ×2 files · ×6 uses
+**`useTopBarSlot`** · `src/frontend/features/navigation/TopBarSlots.tsx:38-40` · function · ×2 files · ×7 uses
 
 ```tsx
 export function useTopBarSlot(name: TopBarSlotName): HTMLElement | null
@@ -260,7 +260,7 @@ export function TopBarTransparent({ children, ref, fitIgnore = false }: { childr
 
 Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot. `fitIgnore` marks one that is invisible until hovered, so `TopBar` does not count its room.
 
-**`nextTab`** · `src/frontend/features/navigation/tabs.ts:13-15` · function · ×1 files · ×1 uses
+**`nextTab`** · `src/frontend/features/navigation/tabs.ts:13-15` · function · ×1 files · ×2 uses
 
 ```ts
 export function nextTab(config?: Partial<TabConfig>): Tab

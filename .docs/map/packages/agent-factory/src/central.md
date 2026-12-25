@@ -51,8 +51,8 @@ When a target moved or its checks passed, `sync.ts` starts a background run that
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`targetMoved`](central/sync.ts.md#interface-targetMoved) | re-export | ×7 | ×7 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:188` |
-| [`targetMoved`](central/sync.ts.md#interface-targetMoved) | function | ×7 | ×7 | Starts the detached run of `syncDependents` for `target` of the repository `cwd` lies in; a failure is only logged.… | `packages/agent-factory/src/central/sync.ts:270-282` |
+| [`targetMoved`](central/sync.ts.md#interface-targetMoved) | re-export | ×8 | ×9 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:188` |
+| [`targetMoved`](central/sync.ts.md#interface-targetMoved) | function | ×8 | ×9 | Starts the detached run of `syncDependents` for `target` of the repository `cwd` lies in; a failure is only logged.… | `packages/agent-factory/src/central/sync.ts:270-282` |
 | [`ProofView`](central/proof.ts.md#interface-ProofView) | re-export | ×6 | ×9 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:176` |
 | [`ProofView`](central/proof.ts.md#interface-ProofView) | interface | ×6 | ×9 |  | `packages/agent-factory/src/central/proof.ts:62-72` |
 | [`proofView`](central/proof.ts.md#interface-proofView) | re-export | ×6 | ×7 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:168` |
@@ -76,11 +76,11 @@ When a target moved or its checks passed, `sync.ts` starts a background run that
 | [`changedFiles`](central/sync.ts.md#interface-changedFiles) | re-export | ×3 | ×4 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:180` |
 | [`changedFiles`](central/sync.ts.md#interface-changedFiles) | function | ×3 | ×4 | Files `from..to` changes, sorted. | `packages/agent-factory/src/central/sync.ts:294-296` |
 | [`followLanding`](central/land.ts.md#interface-followLanding) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/land.ts | `packages/agent-factory/src/central/central.ts:157` |
-| [`followLanding`](central/land.ts.md#interface-followLanding) | function | ×3 | ×3 | What follows the landing of `central` at `commit`, once the kind recorded it. Answers what the push did; null when… | `packages/agent-factory/src/central/land.ts:144-155` |
+| [`followLanding`](central/land.ts.md#interface-followLanding) | function | ×3 | ×3 | What follows the landing of `central` at `commit`, once the kind recorded it. Answers what the push did; null when… | `packages/agent-factory/src/central/land.ts:143-155` |
 | [`forkCentral`](central/fork.ts.md#interface-forkCentral) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/fork.ts | `packages/agent-factory/src/central/central.ts:156` |
 | [`forkCentral`](central/fork.ts.md#interface-forkCentral) | function | ×3 | ×3 | Creates the branch at `base`, with its worktree, and runs `record` on it; answers what `record` does, else the branch. | `packages/agent-factory/src/central/fork.ts:57` |
 | [`landCentral`](central/land.ts.md#interface-landCentral) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/land.ts | `packages/agent-factory/src/central/central.ts:157` |
-| [`landCentral`](central/land.ts.md#interface-landCentral) | function | ×3 | ×3 | Lands `central` on its target. | `packages/agent-factory/src/central/land.ts:67-95` |
+| [`landCentral`](central/land.ts.md#interface-landCentral) | function | ×3 | ×3 | Lands `central` on its target. | `packages/agent-factory/src/central/land.ts:69-98` |
 | [`proofRests`](central/proof.ts.md#interface-proofRests) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:164` |
 | [`proofRests`](central/proof.ts.md#interface-proofRests) | function | ×3 | ×3 | It ends no more by itself: ended, or interrupted. | `packages/agent-factory/src/central/proof.ts:176-178` |
 | [`syncMessage`](central/sync.ts.md#interface-syncMessage) | re-export | ×3 | ×3 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:185` |
@@ -131,11 +131,11 @@ When a target moved or its checks passed, `sync.ts` starts a background run that
 | [`targetGate`](central/proof.ts.md#interface-targetGate) | re-export | ×1 | ×1 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:173` |
 | [`targetGate`](central/proof.ts.md#interface-targetGate) | function | ×1 | ×1 | Whether `commit` of `target` may be merged into the branches below it. One that no landing produced is proven… | `packages/agent-factory/src/central/proof.ts:287-292` |
 
-**`targetMoved`** · `packages/agent-factory/src/central/central.ts:188` · re-export · ×7 files · ×7 uses
+**`targetMoved`** · `packages/agent-factory/src/central/central.ts:188` · re-export · ×8 files · ×9 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#interface-targetMoved)
 
-**`targetMoved`** · `packages/agent-factory/src/central/sync.ts:270-282` · function · ×7 files · ×7 uses
+**`targetMoved`** · `packages/agent-factory/src/central/sync.ts:270-282` · function · ×8 files · ×9 uses
 
 ```ts
 export async function targetMoved(cwd: string, target: string, env: RunnerEnv = process.env, origin: string | null = null): Promise<void>
@@ -287,10 +287,10 @@ Files `from..to` changes, sorted.
 
 Defined in [`packages/agent-factory/src/central/land.ts`](central/land.ts.md#interface-followLanding)
 
-**`followLanding`** · `packages/agent-factory/src/central/land.ts:144-155` · function · ×3 files · ×3 uses
+**`followLanding`** · `packages/agent-factory/src/central/land.ts:143-155` · function · ×3 files · ×3 uses
 
 ```ts
-export async function followLanding(central: CentralBranch, commit: string, { config, env, plan = null, origin = null }: LandingFollowUp): Promise<PushOutcome | null>
+export async function followLanding(central: CentralBranch, commit: string, { config, env, plan = null, origin = null, skipsGates = false }: LandingFollowUp): Promise<PushOutcome | null>
 ```
 
 What follows the landing of `central` at `commit`, once the kind recorded it. Answers what the push did; null when
@@ -314,7 +314,7 @@ Creates the branch at `base`, with its worktree, and runs `record` on it; answer
 
 Defined in [`packages/agent-factory/src/central/land.ts`](central/land.ts.md#interface-landCentral)
 
-**`landCentral`** · `packages/agent-factory/src/central/land.ts:67-95` · function · ×3 files · ×3 uses
+**`landCentral`** · `packages/agent-factory/src/central/land.ts:69-98` · function · ×3 files · ×3 uses
 
 ```ts
 export async function landCentral(central: CentralBranch, landing: CentralLanding): Promise<LandingOutcome>

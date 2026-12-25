@@ -89,6 +89,8 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`saveChat`](api/projects.ts.md#interface-saveChat) | function | ×3 | ×3 | Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.… | `src/frontend/lib/client/api/projects.ts:82-90` |
 | [`writeBinaryDocument`](api/documents.ts.md#interface-writeBinaryDocument) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/documents.ts:72-75` |
 | [`ApiError`](http/request.ts.md#interface-ApiError) | re-export | ×2 | ×3 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:2` |
+| [`HostChoice`](api/system.ts.md#interface-HostChoice) | type | ×2 | ×4 |  | `src/frontend/lib/client/api/system.ts:70` |
+| [`MachineStatus`](api/system.ts.md#interface-MachineStatus) | type | ×2 | ×4 |  | `src/frontend/lib/client/api/system.ts:69` |
 | [`OpenedWorkbenchChat`](api/workbench.ts.md#interface-OpenedWorkbenchChat) | interface | ×2 | ×6 | An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute… | `src/frontend/lib/client/api/workbench.ts:56-65` |
 | [`PiFileScope`](api/pi.ts.md#interface-PiFileScope) | type | ×2 | ×4 | Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder (a workbench chat's cwd). | `src/frontend/lib/client/api/pi.ts:11` |
 | [`ThreadListFilter`](api/threads.ts.md#interface-ThreadListFilter) | interface | ×2 | ×5 |  | `src/frontend/lib/client/api/threads.ts:17-20` |
@@ -99,9 +101,11 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`createChatStream`](api/chat.ts.md#interface-createChatStream) | function | ×2 | ×2 | Tools and tool options are sent only when at least one tool is offered. | `src/frontend/lib/client/api/chat.ts:14-33` |
 | [`createDocument`](api/documents.ts.md#interface-createDocument) | function | ×2 | ×2 | Store the new document `name`, rejected with 409 when the name is taken. | `src/frontend/lib/client/api/documents.ts:63-65` |
 | [`deleteThread`](api/threads.ts.md#interface-deleteThread) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/threads.ts:156-158` |
+| [`fetchHosts`](api/system.ts.md#interface-fetchHosts) | function | ×2 | ×2 | The hosts of the network, each asked now whether its gigachad answers. | `src/frontend/lib/client/api/system.ts:73-75` |
 | [`fetchLegacySessionItems`](api/threads.ts.md#interface-fetchLegacySessionItems) | function | ×2 | ×2 | The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript). | `src/frontend/lib/client/api/threads.ts:110-114` |
 | [`fetchModels`](api/models.ts.md#interface-fetchModels) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/models.ts:6-8` |
 | [`fetchPiCatalog`](api/models.ts.md#interface-fetchPiCatalog) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/models.ts:25-27` |
+| [`fetchPiRepositories`](api/pi.ts.md#interface-fetchPiRepositories) | function | ×2 | ×2 | Git checkouts directly under `~/git` a Pi session may start in. | `src/frontend/lib/client/api/pi.ts:16-18` |
 | [`fetchPrompts`](api/models.ts.md#interface-fetchPrompts) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/models.ts:33-36` |
 | [`fetchRootDiffFiles`](api/git.ts.md#interface-fetchRootDiffFiles) | function | ×2 | ×2 | Files of the git working tree at a mounted root that differ from HEAD. | `src/frontend/lib/client/api/git.ts:34-38` |
 | [`fetchThreadBranches`](api/threads.ts.md#interface-fetchThreadBranches) | function | ×2 | ×4 | The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. | `src/frontend/lib/client/api/threads.ts:58-60` |
@@ -128,6 +132,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`ChatSearchHit`](api/chat.ts.md#interface-ChatSearchHit) | type | ×1 | ×1 | A chat holding the query, with its matches (capped per chat by the backend). | `src/frontend/lib/client/api/chat.ts:98` |
 | [`ChatSearchMatch`](api/chat.ts.md#interface-ChatSearchMatch) | type | ×1 | ×1 | One occurrence of the query: in the question or answer of the pair at `qaIndex`, the `ordinal`-th in that text. | `src/frontend/lib/client/api/chat.ts:95` |
 | [`LegacySessionItems`](api/threads.ts.md#interface-LegacySessionItems) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:86-90` |
+| [`Machine`](api/system.ts.md#interface-Machine) | type | ×1 | ×12 |  | `src/frontend/lib/client/api/system.ts:68` |
 | [`NewThread`](api/threads.ts.md#interface-NewThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`NewThread`](api/threads.ts.md#interface-NewThread) | type | ×1 | ×1 | A new thread; `role` names a role file, absent for a plain coding thread. | `src/frontend/lib/client/api/threads.ts:23` |
 | [`PluginEntry`](api/plugins.ts.md#interface-PluginEntry) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/plugins.ts:6` |
@@ -176,11 +181,12 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`fetchHarnesses`](api/threads.ts.md#interface-fetchHarnesses) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`fetchHarnesses`](api/threads.ts.md#interface-fetchHarnesses) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:48-50` |
 | [`fetchKernelSpecs`](api/jupyter.ts.md#interface-fetchKernelSpecs) | function | ×1 | ×1 | The kernel environments for the notebook at absolute `path`, and the one it opens with. | `src/frontend/lib/client/api/jupyter.ts:7-9` |
+| [`fetchMachineStatuses`](api/system.ts.md#interface-fetchMachineStatuses) | function | ×1 | ×1 | Asks every machine now; takes seconds when one does not answer. | `src/frontend/lib/client/api/system.ts:88-90` |
+| [`fetchMachines`](api/system.ts.md#interface-fetchMachines) | function | ×1 | ×1 | The machines whose compute agents may use. | `src/frontend/lib/client/api/system.ts:78-80` |
 | [`fetchModels`](api/models.ts.md#interface-fetchModels) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`fetchPiCatalog`](api/models.ts.md#interface-fetchPiCatalog) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`fetchPiFiles`](api/pi.ts.md#interface-fetchPiFiles) | function | ×1 | ×1 | Up to 500 files of `scope`, unranked (the UI ranks them, K6), for `@` completion. | `src/frontend/lib/client/api/pi.ts:21-25` |
 | [`fetchPiPackages`](api/pi.ts.md#interface-fetchPiPackages) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/pi.ts:38-40` |
-| [`fetchPiRepositories`](api/pi.ts.md#interface-fetchPiRepositories) | function | ×1 | ×1 | Git checkouts directly under `~/git` a Pi session may start in. | `src/frontend/lib/client/api/pi.ts:16-18` |
 | [`fetchPromptBlocks`](api/models.ts.md#interface-fetchPromptBlocks) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:42-44` |
 | [`fetchPromptList`](api/models.ts.md#interface-fetchPromptList) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:38-40` |
 | [`fetchPromptRaw`](api/models.ts.md#interface-fetchPromptRaw) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:46-48` |
@@ -290,6 +296,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`revokeShare`](api/shareLinks.ts.md#interface-revokeShare) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:33-36` |
 | [`runThreadCommand`](api/threads.ts.md#interface-runThreadCommand) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:171-173` |
 | [`runThreadShell`](api/threads.ts.md#interface-runThreadShell) | function | ×1 | ×1 | Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next… | `src/frontend/lib/client/api/threads.ts:131-134` |
+| [`saveMachines`](api/system.ts.md#interface-saveMachines) | function | ×1 | ×1 | Replace the whole list. | `src/frontend/lib/client/api/system.ts:83-85` |
 | [`saveModelDefaults`](api/models.ts.md#interface-saveModelDefaults) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:29-31` |
 | [`saveModelProviders`](api/models.ts.md#interface-saveModelProviders) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:14-19` |
 | [`saveModelTabOrder`](api/models.ts.md#interface-saveModelTabOrder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:21-23` |
@@ -468,6 +475,18 @@ export async function writeBinaryDocument(slug: string, filename: string, blob: 
 
 Defined in [`src/frontend/lib/client/http/request.ts`](http/request.ts.md#interface-ApiError)
 
+**`HostChoice`** · `src/frontend/lib/client/api/system.ts:70` · type · ×2 files · ×4 uses
+
+```ts
+export type HostChoice
+```
+
+**`MachineStatus`** · `src/frontend/lib/client/api/system.ts:69` · type · ×2 files · ×4 uses
+
+```ts
+export type MachineStatus
+```
+
 **`OpenedWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:56-65` · interface · ×2 files · ×6 uses
 
 ```ts
@@ -540,6 +559,14 @@ Store the new document `name`, rejected with 409 when the name is taken.
 export function deleteThread(threadId: ThreadId): Promise<void>
 ```
 
+**`fetchHosts`** · `src/frontend/lib/client/api/system.ts:73-75` · function · ×2 files · ×2 uses
+
+```ts
+export async function fetchHosts(signal?: AbortSignal): Promise<HostChoice[]>
+```
+
+The hosts of the network, each asked now whether its gigachad answers.
+
 **`fetchLegacySessionItems`** · `src/frontend/lib/client/api/threads.ts:110-114` · function · ×2 files · ×2 uses
 
 ```ts
@@ -559,6 +586,14 @@ export async function fetchModels(signal?: AbortSignal): Promise<ModelsResponse>
 ```ts
 export async function fetchPiCatalog(refresh = false): Promise<PiCatalog>
 ```
+
+**`fetchPiRepositories`** · `src/frontend/lib/client/api/pi.ts:16-18` · function · ×2 files · ×2 uses
+
+```ts
+export async function fetchPiRepositories(): Promise<PiRepository[]>
+```
+
+Git checkouts directly under `~/git` a Pi session may start in.
 
 **`fetchPrompts`** · `src/frontend/lib/client/api/models.ts:33-36` · function · ×2 files · ×2 uses
 
@@ -746,6 +781,12 @@ One occurrence of the query: in the question or answer of the pair at `qaIndex`,
 
 ```ts
 export interface LegacySessionItems
+```
+
+**`Machine`** · `src/frontend/lib/client/api/system.ts:68` · type · ×1 files · ×12 uses
+
+```ts
+export type Machine
 ```
 
 **`NewThread`** · `src/frontend/lib/client/api/index.ts:17` · re-export · ×1 files · ×1 uses
@@ -1071,6 +1112,22 @@ export function fetchKernelSpecs(path: string, signal?: AbortSignal): Promise<Ke
 
 The kernel environments for the notebook at absolute `path`, and the one it opens with.
 
+**`fetchMachineStatuses`** · `src/frontend/lib/client/api/system.ts:88-90` · function · ×1 files · ×1 uses
+
+```ts
+export async function fetchMachineStatuses(signal?: AbortSignal): Promise<MachineStatus[]>
+```
+
+Asks every machine now; takes seconds when one does not answer.
+
+**`fetchMachines`** · `src/frontend/lib/client/api/system.ts:78-80` · function · ×1 files · ×1 uses
+
+```ts
+export async function fetchMachines(signal?: AbortSignal): Promise<Machine[]>
+```
+
+The machines whose compute agents may use.
+
 **`fetchModels`** · `src/frontend/lib/client/api/index.ts:3` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/models.ts`](api/models.ts.md#interface-fetchModels)
@@ -1092,14 +1149,6 @@ Up to 500 files of `scope`, unranked (the UI ranks them, K6), for `@` completion
 ```ts
 export async function fetchPiPackages(signal?: AbortSignal): Promise<PiInstalledPackage[]>
 ```
-
-**`fetchPiRepositories`** · `src/frontend/lib/client/api/pi.ts:16-18` · function · ×1 files · ×1 uses
-
-```ts
-export async function fetchPiRepositories(): Promise<PiRepository[]>
-```
-
-Git checkouts directly under `~/git` a Pi session may start in.
 
 **`fetchPromptBlocks`** · `src/frontend/lib/client/api/models.ts:42-44` · function · ×1 files · ×1 uses
 
@@ -1813,6 +1862,14 @@ export function runThreadShell(threadId: ThreadId, command: string, context: boo
 ```
 
 Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next send.
+
+**`saveMachines`** · `src/frontend/lib/client/api/system.ts:83-85` · function · ×1 files · ×1 uses
+
+```ts
+export async function saveMachines(machines: Machine[]): Promise<Machine[]>
+```
+
+Replace the whole list.
 
 **`saveModelDefaults`** · `src/frontend/lib/client/api/models.ts:29-31` · function · ×1 files · ×1 uses
 

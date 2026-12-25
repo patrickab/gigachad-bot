@@ -79,12 +79,12 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×18 | ×19 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:153-155` |
 | [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×14 | ×14 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:146-150` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×11 | ×11 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:99-101` |
-| [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×9 | ×8 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:78-80` |
+| [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×10 | ×9 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:78-80` |
 | [`useNeovimSetting`](contexts/SettingsContext.tsx.md#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:73-75` |
 | [`useDisplayName`](contexts/ProjectContext.tsx.md#interface-useDisplayName) | function | ×8 | ×8 | `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider. | `src/frontend/contexts/ProjectContext.tsx:34-37` |
+| [`shownItem`](contexts/TabContext.tsx.md#interface-shownItem) | function | ×6 | ×8 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:83-85` |
 | [`threadItem`](contexts/TabContext.tsx.md#interface-threadItem) | function | ×6 | ×6 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:61-63` |
 | [`Tab`](contexts/TabContext.tsx.md#interface-Tab) | interface | ×5 | ×49 |  | `src/frontend/contexts/TabContext.tsx:70-80` |
-| [`shownItem`](contexts/TabContext.tsx.md#interface-shownItem) | function | ×5 | ×7 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:83-85` |
 | [`useTabWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-useTabWorkingDirectory) | function | ×5 | ×5 | Make `directory` the enclosing tab's working directory while the calling surface is mounted (the Pi session's cwd, a… | `src/frontend/contexts/tabWorkingDirectory.ts:34-44` |
 | [`TabConfig`](contexts/SettingsContext.tsx.md#interface-TabConfig) | interface | ×4 | ×6 |  | `src/frontend/contexts/SettingsContext.tsx:13-27` |
 | [`piThreadOf`](contexts/TabContext.tsx.md#interface-piThreadOf) | function | ×4 | ×9 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:105-107` |
@@ -93,7 +93,8 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`useTabId`](contexts/TabContext.tsx.md#interface-useTabId) | function | ×4 | ×5 | Id of the enclosing tab, for the app's chrome the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:158-160` |
 | [`fileItem`](contexts/TabContext.tsx.md#interface-fileItem) | function | ×3 | ×3 | The item that shows the file `path`: in the workbench when it is available and the file is one of its kinds, else in… | `src/frontend/contexts/TabContext.tsx:66-68` |
 | [`itemOf`](contexts/TabContext.tsx.md#interface-itemOf) | function | ×3 | ×6 | The tab's shown item when it is of `kind`, else null. | `src/frontend/contexts/TabContext.tsx:99-102` |
-| [`showingItem`](contexts/TabContext.tsx.md#interface-showingItem) | function | ×3 | ×6 | Tab fields that show `item` on its surface, in its project. | `src/frontend/contexts/TabContext.tsx:110-112` |
+| [`newPiItem`](contexts/TabContext.tsx.md#interface-newPiItem) | function | ×3 | ×3 | A new agent thread in `directory`: any folder, its absolute path is the tab's `repo`. | `src/frontend/contexts/TabContext.tsx:55-58` |
+| [`showingItem`](contexts/TabContext.tsx.md#interface-showingItem) | function | ×3 | ×7 | Tab fields that show `item` on its surface, in its project. | `src/frontend/contexts/TabContext.tsx:110-112` |
 | [`useRenameDocument`](contexts/ProjectContext.tsx.md#interface-useRenameDocument) | function | ×3 | ×3 | Rename `path` of project `slug` (a note when empty), read the projects again so every view shows the new name, and… | `src/frontend/contexts/ProjectContext.tsx:40-51` |
 | [`useTabShown`](contexts/TabContext.tsx.md#interface-useTabShown) | function | ×3 | ×3 | Whether the enclosing tab is on screen: in front or previewed by the tab picker; true outside a tab. | `src/frontend/contexts/TabContext.tsx:181-185` |
 | [`DEFAULT_TAB_CONFIG`](contexts/SettingsContext.tsx.md#interface-DEFAULT_TAB_CONFIG) | constant | ×2 | ×3 | Selected model starts blank and is seeded from the user's most recently used model (`last_model`) by… | `src/frontend/contexts/SettingsContext.tsx:31-45` |
@@ -101,7 +102,6 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`TabContext`](contexts/TabContext.tsx.md#interface-TabContext) | constant | ×2 | ×4 |  | `src/frontend/contexts/TabContext.tsx:134` |
 | [`TabContextValue`](contexts/TabContext.tsx.md#interface-TabContextValue) | interface | ×2 | ×3 |  | `src/frontend/contexts/TabContext.tsx:128-132` |
 | [`UndoDeleteProvider`](contexts/UndoDeleteContext.tsx.md#interface-UndoDeleteProvider) | function | ×2 | ×4 | Owns the single undoable deletion and renders its notice (Undo, progress, or the refusal). | `src/frontend/contexts/UndoDeleteContext.tsx:26-96` |
-| [`newPiItem`](contexts/TabContext.tsx.md#interface-newPiItem) | function | ×2 | ×2 | A new agent thread in `directory`: any folder, its absolute path is the tab's `repo`. | `src/frontend/contexts/TabContext.tsx:55-58` |
 | [`scratchItem`](contexts/TabContext.tsx.md#interface-scratchItem) | function | ×2 | ×2 | A new unsaved canvas of `projectSlug`. | `src/frontend/contexts/TabContext.tsx:94-96` |
 | [`tabSurface`](contexts/TabContext.tsx.md#interface-tabSurface) | function | ×2 | ×2 | The surface the tab shows: its shown item's, else "chat". | `src/frontend/contexts/TabContext.tsx:88-91` |
 | [`useAnimatedBackground`](contexts/SettingsContext.tsx.md#interface-useAnimatedBackground) | function | ×2 | ×2 | The user's animated background setting, null until a value is known (first visit of a browser, before the load answers). | `src/frontend/contexts/SettingsContext.tsx:83-86` |
@@ -150,7 +150,7 @@ export function useUndoDelete(): UndoDeleteContextValue
 
 The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`.
 
-**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:78-80` · function · ×9 files · ×8 uses
+**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:78-80` · function · ×10 files · ×9 uses
 
 ```tsx
 export function useHostAccess(): boolean
@@ -174,6 +174,14 @@ export function useDisplayName(): (slug: string | null | undefined, path: string
 
 `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider.
 
+**`shownItem`** · `src/frontend/contexts/TabContext.tsx:83-85` · function · ×6 files · ×8 uses
+
+```tsx
+export function shownItem(tab: Tab): WorkspaceItem | null
+```
+
+The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat).
+
 **`threadItem`** · `src/frontend/contexts/TabContext.tsx:61-63` · function · ×6 files · ×6 uses
 
 ```tsx
@@ -187,14 +195,6 @@ The Pi tab item that shows the existing thread `summary`, in its folder.
 ```tsx
 export interface Tab
 ```
-
-**`shownItem`** · `src/frontend/contexts/TabContext.tsx:83-85` · function · ×5 files · ×7 uses
-
-```tsx
-export function shownItem(tab: Tab): WorkspaceItem | null
-```
-
-The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat).
 
 **`useTabWorkingDirectory`** · `src/frontend/contexts/tabWorkingDirectory.ts:34-44` · function · ×5 files · ×5 uses
 
@@ -261,7 +261,15 @@ export function itemOf<K extends WorkspaceItem["kind"]>(tab: Tab, kind: K): (Wor
 
 The tab's shown item when it is of `kind`, else null.
 
-**`showingItem`** · `src/frontend/contexts/TabContext.tsx:110-112` · function · ×3 files · ×6 uses
+**`newPiItem`** · `src/frontend/contexts/TabContext.tsx:55-58` · function · ×3 files · ×3 uses
+
+```tsx
+export function newPiItem(directory: string, projectSlug: string | null): WorkspaceItem
+```
+
+A new agent thread in `directory`: any folder, its absolute path is the tab's `repo`.
+
+**`showingItem`** · `src/frontend/contexts/TabContext.tsx:110-112` · function · ×3 files · ×7 uses
 
 ```tsx
 export function showingItem(item: WorkspaceItem): Pick<Tab, "workspaceItem" | "projectSlug" | "itemHidden">
@@ -323,14 +331,6 @@ export function UndoDeleteProvider({ children }: { children: ReactNode })
 ```
 
 Owns the single undoable deletion and renders its notice (Undo, progress, or the refusal).
-
-**`newPiItem`** · `src/frontend/contexts/TabContext.tsx:55-58` · function · ×2 files · ×2 uses
-
-```tsx
-export function newPiItem(directory: string, projectSlug: string | null): WorkspaceItem
-```
-
-A new agent thread in `directory`: any folder, its absolute path is the tab's `repo`.
 
 **`scratchItem`** · `src/frontend/contexts/TabContext.tsx:94-96` · function · ×2 files · ×2 uses
 

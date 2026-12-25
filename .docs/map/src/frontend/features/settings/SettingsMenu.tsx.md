@@ -51,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SettingsMenu`](#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:74-293` |
+| [`SettingsMenu`](#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:76-304` |
 
 <a id="interface-SettingsMenu"></a>
 
-**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:74-293` · function · ×1 files · ×1 uses
+**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:76-304` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SettingsMenu({
@@ -64,6 +64,7 @@ export function SettingsMenu({
   onConfigChange,
   onEditPrompts,
   onOpenPackages,
+  onOpenMachines,
   models,
   researchEnabled,
   searchEnabled,

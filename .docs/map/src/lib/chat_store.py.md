@@ -10,22 +10,28 @@ Consumes:
 
 Provides:
 - A save that names the revision its caller read is refused with a storage conflict when the stored chat changed since
+- Branch, merge, move and delete run again on the newer chats after a conflict, and raise a storage conflict once 10 runs met one
 - Tree operations whose writes and deletes commit in one transaction
+- A moved chat and its moved branches carry their version on, so a revision read before the move matches no later state
 - Lists and tree metadata without reading chat bodies, except those whose stored metadata is missing or outdated
 - Case-insensitive text search, newest chats first, read in batches until enough matched
 - A record of what deleted chats referenced and which uploads and sandbox files they showed, for the caller to clean up
 
 Invariants:
+- Every write and delete of a readable chat is guarded by the revision this store read, so a turn another device stored meanwhile is not removed; deleting a whole folder is the exception
+- A chat written to a new file (branch, move) is refused when that file exists by then
 - Uploads and derived data of deleted chats are released by the caller after the commit, never before
 - Two messages make one question-answer pair, and pair indexes must match the frontend's pairing
 - A chat file keeps the chat id it was saved with
 
 State:
-- An index from chat id to storage key, built on first use, kept per store instance and updated after each commit
+- An index from chat id to storage key, built on first use, kept per store instance, updated after each commit and dropped after a conflict
 
 Facts:
-- A save without a revision and the chat file writes of tree operations are not guarded: the last writer wins
-- The `project.json` a delete rewrites is guarded by its revision, and the delete is staged again on fresh state when it changed
+- A save without a revision still replaces the stored messages: only a change between the store's own read and write is noticed
+- An unreadable chat file has no revision here and is written and deleted unguarded
+- Pruning in a listing gives up silently when the chat changed meanwhile; a later listing prunes it
+- A merge whose parent went on meanwhile is refused as diverged, one whose branch went on takes the new turns along
 - A save under another chat's id is refused as a mismatch, before the revision is compared
 - Saving merges over the stored chat, so empty messages, titles or usage never clear what is there
 - A merge finds what both histories share by comparing role and text from the start, and appends only the child's messages after that

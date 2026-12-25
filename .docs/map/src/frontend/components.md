@@ -88,16 +88,16 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×65 | ×210 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
-| [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×39 | ×64 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:276` |
+| [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×66 | ×212 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×38 | ×63 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:276` |
 | [`LoadingPlaceholder`](components/ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×28 | ×35 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
-| [`StatusDot`](components/ui/StatusDot.tsx.md#interface-StatusDot) | function | ×22 | ×28 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, yellow… | `src/frontend/components/ui/StatusDot.tsx:31-42` |
-| [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×18 | ×35 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
+| [`StatusDot`](components/ui/StatusDot.tsx.md#interface-StatusDot) | function | ×23 | ×29 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, yellow… | `src/frontend/components/ui/StatusDot.tsx:31-42` |
+| [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×18 | ×36 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
 | [`LoadFailure`](components/ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×11 | ×12 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
-| [`FileLinks`](components/content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×10 | ×19 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` |
+| [`StyledSelect`](components/ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×10 | ×15 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
+| [`FileLinks`](components/content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×9 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` |
+| [`FloatingWindow`](components/ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×9 | ×18 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
 | [`StatusTone`](components/ui/StatusDot.tsx.md#interface-StatusTone) | type | ×9 | ×12 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
-| [`StyledSelect`](components/ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×9 | ×13 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
-| [`FloatingWindow`](components/ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×8 | ×16 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
 | [`Collapse`](components/ui/Collapse.tsx.md#interface-Collapse) | function | ×6 | ×12 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
 | [`Dialog`](components/ui/Dialog.tsx.md#interface-Dialog) | function | ×6 | ×12 | Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades… | `src/frontend/components/ui/Dialog.tsx:25-60` |
 | [`ErrorBoundary`](components/ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×6 | ×14 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
@@ -106,10 +106,10 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`PillTabs`](components/ui/PillTabs.tsx.md#interface-PillTabs) | function | ×6 | ×6 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
 | [`PlotElement`](components/content/PlotElement.tsx.md#interface-PlotElement) | constant | ×6 | ×7 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:83-219` |
 | [`ViewSwitch`](components/ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×6 | ×8 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:4-29` |
+| [`CommandPicker`](components/ui/CommandPicker.tsx.md#interface-CommandPicker) | function | ×5 | ×5 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:344-372` |
 | [`FileImage`](components/content/MissingFile.tsx.md#interface-FileImage) | function | ×5 | ×5 | An `&lt;img>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:52-57` |
 | [`SidePanelScroll`](components/ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×5 | ×10 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:204-283` |
 | [`usePillPopover`](components/ui/PillPopover.tsx.md#interface-usePillPopover) | function | ×5 | ×5 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:47-66` |
-| [`CommandPicker`](components/ui/CommandPicker.tsx.md#interface-CommandPicker) | function | ×4 | ×4 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:344-372` |
 | [`Disclosure`](components/ui/Disclosure.tsx.md#interface-Disclosure) | function | ×4 | ×16 | A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring. The… | `src/frontend/components/ui/Disclosure.tsx:46-81` |
 | [`ElevatedContainer`](components/ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×4 | ×14 | A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level. | `src/frontend/components/ui/ElevatedContainer.tsx:24-45` |
 | [`FileTree`](components/ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
@@ -129,6 +129,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`PillPopover`](components/ui/PillPopover.tsx.md#interface-PillPopover) | function | ×3 | ×6 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:90-165` |
 | [`SelectionBubble`](components/ui/SelectionBubble.tsx.md#interface-SelectionBubble) | function | ×3 | ×3 | Speech bubble button whose tip touches the lower-left corner of a text selection's `bounds`. Pressing it keeps the… | `src/frontend/components/ui/SelectionBubble.tsx:6-28` |
 | [`Switch`](components/ui/Switch.tsx.md#interface-Switch) | function | ×3 | ×3 | An on/off switch. Off: a recessed track (paper under surface-elevated). On: a filled ink track with a paper knob,… | `src/frontend/components/ui/Switch.tsx:9-25` |
+| [`TopBarPanelButton`](components/ui/PanelToggleButton.tsx.md#interface-TopBarPanelButton) | function | ×3 | ×3 | Opens a side panel from a pill of the top bar. | `src/frontend/components/ui/PanelToggleButton.tsx:31-37` |
 | [`useColumnWidth`](components/ui/columnResize.tsx.md#interface-useColumnWidth) | function | ×3 | ×3 | The chat column width, shared by every chat and Pi session: the `[data-chat-column]` box, never narrower than its… | `src/frontend/components/ui/columnResize.tsx:65-67` |
 | [`useDiagramDetail`](components/diagram/useDiagramDetail.ts.md#interface-useDiagramDetail) | constant | ×3 | ×3 | The detail level of the surrounding `DiagramSurface`, `full` outside of one. | `src/frontend/components/diagram/useDiagramDetail.ts:24` |
 | [`useFileTree`](components/ui/file-tree/useFileTree.ts.md#interface-useFileTree) | function | ×3 | ×3 | Share persisted expansion across mounted tabs without activating their contents. | `src/frontend/components/ui/file-tree/useFileTree.ts:25-49` |
@@ -203,6 +204,8 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`FALLBACK_SIZE`](components/diagram/nestedNodes.ts.md#interface-FALLBACK_SIZE) | constant | ×1 | ×1 | The size of a card React Flow has not measured yet, and of a card's first render. | `src/frontend/components/diagram/nestedNodes.ts:9` |
 | [`FileTreeCreateChoice`](components/ui/file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:22-30` |
 | [`LazyPdfPages`](components/content/LazyPdfViewer.tsx.md#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:15-18` |
+| [`MAX_ZOOM`](components/diagram/useSurfaceCamera.ts.md#interface-MAX_ZOOM) | constant | ×1 | ×1 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:20` |
+| [`MIN_ZOOM`](components/diagram/useSurfaceCamera.ts.md#interface-MIN_ZOOM) | constant | ×1 | ×1 | The zoom range at a host scale of 1; a surface's limits are these times its `hostScale`. | `src/frontend/components/diagram/useSurfaceCamera.ts:19` |
 | [`ModalBackdrop`](components/ui/ModalBackdrop.tsx.md#interface-ModalBackdrop) | function | ×1 | ×2 | Full-screen fading overlay that centers its children over the content area and calls `onClose` when the backdrop itself… | `src/frontend/components/ui/ModalBackdrop.tsx:9-28` |
 | [`Outline`](components/content/markdown/Outline.tsx.md#interface-Outline) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/Outline.tsx:30-57` |
 | [`PAGE_CLASS`](components/ui/TopBarFit.tsx.md#interface-PAGE_CLASS) | constant | ×1 | ×1 | The look of a page (Neovim, the rendered file) on a barrier surface: rounded, raised, clipping what scrolls inside it. | `src/frontend/components/ui/TopBarFit.tsx:50` |
@@ -231,7 +234,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`useMenuPopover`](components/ui/MenuPopover.tsx.md#interface-useMenuPopover) | function | ×1 | ×1 | Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape on the… | `src/frontend/components/ui/MenuPopover.tsx:34-44` |
 | [`useUnchangedItems`](components/diagram/useUnchangedItems.ts.md#interface-useUnchangedItems) | function | ×1 | ×2 | The given items, as the objects of the render before where their content is the same; the list itself too. | `src/frontend/components/diagram/useUnchangedItems.ts:48-51` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×65 files · ×210 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×66 files · ×212 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -239,7 +242,7 @@ export function ErrorText({ children, className }: { children?: ReactNode; class
 
 Small alert paragraph for an error message, nothing when there is none.
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:276` · constant · ×39 files · ×64 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:276` · constant · ×38 files · ×63 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -255,7 +258,7 @@ export function LoadingPlaceholder({ size = "panel" }: { size?: LoadStateSize })
 
 Placeholder while a document loads.
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:31-42` · function · ×22 files · ×28 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:31-42` · function · ×23 files · ×29 uses
 
 ```tsx
 export function StatusDot({ tone, hollow = false, large = false, icon: Icon, className }: {
@@ -265,7 +268,7 @@ export function StatusDot({ tone, hollow = false, large = false, icon: Icon, cla
 
 Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, yellow when the user has to decide, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes.
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:17-27` · function · ×18 files · ×35 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:17-27` · function · ×18 files · ×36 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, disabled, danger, className }: IconButtonProps)
@@ -281,21 +284,7 @@ export function LoadFailure({ message, onRetry, size = "panel" }: { message: Rea
 
 Load error with a Retry button.
 
-**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` · interface · ×10 files · ×19 uses
-
-```tsx
-export interface FileLinks
-```
-
-Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path.
-
-**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:6` · type · ×9 files · ×12 uses
-
-```tsx
-export type StatusTone
-```
-
-**`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:27-77` · function · ×9 files · ×13 uses
+**`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:27-77` · function · ×10 files · ×15 uses
 
 ```tsx
 export function StyledSelect({ options, value, onChange, ariaLabel = "Select option", variant = "box", className, disabled = false, quiet = false }: StyledSelectProps)
@@ -303,7 +292,15 @@ export function StyledSelect({ options, value, onChange, ariaLabel = "Select opt
 
 Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open.
 
-**`FloatingWindow`** · `src/frontend/components/ui/FloatingWindow.tsx:58-81` · function · ×8 files · ×16 uses
+**`FileLinks`** · `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` · interface · ×9 files · ×17 uses
+
+```tsx
+export interface FileLinks
+```
+
+Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path.
+
+**`FloatingWindow`** · `src/frontend/components/ui/FloatingWindow.tsx:58-81` · function · ×9 files · ×18 uses
 
 ```tsx
 export function FloatingWindow({ children, onClose, label, overlayClassName, panelClassName }: FloatingWindowProps)
@@ -313,6 +310,12 @@ Modal overlay with a panel centered over the content area. Backdrop click and Es
 
 - Takes focus on open unless a child already focused itself, so Escape and keys reach it
 - The panel fades and grows in, instantly under reduced motion
+
+**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:6` · type · ×9 files · ×12 uses
+
+```tsx
+export type StatusTone
+```
 
 **`Collapse`** · `src/frontend/components/ui/Collapse.tsx:18-38` · function · ×6 files · ×12 uses
 
@@ -415,6 +418,22 @@ export function ViewSwitch<T extends string | boolean>({ label = "Show as", valu
 
 A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`.
 
+**`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:344-372` · function · ×5 files · ×5 uses
+
+```tsx
+export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassName, placement = "above", panelClassName, popover: controlledPopover, ...list }: PickerListProps<T> & {
+  triggerLabel: string
+  triggerContent: ReactNode
+  triggerClassName?: string
+  placement?: "above" | "below"
+  panelClassName?: string
+  /** Set when the caller opens the picker itself, e.g. from a shortcut. */
+  popover?: PillPopoverState
+})
+```
+
+Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the rest.
+
 **`FileImage`** · `src/frontend/components/content/MissingFile.tsx:52-57` · function · ×5 files · ×5 uses
 
 ```tsx
@@ -447,22 +466,6 @@ export function usePillPopover(onClose: () => void = closeNothing): PillPopoverS
 ```
 
 Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the panel back on the trigger, then runs `onClose`.
-
-**`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:344-372` · function · ×4 files · ×4 uses
-
-```tsx
-export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassName, placement = "above", panelClassName, popover: controlledPopover, ...list }: PickerListProps<T> & {
-  triggerLabel: string
-  triggerContent: ReactNode
-  triggerClassName?: string
-  placement?: "above" | "below"
-  panelClassName?: string
-  /** Set when the caller opens the picker itself, e.g. from a shortcut. */
-  popover?: PillPopoverState
-})
-```
-
-Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the rest.
 
 **`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:46-81` · function · ×4 files · ×16 uses
 
@@ -686,6 +689,14 @@ export function Switch({ label, checked, onToggle, disabled = false }: { label: 
 
 An on/off switch. Off: a recessed track (paper under surface-elevated). On: a filled ink track with a paper knob,
 readable in both themes.
+
+**`TopBarPanelButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:31-37` · function · ×3 files · ×3 uses
+
+```tsx
+export function TopBarPanelButton({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void })
+```
+
+Opens a side panel from a pill of the top bar.
 
 **`useColumnWidth`** · `src/frontend/components/ui/columnResize.tsx:65-67` · function · ×3 files · ×3 uses
 
@@ -1370,6 +1381,20 @@ A second input of a create form, e.g. the branch a new worktree starts from.
 ```tsx
 export const LazyPdfPages
 ```
+
+**`MAX_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:20` · constant · ×1 files · ×1 uses
+
+```ts
+export const MAX_ZOOM
+```
+
+**`MIN_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:19` · constant · ×1 files · ×1 uses
+
+```ts
+export const MIN_ZOOM
+```
+
+The zoom range at a host scale of 1; a surface's limits are these times its `hostScale`.
 
 **`ModalBackdrop`** · `src/frontend/components/ui/ModalBackdrop.tsx:9-28` · function · ×1 files · ×2 uses
 

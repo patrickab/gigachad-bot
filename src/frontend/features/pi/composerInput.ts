@@ -34,9 +34,8 @@ export function withSkills(commands: readonly PiCommand[], skills: readonly Skil
   return [...commands, ...called.filter((skill) => !offered.has(skill.name))]
 }
 
-/** The names a `/` command token is highlighted for: what `/` offers (builtins, Pi's commands, `skill:<name>`), plus `reload`; without a session `commands` only. */
-export function commandNames(commands: readonly PiCommand[], hasSession = true): string[] {
-  if (!hasSession) return commands.map((command) => command.name)
+/** The names a `/` command token is highlighted for: what `/` offers (builtins, Pi's commands, `skill:<name>`), plus `reload`. */
+export function commandNames(commands: readonly PiCommand[]): string[] {
   return [...BUILTIN_COMMANDS.map((command) => command.name), ...commands.map((command) => command.name), ...HIGHLIGHT_ONLY_COMMANDS]
 }
 
@@ -67,10 +66,10 @@ function commandCompletion(name: string, detail: string | undefined, icon: Lucid
 }
 
 /** `/` suggestions while the draft is one word starting with `/`, ranked by fuzzy score. */
-function slashCompletions(text: string, commands: readonly PiCommand[], hasSession: boolean): ComposerCompletion[] {
+function slashCompletions(text: string, commands: readonly PiCommand[]): ComposerCompletion[] {
   const query = text.slice(1).toLowerCase()
   const entries = [
-    ...(hasSession ? BUILTIN_COMMANDS : []).map((command) => ({ name: command.name, completion: commandCompletion(command.name, command.description, command.icon, text) })),
+    ...BUILTIN_COMMANDS.map((command) => ({ name: command.name, completion: commandCompletion(command.name, command.description, command.icon, text) })),
     ...commands.map((command) => ({ name: command.name, completion: commandCompletion(command.name, command.description, COMMAND_ICONS[command.source], text) })),
   ]
   return entries
@@ -93,10 +92,10 @@ export function fileCompletions(text: string, caret: number, files: readonly str
   })
 }
 
-/** The composer's suggestions: Pi's commands for a lone `/word`, else the repo's files after `@`. The builtins act on a session: none without one. */
-export function piCompletions(commands: readonly PiCommand[], files: readonly string[], hasSession = true): CompleteDraft {
+/** The composer's suggestions: Pi's commands for a lone `/word`, else the repo's files after `@`. */
+export function piCompletions(commands: readonly PiCommand[], files: readonly string[]): CompleteDraft {
   return async (text, caret) => {
-    if (text.startsWith("/") && !/\s/.test(text)) return slashCompletions(text, commands, hasSession)
+    if (text.startsWith("/") && !/\s/.test(text)) return slashCompletions(text, commands)
     return fileCompletions(text, caret, files)
   }
 }

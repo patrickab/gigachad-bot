@@ -73,6 +73,7 @@ A launch first queues for a folder, or takes one at once when its parent waits f
 | [`isAssistantEnd`](pool/pi-slot-host.ts.md#interface-isAssistantEnd) | constant | ×3 | ×4 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:362` |
 | [`lookReadingFolders`](pool/reading-folders.ts.md#interface-lookReadingFolders) | function | ×3 | ×3 | The pool as it is, read without a lock: the shape of `lookPiSlots`. | `packages/agent-factory/src/pool/reading-folders.ts:53-55` |
 | [`refreshSlotPackages`](pool/pi-slots-folder.ts.md#interface-refreshSlotPackages) | function | ×3 | ×5 | Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from what its node_modules match; the… | `packages/agent-factory/src/pool/pi-slots-folder.ts:88-92` |
+| [`withBorrowedFolder`](pool/borrowed-folder.ts.md#interface-withBorrowedFolder) | function | ×3 | ×3 | Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only. | `packages/agent-factory/src/pool/borrowed-folder.ts:19-31` |
 | [`AgentRun`](pool/pi-slot-host.ts.md#interface-AgentRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:52-60` |
 | [`Assignment`](pool/pi-slot-host.ts.md#interface-Assignment) | interface | ×2 | ×4 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:28-37` |
 | [`CoreRequest`](pool/core-budget.ts.md#interface-CoreRequest) | type | ×2 | ×2 | A browser is never booked. | `packages/agent-factory/src/pool/core-budget.ts:43` |
@@ -82,7 +83,6 @@ A launch first queues for a folder, or takes one at once when its parent waits f
 | [`pinnedSlot`](pool/pi-slots.ts.md#interface-pinnedSlot) | function | ×2 | ×2 | The slot pinned to `owner`; null when none. | `packages/agent-factory/src/pool/pi-slots.ts:199-202` |
 | [`recordLaunch`](pool/pi-slot-host.ts.md#interface-recordLaunch) | function | ×2 | ×2 | Records the `launch` fact of `assignment` (awaited: call it before `startAgent`) and the slot wait before it; the… | `packages/agent-factory/src/pool/pi-slot-host.ts:368-402` |
 | [`startAgent`](pool/pi-slot-host.ts.md#interface-startAgent) | function | ×2 | ×2 | Runs `assignment` in the slot's warm pi, starting or replacing its host first when needed. | `packages/agent-factory/src/pool/pi-slot-host.ts:138-148` |
-| [`withBorrowedFolder`](pool/borrowed-folder.ts.md#interface-withBorrowedFolder) | function | ×2 | ×2 | Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only. | `packages/agent-factory/src/pool/borrowed-folder.ts:19-31` |
 | [`AGENT_BROWSER`](pool/app-claims.ts.md#interface-AGENT_BROWSER) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pool/app-claims.ts:25` |
 | [`LaunchRecord`](pool/pi-slot-host.ts.md#interface-LaunchRecord) | interface | ×1 | ×2 | A recorded launch: give it every event of the agent, then its exit. | `packages/agent-factory/src/pool/pi-slot-host.ts:329-332` |
 | [`RATE_LIMIT_PATTERN`](pool/pi-slot-host.ts.md#interface-RATE_LIMIT_PATTERN) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:336` |
@@ -160,6 +160,17 @@ export async function refreshSlotPackages(dir: string): Promise<string[]>
 
 Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from what its node_modules match; the package directories reinstalled (relative, "." the root).
 
+**`withBorrowedFolder`** · `packages/agent-factory/src/pool/borrowed-folder.ts:19-31` · function · ×3 files · ×3 uses
+
+```ts
+export async function withBorrowedFolder<T>(
+  input: { repo: string; commit: string; dependencies?: SlotDependencies; owner: SlotOwner; saveDeadHolderWork: SaveDeadHolderWork },
+  run: (folder: string) => Promise<T>,
+): Promise<T>
+```
+
+Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only.
+
 **`AgentRun`** · `packages/agent-factory/src/pool/pi-slot-host.ts:52-60` · interface · ×2 files · ×3 uses
 
 ```ts
@@ -231,17 +242,6 @@ export async function startAgent(lease: HostLease, assignment: Assignment): Prom
 ```
 
 Runs `assignment` in the slot's warm pi, starting or replacing its host first when needed.
-
-**`withBorrowedFolder`** · `packages/agent-factory/src/pool/borrowed-folder.ts:19-31` · function · ×2 files · ×2 uses
-
-```ts
-export async function withBorrowedFolder<T>(
-  input: { repo: string; commit: string; dependencies?: SlotDependencies; owner: SlotOwner; saveDeadHolderWork: SaveDeadHolderWork },
-  run: (folder: string) => Promise<T>,
-): Promise<T>
-```
-
-Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only.
 
 **`AGENT_BROWSER`** · `packages/agent-factory/src/pool/app-claims.ts:25` · constant · ×1 files · ×1 uses
 

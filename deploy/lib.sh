@@ -22,6 +22,18 @@ print(found[part[0]] if part else f"{found['host']}:{found['port']}")
 PYTHON
 }
 
+# Prints this machine's own address in the tailnet, `https://<name>.<tailnet>`, nothing without a tailnet. Settings that cannot
+# be read (a refused machine file, no bun) print nothing either, their reason goes to stderr: a service starts without them.
+machine_origin() {
+    local settings name tailnet
+    settings="$(dirname -- "${BASH_SOURCE[0]}")/../scripts/machine-settings.sh"
+    if ! name="$("$settings" get name)" || ! tailnet="$("$settings" get tailnet)"; then
+        printf "warning: this machine's own address is not trusted until a restart, its settings cannot be read\n" >&2
+        return 0
+    fi
+    [[ -z "$tailnet" ]] || printf 'https://%s.%s\n' "$name" "$tailnet"
+}
+
 # Prints gigachad's state folder: `$XDG_STATE_HOME/gigachad-bot`, below ~/.local/state when it is unset or empty.
 state_dir() {
     printf '%s\n' "${XDG_STATE_HOME:-$HOME/.local/state}/gigachad-bot"
@@ -226,10 +238,10 @@ postgres_profile() {
 }
 
 # Reads changed repository paths on stdin, prints each deploy area they need once, in the order
-# backend, genai-host, factory. The one kind is `gigachad`.
-# A path no rule names needs the backend (fail safe); frontend, docs and tests need nothing (Vercel builds).
+# backend, genai-host, factory, frontend. The one kind is `gigachad`.
+# A path no rule names needs the backend (fail safe); docs and tests need nothing.
 deploy_areas() {
-    local kind=$1 path backend=false genai_host=false factory=false
+    local kind=$1 path backend=false genai_host=false factory=false frontend=false
     if [[ $kind != gigachad ]]; then
         printf "deploy_areas: unknown kind %s, expected gigachad\n" "$kind" >&2
         return 2
@@ -240,9 +252,12 @@ deploy_areas() {
             factory=true
         elif [[ $path == genai-host/* || $path == packages/* || $path == package.json || $path == bun.lock ]]; then
             genai_host=true
+        elif [[ $path == src/frontend/* ]]; then
+            frontend=true
         elif [[ $path == deploy/addresses.json ]]; then
             backend=true
             genai_host=true
+            frontend=true
         elif ! is_push_only_path "$path"; then
             backend=true
         fi
@@ -250,13 +265,14 @@ deploy_areas() {
     [[ $backend == true ]] && echo backend
     [[ $genai_host == true ]] && echo genai-host
     [[ $factory == true ]] && echo factory
+    [[ $frontend == true ]] && echo frontend
     return 0
 }
 
 # Succeeds for a path production does not run: pushing it is its whole deploy.
 is_push_only_path() {
     case $1 in
-        src/frontend/* | .docs/* | tests/* | factory/* | factory.yaml) return 0 ;;
+        .docs/* | tests/* | factory/* | factory.yaml) return 0 ;;
     esac
     [[ $1 != */* && $1 == *.md ]]
 }

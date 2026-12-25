@@ -17,7 +17,7 @@ import addresses from "../../../deploy/addresses.json";
 import type { ThreadConfig } from "../engine/roleDefinition.ts";
 import type { ThreadRecords } from "../engine/threadSetup.ts";
 import { isRecord } from "../json.ts";
-import type { PluginCall, ReviewRequest, Widget, WorkspacePlugin } from "./deps.ts";
+import type { PluginCall, ReviewRequest, Runner, RunnerRequest, Widget, WorkspacePlugin } from "./deps.ts";
 
 const { host: DEFAULT_HOST, port: DEFAULT_PORT } = addresses.development.backend;
 export const BACKEND_URL = process.env.GIGACHAD_BACKEND_URL || `http://${DEFAULT_HOST}:${DEFAULT_PORT}`;
@@ -66,6 +66,7 @@ export type BackendClient = ThreadRecords & {
   /** The plugins of the workspace's project with their actions, which starts their servers. */
   pluginActions(workspace: string): Promise<WorkspacePlugin[]>;
   callPlugin(call: PluginCall, signal: AbortSignal): Promise<unknown>;
+  requestRunner(request: RunnerRequest, signal: AbortSignal): Promise<Runner>;
   reviewWorkspace(threadId: string, request: ReviewRequest): Promise<{ number: number; limit: number }>;
   mergeWorkspaceNow(threadId: string, changelog: string): Promise<void>;
   holdWorkspaceMerge(threadId: string): Promise<void>;
@@ -121,6 +122,9 @@ export function createBackendClient(token: string, baseUrl: string = BACKEND_URL
     async callPlugin(call, signal) {
       const { result } = (await (await send("POST", "/plugins/call", call, signal)).json()) as { result: unknown };
       return result;
+    },
+    async requestRunner(request, signal) {
+      return (await (await send("POST", "/runners", request, signal)).json()) as Runner;
     },
     async reviewWorkspace(threadId, request) {
       const response = await send("POST", `/threads/${encodeURIComponent(threadId)}/workspace/review`, request);

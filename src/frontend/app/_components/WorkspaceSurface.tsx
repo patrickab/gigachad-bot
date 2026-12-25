@@ -32,7 +32,7 @@ import { LazyLatexWorkbench } from "@/features/latex/LazyLatexWorkbench"
 import { LazyFileChat, LazyMarkdownWorkbench, LazyNotebookWorkbench } from "@/features/workbench/LazyWorkbench"
 import { usePreparedWorkbench } from "@/features/workbench/usePreparedWorkbench"
 import { canvasLead } from "@/lib/workbenchLead"
-import { PiTab, type LaunchHarness, type PiLaunch } from "@/features/pi/PiTab"
+import { PiTab, type LaunchHarness } from "@/features/pi/PiTab"
 import { PiThinkingSelector, useHarnessModelPicking } from "@/features/pi/PiTopBar"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import { ChatContextUsage } from "@/features/chat/ContextUsage"
@@ -66,10 +66,9 @@ interface WorkspaceSurfaceProps {
   chatColumn: HTMLDivElement | null
   /** The chat, shown in chat mode and whenever another mode has no item to show. */
   chatBody: ReactNode
-  /** First message of a Pi session started from the chat, sent by the Pi tab once its session is ready. */
-  launch: PiLaunch | null
-  onLaunched: () => void
-  /** The harness the empty chat's first message starts a session on; null once the chat has messages. */
+  /** What the new-thread launcher takes from and gives back to the chat. */
+  launcher: Pick<ComponentProps<typeof PiTab>, "carried" | "onCarriedTaken" | "onFolder" | "onOpenThread">
+  /** The harness a session picked in the empty chat starts on; null once the chat has messages. */
   launchHarness: LaunchHarness | null
 }
 
@@ -180,7 +179,7 @@ export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runs
 }
 
 /** The top bar and the surface of the tab's current mode. */
-export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatColumn, chatBody, launch, onLaunched, launchHarness }: WorkspaceSurfaceProps) {
+export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatColumn, chatBody, launcher, launchHarness }: WorkspaceSurfaceProps) {
   const { tab, setModeLabel, updateConfig, hideItem, setWorkspaceItem } = useTab()
   const [pdfChatOpen, setPdfChatOpen] = useState(false)
   /** How the conversation bar fits against the chat column (collapsed names, or a card), see `TopBarFit`. */
@@ -192,7 +191,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   const [workbenchDrawerOpen, setWorkbenchDrawerOpen] = useState(true)
   const { config, projectSlug } = tab
   const launchPicking = useHarnessModelPicking(launchHarness?.controls, launchHarness?.choice ?? undefined, modelProps.models)
-  const piSlots = { thinking: useTopBarSlot("reasoning"), model: useTopBarSlot("model"), usage: useTopBarSlot("usage"), brainstorm: useTopBarSlot("brainstorm") }
+  const piSlots = { thinking: useTopBarSlot("reasoning"), model: useTopBarSlot("model"), usage: useTopBarSlot("usage"), brainstorm: useTopBarSlot("brainstorm"), panels: useTopBarSlot("panels") }
   const filePanelToggle = <TopBarTransparent><FilePanelToggle /></TopBarTransparent>
   const closeFile = <TopBarTransparent>
     <ThemeToggle />
@@ -203,7 +202,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
   const openChat = (open: () => void) => <TopBarTransparent><PanelToggleButton open={false} onClick={open} openLabel="Open chat" closeLabel="Close chat" /></TopBarTransparent>
   // A conversation's bar, a chat's and a Pi tab's: reasoning, model (whose list switches the harness) and wide mode at the left,
   // the context readout and theme toggle at the right
-  const conversationBar = ({ reasoning, model, usage, brainstorm }: { reasoning: ReactNode; model: ReactNode; usage: ReactNode; brainstorm?: ReactNode }) => ({
+  const conversationBar = ({ reasoning, model, usage, brainstorm, panels }: { reasoning: ReactNode; model: ReactNode; usage: ReactNode; brainstorm?: ReactNode; panels?: ReactNode }) => ({
     left: <>
       {reasoning}
       {model}
@@ -211,6 +210,7 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
     </>,
     right: <>
       <TopBarPill>{usage}</TopBarPill>
+      {panels}
       {brainstorm}
       <TopBarPill><ThemeToggle /></TopBarPill>
       {filePanelToggle}
@@ -367,10 +367,11 @@ export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasonin
           model: <TopBarSlot name="model">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
           usage: <TopBarSlot name="usage">{(ref) => <div ref={ref} className="contents" />}</TopBarSlot>,
           brainstorm: <TopBarSlot name="brainstorm">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
+          panels: <TopBarSlot name="panels">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
         }),
         body: shown.pi ? (
           <div className="flex h-full min-h-0 flex-col">
-            <PiTab view={shown.pi} onViewChange={(pi) => setWorkspaceItem({ ...shown, pi })} modelProps={modelProps} slots={piSlots} launch={launch} onLaunched={onLaunched} />
+            <PiTab view={shown.pi} onViewChange={(pi) => setWorkspaceItem({ ...shown, pi })} modelProps={modelProps} slots={piSlots} {...launcher} />
           </div>
         ) : chatBody,
       }

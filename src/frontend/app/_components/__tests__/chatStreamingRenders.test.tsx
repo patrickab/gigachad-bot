@@ -1,9 +1,9 @@
-// Render-count tests: a streamed chat frame re-renders the live turn only (see the block comment below); and what `/` offers in the empty chat.
-import type { ComponentProps } from "react"
+// Render-count tests: a streamed chat frame re-renders the live turn only (see the block comment below); and an empty chat's draft on its way to the coding composer.
+import { useState, type ComponentProps } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
-import { TabContext, TabPeekContext, type TabContextValue } from "@/contexts/TabContext"
+import { TabContext, TabPeekContext, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
 import type { ChatReveal } from "@/features/chat/ChatContainer"
 import type { SSEEvent, SSEStreamResult } from "@/lib/client"
 import type { ChatHistory } from "@/lib/domain/histories"
@@ -11,7 +11,7 @@ import type { Attachment, Message } from "@/lib/domain/types"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
 import { TabChat, TabContent } from "../TabContent"
 import { useTabChat } from "../useTabChat"
-import { composerEditor, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
+import { composerEditor, draftText, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
 
 /**
  * A streamed frame re-renders the live turn only, wired as the app wires it: `useTabChat`'s real outputs, passed to
@@ -22,7 +22,7 @@ import { composerEditor, sendText, typeInto } from "@/components/ui/__tests__/co
  * Props covered, every one `TabContent` hands `TabChat` (add a new one here and to `ChatOfTab` below):
  * chatId, historyFile, draftKey, onChatColumnChange, chat (messages, isStreaming, cancel), historyLoading, onEditPair, extracting,
  * onSend, onBranch, reveal, branchMessageIdx, chatInputRef, slug, attachmentActions
- * (onToggleActive, onRemove, onContentChange, onPreviewOpen), attachMenuItems, composerLeading, composerCommands, composerNotice.
+ * (onToggleActive, onRemove, onContentChange, onPreviewOpen), attachMenuItems, composerLeading, composerNotice.
  * What `ChatContainer` hands a pair from them: the pair's messages and indexes, isStreaming, onCollapse,
  * onAttachmentClick (its preview opener), onEdit, laterTurnsOf, onBranch, the branch separator.
  * Edit pauses through `TurnEditsPaused` while a reply streams: no prop of a settled pair changes when a send starts or ends.
@@ -81,12 +81,14 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   loadChatHistory: async () => history.current,
   createChatStream: () => controlledStream(),
   saveChat: async () => {},
-  fetchSkills: async () => [{ name: "repomix", description: "Regenerate the docs" }],
   writeDocument: async () => {},
 }))
 // No tab here shows an agent. The harness picks what an empty catalog gives, so no read of one lands mid-measure
 vi.mock("@/features/pi/PiTab", () => ({
-  PiTab: () => null,
+  PiTab: ({ carried, onFolder }: ComponentProps<typeof import("@/features/pi/PiTab").PiTab>) => (
+    <button onClick={() => onFolder(null, { attachments: carried?.attachments ?? [] })}>launcher</button>
+  ),
+  newThreadSessionKey: (repo: string) => `new:${repo}`,
   useLaunchHarness: () => ({ choice: null, controls: null, modelRef: null }),
 }))
 vi.mock("@/hooks/useResource", async (importOriginal) => ({
@@ -203,7 +205,6 @@ function ChatOfTab({ onTabChat }: { onTabChat: (tabChat: ReturnType<typeof useTa
       attachmentActions={attachmentActions}
       attachMenuItems={attachMenuItems}
       composerLeading={undefined}
-      composerCommands={undefined}
       composerNotice={turns.turnError || docs.attachError || undefined}
     />
   )
@@ -338,33 +339,26 @@ describe("a tab's chat while a reply streams", () => {
   })
 })
 
-describe("/ in an empty chat", () => {
-  afterEach(() => { cleanup(); vi.useRealTimers() })
+describe("an empty chat's folder", () => {
+  afterEach(() => { cleanup(); stored.clear() })
 
-  it("offers the skill library only while a folder is picked, without a session's builtins", async () => {
-    vi.useFakeTimers()
-    const emptyTab: TabContextValue = { ...tab, tab: { ...tab.tab, chatId: "new", historyFile: null } }
-    render(
-      <SidebarProvider>
-        <TabContext.Provider value={emptyTab}>
-          <TabContent onOpenChat={noop} onOpenItem={onOpenItem} reveal={reveal} />
-        </TabContext.Provider>
-      </SidebarProvider>,
-    )
-    /** What `/` offers, once the menu's delay is over. */
-    const offered = async () => {
-      composerEditor().focus()
-      typeInto(composerEditor(), "")
-      typeInto(composerEditor(), "/")
-      // Twice: a state set during `act` renders at its end, so skills that load in the first wait are asked for in the second
-      for (let round = 0; round < 2; round++) await act(() => vi.advanceTimersByTimeAsync(150))
-      return screen.queryAllByRole("option").map((option) => option.textContent)
-    }
-    expect(await offered()).toEqual([])
+  function EmptyTab() {
+    const [item, setItem] = useState<WorkspaceItem | null>(null)
+    const value: TabContextValue = { ...tab, tab: { ...tab.tab, id: "new-tab", chatId: "new", historyFile: null, workspaceItem: item }, setWorkspaceItem: setItem, dropItem: () => setItem(null) }
+    return <SidebarProvider><TabContext.Provider value={value}><TabContent onOpenChat={noop} onOpenItem={onOpenItem} reveal={reveal} /></TabContext.Provider></SidebarProvider>
+  }
+
+  it("opens the coding composer at once with the chat's draft, and gives it back", async () => {
+    render(<EmptyTab />)
+    typeInto(composerEditor(), "fix the parser")
     fireEvent.click(screen.getByText("pick folder"))
-    expect(await offered()).toEqual([expect.stringContaining("/skill:repomix")])
-    fireEvent.click(screen.getByText("no folder"))
-    expect(await offered()).toEqual([])
+    expect(await screen.findByText("launcher")).toBeTruthy()
+    expect(localStorage.getItem("gigachad:draft:pi:new:/repo")).toBe("fix the parser")
+    expect(localStorage.getItem("gigachad:draft:tab:new-tab")).toBeNull()
+
+    fireEvent.click(screen.getByText("launcher"))
+    await waitFor(() => expect(draftText(composerEditor())).toBe("fix the parser"))
+    expect(localStorage.getItem("gigachad:draft:pi:new:/repo")).toBeNull()
   })
 })
 

@@ -45,16 +45,17 @@ Facts:
 - [`genai-host/src/tools/browser.ts`](browser.ts.md)
 - [`genai-host/src/tools/host.ts`](host.ts.md)
 - [`genai-host/src/tools/plugins.ts`](plugins.ts.md)
+- [`genai-host/src/tools/runners.ts`](runners.ts.md)
 - [`genai-host/src/tools/workspace.ts`](workspace.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BackendError`](#interface-BackendError) | class | ×4 | ×7 | A backend answer other than success; `status` tells the cases of the contract apart. | `genai-host/src/tools/backend.ts:33-40` |
-| [`createBackendClient`](#interface-createBackendClient) | function | ×2 | ×2 |  | `genai-host/src/tools/backend.ts:72-163` |
-| [`BackendClient`](#interface-BackendClient) | type | ×1 | ×3 |  | `genai-host/src/tools/backend.ts:50-70` |
-| [`SecretValues`](#interface-SecretValues) | class | ×1 | ×2 | Secrets answered by value, pushed by the backend, held in memory by request id. | `genai-host/src/tools/backend.ts:173-193` |
+| [`BackendError`](#interface-BackendError) | class | ×5 | ×8 | A backend answer other than success; `status` tells the cases of the contract apart. | `genai-host/src/tools/backend.ts:33-40` |
+| [`createBackendClient`](#interface-createBackendClient) | function | ×2 | ×2 |  | `genai-host/src/tools/backend.ts:73-167` |
+| [`BackendClient`](#interface-BackendClient) | type | ×1 | ×3 |  | `genai-host/src/tools/backend.ts:50-71` |
+| [`SecretValues`](#interface-SecretValues) | class | ×1 | ×2 | Secrets answered by value, pushed by the backend, held in memory by request id. | `genai-host/src/tools/backend.ts:177-197` |
 | [`ThreadUiPart`](#interface-ThreadUiPart) | type | ×1 | ×1 | A UI-only part of a thread as the backend stores it (the kit's `UiOnlyPart`). | `genai-host/src/tools/backend.ts:45` |
 | [`BACKEND_URL`](#interface-BACKEND_URL) | constant | ×0 | ×0 |  | `genai-host/src/tools/backend.ts:23` |
 | [`SecretRequestOutcome`](#interface-SecretRequestOutcome) | type | ×0 | ×0 |  | `genai-host/src/tools/backend.ts:42` |
@@ -62,7 +63,7 @@ Facts:
 
 <a id="interface-BackendError"></a>
 
-**`BackendError`** · `genai-host/src/tools/backend.ts:33-40` · class · ×4 files · ×7 uses
+**`BackendError`** · `genai-host/src/tools/backend.ts:33-40` · class · ×5 files · ×8 uses
 
 ```ts
 export class BackendError extends Error
@@ -72,7 +73,7 @@ A backend answer other than success; `status` tells the cases of the contract ap
 
 <a id="interface-createBackendClient"></a>
 
-**`createBackendClient`** · `genai-host/src/tools/backend.ts:72-163` · function · ×2 files · ×2 uses
+**`createBackendClient`** · `genai-host/src/tools/backend.ts:73-167` · function · ×2 files · ×2 uses
 
 ```ts
 export function createBackendClient(token: string, baseUrl: string = BACKEND_URL): BackendClient
@@ -80,7 +81,7 @@ export function createBackendClient(token: string, baseUrl: string = BACKEND_URL
 
 <a id="interface-BackendClient"></a>
 
-**`BackendClient`** · `genai-host/src/tools/backend.ts:50-70` · type · ×1 files · ×3 uses
+**`BackendClient`** · `genai-host/src/tools/backend.ts:50-71` · type · ×1 files · ×3 uses
 
 ```ts
 export type BackendClient
@@ -88,7 +89,7 @@ export type BackendClient
 
 <a id="interface-SecretValues"></a>
 
-**`SecretValues`** · `genai-host/src/tools/backend.ts:173-193` · class · ×1 files · ×2 uses
+**`SecretValues`** · `genai-host/src/tools/backend.ts:177-197` · class · ×1 files · ×2 uses
 
 ```ts
 export class SecretValues

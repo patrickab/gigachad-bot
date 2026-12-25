@@ -263,7 +263,7 @@ async function writtenCommitMessage(record: WorkspaceRecord, root: string, diff:
 async function finishLanding(record: WorkspaceRecord, commit: string, config: FactoryConfig, env: RunnerEnv): Promise<void> {
   // A failure does not undo the landing: it is only logged.
   try {
-    const push = await followLanding(workspaceCentral(record), commit, { config, env, origin: record.thread ?? null });
+    const push = await followLanding(workspaceCentral(record), commit, { config, env, origin: record.thread ?? null, skipsGates: record.skipsGates === true });
     if (push !== null) console.error(push.line);
   } catch (error) {
     console.error(`workspace ${short(record.id)}: after its landing at ${commit}: ${errorText(error)}`);

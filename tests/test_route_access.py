@@ -42,8 +42,8 @@ OPEN_ROUTES = {
 }
 # Everything below these addresses runs code on the host or shows its agents: a login alone is not enough.
 HOST_AREAS = (
-    "/api/decisions", "/api/deploy", "/api/factory", "/api/jupyter", "/api/latex", "/api/pi", "/api/plugins", "/api/repo-map",
-    "/api/threads", "/api/workbench", "/api/fileroots/browse", "/api/fileroots/clone",
+    "/api/decisions", "/api/deploy", "/api/factory", "/api/jupyter", "/api/latex", "/api/machines", "/api/pi", "/api/plugins",
+    "/api/repo-map", "/api/threads", "/api/workbench", "/api/fileroots/browse", "/api/fileroots/clone",
 )
 LOGIN_SOCKETS = {"/api/files/watch": "reports changes of files the login may read, also in the mounts of one without host access"}
 # Host routes the app shows as an image, a frame or a link, which carry no `Origin` from the desktop app or a localhost page.

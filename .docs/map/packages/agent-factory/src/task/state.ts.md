@@ -100,7 +100,7 @@ Facts:
 | [`rebuild`](#interface-rebuild) | function | ×8 | ×10 | The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries… | `packages/agent-factory/src/task/state.ts:313-321` |
 | [`Snapshot`](#interface-Snapshot) | interface | ×6 | ×27 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:136-190` |
 | [`isResting`](#interface-isResting) | constant | ×6 | ×11 |  | `packages/agent-factory/src/task/state.ts:28` |
-| [`GateData`](#interface-GateData) | type | ×5 | ×8 | A gate step of a round (`gates`), a merge (`merge_gates`) or an `after_merge` hook, as the session stores it. | `packages/agent-factory/src/task/state.ts:74` |
+| [`GateData`](#interface-GateData) | type | ×5 | ×9 | A gate step of a round (`gates`), a merge (`merge_gates`) or an `after_merge` hook, as the session stores it. | `packages/agent-factory/src/task/state.ts:74` |
 | [`Task`](#interface-Task) | interface | ×5 | ×8 |  | `packages/agent-factory/src/task/state.ts:57-66` |
 | [`messageText`](#interface-messageText) | function | ×5 | ×6 | The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines. | `packages/agent-factory/src/task/state.ts:329-333` |
 | [`MergeIntentData`](#interface-MergeIntentData) | interface | ×4 | ×6 | Written right before the step of a merge that cannot be undone, so a session that dies during it can tell on resume… | `packages/agent-factory/src/task/state.ts:97-100` |
@@ -193,7 +193,7 @@ export const isResting
 
 <a id="interface-GateData"></a>
 
-**`GateData`** · `packages/agent-factory/src/task/state.ts:74` · type · ×5 files · ×8 uses
+**`GateData`** · `packages/agent-factory/src/task/state.ts:74` · type · ×5 files · ×9 uses
 
 ```ts
 export type GateData

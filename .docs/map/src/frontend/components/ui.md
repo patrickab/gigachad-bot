@@ -134,14 +134,14 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×66 | ×212 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×67 | ×214 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×28 | ×35 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
-| [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×22 | ×28 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, yellow… | `src/frontend/components/ui/StatusDot.tsx:31-42` |
-| [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×20 | ×39 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
+| [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×23 | ×29 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, yellow… | `src/frontend/components/ui/StatusDot.tsx:31-42` |
+| [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×20 | ×40 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
 | [`LoadFailure`](ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×11 | ×12 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
+| [`StyledSelect`](ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×10 | ×15 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
+| [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×9 | ×18 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
 | [`StatusTone`](ui/StatusDot.tsx.md#interface-StatusTone) | type | ×9 | ×12 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
-| [`StyledSelect`](ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×9 | ×13 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
-| [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×8 | ×16 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
 | [`Collapse`](ui/Collapse.tsx.md#interface-Collapse) | function | ×6 | ×12 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
 | [`Dialog`](ui/Dialog.tsx.md#interface-Dialog) | function | ×6 | ×12 | Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades… | `src/frontend/components/ui/Dialog.tsx:25-60` |
 | [`ErrorBoundary`](ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×6 | ×14 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
@@ -150,9 +150,9 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`PillTabs`](ui/PillTabs.tsx.md#interface-PillTabs) | function | ×6 | ×6 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
 | [`SidePanelScroll`](ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×6 | ×12 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:204-283` |
 | [`ViewSwitch`](ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×6 | ×8 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:4-29` |
+| [`CommandPicker`](ui/CommandPicker.tsx.md#interface-CommandPicker) | function | ×5 | ×5 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:344-372` |
 | [`SidePanel`](ui/SidePanel.tsx.md#interface-SidePanel) | function | ×5 | ×10 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:132-183` |
 | [`usePillPopover`](ui/PillPopover.tsx.md#interface-usePillPopover) | function | ×5 | ×5 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:47-66` |
-| [`CommandPicker`](ui/CommandPicker.tsx.md#interface-CommandPicker) | function | ×4 | ×4 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:344-372` |
 | [`Disclosure`](ui/Disclosure.tsx.md#interface-Disclosure) | function | ×4 | ×16 | A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring. The… | `src/frontend/components/ui/Disclosure.tsx:46-81` |
 | [`ElevatedContainer`](ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×4 | ×14 | A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level. | `src/frontend/components/ui/ElevatedContainer.tsx:24-45` |
 | [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:198-466` |
@@ -167,6 +167,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`Field`](ui/Field.tsx.md#interface-Field) | function | ×3 | ×18 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
 | [`PillPopover`](ui/PillPopover.tsx.md#interface-PillPopover) | function | ×3 | ×6 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:90-165` |
 | [`Switch`](ui/Switch.tsx.md#interface-Switch) | function | ×3 | ×3 | An on/off switch. Off: a recessed track (paper under surface-elevated). On: a filled ink track with a paper knob,… | `src/frontend/components/ui/Switch.tsx:9-25` |
+| [`TopBarPanelButton`](ui/PanelToggleButton.tsx.md#interface-TopBarPanelButton) | function | ×3 | ×3 | Opens a side panel from a pill of the top bar. | `src/frontend/components/ui/PanelToggleButton.tsx:31-37` |
 | [`useColumnWidth`](ui/columnResize.tsx.md#interface-useColumnWidth) | function | ×3 | ×3 | The chat column width, shared by every chat and Pi session: the `[data-chat-column]` box, never narrower than its… | `src/frontend/components/ui/columnResize.tsx:65-67` |
 | [`useFileTree`](ui/file-tree/useFileTree.ts.md#interface-useFileTree) | function | ×3 | ×3 | Share persisted expansion across mounted tabs without activating their contents. | `src/frontend/components/ui/file-tree/useFileTree.ts:25-49` |
 | [`useProjectFilter`](ui/CommandPicker.tsx.md#interface-useProjectFilter) | function | ×3 | ×3 | Project filter of a picker: "All", then `projects` in the order given (most recently used first), then `extras` (views… | `src/frontend/components/ui/CommandPicker.tsx:383-406` |
@@ -233,7 +234,7 @@ Larger parts are layered on smaller ones. Dialogs and floating windows sit on `M
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Hierarchy glyph: one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
 | [`useContentAreaRef`](ui/ContentArea.tsx.md#interface-useContentAreaRef) | function | ×1 | ×1 | Ref callback that registers its element as a content area. | `src/frontend/components/ui/ContentArea.tsx:35-38` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×66 files · ×212 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×67 files · ×214 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -249,7 +250,7 @@ export function LoadingPlaceholder({ size = "panel" }: { size?: LoadStateSize })
 
 Placeholder while a document loads.
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:31-42` · function · ×22 files · ×28 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:31-42` · function · ×23 files · ×29 uses
 
 ```tsx
 export function StatusDot({ tone, hollow = false, large = false, icon: Icon, className }: {
@@ -259,7 +260,7 @@ export function StatusDot({ tone, hollow = false, large = false, icon: Icon, cla
 
 Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, yellow when the user has to decide, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes.
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:17-27` · function · ×20 files · ×39 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:17-27` · function · ×20 files · ×40 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, disabled, danger, className }: IconButtonProps)
@@ -275,13 +276,7 @@ export function LoadFailure({ message, onRetry, size = "panel" }: { message: Rea
 
 Load error with a Retry button.
 
-**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:6` · type · ×9 files · ×12 uses
-
-```tsx
-export type StatusTone
-```
-
-**`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:27-77` · function · ×9 files · ×13 uses
+**`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:27-77` · function · ×10 files · ×15 uses
 
 ```tsx
 export function StyledSelect({ options, value, onChange, ariaLabel = "Select option", variant = "box", className, disabled = false, quiet = false }: StyledSelectProps)
@@ -289,7 +284,7 @@ export function StyledSelect({ options, value, onChange, ariaLabel = "Select opt
 
 Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open.
 
-**`FloatingWindow`** · `src/frontend/components/ui/FloatingWindow.tsx:58-81` · function · ×8 files · ×16 uses
+**`FloatingWindow`** · `src/frontend/components/ui/FloatingWindow.tsx:58-81` · function · ×9 files · ×18 uses
 
 ```tsx
 export function FloatingWindow({ children, onClose, label, overlayClassName, panelClassName }: FloatingWindowProps)
@@ -299,6 +294,12 @@ Modal overlay with a panel centered over the content area. Backdrop click and Es
 
 - Takes focus on open unless a child already focused itself, so Escape and keys reach it
 - The panel fades and grows in, instantly under reduced motion
+
+**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:6` · type · ×9 files · ×12 uses
+
+```tsx
+export type StatusTone
+```
 
 **`Collapse`** · `src/frontend/components/ui/Collapse.tsx:18-38` · function · ×6 files · ×12 uses
 
@@ -408,6 +409,22 @@ export function ViewSwitch<T extends string | boolean>({ label = "Show as", valu
 
 A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`.
 
+**`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:344-372` · function · ×5 files · ×5 uses
+
+```tsx
+export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassName, placement = "above", panelClassName, popover: controlledPopover, ...list }: PickerListProps<T> & {
+  triggerLabel: string
+  triggerContent: ReactNode
+  triggerClassName?: string
+  placement?: "above" | "below"
+  panelClassName?: string
+  /** Set when the caller opens the picker itself, e.g. from a shortcut. */
+  popover?: PillPopoverState
+})
+```
+
+Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the rest.
+
 **`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:132-183` · function · ×5 files · ×10 uses
 
 ```tsx
@@ -447,22 +464,6 @@ export function usePillPopover(onClose: () => void = closeNothing): PillPopoverS
 ```
 
 Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the panel back on the trigger, then runs `onClose`.
-
-**`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:344-372` · function · ×4 files · ×4 uses
-
-```tsx
-export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassName, placement = "above", panelClassName, popover: controlledPopover, ...list }: PickerListProps<T> & {
-  triggerLabel: string
-  triggerContent: ReactNode
-  triggerClassName?: string
-  placement?: "above" | "below"
-  panelClassName?: string
-  /** Set when the caller opens the picker itself, e.g. from a shortcut. */
-  popover?: PillPopoverState
-})
-```
-
-Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the rest.
 
 **`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:46-81` · function · ×4 files · ×16 uses
 
@@ -619,6 +620,14 @@ export function Switch({ label, checked, onToggle, disabled = false }: { label: 
 
 An on/off switch. Off: a recessed track (paper under surface-elevated). On: a filled ink track with a paper knob,
 readable in both themes.
+
+**`TopBarPanelButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:31-37` · function · ×3 files · ×3 uses
+
+```tsx
+export function TopBarPanelButton({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void })
+```
+
+Opens a side panel from a pill of the top bar.
 
 **`useColumnWidth`** · `src/frontend/components/ui/columnResize.tsx:65-67` · function · ×3 files · ×3 uses
 

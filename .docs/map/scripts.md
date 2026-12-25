@@ -13,6 +13,7 @@ The database setup starts PostgreSQL in Docker; when no password is stored or se
 | Name                                                            | Description |
 | --------------------------------------------------------------- | --- |
 | [`dev-db-from-prod.sh`](scripts/dev-db-from-prod.sh.md)         | Replaces the development database with a copy of production's, to try things on real data. |
+| [`machine-job.sh`](scripts/machine-job.sh.md)                   | Runs a project's job in a `screen` session reserved by `src/lib/machines.py`, on another machine or on this one. |
 | [`machine-settings.sh`](scripts/machine-settings.sh.md)         | Prints every setting of this machine, its effective value and where it comes from: one line `&lt;entry> &lt;value> &lt;source>`… |
 | [`setup-postgres.sh`](scripts/setup-postgres.sh.md)             | Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker. |
 | [`sync-factory-answers.sh`](scripts/sync-factory-answers.sh.md) | Copies the installed agent factory's answer types and action schemas into the frontend. |

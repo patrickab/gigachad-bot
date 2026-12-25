@@ -31,7 +31,7 @@ The shared frame in `MobileScreen.tsx` sets up the data layer for the phone as i
 | [`canvas/`](mobile/canvas.md)                        | Drawing canvases on the phone: a list of canvases, without archived projects, and a read-only viewer with pan and zoom. |
 | [`chat/`](mobile/chat.md)                            | Saved chats on the phone: begin one, read the conversation, continue it with text and files, and choose the model. |
 | [`factory/`](mobile/factory.md)                      | ? |
-| [`files/`](mobile/files.md)                          | Read-only, full-screen views of a file on the phone: architecture diagram, Markdown document, saved plot or PDF. |
+| [`files/`](mobile/files.md)                          | Files on the phone: browse mounted folders and projects, read a file full screen, and edit text files. |
 | [`new/`](mobile/new.md)                              | ? |
 | [`review/`](mobile/review.md)                        | ? |
 | [`sessions/`](mobile/sessions.md)                    | The phone's start list: agent sessions and chats in one list, newest first, searchable by content. |

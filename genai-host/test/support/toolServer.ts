@@ -103,6 +103,7 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
     status: (session, key, text) => {
       statuses.push({ session, key, text });
     },
+    requestRunner: async () => notFaked("requestRunner"),
     ...depsOverrides,
     secrets: {
       request: async () => notFaked("secrets.request"),

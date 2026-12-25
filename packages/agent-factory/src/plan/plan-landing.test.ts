@@ -239,11 +239,10 @@ describe("plans.finish on a landing stop", () => {
     }
   });
 
-  // The hook's parent is `flock` or git, whose parent is the process that lands.
-  const KILL_LANDING = "kill -9 $(ps -o ppid= -p $PPID)";
+  // The process that lands is the parent of an after_merge hook, and the parent of the git that runs a pre-push hook.
   const interruptions = [
-    { at: "in its after_merge hook, before it is recorded", afterMerge: [["bash", "-c", KILL_LANDING]], prePush: null },
-    { at: "at its push, after it is recorded", afterMerge: [], prePush: `#!/bin/bash\nrm "$0"\n${KILL_LANDING}\n` },
+    { at: "in its after_merge hook, before it is recorded", afterMerge: [["bash", "-c", "kill -9 $PPID"]], prePush: null },
+    { at: "at its push, after it is recorded", afterMerge: [], prePush: '#!/bin/bash\nrm "$0"\nkill -9 $(ps -o ppid= -p $PPID)\n' },
   ];
   test.each(interruptions)("a landing killed $at is finished by the next plans.finish, each step once", async ({ afterMerge, prePush }) => {
     const repo = await registeredRepo();

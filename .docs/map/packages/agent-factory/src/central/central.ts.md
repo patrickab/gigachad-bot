@@ -29,6 +29,7 @@ Central branches (contract central-branch): the one home of the concept, its ter
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](../task/ops.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
+- [`packages/agent-factory/src/task/upstream-runner.ts`](../task/upstream-runner.ts.md)
 - [`packages/agent-factory/src/task/worktree-sync.ts`](../task/worktree-sync.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 - [`packages/agent-factory/src/views/view-fixtures.ts`](../views/view-fixtures.ts.md)
@@ -54,7 +55,7 @@ Central branches (contract central-branch): the one home of the concept, its ter
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CentralBranch`](#interface-CentralBranch) | interface | ×8 | ×43 | One central branch, whatever its kind. | `packages/agent-factory/src/central/central.ts:28-39` |
-| [`targetMoved`](sync.ts.md#interface-targetMoved) | re-export | ×7 | ×7 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:188` |
+| [`targetMoved`](sync.ts.md#interface-targetMoved) | re-export | ×8 | ×9 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:188` |
 | [`ProofView`](proof.ts.md#interface-ProofView) | re-export | ×6 | ×9 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:176` |
 | [`proofView`](proof.ts.md#interface-proofView) | re-export | ×6 | ×7 | from packages/agent-factory/src/central/proof.ts | `packages/agent-factory/src/central/central.ts:168` |
 | [`RULES`](#interface-RULES) | constant | ×5 | ×7 |  | `packages/agent-factory/src/central/central.ts:113-141` |
@@ -113,7 +114,7 @@ One central branch, whatever its kind.
 
 <a id="interface-targetMoved"></a>
 
-**`targetMoved`** · `packages/agent-factory/src/central/central.ts:188` · re-export · ×7 files · ×7 uses
+**`targetMoved`** · `packages/agent-factory/src/central/central.ts:188` · re-export · ×8 files · ×9 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](sync.ts.md#interface-targetMoved)
 

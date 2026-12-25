@@ -97,6 +97,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       └── 0039_change_commit_order.sql          Number a user's changes in the order they become visible, so a device that reads on from the last `seq` it saw misses…
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            ?
+│   ├── gigachad-bot-catch-up.service             Deploys what other hosts landed (redeploy.sh catch-up); started by its timer
+│   ├── gigachad-bot-catch-up.timer               Also after the machine was off or asleep: another host's message reaches only a running one
 │   ├── gigachad-bot-dev.service                  The development stack of the main checkout. Only `install-systemd-service.sh --development` installs it: a production…
 │   ├── gigachad-bot-genai-host.service           Systemd user unit that keeps production's genai-host running, the service for model calls, agent threads and tools.
 │   ├── gigachad-bot-pi-engine.service            Systemd user unit that keeps the Pi engine running, the shared service in which all agent threads run.
@@ -153,6 +155,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │       ├── plugins.ts                        The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use.
 │   │       ├── preview.ts                        The agent tool that opens a file of the thread's working directory in the user's file panel.
 │   │       ├── process.ts                        The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends.
+│   │       ├── runners.ts                        The `request_gpu_runner`, `request_cpu_runner` and `request_ci_runner` tools of gigachad's MCP tool server: a place for…
 │   │       ├── secrets.ts                        The agent tools that ask the user for a secret and list the secret names a role may use, never showing values.
 │   │       ├── web.ts                            The agent tools for searching the web and reading a web page as Markdown.
 │   │       ├── widget.ts                         The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it.
@@ -362,6 +365,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── tasks.ts                      Stores the factory's list of tasks, one JSON record per task, and each task's start command and lock.
 │   │   │   │   ├── thread-task.ts                Runs a task's coder or documenter as an agent thread on the engine and drives its rounds to the merge.
 │   │   │   │   ├── tool-outbox.ts                Hands a thread coder's notes and questions to the task runner through a file, and checks both.
+│   │   │   │   ├── upstream-runner.ts            `bun upstream-runner.ts <repo> <branch>`: brings what other hosts landed into the local branch (`upstream.ts`) and…
+│   │   │   │   ├── upstream.ts                   A target branch and its upstream, which other hosts land on too: first come, first served.
 │   │   │   │   └── worktree-sync.ts              Decides when a running coder's worktree gets its moved target, and refuses its file tools' writes outside that worktree.
 │   │   │   ├── test-preload.ts                   Test setup loaded before every test file: keeps tests off the machine's real factory and removes what they leave behind.
 │   │   │   ├── views/                            Turns the factory's recorded state into what people and agents see: answers, cards, the work tree and agents table.
@@ -781,6 +786,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── run.sh                                        Starts the whole development stack with one command: agent engine, genai-host, preview gate, backend, frontend.
 ├── scripts/                                      Maintenance commands for developers: set up or refill the development database, refresh copied factory types.
 │   ├── dev-db-from-prod.sh                       Replaces the development database with a copy of production's, to try things on real data.
+│   ├── machine-job.sh                            Runs a project's job in a `screen` session reserved by `src/lib/machines.py`, on another machine or on this one.
 │   ├── machine-settings.sh                       Prints every setting of this machine, its effective value and where it comes from: one line `<entry> <value> <source>`…
 │   ├── setup-postgres.sh                         Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker.
 │   └── sync-factory-answers.sh                   Copies the installed agent factory's answer types and action schemas into the frontend.
@@ -820,6 +826,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── histories.py                      HTTP API for a user's saved chats: list, search, load, save, move, branch, merge and delete.
 │   │   │   ├── jupyter.py                        Lets the browser run notebooks: starts and stops a notebook's kernel and relays traffic to the Jupyter server.
 │   │   │   ├── latex.py                          HTTP API for LaTeX work: build a PDF, jump between source and PDF, find project roots, offer slide templates.
+│   │   │   ├── machines.py                       `/api/machines`: the machines whose compute agents may use (`lib.machines`), for the settings. Host access only.
 │   │   │   ├── models.py                         HTTP API for choosing models and prompts: model catalog, default models, provider usage limits and saved prompts.
 │   │   │   ├── neovim.py                         WebSocket that runs a real Neovim on the host as an editor in the browser, one process per connection.
 │   │   │   ├── ocr.py                            Streams the text and LaTeX formulas a vision model reads out of an image.
@@ -839,6 +846,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   └── workbench.py                      HTTP routes of the workbench: open LaTeX, Markdown and PDF files, create the first two, each with its own agent chats.
 │   │   ├── server.py                             The backend application: puts together all routes, browser access rules and background services.
 │   │   ├── sync.py                               Passes database change notifications on to each user's open browser tabs, so devices stay in sync.
+│   │   ├── ui.py                                 The UI at the host's own address: the static export `redeploy.sh` builds into `ui/current` of the state folder.
 │   │   └── websocket_origin.py                   Decides under which host names the backend answers and which web pages may reach it, to stop hostile sites.
 │   ├── c4/                                       The diagram service: parses, lays out and edits architecture diagrams for the Python backend.
 │   │   ├── .npmrc                                npm install policy of the diagram service: no dependency install scripts, only releases at least 7 days old.
@@ -1298,7 +1306,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── FactoryRows.tsx           The rows of the phone's factory: a wave with its progress and a task, each leading to its own screen. Used by the…
 │   │   │   │   │   ├── TaskScreen.tsx            One factory task on the phone (`/m/task`): its session, brief, handoff and changes, with exactly the commands the core…
 │   │   │   │   │   └── WaveScreen.tsx            One factory wave on the phone (`/m/wave`): its goal, tasks, reviews with their findings and open notes, the commands…
-│   │   │   │   ├── files/                        Read-only, full-screen views of a file on the phone: architecture diagram, Markdown document, saved plot or PDF.
+│   │   │   │   ├── files/                        Files on the phone: browse mounted folders and projects, read a file full screen, and edit text files.
 │   │   │   │   │   ├── ArchitectureFileView.tsx  Shows an architecture diagram read-only on the phone, with touch pan, pinch zoom and a fit button.
 │   │   │   │   │   ├── DiskFileScreen.tsx        One file of a mounted folder on the phone (`/m/file?path=`): image, PDF and HTML as such, text rendered with its source…
 │   │   │   │   │   ├── FileBrowser.tsx           The phone's files channel (`/m/files`): the mounted folders and the projects, one folder's entries, or one project's…
@@ -1400,6 +1408,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── FactorySidebar.tsx            The factory panel beside a session: tabs for its plans, wave analytics and the docs its agents load.
 │   │   │   │   ├── FactoryTool.tsx               Shows an agent's calls to the agent factory in the transcript, and supplies the collapsible row other tools reuse
 │   │   │   │   ├── FoldedContext.tsx             Works out which conversation turns an agent folded out of its context and draws the row that stands in for them
+│   │   │   │   ├── HostPicker.tsx                The host button (a computer icon) of a new session's composer: every host of the network (`/api/machines/hosts`), this…
 │   │   │   │   ├── InjectedContext.tsx           Draws the thin transcript line for text the system put into an agent's context, such as an ended background process
 │   │   │   │   ├── InsightBlockers.tsx           Analytics views of what holds the agent factory up: failed tool calls, waiting time per role and the error log
 │   │   │   │   ├── InsightCharts.tsx             Small hand-drawn chart kit for the factory's Analytics tab: bars, box plots, stacked bars and trends
@@ -1490,8 +1499,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── ProjectDashboard.tsx          A project's kanban board in a floating window: add, move and delete cards in Backlog, Doing and Done.
 │   │   │   ├── settings/                         The app's settings: model and reasoning choice, model providers, system prompts, theme, server address, Pi packages.
 │   │   │   │   ├── LazySettings.ts               Loads the prompt editor, model settings and Pi package gallery on demand, outside the start page's bundle.
+│   │   │   │   ├── MachinesWindow.tsx            The gigachad network (`/api/machines`): the map of its machines, below it the settings of the selected one.
 │   │   │   │   ├── ModelDropdown.tsx             The model picker: a dropdown with one tab per provider, plus the way into managing providers and default models.
 │   │   │   │   ├── ModelSettingsPanel.tsx        The "Manage models" view: add and remove model providers and models, pick Pi models, set the default models.
+│   │   │   │   ├── NetworkMap.tsx                The gigachad network as a read-only React Flow surface: this host in the middle, the workhorses left of it, the other…
 │   │   │   │   ├── ParamSlider.tsx               A labelled slider for whole-number settings, showing the current value.
 │   │   │   │   ├── PiPackageGallery.tsx          Window for browsing Pi extension packages on npm, seeing which are installed and copying the install command.
 │   │   │   │   ├── PromptEditor.tsx              Window for managing system prompts: edit, create, reorder and delete them, and insert reusable text blocks.
@@ -1665,6 +1676,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── answers.ts                    Generated copy of the agent factory's answer types: the shape of the published factory answers the frontend reads.
 │   │   │   ├── fileLinks.ts                      Recognises local file paths in agent answers and turns them into links that open the file
 │   │   │   ├── fuzzy.ts                          Fuzzy matching and ranking for the file pickers: scores how well a name or path fits typed letters
+│   │   │   ├── hostHandoff.ts                    The hand-over of a composer from one host's gigachad to another's, when the user switches hosts in it.
 │   │   │   ├── latexBuildQueue.ts                Queue that runs LaTeX builds one at a time and merges requests made meanwhile into one more build
 │   │   │   ├── models.ts                         Helpers for the model selector: translate model ids, name models and order their providers
 │   │   │   ├── palette.ts                        Gives code that cannot use CSS, such as canvas drawing and exports, the active theme's colours
@@ -1778,6 +1790,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── latex_templates.py                    Loads the LaTeX template sets that new documents and presentation slides are made from.
 │       ├── llm_json.py                           Pulls the JSON object out of a model's answer that wraps it in code fences or prose.
 │       ├── machine_settings.py                   This machine's settings for Python code: the values of `packages/machine-settings`, asked through its shell reader.
+│       ├── machines.py                           The machines whose compute this gigachad may use, and the choice of one for a task.
 │       ├── mime.py                               Guesses the content type of a file from its name and lists which file endings count as images.
 │       ├── mineru.py                             Converts a PDF into Markdown with its images by running the MinerU extraction tool.
 │       ├── model_provider_store.py               Stores the user's editable list of model providers, the default models and the order of the model selector's tabs.

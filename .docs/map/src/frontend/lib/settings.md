@@ -58,7 +58,7 @@ A changed user setting shows at once and is then saved; if saving fails, the ser
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DEVICE_SETTINGS`](settings/deviceSettings.ts.md#interface-DEVICE_SETTINGS) | constant | ×12 | ×19 |  | `src/frontend/lib/settings/deviceSettings.ts:64-96` |
-| [`useUserSetting`](settings/userSettings.ts.md#interface-useUserSetting) | function | ×11 | ×16 | One setting's value for the user and its setter; re-renders when it changes. | `src/frontend/lib/settings/userSettings.ts:165-168` |
+| [`useUserSetting`](settings/userSettings.ts.md#interface-useUserSetting) | function | ×12 | ×17 | One setting's value for the user and its setter; re-renders when it changes. | `src/frontend/lib/settings/userSettings.ts:165-168` |
 | [`useDeviceSetting`](settings/deviceSettings.ts.md#interface-useDeviceSetting) | function | ×7 | ×10 | One device setting's value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:109-113` |
 | [`rememberLastModel`](settings/userSettings.ts.md#interface-rememberLastModel) | function | ×4 | ×4 | Records `model` as the user's most recently used model (`last_model`); a model already recorded stores nothing. | `src/frontend/lib/settings/userSettings.ts:147-149` |
 | [`setUserSetting`](settings/userSettings.ts.md#interface-setUserSetting) | function | ×4 | ×4 | Changes one setting for the user: shown at once, stored on the server; a failed store reloads the server's value. | `src/frontend/lib/settings/userSettings.ts:133-144` |
@@ -73,7 +73,7 @@ A changed user setting shows at once and is then saved; if saving fails, the ser
 export const DEVICE_SETTINGS
 ```
 
-**`useUserSetting`** · `src/frontend/lib/settings/userSettings.ts:165-168` · function · ×11 files · ×16 uses
+**`useUserSetting`** · `src/frontend/lib/settings/userSettings.ts:165-168` · function · ×12 files · ×17 uses
 
 ```ts
 export function useUserSetting<K extends UserSettingName>(name: K): [UserSettings[K], (value: UserSettings[K]) => void]

@@ -42,6 +42,7 @@ import {
 } from "../base/git.ts";
 import { targetMoved } from "../central/central.ts";
 import { pushLanded, startLandHook } from "./land-hook.ts";
+import { refreshTarget } from "./upstream.ts";
 import { confirmCarriedNotes, mapGaps } from "./map-gaps.ts";
 import { mergeTask, prepareTaskBranch, rebaseWorktree, type MergeRecord } from "./merge.ts";
 import { commitAnswerDrafts, messageRoundDrafts, reviewedDrafts, runMerge, runRound, type PipelineSteps, type RoundResult } from "./pipeline.ts";
@@ -285,7 +286,7 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
       const gates = { gates: mergeGates, baseEnv: true, ownTests: wave !== null, ...roundGates };
       const recordAs: MergeRecord = { ...(await scope()), kind: "merge" };
       const changelog = [{ title: message.title, text: changelogText(message), origin: "Factory task" }];
-      const render = wave === null && renderFailed ? { renderFailed, changelog } : {};
+      const render = wave === null && renderFailed ? { renderFailed, changelog, refreshTarget: refreshTarget(root, task.mainBranch, config) } : {};
       const outcome = await mergeTask({ recordAs, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, intent, status: mergeStatus, message, stop: () => runner.cancelled, ...gates, ...render });
       // No worktree but the wave's own lands on a wave's central branch.
       if (wave === null && outcome.result.kind === "merged") await targetMoved(root, task.mainBranch);
@@ -457,6 +458,7 @@ async function withLandHook(deps: OpsDeps, current: Snapshot, drafts: Draft[], r
     const branch = current.task.mainBranch;
     if (renderFailure !== null) landedDrafts = withDoneFailure(landedDrafts, renderFailure);
     const push = await pushLanded(primary, branch, commit, config);
+    if (push?.isTargetMoved) await targetMoved(primary, branch);
     if (push !== null) landedDrafts = landedDrafts.flatMap((draft): Draft[] => (isMergeDraft(draft) ? [draft, customDraft("factory-push", { line: push.line })] : [draft]));
     const origin = (await deps.taskRecord())?.origin ?? null;
     await startLandHook({ repo: primary, branch, commit, plan: null, origin, commands: config.hooks.after_land, pushError: push?.error ?? null }, process.env);

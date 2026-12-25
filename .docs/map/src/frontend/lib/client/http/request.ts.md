@@ -67,8 +67,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`dataOf`](#interface-dataOf) | function | ×21 | ×157 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
-| [`apiClient`](#interface-apiClient) | constant | ×20 | ×158 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
+| [`dataOf`](#interface-dataOf) | function | ×21 | ×161 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
+| [`apiClient`](#interface-apiClient) | constant | ×20 | ×162 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
 | [`ApiError`](#interface-ApiError) | class | ×18 | ×24 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`fileForm`](#interface-fileForm) | function | ×6 | ×6 |  | `src/frontend/lib/client/http/request.ts:207-212` |
 | [`currentConnectionPool`](#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
@@ -83,7 +83,7 @@ Facts:
 
 <a id="interface-dataOf"></a>
 
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×21 files · ×157 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×21 files · ×161 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
@@ -93,7 +93,7 @@ The body of a 2xx answer; any other status rejects with ApiError.
 
 <a id="interface-apiClient"></a>
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×20 files · ×158 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:146` · constant · ×20 files · ×162 uses
 
 ```ts
 export const apiClient

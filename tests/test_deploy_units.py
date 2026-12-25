@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import shutil
 import socket
+import subprocess
 
 import pytest
 
@@ -44,6 +45,7 @@ PRODUCTION_UNITS = {
     "gigachad-bot-genai-host.service",
     "gigachad-bot-pi-engine.service",
     "gigachad-bot-preview-gate.service",
+    "gigachad-bot-catch-up.timer",
 }
 
 
@@ -75,7 +77,8 @@ def test_installer_installs_and_enables_only_the_units_of_its_profile(tmp_path: 
 
     bash_output(f"{checkout}/deploy/install-systemd-service.sh {option}", environment)
 
-    assert set(os.listdir(tmp_path / "config/systemd/user")) == units
+    installed_by_timer = {unit.replace(".timer", ".service") for unit in units if unit.endswith(".timer")}
+    assert set(os.listdir(tmp_path / "config/systemd/user")) == units | installed_by_timer
     assert set(os.listdir(enabled)) == units
 
 
@@ -153,6 +156,26 @@ def test_preview_gate_launcher_gives_the_gate_what_its_known_hosts_need(tmp_path
     launcher = run_script(checkout / "run-preview-gate.sh", {"HOME": str(home), "PATH": "/usr/local/bin:/usr/bin:/bin"}, "--prod")
 
     assert launcher.stdout.splitlines() == [f"{shims}/bun", "https://app.example production"], launcher.stderr
+
+
+@pytest.mark.parametrize(
+    ("machine_file", "origin", "warns"),
+    [
+        ("name: box\ntailnet: example.ts.net\n", "https://box.example.ts.net", False),
+        ("name: box\n", "", False),
+        ("nmae: box\n", "", True),
+    ],
+    ids=["with a tailnet", "without a tailnet", "refused file"],
+)
+def test_backend_starts_with_or_without_its_own_origin(tmp_path: Path, machine_file: str, origin: str, *, warns: bool):
+    path = tmp_path / "machine.yaml"
+    path.write_text(machine_file)
+    launcher = f'set -euo pipefail; source "{DEPLOY}/lib.sh"; origin="$(machine_origin)"; echo "started with <$origin>"'
+    result = subprocess.run(
+        ["bash", "-c", launcher], env={**os.environ, "GIGACHAD_MACHINE_FILE": str(path)}, capture_output=True, text=True, check=False
+    )
+    assert (result.returncode, result.stdout) == (0, f"started with <{origin}>\n"), result.stderr
+    assert ("cannot be read" in result.stderr) == warns
 
 
 @pytest.fixture

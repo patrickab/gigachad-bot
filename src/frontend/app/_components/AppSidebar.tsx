@@ -24,11 +24,12 @@ interface AppSidebarProps {
   onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void
   onEditPrompts: () => void
   onOpenPackages: () => void
+  onOpenMachines: () => void
   reveal: ChatReveal
 }
 
 /** The sidebar of the tab in front, fed only by stable callbacks and stores the chat stream never touches. */
-export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRenamed, onNewChat, onOpenItem, onEditPrompts, onOpenPackages, reveal }: AppSidebarProps) {
+export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRenamed, onNewChat, onOpenItem, onEditPrompts, onOpenPackages, onOpenMachines, reveal }: AppSidebarProps) {
   const { tab, updateConfig } = useTab()
   const { researchEnabled, searchEnabled } = useEnabledTools()
   // The workbench needs Neovim for the source (the setting carries the platform's check) and host access for its Pi chats and the LaTeX build;
@@ -38,8 +39,8 @@ export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRen
   const models = useResource("Models", modelsResource) ?? null
   const prompts = useResource("Prompts", promptsResource) ?? NO_PROMPTS
   const renderSettings = useCallback(() => (
-    <SettingsMenu prompts={prompts} config={tab.config} onConfigChange={updateConfig} onEditPrompts={onEditPrompts} onOpenPackages={onOpenPackages} models={models} researchEnabled={researchEnabled} searchEnabled={searchEnabled} />
-  ), [prompts, tab.config, updateConfig, onEditPrompts, onOpenPackages, models, researchEnabled, searchEnabled])
+    <SettingsMenu prompts={prompts} config={tab.config} onConfigChange={updateConfig} onEditPrompts={onEditPrompts} onOpenPackages={onOpenPackages} onOpenMachines={onOpenMachines} models={models} researchEnabled={researchEnabled} searchEnabled={searchEnabled} />
+  ), [prompts, tab.config, updateConfig, onEditPrompts, onOpenPackages, onOpenMachines, models, researchEnabled, searchEnabled])
   // Another chat's reveal marks no question of this one
   const activeQaIndex = reveal.historyFile === tab.historyFile ? reveal.qaIndex : null
 

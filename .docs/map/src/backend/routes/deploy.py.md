@@ -37,7 +37,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`REDEPLOY_SCRIPT`](#interface-REDEPLOY_SCRIPT) | constant | ×0 | ×0 |  | `src/backend/routes/deploy.py:10` |
 | [`REDEPLOY_UNIT`](#interface-REDEPLOY_UNIT) | constant | ×0 | ×0 |  | `src/backend/routes/deploy.py:11` |
-| [`post_redeploy`](#interface-post_redeploy) | function | ×0 | ×0 | Start `redeploy.sh` as a transient user unit, it restarts this backend so it cannot be our child. | `src/backend/routes/deploy.py:15-27` |
+| [`post_catch_up`](#interface-post_catch_up) | function | ×0 | ×0 | Take in what another host of the network landed; that host's `redeploy.sh` calls this. | `src/backend/routes/deploy.py:21-23` |
+| [`post_redeploy`](#interface-post_redeploy) | function | ×0 | ×0 | Deploy everything on this host; its other hosts are told by the run. | `src/backend/routes/deploy.py:15-17` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/deploy.py:8` |
 
 <a id="interface-REDEPLOY_SCRIPT"></a>
@@ -56,17 +57,25 @@ REDEPLOY_SCRIPT
 REDEPLOY_UNIT
 ```
 
+<a id="interface-post_catch_up"></a>
+
+**`post_catch_up`** · `src/backend/routes/deploy.py:21-23` · function · ×0 files · ×0 uses
+
+```python
+async def post_catch_up() -> None
+```
+
+Take in what another host of the network landed; that host's `redeploy.sh` calls this.
+
 <a id="interface-post_redeploy"></a>
 
-**`post_redeploy`** · `src/backend/routes/deploy.py:15-27` · function · ×0 files · ×0 uses
+**`post_redeploy`** · `src/backend/routes/deploy.py:15-17` · function · ×0 files · ×0 uses
 
 ```python
 async def post_redeploy() -> None
 ```
 
-Start `redeploy.sh` as a transient user unit, it restarts this backend so it cannot be our child.
-
-The fixed unit name refuses a second run while one is active (409).
+Deploy everything on this host; its other hosts are told by the run.
 
 <a id="interface-router"></a>
 

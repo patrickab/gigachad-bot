@@ -147,6 +147,8 @@ function useInsertion(insertion: PiInsertion | null, enabled: boolean, draftKey:
 }
 
 interface PiComposerProps {
+  /** The composer's input, for an owner that reads its draft. */
+  inputRef?: RefObject<ChatInputHandle | null>
   /** The thread's id, or a launcher's `new:<repo>`. */
   sessionKey: string
   /** Whose files `@` completes: a repo under `~/git`, or the session's folder. */
@@ -188,8 +190,9 @@ interface PiComposerProps {
 // The `terminal` tool's status line, "<n> running": shown inline next to the repo, it opens the floating terminal on the thread's processes
 const RUNNING_PROCESSES_STATUS = "agent-proc"
 
-export function PiComposer({ sessionKey, files: fileScope, running, disabled, commands, dialog, pending, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
-  const inputRef = useRef<ChatInputHandle>(null)
+export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, dialog, pending, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
+  const ownInputRef = useRef<ChatInputHandle>(null)
+  const inputRef = ownerInputRef ?? ownInputRef
   const draftKey = piDraftKey(sessionKey)
   // A launcher's key holds its repo's path, and the backend refuses slashes in an upload's conversation
   const uploadFolder = draftKey.replaceAll("/", "-")
@@ -218,11 +221,11 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
 
   useEffect(() => {
     if (editorText) inputRef.current?.updateText(() => editorText.text)
-  }, [editorText])
+  }, [editorText, inputRef])
 
   useEffect(() => {
     if (textDialog?.method === "editor" && textDialog.prefill) inputRef.current?.updateText(() => textDialog.prefill ?? "")
-  }, [textDialog])
+  }, [textDialog, inputRef])
 
   const handleSend = async (typed: string, attachments: Attachment[]): Promise<boolean | void> => {
     const mentions = attachments.filter(({ url }) => url.startsWith(PASTED_VIDEO_SCHEME)).map(({ url }) => `@${url.slice(PASTED_VIDEO_SCHEME.length)}`)

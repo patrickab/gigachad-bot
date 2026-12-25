@@ -47,6 +47,7 @@ from backend.routes import (
     histories,
     jupyter,
     latex,
+    machines,
     models,
     neovim,
     ocr,
@@ -66,6 +67,7 @@ from backend.routes import (
 from backend.routes.deps import is_foreign_thread
 from backend.routes.upstream import UPSTREAM_ERRORS
 from backend.sync import get_change_broker
+from backend.ui import UiFiles
 from backend.websocket_origin import ForeignOriginMiddleware, KnownHostMiddleware
 from config import CORS_ORIGINS, DESKTOP_APP_ORIGIN, is_cors_unsafe_for_production, is_preview
 from lib import (
@@ -246,6 +248,7 @@ for _router in (
     latex.router,
     workbench.router,
     deploy.router,
+    machines.router,
     file_roots.router,
     file_attach.router,
     file_git.router,
@@ -268,3 +271,6 @@ for _router in (
     decisions.router,
 ):
     app.include_router(_router)
+
+# Last: it takes every path no route above has.
+app.mount("/", UiFiles(), name="ui")

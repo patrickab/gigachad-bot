@@ -29,7 +29,7 @@ How a central branch follows its target (contracts central-branch and target-syn
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`targetMoved`](#interface-targetMoved) | function | ×9 | ×8 | Starts the detached run of `syncDependents` for `target` of the repository `cwd` lies in; a failure is only logged.… | `packages/agent-factory/src/central/sync.ts:270-282` |
+| [`targetMoved`](#interface-targetMoved) | function | ×10 | ×11 | Starts the detached run of `syncDependents` for `target` of the repository `cwd` lies in; a failure is only logged.… | `packages/agent-factory/src/central/sync.ts:270-282` |
 | [`SyncHooks`](#interface-SyncHooks) | interface | ×5 | ×4 | What a kind hands in for its central branches. | `packages/agent-factory/src/central/sync.ts:185-198` |
 | [`SyncRecords`](#interface-SyncRecords) | interface | ×5 | ×7 | What only the records of waves and plans tell of commits; they lie in higher areas, so the caller hands it in. | `packages/agent-factory/src/central/sync.ts:287-291` |
 | [`syncCentral`](#interface-syncCentral) | function | ×5 | ×5 | Merges the target's tip, or `sourceCommit` of it, into the central branch. | `packages/agent-factory/src/central/sync.ts:57-59` |
@@ -51,7 +51,7 @@ How a central branch follows its target (contracts central-branch and target-syn
 
 <a id="interface-targetMoved"></a>
 
-**`targetMoved`** · `packages/agent-factory/src/central/sync.ts:270-282` · function · ×9 files · ×8 uses
+**`targetMoved`** · `packages/agent-factory/src/central/sync.ts:270-282` · function · ×10 files · ×11 uses
 
 ```ts
 export async function targetMoved(cwd: string, target: string, env: RunnerEnv = process.env, origin: string | null = null): Promise<void>

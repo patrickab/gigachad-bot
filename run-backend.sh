@@ -176,6 +176,11 @@ fi
 # factory CLI (src/lib/factory_cli.py), whose runners inherit this PATH: it needs ~/.local/bin/factory, bun (linuxbrew)
 # and pi (mise), as genai-host's unit gives them.
 export PATH="$root_dir/.venv/bin:$HOME/.local/share/mise/shims:$HOME/.local/bin:/home/linuxbrew/.linuxbrew/bin:$PATH"
+# The host serves the UI at its own tailnet address (src/backend/ui.py): that page is as trusted as the listed ones.
+if [[ "$profile" == production && -n "${GIGACHAD_CORS_ORIGINS:-}" ]]; then
+    tailnet_origin="$(machine_origin)"
+    [[ -z "$tailnet_origin" ]] || export GIGACHAD_CORS_ORIGINS="$GIGACHAD_CORS_ORIGINS,$tailnet_origin"
+fi
 if ! command -v node >/dev/null; then
     printf 'error: node is not on PATH (%s); the C4 service cannot start\n' "$PATH" >&2
     exit 1

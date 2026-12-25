@@ -78,6 +78,10 @@ export interface AttachMenuItem {
 
 export interface ChatInputHandle {
   addAttachment: (att: Attachment) => void
+  /** The draft's attachments, without uploads still running. */
+  attachments: () => Attachment[]
+  /** Whether uploads still run: they are lost when the composer unmounts. */
+  isUploading: () => boolean
   /** Replace the draft text with `update(current)` and focus the input. */
   updateText: (update: (current: string) => string) => void
   /** Upload and attach files, e.g. a canvas screenshot put into a Pi chat. Videos go to `storeVideo` when given. */
@@ -137,13 +141,15 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
 
   useImperativeHandle(ref, () => ({
     addAttachment: drafts.add,
+    attachments: () => attachments,
+    isUploading: () => isUploading,
     updateText: (update) => {
       setText(update)
       requestAnimationFrame(() => editorRef.current?.focus())
     },
     addFiles: takeFiles,
     focus: () => editorRef.current?.focus(),
-  }), [drafts.add, setText, takeFiles])
+  }), [drafts.add, attachments, isUploading, setText, takeFiles])
 
   // Staged chips go after the typed text, verbatim
   const handleSubmit = () => {

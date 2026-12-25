@@ -84,6 +84,8 @@ Facts:
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
 - [`packages/agent-factory/src/task/task-steps.ts`](../task/task-steps.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
+- [`packages/agent-factory/src/task/upstream-runner.ts`](../task/upstream-runner.ts.md)
+- [`packages/agent-factory/src/task/upstream.ts`](../task/upstream.ts.md)
 - [`packages/agent-factory/src/task/worktree-sync.ts`](../task/worktree-sync.ts.md)
 - [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
@@ -112,8 +114,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×51 | ×255 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:193` |
-| [`Exec`](#interface-Exec) | type | ×18 | ×97 |  | `packages/agent-factory/src/base/run.ts:86` |
+| [`runCommand`](#interface-runCommand) | constant | ×53 | ×273 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:193` |
+| [`Exec`](#interface-Exec) | type | ×18 | ×98 |  | `packages/agent-factory/src/base/run.ts:86` |
 | [`CommandResult`](#interface-CommandResult) | interface | ×6 | ×15 |  | `packages/agent-factory/src/base/run.ts:70-84` |
 | [`isSandboxCall`](#interface-isSandboxCall) | function | ×4 | ×5 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:34-36` |
 | [`CommandRunner`](#interface-CommandRunner) | class | ×3 | ×4 |  | `packages/agent-factory/src/base/run.ts:195-225` |
@@ -130,7 +132,7 @@ Facts:
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:193` · constant · ×51 files · ×255 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:193` · constant · ×53 files · ×273 uses
 
 ```ts
 export const runCommand: Exec
@@ -140,7 +142,7 @@ Runs one command in its own process group, nothing can cancel it. For callers th
 
 <a id="interface-Exec"></a>
 
-**`Exec`** · `packages/agent-factory/src/base/run.ts:86` · type · ×18 files · ×97 uses
+**`Exec`** · `packages/agent-factory/src/base/run.ts:86` · type · ×18 files · ×98 uses
 
 ```ts
 export type Exec
