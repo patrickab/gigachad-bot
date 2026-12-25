@@ -40,7 +40,7 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`architecture_service.py`](lib/architecture_service.py.md)     | Applies edits to a project's architecture diagram, checks them and saves them, retrying when another edit came first. |
 | [`architecture_workspace.py`](lib/architecture_workspace.py.md) | Reads and saves a project's architecture diagram files, from the database or from a linked repository on disk. |
 | [`asset_store.py`](lib/asset_store.py.md)                       | Stores one user's binary files (uploads, PDFs, drawings, parsed output) in PostgreSQL. |
-| [`async_utils.py`](lib/async_utils.py.md)                       | Helpers for async code: iterate a blocking source without blocking, and take a lock per key. |
+| [`async_utils.py`](lib/async_utils.py.md)                       | Helper for async code: take a lock per key, so work on the same thing runs one after another. |
 | [`atomic_write.py`](lib/atomic_write.py.md)                     | Replaces a file on disk in one step, so readers never see half-written content. |
 | [`attachment_materialize.py`](lib/attachment_materialize.py.md) | Keeps each user's shared PDF library: the PDFs, their extracted markdown and images, and the Nextcloud copy. |
 | [`attachments.py`](lib/attachments.py.md)                       | Handles files attached to chats: uploads, their parsed text, and mounted files and project PDFs referenced in place. |
@@ -106,8 +106,8 @@ A user's message to an agent passes `thread_sends.py`, which adds what the agent
 | [`plugin_service.py`](lib/plugin_service.py.md)                 | Connects each backend worker to the one shared service that runs the project plugins |
 | [`plugins.py`](lib/plugins.py.md)                               | Finds the plugins of each project and starts, watches and stops the processes behind them |
 | [`postgres_data_store.py`](lib/postgres_data_store.py.md)       | Stores a user's documents in PostgreSQL behind the app's file-like storage interface |
-| [`postgres_pool.py`](lib/postgres_pool.py.md)                   | Keeps the one pool of PostgreSQL connections that a backend process shares |
-| [`preview_cleanup.py`](lib/preview_cleanup.py.md)               | Background job that stops unused live previews and removes those of finished workspaces |
+| [`postgres_pool.py`](lib/postgres_pool.py.md)                   | Keeps the pool of PostgreSQL connections a backend process shares, and listens to notification channels beside it |
+| [`preview_cleanup.py`](lib/preview_cleanup.py.md)               | Background job that stops idle live previews and removes those of finished workspaces, removed tasks and dead reviews |
 | [`process_owner.py`](lib/process_owner.py.md)                   | Ends programs the backend started and marked as its own, at its shutdown or at the next start after a crash |
 | [`project_rename.py`](lib/project_rename.py.md)                 | Renames a project or moves one stored document, rewriting references to it in the app's documents in one transaction. |
 | [`project_store.py`](lib/project_store.py.md)                   | Stores a user's projects: the catalog, and each project's kanban cards, open tabs, file list and linked folder. |

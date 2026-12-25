@@ -16,14 +16,17 @@ Provides:
 
 Invariants:
 - The variables `lib.factory_cli` lists as backend-only, such as `PGPASSWORD`, are not passed to the command; any other secret in the backend's environment is, such as `POSTGRES_PASSWORD_DEV` from `~/.secrets`
-- An exit code of None means the run reached the timeout; the command was killed then, unless bash itself had already exited
+- An exit code of None means the run reached the timeout; its process group was sent SIGKILL before the run is reported
+- A run cancelled while it waits for the shell or for the rest of its output kills the process group too
 - A read-only run never falls back to a writable one: without bubblewrap it does not start
 - A part handed over as context holds an object; anything else raises `TypeError`
 
 Facts:
+- The command writes to a pipe made here, not to `asyncio.subprocess.PIPE`: with that one, Python 3.12's `Process.wait` returns only when the pipe closes, so a background child would hold the run up to the timeout
+- The event loop keeps reading the pipe after the answer: closing it would end a background child with SIGPIPE at its next write. The pipe closes with the backend process
+- A run ends when the shell exits; a background child that holds the pipe open delays the answer by the output grace of 0.5 seconds
+- A child that made its own session (`setsid`) is outside the process group and survives the kill
 - The timeout of 600 seconds exists because an HTTP request cannot wait forever; Pi's own `!` has none
-- A run ends when the output pipe closes, not when bash exits: a background child that keeps the pipe open holds it up to the timeout
-- The process group is killed only while bash itself has no exit code yet, so a background child of a bash that already exited is not killed
 - Output is trimmed while it is read, so a command that prints endlessly does not fill memory
 
 ## Directory

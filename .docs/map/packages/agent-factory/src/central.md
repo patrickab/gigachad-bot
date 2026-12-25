@@ -69,8 +69,8 @@ When a target moved or its checks passed, `sync.ts` starts a background run that
 | [`proveCentral`](central/proof.ts.md#interface-proveCentral) | function | ×4 | ×4 | The id of the proof of `branch`'s tip `commit`; null when it is green without one (`needsProof`). | `packages/agent-factory/src/central/proof.ts:231-236` |
 | [`syncCentral`](central/sync.ts.md#interface-syncCentral) | re-export | ×4 | ×5 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:183` |
 | [`syncCentral`](central/sync.ts.md#interface-syncCentral) | function | ×4 | ×5 | Merges the target's tip, or `sourceCommit` of it, into the central branch. | `packages/agent-factory/src/central/sync.ts:57-59` |
-| [`tipOf`](central/sync.ts.md#interface-tipOf) | re-export | ×4 | ×8 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:189` |
-| [`tipOf`](central/sync.ts.md#interface-tipOf) | function | ×4 | ×8 | The commit `branch` of `repo` points at. | `packages/agent-factory/src/central/sync.ts:37-39` |
+| [`tipOf`](central/sync.ts.md#interface-tipOf) | re-export | ×4 | ×9 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:189` |
+| [`tipOf`](central/sync.ts.md#interface-tipOf) | function | ×4 | ×9 | The commit `branch` of `repo` points at. | `packages/agent-factory/src/central/sync.ts:37-39` |
 | [`affectedFiles`](central/sync.ts.md#interface-affectedFiles) | re-export | ×3 | ×4 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:179` |
 | [`affectedFiles`](central/sync.ts.md#interface-affectedFiles) | function | ×3 | ×4 | The changed files that matter to the touched ones, sorted: changed ∩ touched, plus each changed file a touched file… | `packages/agent-factory/src/central/sync.ts:307-314` |
 | [`changedFiles`](central/sync.ts.md#interface-changedFiles) | re-export | ×3 | ×4 | from packages/agent-factory/src/central/sync.ts | `packages/agent-factory/src/central/central.ts:180` |
@@ -246,11 +246,11 @@ Merges the target's tip, or `sourceCommit` of it, into the central branch.
 - With `proof` only a green commit is merged, else `deferred: "unproven"`; without, the commit as it is
 - The caller holds what keeps its agents from writing meanwhile
 
-**`tipOf`** · `packages/agent-factory/src/central/central.ts:189` · re-export · ×4 files · ×8 uses
+**`tipOf`** · `packages/agent-factory/src/central/central.ts:189` · re-export · ×4 files · ×9 uses
 
 Defined in [`packages/agent-factory/src/central/sync.ts`](central/sync.ts.md#interface-tipOf)
 
-**`tipOf`** · `packages/agent-factory/src/central/sync.ts:37-39` · function · ×4 files · ×8 uses
+**`tipOf`** · `packages/agent-factory/src/central/sync.ts:37-39` · function · ×4 files · ×9 uses
 
 ```ts
 export function tipOf(repo: string, branch: string): Promise<string>

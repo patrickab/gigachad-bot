@@ -43,8 +43,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ownerNotesPath`](#interface-ownerNotesPath) | constant | ×2 | ×2 |  | `packages/agent-factory/src/plan/owner-notes.ts:25` |
 | [`appendOwnerNotes`](#interface-appendOwnerNotes) | function | ×1 | ×2 | Appends the owner entries of `waves` to the plan's owner notes, creating the file with its four sections when the first… | `packages/agent-factory/src/plan/owner-notes.ts:57-70` |
-| [`ownerNotesPath`](#interface-ownerNotesPath) | constant | ×1 | ×1 |  | `packages/agent-factory/src/plan/owner-notes.ts:25` |
+| [`waveOwnerNotes`](#interface-waveOwnerNotes) | function | ×1 | ×1 | The owner entries of the wave's closing; [] without one or written before entries carried an audience. | `packages/agent-factory/src/plan/owner-notes.ts:28-32` |
+
+<a id="interface-ownerNotesPath"></a>
+
+**`ownerNotesPath`** · `packages/agent-factory/src/plan/owner-notes.ts:25` · constant · ×2 files · ×2 uses
+
+```ts
+export const ownerNotesPath
+```
 
 <a id="interface-appendOwnerNotes"></a>
 
@@ -57,10 +66,12 @@ export async function appendOwnerNotes(store: string, waves: readonly WaveFile[]
 Appends the owner entries of `waves` to the plan's owner notes, creating the file with its four sections when the
 first entry comes; answers how many it appended.
 
-<a id="interface-ownerNotesPath"></a>
+<a id="interface-waveOwnerNotes"></a>
 
-**`ownerNotesPath`** · `packages/agent-factory/src/plan/owner-notes.ts:25` · constant · ×1 files · ×1 uses
+**`waveOwnerNotes`** · `packages/agent-factory/src/plan/owner-notes.ts:28-32` · function · ×1 files · ×1 uses
 
 ```ts
-export const ownerNotesPath
+export function waveOwnerNotes(wave: WaveFile): OwnerNote[]
 ```
+
+The owner entries of the wave's closing; [] without one or written before entries carried an audience.

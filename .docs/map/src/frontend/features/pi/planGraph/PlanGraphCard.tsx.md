@@ -16,6 +16,7 @@ Invariants:
 - It renders again only for a new `data` object or another level of detail: anything new it shows has to come in through `data`
 - The size comes from the layout, never from the content: every text is cut to the lines that fit
 - Only the two buttons take the pointer, so a press on an open frame's body reaches the surface and clears the selection
+- Where the state is shown as a sign alone, hidden text gives state and issue in words, so that the select button's accessible name tells them
 
 Facts:
 - The header is passed as content and not through the shared card's `header`: that would remount the open button on opening, which then loses the focus

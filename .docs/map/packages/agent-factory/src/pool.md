@@ -65,21 +65,21 @@ A launch first queues for a folder, or takes one at once when its parent waits f
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`lookPiSlots`](pool/pi-slots.ts.md#interface-lookPiSlots) | function | ×10 | ×9 | The pool as it is, read without a lock. | `packages/agent-factory/src/pool/pi-slots.ts:325-327` |
+| [`lookPiSlots`](pool/pi-slots.ts.md#interface-lookPiSlots) | function | ×10 | ×9 | The pool as it is, read without a lock. | `packages/agent-factory/src/pool/pi-slots.ts:350-352` |
 | [`PiEvent`](pool/pi-slot-host.ts.md#interface-PiEvent) | type | ×9 | ×23 | One object of pi's rpc stdout, unchanged. | `packages/agent-factory/src/pool/pi-slot-host.ts:40` |
-| [`PiSlot`](pool/pi-slots.ts.md#interface-PiSlot) | interface | ×6 | ×8 |  | `packages/agent-factory/src/pool/pi-slots.ts:38-43` |
-| [`SlotOwner`](pool/pi-slots.ts.md#interface-SlotOwner) | interface | ×6 | ×7 |  | `packages/agent-factory/src/pool/pi-slots.ts:45-48` |
-| [`SlotDependencies`](pool/pi-slots-folder.ts.md#interface-SlotDependencies) | type | ×4 | ×7 | The cross-repository dependencies a slot folder links, as shared checkouts of the plan `plan` (its name). | `packages/agent-factory/src/pool/pi-slots-folder.ts:32` |
+| [`PiSlot`](pool/pi-slots.ts.md#interface-PiSlot) | interface | ×6 | ×8 |  | `packages/agent-factory/src/pool/pi-slots.ts:40-45` |
+| [`SlotOwner`](pool/pi-slots.ts.md#interface-SlotOwner) | interface | ×6 | ×7 |  | `packages/agent-factory/src/pool/pi-slots.ts:47-50` |
+| [`SlotDependencies`](pool/pi-slots-folder.ts.md#interface-SlotDependencies) | type | ×4 | ×7 | The cross-repository dependencies a slot folder links, as shared checkouts of the plan `plan` (its name). | `packages/agent-factory/src/pool/pi-slots-folder.ts:34` |
 | [`isAssistantEnd`](pool/pi-slot-host.ts.md#interface-isAssistantEnd) | constant | ×3 | ×3 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:362` |
 | [`lookReadingFolders`](pool/reading-folders.ts.md#interface-lookReadingFolders) | function | ×3 | ×3 | The pool as it is, read without a lock: the shape of `lookPiSlots`. | `packages/agent-factory/src/pool/reading-folders.ts:53-55` |
-| [`refreshSlotPackages`](pool/pi-slots-folder.ts.md#interface-refreshSlotPackages) | function | ×3 | ×5 | Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from what its node_modules match; the… | `packages/agent-factory/src/pool/pi-slots-folder.ts:84-91` |
+| [`refreshSlotPackages`](pool/pi-slots-folder.ts.md#interface-refreshSlotPackages) | function | ×3 | ×5 | Reinstalls the packages of the pi-slot folder `dir` whose lockfile differs from what its node_modules match; the… | `packages/agent-factory/src/pool/pi-slots-folder.ts:86-90` |
 | [`AgentRun`](pool/pi-slot-host.ts.md#interface-AgentRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:52-60` |
 | [`Assignment`](pool/pi-slot-host.ts.md#interface-Assignment) | interface | ×2 | ×4 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:28-37` |
 | [`CoreRequest`](pool/core-budget.ts.md#interface-CoreRequest) | type | ×2 | ×2 | A browser is never booked. | `packages/agent-factory/src/pool/core-budget.ts:37` |
 | [`SlotWait`](pool/pi-slot-host.ts.md#interface-SlotWait) | interface | ×2 | ×3 | When a launch asked for its folder and when it got it, ISO; `folders` only for a reading role. | `packages/agent-factory/src/pool/pi-slot-host.ts:322-326` |
-| [`acquireSlot`](pool/pi-slots.ts.md#interface-acquireSlot) | function | ×2 | ×2 | A lease on a slot of `repo` whose folder is at exactly `checkout`, once this owner's queue turn came; null when… | `packages/agent-factory/src/pool/pi-slots.ts:150-152` |
+| [`acquireSlot`](pool/pi-slots.ts.md#interface-acquireSlot) | function | ×2 | ×2 | A lease on a slot of `repo` whose folder is at exactly `checkout`, once this owner's queue turn came; null when… | `packages/agent-factory/src/pool/pi-slots.ts:158-160` |
 | [`isWaitingForCores`](pool/core-budget.ts.md#interface-isWaitingForCores) | function | ×2 | ×2 | Whether one of `pids`, or a child of one (a runner's Pi runs the per-turn gates), waits for cores now. | `packages/agent-factory/src/pool/core-budget.ts:275-279` |
-| [`pinnedSlot`](pool/pi-slots.ts.md#interface-pinnedSlot) | function | ×2 | ×2 | The slot pinned to `owner`; null when none. | `packages/agent-factory/src/pool/pi-slots.ts:184-187` |
+| [`pinnedSlot`](pool/pi-slots.ts.md#interface-pinnedSlot) | function | ×2 | ×2 | The slot pinned to `owner`; null when none. | `packages/agent-factory/src/pool/pi-slots.ts:192-195` |
 | [`recordLaunch`](pool/pi-slot-host.ts.md#interface-recordLaunch) | function | ×2 | ×2 | Records the `launch` fact of `assignment` (awaited: call it before `startAgent`) and the slot wait before it; the… | `packages/agent-factory/src/pool/pi-slot-host.ts:368-402` |
 | [`startAgent`](pool/pi-slot-host.ts.md#interface-startAgent) | function | ×2 | ×2 | Runs `assignment` in the slot's warm pi, starting or replacing its host first when needed. | `packages/agent-factory/src/pool/pi-slot-host.ts:138-148` |
 | [`withBorrowedFolder`](pool/borrowed-folder.ts.md#interface-withBorrowedFolder) | function | ×2 | ×2 | Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only. | `packages/agent-factory/src/pool/borrowed-folder.ts:19-31` |
@@ -87,22 +87,22 @@ A launch first queues for a folder, or takes one at once when its parent waits f
 | [`LaunchRecord`](pool/pi-slot-host.ts.md#interface-LaunchRecord) | interface | ×1 | ×2 | A recorded launch: give it every event of the agent, then its exit. | `packages/agent-factory/src/pool/pi-slot-host.ts:329-332` |
 | [`RATE_LIMIT_PATTERN`](pool/pi-slot-host.ts.md#interface-RATE_LIMIT_PATTERN) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:336` |
 | [`RunEnd`](pool/pi-slot-host.ts.md#interface-RunEnd) | interface | ×1 | ×5 |  | `packages/agent-factory/src/pool/pi-slot-host.ts:42-45` |
-| [`SlotLease`](pool/pi-slots.ts.md#interface-SlotLease) | interface | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots.ts:50-54` |
+| [`SlotLease`](pool/pi-slots.ts.md#interface-SlotLease) | interface | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots.ts:52-56` |
 | [`acquireReadingFolder`](pool/reading-folders.ts.md#interface-acquireReadingFolder) | function | ×1 | ×1 | A lease on a reading folder of `repo` whose files are exactly `commit`; null when `stop()` turned true while queued. A… | `packages/agent-factory/src/pool/reading-folders.ts:39-50` |
 | [`appLines`](pool/app-claims.ts.md#interface-appLines) | function | ×1 | ×2 |  | `packages/agent-factory/src/pool/app-claims.ts:55-57` |
 | [`appSlotsOf`](pool/app-claims.ts.md#interface-appSlotsOf) | function | ×1 | ×3 | The apps `folder`'s `factory.yaml` declares; undefined without any. Throws on a file that does not parse. | `packages/agent-factory/src/pool/app-claims.ts:50-53` |
 | [`closeBrowser`](pool/app-claims.ts.md#interface-closeBrowser) | function | ×1 | ×1 | Closes the browser of `session`; agent-browser exits 0 also when none runs. | `packages/agent-factory/src/pool/app-claims.ts:125-128` |
-| [`pinSlot`](pool/pi-slots.ts.md#interface-pinSlot) | function | ×1 | ×1 | Leases a slot of `repo` at `checkout` at once and pins it to `owner`; null when no slot is free or evictable within the… | `packages/agent-factory/src/pool/pi-slots.ts:165-181` |
+| [`pinSlot`](pool/pi-slots.ts.md#interface-pinSlot) | function | ×1 | ×1 | Leases a slot of `repo` at `checkout` at once and pins it to `owner`; null when no slot is free or evictable within the… | `packages/agent-factory/src/pool/pi-slots.ts:173-189` |
 | [`pool`](pool/pool.ts.md#interface-pool) | function | ×1 | ×1 |  | `packages/agent-factory/src/pool/pool.ts:83-152` |
 | [`releaseApps`](pool/app-claims.ts.md#interface-releaseApps) | function | ×1 | ×1 | Frees what `folder` has, a claim still running included, and closes its browser; false when it has nothing. After a… | `packages/agent-factory/src/pool/app-claims.ts:111-122` |
 | [`runBooked`](pool/core-budget.ts.md#interface-runBooked) | function | ×1 | ×1 | Runs `argv` measured on the cores of `request`, once they are free; at once and unbooked inside a booked command. | `packages/agent-factory/src/pool/core-budget.ts:211-232` |
 | [`runBookedAttached`](pool/core-budget.ts.md#interface-runBookedAttached) | function | ×1 | ×1 | `runBooked` for a command line, on this process's own streams and in `folder` (absent: the caller's): the command's… | `packages/agent-factory/src/pool/core-budget.ts:235-260` |
 | [`runInBorrowedFolder`](pool/borrowed-folder.ts.md#interface-runInBorrowedFolder) | function | ×1 | ×1 | Runs `argv` booked as a probe, in a folder borrowed at the HEAD commit of `cwd`'s worktree, in the same relative… | `packages/agent-factory/src/pool/borrowed-folder.ts:34-46` |
 | [`serveApp`](pool/app-claims.ts.md#interface-serveApp) | function | ×1 | ×1 | Gives `folder` a warm `app` (or brings the one it has) to its current files. The folder keeps one app at a time. | `packages/agent-factory/src/pool/app-claims.ts:82-97` |
-| [`unpinSlot`](pool/pi-slots.ts.md#interface-unpinSlot) | function | ×1 | ×1 | Frees the slot pinned to `owner` as a lease's release does (checkout detached, owner cleared, shrink to the cap);… | `packages/agent-factory/src/pool/pi-slots.ts:190-193` |
+| [`unpinSlot`](pool/pi-slots.ts.md#interface-unpinSlot) | function | ×1 | ×1 | Frees the slot pinned to `owner` as a lease's release does (checkout detached, owner cleared, shrink to the cap);… | `packages/agent-factory/src/pool/pi-slots.ts:198-201` |
 | [`visitedApp`](pool/app-claims.ts.md#interface-visitedApp) | function | ×1 | ×1 | The app `folder` has for its browser, null without one. Refused once the pool took it back. | `packages/agent-factory/src/pool/app-claims.ts:100-108` |
 
-**`lookPiSlots`** · `packages/agent-factory/src/pool/pi-slots.ts:325-327` · function · ×10 files · ×9 uses
+**`lookPiSlots`** · `packages/agent-factory/src/pool/pi-slots.ts:350-352` · function · ×10 files · ×9 uses
 
 ```ts
 export async function lookPiSlots(): Promise<PiSlotsLook>
@@ -118,19 +118,19 @@ export type PiEvent
 
 One object of pi's rpc stdout, unchanged.
 
-**`PiSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:38-43` · interface · ×6 files · ×8 uses
+**`PiSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:40-45` · interface · ×6 files · ×8 uses
 
 ```ts
 export interface PiSlot
 ```
 
-**`SlotOwner`** · `packages/agent-factory/src/pool/pi-slots.ts:45-48` · interface · ×6 files · ×7 uses
+**`SlotOwner`** · `packages/agent-factory/src/pool/pi-slots.ts:47-50` · interface · ×6 files · ×7 uses
 
 ```ts
 export interface SlotOwner
 ```
 
-**`SlotDependencies`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:32` · type · ×4 files · ×7 uses
+**`SlotDependencies`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:34` · type · ×4 files · ×7 uses
 
 ```ts
 export type SlotDependencies
@@ -152,7 +152,7 @@ export async function lookReadingFolders(): Promise<PiSlotsLook>
 
 The pool as it is, read without a lock: the shape of `lookPiSlots`.
 
-**`refreshSlotPackages`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:84-91` · function · ×3 files · ×5 uses
+**`refreshSlotPackages`** · `packages/agent-factory/src/pool/pi-slots-folder.ts:86-90` · function · ×3 files · ×5 uses
 
 ```ts
 export async function refreshSlotPackages(dir: string): Promise<string[]>
@@ -188,7 +188,7 @@ export interface SlotWait
 
 When a launch asked for its folder and when it got it, ISO; `folders` only for a reading role.
 
-**`acquireSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:150-152` · function · ×2 files · ×2 uses
+**`acquireSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:158-160` · function · ×2 files · ×2 uses
 
 ```ts
 export async function acquireSlot(input: FolderRequest): Promise<SlotLease | null>
@@ -207,7 +207,7 @@ export async function isWaitingForCores(pids: readonly number[]): Promise<boolea
 
 Whether one of `pids`, or a child of one (a runner's Pi runs the per-turn gates), waits for cores now.
 
-**`pinnedSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:184-187` · function · ×2 files · ×2 uses
+**`pinnedSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:192-195` · function · ×2 files · ×2 uses
 
 ```ts
 export async function pinnedSlot(owner: SlotOwner): Promise<PiSlot | null>
@@ -269,7 +269,7 @@ export const RATE_LIMIT_PATTERN
 export interface RunEnd
 ```
 
-**`SlotLease`** · `packages/agent-factory/src/pool/pi-slots.ts:50-54` · interface · ×1 files · ×1 uses
+**`SlotLease`** · `packages/agent-factory/src/pool/pi-slots.ts:52-56` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SlotLease
@@ -314,7 +314,7 @@ export async function closeBrowser(exec: Exec, session: string): Promise<void>
 
 Closes the browser of `session`; agent-browser exits 0 also when none runs.
 
-**`pinSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:165-181` · function · ×1 files · ×1 uses
+**`pinSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:173-189` · function · ×1 files · ×1 uses
 
 ```ts
 export async function pinSlot(input: {
@@ -377,7 +377,7 @@ export async function serveApp(exec: Exec, folder: string, action: "claim" | "re
 
 Gives `folder` a warm `app` (or brings the one it has) to its current files. The folder keeps one app at a time.
 
-**`unpinSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:190-193` · function · ×1 files · ×1 uses
+**`unpinSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:198-201` · function · ×1 files · ×1 uses
 
 ```ts
 export async function unpinSlot(owner: SlotOwner): Promise<void>

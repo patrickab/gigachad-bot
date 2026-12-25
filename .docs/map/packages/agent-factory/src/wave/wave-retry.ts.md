@@ -39,6 +39,7 @@ Facts:
 - [`packages/agent-factory/src/central/central.ts`](../central/central.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
+- [`packages/agent-factory/src/wave/wave-fixes.ts`](wave-fixes.ts.md)
 - [`packages/agent-factory/src/wave/wave-proof-gate.ts`](wave-proof-gate.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
@@ -54,14 +55,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`retryOnGreenTarget`](#interface-retryOnGreenTarget) | function | ×1 | ×1 | Retries a wave blocked by gates through `retryWave` when the tip of one of `branches` (the branches it descends from)… | `packages/agent-factory/src/wave/wave-retry.ts:98-108` |
-| [`retryWave`](#interface-retryWave) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-retry.ts:41-84` |
-| [`RetryBase`](#interface-RetryBase) | type | ×0 | ×0 | The tip of the wave's target a retry works from; `conflict` when syncing a plan's central branch conflicts. | `packages/agent-factory/src/wave/wave-retry.ts:24` |
-| [`isRetryDue`](#interface-isRetryDue) | function | ×0 | ×0 | Whether a wave blocked by gates gets its one automatic retry on a tip: the tip's first passing proof ended after the… | `packages/agent-factory/src/wave/wave-retry.ts:87-92` |
+| [`retryOnGreenTarget`](#interface-retryOnGreenTarget) | function | ×1 | ×1 | Retries a wave blocked by gates through `retryWave` when the tip of one of `branches` (the branches it descends from)… | `packages/agent-factory/src/wave/wave-retry.ts:103-113` |
+| [`retryWave`](#interface-retryWave) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-retry.ts:44-89` |
+| [`RetryBase`](#interface-RetryBase) | type | ×0 | ×0 | The tip of the wave's target a retry works from; `conflict` when syncing a plan's central branch conflicts. | `packages/agent-factory/src/wave/wave-retry.ts:27` |
+| [`isRetryDue`](#interface-isRetryDue) | function | ×0 | ×0 | Whether a wave blocked by gates gets its one automatic retry on a tip: the tip's first passing proof ended after the… | `packages/agent-factory/src/wave/wave-retry.ts:92-97` |
 
 <a id="interface-retryOnGreenTarget"></a>
 
-**`retryOnGreenTarget`** · `packages/agent-factory/src/wave/wave-retry.ts:98-108` · function · ×1 files · ×1 uses
+**`retryOnGreenTarget`** · `packages/agent-factory/src/wave/wave-retry.ts:103-113` · function · ×1 files · ×1 uses
 
 ```ts
 export async function retryOnGreenTarget(fold: WaveFold, branches: readonly string[], env: RunnerEnv, retryBase: RetryBase): Promise<boolean>
@@ -72,7 +73,7 @@ is due (`isRetryDue`); a retry that did not end blocked again notes it to the su
 
 <a id="interface-retryWave"></a>
 
-**`retryWave`** · `packages/agent-factory/src/wave/wave-retry.ts:41-84` · function · ×1 files · ×1 uses
+**`retryWave`** · `packages/agent-factory/src/wave/wave-retry.ts:44-89` · function · ×1 files · ×1 uses
 
 ```ts
 export async function retryWave(waveId: string, env: RunnerEnv | undefined, retryBase: RetryBase): Promise<RetryResult>
@@ -80,7 +81,7 @@ export async function retryWave(waveId: string, env: RunnerEnv | undefined, retr
 
 <a id="interface-RetryBase"></a>
 
-**`RetryBase`** · `packages/agent-factory/src/wave/wave-retry.ts:24` · type · ×0 files · ×0 uses
+**`RetryBase`** · `packages/agent-factory/src/wave/wave-retry.ts:27` · type · ×0 files · ×0 uses
 
 ```ts
 export type RetryBase
@@ -90,7 +91,7 @@ The tip of the wave's target a retry works from; `conflict` when syncing a plan'
 
 <a id="interface-isRetryDue"></a>
 
-**`isRetryDue`** · `packages/agent-factory/src/wave/wave-retry.ts:87-92` · function · ×0 files · ×0 uses
+**`isRetryDue`** · `packages/agent-factory/src/wave/wave-retry.ts:92-97` · function · ×0 files · ×0 uses
 
 ```ts
 export function isRetryDue(fold: Pick<WaveFold, "stage" | "reason" | "spent">, tipProofs: readonly Pick<ProofView, "state" | "endedAt">[]): boolean

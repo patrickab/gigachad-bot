@@ -78,8 +78,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RunnerEnv`](#interface-RunnerEnv) | type | ×33 | ×83 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:19` |
-| [`onPath`](#interface-onPath) | function | ×10 | ×12 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:22-24` |
+| [`RunnerEnv`](#interface-RunnerEnv) | type | ×33 | ×84 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:19` |
+| [`onPath`](#interface-onPath) | function | ×10 | ×11 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:22-24` |
 | [`stopProcesses`](#interface-stopProcesses) | function | ×6 | ×6 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:219-235` |
 | [`spawnDetached`](#interface-spawnDetached) | function | ×2 | ×2 | Starts `command` (through `runnerSpawn`) detached in `cwd` with `env`, output appended to `logPath`. Resolves with its… | `packages/agent-factory/src/base/spawn.ts:187-199` |
 | [`browserScope`](#interface-browserScope) | function | ×1 | ×1 | The command line that runs `command`, which may start a browser, in a scope of its own in `BROWSER_SLICE`; the command… | `packages/agent-factory/src/base/spawn.ts:111-122` |
@@ -89,7 +89,7 @@ Facts:
 
 <a id="interface-RunnerEnv"></a>
 
-**`RunnerEnv`** · `packages/agent-factory/src/base/spawn.ts:19` · type · ×33 files · ×83 uses
+**`RunnerEnv`** · `packages/agent-factory/src/base/spawn.ts:19` · type · ×33 files · ×84 uses
 
 ```ts
 export type RunnerEnv
@@ -99,7 +99,7 @@ The environment of the runners a caller starts (`process.env` when it gives none
 
 <a id="interface-onPath"></a>
 
-**`onPath`** · `packages/agent-factory/src/base/spawn.ts:22-24` · function · ×10 files · ×12 uses
+**`onPath`** · `packages/agent-factory/src/base/spawn.ts:22-24` · function · ×10 files · ×11 uses
 
 ```ts
 export function onPath(binary: string): string | null
