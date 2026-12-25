@@ -65,6 +65,8 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 ## Imports from
 
 - [`src/frontend/components/content/`](../components/content.md)
+- [`src/frontend/components/content/passages/`](../components/content/passages.md)
+- [`src/frontend/components/content/pdf/`](../components/content/pdf.md)
 - [`src/frontend/components/diagram/`](../components/diagram.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/components/ui/file-tree/`](../components/ui/file-tree.md)
@@ -131,12 +133,13 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`LazyPdfAssistant`](editor/pdf/LazyPdfAssistant.ts.md#interface-LazyPdfAssistant) | constant | ×1 | ×2 | Own module, like LazyAnnotatedPdfViewer: a static import would put the PDF assistant and its chat in the start page's… | `src/frontend/features/editor/pdf/LazyPdfAssistant.ts:6-9` |
 | [`LazySharedCanvas`](editor/canvas/LazyCanvas.ts.md#interface-LazySharedCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:25-28` |
 | [`NO_NOTES`](editor/diff/useReviewSession.ts.md#interface-NO_NOTES) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:26` |
-| [`NeovimCommand`](editor/neovimProtocol.ts.md#interface-NeovimCommand) | type | ×1 | ×1 | What the app asks of a running session. | `src/frontend/features/editor/neovimProtocol.ts:4-22` |
+| [`NeovimCommand`](editor/neovimProtocol.ts.md#interface-NeovimCommand) | type | ×1 | ×1 | What the app asks of a running session. | `src/frontend/features/editor/neovimProtocol.ts:4-24` |
 | [`NeovimSelection`](editor/NeovimEditor.tsx.md#interface-NeovimSelection) | type | ×1 | ×1 | Lines picked in visual mode with the ask keymap, 1-based and inclusive, `text` is those full lines of the file at… | `src/frontend/features/editor/NeovimEditor.tsx:49` |
 | [`NeovimStopped`](editor/NeovimEditor.tsx.md#interface-NeovimStopped) | function | ×1 | ×1 | Neovim's stopped page: an optional `message` over one button, filling its positioned parent. | `src/frontend/features/editor/NeovimEditor.tsx:362-371` |
 | [`ReviewActions`](editor/diff/useReviewSession.ts.md#interface-ReviewActions) | type | ×1 | ×4 |  | `src/frontend/features/editor/diff/useReviewSession.ts:19-24` |
 | [`ReviewNote`](editor/diff/review.ts.md#interface-ReviewNote) | interface | ×1 | ×4 |  | `src/frontend/features/editor/diff/review.ts:24-27` |
 | [`ShellTerminals`](editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:213-255` |
+| [`WorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-WorkbenchEditor) | interface | ×1 | ×2 |  | `src/frontend/features/editor/useWorkbenchEditor.ts:35-61` |
 | [`anchorAt`](editor/diff/review.ts.md#interface-anchorAt) | function | ×1 | ×1 | Anchor at `lines[index]`, quoting neighbours within the same hunk. | `src/frontend/features/editor/diff/review.ts:34-45` |
 | [`diagramView`](editor/snapViews.tsx.md#interface-diagramView) | constant | ×1 | ×1 |  | `src/frontend/features/editor/snapViews.tsx:50-57` |
 | [`documentView`](editor/snapViews.tsx.md#interface-documentView) | constant | ×1 | ×1 | A document as its tab shows it: Markdown and text to edit, PDFs with their ink, images. | `src/frontend/features/editor/snapViews.tsx:62-73` |
@@ -150,7 +153,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`usePreviewEdits`](editor/usePreviewEdits.ts.md#interface-usePreviewEdits) | function | ×1 | ×1 | The text a preview shows and its `edit` handler. Pass stable callbacks: `edit` changes with them, and the preview… | `src/frontend/features/editor/usePreviewEdits.ts:46-105` |
 | [`useRevealPanelTab`](editor/FilePanel.tsx.md#interface-useRevealPanelTab) | function | ×1 | ×1 | Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is. A held… | `src/frontend/features/editor/FilePanel.tsx:130-132` |
 | [`useReviewSession`](editor/diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×1 | ×1 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
-| [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:74-261` |
+| [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:78-267` |
 
 **`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:438-477` · function · ×7 files · ×16 uses
 
@@ -488,7 +491,7 @@ export const LazySharedCanvas
 export const NO_NOTES: ReviewNote[]
 ```
 
-**`NeovimCommand`** · `src/frontend/features/editor/neovimProtocol.ts:4-22` · type · ×1 files · ×1 uses
+**`NeovimCommand`** · `src/frontend/features/editor/neovimProtocol.ts:4-24` · type · ×1 files · ×1 uses
 
 ```ts
 export type NeovimCommand
@@ -538,6 +541,12 @@ Floating login shells on the backend host, one per tab, for logins with host acc
   less) Esc is the program's, a double Esc hides the window
 - `exit` ends the shell and closes the window, closing its tab hangs it up
 - `openAgentTerminal(threadId)` replaces it with the thread's running processes (their tmux session), `t` then shows them again
+
+**`WorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:35-61` · interface · ×1 files · ×2 uses
+
+```ts
+export interface WorkbenchEditor
+```
 
 **`anchorAt`** · `src/frontend/features/editor/diff/review.ts:34-45` · function · ×1 files · ×1 uses
 
@@ -651,7 +660,7 @@ export function useReviewSession(root: string, review: ReviewTarget | undefined,
 
 Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard.
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:74-261` · function · ×1 files · ×1 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:78-267` · function · ×1 files · ×1 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor

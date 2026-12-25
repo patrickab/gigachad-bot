@@ -198,7 +198,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
   firstSubmit?: PiSubmit | null
   onFirstSubmitted?: () => void
   openThread: (threadId: string) => void
-} & Pick<ThreadViewProps, "insertion" | "onInserted" | "lead" | "onLeadSent">) {
+} & Pick<ThreadViewProps, "insertion" | "onInserted" | "outgoing" | "lead" | "onLeadSent">) {
   const cwd = useThreadSelector(threadId, selectCwd)
   useTabWorkingDirectory(cwd ?? undefined)
   const onShell = useThreadShell(threadId)

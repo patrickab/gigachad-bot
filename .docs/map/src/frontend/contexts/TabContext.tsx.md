@@ -52,7 +52,7 @@ Facts:
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/app/_components/deepLink.ts`](../app/_components/deepLink.ts.md)
 - [`src/frontend/app/_components/useTabChat.ts`](../app/_components/useTabChat.ts.md)
-- [`src/frontend/components/content/PassageComments.tsx`](../components/content/PassageComments.tsx.md)
+- [`src/frontend/components/content/passages/Passages.tsx`](../components/content/passages/Passages.tsx.md)
 - [`src/frontend/components/diagram/DiagramSurface.tsx`](../components/diagram/DiagramSurface.tsx.md)
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/components/ui/snap-view/defineSnapView.ts`](../components/ui/snap-view/defineSnapView.ts.md)

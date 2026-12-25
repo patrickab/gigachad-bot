@@ -17,12 +17,12 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 | [`ShownView.tsx`](thread/ShownView.tsx.md)                   | The phone's full-screen view of a widget, file or app preview that an agent session shows. |
 | [`ThreadChanges.tsx`](thread/ThreadChanges.tsx.md)           | The phone view of an agent thread's worktree: its state, merge and review actions, preview and diff with comments. |
 | [`ThreadConversation.tsx`](thread/ThreadConversation.tsx.md) | An agent's conversation on the phone: live transcript, its notices and questions, message field and model choice. |
-| [`ThreadFactory.tsx`](thread/ThreadFactory.tsx.md)           | The Factory view of a phone thread: the waves its agent started as their supervisor, and the agents at work for it. |
+| [`ThreadFactory.tsx`](thread/ThreadFactory.tsx.md)           | The phone thread view of the factory work a session supervises: its waves and the agents at work for it. |
 | [`ThreadModelPicker.tsx`](thread/ThreadModelPicker.tsx.md)   | Lets the phone user choose the model an agent thread runs on, grouped by harness. |
 | [`ThreadRequests.tsx`](thread/ThreadRequests.tsx.md)         | Cards on the phone for what an agent is waiting on: its questions to the user and its requests for secrets. |
 | [`ThreadScreen.tsx`](thread/ThreadScreen.tsx.md)             | The phone screen of one agent thread, with its chat, its worktree changes and its factory work. |
 | [`TranscriptList.tsx`](thread/TranscriptList.tsx.md)         | The scrolling transcript of an agent thread on the phone, kept smooth for thousands of items. |
-| [`shown.tsx`](thread/shown.tsx.md)                           | Opening what a phone session shows (widgets, files, its app preview) above the chat, and the card that does it in the… |
+| [`shown.tsx`](thread/shown.tsx.md)                           | Opens what a phone agent session shows (widget, file, app preview) above the chat, through the page address. |
 | [`transcriptParts.tsx`](thread/transcriptParts.tsx.md)       | How each kind of transcript entry looks on the phone: messages, reasoning, tool calls, notices and injected context. |
 | [`transcriptRows.ts`](thread/transcriptRows.ts.md)           | Turns a transcript's items into the phone's rows: runs of tool calls and thoughts become one row of steps. |
 
@@ -57,7 +57,7 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 | --- | --- | --- | --- | --- | --- |
 | [`AssistantMessage`](thread/transcriptParts.tsx.md#interface-AssistantMessage) | function | ×1 | ×2 | The agent's reply as markdown; `streaming` while it is still being written. | `src/frontend/features/mobile/thread/transcriptParts.tsx:66-72` |
 | [`ReasoningBlock`](thread/transcriptParts.tsx.md#interface-ReasoningBlock) | function | ×1 | ×1 | Reasoning, folded to one "Thinking" row. | `src/frontend/features/mobile/thread/transcriptParts.tsx:105-111` |
-| [`ThreadConversation`](thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:100-165` |
+| [`ThreadConversation`](thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:101-168` |
 | [`ThreadModelPicker`](thread/ThreadModelPicker.tsx.md#interface-ThreadModelPicker) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:15-39` |
 | [`ThreadScreen`](thread/ThreadScreen.tsx.md#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:42-96` |
 | [`ToolCallRow`](thread/transcriptParts.tsx.md#interface-ToolCallRow) | function | ×1 | ×1 | One tool call as a single row; a tap opens its input (a codemode call's script), output and the calls it made. | `src/frontend/features/mobile/thread/transcriptParts.tsx:170-185` |
@@ -80,7 +80,7 @@ export function ReasoningBlock({ text }: { text: string })
 
 Reasoning, folded to one "Thinking" row.
 
-**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:100-165` · function · ×1 files · ×1 uses
+**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:101-168` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConversationProps)

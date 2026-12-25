@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest"
 import { PenLine } from "lucide-react"
 import { defineSnapView, openSnapView } from "../defineSnapView"
 import { useDetachDrag } from "../detachDrag"
-import { dockView, openViews } from "../openViews"
+import { dockView, floatView, openViews, type SnapRect } from "../openViews"
 import { OwnSnapContent, SnapContentLayer, SnapSlot } from "../SnapContent"
 import { SnapWindows } from "../SnapWindows"
 
@@ -111,55 +111,89 @@ it("a click on the title bar moves nothing", () => {
   expect(openViews.get()[0]!.rect).toEqual(before)
 })
 
-function Handle({ onDetach, onClick }: { onDetach: () => void; onClick?: () => void }) {
-  return <button onPointerDown={useDetachDrag({ subject: canvas.path, from: "panel" }, onDetach)} onClick={onClick}>handle</button>
+function Handle({ onDetach, onClick }: { onDetach: (rect: SnapRect) => string | null | Promise<string | null>; onClick?: () => void }) {
+  return <button onPointerDown={useDetachDrag({ subject: canvas.path }, onDetach)} onClick={onClick}>handle</button>
+}
+const root = document.documentElement
+const outline = () => document.querySelector("[data-snap-outline]")
+const pullTo = (handle: HTMLElement, x: number, y: number) => {
+  fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 900, clientY: 40 })
+  act(() => { fireEvent.pointerMove(handle, { pointerId: 1, clientX: x, clientY: y }) })
 }
 
-it("a handle that goes away while dragged takes the outline with it", () => {
-  const onDetach = vi.fn()
-  const { unmount } = render(<Handle onDetach={onDetach} />)
-  const handle = screen.getByText("handle")
-  fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 900, clientY: 40 })
-  act(() => { fireEvent.pointerMove(handle, { pointerId: 1, clientX: 500, clientY: 300 }) })
-  expect(document.querySelector("[data-snap-outline]")).not.toBeNull()
-  act(() => unmount())
-  expect(document.querySelector("[data-snap-outline]")).toBeNull()
-  expect(onDetach).not.toHaveBeenCalled()
-})
-
-it("a canvas dragged out of a tab or panel opens where it is let go, a click does not drag it", () => {
-  const onDetach = vi.fn()
+it("a click or a short pull on a handle takes nothing out", () => {
+  const onDetach = vi.fn(() => null)
   const onClick = vi.fn()
   render(<Handle onDetach={onDetach} onClick={onClick} />)
   const handle = screen.getByText("handle")
-  const { width } = openViews.get()[0]!.rect
-  const press = (x: number, y: number) => {
-    fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 900, clientY: 40 })
-    act(() => { fireEvent.pointerMove(handle, { pointerId: 1, clientX: x, clientY: y }) })
-  }
-  press(905, 44)
-  expect(document.querySelector("[data-snap-outline]")).toBeNull()
+  pullTo(handle, 905, 44)
   fireEvent.pointerUp(handle, { pointerId: 1 })
   fireEvent.click(handle)
-  expect(onDetach).not.toHaveBeenCalled()
   expect(onClick).toHaveBeenCalledTimes(1)
-
   // It resists: a short pull goes back to its place and is no click either
-  press(940, 60)
-  expect(document.querySelector("[data-snap-outline]")).toBeNull()
+  pullTo(handle, 915, 54)
   fireEvent.pointerUp(handle, { pointerId: 1 })
   fireEvent.click(handle)
+  expect(onClick).toHaveBeenCalledTimes(1)
   expect(onDetach).not.toHaveBeenCalled()
-  expect(onClick).toHaveBeenCalledTimes(1)
+})
 
-  press(500, 300)
-  expect(document.querySelector("[data-snap-outline]")).not.toBeNull()
-  act(() => { fireEvent.pointerUp(handle, { pointerId: 1 }) })
-  // The release's own click must not detach a second time
-  fireEvent.click(handle)
-  expect(onDetach).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ x: 500 - width / 2, y: 288, width }))
-  expect(onClick).toHaveBeenCalledTimes(1)
-  expect(document.querySelector("[data-snap-outline]")).toBeNull()
+it("a docked view pulled out is a window at once and goes on with the same drag, also to another edge", () => {
+  const { id, rect: { width } } = openViews.get()[0]!
+  act(() => dockView(id, "t1"))
+  const { unmount } = render(<Handle onDetach={(rect) => floatView(id, rect)} />)
+  pullTo(screen.getByText("handle"), 700, 300)
+  expect(screen.getByRole("dialog")).toBeInTheDocument()
+  expect(openViews.get()[0]).toMatchObject({ dockedIn: null, rect: { x: 700 - width / 2, y: 288, width } })
+  // The dock it came from goes away with its handle
+  unmount()
+  act(() => { fireEvent.pointerMove(root, { pointerId: 1, clientX: 720, clientY: 340 }) })
+  act(() => { fireEvent.pointerUp(root, { pointerId: 1 }) })
+  expect(openViews.get()[0]).toMatchObject({ dockedIn: null, rect: { x: 720 - width / 2, y: 328 } })
+  // Let go: the pointer moves it no more
+  act(() => { fireEvent.pointerMove(root, { pointerId: 1, clientX: 100, clientY: 340 }) })
+  expect(openViews.get()[0]!.rect.x).toBe(720 - width / 2)
+
+  act(() => dockView(id, "t1"))
+  render(<Handle onDetach={(rect) => floatView(id, rect)} />)
+  pullTo(screen.getByText("handle"), 700, 300)
+  act(() => { fireEvent.pointerMove(root, { pointerId: 1, clientX: 100, clientY: 300 }) })
+  act(() => { fireEvent.pointerUp(root, { pointerId: 1 }) })
+  expect(onDockInSidebar).toHaveBeenCalledWith(expect.objectContaining(canvas))
+})
+
+it("a view that is stored first follows as an outline and opens where the pointer let go", async () => {
+  const { id, rect: { width } } = openViews.get()[0]!
+  act(() => dockView(id, "t1"))
+  let save = () => {}
+  render(<Handle onDetach={(rect) => new Promise((resolve) => { save = () => resolve(floatView(id, rect)) })} />)
+  pullTo(screen.getByText("handle"), 700, 300)
+  // The browser tells the handle, still on the page, that the root took its capture
+  act(() => { fireEvent.lostPointerCapture(screen.getByText("handle"), { pointerId: 1 }) })
+  act(() => { fireEvent.pointerMove(root, { pointerId: 1, clientX: 600, clientY: 400 }) })
+  expect(outline()).toHaveStyle({ left: `${600 - width / 2}px`, top: "388px" })
+  act(() => { fireEvent.pointerUp(root, { pointerId: 1 }) })
+  await act(async () => save())
+  expect(outline()).toBeNull()
+  expect(openViews.get()[0]).toMatchObject({ dockedIn: null, rect: { x: 600 - width / 2, y: 388 } })
+})
+
+it("nothing stays behind when the view could not be taken out", async () => {
+  render(<Handle onDetach={() => Promise.resolve(null)} />)
+  pullTo(screen.getByText("handle"), 500, 300)
+  await act(async () => {})
+  expect(outline()).toBeNull()
+  act(() => { fireEvent.pointerUp(root, { pointerId: 1 }) })
+})
+
+it("a handle that goes away before the view popped free ends the drag", () => {
+  const onDetach = vi.fn(() => null)
+  const { unmount } = render(<Handle onDetach={onDetach} />)
+  const handle = screen.getByText("handle")
+  pullTo(handle, 910, 50)
+  unmount()
+  act(() => { fireEvent.pointerMove(handle, { pointerId: 1, clientX: 500, clientY: 300 }) })
+  expect(onDetach).not.toHaveBeenCalled()
 })
 
 it("closes by its button", () => {

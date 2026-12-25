@@ -110,39 +110,39 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | re-export | ×12 | ×15 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | function | ×12 | ×15 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:52-55` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | re-export | ×11 | ×57 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
-| [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | re-export | ×9 | ×10 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:25` |
-| [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | function | ×9 | ×10 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:90-97` |
-| [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×9 | ×15 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:67-70` |
-| [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×9 | ×15 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
+| [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | re-export | ×10 | ×11 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:25` |
+| [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | function | ×10 | ×11 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:90-97` |
+| [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×10 | ×17 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:67-70` |
+| [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×10 | ×17 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`SessionRow`](client/state/sessionRows.ts.md#interface-SessionRow) | re-export | ×8 | ×41 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:28` |
 | [`SessionRow`](client/state/sessionRows.ts.md#interface-SessionRow) | interface | ×8 | ×41 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:30-38` |
 | [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | re-export | ×8 | ×14 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
+| [`Transcript`](client/state/threadTypes.ts.md#interface-Transcript) | interface | ×8 | ×13 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
 | [`FACTORY_VIEWS`](client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | re-export | ×7 | ×10 | from src/frontend/lib/client/state/factoryViews.ts | `src/frontend/lib/client/index.ts:23` |
 | [`FACTORY_VIEWS`](client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | constant | ×7 | ×10 |  | `src/frontend/lib/client/state/factoryViews.ts:32-57` |
 | [`TakenBackMessage`](domain/threads.ts.md#interface-TakenBackMessage) | re-export | ×7 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
-| [`Transcript`](client/state/threadTypes.ts.md#interface-Transcript) | interface | ×7 | ×12 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
+| [`sendToThread`](client/api/threads.ts.md#interface-sendToThread) | function | ×7 | ×9 |  | `src/frontend/lib/client/api/threads.ts:115-117` |
+| [`sendToThread`](client/api/threads.ts.md#interface-sendToThread) | re-export | ×7 | ×9 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`writeRootFile`](client/api/fileroots.ts.md#interface-writeRootFile) | function | ×7 | ×7 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:61-64` |
 | [`writeRootFile`](client/api/fileroots.ts.md#interface-writeRootFile) | re-export | ×7 | ×7 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | re-export | ×6 | ×15 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
 | [`OutgoingImage`](domain/threads.ts.md#interface-OutgoingImage) | re-export | ×6 | ×10 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:30` |
 | [`PiRepository`](client/api/pi.ts.md#interface-PiRepository) | type | ×6 | ×21 |  | `src/frontend/lib/client/api/pi.ts:8` |
 | [`PiRepository`](client/api/pi.ts.md#interface-PiRepository) | re-export | ×6 | ×21 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/index.ts:11` |
+| [`Transcript`](client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×6 | ×9 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/lib/client/index.ts:30` |
 | [`fetchBytes`](client/http/bytes.ts.md#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`; rejects with `ApiError` on a non-2xx. | `src/frontend/lib/client/http/bytes.ts:13-15` |
 | [`fetchBytes`](client/http/bytes.ts.md#interface-fetchBytes) | re-export | ×6 | ×6 | from src/frontend/lib/client/http/bytes.ts | `src/frontend/lib/client/index.ts:7` |
 | [`projectDocumentsResource`](client/state/resources.ts.md#interface-projectDocumentsResource) | re-export | ×6 | ×6 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
 | [`projectDocumentsResource`](client/state/resources.ts.md#interface-projectDocumentsResource) | constant | ×6 | ×6 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:80-88` |
-| [`sendToThread`](client/api/threads.ts.md#interface-sendToThread) | function | ×6 | ×8 |  | `src/frontend/lib/client/api/threads.ts:115-117` |
-| [`sendToThread`](client/api/threads.ts.md#interface-sendToThread) | re-export | ×6 | ×8 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`ChatListing`](client/api/chat.ts.md#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:92` |
 | [`ChatListing`](client/api/chat.ts.md#interface-ChatListing) | re-export | ×5 | ×16 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`SessionStatus`](client/state/sessionRows.ts.md#interface-SessionStatus) | re-export | ×5 | ×14 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:28` |
 | [`SessionStatus`](client/state/sessionRows.ts.md#interface-SessionStatus) | interface | ×5 | ×14 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:49-58` |
-| [`Transcript`](client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×5 | ×8 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/lib/client/index.ts:30` |
 | [`canvasEndpoint`](client/api/canvases.ts.md#interface-canvasEndpoint) | function | ×5 | ×5 |  | `src/frontend/lib/client/api/canvases.ts:18-20` |
 | [`canvasEndpoint`](client/api/canvases.ts.md#interface-canvasEndpoint) | re-export | ×5 | ×5 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
 | [`configureClient`](client/setup.ts.md#interface-configureClient) | function | ×5 | ×6 | Install the platform every request and stream of the layer uses; call once, before the first request. | `src/frontend/lib/client/setup.ts:39-41` |
-| [`onFileMove`](client/state/fileEvents.ts.md#interface-onFileMove) | re-export | ×5 | ×5 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:24` |
-| [`onFileMove`](client/state/fileEvents.ts.md#interface-onFileMove) | function | ×5 | ×5 | Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event).… | `src/frontend/lib/client/state/fileEvents.ts:24-33` |
+| [`onFileMove`](client/state/fileEvents.ts.md#interface-onFileMove) | re-export | ×5 | ×6 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:24` |
+| [`onFileMove`](client/state/fileEvents.ts.md#interface-onFileMove) | function | ×5 | ×6 | Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event).… | `src/frontend/lib/client/state/fileEvents.ts:24-33` |
 | [`projectsResource`](client/state/resources.ts.md#interface-projectsResource) | re-export | ×5 | ×8 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
 | [`projectsResource`](client/state/resources.ts.md#interface-projectsResource) | constant | ×5 | ×8 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:74` |
 | [`ConnectionState`](client/streams/connection.ts.md#interface-ConnectionState) | re-export | ×4 | ×6 | from src/frontend/lib/client/streams/connection.ts | `src/frontend/lib/client/index.ts:15` |
@@ -178,6 +178,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`createDocument`](client/api/documents.ts.md#interface-createDocument) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deleteSessionRow`](client/state/sessionRows.ts.md#interface-deleteSessionRow) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:28` |
 | [`deleteSessionRow`](client/state/sessionRows.ts.md#interface-deleteSessionRow) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:300-304` |
+| [`interruptThread`](client/api/threads.ts.md#interface-interruptThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:128-130` |
+| [`interruptThread`](client/api/threads.ts.md#interface-interruptThread) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`markThreadRead`](client/state/sessionRows.ts.md#interface-markThreadRead) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:28` |
 | [`markThreadRead`](client/state/sessionRows.ts.md#interface-markThreadRead) | function | ×3 | ×3 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:163-168` |
 | [`notesResource`](client/state/resources.ts.md#interface-notesResource) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
@@ -240,6 +242,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`currentConnectionPool`](client/http/request.ts.md#interface-currentConnectionPool) | re-export | ×2 | ×2 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deleteDocument`](client/state/documentChanges.ts.md#interface-deleteDocument) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/documentChanges.ts | `src/frontend/lib/client/index.ts:21` |
 | [`deleteDocument`](client/state/documentChanges.ts.md#interface-deleteDocument) | function | ×2 | ×2 | Delete `path` from project `scope` (the loose notes for ""). | `src/frontend/lib/client/state/documentChanges.ts:12-15` |
+| [`deleteThread`](client/api/threads.ts.md#interface-deleteThread) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/threads.ts:148-150` |
+| [`deleteThread`](client/api/threads.ts.md#interface-deleteThread) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchLegacySessionItems`](client/api/threads.ts.md#interface-fetchLegacySessionItems) | function | ×2 | ×2 | The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript). | `src/frontend/lib/client/api/threads.ts:102-106` |
 | [`fetchLegacySessionItems`](client/api/threads.ts.md#interface-fetchLegacySessionItems) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchPiRepositories`](client/api/pi.ts.md#interface-fetchPiRepositories) | function | ×2 | ×2 | Git checkouts directly under `~/git` a Pi session may start in. | `src/frontend/lib/client/api/pi.ts:16-18` |
@@ -248,18 +252,20 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`fetchRootDiffFiles`](client/api/git.ts.md#interface-fetchRootDiffFiles) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadBranches`](client/api/threads.ts.md#interface-fetchThreadBranches) | function | ×2 | ×4 | The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. | `src/frontend/lib/client/api/threads.ts:50-52` |
 | [`fetchThreadBranches`](client/api/threads.ts.md#interface-fetchThreadBranches) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
+| [`fetchThreadCommands`](client/api/threads.ts.md#interface-fetchThreadCommands) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:152-156` |
+| [`fetchThreadCommands`](client/api/threads.ts.md#interface-fetchThreadCommands) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadDefaults`](client/api/threads.ts.md#interface-fetchThreadDefaults) | function | ×2 | ×3 | The harness, model and thinking a new coding thread in `cwd` starts on when created without a model. | `src/frontend/lib/client/api/threads.ts:45-47` |
 | [`fetchThreadDefaults`](client/api/threads.ts.md#interface-fetchThreadDefaults) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fileRootsEnabledResource`](client/state/resources.ts.md#interface-fileRootsEnabledResource) | re-export | ×2 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
 | [`fileRootsEnabledResource`](client/state/resources.ts.md#interface-fileRootsEnabledResource) | constant | ×2 | ×3 | Whether any file root is mounted. | `src/frontend/lib/client/state/resources.ts:46` |
+| [`findSynctexSource`](client/api/latex.ts.md#interface-findSynctexSource) | function | ×2 | ×2 | The source line and column SyncTeX finds for the spot `x`, `y` (PDF points from the top-left corner) on 1-based *page*… | `src/frontend/lib/client/api/latex.ts:19-22` |
+| [`findSynctexSource`](client/api/latex.ts.md#interface-findSynctexSource) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`harnessesResource`](client/state/threadLists.ts.md#interface-harnessesResource) | re-export | ×2 | ×3 | from src/frontend/lib/client/state/threadLists.ts | `src/frontend/lib/client/index.ts:29` |
 | [`harnessesResource`](client/state/threadLists.ts.md#interface-harnessesResource) | constant | ×2 | ×3 | Every harness and its models: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/lib/client/state/threadLists.ts:11` |
 | [`hostKey`](client/api/system.ts.md#interface-hostKey) | constant | ×2 | ×5 | Tells hosts of one name apart. | `src/frontend/lib/client/api/system.ts:73` |
 | [`hostKey`](client/api/system.ts.md#interface-hostKey) | re-export | ×2 | ×5 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`hostsResource`](client/state/resources.ts.md#interface-hostsResource) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
 | [`hostsResource`](client/state/resources.ts.md#interface-hostsResource) | constant | ×2 | ×2 | The hosts of the network; each read asks them again whether they answer. | `src/frontend/lib/client/state/resources.ts:71` |
-| [`interruptThread`](client/api/threads.ts.md#interface-interruptThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:128-130` |
-| [`interruptThread`](client/api/threads.ts.md#interface-interruptThread) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`leaveConnectionPool`](client/http/request.ts.md#interface-leaveConnectionPool) | function | ×2 | ×2 | Send later requests over a fresh connection, once per stuck pool however many callers report it. | `src/frontend/lib/client/http/request.ts:60-62` |
 | [`leaveConnectionPool`](client/http/request.ts.md#interface-leaveConnectionPool) | re-export | ×2 | ×2 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
 | [`listAllChats`](client/api/chat.ts.md#interface-listAllChats) | function | ×2 | ×2 | Every chat of the login, newest first. | `src/frontend/lib/client/api/chat.ts:101-104` |
@@ -270,10 +276,14 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`loadTexProject`](client/api/latex.ts.md#interface-loadTexProject) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`onResourcesReset`](client/state/resource.ts.md#interface-onResourcesReset) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:26` |
 | [`onResourcesReset`](client/state/resource.ts.md#interface-onResourcesReset) | function | ×2 | ×2 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:230-232` |
+| [`openWorkbenchChat`](client/api/workbench.ts.md#interface-openWorkbenchChat) | function | ×2 | ×5 | Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/client/api/workbench.ts:76-85` |
+| [`openWorkbenchChat`](client/api/workbench.ts.md#interface-openWorkbenchChat) | re-export | ×2 | ×5 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`parseFiles`](client/api/uploads.ts.md#interface-parseFiles) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/uploads.ts:96-100` |
 | [`parseFiles`](client/api/uploads.ts.md#interface-parseFiles) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`pinSessionRow`](client/state/sessionRows.ts.md#interface-pinSessionRow) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:28` |
 | [`pinSessionRow`](client/state/sessionRows.ts.md#interface-pinSessionRow) | function | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:273-276` |
+| [`postSideQuestion`](client/api/threads.ts.md#interface-postSideQuestion) | function | ×2 | ×2 | A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it. | `src/frontend/lib/client/api/threads.ts:232-235` |
+| [`postSideQuestion`](client/api/threads.ts.md#interface-postSideQuestion) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`readThreadWorkspaceDiff`](client/api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | function | ×2 | ×2 | The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory… | `src/frontend/lib/client/api/threadWorkspace.ts:44-46` |
 | [`readThreadWorkspaceDiff`](client/api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
 | [`refresh`](client/state/resource.ts.md#interface-refresh) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:26` |
@@ -442,8 +452,6 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`deleteProjectCard`](client/api/projects.ts.md#interface-deleteProjectCard) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deletePrompt`](client/api/models.ts.md#interface-deletePrompt) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:60-63` |
 | [`deletePrompt`](client/api/models.ts.md#interface-deletePrompt) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
-| [`deleteThread`](client/api/threads.ts.md#interface-deleteThread) | function | ×1 | ×2 |  | `src/frontend/lib/client/api/threads.ts:148-150` |
-| [`deleteThread`](client/api/threads.ts.md#interface-deleteThread) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deleteWorktreeBranch`](client/api/git.ts.md#interface-deleteWorktreeBranch) | function | ×1 | ×1 | Throws ApiError 409 when the branch is not fully merged and `force` is off. | `src/frontend/lib/client/api/git.ts:29-32` |
 | [`deleteWorktreeBranch`](client/api/git.ts.md#interface-deleteWorktreeBranch) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deviceHeaders`](client/http/deviceId.ts.md#interface-deviceHeaders) | function | ×1 | ×1 |  | `src/frontend/lib/client/http/deviceId.ts:15-18` |
@@ -482,8 +490,6 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`fetchSideQuestions`](client/api/threads.ts.md#interface-fetchSideQuestions) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchSkills`](client/api/threads.ts.md#interface-fetchSkills) | function | ×1 | ×1 | The user's skill library; it belongs to no thread. | `src/frontend/lib/client/api/threads.ts:159-161` |
 | [`fetchSkills`](client/api/threads.ts.md#interface-fetchSkills) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
-| [`fetchThreadCommands`](client/api/threads.ts.md#interface-fetchThreadCommands) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:152-156` |
-| [`fetchThreadCommands`](client/api/threads.ts.md#interface-fetchThreadCommands) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadContextBreakdown`](client/api/threads.ts.md#interface-fetchThreadContextBreakdown) | function | ×1 | ×1 | Where the thread's context tokens go; 409 when the harness cannot tell. | `src/frontend/lib/client/api/threads.ts:213-215` |
 | [`fetchThreadContextBreakdown`](client/api/threads.ts.md#interface-fetchThreadContextBreakdown) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadItems`](client/api/threads.ts.md#interface-fetchThreadItems) | function | ×1 | ×1 | The whole persisted transcript, oldest first. | `src/frontend/lib/client/api/threads.ts:72-76` |
@@ -500,8 +506,6 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`fileRootPaths`](client/api/fileroots.ts.md#interface-fileRootPaths) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`findSlideEnd`](client/api/latex.ts.md#interface-findSlideEnd) | function | ×1 | ×1 | The source line after the slide on 1-based *page* of the PDF the root at absolute *root* built, where Neovim's cursor… | `src/frontend/lib/client/api/latex.ts:30-32` |
 | [`findSlideEnd`](client/api/latex.ts.md#interface-findSlideEnd) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
-| [`findSynctexSource`](client/api/latex.ts.md#interface-findSynctexSource) | function | ×1 | ×1 | The source line and column SyncTeX finds for the spot `x`, `y` (PDF points from the top-left corner) on 1-based *page*… | `src/frontend/lib/client/api/latex.ts:19-22` |
-| [`findSynctexSource`](client/api/latex.ts.md#interface-findSynctexSource) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`findSynctexView`](client/api/latex.ts.md#interface-findSynctexView) | function | ×1 | ×1 | The PDF spot SyncTeX finds for 1-based *line* of the source *file* (absolute) in the PDF the root at absolute *root*… | `src/frontend/lib/client/api/latex.ts:25-27` |
 | [`findSynctexView`](client/api/latex.ts.md#interface-findSynctexView) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`forgetProjectDocuments`](client/state/resources.ts.md#interface-forgetProjectDocuments) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
@@ -578,8 +582,6 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`openPdfAnnotations`](client/api/canvases.ts.md#interface-openPdfAnnotations) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:11` |
 | [`openThreadBrowser`](client/streams/threadBrowser.ts.md#interface-openThreadBrowser) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:19` |
 | [`openThreadBrowser`](client/streams/threadBrowser.ts.md#interface-openThreadBrowser) | function | ×1 | ×1 | Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`. | `src/frontend/lib/client/streams/threadBrowser.ts:131-243` |
-| [`openWorkbenchChat`](client/api/workbench.ts.md#interface-openWorkbenchChat) | function | ×1 | ×4 | Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/client/api/workbench.ts:76-85` |
-| [`openWorkbenchChat`](client/api/workbench.ts.md#interface-openWorkbenchChat) | re-export | ×1 | ×4 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`overruleDecided`](client/api/decisions.ts.md#interface-overruleDecided) | function | ×1 | ×1 | Stores the overrule, then delivers it to the decider. 409 once overruled. | `src/frontend/lib/client/api/decisions.ts:28-30` |
 | [`overruleDecided`](client/api/decisions.ts.md#interface-overruleDecided) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:11` |
 | [`pastePiVideo`](client/api/pi.ts.md#interface-pastePiVideo) | function | ×1 | ×1 | Store `video` in `.pi/pastes/` of `scope`'s folder, resolves to its path relative to that folder (what follows `@`). | `src/frontend/lib/client/api/pi.ts:28-33` |
@@ -590,8 +592,6 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`pinThread`](client/api/threads.ts.md#interface-pinThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`pluginsResource`](client/state/resources.ts.md#interface-pluginsResource) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
 | [`pluginsResource`](client/state/resources.ts.md#interface-pluginsResource) | constant | ×1 | ×2 | The plugins of every project that has one, by project slug; their folders change without an event. | `src/frontend/lib/client/state/resources.ts:43` |
-| [`postSideQuestion`](client/api/threads.ts.md#interface-postSideQuestion) | function | ×1 | ×1 | A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it. | `src/frontend/lib/client/api/threads.ts:232-235` |
-| [`postSideQuestion`](client/api/threads.ts.md#interface-postSideQuestion) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`promoteToTexProject`](client/api/latex.ts.md#interface-promoteToTexProject) | function | ×1 | ×1 | Turn project *slug*'s workbench `.tex` at *path* into its LaTeX project folder entry. Resolves to the folder. | `src/frontend/lib/client/api/latex.ts:46-49` |
 | [`promoteToTexProject`](client/api/latex.ts.md#interface-promoteToTexProject) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`providerUsageResource`](client/state/resources.ts.md#interface-providerUsageResource) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:27` |
@@ -796,11 +796,11 @@ Direct URL to a file's raw bytes (images, PDFs), usable as an `<img>`/PDF src; a
 
 Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface-ThreadItem)
 
-**`liveThread`** · `src/frontend/lib/client/index.ts:25` · re-export · ×9 files · ×10 uses
+**`liveThread`** · `src/frontend/lib/client/index.ts:25` · re-export · ×10 files · ×11 uses
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThread.ts.md#interface-liveThread)
 
-**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:90-97` · function · ×9 files · ×10 uses
+**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:90-97` · function · ×10 files · ×11 uses
 
 ```ts
 export function liveThread(threadId: string): LiveThread
@@ -808,7 +808,7 @@ export function liveThread(threadId: string): LiveThread
 
 The thread's live state, shared by every view of it.
 
-**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:67-70` · function · ×9 files · ×15 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:67-70` · function · ×10 files · ×17 uses
 
 ```ts
 export async function loadFileViewerText(path: string): Promise<string>
@@ -816,7 +816,7 @@ export async function loadFileViewerText(path: string): Promise<string>
 
 Read a file's text content (markdown / unknown-treated-as-text).
 
-**`loadFileViewerText`** · `src/frontend/lib/client/index.ts:11` · re-export · ×9 files · ×15 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/index.ts:11` · re-export · ×10 files · ×17 uses
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](client/api/fileroots.ts.md#interface-loadFileViewerText)
 
@@ -836,6 +836,12 @@ One row of a session list: a thread.
 
 Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface-ThreadSummary)
 
+**`Transcript`** · `src/frontend/lib/client/state/threadTypes.ts:17-24` · interface · ×8 files · ×13 uses
+
+```ts
+export interface Transcript
+```
+
 **`FACTORY_VIEWS`** · `src/frontend/lib/client/index.ts:23` · re-export · ×7 files · ×10 uses
 
 Defined in [`src/frontend/lib/client/state/factoryViews.ts`](client/state/factoryViews.ts.md#interface-FACTORY_VIEWS)
@@ -850,11 +856,15 @@ export const FACTORY_VIEWS
 
 Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface-TakenBackMessage)
 
-**`Transcript`** · `src/frontend/lib/client/state/threadTypes.ts:17-24` · interface · ×7 files · ×12 uses
+**`sendToThread`** · `src/frontend/lib/client/api/threads.ts:115-117` · function · ×7 files · ×9 uses
 
 ```ts
-export interface Transcript
+export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode): Promise<void>
 ```
+
+**`sendToThread`** · `src/frontend/lib/client/index.ts:11` · re-export · ×7 files · ×9 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-sendToThread)
 
 **`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:61-64` · function · ×7 files · ×7 uses
 
@@ -890,6 +900,10 @@ export type PiRepository
 
 Defined in [`src/frontend/lib/client/api/pi.ts`](client/api/pi.ts.md#interface-PiRepository)
 
+**`Transcript`** · `src/frontend/lib/client/index.ts:30` · re-export · ×6 files · ×9 uses
+
+Defined in [`src/frontend/lib/client/state/threadTypes.ts`](client/state/threadTypes.ts.md#interface-Transcript)
+
 **`fetchBytes`** · `src/frontend/lib/client/http/bytes.ts:13-15` · function · ×6 files · ×6 uses
 
 ```ts
@@ -917,16 +931,6 @@ export const projectDocumentsResource
 
 The files each project lists, by project slug, none for a project that no longer exists.
 
-**`sendToThread`** · `src/frontend/lib/client/api/threads.ts:115-117` · function · ×6 files · ×8 uses
-
-```ts
-export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode): Promise<void>
-```
-
-**`sendToThread`** · `src/frontend/lib/client/index.ts:11` · re-export · ×6 files · ×8 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-sendToThread)
-
 **`ChatListing`** · `src/frontend/lib/client/api/chat.ts:92` · type · ×5 files · ×16 uses
 
 ```ts
@@ -951,10 +955,6 @@ export interface SessionStatus
 
 What a row's dot shows.
 
-**`Transcript`** · `src/frontend/lib/client/index.ts:30` · re-export · ×5 files · ×8 uses
-
-Defined in [`src/frontend/lib/client/state/threadTypes.ts`](client/state/threadTypes.ts.md#interface-Transcript)
-
 **`canvasEndpoint`** · `src/frontend/lib/client/api/canvases.ts:18-20` · function · ×5 files · ×5 uses
 
 ```ts
@@ -973,11 +973,11 @@ export function configureClient(platform: ClientPlatform): void
 
 Install the platform every request and stream of the layer uses; call once, before the first request.
 
-**`onFileMove`** · `src/frontend/lib/client/index.ts:24` · re-export · ×5 files · ×5 uses
+**`onFileMove`** · `src/frontend/lib/client/index.ts:24` · re-export · ×5 files · ×6 uses
 
 Defined in [`src/frontend/lib/client/state/fileEvents.ts`](client/state/fileEvents.ts.md#interface-onFileMove)
 
-**`onFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:24-33` · function · ×5 files · ×5 uses
+**`onFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:24-33` · function · ×5 files · ×6 uses
 
 ```ts
 export function onFileMove(listener: FileMoveListener): () => void
@@ -1177,6 +1177,16 @@ Defined in [`src/frontend/lib/client/state/sessionRows.ts`](client/state/session
 ```ts
 export async function deleteSessionRow(row: SessionRow): Promise<ThreadSummary>
 ```
+
+**`interruptThread`** · `src/frontend/lib/client/api/threads.ts:128-130` · function · ×3 files · ×3 uses
+
+```ts
+export function interruptThread(threadId: ThreadId): Promise<void>
+```
+
+**`interruptThread`** · `src/frontend/lib/client/index.ts:11` · re-export · ×3 files · ×3 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-interruptThread)
 
 **`markThreadRead`** · `src/frontend/lib/client/index.ts:28` · re-export · ×3 files · ×3 uses
 
@@ -1549,6 +1559,16 @@ export async function deleteDocument(scope: string, path: string): Promise<void>
 
 Delete `path` from project `scope` (the loose notes for "").
 
+**`deleteThread`** · `src/frontend/lib/client/api/threads.ts:148-150` · function · ×2 files · ×3 uses
+
+```ts
+export function deleteThread(threadId: ThreadId): Promise<void>
+```
+
+**`deleteThread`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×3 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-deleteThread)
+
 **`fetchLegacySessionItems`** · `src/frontend/lib/client/api/threads.ts:102-106` · function · ×2 files · ×2 uses
 
 ```ts
@@ -1597,6 +1617,16 @@ The branches a new thread in `cwd` can start from; null when it gets no workspac
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-fetchThreadBranches)
 
+**`fetchThreadCommands`** · `src/frontend/lib/client/api/threads.ts:152-156` · function · ×2 files · ×2 uses
+
+```ts
+export async function fetchThreadCommands(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadCommand[]>
+```
+
+**`fetchThreadCommands`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-fetchThreadCommands)
+
 **`fetchThreadDefaults`** · `src/frontend/lib/client/api/threads.ts:45-47` · function · ×2 files · ×3 uses
 
 ```ts
@@ -1620,6 +1650,18 @@ export const fileRootsEnabledResource
 ```
 
 Whether any file root is mounted.
+
+**`findSynctexSource`** · `src/frontend/lib/client/api/latex.ts:19-22` · function · ×2 files · ×2 uses
+
+```ts
+export function findSynctexSource(root: string, page: number, x: number, y: number, word = "", offset = 0, occurrence = 0): Promise<SynctexClickedSource>
+```
+
+The source line and column SyncTeX finds for the spot `x`, `y` (PDF points from the top-left corner) on 1-based *page* of the PDF the root at absolute *root* built. The double-clicked *word* picks its own line of a beamer frame, whose whole body SyncTeX puts on `\end{frame}`, then the clicked character's 0-based *offset* in it and the word's 0-based *occurrence* among equal words of its rendered line give the column. Rejects with ApiError 404 when there is none, 503 without `synctex`.
+
+**`findSynctexSource`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/api/latex.ts`](client/api/latex.ts.md#interface-findSynctexSource)
 
 **`harnessesResource`** · `src/frontend/lib/client/index.ts:29` · re-export · ×2 files · ×3 uses
 
@@ -1656,16 +1698,6 @@ export const hostsResource
 ```
 
 The hosts of the network; each read asks them again whether they answer.
-
-**`interruptThread`** · `src/frontend/lib/client/api/threads.ts:128-130` · function · ×2 files · ×2 uses
-
-```ts
-export function interruptThread(threadId: ThreadId): Promise<void>
-```
-
-**`interruptThread`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-interruptThread)
 
 **`leaveConnectionPool`** · `src/frontend/lib/client/http/request.ts:60-62` · function · ×2 files · ×2 uses
 
@@ -1727,6 +1759,21 @@ export function onResourcesReset(forget: () => void): void
 
 Run `forget` with every `resetResources`, for state kept beside a resource.
 
+**`openWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:76-85` · function · ×2 files · ×5 uses
+
+```ts
+export async function openWorkbenchChat({ path, threadId, new: fresh = false, model }: { path: string; threadId?: string; new?: boolean; model?: ModelRef | null }): Promise<OpenedWorkbenchChat>
+```
+
+Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the file's active one.
+
+- *threadId* resumes that thread, *new* starts one, otherwise the active thread resumes (a new one without)
+- *model* applies to a new thread only (none: the role's defaults), a resumed one keeps its own
+
+**`openWorkbenchChat`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×5 uses
+
+Defined in [`src/frontend/lib/client/api/workbench.ts`](client/api/workbench.ts.md#interface-openWorkbenchChat)
+
 **`parseFiles`** · `src/frontend/lib/client/api/uploads.ts:96-100` · function · ×2 files · ×2 uses
 
 ```ts
@@ -1746,6 +1793,18 @@ Defined in [`src/frontend/lib/client/state/sessionRows.ts`](client/state/session
 ```ts
 export async function pinSessionRow(row: SessionRow, pinned: boolean): Promise<void>
 ```
+
+**`postSideQuestion`** · `src/frontend/lib/client/api/threads.ts:232-235` · function · ×2 files · ×2 uses
+
+```ts
+export function postSideQuestion(threadId: ThreadId): Promise<ThreadSummary>
+```
+
+A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it.
+
+**`postSideQuestion`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-postSideQuestion)
 
 **`readThreadWorkspaceDiff`** · `src/frontend/lib/client/api/threadWorkspace.ts:44-46` · function · ×2 files · ×2 uses
 
@@ -2698,16 +2757,6 @@ export async function deletePrompt(slug: string): Promise<void>
 
 Defined in [`src/frontend/lib/client/api/models.ts`](client/api/models.ts.md#interface-deletePrompt)
 
-**`deleteThread`** · `src/frontend/lib/client/api/threads.ts:148-150` · function · ×1 files · ×2 uses
-
-```ts
-export function deleteThread(threadId: ThreadId): Promise<void>
-```
-
-**`deleteThread`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×2 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-deleteThread)
-
 **`deleteWorktreeBranch`** · `src/frontend/lib/client/api/git.ts:29-32` · function · ×1 files · ×1 uses
 
 ```ts
@@ -2918,16 +2967,6 @@ The user's skill library; it belongs to no thread.
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-fetchSkills)
 
-**`fetchThreadCommands`** · `src/frontend/lib/client/api/threads.ts:152-156` · function · ×1 files · ×1 uses
-
-```ts
-export async function fetchThreadCommands(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadCommand[]>
-```
-
-**`fetchThreadCommands`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-fetchThreadCommands)
-
 **`fetchThreadContextBreakdown`** · `src/frontend/lib/client/api/threads.ts:213-215` · function · ×1 files · ×1 uses
 
 ```ts
@@ -3027,18 +3066,6 @@ The source line after the slide on 1-based *page* of the PDF the root at absolut
 **`findSlideEnd`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/latex.ts`](client/api/latex.ts.md#interface-findSlideEnd)
-
-**`findSynctexSource`** · `src/frontend/lib/client/api/latex.ts:19-22` · function · ×1 files · ×1 uses
-
-```ts
-export function findSynctexSource(root: string, page: number, x: number, y: number, word = "", offset = 0, occurrence = 0): Promise<SynctexClickedSource>
-```
-
-The source line and column SyncTeX finds for the spot `x`, `y` (PDF points from the top-left corner) on 1-based *page* of the PDF the root at absolute *root* built. The double-clicked *word* picks its own line of a beamer frame, whose whole body SyncTeX puts on `\end{frame}`, then the clicked character's 0-based *offset* in it and the word's 0-based *occurrence* among equal words of its rendered line give the column. Rejects with ApiError 404 when there is none, 503 without `synctex`.
-
-**`findSynctexSource`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/latex.ts`](client/api/latex.ts.md#interface-findSynctexSource)
 
 **`findSynctexView`** · `src/frontend/lib/client/api/latex.ts:25-27` · function · ×1 files · ×1 uses
 
@@ -3487,21 +3514,6 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
 
 Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`.
 
-**`openWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:76-85` · function · ×1 files · ×4 uses
-
-```ts
-export async function openWorkbenchChat({ path, threadId, new: fresh = false, model }: { path: string; threadId?: string; new?: boolean; model?: ModelRef | null }): Promise<OpenedWorkbenchChat>
-```
-
-Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the file's active one.
-
-- *threadId* resumes that thread, *new* starts one, otherwise the active thread resumes (a new one without)
-- *model* applies to a new thread only (none: the role's defaults), a resumed one keeps its own
-
-**`openWorkbenchChat`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×4 uses
-
-Defined in [`src/frontend/lib/client/api/workbench.ts`](client/api/workbench.ts.md#interface-openWorkbenchChat)
-
 **`overruleDecided`** · `src/frontend/lib/client/api/decisions.ts:28-30` · function · ×1 files · ×1 uses
 
 ```ts
@@ -3559,18 +3571,6 @@ export const pluginsResource
 ```
 
 The plugins of every project that has one, by project slug; their folders change without an event.
-
-**`postSideQuestion`** · `src/frontend/lib/client/api/threads.ts:232-235` · function · ×1 files · ×1 uses
-
-```ts
-export function postSideQuestion(threadId: ThreadId): Promise<ThreadSummary>
-```
-
-A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it.
-
-**`postSideQuestion`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-postSideQuestion)
 
 **`promoteToTexProject`** · `src/frontend/lib/client/api/latex.ts:46-49` · function · ×1 files · ×1 uses
 

@@ -1,6 +1,21 @@
 # `src/frontend/features/pi/useWorkspacePreview.ts`
 
-The preview of a thread's workspace and what keeps it running (contract thread-workspaces), for the desktop's Pi tab…
+Starts, stops and keeps alive the preview of a thread's workspace, for the desktop's agent tab and the phone.
+
+Consumes:
+- The thread's shared workspace state; it adds no poll of its own
+- The preview select, stop and keep routes
+
+Provides:
+- The thread's preview: undefined until the workspace is read, null without an open workspace
+- Start and stop actions whose answers are written into the shared workspace state
+
+Invariants:
+- Viewing never starts a preview
+- The keep-alive interval (5 minutes) stays well below the backend's idle limit
+
+Facts:
+- A running or starting preview in view is kept every 5 minutes and when the page becomes visible again; a hidden page skips it
 
 ## Directory
 

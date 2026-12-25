@@ -376,8 +376,8 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
                 model={config.selectedModel}
                 chatOpen={pdfChatOpen}
                 onChatOpenChange={setPdfChatOpen}
-                renderChat={hostAccess ? ({ width, onClose }) => (
-                  <LazyFileChat path={shown.path} width={width} onClose={onClose} modelProps={modelProps} />
+                renderChat={hostAccess ? ({ width, onClose, outgoing }) => (
+                  <LazyFileChat path={shown.path} width={width} onClose={onClose} outgoing={outgoing} modelProps={modelProps} />
                 ) : undefined}
               >
                 <LazyAnnotatedPdfViewer path={shown.path} topInset={44} />

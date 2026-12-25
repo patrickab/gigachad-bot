@@ -7,6 +7,8 @@ import { createPortal } from "react-dom"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useTopBarSlot } from "@/components/ui/top-bar/TopBarSlots"
 import { ThreadTab } from "@/features/pi/PiTab"
+import { useOutgoing, type OutgoingText } from "@/hooks/useOutgoing"
+import { openWorkbenchChat } from "@/lib/client"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import type { PiCatalogProps } from "@/features/pi/PiTopBar"
 import { DocumentChat, SessionMenu } from "./DocumentChat"
@@ -30,6 +32,11 @@ export interface WorkbenchChatState {
   /** Put `text` into the composer draft, opening the drawer if it is closed or covered. */
   quote: (text: string) => void
   onInserted: () => void
+  outgoing: OutgoingText | null
+  /** Send `text` to the shown thread, opening the drawer. Answers whether the thread took it; the chat shows why not. */
+  submit: (text: string) => Promise<boolean>
+  /** The shown thread, opened when there is none yet. */
+  threadId: () => Promise<string>
 }
 
 /** Width of the chat panel (the tab's file panel card, like the PDF chat), the workbench's content shares what is left. */
@@ -46,7 +53,13 @@ export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { c
     onDrawerOpenChange(true)
     setInsertion({ id: ++insertionCount.current, text })
   }
-  return { chat, insertion, quote, onInserted: () => setInsertion(null) }
+  const { outgoing, submit } = useOutgoing({
+    isOpen: drawerOpen,
+    open: () => { freePanelFront(); onDrawerOpenChange(true) },
+    hasFailed: chat.error !== null && chat.opened === null,
+  })
+  const threadId = async () => chat.opened?.thread.threadId ?? (await openWorkbenchChat({ path: key })).thread.threadId
+  return { chat, insertion, quote, onInserted: () => setInsertion(null), outgoing, submit, threadId }
 }
 
 /** The chat drawer of a workbench in the tab's file panel. Its header holds the thread's model and thinking controls, a chat's dropdown and selector. */
@@ -60,13 +73,14 @@ export function WorkbenchChat({ state, drawerOpen, onDrawerOpenChange, modelProp
       modelProps={modelProps}
       insertion={state.insertion}
       onInserted={state.onInserted}
+      outgoing={state.outgoing}
     />
   )
 }
 
 /** The chat as the tab's main view while its document shows in a window or panel: laid out like an agent thread's tab, with the file's threads in the top bar. */
 export function WorkbenchMainChat({ state, modelProps }: { state: WorkbenchChatState; modelProps: PiCatalogProps }) {
-  const { chat, insertion, onInserted } = state
+  const { chat, insertion, onInserted, outgoing } = state
   const { opened, error, pending } = chat
   const slots = { thinking: useTopBarSlot("reasoning"), model: useTopBarSlot("model"), usage: useTopBarSlot("usage") }
   const sessions = useTopBarSlot("sessions")
@@ -83,6 +97,7 @@ export function WorkbenchMainChat({ state, modelProps }: { state: WorkbenchChatS
           openThread={chat.select}
           insertion={insertion}
           onInserted={onInserted}
+          outgoing={outgoing}
           lead={chat.lead}
           onLeadSent={chat.onLeadSent}
         />

@@ -8,6 +8,9 @@ The message box shared by chats and agent threads (chat tab, Pi tab, workbench c
 
 ## Imports
 
+- [`src/frontend/components/content/passages/CommentTray.tsx`](../../../components/content/passages/CommentTray.tsx.md)
+- [`src/frontend/components/content/passages/commentStore.ts`](../../../components/content/passages/commentStore.ts.md)
+- [`src/frontend/components/content/passages/passage.ts`](../../../components/content/passages/passage.ts.md)
 - [`src/frontend/components/ui/Composer.tsx`](../../../components/ui/Composer.tsx.md)
 - [`src/frontend/components/ui/ComposerEditor.tsx`](../../../components/ui/ComposerEditor.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
@@ -40,14 +43,14 @@ The message box shared by chats and agent threads (chat tab, Pi tab, workbench c
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatInputHandle`](#interface-ChatInputHandle) | interface | ×7 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:81-92` |
-| [`AttachMenuItem`](#interface-AttachMenuItem) | interface | ×3 | ×3 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:75-79` |
-| [`ChatInput`](#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:94-346` |
-| [`ChatContext`](#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/conversation/composer/ChatInput.tsx:68-73` |
+| [`ChatInputHandle`](#interface-ChatInputHandle) | interface | ×7 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:84-95` |
+| [`AttachMenuItem`](#interface-AttachMenuItem) | interface | ×3 | ×3 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:78-82` |
+| [`ChatInput`](#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:97-356` |
+| [`ChatContext`](#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/conversation/composer/ChatInput.tsx:71-76` |
 
 <a id="interface-ChatInputHandle"></a>
 
-**`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:81-92` · interface · ×7 files · ×9 uses
+**`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:84-95` · interface · ×7 files · ×9 uses
 
 ```tsx
 export interface ChatInputHandle
@@ -55,7 +58,7 @@ export interface ChatInputHandle
 
 <a id="interface-AttachMenuItem"></a>
 
-**`AttachMenuItem`** · `src/frontend/features/conversation/composer/ChatInput.tsx:75-79` · interface · ×3 files · ×3 uses
+**`AttachMenuItem`** · `src/frontend/features/conversation/composer/ChatInput.tsx:78-82` · interface · ×3 files · ×3 uses
 
 ```tsx
 export interface AttachMenuItem
@@ -63,7 +66,7 @@ export interface AttachMenuItem
 
 <a id="interface-ChatInput"></a>
 
-**`ChatInput`** · `src/frontend/features/conversation/composer/ChatInput.tsx:94-346` · constant · ×2 files · ×2 uses
+**`ChatInput`** · `src/frontend/features/conversation/composer/ChatInput.tsx:97-356` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const ChatInput
@@ -71,7 +74,7 @@ export const ChatInput
 
 <a id="interface-ChatContext"></a>
 
-**`ChatContext`** · `src/frontend/features/conversation/composer/ChatInput.tsx:68-73` · interface · ×1 files · ×3 uses
+**`ChatContext`** · `src/frontend/features/conversation/composer/ChatInput.tsx:71-76` · interface · ×1 files · ×3 uses
 
 ```tsx
 export interface ChatContext

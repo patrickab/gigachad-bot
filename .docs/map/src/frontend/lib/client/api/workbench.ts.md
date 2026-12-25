@@ -41,11 +41,11 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`prepareWorkbench`](#interface-prepareWorkbench) | function | ×3 | ×3 | Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back. | `src/frontend/lib/client/api/workbench.ts:16-18` |
 | [`OpenedWorkbenchChat`](#interface-OpenedWorkbenchChat) | interface | ×2 | ×8 | An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute… | `src/frontend/lib/client/api/workbench.ts:55-62` |
+| [`openWorkbenchChat`](#interface-openWorkbenchChat) | function | ×2 | ×5 | Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/client/api/workbench.ts:76-85` |
 | [`PreparedWorkbench`](#interface-PreparedWorkbench) | interface | ×1 | ×2 | What `prepareWorkbench` resolves: the file's absolute disk path. The response's `kind` is not read, the client derives… | `src/frontend/lib/client/api/workbench.ts:11-13` |
 | [`createWorkbenchDocument`](#interface-createWorkbenchDocument) | function | ×1 | ×1 | Create workbench document *name* (`.tex` or `.md`) of project *slug* on disk, listed in its files. Resolves to its path. | `src/frontend/lib/client/api/workbench.ts:25-28` |
 | [`fetchWorkbenchChats`](#interface-fetchWorkbenchChats) | function | ×1 | ×1 | The file's chat link and its linked unarchived threads the user owns and the engine still has, in link order. | `src/frontend/lib/client/api/workbench.ts:88-91` |
 | [`markWorkbenchChatInformed`](#interface-markWorkbenchChatInformed) | function | ×1 | ×1 | Thread *threadId* was told where the file at *path* is now, so it leaves the link's `moved`. Resolves to the link. | `src/frontend/lib/client/api/workbench.ts:94-97` |
-| [`openWorkbenchChat`](#interface-openWorkbenchChat) | function | ×1 | ×4 | Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/client/api/workbench.ts:76-85` |
 | [`storeWorkbenchImage`](#interface-storeWorkbenchImage) | function | ×1 | ×1 | Store a pasted PNG in the image folder next to the workbench file at absolute *path*, resolving to it, its placeholder… | `src/frontend/lib/client/api/workbench.ts:31-35` |
 | [`WorkbenchChatKind`](#interface-WorkbenchChatKind) | type | ×0 | ×0 | What a workbench chat is about, from its path: the system prompt and folder follow it. | `src/frontend/lib/client/api/workbench.ts:38` |
 | [`WorkbenchChatLink`](#interface-WorkbenchChatLink) | interface | ×0 | ×0 | The threads of one file's chat (`workbench/chats.json`, G4): `active` is null before the first one, `sessionIds` lists… | `src/frontend/lib/client/api/workbench.ts:45-49` |
@@ -70,6 +70,19 @@ export interface OpenedWorkbenchChat
 ```
 
 An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute folder of the template sets.
+
+<a id="interface-openWorkbenchChat"></a>
+
+**`openWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:76-85` · function · ×2 files · ×5 uses
+
+```ts
+export async function openWorkbenchChat({ path, threadId, new: fresh = false, model }: { path: string; threadId?: string; new?: boolean; model?: ModelRef | null }): Promise<OpenedWorkbenchChat>
+```
+
+Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the file's active one.
+
+- *threadId* resumes that thread, *new* starts one, otherwise the active thread resumes (a new one without)
+- *model* applies to a new thread only (none: the role's defaults), a resumed one keeps its own
 
 <a id="interface-PreparedWorkbench"></a>
 
@@ -112,19 +125,6 @@ export async function markWorkbenchChatInformed(path: string, threadId: string):
 ```
 
 Thread *threadId* was told where the file at *path* is now, so it leaves the link's `moved`. Resolves to the link.
-
-<a id="interface-openWorkbenchChat"></a>
-
-**`openWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:76-85` · function · ×1 files · ×4 uses
-
-```ts
-export async function openWorkbenchChat({ path, threadId, new: fresh = false, model }: { path: string; threadId?: string; new?: boolean; model?: ModelRef | null }): Promise<OpenedWorkbenchChat>
-```
-
-Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the file's active one.
-
-- *threadId* resumes that thread, *new* starts one, otherwise the active thread resumes (a new one without)
-- *model* applies to a new thread only (none: the role's defaults), a resumed one keeps its own
 
 <a id="interface-storeWorkbenchImage"></a>
 

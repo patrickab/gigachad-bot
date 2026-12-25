@@ -45,12 +45,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfPageSlot`](#interface-PdfPageSlot) | constant | ×1 | ×1 | One page's box at its final size, its live canvas exists only while `mounted`. | `src/frontend/components/content/pdf/PdfPageSlot.tsx:28-200` |
+| [`PdfPageSlot`](#interface-PdfPageSlot) | constant | ×1 | ×1 | One page's box at its final size, its live canvas exists only while `mounted`. | `src/frontend/components/content/pdf/PdfPageSlot.tsx:28-204` |
 | [`dropUnshownAnnotations`](#interface-dropUnshownAnnotations) | function | ×0 | ×0 | Removes, in place, the annotations the annotation layer must not draw: hidden ones, which pdf.js draws anyway, and Text… | `src/frontend/components/content/pdf/PdfPageSlot.tsx:13-19` |
 
 <a id="interface-PdfPageSlot"></a>
 
-**`PdfPageSlot`** · `src/frontend/components/content/pdf/PdfPageSlot.tsx:28-200` · constant · ×1 files · ×1 uses
+**`PdfPageSlot`** · `src/frontend/components/content/pdf/PdfPageSlot.tsx:28-204` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const PdfPageSlot

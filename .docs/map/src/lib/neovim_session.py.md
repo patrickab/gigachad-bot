@@ -56,7 +56,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`is_neovim_installed`](#interface-is_neovim_installed) | function | ×2 | ×2 | `nvim` on PATH and a config (under `XDG_CONFIG_HOME`) to load. | `src/lib/neovim_session.py:91-94` |
 | [`ClipboardError`](#interface-ClipboardError) | class | ×1 | ×1 | The clipboard could not be read, Neovim shows the message. | `src/lib/neovim_session.py:126-127` |
-| [`NeovimSession`](#interface-NeovimSession) | class | ×1 | ×6 | One `nvim` process in a PTY, editing temporary copies of documents. | `src/lib/neovim_session.py:200-577` |
+| [`NeovimSession`](#interface-NeovimSession) | class | ×1 | ×6 | One `nvim` process in a PTY, editing temporary copies of documents. | `src/lib/neovim_session.py:200-586` |
 | [`ForwardSearch`](#interface-ForwardSearch) | constant | ×0 | ×0 |  | `src/lib/neovim_session.py:71` |
 | [`ReadClipboard`](#interface-ReadClipboard) | constant | ×0 | ×0 |  | `src/lib/neovim_session.py:69` |
 | [`RunCell`](#interface-RunCell) | constant | ×0 | ×0 |  | `src/lib/neovim_session.py:70` |
@@ -89,7 +89,7 @@ The clipboard could not be read, Neovim shows the message.
 
 <a id="interface-NeovimSession"></a>
 
-**`NeovimSession`** · `src/lib/neovim_session.py:200-577` · class · ×1 files · ×6 uses
+**`NeovimSession`** · `src/lib/neovim_session.py:200-586` · class · ×1 files · ×6 uses
 
 ```python
 class NeovimSession

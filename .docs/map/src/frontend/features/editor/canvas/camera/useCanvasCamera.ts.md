@@ -1,33 +1,32 @@
 # `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`
 
-Pan and zoom of one canvas by wheel, touch and drag, and conversion between screen and canvas points.
+Pan and zoom of one desktop canvas by wheel, pointer drag and touch, and conversion from screen to canvas points.
 
-The camera is local to the device and is not written back to the document. Everything on the canvas positions itself through the zoom and offset it returns.
+The camera is local to the device and is not written back to the document. While it moves nothing re-renders: the drawn layers are moved and stretched as finished pictures, and they are laid out anew once the camera rests.
 
 Consumes:
-- A viewport saved in older documents, used once as the starting view
+- A viewport saved in the document, used once as the starting view
 - The zoom of the hosting canvas, for nested canvases
 
 Provides:
-- Current zoom and offset, both as state for rendering and as refs for event handlers
-- A settled zoom that follows 250 ms after the last change, for content that is expensive to redraw
+- The zoom and offset of the last layout as state, the camera as shown in refs and in a live camera others can follow
 - Screen to canvas conversion and the placement that centers new content
 
 Invariants:
-- All camera writes go through one setter that keeps refs and state in step
-- The returned zoom includes the host's zoom; limits of 0.15 to 3 apply to the canvas's own part
-- The restore of the starting view must run before the resize handling is set up, which records the frame it used
-- A pan or two-finger gesture stops a glide or coast still running; a wheel step stops a coast and extends a running zoom glide
+- All camera writes keep the refs and the live camera in step
+- A press settles a moving camera before anything below handles it, since a nested canvas measures itself on screen
+- The restore of the starting view runs before the resize handling is set up, which records the frame it used
 
 State:
-- Zoom, offset and the running motion live in the component and are lost on unmount
+- Laid-out zoom and offset in component state; the shown camera and the running glide or coast in refs; all lost on unmount
 
 Facts:
+- Zoom limits of 0.15 to 3 apply to the canvas's own part; the returned scale includes the host's zoom
+- The layers are laid out anew during a gesture when stretched beyond half or double, or when the drawn margin no longer covers the view
+- A new gesture stops a glide or coast still running; a wheel step stops a coast and extends a running zoom glide
 - Wheel and pinch over one of the canvas's own attachment windows are left to that window
 - Nested canvases zoom around their center, a top-level one around the cursor
-- The wheel listener is attached natively and non-passive so that it can prevent the page from scrolling
 - Wheel glide and pan coasting are skipped when the user prefers reduced motion
-- A comment lists the middle mouse button for panning, but the container's pointer handling sends that button to the tool gestures
 
 ## Directory
 

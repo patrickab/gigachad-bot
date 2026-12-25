@@ -17,9 +17,8 @@ The look of a view's frame: one rounded card, its bar divided from the content b
 | --- | --- | --- | --- | --- | --- |
 | [`FRAME_RESIZE_TICKS`](#interface-FRAME_RESIZE_TICKS) | constant | ×2 | ×2 | Corner ticks, in a 16 px box at the bottom right. | `src/frontend/components/ui/snap-view/frame.ts:3` |
 | [`BAR_PX`](#interface-BAR_PX) | constant | ×1 | ×5 |  | `src/frontend/components/ui/snap-view/frame.ts:7` |
-| [`CARD_RADIUS_PX`](#interface-CARD_RADIUS_PX) | constant | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/frame.ts:8` |
 | [`FRAME_RADIUS_PX`](#interface-FRAME_RADIUS_PX) | constant | ×1 | ×1 | Corner radius in px. | `src/frontend/components/ui/snap-view/frame.ts:5` |
-| [`VIEW_CARD_CLASS`](#interface-VIEW_CARD_CLASS) | constant | ×1 | ×2 | The card of bar and content, on the color of a document page, so a page in it needs no card of its own. | `src/frontend/components/ui/snap-view/frame.ts:10` |
+| [`VIEW_CARD_CLASS`](#interface-VIEW_CARD_CLASS) | constant | ×1 | ×2 | The card of bar and content, on the color of a document page, so a page in it needs no card of its own. | `src/frontend/components/ui/snap-view/frame.ts:9` |
 
 <a id="interface-FRAME_RESIZE_TICKS"></a>
 
@@ -39,14 +38,6 @@ Corner ticks, in a 16 px box at the bottom right.
 export const BAR_PX
 ```
 
-<a id="interface-CARD_RADIUS_PX"></a>
-
-**`CARD_RADIUS_PX`** · `src/frontend/components/ui/snap-view/frame.ts:8` · constant · ×1 files · ×1 uses
-
-```ts
-export const CARD_RADIUS_PX
-```
-
 <a id="interface-FRAME_RADIUS_PX"></a>
 
 **`FRAME_RADIUS_PX`** · `src/frontend/components/ui/snap-view/frame.ts:5` · constant · ×1 files · ×1 uses
@@ -59,7 +50,7 @@ Corner radius in px.
 
 <a id="interface-VIEW_CARD_CLASS"></a>
 
-**`VIEW_CARD_CLASS`** · `src/frontend/components/ui/snap-view/frame.ts:10` · constant · ×1 files · ×2 uses
+**`VIEW_CARD_CLASS`** · `src/frontend/components/ui/snap-view/frame.ts:9` · constant · ×1 files · ×2 uses
 
 ```ts
 export const VIEW_CARD_CLASS

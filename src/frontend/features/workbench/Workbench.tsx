@@ -9,6 +9,8 @@ import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { dirName } from "@/lib/paths"
 import { cn } from "@/lib/utils"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
+import type { AskProps } from "@/components/content/passages/Passages"
+import { ThreadAsk } from "@/features/pi/ThreadAsk"
 import { NeovimEditor } from "@/features/editor/NeovimEditor"
 import { LOAD_MESSAGES } from "@/features/editor/FilePanel"
 import type { NeovimCommand } from "@/features/editor/neovimProtocol"
@@ -16,8 +18,8 @@ import { fileLead, projectLead } from "@/lib/workbenchLead"
 import { EDITOR_PAGE, FRAMED_PAGE } from "./pages"
 import { quoteSelection } from "./quote"
 import { useWorkbenchSnap } from "./snapWorkbenchView"
-import { WorkbenchChat, WorkbenchMainChat, useWorkbenchChat, type WorkbenchChatProps } from "./WorkbenchChat"
-import { useWorkbenchEditor } from "@/features/editor/useWorkbenchEditor"
+import { WorkbenchChat, WorkbenchMainChat, useWorkbenchChat, type WorkbenchChatProps, type WorkbenchChatState } from "./WorkbenchChat"
+import { useWorkbenchEditor, type WorkbenchEditor } from "@/features/editor/useWorkbenchEditor"
 import type { WorkbenchNoticeChannel } from "./useWorkbenchNotice"
 import { EditorNote, WorkbenchFrame, WorkbenchNotice } from "./WorkbenchFrame"
 import { useWorkbenchView, type PaneLayout } from "./WorkbenchSplit"
@@ -49,6 +51,17 @@ export interface WorkbenchPane {
   refresh: (path: string) => Promise<void>
   /** Null while Neovim is not enabled. */
   editor: WorkbenchEditorActions | null
+  showPassage: WorkbenchEditor["showPassage"]
+  saveUnsaved: WorkbenchEditor["saveUnsaved"]
+  comments: WorkbenchComments
+}
+
+/** Where the comments on the workbench's files go: its chat. */
+export interface WorkbenchComments extends Pick<WorkbenchChatState, "submit"> {
+  /** Their key in `commentStore`: the chat's, whichever of its threads shows. */
+  recipient: string
+  /** Asks a fork of the chat's thread, answered at the passage. */
+  renderAsk: (props: AskProps) => ReactNode
 }
 
 /** The LaTeX project a workbench's files belong to. */
@@ -145,6 +158,9 @@ export function Workbench({ path, project, onPathChange, onClose, renderPane, st
         loadError: loadError ? LOAD_MESSAGES[loadError] : null,
         refresh: editor.refresh,
         editor: actions,
+        showPassage: editor.showPassage,
+        saveUnsaved: editor.saveUnsaved,
+        comments: { recipient: `document:${project?.folder ?? path}`, submit: chat.submit, renderAsk: (ask) => <ThreadAsk {...ask} threadId={chat.threadId} /> },
       })}
       snap={snap}
       chat={snap.isFramed ? <WorkbenchMainChat state={chat} modelProps={chatProps.modelProps} /> : <WorkbenchChat state={chat} {...chatProps} />}

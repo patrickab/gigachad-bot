@@ -31,6 +31,7 @@ Facts:
 - [`src/frontend/features/pi/PiTopBar.tsx`](../pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../pi/ThreadView.tsx.md)
 - [`src/frontend/hooks/useDocumentChat.ts`](../../hooks/useDocumentChat.ts.md)
+- [`src/frontend/hooks/useOutgoing.ts`](../../hooks/useOutgoing.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -45,21 +46,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DocumentChat`](#interface-DocumentChat) | function | ×2 | ×2 | One file's chat (`useDocumentChat`) in the tab's file panel: the docked `ThreadView` below a compact header. | `src/frontend/features/workbench/DocumentChat.tsx:122-160` |
-| [`SessionMenu`](#interface-SessionMenu) | function | ×1 | ×1 | The file's threads and a button starting a new one, for the chat panel's header. | `src/frontend/features/workbench/DocumentChat.tsx:36-111` |
+| [`DocumentChat`](#interface-DocumentChat) | function | ×2 | ×2 | One file's chat (`useDocumentChat`) in the tab's file panel: the docked `ThreadView` below a compact header. | `src/frontend/features/workbench/DocumentChat.tsx:123-163` |
+| [`SessionMenu`](#interface-SessionMenu) | function | ×1 | ×1 | The file's threads and a button starting a new one, for the chat panel's header. | `src/frontend/features/workbench/DocumentChat.tsx:37-112` |
 
 <a id="interface-DocumentChat"></a>
 
-**`DocumentChat`** · `src/frontend/features/workbench/DocumentChat.tsx:122-160` · function · ×2 files · ×2 uses
+**`DocumentChat`** · `src/frontend/features/workbench/DocumentChat.tsx:123-163` · function · ×2 files · ×2 uses
 
 ```tsx
-export function DocumentChat({ chat, width, onClose, modelProps, insertion, onInserted }: {
+export function DocumentChat({ chat, width, onClose, modelProps, insertion, onInserted, outgoing }: {
   chat: DocumentChatState
   width: number
   onClose: () => void
   modelProps: PiCatalogProps
   insertion?: PiInsertion | null
   onInserted?: () => void
+  outgoing?: OutgoingText | null
 })
 ```
 
@@ -73,7 +75,7 @@ One file's chat (`useDocumentChat`) in the tab's file panel: the docked `ThreadV
 
 <a id="interface-SessionMenu"></a>
 
-**`SessionMenu`** · `src/frontend/features/workbench/DocumentChat.tsx:36-111` · function · ×1 files · ×1 uses
+**`SessionMenu`** · `src/frontend/features/workbench/DocumentChat.tsx:37-112` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: () => void })

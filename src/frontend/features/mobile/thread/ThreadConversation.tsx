@@ -24,8 +24,9 @@ import { useThreadActions, useThreadSelector } from "@/features/threads/useThrea
 import { PendingMessages } from "@/features/threads/PendingMessages"
 import { typedPrompt } from "@/features/threads/skillText"
 import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
+import { fetchThreadCommands } from "@/lib/client"
 import type { ConnectionState, LiveThreadState, ModelRef, TakenBackMessage } from "@/lib/client"
-import { isTurnInProgress } from "@/lib/domain/threads"
+import { isTurnInProgress, sessionSkillText, SKILL_CALL } from "@/lib/domain/threads"
 import { filesOfMessage, isImageFile, outgoingImages } from "../composerFiles"
 import type { DraftMessage } from "../drafts"
 import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
@@ -112,7 +113,9 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
   const send = async (text: string, mode: ComposerSendMode, files: readonly File[]) => {
     if (!files.every(isImageFile)) throw new Error("An agent takes images only")
     const images = await outgoingImages(files)
-    const outgoing = beforeSend ? beforeSend(text) : text
+    // Reading the commands starts the session's process, so only for a call; without them the library may still know it
+    const called = SKILL_CALL.test(text) ? sessionSkillText(text, await fetchThreadCommands(threadId).catch(() => [])) : text
+    const outgoing = beforeSend ? beforeSend(called) : called
     await followUps.send(outgoing, images, mode)
     onSent?.()
   }

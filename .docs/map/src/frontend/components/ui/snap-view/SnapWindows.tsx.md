@@ -28,11 +28,11 @@ The floating views over the whole app; they do not block what lies behind them.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SnapWindows`](#interface-SnapWindows) | function | ×1 | ×1 | Every floating view. `activeTabId` is the tab whose side panel takes a dropped one, `onDockInSidebar` also opens the… | `src/frontend/components/ui/snap-view/SnapWindows.tsx:182-229` |
+| [`SnapWindows`](#interface-SnapWindows) | function | ×1 | ×1 | Every floating view. `activeTabId` is the tab whose side panel takes a dropped one, `onDockInSidebar` also opens the… | `src/frontend/components/ui/snap-view/SnapWindows.tsx:206-247` |
 
 <a id="interface-SnapWindows"></a>
 
-**`SnapWindows`** · `src/frontend/components/ui/snap-view/SnapWindows.tsx:182-229` · function · ×1 files · ×1 uses
+**`SnapWindows`** · `src/frontend/components/ui/snap-view/SnapWindows.tsx:206-247` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SnapWindows({ activeTabId, onOpenAsTab, onDockInSidebar }: { activeTabId: string | null; onOpenAsTab: (view: OpenView) => void; onDockInSidebar: (view: OpenView) => void })

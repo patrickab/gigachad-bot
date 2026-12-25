@@ -34,17 +34,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NeovimCommand`](#interface-NeovimCommand) | type | ×3 | ×5 | What the app asks of a running session. | `src/frontend/features/editor/neovimProtocol.ts:4-22` |
-| [`NeovimEvent`](#interface-NeovimEvent) | type | ×1 | ×1 | What a session reports to the app. | `src/frontend/features/editor/neovimProtocol.ts:35-45` |
-| [`NeovimEventHandlers`](#interface-NeovimEventHandlers) | type | ×1 | ×1 | One handler per event type, each optional. | `src/frontend/features/editor/neovimProtocol.ts:48` |
-| [`NeovimSessionFrame`](#interface-NeovimSessionFrame) | type | ×1 | ×1 | Frames the session hook itself sends to keep the terminal running. | `src/frontend/features/editor/neovimProtocol.ts:25-32` |
-| [`QUEUES_WHILE_CONNECTING`](#interface-QUEUES_WHILE_CONNECTING) | constant | ×1 | ×1 | Whether a command waits for the open frame while the socket connects, so a file opened or renamed meanwhile is not lost. | `src/frontend/features/editor/neovimProtocol.ts:51-61` |
-| [`dispatchNeovimEvent`](#interface-dispatchNeovimEvent) | function | ×1 | ×1 | Hand `message` to its handler in `handlers` when it is an app event. False for any other message. | `src/frontend/features/editor/neovimProtocol.ts:74-80` |
-| [`wireFrame`](#interface-wireFrame) | function | ×1 | ×1 | The frame `command` goes out as: `open_file` names no column for column 0 and neither without a line. | `src/frontend/features/editor/neovimProtocol.ts:66-71` |
+| [`NeovimCommand`](#interface-NeovimCommand) | type | ×3 | ×5 | What the app asks of a running session. | `src/frontend/features/editor/neovimProtocol.ts:4-24` |
+| [`NeovimEvent`](#interface-NeovimEvent) | type | ×1 | ×1 | What a session reports to the app. | `src/frontend/features/editor/neovimProtocol.ts:37-47` |
+| [`NeovimEventHandlers`](#interface-NeovimEventHandlers) | type | ×1 | ×1 | One handler per event type, each optional. | `src/frontend/features/editor/neovimProtocol.ts:50` |
+| [`NeovimSessionFrame`](#interface-NeovimSessionFrame) | type | ×1 | ×1 | Frames the session hook itself sends to keep the terminal running. | `src/frontend/features/editor/neovimProtocol.ts:27-34` |
+| [`QUEUES_WHILE_CONNECTING`](#interface-QUEUES_WHILE_CONNECTING) | constant | ×1 | ×1 | Whether a command waits for the open frame while the socket connects, so a file opened or renamed meanwhile is not lost. | `src/frontend/features/editor/neovimProtocol.ts:53-64` |
+| [`dispatchNeovimEvent`](#interface-dispatchNeovimEvent) | function | ×1 | ×1 | Hand `message` to its handler in `handlers` when it is an app event. False for any other message. | `src/frontend/features/editor/neovimProtocol.ts:77-83` |
+| [`wireFrame`](#interface-wireFrame) | function | ×1 | ×1 | The frame `command` goes out as: `open_file` names no column for column 0 and neither without a line. | `src/frontend/features/editor/neovimProtocol.ts:69-74` |
 
 <a id="interface-NeovimCommand"></a>
 
-**`NeovimCommand`** · `src/frontend/features/editor/neovimProtocol.ts:4-22` · type · ×3 files · ×5 uses
+**`NeovimCommand`** · `src/frontend/features/editor/neovimProtocol.ts:4-24` · type · ×3 files · ×5 uses
 
 ```ts
 export type NeovimCommand
@@ -54,7 +54,7 @@ What the app asks of a running session.
 
 <a id="interface-NeovimEvent"></a>
 
-**`NeovimEvent`** · `src/frontend/features/editor/neovimProtocol.ts:35-45` · type · ×1 files · ×1 uses
+**`NeovimEvent`** · `src/frontend/features/editor/neovimProtocol.ts:37-47` · type · ×1 files · ×1 uses
 
 ```ts
 export type NeovimEvent
@@ -64,7 +64,7 @@ What a session reports to the app.
 
 <a id="interface-NeovimEventHandlers"></a>
 
-**`NeovimEventHandlers`** · `src/frontend/features/editor/neovimProtocol.ts:48` · type · ×1 files · ×1 uses
+**`NeovimEventHandlers`** · `src/frontend/features/editor/neovimProtocol.ts:50` · type · ×1 files · ×1 uses
 
 ```ts
 export type NeovimEventHandlers
@@ -74,7 +74,7 @@ One handler per event type, each optional.
 
 <a id="interface-NeovimSessionFrame"></a>
 
-**`NeovimSessionFrame`** · `src/frontend/features/editor/neovimProtocol.ts:25-32` · type · ×1 files · ×1 uses
+**`NeovimSessionFrame`** · `src/frontend/features/editor/neovimProtocol.ts:27-34` · type · ×1 files · ×1 uses
 
 ```ts
 export type NeovimSessionFrame
@@ -84,7 +84,7 @@ Frames the session hook itself sends to keep the terminal running.
 
 <a id="interface-QUEUES_WHILE_CONNECTING"></a>
 
-**`QUEUES_WHILE_CONNECTING`** · `src/frontend/features/editor/neovimProtocol.ts:51-61` · constant · ×1 files · ×1 uses
+**`QUEUES_WHILE_CONNECTING`** · `src/frontend/features/editor/neovimProtocol.ts:53-64` · constant · ×1 files · ×1 uses
 
 ```ts
 export const QUEUES_WHILE_CONNECTING: Record<NeovimCommand["type"], boolean>
@@ -94,7 +94,7 @@ Whether a command waits for the open frame while the socket connects, so a file 
 
 <a id="interface-dispatchNeovimEvent"></a>
 
-**`dispatchNeovimEvent`** · `src/frontend/features/editor/neovimProtocol.ts:74-80` · function · ×1 files · ×1 uses
+**`dispatchNeovimEvent`** · `src/frontend/features/editor/neovimProtocol.ts:77-83` · function · ×1 files · ×1 uses
 
 ```ts
 export function dispatchNeovimEvent(handlers: NeovimEventHandlers, message: { type: string }): boolean
@@ -104,7 +104,7 @@ Hand `message` to its handler in `handlers` when it is an app event. False for a
 
 <a id="interface-wireFrame"></a>
 
-**`wireFrame`** · `src/frontend/features/editor/neovimProtocol.ts:66-71` · function · ×1 files · ×1 uses
+**`wireFrame`** · `src/frontend/features/editor/neovimProtocol.ts:69-74` · function · ×1 files · ×1 uses
 
 ```ts
 export function wireFrame(command: NeovimCommand): NeovimCommand

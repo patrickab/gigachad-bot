@@ -11,7 +11,7 @@
 | Name                                                            | Description |
 | --------------------------------------------------------------- | --- |
 | [`AttachmentHoverCard.tsx`](preview/AttachmentHoverCard.tsx.md) | The peek card shown when hovering an attachment: a small scrollable preview above it. |
-| [`AttachmentPreview.tsx`](preview/AttachmentPreview.tsx.md)     | The full preview of a chat attachment: an image in a floating window, anything else in the tab's file panel. |
+| [`AttachmentPreview.tsx`](preview/AttachmentPreview.tsx.md)     | Opens the full preview of an attachment: images in a floating window, PDFs and text in the tab's file panel. |
 | [`AttachmentView.tsx`](preview/AttachmentView.tsx.md)           | The ways an attachment can be drawn: its icon, its text as formatted markdown, or the image, video or PDF itself. |
 | [`NeovimAttachment.tsx`](preview/NeovimAttachment.tsx.md)       | Opens a text attachment of a chat in Neovim, saving through the chat and closing on `:q`. |
 

@@ -1,6 +1,19 @@
 # `src/frontend/features/mobile/screenTrail.ts`
 
-The addresses of the phone screens walked through, the shown one last, in step with the browser's history: a screen…
+Tracks which phone screens were walked through, so Back returns to the previous one.
+
+Consumes:
+- The router and the browser's history
+
+Provides:
+- Tells whether Back has a phone screen to return to
+- Replacing navigation and address rewrites that keep the trail in step
+
+Invariants:
+- Every replacing navigation between phone screens goes through here, else the trail drifts from the history
+
+State:
+- The trail of addresses, in module memory, empty after a page load
 
 ## Directory
 

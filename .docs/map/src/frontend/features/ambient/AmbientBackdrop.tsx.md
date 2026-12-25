@@ -7,13 +7,14 @@ One fixed canvas under everything, visible wherever the shell paints no surface 
 Consumes:
 - The user's animated background setting and the theme's ink and paper colors
 - The newest scene anchor on screen, set by an empty conversation's composer, else the active tab's main area
-- The baked sea video under `/ambient/`, fetched by `npm run ambient:fetch`; without it the sea is computed live
+- The baked sea video committed as `public/ambient/night-ocean-900p.webm`; without it the sea is computed live
 - The library's per-frame `still` flag: it pauses the video and redraws only when size, place or colors change
 
 Provides:
 - The app's backdrop; the ocean's canvas, not the grain's, is also registered as the shared ambient canvas
 
 Invariants:
+- A newly baked video needs a new file name
 - Nothing is drawn until the user's settings are known, from this browser's cache or the server; with an outdated cache, a user who turned it off on another device can still see it start
 - The color effect runs before the ocean effect, so the first frame has the theme's colors
 - The ocean stands still and the grain's timer skips its repaint while the document has no focus; focus inside an embedded frame counts as focus, so `blur` events cannot replace the check

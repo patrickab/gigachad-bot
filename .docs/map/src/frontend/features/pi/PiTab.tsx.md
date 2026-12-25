@@ -161,7 +161,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
   firstSubmit?: PiSubmit | null
   onFirstSubmitted?: () => void
   openThread: (threadId: string) => void
-} & Pick<ThreadViewProps, "insertion" | "onInserted" | "lead" | "onLeadSent">)
+} & Pick<ThreadViewProps, "insertion" | "onInserted" | "outgoing" | "lead" | "onLeadSent">)
 ```
 
 A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo, its state and its workspace's controls

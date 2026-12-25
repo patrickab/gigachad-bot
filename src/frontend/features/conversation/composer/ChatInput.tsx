@@ -20,6 +20,9 @@ import { AttachMenu } from "./ComposerControls"
 import { DrawingAttach, type DrawingMode } from "./DrawingAttach"
 import { useDraftAttachments, type StoreFile } from "./useDraftAttachments"
 import { useComposerDraft } from "./useComposerDraft"
+import { commentsFor, takeComments, useComments } from "@/components/content/passages/commentStore"
+import { CommentTray } from "@/components/content/passages/CommentTray"
+import { commentsMessage } from "@/components/content/passages/passage"
 import { largePasteChip, useComposerChips, withChips } from "./composerChips"
 import { TextChip } from "./TextChip"
 
@@ -122,6 +125,9 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   const isUploading = drafts.pendingUploads.length > 0
   const [text, setText] = useComposerDraft(draftKey)
   const chips = useComposerChips(draftKey)
+  /** Whose comments go along; a composer without a key has none. */
+  const commentsKey = draftKey ?? ""
+  const hasComments = useComments(commentsKey).length > 0
   const [drawing, setDrawing] = useState<DrawingMode | null>(null)
   const editorRef = useRef<ComposerEditorHandle>(null)
   const isBackendDown = useIsBackendDown()
@@ -154,14 +160,16 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
     focus: () => editorRef.current?.focus(),
   }), [drafts.add, attachments, isUploading, setText, takeFiles])
 
-  // Staged chips go after the typed text, verbatim
+  // Staged chips go after the typed text, verbatim, then the comments as one part
   const handleSubmit = () => {
     const trimmed = text.trim()
-    if (drafts.extractionChoice || isUploading || (!trimmed && attachments.length === 0 && chips.chips.length === 0)) return
+    if (drafts.extractionChoice || isUploading || (!trimmed && attachments.length === 0 && chips.chips.length === 0 && !hasComments)) return
     completions.close()
     const sentChips = chips.chips
     const sentAttachments = attachments
-    const result = onSend(withChips(trimmed, sentChips), sentAttachments)
+    const message = [withChips(trimmed, sentChips), commentsMessage(commentsFor(commentsKey))].filter(Boolean).join("\n\n")
+    const result = onSend(message, sentAttachments)
+    const sentComments = takeComments(commentsKey)
     setText("")
     drafts.clear()
     chips.clear()
@@ -171,6 +179,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
       setText((current) => (current ? `${trimmed}\n\n${current}` : trimmed))
       sentChips.forEach((chip) => chips.stage({ label: chip.label, text: chip.text }))
       sentAttachments.forEach(drafts.add)
+      sentComments.restore()
     }
     if (result === false) restore()
     else void Promise.resolve(result).then((ok) => { if (ok === false) restore() }, restore)
@@ -235,7 +244,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   )
   const activeContext = context?.attachments.filter(({ attachment }) => attachment.active) ?? []
   const inactiveContext = context?.attachments.filter(({ attachment }) => !attachment.active) ?? []
-  const canSend = !picker && (text.trim().length > 0 || attachments.length > 0 || chips.chips.length > 0)
+  const canSend = !picker && (text.trim().length > 0 || attachments.length > 0 || chips.chips.length > 0 || hasComments)
   const submitBlocked = Boolean(extracting) || (Boolean(isStreaming) && !sendWhileStreaming) || drafts.extractionChoice !== null || isBackendDown
   /** Settle the pending PDF's extraction choice and return to the draft. */
   const answerExtraction = (extract: boolean) => {
@@ -253,6 +262,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} data-composer className="pointer-events-auto mx-auto w-full max-w-2xl">
+      <CommentTray recipient={commentsKey} className="relative z-10 mb-2" />
       {((context?.attachments.length ?? 0) > 0 || attachments.length > 0 || isUploading || chips.chips.length > 0) && (
         <div className="relative z-10 mb-2 flex flex-wrap gap-1.5">
           {activeContext.map(contextChip)}

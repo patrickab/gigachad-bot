@@ -19,6 +19,7 @@ import type { RunnerEnv } from "../task/launch.ts";
 import type { Notice } from "../notify/notify.ts";
 import type { MessageSender } from "../wave/wave-task-steps.ts";
 import { runCommand } from "../base/run.ts";
+import { PROMPT_CODER_TIERS } from "../agents/prompts.ts";
 import { WAVE_TIERS } from "../base/settings.ts";
 import { TASK_BODY_PROPERTIES } from "../task/task-shape.ts";
 import { isTaskTag } from "../task/tasks.ts";
@@ -149,7 +150,7 @@ const WAVE_TASK_FIELDS = {
   key: str({ description: "Unique in the wave (A-Z a-z 0-9 . _ -)" }),
   title: str({ description: "A conventional commit title" }),
   after: opt(arr(str(), { description: "Keys of the wave's tasks it waits for" })),
-  model: opt(oneOf(WAVE_TIERS, { description: "The tier its coder runs on, one of the wave's roles.coder (default its last): small for easy tasks" })),
+  model: opt(oneOf(WAVE_TIERS, { description: `The tier its coder runs on, one of the wave's roles.coder (default its last). ${PROMPT_CODER_TIERS}` })),
   role: opt(oneOf(TASK_ROLES, { description: "documenter for documentation, prompts, skills and pure writing; coder (default) for code" })),
   files: opt(
     arr(str(), {

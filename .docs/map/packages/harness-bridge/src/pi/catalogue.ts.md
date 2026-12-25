@@ -7,7 +7,7 @@ The Pi service lists and looks up sessions through this index, including session
 Consumes:
 - Pi's JSONL session files below `<agentDir>/sessions`, whose first line is a session header
 - Pi's key order in a line (type, id, parent id, timestamp, then the message role first): lines are classified by their first 256 bytes, others are parsed whole
-- The engine's turn marker, turn-handled and step-stop records, and the output request text it strips from titles
+- The engine's turn marker, turn-handled, turn-interrupted and step-stop records, and the output request text it strips from titles
 
 Provides:
 - The one mapping from a session id to its session file
@@ -34,7 +34,7 @@ Facts:
 - `usage` entries, which Pi's cache warmer appends after a run, never move a session's updated time
 - A file whose entries name no parent at all is read in file order, a fallback of this catalogue and not Pi's behaviour
 - Running status and marks are not known here; the service adds them
-- A last assistant message that stopped for a tool use leaves the turn without an end, unless a turn-handled or step-stop record follows it
+- A last assistant message that stopped for a tool use leaves the turn without an end, unless a turn-handled, turn-interrupted or step-stop record follows it
 
 ## Directory
 

@@ -39,13 +39,13 @@ The shared frame in `MobileScreen.tsx` sets up the data layer for the phone as i
 | [`workbench/`](mobile/workbench.md)                  | Workbench documents on the phone: a list by project, and a page per document to read, edit its source and ask its agent. |
 | [`MobileComposer.tsx`](mobile/MobileComposer.tsx.md) | The phone's message field with attachments, dictation, Send and Stop, shared by every phone screen that sends messages. |
 | [`MobileScreen.tsx`](mobile/MobileScreen.tsx.md)     | The frame of the phone's screens: header with back link, title and connection state, scrolling body, bottom navigation. |
-| [`ModelSheet.tsx`](mobile/ModelSheet.tsx.md)         | The phone's model picker: the current model as a button of the composer row, opening a searchable sheet of the models… |
+| [`ModelSheet.tsx`](mobile/ModelSheet.tsx.md)         | The phone's model picker: a button showing the current model that opens a searchable sheet of models. |
 | [`PhoneOffer.tsx`](mobile/PhoneOffer.tsx.md)         | Banner on the desktop start page that offers the phone layout on phone-sized touch screens. |
 | [`composerFiles.ts`](mobile/composerFiles.ts.md)     | Prepares the files of the phone's message box, shrinking large photos before they are sent to an agent. |
-| [`drafts.ts`](mobile/drafts.ts.md)                   | The phone composers' drafts, one per conversation: what is typed, the files attached and the message on its way. |
+| [`drafts.ts`](mobile/drafts.ts.md)                   | Keeps the unsent message of each phone conversation, with its attached files and the one being sent. |
 | [`routes.ts`](mobile/routes.ts.md)                   | The addresses of the phone UI's pages and the query parameters they carry. |
-| [`screenTrail.ts`](mobile/screenTrail.ts.md)         | The addresses of the phone screens walked through, the shown one last, in step with the browser's history: a screen… |
-| [`ui.tsx`](mobile/ui.tsx.md)                         | The phone UI's shared parts (contract mobile-ui): bottom sheet, sheet rows, choice sheet and header picker, section… |
+| [`screenTrail.ts`](mobile/screenTrail.ts.md)         | Tracks which phone screens were walked through, so Back returns to the previous one. |
+| [`ui.tsx`](mobile/ui.tsx.md)                         | The phone screens' shared building blocks: sheets, list rows, segmented choices and button styles. |
 
 ## Imports from
 

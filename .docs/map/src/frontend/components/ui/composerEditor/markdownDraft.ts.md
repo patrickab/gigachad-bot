@@ -1,6 +1,19 @@
 # `src/frontend/components/ui/composerEditor/markdownDraft.ts`
 
-The markdown editing every CodeMirror markdown field shares: a composer's draft (ComposerEditor.tsx) and an open block…
+The markdown editing setup shared by the message box and the in-place editing of rendered text.
+
+Consumes:
+- The CodeMirror language packages, one per code-fence language, each imported when a fence first names it
+
+Provides:
+- One extension list with markdown parsing, list and pair editing, highlighting, live math, undo and line wrapping
+
+Invariants:
+- A host's own keys go to the highest precedence, since the shared list editing already runs at high precedence
+
+Facts:
+- A fence language missing from the list here gets no syntax colours
+- Grammarly is switched off by attributes because it rewrites the DOM behind the editor's back
 
 ## Directory
 

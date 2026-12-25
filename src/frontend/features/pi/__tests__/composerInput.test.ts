@@ -76,6 +76,8 @@ describe("withSkills", () => {
       [{ name: "repomix", description: "Regenerate the docs" }, { name: "review", description: null }],
     )
     expect(commands.map(({ name, description }) => [name, description])).toEqual([["skill:review", "the session's"], ["skill:repomix", "Regenerate the docs"]])
-    expect((await piCompletions(commands, [])("/repomix", 8)).map((item) => item.insert)).toEqual(["/skill:repomix "])
+    expect((await piCompletions(commands, [])("$repo", 5)).map((item) => item.insert)).toEqual(["$repomix "])
+    expect((await piCompletions(commands, [])("/", 1)).map((item) => item.label)).toEqual(["/compact"])
+    expect((await piCompletions(commands, [])("$", 1)).map((item) => item.label)).toEqual(["$repomix", "$review"])
   })
 })

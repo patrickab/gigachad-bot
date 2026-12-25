@@ -6,6 +6,8 @@
 
 import { useCallback, useState, useSyncExternalStore, type SetStateAction } from "react"
 import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
+import { clearComments, commentsFor, moveComments } from "@/components/content/passages/commentStore"
+import { commentsMessage } from "@/components/content/passages/passage"
 import { clearChips, moveChips, stagedChips, withChips } from "./composerChips"
 
 const DRAFT_STORAGE_PREFIX = "gigachad:draft:"
@@ -41,10 +43,11 @@ export function tabDraftKey(tabId: string, projectSlug: string | null, historyFi
   return historyFile ? `chat:${projectSlug ?? ""}:${historyFile}` : newChatDraftKey(tabId)
 }
 
-/** Drop the stored draft and chips of `draftKey`, e.g. a new chat's once its tab is closed. */
+/** Drop the stored draft, chips and comments of `draftKey`, e.g. a new chat's once its tab is closed. */
 export function forgetComposerDraft(draftKey: string): void {
   writeDraft(`${DRAFT_STORAGE_PREFIX}${draftKey}`, "")
   clearChips(draftKey)
+  clearComments(draftKey)
 }
 
 /** Put `text` behind the draft of `draftKey`. */
@@ -53,18 +56,20 @@ export function appendComposerDraft(draftKey: string, text: string): void {
   writeDraft(storageKey, [readDraft(storageKey), text].filter(Boolean).join("\n\n"))
 }
 
-/** Move the unsent text and chips of `from` behind those of `to`, e.g. when a new chat gets its file. */
+/** Move the unsent text, chips and comments of `from` behind those of `to`, e.g. when a new chat gets its file. */
 export function moveComposerDraft(from: string, to: string): void {
   if (from === to) return
   const source = `${DRAFT_STORAGE_PREFIX}${from}`
   appendComposerDraft(to, readDraft(source))
   writeDraft(source, "")
   moveChips(from, to)
+  moveComments(from, to)
 }
 
 /** The message `draftKey`'s composer would send now, without its attachments. */
 export function composerDraftText(draftKey: string): string {
-  return withChips(readDraft(`${DRAFT_STORAGE_PREFIX}${draftKey}`), stagedChips(draftKey))
+  const text = withChips(readDraft(`${DRAFT_STORAGE_PREFIX}${draftKey}`), stagedChips(draftKey))
+  return [text, commentsMessage(commentsFor(draftKey))].filter(Boolean).join("\n\n")
 }
 
 /**

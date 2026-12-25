@@ -5,9 +5,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { installClickHints } from "@gigachad/chat-ui/hints"
 import { composerEditor, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import { openAgentTerminal } from "@/features/editor/ShellTerminal"
+import { addComment, clearComments } from "@/components/content/passages/commentStore"
 import { clearChips, stageChip } from "@/features/conversation/composer/composerChips"
 import { fetchPiFiles, keepLocalFile, pastePiVideo, uploadFile, type PiFileScope } from "@/lib/client"
-import { PiComposer, type Notice, type PiInsertion, type PiSubmit } from "../PiComposer"
+import { PiComposer, type Notice, type PiInsertion, type PiSubmit, type PiSubmitResult } from "../PiComposer"
 import type { ExtensionDialog, PiCommand } from "../types"
 
 vi.mock("@/features/editor/ShellTerminal", () => ({ openAgentTerminal: vi.fn() }))
@@ -54,7 +55,8 @@ function plainAndHtmlClipboard(text: string) {
 interface ComposerUpdate { disabled: boolean; insertion: PiInsertion | null; dialog?: ExtensionDialog; commands?: PiCommand[]; areCommandsLoading?: boolean }
 
 function renderComposer({ running = false, disabled = false, onAbort = vi.fn(async () => [] as string[]), files = { repo: "repo" } as PiFileScope, insertion = null as PiInsertion | null, onInserted = vi.fn(), statusLines = {} as Record<string, string> } = {}) {
-  const onSubmit = vi.fn<(submit: PiSubmit) => void | Promise<boolean>>()
+  const onSubmit = vi.fn<(submit: PiSubmit) => void | Promise<PiSubmitResult>>()
+  const onAnswerDialog = vi.fn()
   const element = (props: ComposerUpdate) => (
     <PiComposer
       sessionKey={SESSION}
@@ -71,14 +73,14 @@ function renderComposer({ running = false, disabled = false, onAbort = vi.fn(asy
       onInserted={onInserted}
       onSubmit={onSubmit}
       onAbort={onAbort}
-      onAnswerDialog={() => {}}
+      onAnswerDialog={onAnswerDialog}
     />
   )
   const { rerender } = render(element({ disabled, insertion }))
   const textbox = composerEditor()
   const send = (text: string, keys: { altKey?: boolean } = {}) => sendText(textbox, text, keys)
   const update = (props: ComposerUpdate) => rerender(element(props))
-  return { onSubmit, onAbort, onInserted, textbox, send, update }
+  return { onSubmit, onAnswerDialog, onAbort, onInserted, textbox, send, update }
 }
 
 describe("PiComposer", () => {
@@ -93,6 +95,7 @@ describe("PiComposer", () => {
   afterEach(() => {
     cleanup()
     clearChips(`pi:${SESSION}`)
+    clearComments(`pi:${SESSION}`)
     vi.unstubAllGlobals()
   })
 
@@ -136,6 +139,53 @@ describe("PiComposer", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "bash", command: "make test", excludeFromContext: false } })))
     send("explain the failure")
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: "explain the failure\n\nchip body" } })))
+  })
+
+  it("keeps comments out of a ! command and waiting for the next message", async () => {
+    const { onSubmit, send } = renderComposer()
+    act(() => {
+      addComment(`pi:${SESSION}`, { document: { key: "a", name: "a.md", isReadable: false }, anchor: { quote: "q", before: "", after: "", at: 0, hash: "h" }, text: "quoted", lines: null, note: "shorter" })
+    })
+    send("!make test")
+    await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "bash", command: "make test", excludeFromContext: false } })))
+    await waitFor(() => expect(screen.getByRole("region", { name: "Comments" })).toHaveTextContent("1 comment"))
+    send("go on")
+    await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: "go on\n\nComments on a.md:\n\n1. On:\n   > quoted\n\n   shorter" } })))
+  })
+
+  it("keeps comments out of a ! command with a pasted video", async () => {
+    const { onSubmit, send, textbox } = renderComposer()
+    act(() => {
+      addComment(`pi:${SESSION}`, { document: { key: "a", name: "a.md", isReadable: false }, anchor: { quote: "q", before: "", after: "", at: 0, hash: "h" }, text: "quoted", lines: null, note: "shorter" })
+    })
+    fireEvent.paste(textbox, { clipboardData: { files: [new File(["v"], "clip.mp4", { type: "video/mp4" })], items: [], getData: () => "" } })
+    await screen.findByText("clip.mp4")
+    send("!ffprobe")
+    await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "bash", command: "ffprobe @.pi/pastes/20261119-120000-clip.mp4", excludeFromContext: false } })))
+  })
+
+  it("keeps comments out of the instructions of /compact", async () => {
+    const { onSubmit, send } = renderComposer()
+    act(() => {
+      addComment(`pi:${SESSION}`, { document: { key: "a", name: "a.md", isReadable: false }, anchor: { quote: "q", before: "", after: "", at: 0, hash: "h" }, text: "quoted", lines: null, note: "shorter" })
+    })
+    send("/compact keep the numbers")
+    await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "compact", instructions: "keep the numbers" } })))
+    await waitFor(() => expect(screen.getByRole("region", { name: "Comments" })).toHaveTextContent("1 comment"))
+  })
+
+  it("answers an open question only with typed text while comments wait", async () => {
+    const { onAnswerDialog, textbox, send, update } = renderComposer()
+    act(() => {
+      addComment(`pi:${SESSION}`, { document: { key: "a", name: "a.md", isReadable: false }, anchor: { quote: "q", before: "", after: "", at: 0, hash: "h" }, text: "quoted", lines: null, note: "shorter" })
+    })
+    update({ disabled: false, insertion: null, dialog: { id: "d1", method: "input", title: "Which branch?" } })
+    await act(async () => { pressKey(textbox, "Enter", { ctrlKey: true }) })
+    expect(onAnswerDialog).not.toHaveBeenCalled()
+    expect(screen.getByRole("region", { name: "Comments" })).toHaveTextContent("1 comment")
+    send("main")
+    await waitFor(() => expect(onAnswerDialog).toHaveBeenCalledExactlyOnceWith("d1", { value: "main" }))
+    await waitFor(() => expect(screen.getByRole("region", { name: "Comments" })).toHaveTextContent("1 comment"))
   })
 
   it.each([
@@ -185,15 +235,15 @@ describe("PiComposer", () => {
     }
   })
 
-  it("completes / with the user's skill library, also without a session's commands", async () => {
+  it("completes $ with the user's skill library, also without a session's commands", async () => {
     vi.useFakeTimers()
     try {
       const { textbox } = renderComposer()
       await act(() => vi.advanceTimersByTimeAsync(0))
       textbox.focus()
-      typeInto(textbox, "/repo")
+      typeInto(textbox, "$repo")
       await act(() => vi.advanceTimersByTimeAsync(100))
-      expect(screen.getByRole("option", { name: /\/skill:repomix.*Regenerate the docs/ })).toBeInTheDocument()
+      expect(screen.getByRole("option", { name: /\$repomix.*Regenerate the docs/ })).toBeInTheDocument()
     } finally {
       vi.useRealTimers()
     }

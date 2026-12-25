@@ -2,7 +2,7 @@
 
 The desktop UI's animated background: a night ocean behind every view, or if off in the dark theme a plain grain.
 
-The app shell places it under everything, so it shows wherever no panel covers it. The user's animation setting decides whether there is an ocean, which stands still while the window has no focus or the system asks for reduced motion. The theme gives its colors, and the message box of an empty conversation sets where the scene lies, or the active tab's main area when no such box is on screen. The sea itself is drawn by the external `deepfocus-ambient` library; if its pre-rendered video has not been fetched, the sea is computed live.
+The app shell places it under everything, so it shows wherever no panel covers it. The user's animation setting decides whether there is an ocean, which stands still while the window has no focus or the system asks for reduced motion. The theme gives its colors, and the message box of an empty conversation sets where the scene lies, or the active tab's main area when no such box is on screen. The sea itself is drawn by the external `deepfocus-ambient` library from a pre-rendered video committed with the frontend's static files; if the video fails to load or has no picture within five seconds, the library computes the sea live.
 
 ## Parent
 

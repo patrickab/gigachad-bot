@@ -3,39 +3,31 @@
 Background process that runs a task's agent for one message in a leased worktree until the task rests.
 Entry: Detached runner process of a factory task, started as `bun runner.ts <taskId> ... <message>`
 
-Whoever starts, answers or retries a task spawns this process, so the work outlives the caller. It leases a pi-slot (a reusable worktree with its environment ready), runs the agent there on Pi or on the agent engine, feeds it messages that arrive meanwhile, then saves the work and frees the slot, or leaves the slot to its next user to save when saving failed. At the end it wakes the task's wave, the group of tasks it belongs to.
+Whoever starts, answers or retries a task spawns this process, so the work outlives the caller. It leases a pi-slot (a reusable worktree with its environment ready), runs the agent there as a thread of the agent engine, then saves the work and frees the slot, or leaves the slot to its next user to save when saving failed. At the end it wakes the task's wave, the group of tasks it belongs to.
 
 Consumes:
 - Command line arguments: task id, session directory and id, inbox path, role and the message
 - The task's record and session log; a `/factory start` message itself carries the settings and model of a first run
-- The agent's way, decided from its session, its wave and the machine's setting
 - Environment `FACTORY_TASK_WAVE` (wave to wake) and `FACTORY_TASK_LOCK` (lock to release)
 - The task's change signal and the inbox file's stamp, polled every 250 ms, as the cue to read the session log
 
 Provides:
-- Exit code 0 for a completed run, also when a `/factory` command reported an error or a stop came while it waited for a slot, 1 for a refused or lost one or an agent that did not start, 2 for wrong arguments
+- Exit code 0 for a completed run, also when a `/factory` command reported an error or a stop came, 1 for an agent that did not start, 2 for wrong arguments
 - Run facts and an agent record for every launch
-- Messages in the inbox reach the coder, each at most once: as follow-ups on Pi
+- Messages in the inbox reach the coder through the thread task flow, each at most once
 
 Invariants:
 - Committing the task's work on its branch is tried before the slot's lease is released; protected paths are left out. After a failure, also a git operation in progress such as an open rebase, the slot is given up with the task still named as its holder, so its next lease tries to save the work first
-- The inbox offset is stored before the lines are sent, so no line goes out twice
-- Unless it was stopped, lost or refused, or its `/factory` command reported an error, the run ends only when the agent is idle, no inbox line is unsent and the task rests, after a message, a retry or a verdict only once it left its earlier rest
 
 State:
-- Run progress is in memory; the lasting state is the session log and the inbox with its offset file
+- Run progress is in the thread task flow's memory; the lasting state is the session log and the inbox with its offset file
 
 Facts:
-- A `thread` agent whose engine cannot be reached does not start: the reason goes to the runner's log
-- On Pi the task's rounds are driven by the factory plugin inside Pi, so a message that leaves no `factory-state` entry means the plugin is not installed and the run is refused
-- On the engine this process drives the rounds itself through the thread task flow, and the Pi event handling below that branch does not run
+- An agent whose engine cannot be reached does not start: the reason goes to the runner's log and the runner exits 1
+- This process drives the task's rounds itself through `thread-task.ts`
 - Work in a checkout off the task's branch or in a rebase or merge is not committed here; the next lease of the slot keeps it under a ref
-- Inbox lines wait while the task is `merging`, because the plugin would drop them
-- A line that arrives after the run closed is the sender's to deliver with a new runner
 - A merged or cancelled wave is not woken: its cancel would otherwise start a new wave runner after stopping the old one
-- On Pi interactive dialogs of the agent are always answered as cancelled; the thread branch answers none
-- Changed contracts of the task are appended to its next message, or on Pi sent as a follow-up of their own when a coder run begins; a failed check is only logged
-- On Pi the session log is read for the task's state only on the signal, a written inbox, Pi's answer or a turn's or run's start or end, never on streamed content; a read every 2 s covers a missed cue
+- Changed contracts of the task are appended to the message that starts the run; a failed check is only logged
 
 ## Directory
 

@@ -89,7 +89,10 @@ change log + SSE                    |-- /v1 completion gateway
   - What the user typed is kept on the device until sent or saved: composer drafts in `drafts.ts`, unsaved file edits in `files/SourceEditor`.
   - `drafts.ts` also carries every send, outside the screens: a screen left during a send neither loses nor repeats the message. Never hold a draft or a sending state in a component.
 - A new kind of tab needs an entry in `ITEM_KINDS` (`features/navigation/itemKinds.ts`), one in `SURFACE_OF` (`contexts/TabContext.tsx`) and a case in `WorkspaceSurface`.
-- Commenting on selected content goes through `components/content/PassageComments`: a viewer hands it its root and a `read` that names the passage and its source, the owner decides what a comment or question does. The PDF assistant and the diff review keep their own notes so far.
+- Asking about or commenting on selected text goes through `components/content/passages`: a viewer supplies its root, a `read` that names the passage and its source, and who receives the comments. The diff review keeps its own notes so far.
+  - A comment stores its quote, the text around it, its lines and a hash of the document. `locate` finds it again by plain comparison and never guesses: without one clear match the comment counts as changed.
+  - Sending uses the places the last search found; it runs while the content changes, at most every 250 ms. Comments on a built PDF are instead found again in the saved source when sending. A document's bar removes comments from the store only once the send succeeded. A composer takes them out at once and puts them back when the send fails or the text was a command, so a reload in between loses them.
+  - Highlights are CSS highlights, not elements: they survive re-rendering, but presses and hovers are found by position.
 
 ### Settings
 
@@ -271,7 +274,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
   4. The thread's deviations
 - genai-host alone resolves; the backend asks it. It resolves again before every turn, so an edited file reaches existing threads. A running turn is never changed.
 - A thread's harness never changes.
-- The user's skill library (harness-bridge `listSkills`, `readSkill`: `~/.os/chezmoi/dot_agents/skills`, helper files from its deployed copy `~/.agents/skills`) is no part of a place, so it costs no context: `thread_sends.send` puts a skill into the message that calls it with `/skill:<name>`.
+- The user's skill library (harness-bridge `listSkills`, `readSkill`: `~/.os/chezmoi/dot_agents/skills`, helper files from its deployed copy `~/.agents/skills`) is no part of a place, so it costs no context: `thread_sends.send` puts a skill into the message that calls it with `$<name>` (`/skill:<name>` is still accepted).
 
 ### Tool server
 

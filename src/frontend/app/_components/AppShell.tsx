@@ -22,6 +22,8 @@ import { SnapWindows } from "@/components/ui/snap-view/SnapWindows"
 import { canvasView } from "@/features/editor/snapViews"
 import "@/features/plugins/snapPluginView"
 import "@/features/workbench/snapWorkbenchView"
+import { relocateComments } from "@/components/content/passages/commentStore"
+import { relocatedProjectPath } from "@/lib/domain/workbench"
 import { saveOpenDocument } from "@/features/editor/openDocuments"
 import { storeOldScratch } from "@/features/editor/canvas/oldScratch"
 import { useStore } from "@/hooks/useStore"
@@ -211,10 +213,14 @@ export function AppShell() {
   const handleProjectRenamed = useCallback((oldSlug: string, newSlug: string) => {
     tabManagerRef.current?.relocateProject(oldSlug, newSlug)
     relocateViewProject(oldSlug, newSlug)
+    relocateComments((path) => relocatedProjectPath(path, oldSlug, newSlug))
   }, [])
 
   // A file moved by this device or another one moves the tabs that show it
   useEffect(() => onFileMove(({ from, to }) => tabManagerRef.current?.relocateDocument(from, to)), [])
+
+  // Waiting comments follow their file, also one no tab shows
+  useEffect(() => onFileMove(({ from, to }) => relocateComments((path) => path === from ? to : path)), [])
 
   useEffect(() => watchOpenViews({ projectOf: projectOfMovedFile, showsFile: (view) => snapViewKind(view.kind)?.showsFile !== false }), [])
   useEffect(() => void storeOldScratch(), [])

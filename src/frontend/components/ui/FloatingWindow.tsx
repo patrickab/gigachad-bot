@@ -18,13 +18,14 @@ interface FloatingWindowProps {
 /** Look of a floating window's panel, shared by `FloatingWindow` and the picker preview. */
 export const FLOATING_PANEL_CLASS = "flex flex-col overflow-hidden rounded-2xl bg-paper shadow-[var(--shadow-xl),var(--inner-highlight)] outline-none"
 
-/** A floating window's panel: fades and grows in, instantly under reduced motion. */
-export function FloatingPanel({ children, className, style, ref, onClick, ...aria }: {
+/** A floating window's panel: fades and grows in, instantly under reduced motion or when `isInstant`. */
+export function FloatingPanel({ children, className, style, ref, onClick, isInstant = false, ...aria }: {
   children?: ReactNode
   className?: string
   style?: MotionStyle
   ref?: Ref<HTMLDivElement>
   onClick?: (event: MouseEvent<HTMLDivElement>) => void
+  isInstant?: boolean
   role?: string
   tabIndex?: number
   "aria-modal"?: boolean
@@ -36,7 +37,7 @@ export function FloatingPanel({ children, className, style, ref, onClick, ...ari
     <motion.div
       ref={ref}
       {...aria}
-      initial={{ opacity: 0, scale: 0.98, y: 6 }}
+      initial={isInstant ? false : { opacity: 0, scale: 0.98, y: 6 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.98, y: 3, transition: { duration: reduceMotion ? 0 : 0.12, ease: "easeIn" } }}
       transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}

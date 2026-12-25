@@ -174,7 +174,7 @@ Facts:
 | [`get_search`](#interface-get_search) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:898-900` |
 | [`get_secrets`](#interface-get_secrets) | function | ×0 | ×0 | The thread's open secret requests, oldest first. | `src/backend/routes/threads.py:1210-1213` |
 | [`get_side_questions`](#interface-get_side_questions) | function | ×0 | ×0 | The thread's side questions, oldest first. | `src/backend/routes/threads.py:1319-1322` |
-| [`get_skills`](#interface-get_skills) | function | ×0 | ×0 | The user's skill library: a message opening with `/skill:&lt;name>` hands that skill to the agent. | `src/backend/routes/threads.py:892-894` |
+| [`get_skills`](#interface-get_skills) | function | ×0 | ×0 | The user's skill library: a message opening with `$&lt;name>` hands that skill to the agent. | `src/backend/routes/threads.py:892-894` |
 | [`get_thread`](#interface-get_thread) | function | ×0 | ×0 |  | `src/backend/routes/threads.py:968-977` |
 | [`get_thread_usage`](#interface-get_thread_usage) | function | ×0 | ×0 | The thread's token and cost sums over its ended turns. | `src/backend/routes/threads.py:1259-1261` |
 | [`get_threads`](#interface-get_threads) | function | ×0 | ×0 | The user's threads but side questions, newest registered first; a filter left out does not filter. | `src/backend/routes/threads.py:804-818` |
@@ -891,7 +891,7 @@ The thread's side questions, oldest first.
 async def get_skills() -> list[engine.SkillSummary]
 ```
 
-The user's skill library: a message opening with `/skill:<name>` hands that skill to the agent.
+The user's skill library: a message opening with `$<name>` hands that skill to the agent.
 
 <a id="interface-get_thread"></a>
 

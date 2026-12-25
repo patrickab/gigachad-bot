@@ -39,7 +39,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadFileViewerText`](#interface-loadFileViewerText) | function | ×10 | ×17 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:67-70` |
+| [`loadFileViewerText`](#interface-loadFileViewerText) | function | ×11 | ×19 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:67-70` |
 | [`writeRootFile`](#interface-writeRootFile) | function | ×8 | ×8 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:61-64` |
 | [`listRootFiles`](#interface-listRootFiles) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
 | [`addFileRoot`](#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:30-32` |
@@ -54,7 +54,7 @@ Facts:
 
 <a id="interface-loadFileViewerText"></a>
 
-**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:67-70` · function · ×10 files · ×17 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:67-70` · function · ×11 files · ×19 uses
 
 ```ts
 export async function loadFileViewerText(path: string): Promise<string>

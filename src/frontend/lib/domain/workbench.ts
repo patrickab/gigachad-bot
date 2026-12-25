@@ -38,3 +38,11 @@ export function relocatedWorkbenchPath(path: string, oldSlug: string, newSlug: s
   segments[slugAt] = newSlug
   return segments.join("/")
 }
+
+/** `path`, a file or a workbench folder of project `oldSlug`, as it is named once the project is `newSlug`; any other path stays. */
+export function relocatedProjectPath(path: string, oldSlug: string, newSlug: string): string {
+  const stored = `project/${oldSlug}/`
+  if (path.startsWith(stored)) return `project/${newSlug}/${path.slice(stored.length)}`
+  // The closing slash makes the project's own folder count as one inside the workbench
+  return relocatedWorkbenchPath(`${path}/`, oldSlug, newSlug).slice(0, -1)
+}

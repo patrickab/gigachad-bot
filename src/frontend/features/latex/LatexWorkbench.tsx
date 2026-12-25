@@ -17,6 +17,7 @@ import { LatexRootPicker } from "./LatexRootPicker"
 import { PresentButton } from "./present/PresentButton"
 import { useLatexBuild } from "@/hooks/useLatexBuild"
 import { useLatexTemplates } from "./useLatexTemplates"
+import { LatexComments } from "./LatexComments"
 import { useForwardSearch, useInverseSearch, useSlideGap } from "./useSynctex"
 import { useTexProject } from "./useTexProject"
 
@@ -82,10 +83,10 @@ function ProjectWorkbench({ project, reload, choose, ...props }: ProjectWorkbenc
       {...props}
       project={{ folder: project.folder, root: project.root }}
       notices={notices}
-      renderPane={({ layout, editor }) => project.root === null && project.candidates.length > 0 ? (
+      renderPane={({ layout, editor, saveUnsaved, showPassage, comments }) => project.root === null && project.candidates.length > 0 ? (
         <LatexRootPicker folder={project.folder} candidates={project.candidates} onChoose={choose} />
       ) : (
-        <LatexPdfPane
+        <LatexComments root={project.root} path={props.path} showPassage={showPassage} comments={comments} saveUnsaved={saveUnsaved} onNotice={notices.report}><LatexPdfPane
           url={build.pdfUrl}
           documentKey={project.root}
           building={build.building}
@@ -98,7 +99,7 @@ function ProjectWorkbench({ project, reload, choose, ...props }: ProjectWorkbenc
             onChoose: (page) => slideGap.choose(page, (path, line) => editor.reveal(path, line)),
             onClear: slideGap.clear,
           }}
-        />
+        /></LatexComments>
       )}
       status={<>
         <LatexBuildStatus build={build} path={props.path} folder={project.folder} />

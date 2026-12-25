@@ -87,11 +87,11 @@ A call names an action and passes JSON to the dispatcher in `namespaces.ts`, whi
 | [`callFactoryTool`](actions/factory-tool.ts.md#interface-callFactoryTool) | function | ×3 | ×4 | Runs one `factory` tool call: `result` the full view, `card` and `text` its view (`actionView`). An action the agent is… | `packages/agent-factory/src/actions/factory-tool.ts:90-102` |
 | [`ACTIONS`](actions/namespaces.ts.md#interface-ACTIONS) | constant | ×2 | ×6 | Every namespace's actions, in the namespaces' order. Two namespaces naming one action fail on load. | `packages/agent-factory/src/actions/namespaces.ts:75-83` |
 | [`ActionName`](actions/namespaces.ts.md#interface-ActionName) | type | ×2 | ×1 | The name of an action of a namespace in `NAMESPACES`. | `packages/agent-factory/src/actions/namespaces.ts:67` |
-| [`primaryOf`](actions/action.ts.md#interface-primaryOf) | function | ×2 | ×2 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:179-186` |
-| [`ActionSpec`](actions/action.ts.md#interface-ActionSpec) | interface | ×1 | ×0 | What an action's JSON holds. | `packages/agent-factory/src/actions/action.ts:45-53` |
+| [`primaryOf`](actions/action.ts.md#interface-primaryOf) | function | ×2 | ×2 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:180-187` |
+| [`ActionSpec`](actions/action.ts.md#interface-ActionSpec) | interface | ×1 | ×0 | What an action's JSON holds. | `packages/agent-factory/src/actions/action.ts:46-54` |
 | [`CallOptions`](actions/namespaces.ts.md#interface-CallOptions) | interface | ×1 | ×0 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/namespaces.ts:91-97` |
 | [`actionView`](actions/factory-tool.ts.md#interface-actionView) | function | ×1 | ×2 | The card of `name`'s result from its view, and the agent's text of it; with a cause (`decisions.ts`) the card is a… | `packages/agent-factory/src/actions/factory-tool.ts:135-150` |
-| [`agentActions`](actions/action.ts.md#interface-agentActions) | function | ×1 | ×1 | The action list, one line per action: `name {params} - summary`. With `name`: that action's summary and every param in… | `packages/agent-factory/src/actions/action.ts:231-238` |
+| [`agentActions`](actions/action.ts.md#interface-agentActions) | function | ×1 | ×1 | The action list, one line per action: `name {params} - summary`. With `name`: that action's summary and every param in… | `packages/agent-factory/src/actions/action.ts:232-239` |
 | [`factoryToolDescription`](actions/factory-tool.ts.md#interface-factoryToolDescription) | function | ×1 | ×1 | The opening sentence, the blurb of each namespace offering an action (namespaces' order), how answers work. | `packages/agent-factory/src/actions/factory-tool.ts:23-32` |
 | [`factoryToolParameters`](actions/factory-tool.ts.md#interface-factoryToolParameters) | function | ×1 | ×1 | `action` and every param key of `actions` once, described by `PARAM_DESCRIPTIONS` else its first action. Keys whose… | `packages/agent-factory/src/actions/factory-tool.ts:63-81` |
 | [`hasView`](actions/factory-tool.ts.md#interface-hasView) | function | ×1 | ×1 | Whether an agent may call `name`: it has a view. | `packages/agent-factory/src/actions/factory-tool.ts:38-40` |
@@ -138,7 +138,7 @@ export type ActionName
 
 The name of an action of a namespace in `NAMESPACES`.
 
-**`primaryOf`** · `packages/agent-factory/src/actions/action.ts:179-186` · function · ×2 files · ×2 uses
+**`primaryOf`** · `packages/agent-factory/src/actions/action.ts:180-187` · function · ×2 files · ×2 uses
 
 ```ts
 export async function primaryOf(repo: string, cwd: string | undefined): Promise<string>
@@ -146,7 +146,7 @@ export async function primaryOf(repo: string, cwd: string | undefined): Promise<
 
 The primary checkout of the repository `repo` is in.
 
-**`ActionSpec`** · `packages/agent-factory/src/actions/action.ts:45-53` · interface · ×1 files · ×0 uses
+**`ActionSpec`** · `packages/agent-factory/src/actions/action.ts:46-54` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface ActionSpec
@@ -174,7 +174,7 @@ export function actionView(name: string, params: unknown, result: unknown, cause
 The card of `name`'s result from its view, and the agent's text of it; with a cause (`decisions.ts`) the
 card is a decision, answering the notice key the cause names. A view that fails is a receipt, never a failure.
 
-**`agentActions`** · `packages/agent-factory/src/actions/action.ts:231-238` · function · ×1 files · ×1 uses
+**`agentActions`** · `packages/agent-factory/src/actions/action.ts:232-239` · function · ×1 files · ×1 uses
 
 ```ts
 export function agentActions(actions: Readonly<Record<string, ActionSpec>>, name?: string): string

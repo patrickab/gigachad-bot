@@ -117,7 +117,7 @@ Facts:
 | [`SearchHit`](#interface-SearchHit) | class | ×0 | ×0 | The *ordinal*th hit (0-based) within item *item_id*; None when the engine names no item. | `src/lib/engine.py:180-185` |
 | [`SendMode`](#interface-SendMode) | constant | ×0 | ×0 |  | `src/lib/engine.py:84` |
 | [`Skill`](#interface-Skill) | class | ×0 | ×0 | The whole skill: its file's *path*, the *directory* its relative paths refer to and its text. | `src/lib/engine.py:206-211` |
-| [`SkillSummary`](#interface-SkillSummary) | class | ×0 | ×0 | A skill of the user's library, called as `/skill:&lt;name>`. | `src/lib/engine.py:199-203` |
+| [`SkillSummary`](#interface-SkillSummary) | class | ×0 | ×0 | A skill of the user's library, called as `$&lt;name>`. | `src/lib/engine.py:199-203` |
 | [`TURN_STARTING_STATUSES`](#interface-TURN_STARTING_STATUSES) | constant | ×0 | ×0 |  | `src/lib/engine.py:88` |
 | [`TakenBackMessage`](#interface-TakenBackMessage) | class | ×0 | ×0 |  | `src/lib/engine.py:247-249` |
 | [`ThreadDefaults`](#interface-ThreadDefaults) | class | ×0 | ×0 | What a thread runs on. | `src/lib/engine.py:544-549` |
@@ -571,7 +571,7 @@ The whole skill: its file's *path*, the *directory* its relative paths refer to 
 class SkillSummary(ContractModel)
 ```
 
-A skill of the user's library, called as `/skill:<name>`.
+A skill of the user's library, called as `$<name>`.
 
 <a id="interface-TURN_STARTING_STATUSES"></a>
 

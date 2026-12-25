@@ -27,7 +27,9 @@ export function capturePointerDrag(
     }
     return true
   }
-  const finish = () => {
+  const finish = (event: Event) => {
+    // Bubbled up from an element inside that lost the capture to `handle`
+    if (event.type === "lostpointercapture" && event.target !== handle) return
     if (stop()) onEnd?.()
   }
   handle.setPointerCapture(pointerId)

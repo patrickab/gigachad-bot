@@ -19,5 +19,5 @@ export function splitSkill(text: string): { skill?: SkillBlock; text: string } {
 /** A prompt as the user typed it: a skill it loaded as its call. */
 export function typedPrompt(sent: string): string {
   const { skill, text } = splitSkill(sent)
-  return skill ? `/skill:${skill.name} ${text}`.trimEnd() : text
+  return skill ? `$${skill.name} ${text}`.trimEnd() : text
 }

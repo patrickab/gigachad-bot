@@ -1,6 +1,19 @@
 # `src/frontend/features/pi/useThreadFindings.tsx`
 
-The findings of a thread or its whole repository in the Pi tab: the pinned panel and its lasting tab in the file panel.
+Shows the problems recorded by exploration runs for a thread or its repository in a tab of the file panel.
+
+Consumes:
+- The exploration list and the chosen exploration's findings as one Markdown text
+- The session ids of the thread, for the local scope
+
+Provides:
+- A Findings launcher and a panel that switches between the thread's own findings and the repository's
+
+State:
+- The local or global scope is a device setting; the chosen exploration and last read live in the view
+
+Facts:
+- While the panel is shown in the active tab it reads the list and the whole overview again every 10 s
 
 ## Directory
 

@@ -117,9 +117,9 @@ export function ThreadWidgets({ threadId, children }: { threadId: string; childr
 function FileTab({ file, title, onClose }: { file: string; title: string; onClose: () => void }) {
   const float = (rect?: SnapRect) => {
     onClose()
-    openSnapView(fileView, { path: file, projectSlug: null, title }, rect)
+    return openSnapView(fileView, { path: file, projectSlug: null, title }, rect)
   }
-  const drag = useDetachDrag({ subject: file, from: "panel" }, float)
+  const drag = useDetachDrag({ subject: file }, float)
   return (
     <PinnedPanel id={fileTab(file)} label={title} icon={FileText} order={WIDGET_TAB_ORDER} onClose={onClose} detach={{ label: "Float file", onClick: () => float(), onPress: drag }}>
       <LazyFilePreview path={file} title={title} />

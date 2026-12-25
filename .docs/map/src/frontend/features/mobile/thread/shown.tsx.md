@@ -1,6 +1,13 @@
 # `src/frontend/features/mobile/thread/shown.tsx`
 
-Opening what a phone session shows (widgets, files, its app preview) above the chat, and the card that does it in the…
+Opens what a phone agent session shows (widget, file, app preview) above the chat, through the page address.
+
+Consumes:
+- The `show` parameter of the thread page's address
+
+Provides:
+- The transcript card of a widget or file, disabled in a read-only transcript
+- Opening adds a history entry, so the back gesture closes the view and a reload keeps it
 
 ## Directory
 

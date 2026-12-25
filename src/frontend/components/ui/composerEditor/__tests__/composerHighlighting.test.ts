@@ -30,8 +30,12 @@ describe("composerHighlighting tokens", () => {
     ["run /skill:any-name now", ["/skill:any-name"]],
     ["path/skill:inner", []],
     ["/skill: empty name", []],
+    ["$review the diff", ["$review"]],
+    ["$unknown the diff", []],
+    ["run $review now", []],
+    ["$x^2$ grows", []],
   ])("skill tokens in %j", (doc, expected) => {
-    const view = createView(doc)
+    const view = createView(doc, composerCommandNames.of(["skill:review"]))
     expect(tokens(view, "skill")).toEqual(expected)
     expect(view.contentDOM.querySelectorAll(".cm-composer-skill-icon svg").length).toBe(expected.length)
   })

@@ -1,6 +1,13 @@
 # `src/frontend/features/mobile/ModelSheet.tsx`
 
-The phone's model picker: the current model as a button of the composer row, opening a searchable sheet of the models…
+The phone's model picker: a button showing the current model that opens a searchable sheet of models.
+
+Consumes:
+- Model groups and the current value from the caller; it has no catalog of its own
+
+Provides:
+- One picker for agent threads and chats, with thinking levels on top where the caller offers them
+- Picking the current value again reports no change
 
 ## Directory
 

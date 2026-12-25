@@ -38,7 +38,7 @@ The folder diff polls the backend for changed files and fetches a file's patch a
 | [`diffSelection.ts`](diff/diffSelection.ts.md)           | Turns the browser's text selection in a diff into the anchor of a review note |
 | [`diffTree.tsx`](diff/diffTree.tsx.md)                   | The changed-files tree of the diff views, with git status, line counts, note counts and totals |
 | [`review.ts`](diff/review.ts.md)                         | Review notes on diff lines: anchoring, finding the line again after changes, storage and review text |
-| [`useBranchDiff.ts`](diff/useBranchDiff.ts.md)           | A branch's diff as a view works with it: `useBranchDiff` loads its files from the caller's read (parsed by… |
+| [`useBranchDiff.ts`](diff/useBranchDiff.ts.md)           | Loads a branch's diff for a view and runs the review comments on it. |
 | [`useDiffLayout.ts`](diff/useDiffLayout.ts.md)           | Decides whether a diff is shown unified or side by side, from the user's setting and the pane width |
 | [`useDiffNeovim.ts`](diff/useDiffNeovim.ts.md)           | Opens a changed file in Neovim against its committed version, saves it and follows changes on disk |
 | [`useDiffScroll.ts`](diff/useDiffScroll.ts.md)           | Keeps the selected file of a diff in step with scrolling, and jumps to files and review notes |

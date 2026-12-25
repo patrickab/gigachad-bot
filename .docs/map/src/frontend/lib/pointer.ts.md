@@ -32,12 +32,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`capturePointerDrag`](#interface-capturePointerDrag) | function | ×6 | ×8 | Captures the pointer on `handle` and reports its moves until release, cancel or lost capture, then runs `onEnd` once. | `src/frontend/lib/pointer.ts:13-41` |
-| [`trackPointer`](#interface-trackPointer) | function | ×2 | ×2 | Follows the pointer on `window` until it lifts or is cancelled, then runs `end`. The returned function ends the… | `src/frontend/lib/pointer.ts:44-60` |
+| [`capturePointerDrag`](#interface-capturePointerDrag) | function | ×6 | ×9 | Captures the pointer on `handle` and reports its moves until release, cancel or lost capture, then runs `onEnd` once. | `src/frontend/lib/pointer.ts:13-43` |
+| [`trackPointer`](#interface-trackPointer) | function | ×3 | ×3 | Follows the pointer on `window` until it lifts or is cancelled, then runs `end`. The returned function ends the… | `src/frontend/lib/pointer.ts:46-62` |
 
 <a id="interface-capturePointerDrag"></a>
 
-**`capturePointerDrag`** · `src/frontend/lib/pointer.ts:13-41` · function · ×6 files · ×8 uses
+**`capturePointerDrag`** · `src/frontend/lib/pointer.ts:13-43` · function · ×6 files · ×9 uses
 
 ```ts
 export function capturePointerDrag(
@@ -54,7 +54,7 @@ Captures the pointer on `handle` and reports its moves until release, cancel or 
 
 <a id="interface-trackPointer"></a>
 
-**`trackPointer`** · `src/frontend/lib/pointer.ts:44-60` · function · ×2 files · ×2 uses
+**`trackPointer`** · `src/frontend/lib/pointer.ts:46-62` · function · ×3 files · ×3 uses
 
 ```ts
 export function trackPointer(move: ((event: PointerEvent) => void) | null, end: (cancelled: boolean) => void): () => void

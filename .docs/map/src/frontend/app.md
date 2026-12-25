@@ -39,6 +39,7 @@ Each page gives a part of the app its address and, apart from `/m`, which forwar
 
 ## Imports from
 
+- [`src/frontend/components/content/passages/`](components/content/passages.md)
 - [`src/frontend/components/ui/`](components/ui.md)
 - [`src/frontend/components/ui/snap-view/`](components/ui/snap-view.md)
 - [`src/frontend/components/ui/top-bar/`](components/ui/top-bar.md)

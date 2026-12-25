@@ -1,6 +1,19 @@
 # `src/frontend/features/editor/diff/useBranchDiff.ts`
 
-A branch's diff as a view works with it: `useBranchDiff` loads its files from the caller's read (parsed by…
+Loads a branch's diff for a view and runs the review comments on it.
+
+Consumes:
+- The caller's read of the branch's changes and the caller's target for a review
+
+Provides:
+- The parsed files, read when first enabled and when the revision changes, not on a timer
+- The review session over those files
+
+Invariants:
+- The read function has to keep its identity, a new one is read at once
+
+Facts:
+- Files read last stay shown while disabled, while new ones load and when a later read fails
 
 ## Directory
 

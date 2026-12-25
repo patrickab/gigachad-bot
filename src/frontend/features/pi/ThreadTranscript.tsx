@@ -103,7 +103,7 @@ function clip(text: string): string {
 
 function turnLabel(prompt: UserItem): string {
   const { skill, text } = splitSkill(prompt.text)
-  return clip(text) || (skill ? `/skill:${skill.name}` : "(empty)")
+  return clip(text) || (skill ? `$${skill.name}` : "(empty)")
 }
 
 /** The turns of `items`, the last one live while `isLiveTail`. */

@@ -43,7 +43,7 @@ describe("workbench lead text", () => {
     expect(withLead("Fix the intro", "File: plan.md")).toBe("File: plan.md\n\nFix the intro")
   })
 
-  it.each([["/compact"], ["  /review now"]])("skips the lead for the command %j", (command) => {
+  it.each([["/compact"], ["  /review now"], ["$review it"]])("skips the lead for the command %j", (command) => {
     expect(withLead(command, "File: plan.md")).toBe(command)
   })
 })

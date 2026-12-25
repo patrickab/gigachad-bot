@@ -7,13 +7,13 @@
 "use client"
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { PassageComments, passageMessage } from "@/components/content/PassageComments"
+import { Passages } from "@/components/content/passages/Passages"
 import type { Message, Attachment } from "@/lib/domain/types"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
 import { ChatInput, type AttachMenuItem, type ChatContext, type ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 import { AttachmentPreview } from "@/features/conversation/preview/AttachmentPreview"
 import { GitFork } from "lucide-react"
-import { commentLabel, readAnswerPassage } from "@/features/conversation/answerPassage"
+import { readAnswerPassage } from "@/features/conversation/answerPassage"
 import { ConversationColumn, scrollToTurn, type ConversationReveal, type ConversationTurn } from "@/features/conversation/ConversationColumn"
 import { currentRange, scrollToRange, useTextHighlights, type TextHighlight, type TextMatcher } from "@/features/conversation/useTextHighlights"
 import { TurnEditsPaused } from "@/features/conversation/TurnQuestion"
@@ -21,7 +21,6 @@ import { answerText } from "@/lib/answerSegments"
 import { ChatPairBody, chatPairPreview, pairLabel } from "./ChatPair"
 import { findAttachment } from "@/features/chat/attachments"
 import { keyPairs, pairMessages, type Pair } from "@/lib/domain/pairs"
-import { stageChip } from "@/features/conversation/composer/composerChips"
 import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
 import { ToolsMenu } from "./ToolsMenu"
 
@@ -307,12 +306,7 @@ export function ChatContainer({
         )}
         {/* A chat has no side question: comments only, kept with its draft */}
         {column && draftKey && (
-          <PassageComments
-            key={chatId}
-            root={column}
-            read={readAnswerPassage}
-            onComment={(passage, note) => stageChip(draftKey, { label: commentLabel(note), text: passageMessage(passage, note) })}
-          />
+          <Passages key={chatId} root={column} recipient={draftKey} read={readAnswerPassage} />
         )}
         <ComposerDock dock={dock} animate={launchedChatId === chatId}>
           <ChatInput

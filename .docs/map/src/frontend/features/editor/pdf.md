@@ -36,6 +36,8 @@ The annotating viewer asks the backend for the key of the PDF's annotation docum
 ## Imports from
 
 - [`src/frontend/components/content/`](../../components/content.md)
+- [`src/frontend/components/content/passages/`](../../components/content/passages.md)
+- [`src/frontend/components/content/pdf/`](../../components/content/pdf.md)
 - [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/components/ui/top-bar/`](../../components/ui/top-bar.md)
 - [`src/frontend/contexts/`](../../contexts.md)

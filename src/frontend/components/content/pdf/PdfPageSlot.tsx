@@ -139,7 +139,10 @@ export const PdfPageSlot = memo(function PdfPageSlot({
   const onRenderFailed = useCallback(() => onRendered?.(pageNumber), [onRendered, pageNumber])
 
   // Images skip both color layers, link text skips the ink layer. Shares the operator list the canvas render fetches.
+  const [pagePoints, setPagePoints] = useState<number>()
   const collectRegions = useCallback((page: PdfPage) => {
+    // The page's width in PDF points, for turning a place on the screen into one on the page (pdfPassages.ts)
+    setPagePoints(page.getViewport({ scale: 1 }).width)
     if (regionsRequestedRef.current) return
     regionsRequestedRef.current = true
     Promise.all([collectImageRects(page), collectLinkRects(page)])
@@ -162,6 +165,7 @@ export const PdfPageSlot = memo(function PdfPageSlot({
       className="pdf-page relative"
       style={{ width, height, marginBottom: PAGE_GAP }}
       data-page-number={pageNumber}
+      data-page-points={pagePoints}
     >
       <div className="pdf-page-surface">
         {mounted && (

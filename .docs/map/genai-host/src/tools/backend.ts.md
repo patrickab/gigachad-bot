@@ -2,29 +2,24 @@
 
 Client through which genai-host's agent tools reach the Python backend: secrets, widgets, plugins, merges, threads.
 
-The agent tools run in genai-host, but threads, secrets, plugins and workspaces belong to the backend. This client is the way there. It also receives the opposite direction for one case: secrets the user typed in as a value, which the backend pushes here and which are kept in memory only.
+The agent tools run in genai-host, but threads, secrets, plugins and workspaces belong to the backend. It also receives the opposite direction for one case: secrets the user typed in as a value, which the backend pushes here and which are kept in memory only.
 
 Consumes:
-- The backend's /api/internal/tools routes at GIGACHAD_BACKEND_URL (default http://127.0.0.1:8001), authorised with genai-host's full token
+- The backend's /api/internal/tools routes at GIGACHAD_BACKEND_URL, authorised with genai-host's full token
 
 Provides:
-- Typed calls whose refusals carry the backend's HTTP status, so callers can tell the cases apart; an unreachable backend or a timeout throws an error without one
-- A check that tells a refused connection from other failures; the client itself repeats nothing, the tool host repeats its publishes
+- Typed calls whose refusals carry the backend's HTTP status
+- A check that tells a refused connection from other failures
 - PUT /tools/secret-values/{requestId}, by which the backend hands over a secret answered by value
-- Thread config lookup and creation for the engine bridge's refresh at turn start
-- Starting a workspace's review, asking for its merge without review, holding a merge still to come and lifting that hold
-- Requesting a worktree for a thread that only reads the main checkout
+- Thread config lookup and creation, workspace review and merge requests, opening a workspace preview, requesting a runner and publishing UI-only parts and thread items
 
 Invariants:
 - No secret value is logged or put into an error message
-- A held secret is given out only for the thread it was answered in
 
 State:
-- Secrets answered by value, by request id, in memory for the process's lifetime: a restart loses them
+- Secrets answered by value, by request id, in memory for the process's lifetime
 
 Facts:
-- A 404 means `none` for a widget or a thread config, and a 409 on creating a config means it already exists; neither is thrown
-- Only the check whether a project has plugins has a timeout of its own (3 s), because the start and the turns of threads whose role lists the plugin tools wait for it
 - The secret-values route checks no token itself: server.ts mounts it behind the full token
 
 ## Directory

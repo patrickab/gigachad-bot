@@ -8,6 +8,7 @@ import {
   ApiError, fetchThreadCommands, keepLocalFile, uploadFile,
   type Harness, type LiveNotice, type PendingMessage, type TakenBackMessage, type ThreadItem, type Transcript,
 } from "@/lib/client"
+import { addComment } from "@/components/content/passages/commentStore"
 import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import type { PiInsertion } from "../PiComposer"
 import { fixedHarness, threadModelControls, ThreadView } from "../ThreadView"
@@ -104,6 +105,29 @@ describe("ThreadView", () => {
     expect(screen.getByText(/paper\.txt/)).toBeTruthy()
   })
 
+  it("runs a command and /btw without the waiting comments, which go out with the next message", async () => {
+    vi.mocked(fetchThreadCommands).mockResolvedValue([{ name: "factory-defaults", description: "", source: "extension" }])
+    const onSideQuestion = vi.fn(async () => {})
+    render(<ThreadView threadId="t-comments" cwd="/work" onSideQuestion={onSideQuestion} />)
+    act(() => {
+      addComment("pi:t-comments", { document: { key: "a", name: "a.md", isReadable: false }, anchor: { quote: "q", before: "", after: "", at: 0, hash: "h" }, text: "quoted", lines: null, note: "shorter" })
+    })
+    const expectWaiting = () => waitFor(() => expect(screen.getByRole("region", { name: "Comments" })).toHaveTextContent("1 comment"))
+
+    sendText("/factory-defaults")
+    await waitFor(() => expect(fake.command).toHaveBeenCalledExactlyOnceWith("factory-defaults", ""))
+    await expectWaiting()
+    sendText("/btw why")
+    await waitFor(() => expect(onSideQuestion).toHaveBeenCalledExactlyOnceWith("/btw why", []))
+    await expectWaiting()
+    expect(fake.send).not.toHaveBeenCalled()
+    sendText("go on")
+    await waitFor(() => expect(fake.send).toHaveBeenCalledOnce())
+    expect(fake.send.mock.calls[0]![0]).toContain("shorter")
+    expect(screen.queryByRole("region", { name: "Comments" })).toBeNull()
+    vi.mocked(fetchThreadCommands).mockResolvedValue([])
+  })
+
   it("leads the first send with `lead` only", async () => {
     const onLeadSent = vi.fn()
     render(<ThreadView threadId="t1" cwd="/work/pdf" lead={PDF_LEAD} onLeadSent={onLeadSent} />)
@@ -145,15 +169,15 @@ describe("ThreadView", () => {
     }
 
     it.each([
-      { source: "prompt", text: "/review the sketch" },
-      { source: "skill", text: "/skill:frogs name it" },
-    ])("is sent as typed with its image when it is a $source command", async ({ text }) => {
+      { source: "prompt", text: "/review the sketch", sent: "/review the sketch" },
+      { source: "skill", text: "$frogs name it", sent: "/skill:frogs name it" },
+    ])("is sent with its image when it is a $source command", async ({ text, sent }) => {
       vi.mocked(fetchThreadCommands).mockResolvedValueOnce(COMMANDS)
       render(<ThreadView threadId="t1" cwd="/work/pdf" lead={PDF_LEAD} insertion={withImage()} />)
 
       await sendWithImage(text)
 
-      await waitFor(() => expect(fake.send).toHaveBeenCalledWith(text, [SENT_IMAGE], "prompt"))
+      await waitFor(() => expect(fake.send).toHaveBeenCalledWith(sent, [SENT_IMAGE], "prompt"))
       expect(fake.command).not.toHaveBeenCalled()
     })
 
@@ -274,7 +298,7 @@ describe("ThreadView", () => {
 
       editPrompt("Summarize it briefly")
 
-      await waitFor(() => expect(draftText(composerEditor())).toBe("/skill:review Summarize it briefly"))
+      await waitFor(() => expect(draftText(composerEditor())).toBe("$review Summarize it briefly"))
       expect(onEdit).toHaveBeenCalledWith(expect.anything(), `${block}\n\nSummarize it briefly`)
     })
 

@@ -197,7 +197,7 @@ class HarnessCommand(ContractModel):
 
 
 class SkillSummary(ContractModel):
-    """A skill of the user's library, called as `/skill:<name>`."""
+    """A skill of the user's library, called as `$<name>`."""
 
     name: str
     description: str | None

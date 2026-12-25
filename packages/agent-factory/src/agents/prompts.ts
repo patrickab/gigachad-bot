@@ -93,8 +93,19 @@ ${PROMPT_TASK_AGENT_RULES}`;
 
 export const PROMPT_REVIEWER = roleFileBody("reviewer");
 
-/** The orchestrator's role, its way of cutting tasks and the shape of a task. */
-export const PROMPT_ORCHESTRATOR = roleFileBody("orchestrator");
+/**
+ * Which tier a coder gets: the one wording, for the orchestrator's prompt and for the `model` field of a wave's task.
+ * It names the tiers `roles.coder` allows (a repository's `factory.yaml`): change both together.
+ */
+export const PROMPT_CODER_TIERS =
+  "For coders use small tier by default for straight-forward tasks. Big tier only makes sense when subagents themselves face heavy ambiguity, cross-file tradeoffs or difficult/complicated tasks. For UI/UX always use big tier";
+
+/** The orchestrator's role, its way of cutting tasks and the shape of a task, then the choice of a task's tier. */
+export const PROMPT_ORCHESTRATOR = `${roleFileBody("orchestrator")}
+
+### The tier of a task's coder (its \`model\`)
+
+- ${PROMPT_CODER_TIERS}`;
 
 // The architect (src/plan/architect.ts; owner decision 2026-12-01: tier big, thinking medium, its inputs injected into its brief).
 export const PROMPT_ARCHITECT = roleFileBody("architect");

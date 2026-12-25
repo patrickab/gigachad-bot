@@ -75,6 +75,8 @@ export function useDocumentChat(path: string, lead: (cwd: string) => string, bin
   const [failure, setFailure] = useState<{ path: string; message: string } | null>(null)
   const [localId, setLocalId] = useState<string | undefined>(undefined)
   const [leadSent, setLeadSent] = useState<ReadonlySet<string>>(() => new Set())
+  // Closed after it failed: opening it again is a new try, which must not start out as failed
+  if (!enabled && failure) setFailure(null)
   const requested = binding ? binding.sessionId : localId
   const current = opened?.path === path ? opened.chat : null
   const shownId = current?.thread.threadId

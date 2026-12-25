@@ -27,6 +27,7 @@ Facts:
 - [`src/frontend/features/workbench/DocumentChat.tsx`](DocumentChat.tsx.md)
 - [`src/frontend/hooks/useDocumentChat.ts`](../../hooks/useDocumentChat.ts.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../hooks/useLoaded.ts.md)
+- [`src/frontend/hooks/useOutgoing.ts`](../../hooks/useOutgoing.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 - [`src/frontend/lib/workbenchLead.ts`](../../lib/workbenchLead.ts.md)
@@ -39,11 +40,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileChat`](#interface-FileChat) | function | ×0 | ×0 | The chat of a file its owner only views, a PDF or a canvas: threads, menu and New session like the workbench, no editor. | `src/frontend/features/workbench/FileChat.tsx:33-44` |
+| [`FileChat`](#interface-FileChat) | function | ×0 | ×0 | The chat of a file its owner only views, a PDF or a canvas: threads, menu and New session like the workbench, no editor. | `src/frontend/features/workbench/FileChat.tsx:36-48` |
 
 <a id="interface-FileChat"></a>
 
-**`FileChat`** · `src/frontend/features/workbench/FileChat.tsx:33-44` · function · ×0 files · ×0 uses
+**`FileChat`** · `src/frontend/features/workbench/FileChat.tsx:36-48` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FileChat({ path, ...props }: FileChatProps & { path: string })

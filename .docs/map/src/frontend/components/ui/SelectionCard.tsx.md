@@ -1,6 +1,6 @@
 # `src/frontend/components/ui/SelectionCard.tsx`
 
-The floating card a `SelectionBubble` opens beside the selected text, shared by the PDF assistant's question and…
+The floating card a `SelectionBubble` opens beside the selected text, shared by the PDF assistant's question and the…
 
 ## Directory
 
@@ -13,18 +13,17 @@ The floating card a `SelectionBubble` opens beside the selected text, shared by 
 
 ## Imported by
 
-- [`src/frontend/components/content/PassageComments.tsx`](../content/PassageComments.tsx.md)
-- [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../../features/editor/pdf/PdfAssistant.tsx.md)
+- [`src/frontend/components/content/passages/PassageCards.tsx`](../content/passages/PassageCards.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SelectionCard`](#interface-SelectionCard) | function | ×2 | ×4 | A card at the selection's `bounds`, closed by Escape; `onPressOutside` (default: close) takes any press beside it, also… | `src/frontend/components/ui/SelectionCard.tsx:27-59` |
+| [`SelectionCard`](#interface-SelectionCard) | function | ×1 | ×4 | A card at the selection's `bounds`, closed by Escape; `onPressOutside` (default: close) takes any press beside it, also… | `src/frontend/components/ui/SelectionCard.tsx:27-61` |
 
 <a id="interface-SelectionCard"></a>
 
-**`SelectionCard`** · `src/frontend/components/ui/SelectionCard.tsx:27-59` · function · ×2 files · ×4 uses
+**`SelectionCard`** · `src/frontend/components/ui/SelectionCard.tsx:27-61` · function · ×1 files · ×4 uses
 
 ```tsx
 export function SelectionCard({ bounds, label, quote, onClose, onPressOutside = onClose, isHidden = false, children }: {
