@@ -75,9 +75,7 @@ A wrapper per case loads the document and mounts `CanvasEditor.tsx`, which holds
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SEPARATOR`](canvas/CanvasToolbar.tsx.md#interface-SEPARATOR) | constant | ×3 | ×4 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:16` |
-| [`ToolButton`](canvas/CanvasToolbar.tsx.md#interface-ToolButton) | function | ×2 | ×5 | Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also reports that as aria-pressed. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:156-167` |
-| [`toolButton`](canvas/CanvasToolbar.tsx.md#interface-toolButton) | constant | ×2 | ×2 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:153` |
+| [`SEPARATOR`](canvas/CanvasToolbar.tsx.md#interface-SEPARATOR) | constant | ×2 | ×3 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:16` |
 | [`useCanvasView`](canvas/useCanvasView.ts.md#interface-useCanvasView) | function | ×2 | ×2 | Own which canvas or architecture a tab's canvas mode shows; selecting one clears the other. | `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` |
 | [`CanvasCaptureContext`](canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not… | `src/frontend/features/editor/canvas/LazyCanvas.ts:7` |
 | [`ERASER_RADIUS_PX`](canvas/ink/canvasInk.ts.md#interface-ERASER_RADIUS_PX) | constant | ×1 | ×1 | Eraser radius in screen px. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:33` |
@@ -97,29 +95,10 @@ A wrapper per case loads the document and mounts `CanvasEditor.tsx`, which holds
 | [`useCollaborativeCanvas`](canvas/useCollaborativeCanvas.ts.md#interface-useCollaborativeCanvas) | function | ×1 | ×1 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:76-233` |
 | [`useInkSettings`](canvas/CanvasToolbar.tsx.md#interface-useInkSettings) | function | ×1 | ×1 | Ink tool state: pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:103-118` |
 
-**`SEPARATOR`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:16` · constant · ×3 files · ×4 uses
+**`SEPARATOR`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:16` · constant · ×2 files · ×3 uses
 
 ```tsx
 export const SEPARATOR
-```
-
-**`ToolButton`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:156-167` · function · ×2 files · ×5 uses
-
-```tsx
-export function ToolButton({ icon: Icon, label, active = false, toggle = false, ...props }: {
-  icon: LucideIcon
-  label: string
-  active?: boolean
-  toggle?: boolean
-} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "aria-pressed" | "className" | "children">)
-```
-
-Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also reports that as aria-pressed.
-
-**`toolButton`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:153` · constant · ×2 files · ×2 uses
-
-```tsx
-export const toolButton
 ```
 
 **`useCanvasView`** · `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` · function · ×2 files · ×2 uses

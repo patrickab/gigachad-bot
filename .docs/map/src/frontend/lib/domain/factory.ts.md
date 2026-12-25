@@ -67,6 +67,7 @@ Facts:
 - [`src/frontend/features/pi/factoryDetail.ts`](../../features/pi/factoryDetail.ts.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../../features/pi/factoryView.tsx.md)
 - [`src/frontend/features/pi/fastLaneCards.ts`](../../features/pi/fastLaneCards.ts.md)
+- [`src/frontend/features/pi/planGraph/PlanGraphDetails.tsx`](../../features/pi/planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/pi/planGraph/planGraphModel.ts`](../../features/pi/planGraph/planGraphModel.ts.md)
 - [`src/frontend/features/pi/subagents.ts`](../../features/pi/subagents.ts.md)
 - [`src/frontend/features/pi/useFastLaneTasks.ts`](../../features/pi/useFastLaneTasks.ts.md)
@@ -85,7 +86,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryTask`](#interface-FactoryTask) | interface | ×12 | ×32 | A task as `tasks.list` answers it (the core's `ListedTask`); `tasks.get` answers a `FactoryTaskDetail`. | `src/frontend/lib/domain/factory.ts:145-182` |
 | [`FactoryWave`](#interface-FactoryWave) | type | ×7 | ×15 | A wave as every client sees it: tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:313` |
-| [`formatCost`](#interface-formatCost) | function | ×6 | ×7 | Dollars, to the tenth of a cent below ten cents: a review on a small model costs less than one cent. | `src/frontend/lib/domain/factory.ts:388-390` |
+| [`formatCost`](#interface-formatCost) | function | ×7 | ×8 | Dollars, to the tenth of a cent below ten cents: a review on a small model costs less than one cent. | `src/frontend/lib/domain/factory.ts:388-390` |
 | [`FactoryAgentRow`](#interface-FactoryAgentRow) | type | ×4 | ×6 | One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. | `src/frontend/lib/domain/factory.ts:325` |
 | [`FactoryTimelineEntry`](#interface-FactoryTimelineEntry) | type | ×4 | ×11 | One entry of a task's timeline (the core's `TimelineEntry`), discriminated on `kind`. | `src/frontend/lib/domain/factory.ts:296-298` |
 | [`FactoryUsage`](#interface-FactoryUsage) | type | ×4 | ×8 | Tokens and dollars (rounded to cents) of model calls; `input` is uncached input tokens. | `src/frontend/lib/domain/factory.ts:139` |
@@ -165,7 +166,7 @@ A wave as every client sees it: tasks on one branch, reviewed and merged as a wh
 
 <a id="interface-formatCost"></a>
 
-**`formatCost`** · `src/frontend/lib/domain/factory.ts:388-390` · function · ×6 files · ×7 uses
+**`formatCost`** · `src/frontend/lib/domain/factory.ts:388-390` · function · ×7 files · ×8 uses
 
 ```ts
 export function formatCost(dollars: MaybeKnown): string

@@ -43,8 +43,11 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/diagram/DiagramDetails.tsx`](../../../components/diagram/DiagramDetails.tsx.md)
+- [`src/frontend/components/diagram/DiagramSurface.tsx`](../../../components/diagram/DiagramSurface.tsx.md)
 - [`src/frontend/components/diagram/nestedNodes.ts`](../../../components/diagram/nestedNodes.ts.md)
-- [`src/frontend/components/diagram/useSurfaceCamera.ts`](../../../components/diagram/useSurfaceCamera.ts.md)
+- [`src/frontend/components/ui/IconButton.tsx`](../../../components/ui/IconButton.tsx.md)
+- [`src/frontend/features/editor/architecture/ArchitectureDetails.tsx`](ArchitectureDetails.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureEdge.tsx`](ArchitectureEdge.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureMenu.tsx`](ArchitectureMenu.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureNodeCard.tsx`](ArchitectureNodeCard.tsx.md)
@@ -54,7 +57,6 @@ Facts:
 - [`src/frontend/features/editor/architecture/useEdgeGeometry.ts`](useEdgeGeometry.ts.md)
 - [`src/frontend/features/editor/architecture/useNodeClipboard.ts`](useNodeClipboard.ts.md)
 - [`src/frontend/features/editor/architecture/useSurfaceDrawing.ts`](useSurfaceDrawing.ts.md)
-- [`src/frontend/features/editor/canvas/CanvasToolbar.tsx`](../canvas/CanvasToolbar.tsx.md)
 - [`src/frontend/features/navigation/TopBarSlots.tsx`](../../navigation/TopBarSlots.tsx.md)
 - [`src/frontend/lib/domain/edgeRouting.ts`](../../../lib/domain/edgeRouting.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
@@ -67,22 +69,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureDiagramSurface`](#interface-ArchitectureDiagramSurface) | function | ×1 | ×1 | Sketch-style editor for a `DiagramGraph`: every edit is emitted through `onChange` as a whole new graph. | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:66-244` |
-| [`ArchitectureDiagramSurfaceProps`](#interface-ArchitectureDiagramSurfaceProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:29-52` |
+| [`ArchitectureDiagramSurface`](#interface-ArchitectureDiagramSurface) | function | ×1 | ×1 | Editor for a `DiagramGraph`: every edit is emitted through `onChange` as a whole new graph. | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:87-296` |
+| [`ArchitectureDiagramSurfaceProps`](#interface-ArchitectureDiagramSurfaceProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:32-57` |
 
 <a id="interface-ArchitectureDiagramSurface"></a>
 
-**`ArchitectureDiagramSurface`** · `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:66-244` · function · ×1 files · ×1 uses
+**`ArchitectureDiagramSurface`** · `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:87-296` · function · ×1 files · ×1 uses
 
 ```tsx
-export function ArchitectureDiagramSurface({ graph, onChange, className, readOnly = false, edgeStyle, onEdgeStyleChange, autoFit = false, hostScale = 1, toolbar, onRemoveFromView, select = null, kinds = NO_KINDS, topLevelDrawing = true }: ArchitectureDiagramSurfaceProps)
+export function ArchitectureDiagramSurface({ graph, onChange, className, readOnly = false, edgeStyle, onEdgeStyleChange, detailsShown, onDetailsShownChange, autoFit = false, hostScale, toolbar, onRemoveFromView, select = null, kinds = NO_KINDS, topLevelDrawing = true }: ArchitectureDiagramSurfaceProps)
 ```
 
-Sketch-style editor for a `DiagramGraph`: every edit is emitted through `onChange` as a whole new graph.
+Editor for a `DiagramGraph`: every edit is emitted through `onChange` as a whole new graph.
 
 <a id="interface-ArchitectureDiagramSurfaceProps"></a>
 
-**`ArchitectureDiagramSurfaceProps`** · `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:29-52` · interface · ×0 files · ×0 uses
+**`ArchitectureDiagramSurfaceProps`** · `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:32-57` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ArchitectureDiagramSurfaceProps

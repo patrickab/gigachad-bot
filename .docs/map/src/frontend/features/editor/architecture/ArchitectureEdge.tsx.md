@@ -31,8 +31,10 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/diagram/DiagramLine.tsx`](../../../components/diagram/DiagramLine.tsx.md)
+- [`src/frontend/components/diagram/useDiagramDetail.ts`](../../../components/diagram/useDiagramDetail.ts.md)
+- [`src/frontend/features/editor/architecture/ArchitectureEdge.css`](ArchitectureEdge.css.md)
 - [`src/frontend/features/editor/architecture/architectureFlow.ts`](architectureFlow.ts.md)
-- [`src/frontend/features/editor/architecture/architectureSketch.ts`](architectureSketch.ts.md)
 - [`src/frontend/features/editor/architecture/diagramGraph.ts`](diagramGraph.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useResetOnChange.ts`](../../../hooks/useResetOnChange.ts.md)
@@ -49,14 +51,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureEdge`](#interface-ArchitectureEdge) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:129-211` |
-| [`EdgeEdits`](#interface-EdgeEdits) | interface | ×1 | ×3 | What the surface lets a user do to a connection; absent when read-only. | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:18-24` |
-| [`EdgeGeometry`](#interface-EdgeGeometry) | interface | ×1 | ×1 | Everything an edge needs to place itself: the live card rectangles and what was computed from them. | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:27-35` |
-| [`EdgeGeometryContext`](#interface-EdgeGeometryContext) | constant | ×1 | ×2 |  | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:37` |
+| [`ArchitectureEdge`](#interface-ArchitectureEdge) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:88-189` |
+| [`EdgeEdits`](#interface-EdgeEdits) | interface | ×1 | ×3 | What the surface lets a user do to a connection; absent when read-only. | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:25-31` |
+| [`EdgeGeometry`](#interface-EdgeGeometry) | interface | ×1 | ×1 | Everything an edge needs to place itself: the live card rectangles and what was computed from them. | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:34-42` |
+| [`EdgeGeometryContext`](#interface-EdgeGeometryContext) | constant | ×1 | ×2 |  | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:44` |
 
 <a id="interface-ArchitectureEdge"></a>
 
-**`ArchitectureEdge`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:129-211` · function · ×1 files · ×1 uses
+**`ArchitectureEdge`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:88-189` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ArchitectureEdge({ id, source, target, data, selected }: EdgeProps<GraphFlowEdge>)
@@ -64,7 +66,7 @@ export function ArchitectureEdge({ id, source, target, data, selected }: EdgePro
 
 <a id="interface-EdgeEdits"></a>
 
-**`EdgeEdits`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:18-24` · interface · ×1 files · ×3 uses
+**`EdgeEdits`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:25-31` · interface · ×1 files · ×3 uses
 
 ```tsx
 export interface EdgeEdits
@@ -74,7 +76,7 @@ What the surface lets a user do to a connection; absent when read-only.
 
 <a id="interface-EdgeGeometry"></a>
 
-**`EdgeGeometry`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:27-35` · interface · ×1 files · ×1 uses
+**`EdgeGeometry`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:34-42` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface EdgeGeometry
@@ -84,7 +86,7 @@ Everything an edge needs to place itself: the live card rectangles and what was 
 
 <a id="interface-EdgeGeometryContext"></a>
 
-**`EdgeGeometryContext`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:37` · constant · ×1 files · ×2 uses
+**`EdgeGeometryContext`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:44` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const EdgeGeometryContext

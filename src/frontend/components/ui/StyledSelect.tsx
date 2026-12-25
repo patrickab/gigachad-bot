@@ -1,5 +1,6 @@
 // The app's own dropdown select, as a boxed form field or as plain inline text.
-// - An open list is an escape layer (hooks/useEscapeLayer.ts): Escape closes it and nothing around it, e.g. its dialog
+// - An open list is an escape layer (hooks/useEscapeLayer.ts): Escape closes it and nothing around it, e.g. its dialog,
+//   and focus inside the select returns to the trigger
 // - The list is no portal, so a clipping ancestor cuts it off
 "use client"
 
@@ -30,7 +31,11 @@ export function StyledSelect({ options, value, onChange, ariaLabel = "Select opt
   const selected = options.find((option) => option.value === value)
   const close = () => setOpen(false)
   useOutsidePress(ref, close, { active: open })
-  useEscapeLayer(close, open && !disabled)
+  useEscapeLayer(() => {
+    const isFocusInside = ref.current?.contains(document.activeElement)
+    if (isFocusInside) ref.current?.querySelector("button")?.focus()
+    close()
+  }, open && !disabled)
 
   const select = (next: string) => { onChange(next); setOpen(false) }
   const move = (direction: 1 | -1) => {

@@ -35,7 +35,7 @@ Facts:
 | [`Camera`](#interface-Camera) | interface | ×1 | ×4 | Diagram px to screen px: `screen = diagram * scale + (x, y)`. | `src/frontend/features/mobile/files/architectureGeometry.ts:10` |
 | [`MAX_SCALE`](#interface-MAX_SCALE) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/files/architectureGeometry.ts:13` |
 | [`MIN_SCALE`](#interface-MIN_SCALE) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/files/architectureGeometry.ts:12` |
-| [`Point`](../../../lib/domain/edgeRouting.ts.md#interface-Point) | re-export | ×1 | ×4 | from src/frontend/lib/domain/edgeRouting.ts | `src/frontend/features/mobile/files/architectureGeometry.ts:8` |
+| [`Point`](../../../lib/domain/edgeBend.ts.md#interface-Point) | re-export | ×1 | ×4 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/features/mobile/files/architectureGeometry.ts:8` |
 | [`clampScale`](#interface-clampScale) | constant | ×1 | ×2 |  | `src/frontend/features/mobile/files/architectureGeometry.ts:17` |
 | [`connectionPath`](#interface-connectionPath) | function | ×1 | ×1 | An SVG path from `source`'s border to `target`'s, through the bend point when `bend` is set, and where its label sits. | `src/frontend/features/mobile/files/architectureGeometry.ts:49-57` |
 | [`fitCamera`](#interface-fitCamera) | function | ×1 | ×1 | The camera showing every node within a viewport of `width` x `height`, never enlarged past 100%. | `src/frontend/features/mobile/files/architectureGeometry.ts:20-34` |
@@ -70,7 +70,7 @@ export const MIN_SCALE
 
 **`Point`** · `src/frontend/features/mobile/files/architectureGeometry.ts:8` · re-export · ×1 files · ×4 uses
 
-Defined in [`src/frontend/lib/domain/edgeRouting.ts`](../../../lib/domain/edgeRouting.ts.md#interface-Point)
+Defined in [`src/frontend/lib/domain/edgeBend.ts`](../../../lib/domain/edgeBend.ts.md#interface-Point)
 
 <a id="interface-clampScale"></a>
 

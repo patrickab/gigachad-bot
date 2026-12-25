@@ -35,13 +35,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CARD_SIZE`](#interface-CARD_SIZE) | constant | ×2 | ×3 | A closed card, the same for plans, waves and tasks: a title of up to two lines above a line with its state and one with… | `src/frontend/features/pi/planGraph/planGraphLayout.ts:23` |
-| [`FRAME_HEADER_HEIGHT`](#interface-FRAME_HEADER_HEIGHT) | constant | ×1 | ×1 | An open card keeps its title and one line with state and figures in this strip, its children sit below. | `src/frontend/features/pi/planGraph/planGraphLayout.ts:25` |
+| [`CARD_SIZE`](#interface-CARD_SIZE) | constant | ×2 | ×3 | A closed card, the same for plans, waves and tasks: its state, a title of up to two lines, one line on what goes on and… | `src/frontend/features/pi/planGraph/planGraphLayout.ts:23` |
+| [`FRAME_HEADER_HEIGHT`](#interface-FRAME_HEADER_HEIGHT) | constant | ×1 | ×1 | An open card keeps its title and one line with the rest in this strip, its children sit below. | `src/frontend/features/pi/planGraph/planGraphLayout.ts:25` |
 | [`FRAME_PADDING`](#interface-FRAME_PADDING) | constant | ×1 | ×1 | Free on all four sides of an open card's children, also below its header: connections around the outer cards run here. | `src/frontend/features/pi/planGraph/planGraphLayout.ts:28` |
-| [`PlacedCard`](#interface-PlacedCard) | interface | ×1 | ×4 | Absolute position; same shape the shared diagram parts nest. | `src/frontend/features/pi/planGraph/planGraphLayout.ts:11` |
 | [`layoutPlanGraph`](#interface-layoutPlanGraph) | function | ×1 | ×1 |  | `src/frontend/features/pi/planGraph/planGraphLayout.ts:36-54` |
 | [`LayoutCard`](#interface-LayoutCard) | interface | ×0 | ×0 |  | `src/frontend/features/pi/planGraph/planGraphLayout.ts:8` |
 | [`LayoutConnection`](#interface-LayoutConnection) | interface | ×0 | ×0 |  | `src/frontend/features/pi/planGraph/planGraphLayout.ts:9` |
+| [`PlacedCard`](#interface-PlacedCard) | interface | ×0 | ×0 | Absolute position; same shape the shared diagram parts nest. | `src/frontend/features/pi/planGraph/planGraphLayout.ts:11` |
 
 <a id="interface-CARD_SIZE"></a>
 
@@ -51,7 +51,7 @@ Facts:
 export const CARD_SIZE: Size
 ```
 
-A closed card, the same for plans, waves and tasks: a title of up to two lines above a line with its state and one with its figures.
+A closed card, the same for plans, waves and tasks: its state, a title of up to two lines, one line on what goes on and one with figures.
 
 <a id="interface-FRAME_HEADER_HEIGHT"></a>
 
@@ -61,7 +61,7 @@ A closed card, the same for plans, waves and tasks: a title of up to two lines a
 export const FRAME_HEADER_HEIGHT
 ```
 
-An open card keeps its title and one line with state and figures in this strip, its children sit below.
+An open card keeps its title and one line with the rest in this strip, its children sit below.
 
 <a id="interface-FRAME_PADDING"></a>
 
@@ -72,16 +72,6 @@ export const FRAME_PADDING
 ```
 
 Free on all four sides of an open card's children, also below its header: connections around the outer cards run here.
-
-<a id="interface-PlacedCard"></a>
-
-**`PlacedCard`** · `src/frontend/features/pi/planGraph/planGraphLayout.ts:11` · interface · ×1 files · ×4 uses
-
-```ts
-export interface PlacedCard
-```
-
-Absolute position; same shape the shared diagram parts nest.
 
 <a id="interface-layoutPlanGraph"></a>
 
@@ -106,3 +96,13 @@ export interface LayoutCard
 ```ts
 export interface LayoutConnection
 ```
+
+<a id="interface-PlacedCard"></a>
+
+**`PlacedCard`** · `src/frontend/features/pi/planGraph/planGraphLayout.ts:11` · interface · ×0 files · ×0 uses
+
+```ts
+export interface PlacedCard
+```
+
+Absolute position; same shape the shared diagram parts nest.

@@ -49,6 +49,7 @@ Facts:
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../../features/pi/ThreadWorkspaceControls.tsx.md)
+- [`src/frontend/features/pi/planGraph/StateDot.tsx`](../../features/pi/planGraph/StateDot.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../features/threads/threadSessions.ts.md)
 
@@ -56,22 +57,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StatusDot`](#interface-StatusDot) | function | ×22 | ×27 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on… | `src/frontend/components/ui/StatusDot.tsx:26-28` |
-| [`StatusTone`](#interface-StatusTone) | type | ×9 | ×12 |  | `src/frontend/components/ui/StatusDot.tsx:3` |
+| [`StatusDot`](#interface-StatusDot) | function | ×23 | ×29 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, yellow… | `src/frontend/components/ui/StatusDot.tsx:31-42` |
+| [`StatusTone`](#interface-StatusTone) | type | ×9 | ×12 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
 
 <a id="interface-StatusDot"></a>
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:26-28` · function · ×22 files · ×27 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:31-42` · function · ×23 files · ×29 uses
 
 ```tsx
-export function StatusDot({ tone, hollow = false, large = false }: { tone: StatusTone; hollow?: boolean; large?: boolean })
+export function StatusDot({ tone, hollow = false, large = false, icon: Icon, className }: {
+  tone: StatusTone; hollow?: boolean; large?: boolean; icon?: LucideIcon; className?: string
+})
 ```
 
-Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring, `large` marks a supervisor.
+Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, yellow when the user has to decide, danger on failure, pulsing yellow while finished work is reviewed or merged. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes.
 
 <a id="interface-StatusTone"></a>
 
-**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:3` · type · ×9 files · ×12 uses
+**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:6` · type · ×9 files · ×12 uses
 
 ```tsx
 export type StatusTone

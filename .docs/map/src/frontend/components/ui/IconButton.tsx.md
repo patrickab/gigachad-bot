@@ -16,8 +16,11 @@ Provides:
 
 ## Imported by
 
+- [`src/frontend/components/diagram/DiagramDetails.tsx`](../diagram/DiagramDetails.tsx.md)
+- [`src/frontend/components/diagram/DiagramSurface.tsx`](../diagram/DiagramSurface.tsx.md)
 - [`src/frontend/components/ui/PillTabs.tsx`](PillTabs.tsx.md)
 - [`src/frontend/components/ui/PopoverSelector.tsx`](PopoverSelector.tsx.md)
+- [`src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx`](../../features/editor/architecture/ArchitectureDiagramSurface.tsx.md)
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
 - [`src/frontend/features/factory/FactoryBoard.tsx`](../../features/factory/FactoryBoard.tsx.md)
 - [`src/frontend/features/factory/FactorySettingsDialog.tsx`](../../features/factory/FactorySettingsDialog.tsx.md)
@@ -31,7 +34,6 @@ Provides:
 - [`src/frontend/features/pi/ThreadPreviewPanel.tsx`](../../features/pi/ThreadPreviewPanel.tsx.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../../features/pi/factoryView.tsx.md)
 - [`src/frontend/features/pi/planGraph/PlanGraphDetails.tsx`](../../features/pi/planGraph/PlanGraphDetails.tsx.md)
-- [`src/frontend/features/pi/planGraph/PlanGraphSurface.tsx`](../../features/pi/planGraph/PlanGraphSurface.tsx.md)
 - [`src/frontend/features/pi/useThreadBrowser.tsx`](../../features/pi/useThreadBrowser.tsx.md)
 - [`src/frontend/features/pi/useThreadPreview.tsx`](../../features/pi/useThreadPreview.tsx.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../../features/pi/useThreadWorkspace.tsx.md)
@@ -41,11 +43,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`IconButton`](#interface-IconButton) | function | ×20 | ×36 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
+| [`IconButton`](#interface-IconButton) | function | ×22 | ×41 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
 
 <a id="interface-IconButton"></a>
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:17-27` · function · ×20 files · ×36 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:17-27` · function · ×22 files · ×41 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, disabled, danger, className }: IconButtonProps)

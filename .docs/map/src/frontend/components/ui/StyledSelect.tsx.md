@@ -46,11 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StyledSelect`](#interface-StyledSelect) | function | ×10 | ×14 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:26-72` |
+| [`StyledSelect`](#interface-StyledSelect) | function | ×10 | ×14 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
 
 <a id="interface-StyledSelect"></a>
 
-**`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:26-72` · function · ×10 files · ×14 uses
+**`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:27-77` · function · ×10 files · ×14 uses
 
 ```tsx
 export function StyledSelect({ options, value, onChange, ariaLabel = "Select option", variant = "box", className, disabled = false, quiet = false }: StyledSelectProps)

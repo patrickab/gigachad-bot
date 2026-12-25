@@ -30,6 +30,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/lib/client/api/index.ts`](index.ts.md)
 - [`src/frontend/lib/client/state/fileEvents.ts`](../state/fileEvents.ts.md)
 - [`src/frontend/lib/client/state/resources.ts`](../state/resources.ts.md)
 - [`src/frontend/lib/client/urls.ts`](../urls.ts.md)

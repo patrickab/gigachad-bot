@@ -3,11 +3,19 @@ import { act, fireEvent, render, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { ArchitectureWorkspace } from "@/lib/domain/architecture"
 import { type ChangeEvent, resetResources, watchDocumentLists } from "@/lib/client"
+import { type DiagramGraph, type DiagramNode, nextDraftId } from "@/features/editor/architecture/diagramGraph"
+
+const drawnNode = (id: string): DiagramNode =>
+  ({ id, title: "", bullets: [], kind: "", parent: null, compound: false, position: { x: 0, y: 0 }, width: 240, height: 160 })
 
 // The surface and the text editor have their own tests; here they only report what the window hands them.
 vi.mock("@/features/editor/architecture/ArchitectureDiagramSurface", () => ({
-  ArchitectureDiagramSurface: ({ select, onRemoveFromView }: { select?: string | null, onRemoveFromView?: (ids: string[]) => void }) => (
-    <div data-testid="architecture-surface" data-select={select ?? ""}>
+  ArchitectureDiagramSurface: ({ graph, onChange, select, onRemoveFromView }: {
+    graph: DiagramGraph, onChange: (next: DiagramGraph) => void, select?: string | null, onRemoveFromView?: (ids: string[]) => void
+  }) => (
+    <div data-testid="architecture-surface" data-select={select ?? ""} data-nodes={graph.nodes.map((node) => node.id).join(" ")}>
+      <button type="button" onClick={() => onChange({ ...graph, nodes: [...graph.nodes, drawnNode(nextDraftId(graph.nodes.map((node) => node.id)))] })}>add-node</button>
+      <button type="button" onClick={() => onChange({ ...graph, nodes: graph.nodes.map((node) => ({ ...node, title: "Payment" })) })}>name-nodes</button>
       <button type="button" onClick={() => onRemoveFromView?.(["backend.api"])}>remove-node</button>
     </div>
   ),
@@ -156,6 +164,25 @@ describe("ArchitectureWindow", () => {
     expect(path()).toBe("graph/proj/views/checkout.c4")
   })
 
+  it("keeps the tree off the diagram in a narrow window until asked for, and again once a file is picked", async () => {
+    const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(390)
+    try {
+      const { button, getByRole, getByTestId } = await open()
+      const toggle = () => getByRole("button", { name: /^(Show|Hide) files$/ })
+      expect(toggle().getAttribute("aria-expanded")).toBe("false")
+
+      act(() => { toggle().click() })
+      expect(toggle().getAttribute("aria-expanded")).toBe("true")
+
+      act(() => { button("Checkout").click() })
+      await act(async () => {})
+      expect(getByTestId("path").textContent).toBe("graph/proj/views/checkout.c4")
+      expect(toggle().getAttribute("aria-expanded")).toBe("false")
+    } finally {
+      width.mockRestore()
+    }
+  })
+
   it("asks whether an element removed from a saved view should leave its file too", async () => {
     const { button, getByRole, queryByRole } = await open()
     act(() => { button("Checkout").click() })
@@ -290,6 +317,22 @@ describe("ArchitectureWindow", () => {
     api.readArchitecture.mockResolvedValueOnce(workspace)
     remoteChange()
     await waitFor(() => expect(queryByRole("alert")).toBeNull())
+  })
+
+  it("keeps a node drawn while the write of an earlier one is under way, and creates each once", async () => {
+    const { button, getByTestId } = await open()
+    const nodes = () => getByTestId("architecture-surface").dataset.nodes
+    const creation = deferred<ArchitectureWorkspace>()
+    api.applyArchitectureOperations.mockReturnValueOnce(creation.promise)
+    act(() => { button("add-node").click() })
+    await act(async () => { button("name-nodes").click() })
+
+    await act(async () => { button("add-node").click() })
+    expect(nodes()).toBe("~draft-1 ~draft-2")
+
+    await act(async () => { creation.resolve(workspace) })
+    expect(nodes()).toBe("~draft-2")
+    expect(api.applyArchitectureOperations).toHaveBeenCalledTimes(1)
   })
 
   it("shows a text save's answer without reading the model again", async () => {

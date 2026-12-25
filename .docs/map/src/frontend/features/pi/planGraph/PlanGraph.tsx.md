@@ -34,6 +34,8 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/diagram/DiagramDetails.tsx`](../../../components/diagram/DiagramDetails.tsx.md)
+- [`src/frontend/features/pi/decideInbox.ts`](../decideInbox.ts.md)
 - [`src/frontend/features/pi/planGraph/PlanGraphDetails.tsx`](PlanGraphDetails.tsx.md)
 - [`src/frontend/features/pi/planGraph/PlanGraphSurface.tsx`](PlanGraphSurface.tsx.md)
 - [`src/frontend/features/pi/planGraph/planGraphModel.ts`](planGraphModel.ts.md)
@@ -50,14 +52,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanGraph`](#interface-PlanGraph) | function | ×0 | ×0 | The plans of `shownPlanIds` with their waves and tasks. | `src/frontend/features/pi/planGraph/PlanGraph.tsx:32-86` |
+| [`PlanGraph`](#interface-PlanGraph) | function | ×0 | ×0 | The plans of `shownPlanIds` with their waves and tasks. | `src/frontend/features/pi/planGraph/PlanGraph.tsx:39-75` |
 
 <a id="interface-PlanGraph"></a>
 
-**`PlanGraph`** · `src/frontend/features/pi/planGraph/PlanGraph.tsx:32-86` · function · ×0 files · ×0 uses
+**`PlanGraph`** · `src/frontend/features/pi/planGraph/PlanGraph.tsx:39-75` · function · ×0 files · ×0 uses
 
 ```tsx
-export function PlanGraph({ work, graphNodes, shownPlanIds, changePlan, detailsOpenerOf }: PlanGraphProps): ReactElement
+export function PlanGraph({
+  work, graphNodes, shownPlanIds, decisionsByNodeId, renderDecisions, changePlan, detailsOpenerOf,
+}: PlanGraphProps): ReactElement
 ```
 
 The plans of `shownPlanIds` with their waves and tasks.

@@ -28,6 +28,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/MenuPopover.tsx`](MenuPopover.tsx.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -47,15 +48,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePillPopover`](#interface-usePillPopover) | function | ×7 | ×7 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:45-64` |
-| [`PillPopover`](#interface-PillPopover) | function | ×5 | ×10 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:88-158` |
-| [`PillPopoverState`](#interface-PillPopoverState) | interface | ×2 | ×2 |  | `src/frontend/components/ui/PillPopover.tsx:35-42` |
-| [`surfaceClass`](#interface-surfaceClass) | constant | ×2 | ×2 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:15` |
-| [`centredPanelLeft`](#interface-centredPanelLeft) | function | ×0 | ×0 | Left edge centring a panel on `anchorCenter`, clamped inside the viewport with a margin. | `src/frontend/components/ui/PillPopover.tsx:30-33` |
+| [`usePillPopover`](#interface-usePillPopover) | function | ×7 | ×7 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:47-66` |
+| [`PillPopover`](#interface-PillPopover) | function | ×5 | ×10 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:90-165` |
+| [`PillPopoverState`](#interface-PillPopoverState) | interface | ×2 | ×2 |  | `src/frontend/components/ui/PillPopover.tsx:37-44` |
+| [`surfaceClass`](#interface-surfaceClass) | constant | ×2 | ×2 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:17` |
+| [`centredPanelLeft`](#interface-centredPanelLeft) | function | ×0 | ×0 | Left edge centring a panel on `anchorCenter`, clamped inside the viewport with a margin. | `src/frontend/components/ui/PillPopover.tsx:32-35` |
 
 <a id="interface-usePillPopover"></a>
 
-**`usePillPopover`** · `src/frontend/components/ui/PillPopover.tsx:45-64` · function · ×7 files · ×7 uses
+**`usePillPopover`** · `src/frontend/components/ui/PillPopover.tsx:47-66` · function · ×7 files · ×7 uses
 
 ```tsx
 export function usePillPopover(onClose: () => void = closeNothing): PillPopoverState
@@ -65,7 +66,7 @@ Open state of a `PillPopover`: a press outside its trigger and panel or Escape c
 
 <a id="interface-PillPopover"></a>
 
-**`PillPopover`** · `src/frontend/components/ui/PillPopover.tsx:88-158` · function · ×5 files · ×10 uses
+**`PillPopover`** · `src/frontend/components/ui/PillPopover.tsx:90-165` · function · ×5 files · ×10 uses
 
 ```tsx
 export function PillPopover({
@@ -109,7 +110,7 @@ align : "start" | "end" | "center"
 
 <a id="interface-PillPopoverState"></a>
 
-**`PillPopoverState`** · `src/frontend/components/ui/PillPopover.tsx:35-42` · interface · ×2 files · ×2 uses
+**`PillPopoverState`** · `src/frontend/components/ui/PillPopover.tsx:37-44` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface PillPopoverState
@@ -117,7 +118,7 @@ export interface PillPopoverState
 
 <a id="interface-surfaceClass"></a>
 
-**`surfaceClass`** · `src/frontend/components/ui/PillPopover.tsx:15` · constant · ×2 files · ×2 uses
+**`surfaceClass`** · `src/frontend/components/ui/PillPopover.tsx:17` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const surfaceClass
@@ -127,7 +128,7 @@ Raised card look shared by the panel and anything shown beside it.
 
 <a id="interface-centredPanelLeft"></a>
 
-**`centredPanelLeft`** · `src/frontend/components/ui/PillPopover.tsx:30-33` · function · ×0 files · ×0 uses
+**`centredPanelLeft`** · `src/frontend/components/ui/PillPopover.tsx:32-35` · function · ×0 files · ×0 uses
 
 ```tsx
 export function centredPanelLeft(anchorCenter: number, panelWidth: number, viewportWidth: number, margin = VIEWPORT_MARGIN_PX): number

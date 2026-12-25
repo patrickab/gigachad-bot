@@ -1,19 +1,30 @@
-import type { ComponentType, ReactNode } from "react"
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import type { ComponentType, PointerEventHandler, ReactNode } from "react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { useEffect, useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { NodeChange } from "@xyflow/react"
 import type { GraphFlowNode } from "@/features/editor/architecture/architectureFlow"
 import { ArchitectureDiagramSurface, type ArchitectureDiagramSurfaceProps } from "@/features/editor/architecture/ArchitectureDiagramSurface"
+import { TopBarSlot, TopBarSlotProvider } from "@/features/navigation/TopBarSlots"
 import { isDraft, type DiagramGraph, type DiagramNode } from "@/features/editor/architecture/diagramGraph"
 
 const node = (id: string, title: string, position = { x: 0, y: 0 }, extra: Partial<DiagramNode> = {}): DiagramNode =>
   ({ id, title, bullets: [], kind: "system", parent: null, compound: false, position, width: 240, height: 160, ...extra })
-const Surface = (props: Omit<ArchitectureDiagramSurfaceProps, "edgeStyle" | "onEdgeStyleChange"> & Partial<ArchitectureDiagramSurfaceProps>) =>
-  <ArchitectureDiagramSurface edgeStyle="elbow" onEdgeStyleChange={() => {}} {...props} />
+/** The surface with what the architecture window gives it: the slots for its controls and the memory of closed details. */
+function Surface(props: Pick<ArchitectureDiagramSurfaceProps, "graph" | "onChange"> & Partial<ArchitectureDiagramSurfaceProps>) {
+  const [detailsShown, setDetailsShown] = useState(true)
+  return (
+    <TopBarSlotProvider>
+      <TopBarSlot name="drawing">{(ref) => <div ref={ref} />}</TopBarSlot>
+      <TopBarSlot name="view">{(ref) => <div ref={ref} />}</TopBarSlot>
+      <ArchitectureDiagramSurface edgeStyle="elbow" onEdgeStyleChange={() => {}} detailsShown={detailsShown} onDetailsShownChange={setDetailsShown} {...props} />
+    </TopBarSlotProvider>
+  )
+}
 
 const flow = vi.hoisted(() => ({
-  fitView: vi.fn(),
+  getViewport: () => ({ x: 0, y: 0, zoom: 1 }),
+  setViewport: vi.fn(),
   screenToFlowPosition: (point: { x: number, y: number }) => point,
 }))
 // The surface's Delete-key handler, as React Flow would call it.
@@ -23,20 +34,15 @@ const nodeEvents = vi.hoisted(() => ({} as {
   onNodesChange: (changes: NodeChange<GraphFlowNode>[]) => void
   onNodeDragStop: (event: unknown, node: unknown, dragged: Array<{ id: string, position: { x: number, y: number } }>) => void
 }))
-// No WebAssembly here: connections stay unrouted, as before libavoid loads, unless a test counts the routings.
-const routing = vi.hoisted(() => ({
-  ready: false,
-  routeEdges: vi.fn<(cards: ReadonlyArray<{ id: string, x: number, y: number }>, edges: ReadonlyArray<{ id: string }>) => Map<string, unknown>>(() => new Map()),
-}))
 
 vi.mock("@xyflow/react", async (importOriginal) => {
   const { useNodesState, useEdgesState } = await importOriginal<typeof import("@xyflow/react")>()
   return {
-    ReactFlow: ({ children, nodes = [], nodeTypes = {}, onInit, onBeforeDelete, onNodesChange, onNodeDragStop }: typeof nodeEvents & { children: ReactNode; nodes?: Array<{ id: string; type?: string; selected?: boolean; data: Record<string, unknown> }>; nodeTypes?: Record<string, ComponentType<{ data: Record<string, unknown>; selected: boolean }>>; onInit?: (instance: typeof flow) => void; onBeforeDelete?: typeof deleteKey.onBeforeDelete }) => {
+    ReactFlow: ({ children, nodes = [], nodeTypes = {}, onInit, onBeforeDelete, onNodesChange, onNodeDragStop, onPointerDown }: typeof nodeEvents & { children: ReactNode; onPointerDown?: PointerEventHandler; nodes?: Array<{ id: string; type?: string; selected?: boolean; data: Record<string, unknown> }>; nodeTypes?: Record<string, ComponentType<{ data: Record<string, unknown>; selected: boolean }>>; onInit?: (instance: typeof flow) => void; onBeforeDelete?: typeof deleteKey.onBeforeDelete }) => {
       deleteKey.onBeforeDelete = onBeforeDelete ?? null
       Object.assign(nodeEvents, { onNodesChange, onNodeDragStop })
       useEffect(() => { onInit?.(flow) }, [onInit])
-      return <div data-testid="flow" className="react-flow__pane">{nodes.map((node) => {
+      return <div data-testid="flow" className="react-flow__pane" onPointerDown={onPointerDown}>{nodes.map((node) => {
         const NodeType = node.type ? nodeTypes[node.type] : undefined
         return NodeType ? <div key={node.id} className={node.selected ? "react-flow__node selected" : "react-flow__node"}><NodeType data={node.data} selected={!!node.selected} /></div> : null
       })}{children}</div>
@@ -46,6 +52,7 @@ vi.mock("@xyflow/react", async (importOriginal) => {
     NodeResizer: () => null,
     Handle: () => null,
     useInternalNode: () => undefined,
+    useStore: (select: (state: { transform: [number, number, number] }) => unknown) => select({ transform: [0, 0, 1] }),
     useNodesState,
     useEdgesState,
     ConnectionMode: { Loose: "loose" },
@@ -54,55 +61,27 @@ vi.mock("@xyflow/react", async (importOriginal) => {
 })
 vi.mock("@/lib/domain/edgeRouting", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/domain/edgeRouting")>(),
-  loadRouter: () => Promise.resolve(routing.ready),
-  routeEdges: routing.routeEdges,
+  // No WebAssembly here: connections stay unrouted, as before libavoid loads.
+  loadRouter: () => Promise.resolve(false),
 }))
 
+// jsdom has no layout, and the surface shows nothing in a box without a size.
+const isSurface = (element: HTMLElement) => element.getAttribute("aria-label") === "Architecture diagram"
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) { return isSurface(this) ? 800 : 0 })
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) { return isSurface(this) ? 600 : 0 })
+})
+afterEach(() => { vi.restoreAllMocks() })
+
 describe("ArchitectureDiagramSurface", () => {
-  describe("routing", () => {
-    const edge = (source: string, target: string) => ({ id: `${source}->${target}`, source, target, relations: [] })
-    const graph: DiagramGraph = {
-      nodes: [
-        node("shop", "Shop", { x: 0, y: 0 }, { compound: true }), node("shop.cart", "Cart", { x: 40, y: 40 }, { parent: "shop" }),
-        node("bank", "Bank", { x: 600, y: 0 }), node("mail", "Mail", { x: 600, y: 600 }),
-      ],
-      edges: [edge("shop.cart", "bank"), edge("bank", "mail")],
-    }
-    function ControlledSurface() {
-      const [current, setCurrent] = useState(graph)
-      // Fresh edge objects per edit, as the server's answer brings them.
-      return <Surface graph={current} onChange={(next) => setCurrent({ ...next, edges: next.edges.map((item) => ({ ...item })) })} />
-    }
-    const move = (id: string, x: number, y: number, dragging: boolean): NodeChange<GraphFlowNode>[] => [{ type: "position", id, position: { x, y }, dragging }]
-    const routedEdgeIds = () => routing.routeEdges.mock.calls.map(([, edges]) => edges.map(({ id }) => id))
+  it("saves a dropped container and its contents on the grid", () => {
+    const onChange = vi.fn()
+    const graph: DiagramGraph = { nodes: [node("shop", "Shop", { x: 0, y: 0 }, { compound: true }), node("shop.cart", "Cart", { x: 40, y: 40 }, { parent: "shop" })], edges: [] }
+    render(<Surface graph={graph} onChange={onChange} />)
 
-    beforeEach(async () => {
-      routing.ready = true
-      await act(async () => { render(<ControlledSurface />) })
-      expect(routedEdgeIds().at(-1)).toEqual(["shop.cart->bank", "bank->mail"])
-      routing.routeEdges.mockClear()
-    })
-    afterEach(() => { routing.ready = false })
-
-    it("routes nothing when a card is selected", () => {
-      act(() => nodeEvents.onNodesChange([{ type: "select", id: "bank", selected: true }]))
-      expect(document.querySelectorAll(".react-flow__node.selected")).toHaveLength(1)
-      expect(routing.routeEdges).not.toHaveBeenCalled()
-    })
-
-    it("routes only the connections of a dragged container's cards, then all of them once for the final positions", () => {
-      for (let step = 1; step <= 20; step += 1) act(() => nodeEvents.onNodesChange(move("shop", step * 5, step, true)))
-      expect(routedEdgeIds()).toEqual(Array(20).fill(["shop.cart->bank"]))
-      routing.routeEdges.mockClear()
-
-      act(() => {
-        nodeEvents.onNodesChange(move("shop", 101, 21, false))
-        nodeEvents.onNodeDragStop(null, null, [{ id: "shop", position: { x: 101, y: 21 } }])
-      })
-      expect(routedEdgeIds()).toEqual([["shop.cart->bank", "bank->mail"]])
-      const [finalCards] = routing.routeEdges.mock.lastCall!
-      expect(finalCards.map(({ id, x, y }) => [id, x, y])).toEqual([["shop", 104, 24], ["bank", 600, 0], ["mail", 600, 600], ["shop.cart", 144, 64]])
-    })
+    act(() => nodeEvents.onNodeDragStop(null, null, [{ id: "shop", position: { x: 101, y: 21 } }]))
+    const { nodes } = onChange.mock.lastCall![0] as DiagramGraph
+    expect(nodes.map(({ id, position }) => [id, position])).toEqual([["shop", { x: 104, y: 24 }], ["shop.cart", { x: 144, y: 64 }]])
   })
 
   it("draws with the pen into a card that is not activated, and in a saved view nowhere else", async () => {
@@ -120,10 +99,43 @@ describe("ArchitectureDiagramSurface", () => {
     loop(screen.getByTestId("flow"), 600, 600)
     expect(onChange).not.toHaveBeenCalled()
 
-    loop(screen.getByLabelText("Edit node title").closest(".architecture-diagram-node")!, 10, 10)
+    loop(screen.getByLabelText("Edit node title").closest(".react-flow__node")!, 10, 10)
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ nodes: [expect.objectContaining({ id: "bank" }), expect.objectContaining({ parent: "bank" })] }))
     // Lets the stroke's click guard expire, as it does a tick after the pen lifts.
     await act(() => new Promise((resolve) => setTimeout(resolve)))
+  })
+
+  it.each<[string, DiagramNode[]]>([
+    ["on an empty canvas", []],
+    ["with a card in the middle of the view", [node("bank", "Bank", { x: 280, y: 220 })]],
+    ["with the view inside a container", [node("shop", "Shop", { x: -400, y: -400 }, { compound: true, width: 1600, height: 1400 }), node("shop.cart", "Cart", { x: 40, y: 40 }, { parent: "shop" })]],
+  ])("adds a node from the toolbar in a free place at the top level %s", (_case, nodes) => {
+    const onChange = vi.fn()
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 800, 600))
+    render(<Surface graph={{ nodes, edges: [] }} onChange={onChange} />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Add node" }))
+    const added = (onChange.mock.lastCall![0] as DiagramGraph).nodes.at(-1)!
+    expect(added.parent).toBeNull()
+    const overlaps = (other: DiagramNode) =>
+      added.position.x < other.position.x + other.width && other.position.x < added.position.x + added.width
+      && added.position.y < other.position.y + other.height && other.position.y < added.position.y + added.height
+    expect(nodes.filter(overlaps)).toEqual([])
+  })
+
+  it("adds a node inside the visible part of the diagram while a place is free there", () => {
+    const onChange = vi.fn()
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(3000, 2000, 800, 600))
+    // Above the card is the least way off the middle, but only beside it is room in the view
+    const middleCard = node("bank", "Bank", { x: 3288, y: 2180 }, { width: 224, height: 240 })
+    render(<Surface graph={{ nodes: [middleCard], edges: [] }} onChange={onChange} />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Add node" }))
+    const { position, width, height } = (onChange.mock.lastCall![0] as DiagramGraph).nodes.at(-1)!
+    expect(position.x).toBeGreaterThanOrEqual(3000)
+    expect(position.y).toBeGreaterThanOrEqual(2000)
+    expect(position.x + width).toBeLessThanOrEqual(3800)
+    expect(position.y + height).toBeLessThanOrEqual(2600)
   })
 
   it("in a saved view, the Delete key and the corner X take nodes out of the view but connections still leave the model", async () => {
@@ -136,7 +148,7 @@ describe("ArchitectureDiagramSurface", () => {
     expect(onRemoveFromView).toHaveBeenCalledWith(["bank"])
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ nodes: graph.nodes, edges: [] }))
 
-    fireEvent.mouseEnter(screen.getAllByLabelText("Edit node title")[0]!.closest(".architecture-diagram-node")!)
+    fireEvent.mouseEnter(screen.getAllByLabelText("Edit node title")[0]!)
     fireEvent.click(screen.getByLabelText("Remove from view"))
     expect(onRemoveFromView).toHaveBeenLastCalledWith(["shop"])
     expect(screen.queryByLabelText("Delete element")).toBeNull()
@@ -147,7 +159,7 @@ describe("ArchitectureDiagramSurface", () => {
     const graph: DiagramGraph = { nodes: [node("shop", "Shop"), node("bank", "Bank")], edges: [] }
     render(<Surface graph={graph} onChange={onChange} />)
 
-    fireEvent.mouseEnter(screen.getAllByLabelText("Edit node title")[1]!.closest(".architecture-diagram-node")!)
+    fireEvent.mouseEnter(screen.getAllByLabelText("Edit node title")[1]!)
     fireEvent.click(screen.getByLabelText("Delete element"))
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ nodes: [graph.nodes[0]] }))
   })
@@ -187,7 +199,42 @@ describe("ArchitectureDiagramSurface", () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ nodes: [expect.objectContaining({ id: "~draft-1", title: "Ledger", bullets: ["books"] })] }))
   })
 
-  it("switches connections to curved from the overflow menu, dropping every saved bend", () => {
+  const select = (id: string, selected = true) => act(() => nodeEvents.onNodesChange([{ type: "select", id, selected }]))
+  const details = () => screen.queryByRole("complementary", { name: "Details" })
+
+  it("keeps closed details closed for the next card until the toolbar asks for them again", () => {
+    render(<Surface graph={{ nodes: [node("shop", "Shop"), node("bank", "Bank")], edges: [] }} onChange={() => {}} />)
+    select("shop")
+    expect(within(details()!).getByText("Shop")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "Close details" }))
+    select("shop", false)
+    select("bank")
+    expect(details()).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "Details" }))
+    expect(within(details()!).getByText("Bank")).toBeTruthy()
+  })
+
+  it("shows no details for several selected cards", () => {
+    render(<Surface graph={{ nodes: [node("shop", "Shop"), node("bank", "Bank")], edges: [] }} onChange={() => {}} />)
+    select("shop")
+    select("bank")
+    expect(details()).toBeNull()
+  })
+
+  it("follows a connection in the details to the card at its other end", () => {
+    const graph: DiagramGraph = { nodes: [node("shop", "Shop"), node("bank", "Bank")], edges: [{ id: "shop->bank", source: "shop", target: "bank", label: "pays", relations: ["r1"] }] }
+    const { container } = render(<Surface graph={graph} onChange={() => {}} />)
+    select("shop")
+
+    fireEvent.click(within(details()!).getByRole("button", { name: /Bank/ }))
+    const selected = container.querySelectorAll<HTMLElement>(".react-flow__node.selected")
+    expect([...selected].map((card) => within(card).getByLabelText("Edit node title").textContent)).toEqual(["Bank"])
+    expect(within(details()!).getByRole("button", { name: /Shop/ })).toBeTruthy()
+  })
+
+  it("switches connections to curved from the overflow menu, keeping the saved bends", () => {
     const onChange = vi.fn()
     const onEdgeStyleChange = vi.fn()
     const graph: DiagramGraph = { nodes: [node("shop", "Shop"), node("bank", "Bank")], edges: [{ id: "shop->bank", source: "shop", target: "bank", relations: ["r1"], path: { bend: 12 } }] }
@@ -198,7 +245,7 @@ describe("ArchitectureDiagramSurface", () => {
 
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Curved edges" }))
     expect(onEdgeStyleChange).toHaveBeenCalledWith("curved")
-    expect(onChange).toHaveBeenCalledWith({ ...graph, edges: [{ id: "shop->bank", source: "shop", target: "bank", relations: ["r1"] }] })
+    expect(onChange).not.toHaveBeenCalled()
   })
 
   it("keeps the title being edited when the graph is updated from outside", () => {

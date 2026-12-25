@@ -10,20 +10,16 @@ Consumes:
 
 Provides:
 - The task's diff against the point where it branched off, with line counts per file and lockfiles last
-- The path and status of each changed file the diff leaves out for its size
 - The task's files as plain files in a new folder
 - An error when the code is gone or the task has no target branch yet
 
 Invariants:
 - No folder is read but the one git lists on the task's branch at that moment
 - The worktree's own index is never written: a snapshot of uncommitted work is staged in a scratch copy
-- The diff text holds whole files only and stays within one million characters
 
 Facts:
-- Over the limit, a file that does not fit is skipped and later, smaller ones are still taken; the file counts stay complete
-- Over the limit, a file whose name git quotes (such as one with a double quote) is named as left out even when its section is in the diff
-- Bytes that are not UTF-8 show as replacement characters in the diff, while a path that is not UTF-8 still fails it
 - Snapshots include untracked files but leave out nested git repositories
+- The diff text is cut at one million characters, which can end it in the middle of a file; the file counts stay complete
 - A merged task is compared with the merge commit's first parent, not with its target branch
 - A worktree can stand on a branch whose ref is missing; its diff is refused as unavailable instead of failing with a git error
 - The export destination must not exist yet, and the archive is held in memory

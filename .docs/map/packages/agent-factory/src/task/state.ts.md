@@ -6,11 +6,13 @@ A task has no database: its session log holds `factory-*` entries, and its state
 
 Consumes:
 - Session entries of type `custom` with a known `factory-*` name and their timestamps
+- The user messages of a Pi coder's session, for the follow-ups
 - The JSON payload of `/factory start`
 
 Provides:
 - Which states rest, which are final and which wait for the factory's own next step
 - The task's snapshot: round, budget, last review, failure, merge result, notes and time spent
+- The messages sent to a task after its request, for its reviewer: a Pi coder's user messages, a thread coder's `factory-message` entries
 - Feedback texts for failed gates, conflicts, protected paths, missing tests, map gaps and review findings
 
 Invariants:
@@ -25,6 +27,8 @@ Facts:
 - A merge intent is written before the irreversible merge step and cleared by the next state or merge entry; it is how a resumed session tells whether the merge landed
 - Gate time is moved from the state it ran in to its own `gates` bucket
 - Unknown `factory-*` entries are skipped
+- A `factory-message` entry leaves the snapshot as it is
+- `followUpMessages` must get a thread task's own log, not its merged transcript: there the factory's deliveries are user messages too
 - Feedback is kept short because thread coders pay per token; each shortened text names where the full detail is
 - Review feedback gives the coder only the first line of each blocker and major finding
 - `isFactoryPrompt` recognises the plain retry prompt by its exact text and the one after a failed merge by its opening words, so rewording those turns old ones into user messages

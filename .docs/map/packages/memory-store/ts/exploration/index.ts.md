@@ -11,12 +11,13 @@ Consumes:
 
 Provides:
 - A tool per role: a finder adds and lists findings, a judge can also edit status, reason, rank and duplicate link
-- Bulk loading that bears the same report twice: repeated proposals are skipped, verdicts on settled findings change nothing
+- The rule for when a judgement is due: a finding is proposed, or a duplicate whose original is rejected
+- Bulk loading that bears the same report twice: repeated proposals are skipped, verdicts on findings whose judgement is not due change nothing
 - Bulk adding is one append, all or nothing; bulk settling applies each verdict on its own and answers the refused ones
 - A `not_found` error for an exploration that was not started
 
 Invariants:
-- In bulk adding, two proposals with the same title, kind, file and line count as one finding; a role's tool adds both
+- Two proposals with the same title, kind, file and line count as one finding
 - A start is validated before its store is created, so a start with invalid fields leaves none behind
 - A new finding field belongs to the proposal unless it is listed among the judge-only fields
 
@@ -24,6 +25,9 @@ State:
 - Per exploration a memory_store folder with `exploration.jsonl` (one item) and `findings.jsonl`
 
 Facts:
+- A bulk verdict that repeats a duplicate's link to its rejected original changes nothing, else loading a report twice would write again
+- A bulk verdict without `duplicate_of` clears the stored link, so a former duplicate does not keep pointing at its rejected original
+- The judge's tool can change any verdict; only bulk settling keeps the ones that are not due
 - A finding stored without `boundary` reads as an empty list, because such findings exist from before the field
 - When bulk settling meets an error other than `invalid` or `not_found`, it throws, and the verdicts before it stay applied
 - Starting an exploration that already exists is refused

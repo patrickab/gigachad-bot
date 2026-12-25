@@ -32,19 +32,20 @@ Facts:
 - [`src/frontend/features/pi/PlanTree.tsx`](PlanTree.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](ThreadWorkspaceControls.tsx.md)
 - [`src/frontend/features/pi/WaveAnalytics.tsx`](WaveAnalytics.tsx.md)
+- [`src/frontend/features/pi/planGraph/PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/pi/useThreadFactory.tsx`](useThreadFactory.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useAgentWindow`](#interface-useAgentWindow) | function | ×7 | ×8 |  | `src/frontend/features/pi/agentWindow.ts:12-14` |
+| [`useAgentWindow`](#interface-useAgentWindow) | function | ×8 | ×9 |  | `src/frontend/features/pi/agentWindow.ts:12-14` |
 | [`OpenAgentWindow`](#interface-OpenAgentWindow) | type | ×4 | ×13 |  | `src/frontend/features/pi/agentWindow.ts:8` |
 | [`AgentWindowContext`](#interface-AgentWindowContext) | constant | ×1 | ×2 |  | `src/frontend/features/pi/agentWindow.ts:10` |
 
 <a id="interface-useAgentWindow"></a>
 
-**`useAgentWindow`** · `src/frontend/features/pi/agentWindow.ts:12-14` · function · ×7 files · ×8 uses
+**`useAgentWindow`** · `src/frontend/features/pi/agentWindow.ts:12-14` · function · ×8 files · ×9 uses
 
 ```ts
 export function useAgentWindow(): OpenAgentWindow | null

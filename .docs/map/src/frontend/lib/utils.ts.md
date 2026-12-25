@@ -29,6 +29,9 @@ Facts:
 - [`src/frontend/components/content/PassageComments.tsx`](../components/content/PassageComments.tsx.md)
 - [`src/frontend/components/content/PlotElement.tsx`](../components/content/PlotElement.tsx.md)
 - [`src/frontend/components/content/pdf/usePdfZoom.ts`](../components/content/pdf/usePdfZoom.ts.md)
+- [`src/frontend/components/diagram/DiagramCard.tsx`](../components/diagram/DiagramCard.tsx.md)
+- [`src/frontend/components/diagram/DiagramDetails.tsx`](../components/diagram/DiagramDetails.tsx.md)
+- [`src/frontend/components/diagram/DiagramLine.tsx`](../components/diagram/DiagramLine.tsx.md)
 - [`src/frontend/components/ui/BoardColumn.tsx`](../components/ui/BoardColumn.tsx.md)
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/components/ui/Composer.tsx`](../components/ui/Composer.tsx.md)
@@ -87,10 +90,8 @@ Facts:
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx`](../features/editor/architecture/ArchitectureDiagramSurface.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureEdge.tsx`](../features/editor/architecture/ArchitectureEdge.tsx.md)
+- [`src/frontend/features/editor/architecture/ArchitectureMenu.tsx`](../features/editor/architecture/ArchitectureMenu.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureNodeCard.tsx`](../features/editor/architecture/ArchitectureNodeCard.tsx.md)
-- [`src/frontend/features/editor/architecture/ArchitectureTree.tsx`](../features/editor/architecture/ArchitectureTree.tsx.md)
-- [`src/frontend/features/editor/architecture/ArchitectureViewPicker.tsx`](../features/editor/architecture/ArchitectureViewPicker.tsx.md)
-- [`src/frontend/features/editor/architecture/ArchitectureWindow.tsx`](../features/editor/architecture/ArchitectureWindow.tsx.md)
 - [`src/frontend/features/editor/architecture/useArchitectureView.ts`](../features/editor/architecture/useArchitectureView.ts.md)
 - [`src/frontend/features/editor/architecture/useCardText.ts`](../features/editor/architecture/useCardText.ts.md)
 - [`src/frontend/features/editor/architecture/useNodeClipboard.ts`](../features/editor/architecture/useNodeClipboard.ts.md)
@@ -209,6 +210,7 @@ Facts:
 - [`src/frontend/features/pi/planGraph/PlanGraph.tsx`](../features/pi/planGraph/PlanGraph.tsx.md)
 - [`src/frontend/features/pi/planGraph/PlanGraphCard.tsx`](../features/pi/planGraph/PlanGraphCard.tsx.md)
 - [`src/frontend/features/pi/planGraph/PlanGraphDetails.tsx`](../features/pi/planGraph/PlanGraphDetails.tsx.md)
+- [`src/frontend/features/pi/planGraph/PlanGraphSurface.tsx`](../features/pi/planGraph/PlanGraphSurface.tsx.md)
 - [`src/frontend/features/pi/planGraph/StateDot.tsx`](../features/pi/planGraph/StateDot.tsx.md)
 - [`src/frontend/features/pi/subagents.ts`](../features/pi/subagents.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
@@ -254,13 +256,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×120 | ×322 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`cn`](#interface-cn) | function | ×121 | ×347 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](#interface-errorMessage) | function | ×58 | ×82 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
 | [`describeError`](#interface-describeError) | function | ×40 | ×53 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
 | [`isRecord`](#interface-isRecord) | function | ×18 | ×66 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:61-63` |
 | [`isModKey`](#interface-isModKey) | function | ×16 | ×16 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:35-37` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×7 | ×7 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:28-32` |
-| [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×5 | ×5 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:13-15` |
+| [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×6 | ×6 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:13-15` |
 | [`compactElapsed`](#interface-compactElapsed) | function | ×4 | ×5 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:45-51` |
 | [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×3 | ×3 | Read `blob` as a `data:` URL. | `src/frontend/lib/utils.ts:66-73` |
 | [`isAltOnly`](#interface-isAltOnly) | function | ×3 | ×4 | True when Alt is the only modifier held, the modifier of the shell's shortcuts (Alt+T, Alt+A). | `src/frontend/lib/utils.ts:40-42` |
@@ -268,7 +270,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×120 files · ×322 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×121 files · ×347 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -326,7 +328,7 @@ True when `target` takes typed text: an input, a textarea, a contenteditable ele
 
 <a id="interface-isTerminalKeyEvent"></a>
 
-**`isTerminalKeyEvent`** · `src/frontend/lib/utils.ts:13-15` · function · ×5 files · ×5 uses
+**`isTerminalKeyEvent`** · `src/frontend/lib/utils.ts:13-15` · function · ×6 files · ×6 uses
 
 ```ts
 export function isTerminalKeyEvent(event: Event): boolean

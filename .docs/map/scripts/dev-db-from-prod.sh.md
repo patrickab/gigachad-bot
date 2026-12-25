@@ -12,11 +12,9 @@ Provides:
 
 Invariants:
 - Production is only read, through `pg_dump`
-- Pending workspace follow-ups and worktree requests are cleared in the copy once the restore succeeded, else the dev backend would act on them and wake the real threads; after a failed restore they are not cleared, and the service is started all the same
-- Each pending column is cleared by a statement of its own, so one that production's schema still lacks does not keep the other from being cleared
+- Pending workspace follow-ups are cleared in the copy once the restore succeeded, else the dev backend would message and review the real threads; after a failed restore they are not cleared, and the service is started all the same
 
 Facts:
-- A new `thread_workspaces` column that makes the backend wake a thread must be added to the cleared ones
 - The development database is dropped without asking or backup
 - The database is dropped before the dump starts, so a failed copy leaves an empty or partial dev database
 

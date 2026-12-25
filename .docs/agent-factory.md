@@ -284,6 +284,17 @@ Deeper behavior from here on.
       refuses a browser without Tailnet headers in production
     - `start` gives up 15 s before the factory's `ready_timeout_s` and then leaves nothing; `stop` frees processes,
       ports, database and directory, and exits 0 when nothing runs
+  - the owner's plans in a preview (`src/lib/preview_plans.py`): `factory/preview.sh plans <preview url>` feeds a running
+    task, review or workspace preview or a claimed app; `start` feeds the review preview, a failure is only reported
+    - To see them: start a thread (role `coding`) in the folder the command prints, `<data dir>/plans/repositories/gigachad-bot`,
+      which the composer's project picker lists; then Factory, Plans, Graph, Global
+    - The brainstorm and its plans' and waves' logs are a copy; waves, agents and costs are read live from the real factory.
+      A wave declared after the feeding is missing until the preview is fed again, which also drops changes to the copy
+    - Invariant: a fed preview never changes the real factory. `factory/preview_factory.py` stands in for its `factory` command and
+      lets through only what the factory's catalogue marks `mutates: false`; approving a plan or changing links writes the
+      copy and starts nothing. Everything else is refused, `grants.*` too: a supervisor thread does not start there
+    - An approved plan nothing holds back reads as stuck there: the throwaway repository has no `factory.yaml`
+    - Limit: an agent of a preview thread runs on the shared engine, so its own shell still finds the real `factory`
   - app slots (`src/lib/app_slots.py`, `factory/preview.sh app`): warm apps that coders, reviewers and orchestrators
     claim with the `app` tool and check with `browser`. One app serves one worktree after the other: a claim checks the
     agent's files out under the running processes and hot reload shows them
@@ -533,7 +544,9 @@ A task keeps the settings it started with; a wave resolves its settings once at 
     owner; the core refuses changes to another session's record, except parking, unparking
     and deleting an idea, which stays with its session
   - A Tree/Graph switch (per device, Graph first) shows the plans in scope as this list or as a graph (`planGraph/`) that opens
-    plans into waves and tasks and approves or links them; an answer without `work` (older release) has only the list
+    plans into waves and tasks; an answer without `work` (older release) has only the list
+  - A selected card's details panel answers its open decisions, approves or links a plan and leads to its related cards and
+    its agents' windows; a figure the factory does not know reads "unknown"
   - In Graph the Decide section starts closed, with its count; ideas and fast-lane tasks are only in Tree
   - Every open question has an `Answer` field: Enter records a decision by the user from the question and its ideas
     (first line the title, the rest the text), Shift+Enter a newline, Esc clears, blur keeps the draft
@@ -688,7 +701,7 @@ thread-workspaces).
   - gigachad's live preview also runs unpinned models, signs in as the backend's OS user and, through
     `GIGACHAD_OWN_THREADS_FILE`, changes only threads it created; the owner's other threads are read-only there
   - **Only the database is a copy** (and the preview's data directory its own): mounted files and factory actions are
-    real
+    real, the latter unless the preview was fed with the owner's plans (`factory/preview.sh plans`)
   - Every preview calls the factory as a sandbox (`FACTORY_SANDBOX_ENV`, agent-factory's `AGENTS.md`): its reads start no
     background work, and no factory runner inherits its environment
   - A cold start builds the frontend from scratch: the main checkout's `.next` cannot be reused across worktrees (why:

@@ -1,0 +1,54 @@
+/* Looks of a diagram's connections (DiagramLine.tsx): widths, halo, dashes and travelling dots, in ink that follows the theme. */
+
+.diagram-line {
+  --line-ink-soft: var(--ink-subtle);
+  --line-ink-strong: var(--ink);
+  --line-ink: var(--line-ink-soft);
+  /* Zoomed out, DiagramSurface.css makes every hairline of a diagram thicker */
+  --line-width: calc(1.5px * var(--diagram-stroke-scale, 1));
+  --line-halo: transparent;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.diagram-line path { transition: stroke 150ms ease, fill 150ms ease, opacity 150ms ease; }
+
+.react-flow__edge.selectable:hover .diagram-line { --line-ink: var(--line-ink-strong); --line-width: calc(2px * var(--diagram-stroke-scale, 1)); }
+.diagram-line[data-look="lit"] { --line-ink: var(--line-ink-strong); --line-width: calc(2.25px * var(--diagram-stroke-scale, 1)); }
+/* Its paths fade, not the group: what the feature adds to it stays readable */
+.diagram-line[data-look="dimmed"] > path:not(.diagram-line-reach) { opacity: 0.2; }
+.react-flow__edge:focus-visible .diagram-line,
+.react-flow__edge .diagram-line[data-look="selected"] {
+  --line-ink: var(--line-ink-strong);
+  --line-width: calc(2.25px * var(--diagram-stroke-scale, 1));
+  --line-halo: color-mix(in oklab, var(--line-ink-strong) 18%, transparent);
+}
+
+.diagram-line-halo { stroke: var(--line-halo); stroke-width: calc(9px * var(--diagram-stroke-scale, 1)); }
+.diagram-line-stroke { stroke: var(--line-ink); stroke-width: var(--line-width); }
+.diagram-line[data-pattern="dashed"] .diagram-line-stroke { stroke-linecap: butt; stroke-dasharray: 5 4; }
+.diagram-line-arrow { fill: var(--line-ink); stroke: var(--line-ink); stroke-width: calc(var(--line-width) - 0.5px); }
+
+/* Sparse and in the line's own ink: a graph shows them on many lines at once */
+.diagram-line-dots { stroke: var(--line-ink); stroke-width: 4.5; stroke-dasharray: 0 36; }
+@media (prefers-reduced-motion: no-preference) {
+  .diagram-line-dots { animation: diagram-line-travel 1800ms linear infinite; }
+}
+@keyframes diagram-line-travel {
+  to { stroke-dashoffset: -36; }
+}
+
+/* Under twice the routes' gap of 12, so a mouse on one of two parallel lines never presses the other. Constant on the
+   screen above normal zoom: zooming in tells close lines apart, for a finger too, whose reach has to be wider. */
+.diagram-line-reach {
+  stroke: transparent;
+  stroke-width: calc(22px / max(1, var(--line-zoom)));
+  pointer-events: stroke;
+}
+@media (pointer: coarse) {
+  .diagram-line-reach { stroke-width: calc(44px / var(--line-zoom)); }
+}
+
+/* Above every card: React Flow lifts a selected one, and what is in it, by 1000. */
+.diagram-line-label { z-index: 2000; }

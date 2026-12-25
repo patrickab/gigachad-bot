@@ -35,6 +35,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/diagram/DiagramDetails.tsx`](../components/diagram/DiagramDetails.tsx.md)
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/components/ui/Dialog.tsx`](../components/ui/Dialog.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../components/ui/FloatingWindow.tsx.md)
@@ -74,11 +75,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×35 | ×37 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:28-44` |
+| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×35 | ×37 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
+| [`useEscapeWithin`](#interface-useEscapeWithin) | function | ×1 | ×1 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:66-68` |
 
 <a id="interface-useEscapeLayer"></a>
 
-**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:28-44` · function · ×35 files · ×37 uses
+**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×35 files · ×37 uses
 
 ```ts
 export function useEscapeLayer(onEscape: () => void, active = true)
@@ -86,6 +88,17 @@ export function useEscapeLayer(onEscape: () => void, active = true)
 
 Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key.
 
-- A modal registers when it opens, an inline form inside it registers when editing starts, so the form closes first
-- Window capture phase, so document and React handlers below an open layer never fire
-- Layers in a hidden tab unregister, so Escape reaches the visible tab only
+A modal registers when it opens, an inline form inside it registers when editing starts, so the form closes first.
+
+<a id="interface-useEscapeWithin"></a>
+
+**`useEscapeWithin`** · `src/frontend/hooks/useEscapeLayer.ts:66-68` · function · ×1 files · ×1 uses
+
+```ts
+export function useEscapeWithin(boxRef: RefObject<HTMLElement | null>, active: boolean)
+```
+
+Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the box.
+
+- For a box that closes something on Escape itself, after the menus open in it had their turn
+- Pressed outside the box, Escape goes to the layers beneath as if this one were not there

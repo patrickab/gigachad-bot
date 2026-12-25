@@ -23,6 +23,7 @@ export interface ElementNode extends AstNode {
 
 export interface RelationNode extends AstNode {
   readonly $type: 'Relation'
+  target?: AstNode
 }
 
 /** `extend <element> { }`, adding children to an element declared elsewhere. */

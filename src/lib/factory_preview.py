@@ -78,6 +78,8 @@ LOOPBACK = "127.0.0.1"
 INHERITED_ENVIRONMENT = ("PATH", "HOME", "USER", "LANG", "PI_CODING_AGENT_DIR", "XDG_STATE_HOME")
 # Warm previews share the development server's connections, so each one's pool stays small.
 POOL_ENVIRONMENT = {"GIGACHAD_PG_POOL_MIN_SIZE": "1", "GIGACHAD_PG_POOL_MAX_SIZE": "3"}
+# Below a preview's data folder: the `factory` command `lib.preview_plans` puts before the real one.
+STAND_IN_FOLDER = "factory-stand-in"
 READY_REQUEST_TIMEOUT_SECONDS = 2.0
 # How long a process group gets to end after SIGTERM, then after SIGKILL.
 TERMINATE_WAIT_SECONDS = 5.0
@@ -471,10 +473,14 @@ def _placeholder_values(state: PreviewState, paths: dict[str, str]) -> dict[str,
 
 
 def _process_environment(config: PreviewConfig, values: dict[str, str]) -> dict[str, str]:
-    """All a preview's process gets: few inherited variables, a small pool and the section's `env`, its names marked as sandboxed."""
+    """All a preview's process gets: few inherited variables, a small pool and the section's `env`, its names marked as sandboxed.
+
+    `STAND_IN_FOLDER` comes first on PATH: only a preview fed with the owner's plans has it (`lib.preview_plans`).
+    """
     environment = {name: os.environ[name] for name in INHERITED_ENVIRONMENT if name in os.environ}
     if "PI_CODING_AGENT_DIR" in environment:
         environment["PI_CODING_AGENT_DIR"] = _SESSION_AGENT_FOLDER.sub("", environment["PI_CODING_AGENT_DIR"])
+    environment["PATH"] = os.pathsep.join([f"{values['data_dir']}/{STAND_IN_FOLDER}", environment.get("PATH", os.defpath)])
     environment.update(POOL_ENVIRONMENT)
     environment.update({name: _filled(value, values) for name, value in config.env.items()})
     environment[FACTORY_SANDBOX_VARIABLE] = ",".join(config.env)

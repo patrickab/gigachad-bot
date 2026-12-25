@@ -61,12 +61,12 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`schemas.py`](routes/schemas.py.md)                   | Request and response shapes that several backend route files share: acknowledgements, chats, file listings and canvases. |
 | [`share_links.py`](routes/share_links.py.md)           | HTTP routes for share links: owners create and revoke them, guests open the one shared file or canvas without a login. |
 | [`sync.py`](routes/sync.py.md)                         | Live stream that tells a user's open devices which of their documents and other resources changed. |
-| [`terminal.py`](routes/terminal.py.md)                 | WebSocket that runs a login shell on the host for the app's terminal, or shows an agent thread's running processes. |
+| [`terminal.py`](routes/terminal.py.md)                 | WebSocket that runs a login shell on the host for the app's terminal tab, or shows a repository's agent processes. |
 | [`theme.py`](routes/theme.py.md)                       | Serves the host's desktop color scheme as a stylesheet, so the web app matches the user's system theme. |
 | [`thread_workspace.py`](routes/thread_workspace.py.md) | HTTP routes for an agent thread's own git worktree: its state, live preview, diff, rename, review and merge. |
 | [`threads.py`](routes/threads.py.md)                   | The web app's API for agent chats: create, list, send to, fork and delete threads, and follow them live over a socket. |
 | [`tool_server.py`](routes/tool_server.py.md)           | Internal API that gives agents' tools what only the backend has: secrets, widgets, plugins, thread settings and merging. |
-| [`upstream.py`](routes/upstream.py.md)                 | Turns failures of previews and of services the backend uses into HTTP errors, for routes that let them escape. |
+| [`upstream.py`](routes/upstream.py.md)                 | Turns failures of the services the backend depends on into HTTP error answers, for routes that let them escape. |
 | [`workbench.py`](routes/workbench.py.md)               | HTTP routes of the workbench: open LaTeX, Markdown and PDF files, create the first two, each with its own agent chats. |
 
 ## Imports from

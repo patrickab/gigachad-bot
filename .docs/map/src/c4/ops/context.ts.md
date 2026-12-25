@@ -46,8 +46,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PlanContext`](#interface-PlanContext) | class | ×7 | ×30 |  | `src/c4/ops/context.ts:19-109` |
-| [`cst`](#interface-cst) | constant | ×4 | ×23 |  | `src/c4/ops/context.ts:10-13` |
-| [`propertyNode`](#interface-propertyNode) | constant | ×1 | ×6 | findNodeForProperty's index does not select among repeated values, so pick from the full list. | `src/c4/ops/context.ts:16-17` |
+| [`cst`](#interface-cst) | constant | ×4 | ×24 |  | `src/c4/ops/context.ts:10-13` |
+| [`propertyNode`](#interface-propertyNode) | constant | ×1 | ×4 | findNodeForProperty's index does not select among repeated values, so pick from the full list. | `src/c4/ops/context.ts:16-17` |
 
 <a id="interface-PlanContext"></a>
 
@@ -59,7 +59,7 @@ export class PlanContext
 
 <a id="interface-cst"></a>
 
-**`cst`** · `src/c4/ops/context.ts:10-13` · constant · ×4 files · ×23 uses
+**`cst`** · `src/c4/ops/context.ts:10-13` · constant · ×4 files · ×24 uses
 
 ```ts
 export const cst
@@ -67,7 +67,7 @@ export const cst
 
 <a id="interface-propertyNode"></a>
 
-**`propertyNode`** · `src/c4/ops/context.ts:16-17` · constant · ×1 files · ×6 uses
+**`propertyNode`** · `src/c4/ops/context.ts:16-17` · constant · ×1 files · ×4 uses
 
 ```ts
 export const propertyNode

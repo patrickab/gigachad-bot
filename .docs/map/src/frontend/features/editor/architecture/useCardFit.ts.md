@@ -35,7 +35,6 @@ Facts:
 ## Imports
 
 - [`src/frontend/features/editor/architecture/architectureFlow.ts`](architectureFlow.ts.md)
-- [`src/frontend/features/editor/architecture/architectureLabelWidth.ts`](architectureLabelWidth.ts.md)
 
 ## Imported by
 
@@ -45,24 +44,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCardFit`](#interface-useCardFit) | function | ×1 | ×1 | Auto-fit: the content's natural size is a floor for the card. The card grows when text stops fitting (vertically or… | `src/frontend/features/editor/architecture/useCardFit.ts:12-60` |
+| [`useCardFit`](#interface-useCardFit) | function | ×1 | ×1 | Shows the card at the size its text needs, never below its saved one, while `textEditCount` says the text has unsaved… | `src/frontend/features/editor/architecture/useCardFit.ts:39-84` |
 
 <a id="interface-useCardFit"></a>
 
-**`useCardFit`** · `src/frontend/features/editor/architecture/useCardFit.ts:12-60` · function · ×1 files · ×1 uses
+**`useCardFit`** · `src/frontend/features/editor/architecture/useCardFit.ts:39-84` · function · ×1 files · ×1 uses
 
 ```ts
-export function useCardFit(data: ArchitectureNodeData, { titleDraft, bulletDrafts, editingTitle, bulletRefs, cardSize }: {
+export function useCardFit(data: ArchitectureNodeData, { textRef, textEditCount, titleDraft, bulletDrafts, cardSize, selected }: {
+  textRef: RefObject<HTMLElement | null>
+  textEditCount: number
   titleDraft: string
   bulletDrafts: readonly string[]
-  editingTitle: boolean
-  bulletRefs: RefObject<Array<HTMLTextAreaElement | null>>
-  cardSize: { width: number, height: number }
+  cardSize: CardSize
+  selected: boolean
 })
 ```
 
-Auto-fit: the content's natural size is a floor for the card. The card
-grows when text stops fitting (vertically or horizontally) and never
-shrinks on its own, so a size the user chose sticks until the text needs more.
-Also autosizes the bullet textareas. `fitHeight` and `minNodeWidth` are the resize floors;
-while `resizingRef` is set the card only measures, so a resize drag is not fought.
+Shows the card at the size its text needs, never below its saved one, while `textEditCount`
+says the text has unsaved edits. `minHeight` is the resize floor, `heightForText` what a card
+of a new width needs, `sizeForText` the size to save with the text, and `discardGrowth` shows
+the saved size again.

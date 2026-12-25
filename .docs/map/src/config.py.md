@@ -3,10 +3,11 @@
 Backend settings from the environment: storage folders, allowed browser origins, deployment mode and model keys.
 
 Consumes:
-- `GIGACHAD_*` variables, `XDG_STATE_HOME`, `OLLAMA_BASE_URL` and `MINERU_SERVER_URL`
+- `GIGACHAD_*` variables, `XDG_STATE_HOME`, `PI_CODING_AGENT_DIR`, `MEMORY_STORE_ROOT`, `OLLAMA_BASE_URL` and `MINERU_SERVER_URL`
 
 Provides:
 - Storage roots for documents and workbench files, and the state directory
+- Pi's agent folder and the memory store for all Python code; an unset or empty variable gives the default below `~/.pi`
 - Whether the process runs as production, development or a task preview
 
 Invariants:
@@ -15,7 +16,7 @@ Invariants:
 
 Facts:
 - The origin list defaults to `*`, which production counts as unsafe
-- Folders, origins and service URLs are read once at import; mode checks and the state directory are read on every call
+- Folders, origins and service URLs are read once at import; mode checks, the state directory, Pi's agent folder and the memory store are read on every call: no constant may hold a path made from them
 - A preview is recognised by the variable `FACTORY_SANDBOX_ENV` being set, whatever its value
 - Without `MINERU_SERVER_URL` the backend parses PDFs locally, one process per PDF
 
@@ -45,6 +46,7 @@ Facts:
 - [`src/lib/ollama_models.py`](lib/ollama_models.py.md)
 - [`src/lib/pi_models_json.py`](lib/pi_models_json.py.md)
 - [`src/lib/pi_session_files.py`](lib/pi_session_files.py.md)
+- [`src/lib/preview_plans.py`](lib/preview_plans.py.md)
 - [`src/lib/project_rename.py`](lib/project_rename.py.md)
 - [`src/lib/prompt_store.py`](lib/prompt_store.py.md)
 - [`src/lib/references.py`](lib/references.py.md)
@@ -59,11 +61,11 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`pi_agent_dir`](#interface-pi_agent_dir) | function | ×6 | ×8 | Pi's agent folder, `PI_CODING_AGENT_DIR` or `~/.pi/agent`, resolved on every call. | `src/config.py:27-29` |
 | [`state_dir`](#interface-state_dir) | function | ×5 | ×6 | Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call. | `src/config.py:22-24` |
+| [`memory_store_root`](#interface-memory_store_root) | function | ×3 | ×3 | The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call. | `src/config.py:32-34` |
 | [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×2 | ×6 |  | `src/config.py:19` |
 | [`DESKTOP_APP_ORIGIN`](#interface-DESKTOP_APP_ORIGIN) | constant | ×2 | ×2 |  | `src/config.py:70` |
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×3 |  | `src/config.py:12` |
 | [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:87` |
-| [`memory_store_root`](#interface-memory_store_root) | function | ×2 | ×2 | The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call. | `src/config.py:32-34` |
 | [`FACTORY_SANDBOX_VARIABLE`](#interface-FACTORY_SANDBOX_VARIABLE) | constant | ×1 | ×1 |  | `src/config.py:54` |
 | [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:91` |
 | [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:83` |
@@ -98,6 +100,16 @@ def state_dir() -> Path
 
 Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call.
 
+<a id="interface-memory_store_root"></a>
+
+**`memory_store_root`** · `src/config.py:32-34` · function · ×3 files · ×3 uses
+
+```python
+def memory_store_root() -> Path
+```
+
+The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call.
+
 <a id="interface-CORS_ORIGINS"></a>
 
 **`CORS_ORIGINS`** · `src/config.py:19` · constant · ×2 files · ×6 uses
@@ -129,16 +141,6 @@ DOCUMENTS
 ```python
 OLLAMA_BASE_URL
 ```
-
-<a id="interface-memory_store_root"></a>
-
-**`memory_store_root`** · `src/config.py:32-34` · function · ×2 files · ×2 uses
-
-```python
-def memory_store_root() -> Path
-```
-
-The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call.
 
 <a id="interface-FACTORY_SANDBOX_VARIABLE"></a>
 

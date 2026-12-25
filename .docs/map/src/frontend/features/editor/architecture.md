@@ -28,9 +28,12 @@ A project's architecture is written in LikeC4, a text language kept in `.c4` fil
 
 | Name                                                                               | Description |
 | ---------------------------------------------------------------------------------- | --- |
+| [`ArchitectureDetails.tsx`](architecture/ArchitectureDetails.tsx.md)               | What the details panel of the architecture diagram says about the selected element or connection. |
 | [`ArchitectureDiagramSurface.tsx`](architecture/ArchitectureDiagramSurface.tsx.md) | The interactive architecture diagram canvas: draw, move, connect, label and delete boxes and connections. |
+| [`ArchitectureEdge.css`](architecture/ArchitectureEdge.css.md)                     | The bend handle of a selected connection (ArchitectureEdge.tsx). Its reach keeps its size on the screen at every zoom;… |
 | [`ArchitectureEdge.tsx`](architecture/ArchitectureEdge.tsx.md)                     | Draws one connection of the architecture diagram and lets the user bend and label it. |
 | [`ArchitectureMenu.tsx`](architecture/ArchitectureMenu.tsx.md)                     | The architecture editor's own controls: its popover menu, the row its menus are made of, and its text button. |
+| [`ArchitectureNodeCard.css`](architecture/ArchitectureNodeCard.css.md)             | What a zoomed out card shows of its text, the title's line limit and the controls around an architecture card. The… |
 | [`ArchitectureNodeCard.tsx`](architecture/ArchitectureNodeCard.tsx.md)             | One element card of the architecture diagram: title, kind and description, edited in place, resized and connected. |
 | [`ArchitectureTree.tsx`](architecture/ArchitectureTree.tsx.md)                     | The architecture window's file tree: lists systems, modules and saved views, creates and deletes them. |
 | [`ArchitectureViewPicker.tsx`](architecture/ArchitectureViewPicker.tsx.md)         | The "Add to view" menu: picks model elements to show in a saved architecture view. |
@@ -38,8 +41,6 @@ A project's architecture is written in LikeC4, a text language kept in `.c4` fil
 | [`LazyArchitectureWindow.ts`](architecture/LazyArchitectureWindow.ts.md)           | Loads the architecture window on demand, so its heavy diagram libraries stay out of other bundles. |
 | [`RemoveReferenceDialog.tsx`](architecture/RemoveReferenceDialog.tsx.md)           | Dialog asking whether elements just removed from a saved view should be deleted from the model too. |
 | [`architectureFlow.ts`](architecture/architectureFlow.ts.md)                       | Turns the architecture graph into the node and edge form the React Flow library draws, and holds the editor's grid. |
-| [`architectureLabelWidth.ts`](architecture/architectureLabelWidth.ts.md)           | Holds the narrowest width an architecture card can be drawn with or resized to. |
-| [`architectureSketch.ts`](architecture/architectureSketch.ts.md)                   | Produces the hand-drawn outlines of the architecture diagram's cards and curved connections. |
 | [`diagramGraph.ts`](architecture/diagramGraph.ts.md)                               | Defines the graph the architecture editor edits and translates it to and from the LikeC4 model. |
 | [`graphEdits.ts`](architecture/graphEdits.ts.md)                                   | Pure functions for the architecture diagram's edits: patch, duplicate, find a node's place or parent, end a drag. |
 | [`useArchitectureView.ts`](architecture/useArchitectureView.ts.md)                 | Loads a project's architecture for one window and saves its edits to the server, one at a time in order. |

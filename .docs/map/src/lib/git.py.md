@@ -7,9 +7,7 @@ Consumes:
 - The `.git` markers on disk, read directly to notice that a folder's repository changed
 
 Provides:
-- Command output as text, with a failed command, a timeout and an OS error turned into one error carrying the message
-- Output that is not UTF-8 raises `UnicodeDecodeError`, unless the caller names another way to decode it
-- Reading status or diffs neither locks nor rewrites a checkout's index, so an agent's commit at that moment does not fail on it
+- Command output as text, with a failed command, a timeout and an OS error turned into one error carrying the message; output that cannot be decoded raises `UnicodeDecodeError` instead
 - A yes/no probe for commands that may fail
 - The top of a work tree, and the primary checkout that all worktrees of a repository share
 - The primary checkout from memory, without a git process while the folder still belongs to the same git dir
@@ -22,9 +20,7 @@ State:
 - Remembered primary checkouts per folder, in the memory of each worker process, never evicted
 
 Facts:
-- Leaving the index alone takes both an environment variable (for `git status`) and a setting (for `git diff`): each command ignores the other's
 - The default timeout is 10 seconds, so network operations must pass a longer one
-- Naming a decoding for bytes output turns it into text, as `subprocess` does
 - The raw runner raises subprocess errors; only the text variant converts them to `GitError`
 - The probes answer None or False for any `GitError`, a timeout included, not only outside a repository
 - For that reason a None from git is never remembered; a folder with no `.git` above it answers None without git
@@ -49,6 +45,7 @@ Facts:
 - [`src/lib/file_roots.py`](file_roots.py.md)
 - [`src/lib/git_diff.py`](git_diff.py.md)
 - [`src/lib/git_worktree.py`](git_worktree.py.md)
+- [`src/lib/preview_plans.py`](preview_plans.py.md)
 - [`src/lib/thread_workspaces.py`](thread_workspaces.py.md)
 - [`src/lib/workspace_follow_ups.py`](workspace_follow_ups.py.md)
 
@@ -58,8 +55,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`GitError`](#interface-GitError) | class | ×10 | ×19 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/git.py:36-37` |
 | [`git_text`](#interface-git_text) | function | ×6 | ×17 | Stdout of ``git -C directory *args``. Any failure raises GitError carrying git's stderr (else stdout). | `src/lib/git.py:40-49` |
-| [`main_checkout`](#interface-main_checkout) | function | ×3 | ×3 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/git.py:61-73` |
-| [`run_git`](#interface-run_git) | function | ×3 | ×5 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment. | `src/lib/git.py:20-33` |
+| [`main_checkout`](#interface-main_checkout) | function | ×4 | ×4 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/git.py:61-73` |
+| [`run_git`](#interface-run_git) | function | ×4 | ×7 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment. | `src/lib/git.py:20-33` |
 | [`git_ok`](#interface-git_ok) | function | ×2 | ×2 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/git.py:52-58` |
 | [`DEFAULT_TIMEOUT_SECONDS`](#interface-DEFAULT_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/git.py:17` |
 | [`remembered_main_checkout`](#interface-remembered_main_checkout) | function | ×1 | ×1 | `main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer. | `src/lib/git.py:80-105` |
@@ -89,7 +86,7 @@ Stdout of ``git -C directory *args``. Any failure raises GitError carrying git's
 
 <a id="interface-main_checkout"></a>
 
-**`main_checkout`** · `src/lib/git.py:61-73` · function · ×3 files · ×3 uses
+**`main_checkout`** · `src/lib/git.py:61-73` · function · ×4 files · ×4 uses
 
 ```python
 def main_checkout(directory: Path) -> Path | None
@@ -102,7 +99,7 @@ The primary checkout of the repository whose work tree holds *directory*, None o
 
 <a id="interface-run_git"></a>
 
-**`run_git`** · `src/lib/git.py:20-33` · function · ×3 files · ×5 uses
+**`run_git`** · `src/lib/git.py:20-33` · function · ×4 files · ×7 uses
 
 ```python
 def run_git(

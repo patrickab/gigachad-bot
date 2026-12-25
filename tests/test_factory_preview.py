@@ -6,14 +6,18 @@
   leaves running is stopped after it
 - The database tests need the test database (`POSTGRES_TEST_DATABASE_URL`), without one they skip; the routes find
   the task on a fake `lib.factory_cli.factory_call`'s `tasks.get`
+- The owner's plans a preview is fed with are a small store in the test's folder, the real factory a script that records
+  its calls
 """
 
 from collections.abc import Iterator
+import json
 import os
 from pathlib import Path
 import shutil
 import signal
 import socket
+import subprocess
 import sys
 import time
 from typing import Any
@@ -28,7 +32,7 @@ import yaml
 
 from backend.identity import get_request_identity
 from backend.routes.factory_preview import router
-from lib import factory_cli, factory_preview
+from lib import factory_cli, factory_preview, preview_plans
 from lib.addresses import address, tailnet_port
 from lib.factory_preview import Preview, PreviewError, PreviewNotConfigured, get_preview, start_preview, stop_preview
 from lib.factory_task_code import FactoryTaskRef
@@ -593,3 +597,153 @@ def test_a_review_stop_frees_what_its_start_took_spares_the_ui_preview_and_may_r
     assert still_running([process.pid for process in review.processes], 5) == []
     assert all(factory_preview._is_bindable(port) for port in review.ports.values())
     assert _wait_for(task.id, "ready").state == "ready"
+
+
+PLAN_STORE = "app/faster-start"
+WAVE_LOG = Path(PLAN_STORE, "run", "waves", "faster-start", "1", "0a1b2c3d", "wave.jsonl")
+REAL_FACTORY = """
+import json, os, sys
+with open(os.environ["FACTORY_CALLS"], "a") as calls:
+    print(json.dumps({"argv": sys.argv[1:], "home": os.environ["PI_CODING_AGENT_DIR"], "path": os.environ["PATH"]}), file=calls)
+catalogue = {"waves.get": {"mutates": False}, "waves.cancel": {"mutates": True}, "brainstorm.call": {"mutates": True}}
+print(json.dumps(catalogue if sys.argv[1] == "actions" else {"answered": sys.argv[1]}))
+"""
+
+
+def _write_log(file: Path, *data: dict[str, Any]) -> None:
+    """A factory log whose every line adds or records one of *data*."""
+    file.parent.mkdir(parents=True, exist_ok=True)
+    lines = [{"seq": seq, "op": "add", "id": f"{file.stem}-{seq}", "data": entry} for seq, entry in enumerate(data, start=1)]
+    file.write_text("".join(f"{json.dumps(line)}\n" for line in lines))
+
+
+def _log_data(file: Path) -> list[dict[str, Any]]:
+    return [json.loads(line)["data"] for line in file.read_text().splitlines()]
+
+
+def _files(folder: Path) -> dict[Path, bytes]:
+    return {file: file.read_bytes() for file in folder.rglob("*") if file.is_file()}
+
+
+@pytest.fixture
+def owner(tmp_path, monkeypatch) -> preview_plans.PlanSource:
+    """An owner with one started plan over an existing repository and one that is gone; its factory records its calls."""
+    repository, gone, stores = tmp_path / "git" / "app", tmp_path / "git" / "gone", tmp_path / "owner" / "stores"
+    repository.mkdir(parents=True)
+    plan = {"plan_name": "faster-start", "factory_plans": [PLAN_STORE], "sessions": ["owners-session"]}
+    _write_log(stores / "app/brainstorm/run/plan.jsonl", plan)
+    specifications = [{"title": "own", "repo": ""}, {"title": "named", "repo": str(repository)}, {"title": "gone", "repo": str(gone)}]
+    _write_log(stores / "app/brainstorm/run/specification.jsonl", *specifications)
+    declared = {"kind": "declared", "repo": str(repository), "brainstormRepo": str(repository), "worktree": str(tmp_path / "worktree")}
+    _write_log(stores / PLAN_STORE / "run/plan.jsonl", declared, {"kind": "landed"})
+    _write_log(stores / WAVE_LOG, {"repo": str(repository), "title": "wave"}, {"kind": "start"})
+    _write_log(stores / WAVE_LOG.parent / "sessions/session.jsonl", {"large": True})
+    agent_dir = tmp_path / "owner" / "agent"
+    (agent_dir / "factory" / "waves").mkdir(parents=True)
+    (agent_dir / "factory" / "brainstorm-sessions").mkdir()
+    real_factory = tmp_path / "owner" / "factory.py"
+    real_factory.write_text(REAL_FACTORY)
+    monkeypatch.setenv("FACTORY_CALLS", str(tmp_path / "calls.jsonl"))
+    return preview_plans.PlanSource(repository, stores, agent_dir, [sys.executable, str(real_factory)])
+
+
+@pytest.fixture
+def fed(tmp_path, owner) -> preview_plans.FedFolders:
+    data_dir = tmp_path / "data"
+    folders = preview_plans.FedFolders(data_dir, data_dir / "memory_store")
+    preview_plans.write_fed_data(owner, folders)
+    return folders
+
+
+def _call_stand_in(fed: preview_plans.FedFolders, *arguments: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([fed.stand_in, *arguments], capture_output=True, text=True, check=False)
+
+
+def _real_calls() -> list[dict[str, Any]]:
+    """The calls that reached the real factory, but for the readings of its catalogue."""
+    calls = [json.loads(line) for line in Path(os.environ["FACTORY_CALLS"]).read_text().splitlines()]
+    return [call for call in calls if call["argv"] != ["actions", "--json"]]
+
+
+def test_feeding_copies_plans_and_waves_with_the_paths_rewritten_and_leaves_the_source_untouched(tmp_path, owner):
+    before = _files(tmp_path / "owner")
+    data_dir = tmp_path / "data"
+    folders = preview_plans.FedFolders(data_dir, data_dir / "memory_store")
+
+    assert preview_plans.write_fed_data(owner, folders) == 1
+
+    copy, gone_copy = str(folders.repositories / "app"), str(folders.repositories / "gone")
+    brainstorm = folders.stores / "app/brainstorm/run"
+    assert _log_data(brainstorm / "plan.jsonl") == [{"plan_name": "faster-start", "factory_plans": [PLAN_STORE]}]
+    assert [data["repo"] for data in _log_data(brainstorm / "specification.jsonl")] == ["", copy, gone_copy]
+    declared, landed = _log_data(folders.stores / PLAN_STORE / "run/plan.jsonl")
+    assert (declared["repo"], declared["brainstormRepo"], landed) == (copy, copy, {"kind": "landed"})
+    assert Path(declared["worktree"]).is_relative_to(data_dir)
+    assert _log_data(folders.stores / WAVE_LOG) == [{"repo": copy, "title": "wave"}, {"kind": "start"}]
+    assert not (folders.stores / WAVE_LOG.parent / "sessions").exists()
+    assert git(copy, "ls-files") == "" and git(copy, "rev-parse", "HEAD")
+    assert not Path(gone_copy).exists()
+    assert _files(tmp_path / "owner") == before
+
+
+@pytest.mark.parametrize(
+    ("action", "params"),
+    [
+        ("waves.cancel", {"id": "0a1b2c3d-0000-4000-8000-000000000000"}),
+        ("waves.explode", {}),
+        ("slot", {}),
+        ("brainstorm.call", {"repo": "{real}", "record": "idea", "op": "add"}),
+        ("brainstorm.call", {"repo": "{copy}", "record": "specification", "op": "add", "data": {"repo": "{real}"}}),
+    ],
+)
+def test_a_fed_preview_refuses_what_could_change_the_real_factory_without_calling_it(owner, fed, action, params):
+    places = {"{real}": str(owner.repository), "{copy}": str(fed.repositories / "app")}
+    filled = json.dumps(params)
+    for place, path in places.items():
+        filled = filled.replace(place, path)
+
+    on_stderr = _call_stand_in(fed, action, filled, "--json")
+    on_stdout = _call_stand_in(fed, action, filled, "--call")
+
+    assert (on_stderr.returncode, on_stdout.returncode) == (1, 1)
+    assert on_stderr.stderr.startswith("factory: refused: ")
+    assert json.loads(on_stdout.stdout)["error"]["code"] == "refused"
+    assert _real_calls() == []
+
+
+def test_a_fed_preview_reads_the_real_factory_and_changes_its_copy_without_reach_of_it(fed):
+    read = _call_stand_in(fed, "waves.get", "{}", "--json")
+    change = _call_stand_in(fed, "brainstorm.call", json.dumps({"repo": str(fed.repositories / "app")}), "--json")
+
+    assert [json.loads(run.stdout) for run in (read, change)] == [{"answered": "waves.get"}, {"answered": "brainstorm.call"}]
+    read_call, change_call = _real_calls()
+    assert (Path(read_call["home"]) / "factory" / "waves").exists()
+    assert os.listdir(Path(change_call["home"]) / "factory") == ["brainstorm-sessions"]
+    assert os.listdir(change_call["path"]) == ["git"]
+
+
+def test_a_preview_whose_backend_does_not_use_the_stand_in_keeps_nothing_it_was_fed(tmp_path, owner, monkeypatch):
+    commands = tmp_path / "commands"
+    commands.mkdir()
+    for name in ("factory", "bun"):
+        (commands / name).write_text(f"#!/bin/sh\necho {sys.executable}\n")
+        (commands / name).chmod(0o755)
+    monkeypatch.setenv("PATH", f"{commands}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("PI_CODING_AGENT_DIR", str(owner.agent_dir))
+    monkeypatch.setenv("MEMORY_STORE_ROOT", str(owner.stores))
+    # Two plain file servers: the backend answers the check with an error of its own.
+    processes = [
+        {"name": name, "argv": [sys.executable, "-m", "http.server", f"{{port.{name}}}", "--bind", "127.0.0.1"],
+         "ready_url": f"http://127.0.0.1:{{port.{name}}}/"}
+        for name in preview_plans.FACTORY_CALLERS
+    ]
+    url = "http://127.0.0.1:{port.backend}/preview/{port.backend}"
+    task = _task(tmp_path, {"processes": processes, "url": url, "env": {"MEMORY_STORE_ROOT": "{data_dir}/memory_store"}})
+    start_preview(task)
+    _wait_for(task.id, "ready")
+    state = _state(task.id)
+
+    with pytest.raises(PreviewError, match="does not use the stand-in"):
+        preview_plans.feed_preview(state.url, owner.repository)
+
+    assert _files(Path(state.data_dir)) == {}

@@ -36,9 +36,11 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/ViewSwitch.tsx`](../../../components/ui/ViewSwitch.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx`](ArchitectureDiagramSurface.tsx.md)
+- [`src/frontend/features/editor/architecture/ArchitectureMenu.tsx`](ArchitectureMenu.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureTree.tsx`](ArchitectureTree.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureViewPicker.tsx`](ArchitectureViewPicker.tsx.md)
 - [`src/frontend/features/editor/architecture/RemoveReferenceDialog.tsx`](RemoveReferenceDialog.tsx.md)
@@ -49,7 +51,6 @@ Facts:
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/architecturePaths.ts`](../../../lib/domain/architecturePaths.ts.md)
 - [`src/frontend/lib/domain/edgeRouting.ts`](../../../lib/domain/edgeRouting.ts.md)
-- [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -59,16 +60,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureWindow`](#interface-ArchitectureWindow) | function | ×0 | ×0 | An architecture window owns only its canvas-local frame, connection style, and the file it is on; the model lives in… | `src/frontend/features/editor/architecture/ArchitectureWindow.tsx:28-151` |
+| [`ArchitectureWindow`](#interface-ArchitectureWindow) | function | ×0 | ×0 | An architecture window owns only its canvas-local frame, connection style, and the file it is on; the model lives in… | `src/frontend/features/editor/architecture/ArchitectureWindow.tsx:49-195` |
 
 <a id="interface-ArchitectureWindow"></a>
 
-**`ArchitectureWindow`** · `src/frontend/features/editor/architecture/ArchitectureWindow.tsx:28-151` · function · ×0 files · ×0 uses
+**`ArchitectureWindow`** · `src/frontend/features/editor/architecture/ArchitectureWindow.tsx:49-195` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "elbow", onEdgeStyleChange, onNavigate }: {
   path: string
   maximized: boolean
+  /** Zoom of the drawing canvas around the window; without meaning while `maximized`. */
   hostScale: number
   /** How connections are drawn: a window preference, LikeC4 has no such setting. */
   edgeStyle?: EdgeStyle

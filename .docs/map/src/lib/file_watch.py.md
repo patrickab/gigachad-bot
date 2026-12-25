@@ -2,7 +2,7 @@
 
 Watches a changeable set of files and folders on disk and reports each changed path live.
 
-Lets the app notice edits made outside it. The caller hands over a set of files and folders and an async callback, and may swap the set at any time: folders that stay in it are watched on without a break.
+Lets the app notice edits made outside it. The caller hands over a set of files and folders and an async callback; swapping the set ends the old watches and starts new ones.
 
 Consumes:
 - File system change batches from `watchfiles`
@@ -11,29 +11,26 @@ Consumes:
 
 Provides:
 - One callback per changed path and 100 ms debounce window, for created, modified, moved-in and deleted files
-- One callback for every path that joins a watch, changed or not, a folder by its own path: a path new in the set, and one another watch takes over because the folders around it changed
+- After the set is replaced, one callback per file and folder that was in the previous set too, changed or not, a folder by its own path
 - A close that waits until every watch thread has ended
 
 Invariants:
-- The callback for a path that joins a watch comes only once that watch runs, so a reader told of it misses no write before it
-- A folder that stays in the set keeps its running watch, unless it is now inside another followed folder or its watch has ended
-- A path that left the set is no longer reported, even when its report was already queued, except where a followed folder still holds it
-- A followed path is reported by exactly one watch: that of the outermost followed folder around it, or that of its parent folder when there is none or the folder's watch skips it
+- After the set is replaced, changes seen by the old set are no longer reported, even when already queued
+- A path that stays in the set is reported only once its new watch runs, so a reader told of it misses no write between the two watches
+- A changed file below a watched folder is reported by the folder's watch, or by its own when it is watched explicitly and the folder's watch skips it, never by both
 
 State:
-- Per watcher: the running watch of each folder with the followed paths it reports for, the queue of reports and the threads that have not ended
+- Per watcher: the current stop signal, the paths of the current set, the queue of reports and the threads that have not ended
 
 Facts:
-- Starting a watch walks the folder's whole tree while holding the GIL, which stalls the event loop for large folders: do not restart watches needlessly
-- The recursive walk of `watchfiles` ends at the first unreadable folder, also with `ignore_permission_denied`, which then silently leaves the remaining siblings unwatched; the subfolders around unreadable ones are therefore named as watch paths too
-- A watch ends when its own folder is deleted or moved; the next set change starts it again. When a folder above it is moved away and recreated, nobody notices and the watch stays on the moved folder
-- `followed` is set before `is_running` is read and the watch thread does it in the opposite order; swapping either loses the report of a path added while the watch starts
-- A stopped watch drops its unfinished debounce batch, which the report on joining the next watch makes up for
-- Changes are filtered after `watch` yields them: its own filter holds back batches without accepted changes, which would delay the first reports in a busy folder
+- A stopped watch drops its unfinished debounce batch, so starting the new watch before stopping the old one would still lose writes
+- Changes are filtered after `watch` yields them: its own filter holds back batches without accepted changes, which would delay the report of the kept paths in a busy folder
+- A quiet watch yields an empty batch every 100 ms; the first batch, empty or not, shows that the watch runs
 - A single file is watched through its parent folder: editors save by renaming a temp file over it, which a watch on the file would miss
 - Each watch blocks its own daemon thread, so it never uses up the shared thread pool that sync routes need
 - A build output file is reported only when it is watched explicitly
-- A watch that fails with an OS error is only logged and reports nothing until the next set change starts it again
+- Editor scratch files such as `.swp`, `~` and Neovim's `4913` are left out below folders
+- A watch that fails with an OS error is only logged and reports nothing more, the kept paths included when it fails at its start
 
 ## Directory
 
