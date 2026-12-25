@@ -5,7 +5,8 @@
   any other effect (contract own-threads). The browser socket closes for such a thread before reaching genai-host:
   agent-browser's sessions are machine-wide and named from the thread id, so it would steer the real thread's browser
 - `GET /api/threads` mounts the git repository of every listed thread (the primary checkout, a worktree's main clone)
-  as a file root with a linked project, once per repository, so the file tree shows where threads work
+  as a file root with a linked project, once per repository, so the file tree shows where threads work; a repository the
+  user unmounted stays unmounted
 - `list_user_threads` is also `/api/pi/repos`' source for ordering repositories by recency
 - Routes that create threads (create, fork, side question) register them to the user (`lib.thread_owners`) and write
   their config record (`lib.thread_configs`, contract thread-config) before the summary is answered: a new thread gets
@@ -43,20 +44,22 @@
   import has no engine thread, so its summary comes from its original file, engine actions answer 409
   (`engine_thread`), `items` is empty and a subscribe yields no events; `/{id}/history` answers a read-only import's
   items from its original file and none for a continuable one, whose engine transcript is whole
-- Lists and search leave out import originals their import shows (`thread_imports.hidden_original_ids`); the server
-  hands `announce_changed` to the session sweep, which announces the sessions it adopts (`lib.factory_sessions`),
-  listed like any owned thread
+- Lists and search leave out import originals their import shows (`thread_imports.hidden_original_ids`);
+  sessions the sweep adopted (`lib.factory_sessions`) are listed like any owned thread
 - `WS /ws`: one socket per page; each subscribe checks ownership itself and answers a refusal as an `error` frame
   - A subscription relays `engine.events` as `event` frames; a refused cursor (`cursor_expired`, `invalid_input` on a
     resume) becomes a `resync` frame, so the browser reloads instead of retrying the same cursor
-  - `threads_changed` reaches only the owner's sockets of this process: sent after a route changed a summary and for
-    the `SUMMARY_EVENT_TYPES` events of every listed thread (contract client-data-layer): a subscription's relay
+  - `threads_changed` tells the owner's sockets that a listed thread is new or its summary changed. On every worker:
+    a registered or adopted thread, an archived read-only import (`lib.thread_owners.thread_changes`) and a change of
+    a thread's secret requests, each announced through Postgres by its own write
+  - Only on the sockets of this process: after a route changed a summary in the engine or deleted a thread, and for the
+    `SUMMARY_EVENT_TYPES` events of every listed thread (contract client-data-layer): a subscription's relay
     announces its thread, one all-threads engine stream (`engine.open_all_events`, held while any socket is open) the
     rest; when that stream cannot resume, every listed thread of each user with a socket is announced once
   - `secrets_changed`, `ui_parts_changed`, `tool_status_changed` and `tool_notice` reach every socket subscribed to
     the thread on every worker: while any socket is open, the process holds one Postgres LISTEN each
-    (`ThreadSecrets.changes`, `ThreadUiParts.changes`, `ThreadToolStatus.changes` and `.notices`), ready before the
-    first socket handles a frame
+    (`ThreadSecrets.changes`, `ThreadUiParts.changes`, `ThreadToolStatus.changes` and `.notices`), like the one for
+    `thread_changes` ready before the first socket handles a frame
 - `/{id}/ui-parts` lists the thread's UI-only parts (`lib.thread_ui_parts`); genai-host adds them through
   `backend.routes.tool_server`
 - `/{id}/tool-status` lists the tool-server status lines set now (`lib.thread_tool_status`); genai-host sets them
@@ -134,7 +137,7 @@ from lib.postgres_pool import get_postgres_pool
 from lib.project_store import ProjectStore
 from lib.thread_configs import ROLE_NAME_PATTERN, Deviations, RoleName, ThreadConfig, ThreadConfigs
 from lib.thread_imports import ImportedThread, ThreadImports
-from lib.thread_owners import ThreadNotOwned, ThreadOwners
+from lib.thread_owners import ThreadNotOwned, ThreadOwners, thread_changes
 from lib.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound
 from lib.thread_tool_status import NoticeLevel, StatusLine, ToolNotice
 from lib.thread_ui_parts import UiPart
@@ -477,7 +480,8 @@ _connections_by_user: dict[UUID, set[_ThreadConnection]] = {}
 class _ChangeRelay[Payload]:
     """The process's one LISTEN for one kind of thread change, held while any thread socket is open.
 
-    - Each payload becomes a frame to the sockets subscribed to its thread, through *frame_of*: `(thread id, frame)`
+    - Each payload becomes a frame to the sockets subscribed to its thread, through *frame_of*: `(thread id, frame)`;
+      a None frame leaves only the summary change to tell
     - *changes_summary*: the change shows in the thread's summary, so its owner's other sockets hear `threads_changed` too
     """
 
@@ -485,7 +489,7 @@ class _ChangeRelay[Payload]:
         self,
         frame_type: str,
         changes: Callable[[], AbstractAsyncContextManager[AsyncIterator[Payload]]],
-        frame_of: Callable[[Payload], tuple[str, Frame]],
+        frame_of: Callable[[Payload], tuple[str, Frame | None]],
         *,
         changes_summary: bool = False,
     ) -> None:
@@ -518,7 +522,8 @@ class _ChangeRelay[Payload]:
                     has_tried.set()
                     async for payload in payloads:
                         thread_id, frame = self._frame_of(payload)
-                        self._announce(thread_id, frame)
+                        if frame is not None:
+                            self._announce(thread_id, frame)
                         if self._changes_summary:
                             await _announce_to_owner(thread_id)
             except Exception:
@@ -540,6 +545,10 @@ def _changed_frame(frame_type: str) -> Callable[[str], tuple[str, Frame]]:
     return lambda thread_id: (thread_id, {"type": frame_type, "threadId": thread_id})
 
 
+def _summary_change_only(thread_id: str) -> tuple[str, None]:
+    return thread_id, None
+
+
 class NoticeView(ContractModel):
     id: str
     level: NoticeLevel
@@ -556,6 +565,7 @@ def _tool_notice_frame(notice: ToolNotice) -> tuple[str, Frame]:
 
 # Each LISTEN opens on the pool of the moment it starts (tests swap the pool).
 _change_relays = (
+    _ChangeRelay("threads_changed", lambda: thread_changes(get_pool()), _summary_change_only, changes_summary=True),
     _ChangeRelay("secrets_changed", lambda: get_thread_secrets().changes(), _changed_frame("secrets_changed"), changes_summary=True),
     _ChangeRelay("ui_parts_changed", lambda: get_thread_ui_parts().changes(), _changed_frame("ui_parts_changed")),
     _ChangeRelay("tool_status_changed", lambda: get_thread_tool_status().changes(), _changed_frame("tool_status_changed")),
@@ -664,7 +674,7 @@ def _error_frame(thread_id: str, error_status: int, message: str) -> Frame:
 
 
 def announce_changed(user_id: UUID, *thread_ids: str) -> None:
-    """Tell the user's sockets in this process that these threads' summaries changed; also the session sweep's announcer."""
+    """Tell the user's sockets in this process that these threads' summaries changed."""
     for connection in _connections_by_user.get(user_id, ()):
         connection.post({"type": "threads_changed", "threadIds": list(thread_ids)})
 
@@ -787,7 +797,7 @@ async def get_threads(
 
 @http_router.post("")
 async def post_thread(
-    body: NewThreadBody, owners: Owners, configs: Configs, pool: Pool, identity: Identity, announce: AnnounceChanged
+    body: NewThreadBody, owners: Owners, configs: Configs, pool: Pool, identity: Identity
 ) -> engine.ThreadSummary:
     """Start a thread in *cwd*, or in a factory workspace of its own when its resolved place sets `worktree`.
 
@@ -801,11 +811,8 @@ async def post_thread(
         owner = str(identity.user_id)
         opened = await factory_result(thread_workspaces.open_workspace(cwd, body.title or cwd.name, owner, body.branch))
     if opened is None:
-        summary = await _create_registered_thread(cwd, config, body.title, owners, configs)
-    else:
-        summary = await _start_in_workspace(opened, config, body.title, owners, configs, pool)
-    announce(summary.thread_id)
-    return summary
+        return await _create_registered_thread(cwd, config, body.title, owners, configs)
+    return await _start_in_workspace(opened, config, body.title, owners, configs, pool)
 
 
 async def _create_registered_thread(
@@ -1071,7 +1078,7 @@ async def post_archive(
         await asyncio.to_thread(imports.set_archived, thread_id, body.archived)
     else:
         await engine.set_archived(thread_id, body.archived)
-    announce(thread_id)
+        announce(thread_id)
 
 
 async def _delete_side_questions(owners: ThreadOwners, thread_id: str) -> None:
@@ -1221,7 +1228,7 @@ async def get_thread_usage(thread_id: OwnedThread) -> engine.TokenUsage:
 
 @http_router.post("/{thread_id}/fork", dependencies=[changes_thread])
 async def post_fork(
-    thread_id: OwnedThread, body: ForkBody, owners: Owners, configs: Configs, pool: Pool, announce: AnnounceChanged
+    thread_id: OwnedThread, body: ForkBody, owners: Owners, configs: Configs, pool: Pool
 ) -> engine.ThreadSummary:
     """A new thread from the checkpoint with a copy of the parent's record, registered to the user before it is answered.
 
@@ -1233,7 +1240,6 @@ async def post_fork(
     await thread_workspaces.bind_to_parent(pool, summary.thread_id, thread_id)
     if parent_config is not None:
         await asyncio.to_thread(configs.create, summary.thread_id, parent_config)
-    announce(summary.thread_id)
     return summary
 
 

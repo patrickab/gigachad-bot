@@ -71,8 +71,9 @@ class FakePi {
     return this.session(id);
   }
 
-  op_search(query: string) {
-    return this.sessions.filter((session) => session.title.includes(query)).map((session) => ({ session: session.id, snippet: query }));
+  op_search(query: string, opts: { sessions?: string[] } = {}) {
+    const isWanted = (session: SessionSummary) => opts.sessions?.includes(session.id) ?? true;
+    return this.sessions.filter((session) => isWanted(session) && session.title.includes(query)).map((session) => ({ session: session.id, snippet: query }));
   }
 
   op_rename(id: string, title: string) {
@@ -259,6 +260,21 @@ test("a frozen thread is listed, found by title and read from the store, and ref
   expect(changeCodes).toEqual({ send: "unsupported", setModel: "unsupported", archive: "unsupported", sendToFrozenPiThread: "unsupported" });
   expect(piHarness?.capabilities).toEqual(new Set(["archive"]));
   expect(harness).toEqual({ id: "claude-bare" as HarnessId, label: "Claude", capabilities: new Set(), models: [] });
+});
+
+test("the wanted thread ids restrict the search for Pi, moved and frozen threads", async () => {
+  const pi = fakePi();
+  for (const session of pi.sessions) session.title = "Unstarted work";
+  const engine = new PiThreadsEngine({ pi: pi.engine, store: await populatedStore() });
+  const threadsFound = async (sessions?: string[]) => {
+    const matches = await engine.search("Unstarted", sessions && { sessions: sessions.map(id) });
+    return matches.map((match) => String(match.session));
+  };
+
+  expect(await threadsFound()).toEqual(["old-planning", "pi-terminal", "pi-unstarted"]);
+  for (const thread of ["old-planning", "pi-terminal", "pi-unstarted"]) expect(await threadsFound([thread])).toEqual([thread]);
+  expect(await threadsFound(["claude-work"])).toEqual([]);
+  expect(await threadsFound([])).toEqual([]);
 });
 
 test("sessionUsage asks a moved thread's Pi session, and a frozen thread rejects unsupported", async () => {

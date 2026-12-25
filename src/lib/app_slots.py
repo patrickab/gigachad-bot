@@ -24,7 +24,10 @@
   with the reason. The first app of a pool always starts
 - `maintain` runs on a schedule (`lib.preview_cleanup`): an unused app is frozen, compressed into swap once memory gets
   short, and ended after its `idle_stop_s`, or already after `IDLE_SECONDS` while the machine is scarce of CPU or memory
-  (`_is_scarce`). Apps in use are never touched
+  (`_is_scarce`). An ended app keeps ports, checkout and database for a quick start, until it is unused for
+  `REMOVE_SECONDS`, or for `IDLE_SECONDS` while few preview ports are left. Apps in use are never touched
+- A slot `maintain` removes is marked not built first, under both locks: no claim picks it from then on, and its slow
+  removal holds its own lock alone. Its state goes last, so its name and ports stay taken until nothing of it is left
 - What an app takes to start and which free memory counts as short are the `app...Mb` entries of `lib.machine_settings`,
   read once per claim and `maintain` run, before anything is touched: a refused machine file changes nothing
 - A slot's processes run in a systemd slice of their own: it is what gets frozen, and they outlive the service that
@@ -105,6 +108,10 @@ SHORTAGE_WAIT_SECONDS = 120.0
 SHORTAGE_POLL_SECONDS = 2.0
 # Unused this long, an app is idle: frozen, or ended while CPU or memory is scarce.
 IDLE_SECONDS = 300
+# Unused this long, an ended app is removed.
+REMOVE_SECONDS = 6 * 3600
+# With fewer free ports ended apps are removed early. A preview of this repository takes 5.
+PORT_RESERVE = 20
 # A claim nobody used for this long is taken back.
 CLAIM_EXPIRY_SECONDS = 1800
 # Longer than any claim command can run: until then one of a released holder may still be about to take a slot.
@@ -259,6 +266,7 @@ def maintain() -> dict[str, str]:
         if time.time() - mark.stat().st_mtime > RELEASED_MARK_SECONDS:
             mark.unlink(missing_ok=True)
     for candidate in sorted(_states(), key=lambda state: state.used_at):
+        is_to_be_removed = False
         with _free_slot(candidate.task_id) as state:
             if state is None:
                 continue
@@ -268,9 +276,10 @@ def maintain() -> dict[str, str]:
                 _reset_data(state)
                 _free(state)
                 done[state.task_id] = "released"
-            elif not state.is_built:
-                _remove(state)
-                done[state.task_id] = "removed"
+            elif not state.is_built or (not state.processes and _is_removal_due(idle_seconds)):
+                state.is_built = False
+                _write_state(state)
+                is_to_be_removed = True
             elif not state.processes:
                 continue
             elif idle_seconds > _idle_seconds(state) or (idle_seconds > IDLE_SECONDS and _is_scarce(settings)):
@@ -280,9 +289,35 @@ def maintain() -> dict[str, str]:
                 state.is_frozen = True
                 _write_state(state)
                 done[state.task_id] = "frozen"
+        if is_to_be_removed:
+            _remove_unbuilt(candidate.task_id)
+            done[candidate.task_id] = "removed"
+            continue
         if _available_memory_mb() < settings.app_compress_below_mb and _compress(candidate.task_id):
             done[candidate.task_id] = "compressed"
     return done
+
+
+def _remove_unbuilt(key: str) -> None:
+    """Remove the slot *key* unless another worker did and a claim took its name since."""
+    with _slot_lock(key):
+        state = _read(key)
+        if state is not None and state.holder is None and not state.is_built:
+            _remove(state)
+
+
+def _is_removal_due(idle_seconds: float) -> bool:
+    """Whether an ended app unused for *idle_seconds* is to give up its ports, checkout and database."""
+    return idle_seconds > REMOVE_SECONDS or (idle_seconds > IDLE_SECONDS and _are_ports_scarce())
+
+
+def _are_ports_scarce() -> bool:
+    """Whether fewer than `PORT_RESERVE` preview ports are free. Allocating only finds ports, a written state takes them."""
+    try:
+        _allocate_ports([f"reserve{number}" for number in range(PORT_RESERVE)])
+    except PreviewError:
+        return True
+    return False
 
 
 def _end_unused(count: int) -> None:
@@ -620,10 +655,14 @@ def _end(state: SlotState, names: set[str]) -> None:
 
 
 def _remove(state: SlotState) -> None:
+    """Remove all the slot has. Hold its lock alone: the slow part must not keep other previews waiting."""
     _end(state, {process.name for process in state.processes})
     if state.database is not None:
         _drop_database(state.database)
-    shutil.rmtree(_task_directory(state.task_id), ignore_errors=True)
+    shutil.rmtree(_checkout(state), ignore_errors=True)
+    shutil.rmtree(state.data_dir, ignore_errors=True)
+    with _locked():
+        shutil.rmtree(_task_directory(state.task_id), ignore_errors=True)
     _git(Path(state.repo), "worktree", "prune")
     if _manager_environment():  # an emptied slice stays loaded
         subprocess.run(

@@ -15,7 +15,7 @@ export const GRANTS = namespace({
       summary: "Issue an unbound MCP grant of the factory's tool server for a supervisor thread",
       help: [
         "- Answers {grant, mcpServer: {name, url, headers}}: grant is the id grants.bind takes; the token answers 401 until bound",
-        "- Starts the tool server when none listens; failed: no engine is configured or reachable",
+        "- Starts the tool server when none listens; failed: no engine is reachable",
         "- invalid: a tool the supervisor's tool table lacks",
       ].join("\n"),
       params: {

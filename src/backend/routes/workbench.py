@@ -64,6 +64,7 @@ _MAX_IMAGE_BYTES = 20 * 1024 * 1024
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 # The chat of each file key being opened in this process, so concurrent first opens share the thread the first one starts.
 _opening: KeyedLocks[str] = KeyedLocks()
+_ENGINE_CONFLICT = "conflict"  # harness-bridge's `ErrorCode` for a thread that is in use
 
 
 class FilePath(BaseModel):
@@ -465,6 +466,21 @@ async def _resumable(thread_id: str, owners: ThreadOwners) -> engine.ThreadSumma
         return None
 
 
+async def _in_existing_folder(thread: engine.ThreadSummary, folder: Path) -> engine.ThreadSummary:
+    """*thread*, moved to *folder* when its own is gone: a project rename moves a LaTeX document's folder.
+
+    A thread in use cannot be moved and stays as it is; the next open tries again.
+    """
+    if await asyncio.to_thread(Path(thread.cwd).is_dir):
+        return thread
+    try:
+        return await engine.move_thread(thread.thread_id, folder)
+    except engine.EngineRejected as exc:
+        if exc.code != _ENGINE_CONFLICT:
+            raise
+        return thread
+
+
 @router.post("/chat")
 async def post_chat(
     body: ChatTarget,
@@ -504,6 +520,8 @@ async def post_chat(
             await asyncio.to_thread(configs.create, thread.thread_id, config)
             if wanted is not None:
                 await asyncio.to_thread(links.discard, key, wanted)
+        else:
+            thread = await _in_existing_folder(thread, chat.cwd)
         link = await asyncio.to_thread(links.activate, key, thread.thread_id)
     templates = str(latex_templates.TEMPLATE_SETS) if chat.kind == "latex" else None
     return OpenedChat(

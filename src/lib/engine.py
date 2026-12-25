@@ -792,9 +792,10 @@ async def list_sessions() -> list[ThreadSummary]:
 async def search_threads(thread_ids: Iterable[ThreadId], query: str) -> list[ThreadSearchResult]:
     """The hits of *query* among *thread_ids*, threads in the engine's order."""
     wanted = set(thread_ids)
-    matches = await _call_as(list[_SearchMatch], "search", query)
+    matches = await _call_as(list[_SearchMatch], "search", query, {"sessions": sorted(wanted)})
     hits_by_thread: dict[ThreadId, list[SearchHit]] = {}
     for match in matches:
+        # An engine service not yet replaced after an update ignores `sessions` and answers other users' threads too.
         if match.session not in wanted:
             continue
         hits = hits_by_thread.setdefault(match.session, [])

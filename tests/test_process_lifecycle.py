@@ -1,10 +1,12 @@
-"""Host processes never outlive the backend that started them: real processes, real kills.
+"""Host processes never outlive the backend that started them, nor inherit what only it may have: real processes, real kills.
 
 The Jupyter Server and its kernels are covered in `test_jupyter.py`.
 """
 
+import asyncio
 import json
 import os
+from pathlib import Path
 import shutil
 import signal
 import subprocess
@@ -12,7 +14,10 @@ import sys
 
 import pytest
 
-from lib.process_owner import OWNER_VARIABLE, owned_environment, reap_orphans
+from lib.jupyter import JupyterHost
+from lib.plugins import Plugin, PluginHost
+from lib.process_owner import BACKEND_ONLY_ENV, OWNER_VARIABLE, owned_environment, reap_orphans
+from lib.pty_process import PtyProcess
 from tests.conftest import SRC, is_running, requires_proc, still_running
 
 # Every test here orphans marked processes or sweeps the machine: one at a time across test suites.
@@ -99,6 +104,57 @@ def test_stop_owned_ends_what_is_left_of_the_backends_own_children_only(backend_
     assert started["stopped"] == [started["marked"]]
     assert is_running(started["unmarked"])
     os.kill(started["unmarked"], signal.SIGKILL)
+
+
+def environment_of(pid: int) -> dict[str, str]:
+    entries = Path(f"/proc/{pid}/environ").read_bytes().decode().split("\0")
+    return dict(entry.split("=", 1) for entry in entries if entry)
+
+
+def terminal_program_environment(folder: Path) -> dict[str, str]:
+    async def run() -> dict[str, str]:
+        terminal = PtyProcess.spawn(["sleep", "600"], cwd=folder, rows=24, cols=80)
+        try:
+            return environment_of(terminal._process.pid)
+        finally:
+            await terminal.close()
+
+    return asyncio.run(run())
+
+
+def jupyter_server_environment(folder: Path) -> dict[str, str]:
+    host = JupyterHost(folder)
+    try:
+        return environment_of(host.ensure_running().process.pid)
+    finally:
+        host.stop()
+
+
+def plugin_environment(folder: Path) -> dict[str, str]:
+    (folder / "server.py").write_text(
+        "import os\nfrom gigachad_plugin import action\n\n@action\ndef environment():\n    return dict(os.environ)\n"
+    )
+
+    async def run() -> object:
+        host = PluginHost()
+        try:
+            return await host.call(Plugin("frog", "lab", folder, "Lab", ""), None, "environment", {})
+        finally:
+            await host.close()
+
+    return asyncio.run(run())
+
+
+@pytest.mark.parametrize("started_environment", [terminal_program_environment, jupyter_server_environment, plugin_environment])
+def test_a_users_program_gets_the_backends_environment_without_what_only_the_backend_has(started_environment, tmp_path, monkeypatch):
+    for name in BACKEND_ONLY_ENV:
+        monkeypatch.setenv(name, "backend-only")
+    monkeypatch.setenv("LIFECYCLE_TEST_INHERITED", "kept")
+
+    environment = started_environment(tmp_path)
+
+    assert BACKEND_ONLY_ENV.isdisjoint(environment)
+    assert environment["LIFECYCLE_TEST_INHERITED"] == "kept"
 
 
 @pytest.mark.skipif(shutil.which("nvim") is None, reason="nvim is not installed")

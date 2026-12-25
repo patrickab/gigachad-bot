@@ -1,8 +1,14 @@
+"""The prompt library: seeding the shipped prompts, saving edited ones, and the tools the Tutor prompt names."""
+
+import re
+
 from fastapi import HTTPException
 import pytest
 
 from backend.routes.models import PromptSave, save_prompt
+import config
 from lib.prompt_store import PromptStore, seed_prompts
+from lib.tools import BUILTIN_TOOLS
 
 
 def test_prompt_seed_preserves_edits_and_deletions(data_store):
@@ -32,3 +38,12 @@ def test_a_new_prompt_under_a_taken_slug_is_refused_while_a_save_overwrites(data
 
     save_prompt("tutor", PromptSave(content="Teach well"), prompts)
     assert prompts.get_raw("tutor") == "Teach well"
+
+
+def test_the_tutor_prompt_names_only_tools_the_chat_offers():
+    tutor_prompt = (config.TEMPLATES / "prompts" / "tutor.md").read_text(encoding="utf-8")
+    # The prompt writes tool names, and no other plain word, in backticks.
+    named_tools = set(re.findall(r"`(\w+)`", tutor_prompt))
+
+    assert named_tools, "the Tutor prompt names no tool"
+    assert {name for name in named_tools if name not in BUILTIN_TOOLS} == set()

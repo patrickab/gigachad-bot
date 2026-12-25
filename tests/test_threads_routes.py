@@ -15,9 +15,12 @@ import pytest
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import deps, threads
 from lib import engine, genai_host, thread_sends, thread_shell
+from lib.changes import UserScope
+from lib.file_roots import FileRoots
+from lib.file_roots_repository import PostgresFileRootRepository
 from lib.thread_owners import ThreadOwners
 from lib.thread_ui_parts import ThreadUiParts
-from tests.conftest import create_user
+from tests.conftest import create_user, git
 from tests.support.routes import route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
@@ -297,20 +300,26 @@ def test_a_subscribe_to_a_foreign_or_unknown_thread_answers_an_error_frame(fake,
         assert socket.receive_json() == {"type": "error", "threadId": thread_id, "status": 404, "message": "Thread not found"}
 
 
+def _wait_until_served(socket) -> None:
+    """Return once the socket's server side handles frames: by then it hears what is announced through Postgres."""
+    socket.send_json({"type": "subscribe", "threadId": "unknown"})
+    assert socket.receive_json()["type"] == "error"
+
+
 def test_create_registers_the_creator_and_tells_only_the_creators_sockets(fake, pool, alice, bob):
     model = {"harness": "pi", "model": "sonnet", "thinking": None}
     alice_client, bob_client = _client(alice), _client(bob)
 
-    with (
-        alice_client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as alice_socket,
-        bob_client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as bob_socket,
-    ):
-        response = alice_client.post("/api/threads", json={"cwd": "/home/me/git/app", "model": model})
-        assert response.json()["threadId"] == "created"
-        assert alice_socket.receive_json() == {"type": "threads_changed", "threadIds": ["created"]}
-        # The socket's frames are in order: an error frame first means no `threads_changed` reached bob.
-        bob_socket.send_json({"type": "subscribe", "threadId": "created"})
-        assert bob_socket.receive_json()["type"] == "error"
+    with alice_client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as alice_socket:
+        # Each client has its own event loop: alice's must be the one that relays before bob's socket opens.
+        _wait_until_served(alice_socket)
+        with bob_client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as bob_socket:
+            response = alice_client.post("/api/threads", json={"cwd": "/home/me/git/app", "model": model})
+            assert response.json()["threadId"] == "created"
+            assert alice_socket.receive_json() == {"type": "threads_changed", "threadIds": ["created"]}
+            # The socket's frames are in order: an error frame first means no `threads_changed` reached bob.
+            bob_socket.send_json({"type": "subscribe", "threadId": "created"})
+            assert bob_socket.receive_json()["type"] == "error"
 
     assert ThreadOwners(pool, alice).owned() == ["created", "mine"]
 
@@ -373,6 +382,7 @@ def test_fork_registers_the_new_thread_to_the_requester_and_announces_it(fake, p
     client = _client(alice)
 
     with client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
+        _wait_until_served(socket)
         response = client.post("/api/threads/mine/fork", json={"checkpointId": "cp-1"})
         assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["forked"]}
 
@@ -443,6 +453,29 @@ def test_the_list_holds_only_owned_threads(fake, alice, bob):
     response = _client(alice).get("/api/threads")
 
     assert [summary["threadId"] for summary in response.json()] == ["mine"]
+
+
+def test_listing_threads_leaves_a_repository_unmounted_that_the_user_removed(fake, pool, alice, tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    repository = tmp_path / "app"
+    repository.mkdir()
+    git(repository, "init", "-q")
+
+    async def list_threads(thread_ids) -> list[engine.ThreadSummary]:
+        return [_summary(thread_id).model_copy(update={"cwd": str(repository)}) for thread_id in thread_ids]
+
+    def mounts() -> list[str]:
+        return PostgresFileRootRepository(UserScope(pool, alice)).load()
+
+    monkeypatch.setattr(engine, "list_threads", list_threads)
+    client = _client(alice)
+    assert client.get("/api/threads").status_code == 200
+    assert mounts() == [str(repository)]
+
+    FileRoots(repository=PostgresFileRootRepository(UserScope(pool, alice))).remove_root(str(repository))
+
+    assert client.get("/api/threads").status_code == 200
+    assert mounts() == []
 
 
 def test_send_decodes_base64_images_and_passes_the_mode(fake, alice):

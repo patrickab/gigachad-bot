@@ -9,6 +9,7 @@ import pytest
 import config
 from lib.architecture_workspace import ArchitectureStore, DirectoryFiles
 from lib.asset_store import AssetStore
+from lib.canvas_store import CanvasMutation, CanvasMutationStore
 from lib.changes import UserScope, latest_changes
 from lib.chat_store import ChatStore
 from lib.data_store import StorageConflictError, StorageNotFoundError
@@ -395,6 +396,54 @@ def insert_mutations(pool, user, canvas, values):
             " VALUES (%s,%s,%s,1,%s,'upsert','attachment','a',%s)",
             [(uuid4(), user, canvas, position, Jsonb(value)) for position, value in enumerate(values)],
         )
+
+
+@pytest.mark.parametrize("stored_id", [{"id": "a"}, {}], ids=["stored-id", "derived-id"])
+@pytest.mark.parametrize(("action", "canvas_after", "path_after"), [
+    (lambda scope: PostgresKeyRelocator(scope).relocate("project/old/document/a.pdf", "project/old/document/b.pdf"),
+     "project/old/document/board.canvas", "project/old/document/b.pdf"),
+    (lambda scope: PostgresProjectRenamer(scope).rename("old", "new", "New"),
+     "project/new/document/board.canvas", "project/new/document/a.pdf"),
+], ids=["relocate", "rename"])
+def test_an_open_canvas_receives_the_new_path_by_replay(stores, postgres_pool, action, canvas_after, path_after, stored_id):
+    docs, projects, _, user = stores
+    projects.create_project("Old")
+    docs.write_bytes("project/old/document/a.pdf", b"%PDF")
+    canvas, unrelated = "project/old/document/board.canvas", "note/unrelated.canvas"
+    path = "project/old/document/a.pdf"
+    put(docs, canvas, {
+        "version": 1,
+        "frames": [{"id": "f", "kind": "image", "path": path}, {"id": "page", "kind": "page"}],
+        "attachments": [{**stored_id, "kind": "pdf", "path": path}],
+        "texts": [{"id": "t", "text": f"[a]({path})", "width": 1, "height": 1}],
+    })
+    # Names the renamed file in prose only, so it is read but shows nothing that changes.
+    put(docs, unrelated, {"version": 1, "texts": [{"id": "t", "text": f"x{path}x"}]})
+    scope = UserScope(postgres_pool, user)
+    store = CanvasMutationStore(scope)
+    for key in (canvas, unrelated):
+        store.apply(key, [CanvasMutation(uuid4(), "upsert", "stroke", "s", {"points": []})])
+    if not stored_id:  # The first batch stored the derived ID; drop it again, as in a canvas never edited since.
+        document = get(docs, canvas)
+        del document["attachments"][0]["id"]
+        put(docs, canvas, document)
+    held, received = store.snapshot(canvas)
+
+    action(scope)
+
+    document, revision = store.snapshot(canvas_after)
+    [batch] = store.replay(canvas_after, received)
+    replayed = {(mutation.entity, mutation.entity_id): mutation.value for mutation in batch.mutations}
+    assert revision == batch.revision == received + 1
+    assert replayed == {
+        ("frame", "f"): {"id": "f", "kind": "image", "path": path_after},
+        ("attachment", held["attachments"][0]["id"]): {**held["attachments"][0], "path": path_after},
+        ("text", "t"): {**held["texts"][0], "text": f"[a]({path_after})"},
+    }
+    for entity in ("frame", "attachment", "text"):
+        held[f"{entity}s"] = [replayed.get((entity, item["id"]), item) for item in held[f"{entity}s"]]
+    assert held == document
+    assert store.snapshot(unrelated)[1] == 1
 
 
 def test_relocate_reads_only_the_rows_it_can_rewrite(stores, postgres_pool):

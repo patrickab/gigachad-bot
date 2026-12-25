@@ -7,7 +7,6 @@ import asyncio
 import logging
 from pathlib import Path, PurePosixPath
 import tempfile
-import threading
 from typing import Literal
 
 from pydantic import BaseModel
@@ -23,6 +22,7 @@ from lib.attachment_materialize import (
     sync_library_pdf,
 )
 from lib.data_store import StorageNotFoundError, validate_key
+from lib.file_lock import file_lock
 from lib.mime import mime_for
 from lib.mineru import parse_pdf, should_cancel
 from lib.storage_namespace import chat_upload_prefix, library_pdf
@@ -117,8 +117,9 @@ def attach_library_pdf(assets: AssetStore, path: str) -> AttachResult:
     return result
 
 
-# A free name is found by listing the taken ones: uploads sent together must not find the same one
-_STORE_LOCK = threading.Lock()
+# A free name is found by listing the taken ones: uploads sent together must not find the same one.
+# One lock for all chats, as they share the PDF library that `store` also writes.
+_STORE_LOCK = "chat-uploads"
 
 
 class ChatUploads:
@@ -162,7 +163,7 @@ class ChatUploads:
         A PDF is mirrored into the library at once: it must reach Nextcloud whether or not
         the user ever sends or parses it, and MinerU needs a real file to read.
         """
-        with _STORE_LOCK:
+        with file_lock(_STORE_LOCK):
             return self._store(filename, content, mime, overwrite=overwrite)
 
     def _store(self, filename: str, content: bytes, mime: str, *, overwrite: bool) -> AttachResult:

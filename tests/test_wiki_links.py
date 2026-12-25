@@ -123,6 +123,46 @@ def test_rewriting(note: Path, mounts: list[Path], written: str, expected: str) 
     assert _resolve(written, note, mounts) == expected.format(target=target, plot=quote(str(plot)))
 
 
+@pytest.mark.parametrize(
+    "code",
+    [
+        "```bash\nif {markup}; then\n```",
+        "~~~toml\n{markup}\n~~~",
+        "```\r\n{markup}\r\n```",
+        "````\n```\n{markup}\n```\n{markup}\n````",
+        "~~~\n```\n{markup}\n~~~",
+        '```python\n"""\n    ```\n    x\n    ```\n{markup}\n```',
+        "- item\n\n    ```\n    {markup}\n    ```",
+        "10. ```\n    {markup}\n    ```",
+        "> ```\n> {markup}\n> ```",
+        "`{markup}`",
+        "``a ` {markup}``",
+        "```{markup}```",
+        "`two\nlines {markup}`",
+    ],
+)
+def test_code_stays_as_written_beside_a_link(note: Path, mounts: list[Path], code: str) -> None:
+    target = _file(mounts[0] / "target.md")
+    _file(note.parent / "plot.png")
+    code = code.format(markup="[[target]] ![[target]] ![p](plot.png)")
+    link = f"[target](#file:{target})"
+    assert _resolve(f"[[target]]\n\n{code}\n[[target]]", note, mounts) == f"{link}\n\n{code}\n{link}"
+
+
+def test_an_unclosed_fence_is_code_to_the_end(note: Path, mounts: list[Path]) -> None:
+    code = "```\n[[target]]\n\n~~~\n![[target]]"
+    assert _resolve(f"[[missing]]\n{code}", note, mounts) == f"[missing](#)\n{code}"
+
+
+@pytest.mark.parametrize(
+    "written",
+    ["a ` stray\n\n{link} ` stray", r"\`{link}\`", "`` {link} `", "a ` stray\n```\n`\n```\n{link}", "{link} `code` {link}"],
+)
+def test_backticks_that_enclose_no_code_hide_no_link(note: Path, mounts: list[Path], written: str) -> None:
+    resolved = _resolve(written.format(link="[[missing]]"), note, mounts)
+    assert resolved == written.format(link="[missing](#)")
+
+
 def test_relative_images_resolve_only_beside_the_note(note: Path, mounts: list[Path]) -> None:
     plot = _file(note.parent / "img" / "plot.png")
     _file(mounts[0] / "mounted.png")
@@ -166,7 +206,7 @@ def test_later_mount_is_not_walked_once_every_name_is_found(
     assert walks == {mounts[0]: 1}
 
 
-@pytest.mark.parametrize("content", ["[[beside]] ![[beside]]", "no links", "[[#Heading]]"])
+@pytest.mark.parametrize("content", ["[[beside]] ![[beside]]", "no links", "[[#Heading]]", "`[[code]]`"])
 def test_no_walk_without_a_name_to_find(note: Path, mounts: list[Path], walks: Counter[Path], content: str) -> None:
     _file(note.parent / "beside.md")
     _resolve(content, note, mounts)

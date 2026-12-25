@@ -4,7 +4,7 @@
 # requests of untrusted origins for every route, KnownHostMiddleware requests and WebSockets of unknown host names; both sit
 # inside CORS, which answers preflights first. The session sweep
 # (lib.factory_sessions) runs in every configuration and adopts settled terminal sessions; so does the preview cleanup
-# (lib.preview_cleanup), which drops the live previews of ended workspaces, and the periodic usage refresh
+# (lib.preview_cleanup), which drops the previews of ended workspaces and removed tasks, and the periodic usage refresh
 # (lib.usage_report), which parses every session file into a fresh database, and the start of due factory plans
 # (lib.plan_starts), which acts on the user's real repositories, except in a preview's own backend. The
 # workspace follow-ups (lib.workspace_follow_ups) carry on what a click on Review or Merge started; a preview runs them
@@ -147,7 +147,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await extract_queue.start()
     await get_change_broker().start(database_url())
     engine.start_directory()
-    factory_sessions.start(get_postgres_pool(), threads.announce_changed)
+    factory_sessions.start(get_postgres_pool())
     if not is_preview():
         preview_cleanup.start()
         plan_starts.start()

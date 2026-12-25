@@ -6,6 +6,7 @@
 - Provides `task_head` (the commit or tree of the task's code now), `task_diff` (`TaskDiff` against where it branched)
   and `export_task_code` (the head's files as plain files in a new folder). `TaskCodeUnavailable` when the code is gone
   or the task has no target yet
+- A diff over `MAX_PATCH_CHARS` leaves out whole files and names them in `TaskDiff.omitted`
 - Never writes into the worktree: its snapshot is staged in a scratch copy of the folder's index
 - Blocking git: async callers use `asyncio.to_thread`
 """
@@ -13,11 +14,13 @@
 from dataclasses import dataclass
 import io
 from pathlib import Path
+import re
 import shutil
 import tarfile
 import tempfile
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from lib.git import GitError, git_text, run_git
 from lib.git_worktree import list_worktrees
@@ -25,6 +28,7 @@ from lib.git_worktree import list_worktrees
 MAX_PATCH_CHARS = 1_000_000
 LOCKFILE_NAMES = ("uv.lock", "package-lock.json", "bun.lock", "bun.lockb")
 SHORT_ID_LENGTH = 8
+_FILE_SECTION_START = re.compile(r"^(?=diff --git )", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -50,12 +54,22 @@ class FileCounts(BaseModel):
     removed: int
 
 
+class OmittedFile(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    path: str
+    status: Literal["modified", "added", "deleted"]
+
+
 class TaskDiff(BaseModel):
+    """*files* are all changed files, *omitted* those of them that `diff` leaves out to stay within its size limit."""
+
     model_config = ConfigDict(frozen=True)
 
     base: str
     diff: str
     files: list[FileCounts]
+    omitted: list[OmittedFile] = Field(default_factory=list)
 
 
 def _has_ref(repo: Path, ref: str) -> bool:
@@ -138,19 +152,53 @@ def _patch(repo: Path, base: str, head: str, pathspecs: list[str]) -> str:
     # Git quotes non-ASCII paths by default, which would not match the plain paths of `_file_counts`
     return git_text(
         repo, "-c", "core.quotePath=false", "diff", "--no-color", "--no-ext-diff", "--no-renames",
-        "--src-prefix=a/", "--dst-prefix=b/", base, head, "--", *pathspecs, timeout=None,
+        "--src-prefix=a/", "--dst-prefix=b/", base, head, "--", *pathspecs, timeout=None, errors="replace",
     )
 
 
+def _file_sections(patch: str) -> dict[str, str]:
+    """The patch's text per file, by its `diff --git` line. A file replaced by a symlink has two sections under one line."""
+    sections: dict[str, str] = {}
+    for section in filter(None, _FILE_SECTION_START.split(patch)):
+        header = section.split("\n", 1)[0]
+        sections[header] = sections.get(header, "") + section
+    return sections
+
+
+def _sections_within_limit(sections: dict[str, str]) -> dict[str, str]:
+    """The sections that fit into `MAX_PATCH_CHARS` together, taken in order: one that does not fit is skipped."""
+    fitting: dict[str, str] = {}
+    size = 0
+    for header, section in sections.items():
+        if size + len(section) <= MAX_PATCH_CHARS:
+            fitting[header] = section
+            size += len(section)
+    return fitting
+
+
+def _files_without_section(repo: Path, base: str, head: str, sections: dict[str, str]) -> list[OmittedFile]:
+    """Changed files *sections* does not hold, among them any whose name git quotes: no reader finds its section either."""
+    records = git_text(repo, "diff", "--no-renames", "--no-ext-diff", "--name-status", "-z", base, head).split("\0")
+    status_by_letter = {"A": "added", "D": "deleted"}
+    return [
+        OmittedFile(path=path, status=status_by_letter.get(letter, "modified"))
+        for letter, path in zip(records[::2], records[1::2], strict=False)
+        if f"diff --git a/{path} b/{path}" not in sections
+    ]
+
+
 def task_diff(task: FactoryTaskRef) -> TaskDiff:
-    """The task's code against where it branched off its target, lockfiles last."""
+    """The task's code against where it branched off its target, lockfiles last. A diff over the limit leaves out whole files."""
     repo = Path(task.repo)
     base, head = _base_and_head(task)
     files = _file_counts(repo, base, head)
     lockfile_pathspecs = [f":(glob)**/{name}" for name in LOCKFILE_NAMES]
     source_pathspecs = [".", *(f":(exclude,glob)**/{name}" for name in LOCKFILE_NAMES)]
     patch = _patch(repo, base, head, source_pathspecs) + _patch(repo, base, head, lockfile_pathspecs)
-    return TaskDiff(base=base, diff=patch[:MAX_PATCH_CHARS], files=files)
+    if len(patch) <= MAX_PATCH_CHARS:
+        return TaskDiff(base=base, diff=patch, files=files)
+    shown = _sections_within_limit(_file_sections(patch))
+    return TaskDiff(base=base, diff="".join(shown.values()), files=files, omitted=_files_without_section(repo, base, head, shown))
 
 
 def export_task_code(task: FactoryTaskRef, destination: Path) -> None:

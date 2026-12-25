@@ -1,8 +1,13 @@
+// The branches of the active chat as a tree in the sidebar: open one, merge it into its parent or delete it.
+// - A branch whose parent went on past the branch point cannot be merged. The backend refuses a merge this list still offered,
+//   and the row says why
+// - Works with `BranchContext`, which holds the branch metadata and the actions
 "use client"
 
 import { GitMerge, Trash2 } from "lucide-react"
-import { useMemo } from "react"
-import { cn } from "@/lib/utils"
+import { useMemo, useState } from "react"
+import { ErrorText } from "@/components/ui/ErrorText"
+import { cn, errorMessage } from "@/lib/utils"
 import type { BranchChild, BranchMeta } from "@/lib/domain/histories"
 import { useBranches, isAncestorOf } from "@/features/navigation/BranchContext"
 import { useDeleteChat } from "@/features/navigation/useDeleteChat"
@@ -95,10 +100,20 @@ function BranchTree({ root, activeFile, activeQaIndex }: Active & { root: Node }
 function BranchRow({ node, activeFile, activeQaIndex }: Active & { node: Node }) {
   const { onFileClick, mergeBranch } = useBranches()
   const deleteChat = useDeleteChat()
+  const [mergeError, setMergeError] = useState("")
   const isActive = activeFile === node.file && activeQaIndex == null
   const hasKids = node.children.length > 0
   // Merge is blocked once the parent has advanced past the branch point
   const mergeBlocked = node.branchIdx != null && node.parentQaCount > node.branchIdx + 1
+
+  const merge = async () => {
+    setMergeError("")
+    try {
+      await mergeBranch(node.file)
+    } catch (cause) {
+      setMergeError(errorMessage(cause, "Could not merge the branch"))
+    }
+  }
 
   return (
     <div className="relative">
@@ -115,7 +130,7 @@ function BranchRow({ node, activeFile, activeQaIndex }: Active & { node: Node })
           {hasKids && node.qaCount > 0 && <span className="text-ink-muted ml-0.5 text-[10px]">@{node.qaCount - 1}</span>}
         </button>
         {!mergeBlocked && (
-          <button aria-label={`Merge ${node.file}`} onClick={() => mergeBranch(node.file)} className="p-0.5 rounded text-ink-faint hover:text-ink transition-colors opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 shrink-0">
+          <button aria-label={`Merge ${node.file}`} onClick={() => void merge()} className="p-0.5 rounded text-ink-faint hover:text-ink transition-colors opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 shrink-0">
             <GitMerge className="h-3 w-3" />
           </button>
         )}
@@ -128,6 +143,8 @@ function BranchRow({ node, activeFile, activeQaIndex }: Active & { node: Node })
           <Trash2 className="h-3 w-3" />
         </button>
       </div>
+
+      <ErrorText className="ml-6 px-1 py-0.5">{mergeError}</ErrorText>
 
       {hasKids && (
         <div className="relative ml-6">

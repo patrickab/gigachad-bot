@@ -347,39 +347,57 @@ async def test_stream_without_since_announces_the_head_then_only_later_changes(p
     assert (json.loads(live["data"])["seq"], json.loads(live["data"])["resource_key"]) == (live_seq, "new.md")
 
 
-async def test_broker_reconnects_after_its_connection_is_terminated(postgres_pool, database_url, monkeypatch):
-    monkeypatch.setattr(sync, "_BACKOFF_SECONDS", (0.05,))
-    user_id = create_user(postgres_pool, "alice@example.test")
+async def test_a_closed_subscriber_gets_no_change_that_follows_a_discarded_one():
+    user_id = uuid4()
     broker = ChangeBroker()
+
+    async with broker.subscribe(user_id) as events:
+        for seq in range(QUEUE_MAXSIZE + 1):
+            broker.dispatch(json.dumps({"seq": seq, "user_id": str(user_id), "resource_key": "a.md"}))
+        delivered = await asyncio.wait_for(_collect(events), timeout=5)
+
+    assert [event["seq"] for event in delivered] == list(range(len(delivered)))
+
+
+async def test_broker_reconnects_after_its_connection_is_terminated(postgres_pool, database_url, monkeypatch):
+    """A change committed while the listener is away reaches the client that resumes after its stream was ended."""
+    monkeypatch.setattr(sync, "_BACKOFF_SECONDS", (0.05,))
+    broker = ChangeBroker()
+    monkeypatch.setattr("backend.routes.sync.get_postgres_pool", lambda: postgres_pool)
+    monkeypatch.setattr("backend.routes.sync.get_change_broker", lambda: broker)
+    user_id = create_user(postgres_pool, "alice@example.test")
+    identity = RequestIdentity(user_id=user_id, login="alice@example.test", device_id=create_device(postgres_pool, user_id))
+    may_reconnect = asyncio.Event()
+    connect = psycopg.AsyncConnection.connect
+
+    async def connect_when_allowed(*args, **kwargs):
+        await may_reconnect.wait()
+        return await connect(*args, **kwargs)
+
     await broker.start(database_url)
     try:
-        async with broker.subscribe(user_id) as events:
-            await _await_listener(postgres_pool)
-            before = set(await asyncio.to_thread(_listener_pids, postgres_pool))
-            await asyncio.to_thread(_terminate_listeners, postgres_pool)
-            # A terminated backend lingers in pg_stat_activity, so "a listener exists"
-            # can match the dying row and let us write before the broker has reconnected
-            # — a NOTIFY sent then is simply lost. Wait for a pid we have not seen yet.
-            async with asyncio.timeout(30):
-                while not set(await asyncio.to_thread(_listener_pids, postgres_pool)) - before:
-                    await asyncio.sleep(0.02)
+        await _await_listener(postgres_pool)
+        stream = (await stream_changes(since=0, identity=identity)).body_iterator
+        seen_seq = await asyncio.to_thread(_change, postgres_pool, user_id, "seen.md")
+        seen = await asyncio.wait_for(anext(stream), timeout=5)
 
-            # NOTIFY is at-most-once, so a write that races the re-LISTEN is lost by
-            # design and the client recovers with ?since=. Keep writing until one lands
-            # rather than betting the test on which side of that race it is.
-            pending = asyncio.ensure_future(anext(events))
-            written: list[int] = []
-            for _ in range(20):
-                written.append(await asyncio.to_thread(_change, postgres_pool, user_id, "after-drop.md"))
-                done, _ = await asyncio.wait({pending}, timeout=1)
-                if done:
-                    event = pending.result()
-                    break
-            else:
-                pending.cancel()
-                pytest.fail("no change arrived after the listener reconnected")
+        monkeypatch.setattr(psycopg.AsyncConnection, "connect", connect_when_allowed)
+        await asyncio.to_thread(_terminate_listeners, postgres_pool)
+        async with asyncio.timeout(20):
+            while await asyncio.to_thread(_listener_pids, postgres_pool):
+                await asyncio.sleep(0.02)
+        await asyncio.to_thread(_change, postgres_pool, user_id, "missed.md")
+        may_reconnect.set()
+        rest_of_stream = await asyncio.wait_for(_collect(stream), timeout=20)
+
+        resumed = (await stream_changes(since=seen_seq, identity=identity)).body_iterator
+        replayed = await asyncio.wait_for(anext(resumed), timeout=5)
+        await asyncio.to_thread(_change, postgres_pool, user_id, "after-reconnect.md")
+        live = await asyncio.wait_for(anext(resumed), timeout=5)
+        await resumed.aclose()
     finally:
         await broker.stop()
 
-    assert event["resource_key"] == "after-drop.md"
-    assert event["seq"] in written
+    assert json.loads(seen["data"])["seq"] == seen_seq
+    assert rest_of_stream == []
+    assert [json.loads(event["data"])["resource_key"] for event in (replayed, live)] == ["missed.md", "after-reconnect.md"]

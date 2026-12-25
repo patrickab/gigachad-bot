@@ -258,7 +258,7 @@ def test_clone_refuses_existing_folder_and_leaves_no_folder_after_failure(remote
 
 def test_clone_route_mounts_the_clone_and_reports_refusals(remote):
     saved = []
-    roots = FileRoots(repository=SimpleNamespace(load=lambda: [], save=saved.append))
+    roots = FileRoots(repository=SimpleNamespace(load=lambda: [], add=saved.append))
     client = route_client(
         file_roots_route.router, overrides={file_roots_route.get_file_roots: roots, get_request_identity: request_identity()}
     )
@@ -269,7 +269,7 @@ def test_clone_route_mounts_the_clone_and_reports_refusals(remote):
     listed = client.get("/api/fileroots/roots")
 
     assert cloned.status_code == 200
-    assert saved == [[str((remote.home / "repo").resolve())]]
+    assert saved == [str((remote.home / "repo").resolve())]
     assert listed.json() == {"roots": [str((remote.home / "repo").resolve())]}
     assert (again.status_code, invalid.status_code) == (400, 400)
 

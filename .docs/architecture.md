@@ -43,7 +43,7 @@ change log + SSE                    |-- /v1 completion gateway
 - PostgreSQL runs in Docker, one container per profile: development `127.0.0.1:5432`, production `127.0.0.2:5433`. Previews and app slots of both keep their databases on the development server.
 - In development genai-host restarts itself only after a commit that touches `genai-host/`, `packages/` or `bun.lock`. Uncommitted edits need a restart by hand.
 - `openai` and GPT-Researcher are imported on first use: a module-level import moves their cost into startup.
-- Upstream failures escape the routes and are mapped once, in `UPSTREAM_ERRORS` (`routes/upstream.py`): unavailable 503, unexpected answer 502, a refusal keeps its status. LikeC4 failures are mapped in `server.py`.
+- Upstream failures escape the routes and are mapped once, in `UPSTREAM_ERRORS` (`routes/upstream.py`): unavailable 503, unexpected answer 502, a refusal keeps its status. A preview that cannot be set up (`PreviewError`) answers 503 there too. LikeC4 failures are mapped in `server.py`.
 - `TransferMiddleware` (`backend/http_plumbing.py`) adds weak `ETag`s and gzip to whole `200` JSON and text bodies. Streams, files, ranges and routes with their own validator pass through.
 
 ### Child processes
@@ -152,8 +152,9 @@ Three folders in the home directory are shared by several programs. Each can be 
 - `completion-bridge` imports no harness-bridge and uses `getAgentDir` of the Pi SDK.
 
 - Stores are scoped to the authenticated user at construction. No store operation takes a user id.
-- A write is checked only when it passes the revision it read: `project.json` updates, the project catalog, prompts, model configuration, architecture, and a chat save that names its `expected_revision`. Other chat writes, notes, project documents and assets are unguarded: the last writer wins. A write to a mounted file replaces it whole (`lib/atomic_write.py`). It is checked only when it names its `base`, the text it was made from, as the plain text editor does: changes the file got since are merged in, and changes to the same lines are refused (409). Without `base`, as for canvas files, whose JSON a text merge would break, it is unguarded.
-- `DataStore.apply(writes, deletes)` is atomic: one stale revision aborts the batch.
+- A write is checked only when it passes the revision it read: `project.json` updates, the project catalog, prompts, model configuration, architecture, and every write and delete of a chat. Listing, branch, merge, move and delete of chats pass the revision they read themselves: after a conflict they run again on the newer chat, at most 10 times, then answer 412. A chat save is refused when its `expected_revision` is stale; without one it replaces the stored messages. Notes, project documents and assets are unguarded: the last writer wins. A write to a mounted file replaces it whole (`lib/atomic_write.py`). It is checked only when it names its `base`, the text it was made from, as the plain text editor does: changes the file got since are merged in, and changes to the same lines are refused (409). Without `base`, as for canvas files, whose JSON a text merge would break, it is unguarded.
+- `DataStore.apply(writes, deletes)` is atomic: one stale revision aborts the batch, that of a delete included.
+- A moved chat carries its version on (`continued`). Started again at 1, it would reach the revision an open tab read before the move, and that tab's stale save would pass.
 - `documents.meta` caches chat tree metadata, outgoing references and the uploads a chat shows, so listings and delete cleanup never read bodies. Missing or stale meta is rebuilt from the body, except `hosts` of an annotation canvas (the files opened with it): losing it lets cleanup delete annotations still in use.
 - Development and production have separate databases but share the document mirror, the workbench folder, user memory, plugins, the Pi engine, genai-host's Pi agent directory and threads store, and the factory.
 - `db/schema/` holds numbered steps with recorded checksums. An applied step is frozen: a change is always a new file.
@@ -168,7 +169,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 
 - Events carry metadata, never content.
 - A change gets its sequence number at commit, under a lock per user, so a user's changes are numbered in the order they become visible. The number an insert returns is provisional.
-- The stream resumes from the last applied sequence and replays the latest change per resource. A lagging subscriber is closed and recovers through replay.
+- The stream resumes from the last applied sequence and replays the latest change per resource. A lagging subscriber is closed and recovers through replay, and so is every subscriber once a lost listener connection stands again.
 - Readers wait for the stream's cursor (`syncCursorReady`) before their first read, so a write racing the read still arrives as an event.
 - Superseded rows are deleted on write, so the log keeps about one row per resource.
 - A device does not see its own changes unless it asks to.
@@ -183,6 +184,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 ### Renames and moves
 
 - `lib/project_rename.py` rewrites every exact reference and the key in one transaction, change records included. A document's rename or move records the new key or disk path, so other devices' tabs follow it. After a project rename only the acting device moves its tabs.
+- What a rename changes in a stored canvas is also logged as that canvas's next revision. Without it an open canvas keeps the old path and writes it back.
 - A project rename also moves its workbench folders on disk before the transaction. A failed transaction moves them back; a crash in between is not recovered.
 - Renaming a file of a LaTeX project rewrites its references in `.tex` and `.bib` (`lib/latex_references.py`). A failure there is logged and keeps the rename.
 - Card, tab and file changes of `project.json` go through `ProjectStore`'s reread-and-reapply loop: devices edit it concurrently. Deleting a chat rewrites its tab list in the same commit, guarded and retried the same way (`ChatStore`).
@@ -210,6 +212,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 - The backend's only write into Pi's agent directory is the `ollama` entry of `models.json` (`lib/pi_models_json.py`).
 - Anthropic completions run through OMP when it is installed: genai-host starts or reuses its `omp auth-broker` and `omp auth-gateway` (`packages/completion-bridge/src/omp/services.ts`).
 - `/api/chat` streams one turn as SSE. A request on a dead connection is sent again, so a reply may be generated twice.
+- A stopped chat or OCR stream closes its gateway request, which stops the model, and cancels the running tool. This holds only while every generator on the way is read inside `aclosing`.
 - Tools of the local chat live in `lib/tools.py`. Unknown tool names from old clients are dropped, not refused.
 - Editing a question removes it and all later turns, saves, then sends. A failed save keeps the turns.
 - Deep research runs one at a time per worker: GPT-Researcher takes its configuration from the process environment.
@@ -221,6 +224,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 - Text edits save to the source first, then update the chat.
 - The PDF library is keyed by file name, its extraction by the name's stem: a different PDF with the same name, uploaded, mounted or from a project, replaces the PDF and deletes the old extraction. Attaching a mounted or project PDF, and opening a project PDF's agent chat, brings the library to that PDF first, so switching between two namesakes extracts again.
 - Extraction runs in the backend, one MinerU process per PDF (`lib/mineru.py`). Mounted and project PDFs share one queue per backend process; one uploaded into a chat is parsed inside the send, outside that queue.
+- A request for a PDF already waiting or being extracted joins that extraction: one parse, stored for every request.
 - A PDF that failed in the queue is remembered by name and content hash for 10 minutes, per backend process (`lib/extract_queue.py`). In that time it is not queued again and the attach answer reports it as `extractionFailed`: an open PDF is attached again every few seconds and would otherwise repeat the failure without end.
 - A changed PDF drops its extraction at once. A chat attachment keeps its last text until the new one is there.
 - `MINERU_SERVER_URL` selects a remote parser: [remote inference](remote-inference.md).
@@ -352,7 +356,7 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 | Database | Empty | Empty, or a fresh copy of the development database (`database: copy`) |
 | Ends | On stop or task removal | When the user closes it, when idle for 15 minutes with no agent's browser on it, when two others of the repository are newer, or with its workspace |
 
-- Two more kinds: a **review preview** runs a wave's commit for its final review, behind a gate of its own. An **app slot** (`lib/app_slots.py`) is a warm app that factory agents claim: a claim switches its code to the claimant's files, and the backend freezes and ends unused ones.
+- Two more kinds: a **review preview** runs a wave's commit for its final review, behind a gate of its own. An **app slot** (`lib/app_slots.py`) is a warm app that factory agents claim: a claim switches its code to the claimant's files, and the backend freezes, ends and at last removes unused ones.
 - All four are defined by the `preview` section of `factory.yaml` and share ports 8100-8199, the state root and one file lock.
 - A preview runs agent code as the host user. The gate lets only host logins through and gives previews an origin of their own, apart from the real API.
 - Preview processes get a minimal environment, never the backend's. A preview starts no background work of the real factory and leaves follow-ups of other instances' threads alone.
@@ -410,14 +414,14 @@ any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
 - Prompts are `templates/workbench/<kind>.md`, carried by the role. The backend never renders them.
 - Chats are linked to a file, a LaTeX project folder or a canvas in `workbench/chats.json`, owned by `lib/workbench/links.py`; renames rewrite it in SQL (`lib/project_rename.py`). After a move the next message tells the agent the new path.
 - A rename keeps the workbench and its Neovim session mounted, so unsaved text survives.
-- `lib/file_watch.py` watches a file through its parent folder: a watch on the file itself misses saves that replace it by rename.
+- `lib/file_watch.py` watches a file through its parent folder: a watch on the file itself misses saves that replace it by rename. Each folder's watch runs on while the followed set changes; a path that joins one is reported once, since a write before it would go unseen.
 - Users who share a project slug share its workbench folder.
 - Moving hosts needs the same absolute `GIGACHAD_BASE_DIR`, plus `~/.pi/agent/sessions`, `~/.pi/agent/harness-bridge` (archived and pinned marks, thread setups), `~/.pi/agent/factory/sessions` and `~/.local/state/gigachad-bot/threads`.
 
 ### LaTeX
 
 - `latex.project_of` finds the root document: a `% !TEX root` line in the first 5 lines, the file itself, `main.tex`, then the only root document of the folder. Other files (`.bib`, `.sty`) take the root of their folder or the two above. It never reads above the mount, or the home folder outside every mount.
-- Builds of one root document queue within a worker and a browser view, so two views can still build it at once. They publish the last good PDF atomically under a new name, so a viewer never reads a half-written file. Output lives in `.latex-build/`, hidden from file lists and watches; the diff view shows it unless git ignores it.
+- Builds of one root document run one after the other, whichever view or backend worker they come from (`lib/file_lock.py`). They publish the last good PDF atomically under a new name, so a viewer never reads a half-written file. Output lives in `.latex-build/`, hidden from file lists and watches; the diff view shows it unless git ignores it.
 - The browser queues a build on any change in the folder. Agents therefore never compile.
 - SyncTeX maps both ways (`lib/synctex.py`). Beamer reports only the end of a frame, so a clicked word refines the line.
 - A pasted image is stored in `imgs/`, beside a Markdown document or in the LaTeX project's folder, and inserted as a reference.

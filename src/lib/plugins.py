@@ -31,7 +31,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from lib.file_watch import FileWatcher
 from lib.plugin_runner import DATA_FOLDER, PAGE_FILE, SERVER_FILE, PageError, compile_page
-from lib.process_owner import owned_environment
+from lib.process_owner import owned_environment, user_program_environment
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
@@ -179,9 +179,9 @@ def _interpreter(project: Path | None) -> str:
 
 
 def _environment() -> dict[str, str]:
-    """The backend's environment without its own Python set-up, which would leak its packages into the project's Python."""
-    foreign = {"PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV"}
-    return owned_environment({key: value for key, value in os.environ.items() if key not in foreign})
+    """A user program's environment without the backend's Python set-up, which would leak its packages into the project's Python."""
+    foreign = {"PYTHONPATH", "PYTHONHOME"}
+    return owned_environment({key: value for key, value in user_program_environment().items() if key not in foreign})
 
 
 class _Server:
@@ -217,18 +217,13 @@ class _Server:
         server = cls(process, project, stamp, on_changed)
         try:
             async with asyncio.timeout(START_TIMEOUT_SECONDS):
-                greeting = await server._message()
+                server.actions = await server._loaded_actions()
         except TimeoutError:
             await server.stop()
             raise PluginFailed(f"server.py did not load within {START_TIMEOUT_SECONDS} s") from None
-        except BaseException:  # the caller left: nobody would stop the process
+        except BaseException:  # it does not load or the caller left: nobody else would stop the process
             await server.stop()
             raise
-        if greeting is None or "failed" in greeting:
-            reason = greeting["failed"] if greeting else await server._last_errors()
-            await server.stop()
-            raise PluginFailed(f"server.py does not load\n{reason}")
-        server.actions = greeting["ready"]
         server._readers.append(asyncio.create_task(server._read_answers()))
         return server
 
@@ -265,6 +260,18 @@ class _Server:
         assert self._process.stdout is not None
         line = await self._process.stdout.readline()
         return json.loads(line) if line else None
+
+    async def _loaded_actions(self) -> list[dict[str, Any]]:
+        """The actions the server offers once `server.py` is loaded.
+
+        A `changed` sent while loading is dropped: whoever starts the server reads its data afterwards.
+        """
+        while (message := await self._message()) is not None:
+            if "ready" in message:
+                return message["ready"]
+            if "failed" in message:
+                raise PluginFailed(f"server.py does not load\n{message['failed']}")
+        raise PluginFailed(f"server.py does not load\n{await self._last_errors()}")
 
     async def _read_answers(self) -> None:
         try:
@@ -421,6 +428,8 @@ class PluginHost:
 
         async def report(changed: str) -> None:
             path = Path(changed)
+            if path == plugin.folder:
+                return  # its watch started, no file of the plugin changed
             if path.is_relative_to(plugin.folder):
                 part = path.relative_to(plugin.folder).parts[0]
                 if part not in {DATA_FOLDER, "__pycache__"}:

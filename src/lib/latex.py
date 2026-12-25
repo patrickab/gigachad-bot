@@ -1,12 +1,18 @@
-r"""LaTeX builds with `latexmk` and tex projects.
+"""LaTeX builds with `latexmk` and tex projects.
 
-- `build` compiles one file into `<directory>/.latex-build`, one build at a time per file, without shell escape
+- `build` compiles one file into `<directory>/.latex-build`, without shell escape, one build at a time per file over all
+  backend workers
 - `build_output` locates one output of a root document in its build folder
 - `discard_build` deletes the outputs of a file that was renamed or replaced, so a build never shows or reuses another file's PDF
 - `project_of` finds the root document of any file of a tex project, `set_root` writes the `% !TEX root` comment that picks it
 - `is_build_output` tells the files that are not sources
-- `ensure_package` loads a package a pasted reference needs (`graphicx` for `\includegraphics`)
+- `ensure_package` loads a package a pasted reference needs (`graphicx` for an image)
 - `NEW_DOCUMENT` is the content of a new `.tex` file
+
+Traps and invariants:
+- A published PDF never changes, each build gets a name of its own: the viewer reads it by byte ranges
+- The build lock (`lib.file_lock`) lies outside `.latex-build`, so `discard_build` cannot remove it
+- `discard_build` does not wait for a running build
 """
 
 from __future__ import annotations
@@ -23,7 +29,7 @@ import shutil
 import signal
 import time
 
-from lib.async_utils import KeyedLocks
+from lib.file_lock import async_file_lock
 from lib.tex_source import COMMENT, plain_lines
 
 BUILD_DIRECTORY = ".latex-build"
@@ -57,7 +63,6 @@ _BARE_ERROR = re.compile(r"^! (?P<message>.+)$")
 _ERROR_LINE = re.compile(r"^l\.(?P<line>\d+)\b")
 _BARE_ERROR_LOOKAHEAD = 10
 
-_build_locks: KeyedLocks[Path] = KeyedLocks()
 log = logging.getLogger(__name__)
 
 
@@ -196,7 +201,7 @@ async def build(source: Path) -> LatexBuild:
     """
     if not is_latexmk_installed():
         raise LatexUnavailable("latexmk is not installed on the server, install a TeX distribution such as TeX Live")
-    async with _build_locks(source):
+    async with async_file_lock(f"latex-build:{source}"):
         started = time.monotonic()
         output_directory = source.parent / BUILD_DIRECTORY
         engine = engine_flag(await asyncio.to_thread(_read_head, source))

@@ -2,7 +2,9 @@
 
 - `run_shell` runs `bash -lc <command>` in the thread's folder as the host user, stdout and stderr merged, with Pi's
   `!` output cap (the last 2000 lines and 50 KB); the backend's own credentials stay out of its environment
-  (`lib.factory_cli`'s rule: the command has what Pi has)
+  (`lib.process_owner.user_program_environment`: the command has what Pi has)
+- A run ends when its shell exits. What the command left in the background goes on, and its output is read and dropped as
+  long as the backend runs: a closed pipe would end it at its next write
 - Pi's `!` had no timeout, but an HTTP request cannot wait forever: after `SHELL_TIMEOUT_SECONDS` the command's whole
   process group is killed and its exit code is None; a cancelled request kills it too
 - In a reading session (contract reading-session) the command sees the folder as a read-only mount, as the agent's turns do;
@@ -14,6 +16,7 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 import os
@@ -22,7 +25,7 @@ import signal
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
-from lib.factory_cli import _cli_environment
+from lib.process_owner import user_program_environment
 from lib.thread_ui_parts import PENDING_CONTEXT_KEY, WIDGET_ERROR_TOOL, UiPart
 
 if TYPE_CHECKING:
@@ -32,7 +35,7 @@ SHELL_TOOL = "shell"
 MAX_OUTPUT_LINES = 2000
 MAX_OUTPUT_BYTES = 50 * 1024
 SHELL_TIMEOUT_SECONDS = 600.0
-READ_CHUNK_BYTES = 64 * 1024
+OUTPUT_GRACE_SECONDS = 0.5
 _SHELL_BLOCK_START = "Ran `"
 _WIDGET_ERROR_BLOCK_START = "Script error in widget "
 
@@ -47,13 +50,22 @@ class ShellRun:
 
 
 @dataclass
-class _OutputTail:
-    """The last bytes of a stream, bounded while it is read."""
+class _OutputTail(asyncio.Protocol):
+    """The last bytes of a pipe, bounded while the event loop reads it to its end."""
 
     data: bytearray = field(default_factory=bytearray)
     is_cut: bool = False
+    is_closed: asyncio.Event = field(default_factory=asyncio.Event)
 
-    def add(self, chunk: bytes) -> None:
+    def connection_lost(self, _exc: Exception | None) -> None:
+        self.is_closed.set()
+
+    async def wait_for_rest(self) -> None:
+        """Wait for the pipe's end, only briefly: a background process may hold it open."""
+        with suppress(TimeoutError):
+            await asyncio.wait_for(self.is_closed.wait(), OUTPUT_GRACE_SECONDS)
+
+    def data_received(self, chunk: bytes) -> None:
         self.data += chunk
         if len(self.data) > 2 * MAX_OUTPUT_BYTES:
             del self.data[: len(self.data) - MAX_OUTPUT_BYTES]
@@ -79,38 +91,55 @@ def _read_only_mount(folder: Path) -> list[str]:
 
 async def run_shell(command: str, cwd: Path, *, is_read_only: bool = False) -> ShellRun:
     """Run *command* in *cwd*; `OSError` when the folder is gone or bash, or bubblewrap for a read-only run, cannot start."""
-    process = await asyncio.create_subprocess_exec(
-        *(_read_only_mount(cwd) if is_read_only else []),
-        "bash",
-        "-lc",
-        command,
-        cwd=cwd,
-        stdin=asyncio.subprocess.DEVNULL,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.STDOUT,
-        env=_cli_environment({}),
-        start_new_session=True,
-    )
     tail = _OutputTail()
+    process = await _start_shell(command, cwd, tail, is_read_only)
     is_timed_out = False
     try:
-        await asyncio.wait_for(_read_until_exit(process, tail), SHELL_TIMEOUT_SECONDS)
+        await asyncio.wait_for(process.wait(), SHELL_TIMEOUT_SECONDS)
+        await tail.wait_for_rest()
     except TimeoutError:
         is_timed_out = True
-        tail.add(f"\n[killed after {SHELL_TIMEOUT_SECONDS:g} s]".encode())
-    finally:
-        if process.returncode is None:
-            os.killpg(process.pid, signal.SIGKILL)
-            await process.wait()
+        await _kill_group(process, tail)
+        tail.data_received(f"\n[killed after {SHELL_TIMEOUT_SECONDS:g} s]".encode())
+    except asyncio.CancelledError:
+        await _kill_group(process, tail)
+        raise
     output, is_truncated = tail.text()
     return ShellRun(output, None if is_timed_out else process.returncode, is_truncated)
 
 
-async def _read_until_exit(process: asyncio.subprocess.Process, tail: _OutputTail) -> None:
-    assert process.stdout is not None
-    while chunk := await process.stdout.read(READ_CHUNK_BYTES):
-        tail.add(chunk)
+async def _start_shell(command: str, cwd: Path, tail: _OutputTail, is_read_only: bool) -> asyncio.subprocess.Process:
+    """Start *command* with its output going to *tail*.
+
+    The pipe is our own: with `asyncio.subprocess.PIPE`, `Process.wait` waits for the pipe's end instead of the shell's.
+    """
+    mount = _read_only_mount(cwd) if is_read_only else []
+    read_end, write_end = os.pipe()
+    try:
+        output = open(read_end, "rb", buffering=0)  # noqa: SIM115 -- the event loop closes it at the pipe's end
+        await asyncio.get_running_loop().connect_read_pipe(lambda: tail, output)
+        return await asyncio.create_subprocess_exec(
+            *mount,
+            "bash",
+            "-lc",
+            command,
+            cwd=cwd,
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=write_end,
+            stderr=asyncio.subprocess.STDOUT,
+            env=user_program_environment(),
+            start_new_session=True,
+        )
+    finally:
+        os.close(write_end)
+
+
+async def _kill_group(process: asyncio.subprocess.Process, tail: _OutputTail) -> None:
+    """End the shell and all it started, also when the shell itself has already exited."""
+    with suppress(ProcessLookupError):
+        os.killpg(process.pid, signal.SIGKILL)
     await process.wait()
+    await tail.wait_for_rest()
 
 
 def shell_part(command: str, run: ShellRun, is_context: bool) -> UiPart:

@@ -3,13 +3,17 @@
 - Consumes `genai_host.gateway_url()` with bearer `genai_host.token()`, a stored model selector becomes the gateway's id
   through `pi_models.gateway_model_id`
 - Provides raw chunk streaming (tools, `thinking_blocks`), a text stream with `<thought>` wrapping and a final usage
-  dict, a non-streaming text call, and the message and image helpers the callers build requests with
+  dict, a blocking text call, and the message and image helpers the callers build requests with
+- Closing or cancelling a stream closes its request at once, also before the first chunk, and the gateway then stops the
+  model. Read streams inside `aclosing`: leaving a bare `async for` early keeps the request open
 - A model the gateway does not serve raises `ModelNotServed` naming the stored selector
 """
 
 from __future__ import annotations
 
+import asyncio
 import base64
+from contextlib import aclosing, contextmanager
 from functools import lru_cache
 import io
 import math
@@ -22,10 +26,10 @@ from lib import genai_host
 from lib.pi_models import GatewayUnavailable, gateway_model_id
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import AsyncGenerator, Iterator
 
     import openai
-    from openai.types.chat import ChatCompletion, ChatCompletionChunk
+    from openai.types.chat import ChatCompletionChunk
 
 type Usage = dict[str, int]
 # Raw bytes, a `data:image/...` URI or an http(s) URL.
@@ -48,60 +52,88 @@ def _client(base_url: str, api_key: str) -> openai.OpenAI:
     return openai.OpenAI(base_url=base_url, api_key=api_key)
 
 
-def _create(selector: str, messages: list[dict[str, Any]], **kwargs: object) -> ChatCompletion | openai.Stream[ChatCompletionChunk]:
-    """`chat.completions.create` for a stored selector, gateway failures translated to errors naming it."""
+@lru_cache(maxsize=1)
+def _async_client(base_url: str, api_key: str) -> openai.AsyncOpenAI:
+    """The streaming counterpart of `_client`."""
     import openai
 
-    model = gateway_model_id(selector)
-    url = genai_host.gateway_url()
+    return openai.AsyncOpenAI(base_url=base_url, api_key=api_key)
+
+
+def _current_async_client() -> openai.AsyncOpenAI:
+    """The streaming client for the current gateway. Blocks: it reads the token file and may import the SDK."""
+    return _async_client(genai_host.gateway_url(), genai_host.token())
+
+
+@contextmanager
+def _gateway_errors(selector: str) -> Iterator[None]:
+    """Translate failures to start a completion into errors naming the stored selector or the gateway."""
+    import openai
+
     try:
-        return _client(url, genai_host.token()).chat.completions.create(model=model, messages=messages, **kwargs)
+        yield
     except openai.NotFoundError as exc:
         detail = exc.body.get("message") if isinstance(exc.body, dict) else None
         raise ModelNotServed(f"Model {selector} is not served by genai-host's gateway ({detail or exc.message}).") from exc
     except openai.APIConnectionError as exc:
-        raise GatewayUnavailable(f"genai-host's gateway at {url} does not answer ({exc}).") from exc
+        raise GatewayUnavailable(f"genai-host's gateway at {genai_host.gateway_url()} does not answer ({exc}).") from exc
 
 
-def stream(
+async def stream(
     model: str, messages: list[dict[str, Any]], *, tools: list[dict[str, Any]] | None = None, **kwargs: object
-) -> Iterator[ChatCompletionChunk]:
+) -> AsyncGenerator[ChatCompletionChunk, None]:
     """Stream a completion's raw chunks, usage last. *tools* are offered with `tool_choice` auto."""
     offered = {"tools": tools, "tool_choice": "auto"} if tools else {}
-    return _create(model, messages, stream=True, stream_options={"include_usage": True}, **offered, **kwargs)
+    client = await asyncio.to_thread(_current_async_client)
+    with _gateway_errors(model):
+        response = await client.chat.completions.create(
+            model=gateway_model_id(model),
+            messages=messages,
+            stream=True,
+            stream_options={"include_usage": True},
+            **offered,
+            **kwargs,
+        )
+    async with response:
+        async for chunk in response:
+            yield chunk
 
 
-def stream_text(model: str, messages: list[dict[str, Any]], **kwargs: object) -> Iterator[str | Usage]:
+async def stream_text(model: str, messages: list[dict[str, Any]], **kwargs: object) -> AsyncGenerator[str | Usage, None]:
     """Stream answer text with reasoning wrapped in `<thought>` tags, then one usage dict."""
     in_reasoning = False
-    for chunk in stream(model, messages, **kwargs):
-        if chunk.usage is not None:
-            yield {
-                "prompt_tokens": chunk.usage.prompt_tokens,
-                "completion_tokens": chunk.usage.completion_tokens,
-                "total_tokens": chunk.usage.total_tokens,
-            }
-            continue
-        if not chunk.choices:
-            continue
-        delta = chunk.choices[0].delta
-        if reasoning := getattr(delta, "reasoning_content", None):
-            if not in_reasoning:
-                in_reasoning = True
-                yield "<thought>\n"
-            yield reasoning
-        if delta.content:
-            if in_reasoning:
-                in_reasoning = False
-                yield "\n</thought>"
-            yield delta.content
+    async with aclosing(stream(model, messages, **kwargs)) as chunks:
+        async for chunk in chunks:
+            if chunk.usage is not None:
+                yield {
+                    "prompt_tokens": chunk.usage.prompt_tokens,
+                    "completion_tokens": chunk.usage.completion_tokens,
+                    "total_tokens": chunk.usage.total_tokens,
+                }
+                continue
+            if not chunk.choices:
+                continue
+            delta = chunk.choices[0].delta
+            if reasoning := getattr(delta, "reasoning_content", None):
+                if not in_reasoning:
+                    in_reasoning = True
+                    yield "<thought>\n"
+                yield reasoning
+            if delta.content:
+                if in_reasoning:
+                    in_reasoning = False
+                    yield "\n</thought>"
+                yield delta.content
     if in_reasoning:
         yield "\n</thought>"
 
 
 def text(model: str, messages: list[dict[str, Any]], **kwargs: object) -> str:
-    """One non-streaming completion's answer text."""
-    return _create(model, messages, **kwargs).choices[0].message.content or ""
+    """One non-streaming completion's answer text. Blocks until the model is done."""
+    client = _client(genai_host.gateway_url(), genai_host.token())
+    with _gateway_errors(model):
+        completion = client.chat.completions.create(model=gateway_model_id(model), messages=messages, **kwargs)
+    return completion.choices[0].message.content or ""
 
 
 def _image_url(img: ImageInput) -> str:

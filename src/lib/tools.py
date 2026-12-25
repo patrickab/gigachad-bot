@@ -17,7 +17,7 @@ from lib.toolcalling import Stage, ToolCatalog, ToolDefinition, ToolOutcome, san
 from lib.web_search import brave_sources, evidence_prompt, plan_query, source_label
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncGenerator
 
 
 TOOL_GUIDANCE = (
@@ -227,15 +227,15 @@ BUILTIN_TOOLS: ToolCatalog[ToolContext] = ToolCatalog(
 )
 
 
-async def stream_chat_with_tools(
+def stream_chat_with_tools(
     context: ToolContext,
     *,
     system_prompt: str,
     enabled: list[str],
     **kwargs: Any,  # noqa: ANN401 - completion options pass through to the provider
-) -> AsyncIterator[tuple[str, Any]]:
+) -> AsyncGenerator[tuple[str, Any], None]:
     """Stream one optional tool call and the answer, each call bound to *context* with its id."""
-    async for event in stream_tool_turn(
+    return stream_tool_turn(
         model=context.model,
         user_msg=context.user_msg,
         history=list(context.history),
@@ -246,5 +246,4 @@ async def stream_chat_with_tools(
         context_for_call=lambda tool_call_id: replace(context, tool_call_id=tool_call_id),
         guidance=TOOL_GUIDANCE,
         **kwargs,
-    ):
-        yield event
+    )

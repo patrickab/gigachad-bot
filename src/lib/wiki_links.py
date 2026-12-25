@@ -2,7 +2,7 @@
 
 A name not found beside the note is looked up in the listed files of each mount (`file_walk.walk_files`), so files the
 listings hide do not resolve there. Walking a mount takes seconds: each is walked only when a name still needs it, and at
-most once per note.
+most once per note. Fenced code blocks and inline code stay as written.
 """
 
 from __future__ import annotations
@@ -17,7 +17,55 @@ from lib.file_walk import walk_files
 from lib.mime import IMAGE_SUFFIXES
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Callable, Iterable, Iterator
+
+# A fence may stand in a quote or a list item. Backticks followed by another backtick in the line are inline code.
+_OPENING_FENCE = re.compile(r"(?P<indent>[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)*)(?P<fence>`{3,}(?!.*`)|~{3,})")
+_CLOSING_FENCE = re.compile(r"(?P<indent>[ \t>]*)(?P<fence>`{3,}|~{3,})\s*$")
+_MAX_EXTRA_FENCE_INDENT = 3
+# Closed by a run of as many backticks in the same paragraph.
+_CODE_SPAN = r"(?<![`\\])(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\r?\n)(?s:.))+?(?<!`)(?P=ticks)(?!`)"
+
+
+def _closes(line: str, opening: re.Match[str]) -> bool:
+    """Whether *line* ends the block of *opening*; a fence indented further is part of the code."""
+    closing = _CLOSING_FENCE.match(line)
+    if not closing:
+        return False
+    is_code = len(closing["indent"]) > len(opening["indent"]) + _MAX_EXTRA_FENCE_INDENT
+    return not is_code and closing["fence"].startswith(opening["fence"])
+
+
+def _split_fenced_blocks(content: str) -> Iterator[tuple[str, bool]]:
+    """The parts of *content* in order, each with whether it is a fenced code block; an unclosed one runs to the end."""
+    part: list[str] = []
+    opening: re.Match[str] | None = None
+    for line in content.splitlines(keepends=True):
+        if opening:
+            part.append(line)
+            if _closes(line, opening):
+                yield "".join(part), True
+                part, opening = [], None
+            continue
+        opening = _OPENING_FENCE.match(line)
+        if opening:
+            yield "".join(part), False
+            part = []
+        part.append(line)
+    yield "".join(part), opening is not None
+
+
+def _sub_outside_code(pattern: str, replace: Callable[[re.Match[str]], str], content: str) -> str:
+    """`re.sub` that leaves fenced code blocks and inline code spans as written."""
+    pattern_or_code_span = re.compile(f"{pattern}|{_CODE_SPAN}")
+
+    def _replace_unless_code(m: re.Match[str]) -> str:
+        return m.group(0) if m["ticks"] else replace(m)
+
+    return "".join(
+        part if is_code else pattern_or_code_span.sub(_replace_unless_code, part)
+        for part, is_code in _split_fenced_blocks(content)
+    )
 
 
 def _listed_paths_by_name(root: Path) -> dict[str, list[str]]:
@@ -85,7 +133,7 @@ def resolve_wiki_content(content: str, source_path: str, roots: Iterable[Path], 
         return f"[{name}](#file:{quote(str(found))})"
 
     # Embeds run first, since `![[x]]` would otherwise match the plain `[[x]]` link pass.
-    content = re.sub(r"!\[\[([^\]]+)\]\]", _repl_embed, content)
+    content = _sub_outside_code(r"!\[\[([^\]]+)\]\]", _repl_embed, content)
 
     def _repl_link(m: re.Match[str]) -> str:
         parts = m.group(1).split("|", 1)
@@ -96,7 +144,7 @@ def resolve_wiki_content(content: str, source_path: str, roots: Iterable[Path], 
             return f"[{display}](#file:{quote(str(found))})"
         return f"[{display}](#)"
 
-    content = re.sub(r"\[\[([^\]]+)\]\]", _repl_link, content)
+    content = _sub_outside_code(r"\[\[([^\]]+)\]\]", _repl_link, content)
 
     def _repl_rel_img(m: re.Match[str]) -> str:
         alt, src = m.group(1), m.group(2)
@@ -107,4 +155,4 @@ def resolve_wiki_content(content: str, source_path: str, roots: Iterable[Path], 
             return f"![{alt}](/api/fileviewer/raw?path={quote(str(resolved))})"
         return m.group(0)
 
-    return re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", _repl_rel_img, content)
+    return _sub_outside_code(r"!\[([^\]]*)\]\(([^)]+)\)", _repl_rel_img, content)

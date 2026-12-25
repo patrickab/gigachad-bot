@@ -6,7 +6,7 @@ import subprocess
 
 import pytest
 
-from lib.factory_task_code import FactoryTaskRef, TaskCodeUnavailable, export_task_code, task_diff
+from lib.factory_task_code import MAX_PATCH_CHARS, FactoryTaskRef, TaskCodeUnavailable, export_task_code, task_diff
 
 TASK_ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
 
@@ -74,6 +74,40 @@ def test_the_patch_names_an_umlaut_file_by_the_path_of_the_file_list(task, workt
     assert "für.md" in {file.path for file in diff.files}
     assert "diff --git a/für.md b/für.md" in diff.diff.splitlines()
     assert "+++ b/für.md" in diff.diff.splitlines()
+
+
+def test_a_file_that_is_not_utf8_is_in_the_patch(task, worktree):
+    (worktree / "edit.txt").write_bytes("Müller\n".encode("latin-1"))
+
+    assert "+M\N{REPLACEMENT CHARACTER}ller" in task_diff(task).diff.splitlines()
+
+
+TOO_LARGE = "x\n" * MAX_PATCH_CHARS
+HALF_THE_LIMIT = "x" * (MAX_PATCH_CHARS // 2)
+
+
+@pytest.mark.parametrize(
+    ("contents", "omitted"),
+    [
+        ({"0-first.txt": TOO_LARGE}, {"0-first.txt": "added"}),
+        ({"edit.txt": TOO_LARGE, "z-last.txt": "z\n"}, {"edit.txt": "modified"}),
+        ({"y.txt": HALF_THE_LIMIT, "z.txt": HALF_THE_LIMIT}, {"z.txt": "added"}),
+        ({"uv.lock": TOO_LARGE, "z-last.txt": "z\n"}, {"uv.lock": "added"}),
+    ],
+)
+def test_a_patch_over_the_limit_holds_whole_files_and_names_the_others(task, worktree, contents, omitted):
+    whole_patch = task_diff(task).diff
+    for name, content in contents.items():
+        (worktree / name).write_text(content)
+
+    diff = task_diff(task)
+
+    assert len(diff.diff) <= MAX_PATCH_CHARS
+    assert {file.path: file.status for file in diff.omitted} == omitted
+    shown_files = {line.split(" b/")[1] for line in diff.diff.splitlines() if line.startswith("diff --git ")}
+    assert shown_files == {file.path for file in diff.files} - omitted.keys()
+    untouched_sections = [f"diff --git{section}" for section in whole_patch.split("diff --git")[1:] if "edit.txt" not in section]
+    assert all(section in diff.diff for section in untouched_sections)
 
 
 def test_a_folder_holding_another_branch_diffs_the_task_branch(task, worktree):

@@ -1,4 +1,4 @@
-"""The preview cleanup drops the live previews of ended workspaces and nothing else.
+"""The preview cleanup drops the previews of ended workspaces, removed tasks and long gone reviews, and nothing else.
 
 - The factory's answer is fake, the databases are real ones on the test server (`POSTGRES_TEST_DATABASE_URL`)
 - That server may hold the real previews of open workspaces: every test looks only at databases under a prefix of its
@@ -7,8 +7,10 @@
 
 import asyncio
 from collections.abc import Callable, Iterator
+import os
 from pathlib import Path
 import socket
+import time
 from typing import Any
 from uuid import uuid4
 
@@ -81,10 +83,16 @@ def _answer(*open_ids: str) -> dict[str, Any]:
     return {"version": 1, "workspaces": [{"id": workspace_id, "state": "open"} for workspace_id in open_ids]}
 
 
-def _fake_factory(monkeypatch: pytest.MonkeyPatch, answer: Callable[[], Any]) -> None:
+def _task_answer(*task_ids: str) -> dict[str, Any]:
+    return {"tasks": [{"id": task_id, "state": "done"} for task_id in task_ids]}
+
+
+def _fake_factory(
+    monkeypatch: pytest.MonkeyPatch, answer: Callable[[], Any], task_answer: Callable[[], Any] = _task_answer,
+) -> None:
     async def factory_call(action: str, params: dict[str, Any]) -> Any:  # noqa: ANN401 - the core's JSON
-        assert (action, params) == ("workspaces.list", {})
-        return answer()
+        assert params == {}
+        return {"workspaces.list": answer, "tasks.list": task_answer}[action]()
 
     monkeypatch.setattr(factory_cli, "factory_call", factory_call)
 
@@ -123,6 +131,72 @@ def test_an_ended_workspaces_preview_goes_with_its_processes_directory_and_datab
         workspace_preview.forget(workspace_id)
 
 
+def _start(state_root: Path, tmp_path: Path, key: str) -> factory_preview.PreviewState:
+    """The state of a running task or review preview under state key *key*, with a database."""
+    checkout = tmp_path / f"checkout-{key}"
+    checkout.mkdir()
+    (state_root / key).mkdir()
+    config = factory_preview.PreviewConfig.model_validate(PREVIEW_SECTION)
+    paths = {"repo_path": str(checkout)}
+    state = factory_preview._new_state(key, config, paths, with_review_gate=False)
+    assert state.database is not None
+    factory_preview._create_empty_database(state.database)
+    factory_preview._start_processes(state, config, checkout, paths, with_review_gate=False)
+    return state
+
+
+def _make_overaged(directory: Path) -> None:
+    started_at = time.time() - preview_cleanup.REVIEW_MAX_AGE_SECONDS - 60
+    os.utime(directory, (started_at, started_at))
+
+
+@requires_proc
+def test_previews_of_removed_tasks_and_overaged_reviews_end_and_the_others_run_on(server, state_root, tmp_path, monkeypatch):
+    first_port = _free_port()
+    monkeypatch.setattr(factory_preview, "PREVIEW_PORTS", range(first_port, first_port + 20))
+    removed_task, listed_task = str(uuid4()), str(uuid4())
+    overaged_review, fresh_review = f"review-{uuid4()}", f"review-{uuid4()}"
+    _fake_factory(monkeypatch, _answer, lambda: _task_answer(listed_task))
+    keys = (removed_task, listed_task, overaged_review, fresh_review)
+    try:
+        states = {key: _start(state_root, tmp_path, key) for key in keys}
+        _make_overaged(state_root / overaged_review)
+
+        assert asyncio.run(preview_cleanup.sweep()) == 2
+
+        for key in (removed_task, overaged_review):
+            assert still_running([process.pid for process in states[key].processes], 5) == []
+            assert not (state_root / key).exists()
+            assert not server.has(states[key].database)
+        for key in (listed_task, fresh_review):
+            assert factory_preview._ended_process(states[key]) is None
+            assert (state_root / key / "state.json").exists()
+            assert server.has(states[key].database)
+    finally:
+        for key in keys:
+            factory_preview.stop_preview(key)
+
+
+@pytest.mark.parametrize("failing_action", ["workspaces.list", "tasks.list"])
+def test_no_task_or_review_preview_ends_when_the_factory_cannot_be_asked(server, state_root, monkeypatch, failing_action):
+    def failed() -> Any:  # noqa: ANN401 - never answers
+        raise FactoryCallError("failed", "The factory command timed out.")
+
+    if failing_action == "workspaces.list":
+        _fake_factory(monkeypatch, failed)
+    else:
+        _fake_factory(monkeypatch, _answer, failed)
+    directories = [state_root / str(uuid4()), state_root / f"review-{uuid4()}"]
+    for directory in directories:
+        directory.mkdir()
+        _make_overaged(directory)
+
+    with pytest.raises(FactoryCallError):
+        asyncio.run(preview_cleanup.sweep())
+
+    assert all(directory.exists() for directory in directories)
+
+
 @requires_proc
 def test_the_cleanup_looks_for_the_names_live_previews_give_their_databases(database_url, tmp_path, monkeypatch):
     monkeypatch.setenv("GIGACHAD_PREVIEW_DATABASE_URL", database_url)
@@ -136,14 +210,14 @@ def test_the_cleanup_looks_for_the_names_live_previews_give_their_databases(data
 
 
 def test_only_what_ended_workspaces_left_goes(server, state_root, monkeypatch):
-    ended_database, ended_directory, open_id = (str(uuid4()) for _ in range(3))
+    ended_database, ended_directory, open_id, task_id = (str(uuid4()) for _ in range(4))
     kept_ids = {open_id, "ws-suite", uuid4().hex, f"{uuid4()}-next"}
     for workspace_id in {ended_database, *kept_ids}:
         server.create(workspace_id)
-    kept_directories = {f"live-{workspace_id}" for workspace_id in kept_ids} | {str(uuid4()), f"review-{uuid4()}"}
+    kept_directories = {f"live-{workspace_id}" for workspace_id in kept_ids} | {task_id, f"review-{uuid4()}"}
     for name in {f"live-{ended_directory}", *kept_directories}:
         (state_root / name).mkdir()
-    _fake_factory(monkeypatch, lambda: _answer(open_id))
+    _fake_factory(monkeypatch, lambda: _answer(open_id), lambda: _task_answer(task_id))
 
     asyncio.run(preview_cleanup.sweep())
 
@@ -223,12 +297,12 @@ def test_a_drop_that_fails_stops_no_other_and_is_tried_again(server, state_root,
         server.create(workspace_id)
     _fake_factory(monkeypatch, _answer)
 
-    def forget(workspace_id: str) -> None:
-        if workspace_id == failing_id:
+    def stop_preview(key: str) -> None:
+        if key == f"live-{failing_id}":
             raise factory_preview.PreviewError("The preview database could not be dropped")
 
     with monkeypatch.context() as failing:
-        failing.setattr(preview_cleanup, "forget", forget)
+        failing.setattr(preview_cleanup, "stop_preview", stop_preview)
         asyncio.run(preview_cleanup.sweep())
     assert server.ids() == {failing_id}
 

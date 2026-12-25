@@ -9,6 +9,7 @@
 from collections.abc import Callable
 import os
 from pathlib import Path
+import shutil
 import signal
 import socket
 import subprocess
@@ -98,6 +99,7 @@ def slots(tmp_path, monkeypatch):
     monkeypatch.setattr(app_slots, "_load", lambda: 0.0)
     monkeypatch.setattr(app_slots, "SHORTAGE_WAIT_SECONDS", 0.0)
     monkeypatch.setattr(app_slots, "POLL_SECONDS", 0.02)
+    monkeypatch.setattr(app_slots, "PORT_RESERVE", 0)
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         first = probe.getsockname()[1]
@@ -246,8 +248,63 @@ def test_the_app_of_a_dead_claimant_is_free_and_an_unused_one_ends(worktrees):
 
 def _age(seconds: float) -> None:
     (state,) = app_slots._states()
+    _age_slot(state.task_id, seconds)
+
+
+def _age_slot(slot: str, seconds: float) -> None:
+    state = app_slots._read(slot)
     state.used_at -= seconds
     factory_preview._write_state(state)
+
+
+def _stopped_slot(holder: str, worktree: Path) -> str:
+    """A slot *holder* released, its app ended for want of use."""
+    slot = claim("main", holder, worktree).slot
+    release(holder)
+    _age_slot(slot, 1801)
+    assert maintain() == {slot: "stopped"}
+    return slot
+
+
+def test_a_long_unused_stopped_slot_is_removed_and_its_ports_are_free_again(worktrees):
+    a, _ = worktrees
+    slot = _stopped_slot("agent-a", a)
+    (state,) = app_slots._states()
+    assert maintain() == {}
+    _age(app_slots.REMOVE_SECONDS)
+    assert maintain() == {slot: "removed"}
+    assert not factory_preview._task_directory(slot).exists()
+    assert slot not in git(a, "worktree", "list")
+    assert factory_preview._allocate_ports(list(state.ports)) == state.ports
+
+
+def test_scarce_ports_remove_the_longest_unused_stopped_slot_first(worktrees, monkeypatch):
+    a, b = worktrees
+    claim("main", "agent-a", a)
+    longest_unused = _stopped_slot("agent-b", b)
+    release("agent-a")
+    (other,) = {state.task_id for state in app_slots._states()} - {longest_unused}
+    _age_slot(other, 1801)
+    assert maintain() == {other: "stopped"}
+    _age_slot(longest_unused, 100)
+    monkeypatch.setattr(app_slots, "PORT_RESERVE", 5)  # of 8 ports each slot takes 2
+    assert maintain() == {longest_unused: "removed"}
+    assert maintain() == {}
+
+
+@pytest.mark.parametrize("is_held", [True, False], ids=["held", "just released"])
+def test_scarce_ports_leave_a_held_or_recently_used_slot_without_processes(worktrees, monkeypatch, is_held):
+    a, _ = worktrees
+    claim("main", "agent-a", a)
+    if is_held:
+        _age(1700)
+    else:
+        release("agent-a")
+    (state,) = app_slots._states()
+    app_slots._end(state, set(_pids()))
+    monkeypatch.setattr(app_slots, "PORT_RESERVE", 8)
+    assert maintain() == {}
+    assert app_slots._states() == [state]
 
 
 @pytest.mark.skipif(not find_user_manager(), reason="needs a systemd user manager")
@@ -366,6 +423,36 @@ def in_background(slots):
     yield start
     for thread in threads:
         thread.join()
+
+
+def test_a_slot_being_removed_is_not_claimed_and_keeps_no_other_claim_waiting(worktrees, monkeypatch, in_background):
+    a, b = worktrees
+    removed_slot = _stopped_slot("agent-a", a)
+    (state,) = app_slots._states()
+    _age(app_slots.REMOVE_SECONDS)
+    is_removing, may_finish = threading.Event(), threading.Event()
+    remove_tree = shutil.rmtree
+
+    def remove_tree_slowly(path, *args, **kwargs):
+        if Path(path) == app_slots._checkout(state):
+            is_removing.set()
+            may_finish.wait()
+        remove_tree(path, *args, **kwargs)
+
+    monkeypatch.setattr(shutil, "rmtree", remove_tree_slowly)
+    upkeep, upkeep_errors = in_background(maintain)
+    try:
+        assert is_removing.wait(10)
+        claimed: list[app_slots.Claimed] = []
+        claiming, _ = in_background(lambda: claimed.append(claim("main", "agent-b", b)))
+        claiming.join(20)
+        (answer,) = claimed
+        assert (answer.slot != removed_slot, _page(answer.url)) == (True, "b")
+    finally:
+        may_finish.set()
+    upkeep.join(10)
+    assert upkeep_errors == []
+    assert [state.task_id for state in app_slots._states()] == [answer.slot]
 
 
 def test_a_release_ends_a_claim_that_waits_for_memory(worktrees, monkeypatch, in_background):

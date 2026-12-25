@@ -82,8 +82,12 @@ vi.mock("../AssistedConsoleEditor", () => ({
   ),
 }))
 vi.mock("@/components/content/LaTeXMarkdown", () => ({
-  LaTeXMarkdown: ({ content }: { content: string }) => <output data-testid="rendered-markdown">{content}</output>,
+  LaTeXMarkdown: ({ content, onContentChange }: { content: string; onContentChange?: (next: string) => void }) => {
+    preview.edit = onContentChange
+    return <output data-testid="rendered-markdown">{content}</output>
+  },
 }))
+const preview = vi.hoisted(() => ({ edit: undefined as ((next: string) => void) | undefined }))
 // The drawing surface has its own tests; here a click stands for a drawn page
 vi.mock("../canvas/CanvasEditor", () => ({
   CanvasEditor: ({ doc, onChange }: { doc: CanvasDocument; onChange: (next: CanvasDocument) => void }) => (
@@ -113,6 +117,7 @@ async function changeStored(key: string) {
   await act(async () => { changeFeed.listeners.forEach((listener) => listener({ resource_kind: "document", resource_key: key } as ChangeEvent)) })
 }
 
+const showPreview = async () => fireEvent.click(await screen.findByRole("button", { name: "Preview" }))
 const documentText = () => screen.findByRole("textbox", { name: "Document text" })
 const type = (textbox: HTMLElement, value: string) => fireEvent.change(textbox, { target: { value } })
 const pressSave = () => fireEvent.keyDown(document, { key: "s", ctrlKey: true })
@@ -244,6 +249,30 @@ it("Neovim's text is saved without a base, its session merged the file already",
   expect(api.writeRootFile).toHaveBeenLastCalledWith(PATH, "merged by Neovim", undefined)
 })
 
+it("a preview edit beside Neovim is saved over the text it was made from, and Neovim takes the merged text", async () => {
+  neovim.enabled = true
+  render(<TextDocumentEditor path={PATH} slug="" onClose={vi.fn()} />)
+  await showPreview()
+  api.writeRootFile.mockResolvedValueOnce("theirs\nmine")
+  api.loadFileViewerText.mockResolvedValue("theirs\nmine")
+  await act(async () => preview.edit?.("one\nmine"))
+  expect(api.writeRootFile).toHaveBeenLastCalledWith(PATH, "one\nmine", "one")
+  await waitFor(() => expect(neovim.setContent).toHaveBeenLastCalledWith("theirs\nmine", PATH))
+  expect(screen.getByTestId("rendered-markdown").textContent).toBe("theirs\nmine")
+})
+
+it("a refused preview edit beside Neovim says so and never reaches Neovim's buffer", async () => {
+  neovim.enabled = true
+  render(<TextDocumentEditor path={PATH} slug="" onClose={vi.fn()} />)
+  await showPreview()
+  api.writeRootFile.mockRejectedValueOnce(new api.ApiError("The file changed on disk", 409))
+  api.loadFileViewerText.mockResolvedValue("theirs")
+  await act(async () => preview.edit?.("mine"))
+  expect(await screen.findByRole("alert")).toHaveTextContent(/edit was not saved/)
+  await waitFor(() => expect(screen.getByTestId("rendered-markdown")).toHaveTextContent("theirs"))
+  expect(neovim.setContent).not.toHaveBeenCalledWith("mine", PATH)
+})
+
 it.each([
   ["arrives", (read: PromiseWithResolvers<string>) => read.resolve("theirs")],
   ["fails", (read: PromiseWithResolvers<string>) => read.reject(new api.ApiError())],
@@ -348,6 +377,18 @@ it("a Neovim document gets the followed text through setContent", async () => {
 
   await changeOnDisk(PATH, "two")
   expect(neovim.setContent).toHaveBeenCalledWith("two", PATH)
+})
+
+it("a render that changes nothing hands the memoized preview the same edit callback beside Neovim", async () => {
+  neovim.enabled = true
+  const editor = <TextDocumentEditor path={PATH} slug="" onClose={vi.fn()} />
+  const { rerender } = render(editor)
+  await showPreview()
+  const editBefore = preview.edit
+  expect(editBefore).toBeDefined()
+
+  rerender(<TextDocumentEditor {...editor.props} onClose={vi.fn()} />)
+  expect(preview.edit).toBe(editBefore)
 })
 
 it("a Neovim document is not pushed the text it already has", async () => {

@@ -1,14 +1,18 @@
 """Single seam for all chat-file I/O, validation, indexing, and cleanup.
 
-- A save that names the revision it was read at is guarded by it. Every other write of a chat file is unguarded, the last
-  writer wins
-- The `project.json` a delete rewrites is guarded by its revision, as `lib.project_store` writes it at the same time
+- Every write and delete of a chat this store read is guarded by the revision it read, so none removes a turn another device
+  stored meanwhile. The same holds for the `project.json` a delete rewrites, as `lib.project_store` writes it at the same time
+- After a conflict an operation runs again on what is stored then. Only a save that names the revision its client read is
+  refused, and pruning in a listing leaves the newer chat alone
+- A save that names no revision still replaces the stored messages: its client asked for no check
+- An unreadable chat file has no revision here, it is written and deleted unguarded
 - A branch copies its parent's messages, so a chat can show uploads and sandbox files stored under another chat's ID
 - Works with `lib.references`, which cleans up what a delete or merge records in `Released`
 """
 
 from __future__ import annotations
 
+from contextlib import suppress
 from dataclasses import dataclass, field
 import json
 from pathlib import PurePosixPath
@@ -17,7 +21,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote
 import uuid
 
-from lib.data_store import DataStore, Meta, Revision, StorageConflictError, StorageNotFoundError, validate_key
+from lib.data_store import ABSENT, DataStore, Meta, Revision, StorageConflictError, StorageNotFoundError, validate_key
 from lib.json_docs import JsonDocs
 from lib.storage_namespace import CHAT, MEMORY, META_JSON, PROJECT_JSON, library_pdf, project_json, upload_id
 
@@ -28,7 +32,7 @@ if TYPE_CHECKING:
     from lib.references import Released
 
 
-# Tries of a guarded read-modify-write of `project.json` before it gives up, one per concurrent writer (parallel uploads).
+# Tries of a guarded read-modify-write before it gives up, one per concurrent writer (parallel uploads, chats on other devices).
 GUARDED_ATTEMPTS = 10
 
 
@@ -74,11 +78,16 @@ class Chat:
 
 @dataclass
 class ChatTxn:
-    """The writes and deletes of one tree operation, committed together. A write with an `expected` revision is guarded by it."""
+    """The writes and deletes of one tree operation, committed together.
+
+    - A key with an `expected` revision is guarded by it
+    - `continued` holds the revision each moved chat had at its old key, so its count goes on at the new one
+    """
 
     writes: dict[str, dict[str, Any]] = field(default_factory=dict)
     deletes: list[str] = field(default_factory=list)
     expected: dict[str, Revision] = field(default_factory=dict)
+    continued: dict[str, Revision] = field(default_factory=dict)
 
 
 class ChatStore:
@@ -109,10 +118,22 @@ class ChatStore:
             return None
         return parts[0]
 
-    def _read(self, key: str) -> Chat | None:
-        """The chat at *key*, None when it is missing or unreadable."""
-        raw = self._docs.read(key)
-        return None if raw is None else Chat.from_raw(raw)
+    def _read(self, key: str) -> tuple[Chat | None, Revision | None]:
+        """The chat at *key* and the revision that guards its rewrite: `ABSENT` when missing, (None, None) when unreadable."""
+        try:
+            raw, revision = self._docs.read_with_revision(key)
+        except StorageNotFoundError:
+            return None, ABSENT
+        except ValueError:
+            return None, None
+        return Chat.from_raw(raw), revision
+
+    def _read_for(self, txn: ChatTxn, key: str) -> Chat | None:
+        """The chat at *key*, None when it is missing or unreadable. What *txn* does to it is guarded by the revision read."""
+        chat, revision = self._read(key)
+        if revision is not None:
+            txn.expected[key] = revision
+        return chat
 
     def _find(self, chat_id: str) -> str | None:
         """Key of the chat with this ID, building the index on first use."""
@@ -138,10 +159,20 @@ class ChatStore:
                 self._chat_id_index[data["chat_id"]] = key
 
     def _commit(self, txn: ChatTxn) -> None:
-        """Apply a tree operation in one transaction. Raises StorageConflictError when a guarded write is stale."""
+        """Apply a tree operation in one transaction. Raises StorageConflictError when a guarded write or delete is stale."""
         meta = {key: m for key, data in txn.writes.items() if _is_chat_key(key) and (m := _tree_meta(data)) is not None}
-        self._docs.apply(txn.writes.items(), txn.deletes, meta=meta, expected=txn.expected)
+        self._docs.apply(txn.writes.items(), txn.deletes, meta=meta, expected=txn.expected, continued=txn.continued)
         self._reindex(txn.writes, txn.deletes)
+
+    def _on_stored_chats[T](self, operation: Callable[[], T]) -> T:
+        """Run the guarded read-modify-write *operation*, again from its reads after each conflict with another writer."""
+        for _ in range(GUARDED_ATTEMPTS):
+            try:
+                return operation()
+            except StorageConflictError:
+                # The other writer may have moved or deleted a chat
+                self.invalidate_index()
+        raise StorageConflictError("The chat or its project kept changing on another device; try again")
 
     def load(self, filename: str) -> dict[str, Any] | None:
         """Load a chat file and its revision in one read. Returns None on failure."""
@@ -153,35 +184,43 @@ class ChatStore:
         return {**Chat.from_raw(raw).as_dict(), "revision": revision.token}
 
     def save(self, filename: str, data: dict[str, Any] | None = None) -> dict[str, str]:
-        """Write a chat file, merging *data* over the stored chat.
+        """Write a chat file, merging *data* over the stored chat. A file that holds another chat raises ValueError.
 
         With an `expected_revision` in *data*, raises StorageConflictError unless the stored chat still has that revision.
         """
         key = self._key(filename)
-        existing = self._read(key)
+        expected_revision = data.get("expected_revision") if data else None
+        if expected_revision is not None:
+            revision = self._save_over(key, data, Revision(expected_revision))
+        else:
+            revision = self._on_stored_chats(lambda: self._save_over(key, data))
+        return {"status": "ok", "filename": str(filename), "revision": revision.token}
+
+    def _save_over(self, key: str, data: dict[str, Any] | None, expected: Revision | None = None) -> Revision:
+        """Merge *data* over the chat stored right now, which must have the revision *expected* when given."""
+        existing, stored_revision = self._read(key)
         if existing and existing.chat_id and data and data.get("chat_id") and existing.chat_id != data["chat_id"]:
             raise ValueError("Chat ID mismatch")
+        if expected is not None and expected != stored_revision:
+            raise StorageConflictError(f"{key} changed on another device; reload before saving")
         payload = _build_payload(data, existing.as_dict() if existing else None)
         meta = _tree_meta(payload) if _is_chat_key(key) else None
-        expected_revision = data.get("expected_revision") if data else None
-        expected = None if expected_revision is None else Revision(expected_revision)
-        revision = self._docs.write(key, payload, expected=expected, meta=meta)
+        revision = self._docs.write(key, payload, expected=stored_revision, meta=meta)
         self._reindex({key: payload}, [])
-        return {"status": "ok", "filename": str(filename), "revision": revision.token}
+        return revision
 
     def delete(self, filename: str, *, released: Released | None = None) -> dict[str, str]:
         """Delete a single chat file. Updates parent children array and project tab registry if applicable."""
         key = self._key(filename)
         if not self._docs.exists(key):
             raise FileNotFoundError(filename)
-        nodes = {key: self._read(key)}
         if self._docs.is_dir(key):
             # A folder holds no chat of its own: it goes with everything under it.
             if released is not None:
                 self.release_chats_under(key, self._project_slug(f"{key}/_"), released)
             self._docs.delete(key, recursive=True)
             self.invalidate_index()
-        self._delete_nodes(nodes, released)
+        self._delete_nodes(lambda txn: {key: self._read_for(txn, key)}, released)
         return {"status": "ok"}
 
     def cascade_delete(self, filename: str, *, released: Released | None = None) -> dict[str, Any]:
@@ -189,46 +228,43 @@ class ChatStore:
         root = self._key(filename)
         if not self._docs.exists(root):
             raise FileNotFoundError(filename)
-        nodes: dict[str, Chat | None] = {}
-        queue = [root]
-        while queue:
-            current = queue.pop(0)
-            chat = nodes[current] = self._read(current)
-            for child in chat.children if chat else []:
-                child_key = self._find(child.get("chat_id", ""))
-                if child_key and child_key not in nodes and child_key not in queue and self._docs.exists(child_key):
-                    queue.append(child_key)
-        self._delete_nodes(nodes, released)
-        return {"status": "ok", "deleted": [self._rel(key) for key in nodes]}
+
+        def conversation(txn: ChatTxn) -> dict[str, Chat | None]:
+            chat = self._read_for(txn, root)
+            return {root: chat, **(self._descendants(txn, chat) if chat else {})}
+
+        deleted = self._delete_nodes(conversation, released)
+        return {"status": "ok", "deleted": [self._rel(key) for key in deleted]}
 
     def release_chats_under(self, directory: str, slug: str | None, released: Released) -> None:
         """Record every chat stored under the storage key *directory* in *released*, read from meta, before it is deleted."""
         for meta in self._metas(directory, _is_chat_key).values():
             _record_released(released, slug, meta)
 
-    def _delete_nodes(self, nodes: dict[str, Chat | None], released: Released | None) -> None:
-        """Delete *nodes*, detaching them from parents and project tabs in the same commit, and record them in *released*.
+    def _delete_nodes(self, read_nodes: Callable[[ChatTxn], dict[str, Chat | None]], released: Released | None) -> list[str]:
+        """Delete the chats *read_nodes* reads for the transaction it is given, as they are stored then, and answer their keys.
 
-        Their uploads and derived data are cleaned up by the caller after this commit, never before.
+        - They are detached from parents and project tabs in the same commit, and recorded in *released*
+        - Their uploads and derived data are cleaned up by the caller after this commit, never before
         """
-        slugs = {key: self._project_slug(key) for key in nodes}
-        for _ in range(GUARDED_ATTEMPTS):
-            try:
-                self._commit(self._deletion(nodes, slugs))
-            except StorageConflictError:
-                continue
-            break
-        else:
-            raise StorageConflictError("The project kept changing while its chat was deleted")
-        if released is None:
-            return
-        for key, chat in nodes.items():
-            if chat:
-                _record_released(released, slugs[key], _tree_meta(chat.as_dict()))
+        def delete() -> tuple[dict[str, Chat | None], dict[str, str | None]]:
+            txn = ChatTxn()
+            nodes = read_nodes(txn)
+            slugs = {key: self._project_slug(key) for key in nodes}
+            self._stage_deletion(txn, nodes, slugs)
+            self._commit(txn)
+            return nodes, slugs
 
-    def _deletion(self, nodes: dict[str, Chat | None], slugs: dict[str, str | None]) -> ChatTxn:
-        """The deletion of *nodes*, with the parents and project tabs as stored right now."""
-        txn = ChatTxn(deletes=list(nodes))
+        nodes, slugs = self._on_stored_chats(delete)
+        if released is not None:
+            for key, chat in nodes.items():
+                if chat:
+                    _record_released(released, slugs[key], _tree_meta(chat.as_dict()))
+        return list(nodes)
+
+    def _stage_deletion(self, txn: ChatTxn, nodes: dict[str, Chat | None], slugs: dict[str, str | None]) -> None:
+        """Stage the deletion of *nodes*, with the parents and project tabs as stored right now."""
+        txn.deletes = [key for key in nodes if txn.expected.get(key) != ABSENT]
         for key, chat in nodes.items():
             if chat and chat.chat_id:
                 parent_key = self._find(chat.parent_id) if chat.parent_id else None
@@ -237,12 +273,11 @@ class ChatStore:
                     self._stage_detach(txn, parent_key, chat.chat_id)
             if slug := slugs[key]:
                 self._stage_tab_removal(txn, slug, PurePosixPath(key).name)
-        return txn
 
     def _stage_detach(self, txn: ChatTxn, parent_key: str, child_chat_id: str) -> None:
         parent = txn.writes.get(parent_key)
         if parent is None:
-            chat = self._read(parent_key)
+            chat = self._read_for(txn, parent_key)
             if chat is None:
                 return
             parent = chat.as_dict()
@@ -281,29 +316,44 @@ class ChatStore:
 
     def move(self, filename: str, target_dir: str) -> dict[str, str]:
         """Move a chat into project *target_dir* (empty for root) with a root chat's descendants. Name clashes get a numeric suffix."""
+        return self._on_stored_chats(lambda: self._move(filename, target_dir))
+
+    def _move(self, filename: str, target_dir: str) -> dict[str, str]:
         src = self._key(filename)
         if not self._docs.exists(src):
             raise FileNotFoundError(filename)
-        chat = self._read(src)
+        txn = ChatTxn()
+        chat = self._read_for(txn, src)
         if target_dir and not self._docs.exists(f"{self._key(target_dir)}/{PROJECT_JSON}"):
             raise ValueError(f"'{target_dir}' is not a project")
         dst_dir = self._key(target_dir) if target_dir else CHAT
 
-        txn = ChatTxn()
         if chat and chat.parent_id is None and chat.children:
-            for child_key, child in self._descendants(chat).items():
-                target = f"{dst_dir}/{PurePosixPath(child_key).name}"
+            for child_key, child in self._descendants(txn, chat).items():
                 # A descendant already in the target directory is rewritten in place.
-                if target != child_key:
-                    target = self._free_key(txn, dst_dir, PurePosixPath(child_key).name)
-                    txn.deletes.append(child_key)
-                txn.writes[target] = _build_payload(child.as_dict() if child else None)
+                if f"{dst_dir}/{PurePosixPath(child_key).name}" == child_key:
+                    txn.writes[child_key] = _build_payload(child.as_dict() if child else None)
+                else:
+                    self._stage_move(txn, child_key, child, dst_dir)
 
-        dst = self._free_key(txn, dst_dir, PurePosixPath(src).name)
-        txn.writes[dst] = _build_payload(chat.as_dict() if chat else None)
-        txn.deletes.append(src)
+        dst = self._stage_move(txn, src, chat, dst_dir)
         self._commit(txn)
         return {"status": "ok", "new_path": self._rel(dst)}
+
+    def _stage_move(self, txn: ChatTxn, source: str, chat: Chat | None, directory: str) -> str:
+        """Move *chat*, read for *txn* at *source*, to a free key in *directory* and answer that key."""
+        target = self._free_key(txn, directory, PurePosixPath(source).name)
+        self._stage_new(txn, target, _build_payload(chat.as_dict() if chat else None))
+        if source in txn.expected:
+            txn.continued[target] = txn.expected[source]
+        txn.deletes.append(source)
+        return target
+
+    @staticmethod
+    def _stage_new(txn: ChatTxn, key: str, data: dict[str, Any]) -> None:
+        """Write *data* to the free *key*: a chat stored there meanwhile is a conflict, never replaced."""
+        txn.writes[key] = data
+        txn.expected[key] = ABSENT
 
     def _free_key(self, txn: ChatTxn, directory: str, name: str) -> str:
         """`directory/name`, or the first free `stem-N.suffix` (N from 2) when it is stored or already planned."""
@@ -316,10 +366,14 @@ class ChatStore:
 
     def branch(self, parent_file: str, branch_message_idx: int) -> dict[str, Any]:
         """Copy history through pair *branch_message_idx* into a new child chat and link it from the parent."""
+        return self._on_stored_chats(lambda: self._branch(parent_file, branch_message_idx))
+
+    def _branch(self, parent_file: str, branch_message_idx: int) -> dict[str, Any]:
         parent_key = self._key(parent_file)
         if not self._docs.exists(parent_key):
             raise FileNotFoundError(parent_file)
-        parent = self._read(parent_key)
+        txn = ChatTxn()
+        parent = self._read_for(txn, parent_key)
         if parent is None:
             raise ValueError("Failed to read parent chat history")
         if branch_message_idx < 0 or branch_message_idx > parent.qa_count:
@@ -342,7 +396,9 @@ class ChatStore:
             child["title"] = parent.title
         # Branching has always stored an explicit row for the child's folder.
         self._docs.mkdir(str(PurePosixPath(child_key).parent))
-        self._commit(ChatTxn(writes={parent_key: parent.as_dict(), child_key: child}))
+        txn.writes[parent_key] = parent.as_dict()
+        self._stage_new(txn, child_key, child)
+        self._commit(txn)
         return {"status": "ok", "child_file": child_filename, "chat_id": child_chat_id}
 
     def merge(self, child_file: str, *, released: Released | None = None) -> dict[str, Any]:
@@ -351,10 +407,14 @@ class ChatStore:
         - The parent keeps its messages and gains the child's from where the two histories differ
         - A pair at the branch point that was asked again in the child stands behind the parent's
         """
+        return self._on_stored_chats(lambda: self._merge(child_file, released))
+
+    def _merge(self, child_file: str, released: Released | None) -> dict[str, Any]:
         child_key = self._key(child_file)
         if not self._docs.exists(child_key):
             raise FileNotFoundError(child_file)
-        child = self._read(child_key)
+        txn = ChatTxn(deletes=[child_key])
+        child = self._read_for(txn, child_key)
         if child is None:
             raise ValueError("Failed to read child chat history")
         if not child.parent_id:
@@ -362,7 +422,7 @@ class ChatStore:
         parent_key = self._find(child.parent_id)
         if parent_key is None:
             raise FileNotFoundError("Parent chat history not found")
-        parent = self._read(parent_key)
+        parent = self._read_for(txn, parent_key)
         if parent is None:
             raise ValueError("Failed to read parent chat history")
         branch_idx = child.branch_message_idx
@@ -376,11 +436,10 @@ class ChatStore:
         shared_pairs = shared_count // 2
         added_pairs = (len(parent.messages) - shared_count) // 2
         parent.messages = parent.messages + child.messages[shared_count:]
-        txn = ChatTxn(deletes=[child_key])
         # Children of the merged child move up to the parent and keep their pair, behind the pairs only the parent had.
         for sub_ref in child.children:
             sub_key = self._find(sub_ref.get("chat_id", ""))
-            sub = self._read(sub_key) if sub_key else None
+            sub = self._read_for(txn, sub_key) if sub_key else None
             if sub:
                 sub_idx = sub_ref.get("branch_message_idx", 0)
                 if sub_idx >= shared_pairs:
@@ -391,9 +450,9 @@ class ChatStore:
                 parent.children.append({"chat_id": sub_ref.get("chat_id", ""), "branch_message_idx": sub_idx})
         parent.children = [c for c in parent.children if c.get("chat_id") != child.chat_id]
         txn.writes[parent_key] = parent.as_dict()
+        self._commit(txn)
         if released is not None:
             _record_released(released, self._project_slug(child_key), _tree_meta(child.as_dict()))
-        self._commit(txn)
         return {"status": "ok"}
 
     def list_histories(self) -> dict[str, list[str]]:
@@ -502,11 +561,13 @@ class ChatStore:
             return {}
         children = self._prune_children_list(meta["children"], known_chat_ids)
         if children != meta["children"]:
-            chat = self._read(key)
+            chat, revision = self._read(key)
             if chat is not None:
                 chat.children = self._prune_children_list(chat.children, known_chat_ids)
                 payload = chat.as_dict()
-                self._docs.write(key, payload, meta=_tree_meta(payload))
+                # A chat that changed meanwhile stays as it is, a later listing prunes it
+                with suppress(StorageConflictError):
+                    self._docs.write(key, payload, expected=revision, meta=_tree_meta(payload))
         return {
             "chat_id": meta["chat_id"],
             "parent_id": meta["parent_id"],
@@ -515,15 +576,15 @@ class ChatStore:
             "qa_count": meta["qa_count"],
         }
 
-    def _descendants(self, chat: Chat) -> dict[str, Chat | None]:
-        """Every stored descendant of *chat*, breadth first, with its contents (None when unreadable)."""
+    def _descendants(self, txn: ChatTxn, chat: Chat) -> dict[str, Chat | None]:
+        """Every stored descendant of *chat*, breadth first, read for *txn* (None when unreadable)."""
         found: dict[str, Chat | None] = {}
         queue = list(chat.children)
         while queue:
             child_key = self._find(queue.pop(0).get("chat_id", ""))
             if not child_key or child_key in found or not self._docs.exists(child_key):
                 continue
-            child = found[child_key] = self._read(child_key)
+            child = found[child_key] = self._read_for(txn, child_key)
             if child:
                 queue.extend(child.children)
         return found

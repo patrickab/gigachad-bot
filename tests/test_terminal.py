@@ -8,16 +8,21 @@ import asyncio
 import hashlib
 from pathlib import Path
 import random
+import subprocess
 import time
+from uuid import UUID
 
+import httpx
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
 from backend import websocket_origin
-from backend.identity import get_request_identity
+from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import terminal as terminal_route
-from lib import pty_process
+from lib import genai_host, pty_process
 from lib.pty_process import PtyProcess
+from lib.thread_owners import ThreadOwners
+from tests.conftest import create_user
 from tests.support.routes import request_identity, route_client
 
 TRUSTED_ORIGIN = {"origin": "http://localhost:2999"}
@@ -87,6 +92,82 @@ def test_escape_leaves_at_the_prompt_and_reaches_a_running_program(shell_home):
         socket.send_bytes(b"\r\x04exit\r")  # Ctrl+D ends `cat` only on an empty line
         while '"exit"' not in (socket.receive().get("text") or ""):
             pass
+
+
+TMUX_SESSION = "gc-0123456789ab"
+
+
+@pytest.fixture
+def pool(clean_database, postgres_pool, monkeypatch):
+    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
+    return postgres_pool
+
+
+@pytest.fixture
+def terminal_answer(tmp_path, monkeypatch):
+    """What genai-host answers for the running processes of `alice-thread`, to be set by the test."""
+    answer = {"terminal": None}
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        assert (request.url.path, request.url.params["session"]) == ("/tools/running-terminal", "alice-thread")
+        return httpx.Response(200, json=answer)
+
+    token_file = tmp_path / "genai-host.token"
+    token_file.write_text("token")
+    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(token_file))
+    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(handle))
+    return answer
+
+
+def _tmux(socket_path: Path, *arguments: str) -> str:
+    return subprocess.run(["tmux", "-S", socket_path, *arguments], capture_output=True, text=True, check=True).stdout
+
+
+@pytest.fixture
+def process_socket(tmp_path):
+    """The tmux socket of a running process `agent-nap` in `TMUX_SESSION`, as the `terminal` tool starts it."""
+    socket_path = tmp_path / "tmux.sock"
+    _tmux(socket_path, "-f", "/dev/null", "new-session", "-d", "-s", TMUX_SESSION, "-n", "agent-nap", "sleep 600")
+    yield socket_path
+    _tmux(socket_path, "kill-server")
+
+
+def _alice(pool) -> UUID:
+    alice = create_user(pool)
+    ThreadOwners(pool, alice).register("alice-thread")
+    return alice
+
+
+def _thread_terminal(user_id: UUID):
+    """The socket `/api/terminal/session` of the login *user_id*."""
+    identity = RequestIdentity(user_id, "user@example.test", None, has_host_access=True)
+    client = route_client(terminal_route.router, overrides={get_request_identity: identity})
+    return client.websocket_connect("/api/terminal/session", headers=TRUSTED_ORIGIN)
+
+
+OPEN_ALICES_THREAD = {"type": "open", "rows": 24, "cols": 80, "thread": "alice-thread"}
+
+
+def test_a_threads_running_processes_are_attached_on_the_tools_own_tmux_server(shell_home, pool, terminal_answer, process_socket):
+    terminal_answer["terminal"] = {"socketPath": str(process_socket), "session": TMUX_SESSION}
+    with _thread_terminal(_alice(pool)) as socket:
+        socket.send_json(OPEN_ALICES_THREAD)
+        _read_until(socket, b"agent-nap")
+        assert _tmux(process_socket, "list-clients", "-F", "#{session_name}/#{window_name}") == f"{TMUX_SESSION}/agent-nap\n"
+        assert _tmux(process_socket, "list-sessions", "-F", "#{session_name}") == f"{TMUX_SESSION}\n"
+
+
+@pytest.mark.parametrize(
+    ("is_owner", "code", "reason"),
+    [(False, 1008, "Thread not found"), (True, 1000, "The agent's processes have ended.")],
+    ids=["another user's thread", "no running process"],
+)
+def test_a_login_without_running_processes_gets_no_terminal(shell_home, pool, terminal_answer, is_owner, code, reason):
+    alice = _alice(pool)
+    with _thread_terminal(alice if is_owner else create_user(pool)) as socket, pytest.raises(WebSocketDisconnect) as closed:
+        socket.send_json(OPEN_ALICES_THREAD)
+        socket.receive_bytes()
+    assert (closed.value.code, closed.value.reason) == (code, reason)
 
 
 async def test_close_ends_a_shell_that_ignores_sigterm(tmp_path):

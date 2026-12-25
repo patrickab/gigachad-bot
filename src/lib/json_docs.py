@@ -72,13 +72,19 @@ class JsonDocs:
     def apply(
         self, writes: Iterable[tuple[str, JsonValue]], deletes: Sequence[str] = (), *,
         meta: Mapping[str, Meta] | None = None, expected: Mapping[str, Revision] | None = None,
+        continued: Mapping[str, Revision] | None = None,
     ) -> list[Revision]:
         """Write (with ``meta[key]`` where given) and delete several documents in one transaction.
 
-        A write is guarded by ``expected[key]`` where given, else the last writer wins.
+        - A write or delete is guarded by ``expected[key]`` where given, else the last writer wins
+        - ``continued[key]`` is the revision of the file a write moves to the new *key*, see `DataStore.apply`
         """
         expected = expected or {}
-        return self._store.apply([(key, dump_json(data), expected.get(key)) for key, data in writes], list(deletes), meta=meta)
+        expected_deletes = {key: expected[key] for key in deletes if key in expected}
+        guarded_writes = [(key, dump_json(data), expected.get(key)) for key, data in writes]
+        return self._store.apply(
+            guarded_writes, list(deletes), meta=meta, expected_deletes=expected_deletes, continued=continued
+        )
 
     def mkdir(self, key: str) -> None:
         self._store.mkdir(key)

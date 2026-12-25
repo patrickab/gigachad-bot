@@ -1,14 +1,22 @@
+"""How failures behind a route reach the client: the `exception_handlers` of the apps, `UPSTREAM_ERRORS`.
+
+- Routes let the `lib.upstream` failures and `PreviewError` escape; they are mapped here once, their text as `detail`
+- A route that catches one of them itself bypasses this mapping
+"""
+
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from lib.factory_preview import PreviewError
 from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
 
 async def _upstream_error(_request: Request, exc: Exception) -> JSONResponse:
-    """An adapter failure as HTTP: unreachable 503, unknown shape 502, refusal passed through."""
+    """The failure as HTTP: unreachable or no preview 503, unknown shape 502, refusal passed through."""
     status = exc.status if isinstance(exc, UpstreamRequestFailed) else 502 if isinstance(exc, UpstreamContractError) else 503
     return JSONResponse(status_code=status, content={"detail": str(exc)})
 
 
-# The apps' `exception_handlers`: routes let the `lib.upstream` failures escape, mapped here once.
-UPSTREAM_ERRORS = dict.fromkeys((UpstreamUnavailable, UpstreamContractError, UpstreamRequestFailed), _upstream_error)
+UPSTREAM_ERRORS = dict.fromkeys(
+    (UpstreamUnavailable, UpstreamContractError, UpstreamRequestFailed, PreviewError), _upstream_error
+)

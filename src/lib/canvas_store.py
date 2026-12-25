@@ -4,6 +4,9 @@ The materialized snapshot stays in ``documents``; ``canvas_mutations`` is the
 ordered, idempotent log of accepted batches. The document row lock serializes
 writers, and every accepted batch writes a ``changes`` row so the existing
 change broker wakes canvas streams, which then replay the durable log.
+
+A rename (`lib.project_rename`) rewrites snapshots itself and logs what it changed
+through `log_rewrite`, so open canvases receive the new paths.
 """
 
 from __future__ import annotations
@@ -11,8 +14,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from itertools import groupby
 import json
-from typing import Any, Literal
-from uuid import NAMESPACE_URL, UUID, uuid5
+from typing import TYPE_CHECKING, Any, Literal
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from psycopg.types.json import Jsonb
 
@@ -20,6 +23,9 @@ from lib.changes import UserScope
 from lib.data_store import InvalidStorageKey, validate_key
 from lib.json_io import dump_json, load_json
 from lib.references import canvas_meta
+
+if TYPE_CHECKING:
+    from psycopg import Connection
 
 Entity = Literal["stroke", "frame", "attachment", "text"]
 MutationKind = Literal["upsert", "delete"]
@@ -190,6 +196,54 @@ def _apply_mutation(document: dict[str, Any], mutation: CanvasMutation) -> None:
 _REVISION_SQL = "SELECT COALESCE(MAX(revision), 0) FROM canvas_mutations WHERE user_id = %s AND canvas_key = %s"
 
 
+def _next_revision(connection: Connection, user_id: UUID, key: str) -> int:
+    """The revision the next batch gets; the caller holds the lock on the canvas's document row."""
+    return connection.execute(_REVISION_SQL, (user_id, key)).fetchone()[0] + 1
+
+
+def _log_mutation(
+    connection: Connection, user_id: UUID, key: str, revision: int, position: int, mutation: CanvasMutation,
+) -> bool:
+    """Append *mutation* to the log; False when its ID is logged already."""
+    inserted = connection.execute(
+        """
+        INSERT INTO canvas_mutations
+            (mutation_id, user_id, canvas_key, revision, position, kind, entity, entity_id, value)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        ON CONFLICT (mutation_id) DO NOTHING
+        RETURNING 1
+        """,
+        (
+            mutation.mutation_id, user_id, key, revision, position, mutation.kind,
+            mutation.entity, mutation.entity_id, Jsonb(mutation.value) if mutation.value is not None else None,
+        ),
+    ).fetchone()
+    return inserted is not None
+
+
+def log_rewrite(connection: Connection, user_id: UUID, canvas_key: str, before: bytes, after: bytes) -> None:
+    """Log the entities a rewrite of the stored snapshot from *before* to *after* changed as one new revision.
+
+    - The rewrite keeps every entity's place and canonical ID; the caller holds the document row's lock and records the change
+    - A snapshot no client can open (`InvalidCanvasSnapshot`) gets no revision, nor does a rewrite that changed no entity
+    """
+    try:
+        old, new = canonical_snapshot(before), canonical_snapshot(after)
+    except InvalidCanvasSnapshot:
+        return
+    changed = [
+        CanvasMutation(uuid4(), "upsert", entity, new_item["id"], new_item)
+        for entity, collection in _COLLECTIONS.items()
+        for old_item, new_item in zip(old[collection], new[collection], strict=True)
+        if new_item != old_item
+    ]
+    if not changed:
+        return
+    revision = _next_revision(connection, user_id, canvas_key)
+    for position, mutation in enumerate(changed):
+        _log_mutation(connection, user_id, canvas_key, revision, position, mutation)
+
+
 class CanvasMutationStore:
     """Serialize one user's canvas mutations and materialize them atomically."""
 
@@ -250,23 +304,11 @@ class CanvasMutationStore:
             if row is None:
                 raise CanvasNotFound("Canvas not found")
             document = canonical_snapshot(bytes(row[0]))
-            revision = connection.execute(_REVISION_SQL, (user_id, key)).fetchone()[0] + 1
+            revision = _next_revision(connection, user_id, key)
             accepted = [
                 mutation
                 for position, mutation in enumerate(requested)
-                if connection.execute(
-                    """
-                    INSERT INTO canvas_mutations
-                        (mutation_id, user_id, canvas_key, revision, position, kind, entity, entity_id, value)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (mutation_id) DO NOTHING
-                    RETURNING 1
-                    """,
-                    (
-                        mutation.mutation_id, user_id, key, revision, position, mutation.kind,
-                        mutation.entity, mutation.entity_id, Jsonb(mutation.value) if mutation.value is not None else None,
-                    ),
-                ).fetchone()
+                if _log_mutation(connection, user_id, key, revision, position, mutation)
             ]
             # Every mutation was a retry: report the revision they landed at (or the current one if none are logged).
             if not accepted:

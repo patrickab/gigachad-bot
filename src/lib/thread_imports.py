@@ -1,7 +1,8 @@
 """Threads made from old Pi and OMP session files: the `imported_threads` record and what gigachad serves from it.
 
 - Contract imported-threads. Nothing writes new imports any more; the existing records are read, and a read-only
-  import's archived state is kept here. A record cascades away with the thread's ownership row (`lib.thread_owners`)
+  import's archived state is kept here, each write of it announced to every worker (`lib.thread_owners.announce_change`).
+  A record cascades away with the thread's ownership row (`lib.thread_owners`)
 - A continuable import lives in the engine, whose transcript holds the whole session: `read_history` answers it no
   items and its summary does not follow the original file
 - Read-only imports (the engine refused the file) exist only here: `read_only_summary` builds their summary and
@@ -23,6 +24,7 @@ from typing import TYPE_CHECKING
 
 from lib import engine, pi_session_files
 from lib.pi_session_files import SessionFacts, SessionHeader, SessionSource, SessionTranscript
+from lib.thread_owners import announce_change
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -98,8 +100,9 @@ class ThreadImports:
 
     def set_archived(self, thread_id: str, archived: bool) -> None:
         """The archived state of a read-only import."""
-        with self._pool.connection() as connection:
+        with self._pool.connection() as connection, connection.transaction():
             connection.execute("UPDATE imported_threads SET archived = %s WHERE thread_id = %s", (archived, thread_id))
+            announce_change(connection, thread_id)
 
     def _one(self, condition: str, value: str) -> ImportedThread | None:
         with self._pool.connection() as connection:

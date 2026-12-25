@@ -1,6 +1,6 @@
 // `search` on the Pi engine, on the fake Pi's native mode with throwaway agent and state dirs: a word of a turn's user
 // or assistant text finds its session with a snippet and a transcript item id, an abandoned branch never matches,
-// the workspace filter and the limit hold, and a session file a terminal Pi wrote is found. The search group's handler
+// the workspace filter, the wanted sessions and the limit hold, and a session file a terminal Pi wrote is found. The search group's handler
 // on a faked listing: a file larger than the window the search reads at once matches in order, also a text at a
 // window's edge or in other letter case beyond Latin-1; a running session is read live; a file removed after the
 // listing or during the search is skipped while other read errors reject.
@@ -80,8 +80,8 @@ class TerminalSessionFile {
   private leafId: string | null = null;
   private entryCount = 0;
 
-  constructor(workspace: string) {
-    this.lines = [{ type: "session", version: 3, id: this.id, timestamp: new Date().toISOString(), cwd: workspace }];
+  constructor(workspace: string, private readonly writtenAt = new Date()) {
+    this.lines = [{ type: "session", version: 3, id: this.id, timestamp: writtenAt.toISOString(), cwd: workspace }];
   }
 
   user(text: string): string {
@@ -114,7 +114,7 @@ class TerminalSessionFile {
 
   private message(message: Fields): string {
     const id = (++this.entryCount).toString(16).padStart(8, "0");
-    const timestamp = Date.now();
+    const timestamp = this.writtenAt.getTime();
     const entry = { message: { ...message, timestamp } };
     this.lines.push({ type: "message", id, parentId: this.leafId, timestamp: new Date(timestamp).toISOString(), ...entry });
     this.leafId = id;
@@ -184,6 +184,23 @@ test(
   },
   TEST_TIMEOUT_MS,
 );
+
+test("a wanted session older than 50 other matching ones is found when the search names it", async () => {
+  const workspace = await newWorkspace();
+  const word = uniqueWord();
+  const wanted = new TerminalSessionFile(workspace, new Date("2020-01-01T00:00:00.000Z"));
+  const others = Array.from({ length: 50 }, () => new TerminalSessionFile(workspace));
+  for (const file of [wanted, ...others]) {
+    file.user(word);
+    await file.write();
+  }
+
+  const sessionsFound = async (sessions?: SessionId[]) =>
+    (await engine.search(word, { sessions })).map((match) => match.session);
+  expect(await sessionsFound([wanted.id])).toEqual([wanted.id]);
+  expect(await sessionsFound([])).toEqual([]);
+  expect(await sessionsFound()).toHaveLength(50);
+});
 
 /** A catalogue entry for a session file at `file`, as the listing returns it. */
 function listedSession(file: string, updatedAt: string): CatalogueEntry {

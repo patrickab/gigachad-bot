@@ -4,11 +4,11 @@
 directory when it is absent or not a directory), one per connection. Binary frames carry
 terminal bytes both ways, text frames carry JSON control messages:
 
-`"agents"` views `cwd`'s repo's agent processes (`agent-proc`, `~/.local/bin`) instead: `"running"` attaches its tmux
-session (agent-proc's naming: the git top-level folder's name, holding only the running `agent-*` windows) as a grouped
-session that closes with the connection, `"finished"` runs `agent-proc browse`, a picker over the logs of finished runs.
+With `"thread"` it attaches to the tmux session of that agent thread's running `terminal` processes instead, which
+genai-host names (`lib.genai_host.running_terminal`). Only an existing session is attached to, none is ever created. When
+the login does not own the thread, none of its processes runs or genai-host fails, the socket closes with a reason for the user.
 
-- client -> server: `{"type": "open", "rows", "cols", "cwd"?, "agents"?: "running"|"finished"}` first, then
+- client -> server: `{"type": "open", "rows", "cols", "cwd"?, "thread"?}` first, then
   `{"type": "resize", "rows", "cols"}`,
   `{"type": "escape"}` (Esc pressed: the shell gets it while a program runs in the foreground, else the browser is told to leave)
   and `{"type": "processed", "bytes"}` (how many terminal bytes of this connection the page has processed so far). From the first
@@ -24,11 +24,10 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import logging
 import os
 from pathlib import Path
 import pwd
-import subprocess
-from typing import Literal
 
 from fastapi import APIRouter, Depends, WebSocket
 from pydantic import BaseModel, Field, ValidationError
@@ -36,10 +35,16 @@ from starlette import status
 from starlette.websockets import WebSocketState
 
 from backend.identity import RequestIdentity, get_request_identity
+from backend.routes.deps import get_thread_owners
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
+from lib import genai_host
 from lib.pty_process import PtyProcess
+from lib.thread_owners import ThreadNotOwned
+from lib.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 
 router = APIRouter(prefix="/api/terminal", tags=["terminal"])
+
+log = logging.getLogger(__name__)
 
 _MAX_UNPROCESSED_BYTES = 1024 * 1024
 
@@ -49,14 +54,31 @@ class OpenMessage(BaseModel):
     rows: int = Field(gt=0, le=1000)
     cols: int = Field(gt=0, le=1000)
     cwd: str | None = None
-    agents: Literal["running", "finished"] | None = None
+    thread: str | None = None
 
 
-def agent_session_command(directory: Path) -> list[str]:
-    """tmux attaching a throwaway session grouped with `directory`'s agent-proc session (its windows are the running processes)."""
-    toplevel = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=directory, capture_output=True, text=True)
-    session = Path(toplevel.stdout.strip() if toplevel.returncode == 0 else directory).name
-    return ["tmux", "new-session", "-t", f"={session}:", ";", "set-option", "destroy-unattached", "on"]
+class AttachRefused(Exception):
+    """The thread's processes cannot be shown: the close code and the reason the user reads."""
+
+    def __init__(self, code: int, reason: str) -> None:
+        super().__init__(reason)
+        self.code = code
+        self.reason = reason
+
+
+async def attach_command(thread_id: str, identity: RequestIdentity) -> list[str]:
+    """tmux attaching to the running processes of the login's thread *thread_id*, `AttachRefused` when there is nothing to show."""
+    try:
+        await asyncio.to_thread(get_thread_owners(identity).require, thread_id)
+        terminal = await genai_host.running_terminal(thread_id)
+    except ThreadNotOwned as exc:
+        raise AttachRefused(POLICY_VIOLATION, "Thread not found") from exc
+    except (UpstreamUnavailable, UpstreamContractError, UpstreamRequestFailed) as exc:
+        log.warning("the running processes of thread %s are unknown: %s", thread_id, exc)
+        raise AttachRefused(status.WS_1011_INTERNAL_ERROR, "Could not look up the agent's processes.") from exc
+    if terminal is None:
+        raise AttachRefused(status.WS_1000_NORMAL_CLOSURE, "The agent's processes have ended.")
+    return ["tmux", "-S", terminal.socket_path, "attach-session", "-t", f"={terminal.session}"]
 
 
 def login_shell() -> str:
@@ -140,14 +162,12 @@ async def terminal_session(websocket: WebSocket, identity: RequestIdentity = Dep
     except (ValidationError, ValueError):
         await websocket.close(code=status.WS_1003_UNSUPPORTED_DATA)
         return
-    directory = start_directory(opening.cwd)
-    if opening.agents == "running":
-        argv = await asyncio.to_thread(agent_session_command, directory)
-    elif opening.agents == "finished":
-        argv = [login_shell(), "-lc", "agent-proc browse"]
-    else:
-        argv = [login_shell(), "-l"]
-    shell = PtyProcess.spawn(argv, cwd=directory, rows=opening.rows, cols=opening.cols)
+    try:
+        argv = [login_shell(), "-l"] if opening.thread is None else await attach_command(opening.thread, identity)
+    except AttachRefused as refused:
+        await websocket.close(code=refused.code, reason=refused.reason)
+        return
+    shell = PtyProcess.spawn(argv, cwd=start_directory(opening.cwd), rows=opening.rows, cols=opening.cols)
     page = _PageProgress()
     relays = [asyncio.create_task(_relay_output(websocket, shell, page)), asyncio.create_task(_relay_input(websocket, shell, page))]
     try:

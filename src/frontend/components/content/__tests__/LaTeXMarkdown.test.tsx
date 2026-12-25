@@ -287,6 +287,12 @@ describe("LaTeXMarkdown checkboxes", () => {
     expect(onContentChange).toHaveBeenCalledWith("- ☐ typed\n\ntext\n\n- [x] task")
   })
 
+  it("leaves a box unticked whose edit the host did not take", () => {
+    const { inputs } = boxes("- [ ] task", () => {})
+    fireEvent.click(inputs[0])
+    expect(inputs[0].checked).toBe(false)
+  })
+
   it.each([
     ["* [ ] first\n\ntext\n\n- [ ] second", 0, "* [x] first\n\ntext\n\n- [ ] second"],
     ["```\n- [ ] example\n```\n\n- [ ] real", 0, "```\n- [ ] example\n```\n\n- [x] real"],

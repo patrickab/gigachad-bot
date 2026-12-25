@@ -5123,6 +5123,16 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /** OmittedFile */
+        OmittedFile: {
+            /** Path */
+            path: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "modified" | "added" | "deleted";
+        };
         /**
          * OpenedChat
          * @description The thread (camelCase), the file's link, the chat's kind and folder, for a PDF its text and for LaTeX the
@@ -6077,7 +6087,10 @@ export interface components {
             /** Images */
             images: components["schemas"]["MessageImage"][];
         };
-        /** TaskDiff */
+        /**
+         * TaskDiff
+         * @description *files* are all changed files, *omitted* those of them that `diff` leaves out to stay within its size limit.
+         */
         TaskDiff: {
             /** Base */
             base: string;
@@ -6085,6 +6098,8 @@ export interface components {
             diff: string;
             /** Files */
             files: components["schemas"]["FileCounts"][];
+            /** Omitted */
+            omitted?: components["schemas"]["OmittedFile"][];
         };
         /**
          * TemplateSetEntry

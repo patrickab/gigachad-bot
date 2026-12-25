@@ -131,12 +131,14 @@ def _store_extraction(
 ) -> None:
     """Persist a background parse of the content *sha256* and hand its markdown to *on_markdown*.
 
-    Dropped when the library copy of the PDF *name* was replaced or deleted meanwhile.
+    - Dropped when the library copy of the PDF *name* was replaced or deleted meanwhile
+    - Written once per library: an open PDF is requested again every few seconds while its extraction runs
     """
     if _library_pdf_sha256(assets, name) != sha256:
         log.info("Discarding extraction of %s: the PDF changed meanwhile", name)
         return
-    store_library_output(assets, stem, md_path, images_dir)
+    if cached_markdown(assets, name) is None:
+        store_library_output(assets, stem, md_path, images_dir)
     if on_markdown is not None:
         on_markdown(md_path.read_text(encoding="utf-8"))
 

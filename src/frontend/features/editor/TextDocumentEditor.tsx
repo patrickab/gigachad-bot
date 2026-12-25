@@ -1,6 +1,7 @@
 // Text document editor of a workspace file, and the `.c4` architecture source editor built on it.
 // - The backend resolves wiki links and images by searching every mounted folder, which can take over a minute:
 //   its rendered copy is asked for only while a Markdown preview shows it, and again after each change of the file
+// - Every save names the text it was made from, except Neovim's: its session merged the file into its text already
 // - A mounted file is saved over the text it was read with, so the backend merges in what others wrote since or refuses the save
 "use client"
 
@@ -21,6 +22,7 @@ import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { TEXT_CODEC, useRootFileDocument } from "@/hooks/useRootFileDocument"
 import { plotFigureOf } from "@/lib/domain/types"
 import { ARTIFACT_FILL, followFileLink, isMarkdownArtifact, useEditorView } from "./useEditorView"
+import { usePreviewEdits } from "./usePreviewEdits"
 import { ShowAsToggle, ViewPills } from "./EditorViewSwitch"
 import { EditorShell } from "./EditorShell"
 import { PAGE_CLASS, PAGE_GUTTER } from "@/components/ui/TopBarFit"
@@ -81,19 +83,19 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
 
   const filename = baseName(path)
   const shownName = useDisplayName()(slug, path) ?? filename
-  const write = useCallback(async (next: string, base?: string) => {
+  const store = useCallback(async (next: string, base?: string) => {
     let stored: string | undefined
     if (persistOverride) await persistOverride(next)
     // An absolute path is a file mount file, referenced by a project or opened directly: save it in place.
-    // Neovim's session merged the file into its text already.
-    else if (path.startsWith("/")) stored = await writeRootFile(path, next, neovim.enabled ? undefined : base)
+    else if (path.startsWith("/")) stored = await writeRootFile(path, next, base)
     else await writeDocument(slug, filename, next)
     setFileVersion((version) => version + 1)
     return stored
-  }, [slug, filename, path, persistOverride, neovim.enabled])
+  }, [slug, filename, path, persistOverride])
+  const write = useCallback((next: string, base?: string) => store(next, neovim.enabled ? undefined : base), [store, neovim.enabled])
   // A confirmed-missing document legitimately starts blank. The server prunes uses of removed elements
   // from a hand-edited `.c4`, so its saves read back what it stored.
-  const { value: content, loadedPath, loadError, reload: loadFromServer, setValue: handleTextChange, persist, saveFromNeovim } = useRootFileDocument({
+  const { value: content, loadedPath, loadError, reload: loadFromServer, refresh, setValue: handleTextChange, persist, saveFromNeovim } = useRootFileDocument({
     path, codec: TEXT_CODEC, write, blankWhenMissing: true, readBackAfterSave: isArchitecturePath(path), onSaved,
     // While Neovim runs it holds the text, so a change on disk is merged into its buffer
     onFollowed: (text, changed) => {
@@ -128,13 +130,20 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
     if (isLoaded && !loadError && !saving) void save(content)
   }
 
-  /** An edit in the preview is an edit of the text. Neovim's buffer holds the text while it runs, so there it goes to disk and is merged like any change on disk. */
-  const handlePreviewEdit = (next: string) => {
-    handleTextChange(next)
-    if (!neovim.enabled) return
-    void save(next)
-    neovimSession.send({ type: "set_content", content: next, path })
-  }
+  const [previewNotice, setPreviewNotice] = useState<string | null>(null)
+  const writePreviewEdit = useCallback(async (next: string, base: string) => {
+    const stored = await store(next, base)
+    onSaved?.()
+    return stored
+  }, [store, onSaved])
+  // Neovim's buffer holds the text while it runs, so there an edit in the preview goes to disk and is merged like any change on disk
+  const previewEdits = usePreviewEdits({
+    text: content,
+    write: writePreviewEdit,
+    refresh,
+    report: setPreviewNotice,
+  })
+  const handlePreviewEdit = neovim.enabled ? previewEdits.edit : handleTextChange
 
   useEventListener("document", "keydown", (event) => {
     if (!isActive) return
@@ -168,7 +177,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
       {isPlot
         ? plotFigure ? <PlotElement figure={plotFigure} fill /> : <p className="text-xs text-danger">This plot file is not valid Plotly JSON.</p>
         : language === "markdown" && isShownAsWritten(content)
-          ? <LaTeXMarkdown outline content={content} onContentChange={handlePreviewEdit} />
+          ? <LaTeXMarkdown outline content={previewEdits.shownText ?? content} onContentChange={handlePreviewEdit} />
           : <LaTeXMarkdown outline content={needsRenderedCopy ? renderedCopy ?? content : content} />}
     </div>
   )
@@ -191,6 +200,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
     </div>
   )
 
+  const notice = saveError || previewNotice
   return (
     <EditorShell transparent>
       {/* Barrier surface: the page keeps the workbench's margins and rounded corners, text scrolls inside it */}
@@ -198,7 +208,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
         <div className={cn("relative flex min-h-0 flex-1 flex-col", PAGE_CLASS)}>
           {editorBody}
           <div className="absolute top-2 right-3 z-10 flex items-center gap-1">
-            {saveError && <span role="alert" className="max-w-[min(60ch,60vw)] text-right text-[10px] leading-snug text-danger">{saveError}</span>}
+            {notice && <span role="alert" className="max-w-[min(60ch,60vw)] text-right text-[10px] leading-snug text-danger">{notice}</span>}
             {isArtifact && <ShowAsToggle view={view} onViewChange={setView} />}
           </div>
         </div>

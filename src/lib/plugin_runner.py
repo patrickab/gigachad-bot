@@ -2,8 +2,8 @@
 
 - Standard library only and runs on Python 3.9+: the project's interpreter executes this file, never the backend's packages
 - Provides the module `gigachad_plugin` to the plugin: `action`, `changed`, `project` and `data`
-- Speaks JSON lines with `lib.plugins`: `{id, action, input}` in, `{ready}` or `{failed}` first, then `{id, result}`,
-  `{id, error}` and `{changed}` out. The plugin's own prints go to stderr and its stdin is
+- Speaks JSON lines with `lib.plugins`: `{id, action, input}` in, `{ready}` or `{failed}` once loaded, then `{id, result}`
+  and `{id, error}` out, and `{changed}` at any time, also while loading. The plugin's own prints go to stderr and its stdin is
   empty, so neither it nor a program it starts touches the protocol
 - Every call runs in a thread of its own pool, so a slow action never blocks another
 

@@ -5,8 +5,8 @@
 "use client"
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react"
-import { History, Loader2, X } from "lucide-react"
-import { openAgentTerminal, type AgentView } from "@/features/editor/ShellTerminal"
+import { Loader2, X } from "lucide-react"
+import { openAgentTerminal } from "@/features/editor/ShellTerminal"
 import { ChatInput, type ChatInputHandle } from "@/features/chat/composer/ChatInput"
 import type { DraftPicker } from "@/features/chat/composer/CompletionMenu"
 import { stageChip, useComposerChips } from "@/features/chat/composer/composerChips"
@@ -147,6 +147,7 @@ function useInsertion(insertion: PiInsertion | null, enabled: boolean, draftKey:
 }
 
 interface PiComposerProps {
+  /** The thread's id, or a launcher's `new:<repo>`. */
   sessionKey: string
   /** Whose files `@` completes: a repo under `~/git`, or the session's folder. */
   files: PiFileScope
@@ -184,12 +185,8 @@ interface PiComposerProps {
  * - A pasted, dropped or attached video is stored in the session folder's `.pi/pastes/`, attached, and mentioned as `@<path>` after the text at send,
  *   the user's Pi extension `~/.pi/agent/extensions/video-paste.ts` (from `~/.os`) turns the mention into frames
  */
-// Extension statuses shown inline next to the repo: the agent-proc extension's "<n> running" and "<n> finished",
-// each opening the floating terminal on that view of the repo's agent processes
-const INLINE_STATUSES: Record<string, { view: AgentView; title: string; icon: ReactNode }> = {
-  "agent-proc": { view: "running", title: "Show the running agent processes", icon: <Loader2 className="h-3 w-3 shrink-0 animate-spin text-[var(--md-link)]" /> },
-  "agent-proc-finished": { view: "finished", title: "Read the logs of finished agent processes", icon: <History className="h-3 w-3 shrink-0" /> },
-}
+// The `terminal` tool's status line, "<n> running": shown inline next to the repo, it opens the floating terminal on the thread's processes
+const RUNNING_PROCESSES_STATUS = "agent-proc"
 
 export function PiComposer({ sessionKey, files: fileScope, running, disabled, commands, dialog, pending, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
   const inputRef = useRef<ChatInputHandle>(null)
@@ -272,9 +269,9 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
     }
   }
 
-  // Statuses keyed here render beside the workspace label inside the composer, the rest above it
-  const inlineStatuses = Object.entries(statusLines).filter(([key]) => key in INLINE_STATUSES)
-  const statuses = Object.entries(statusLines).filter(([key]) => !(key in INLINE_STATUSES))
+  // The running processes render beside the workspace label inside the composer, the other statuses above it
+  const { [RUNNING_PROCESSES_STATUS]: runningProcesses, ...otherStatusLines } = statusLines
+  const statuses = Object.entries(otherStatusLines)
 
   return (
     <div onKeyDownCapture={handleKeyDownCapture} onKeyDown={() => { followUpRef.current = false }}>
@@ -320,8 +317,8 @@ export function PiComposer({ sessionKey, files: fileScope, running, disabled, co
         storeVideo={storeVideo}
         accept={acceptsFile}
         onRefused={refuse}
-        leading={inlineStatuses.length > 0
-          ? <span className="flex min-w-0 items-center">{leading}{inlineStatuses.map(([key, text]) => <button key={key} type="button" onClick={() => openAgentTerminal(INLINE_STATUSES[key].view)} title={INLINE_STATUSES[key].title} className="flex min-w-0 items-center gap-1 rounded px-1 text-xs text-ink-faint hover:bg-hover hover:text-ink transition-colors">{INLINE_STATUSES[key].icon}<span className="truncate">{text}</span></button>)}</span>
+        leading={runningProcesses
+          ? <span className="flex min-w-0 items-center">{leading}<button type="button" onClick={() => openAgentTerminal(sessionKey)} title="Show the running agent processes" className="flex min-w-0 items-center gap-1 rounded px-1 text-xs text-ink-faint hover:bg-hover hover:text-ink transition-colors"><Loader2 className="h-3 w-3 shrink-0 animate-spin text-[var(--md-link)]" /><span className="truncate">{runningProcesses}</span></button></span>
           : leading}
         trailing={trailing}
       />

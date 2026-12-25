@@ -25,7 +25,8 @@
   export has no installed packages); each must exit 0 within `SETUP_TIMEOUT_SECONDS`
 - State is one directory per task under `$XDG_STATE_HOME/gigachad-bot/factory-previews`: `state.json`, a log per
   process, `setup.log`, `checkout/` and `data/`. Every backend worker reads it and a preview outlives a backend reload,
-  nothing stops it but `stop_preview`. A lock file beside the directories makes starts and stops take turns across workers
+  nothing stops it but `stop_preview`, which `lib.preview_cleanup` calls once its task is gone or its review long
+  over. A lock file beside the directories makes starts and stops take turns across workers
 - A recorded process counts only while `/proc` shows it with the start time and boot it was recorded with, so state
   left by a reboot or a reused pid reads as `failed` and its process group is never signalled (Linux only)
 - `through_gate` moves a preview's loopback URL onto the gate (`backend/preview_gate.py`): the browser cannot reach

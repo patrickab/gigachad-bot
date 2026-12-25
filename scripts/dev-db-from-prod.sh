@@ -16,7 +16,9 @@ docker start "$dev" >/dev/null
 docker exec "$dev" psql -U "$user" -d postgres -qc "DROP DATABASE IF EXISTS gigachad WITH (FORCE)" -c "CREATE DATABASE gigachad"
 docker exec "$prod" pg_dump -U "$user" -d gigachad -Fc | docker exec -i "$dev" pg_restore -U "$user" -d gigachad --no-owner --exit-on-error
 # The copy must not carry on what production's workspaces have pending: it would message and review the real threads.
-# Production may still lack the column, the dev backend adds it when it starts.
-docker exec "$dev" psql -U "$user" -d gigachad -v ON_ERROR_STOP=1 -qc \
-  "DO \$\$ BEGIN UPDATE thread_workspaces SET follow_up = NULL; EXCEPTION WHEN undefined_column THEN NULL; END \$\$"
+# Production may still lack a column, the dev backend adds it when it starts: each is cleared on its own.
+for pending in follow_up worktree_request; do
+  docker exec "$dev" psql -U "$user" -d gigachad -v ON_ERROR_STOP=1 -qc \
+    "DO \$\$ BEGIN UPDATE thread_workspaces SET $pending = NULL; EXCEPTION WHEN undefined_column THEN NULL; END \$\$"
+done
 docker exec "$dev" psql -U "$user" -d gigachad -tAc "select 'dev gigachad: ' || pg_size_pretty(pg_database_size('gigachad'))"

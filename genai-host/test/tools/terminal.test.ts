@@ -7,10 +7,11 @@
  * real exits, the masked exit report, the notify wake and the silent stop tested here.
  */
 import { afterEach, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import { chmod, readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
-import { createProcessTools } from "../../src/tools/process";
+import { createProcessTools, runningTerminal } from "../../src/tools/process";
 import { startToolServer, TEST_ROLE, TEST_SESSION } from "../support/toolServer";
 import { callTerminal, cleanUpTerminals, logContaining, onCleanUp, POLL_INTERVAL_MS, startTerminal, waitFor, type TerminalHarness } from "./terminalHarness";
 
@@ -124,6 +125,22 @@ describe("terminal", () => {
     expect(harness.deps.injections).toHaveLength(1);
     expect(harness.deps.publishedUiParts).toHaveLength(1);
     expect(harness.deps.errorNotices).toHaveLength(1);
+  });
+
+  test("a session's running processes are named by tmux socket and session, until the last one ends", async () => {
+    const harness = await startTerminal();
+    const { tmuxSocketPath } = harness;
+    expect(await runningTerminal(TEST_SESSION, tmuxSocketPath)).toBeNull();
+
+    await callTerminal(harness, { op: "start", name: "nap", command: "sleep 600" });
+    const terminal = (await runningTerminal(TEST_SESSION, tmuxSocketPath))!;
+    expect(terminal.socketPath).toBe(tmuxSocketPath);
+    const listing = spawnSync("tmux", ["-S", terminal.socketPath, "list-windows", "-t", `=${terminal.session}`, "-F", "#{window_name}"]);
+    expect(listing.stdout.toString()).toBe("agent-nap\n");
+    expect(await runningTerminal("another-session" as SessionId, tmuxSocketPath)).toBeNull();
+
+    await callTerminal(harness, { op: "stop", name: "nap" });
+    await waitFor("the end of the window", async () => (await runningTerminal(TEST_SESSION, tmuxSocketPath)) === null || undefined);
   });
 
   test("the whole output of a run is in its log", async () => {

@@ -63,7 +63,8 @@
  * out of its own slow-request log.
  *
  * Thread deletion (contract session-browser): each `deleteSession` that succeeded is told to the one listener
- * `onSessionDeleted` set (`server.ts` hands it the browser sessions' `close`), after the tokens were revoked.
+ * `onSessionDeleted` set, after the tokens were revoked: `server.ts` closes the thread's browser session (`close`) and
+ * ends its terminals (`endSessionTerminals`) there.
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { EngineError, listSkills, readSkill, type AgentDefinition, type Engine, type ErrorCode, type SessionId, type SessionSummary, type ThinkingLevel } from "harness-bridge";

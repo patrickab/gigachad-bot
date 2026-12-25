@@ -264,7 +264,7 @@ Deeper behavior from here on.
   files: never imported as threads, read by the task view as read-only transcripts
   (`GET /api/threads/legacy/{sessionId}/items`).
 - **Backend** (`routes/factory.py`, `lib/factory_cli.py`): `POST /api/factory/call` and `GET /api/factory/actions`
-  run the `factory` CLI once per call (`factory <action> - --json`, params on stdin; an optional `origin` becomes that
+  run the `factory` CLI once per call (`factory <action> - --call`, params on stdin; an optional `origin` becomes that
   run's `PI_SESSION_ID`), in the release current at that call's start, so no factory update needs a restart; a pass
   through (a refusal keeps the core's `detail`). It stores no factory state and imports no factory module. The CLI
   and the runners it starts inherit the backend's environment (unit `PATH` as genai-host's) minus its database and
@@ -314,11 +314,13 @@ Deeper behavior from here on.
     - Unused apps are frozen after 5 minutes, compressed into swap when memory gets short, ended after 30 minutes. While
       CPU (load above the machine's cores) or memory is scarce, they end after 5 minutes. Next to an app in use, another starts only while memory and CPU allow. The memory limits
       are the machine file's `app...Mb` entries
+    - An ended app is removed with its ports, checkout and database after 6 hours without use, longest unused first and
+      already after 5 minutes while fewer than 20 preview ports are free
     - Replacing a running dev server's whole package folder breaks it: packages are synced in place
   - factory change notices (`lib/factory_changes.py`, `WS /api/factory/changes`): one watch of `~/.pi/agent/factory`
     (without `releases` and `cache`, following symlinks only into the factory folder and the memory store) and the memory
     stores' brainstorm logs, sent as `factory_changed` at most once per 500 ms, for agents' session transcripts alone once
-    per 10 s. What a read of the factory writes (temporary files, folds, locks no runner holds) is no notice; the board, the task view and the Pi tab's
+    per 10 s, and once per started watch for what changed before it stood. What a read of the factory writes (temporary files, folds, locks no runner holds) is no notice; the board, the task view and the Pi tab's
     factory panel re-read on it and on each reopen (`lib/client/streams/factoryChanges.ts`), no polling.
     Views read `tasks.list`, `waves.list`, `brainstorm.get` and `release.status` through `hooks/useFactoryRead.ts` only: one
     shared read per action and params, none while no view of it is visible.
@@ -724,6 +726,8 @@ thread-workspaces).
   - A stopped preview keeps its address, which the agent was told at thread start
   - An ended workspace's preview (processes, state directory, database) is dropped by the backend's periodic sweep
     (`src/lib/preview_cleanup.py`), also when nobody opens the thread; it drops nothing while the factory does not answer
+  - The same sweep drops the preview of a task that no longer exists, whoever removed it, and a review preview older
+    than 12 hours, which a killed runner left. An existing task's preview runs until it is stopped
 - **Needs a factory release with the `workspaces.*` actions**; an older one fails every affected thread start
   - The brief and the agreed commit message need one whose `workspaces.review` takes `brief` and that has
     `workspaces.commitMessage`: before it, a review with a brief does not start and a message cannot be stored

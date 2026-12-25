@@ -8,5 +8,10 @@ from lib.file_roots import FileRoots
 
 def mounted_roots(*directories: Path | str, host_access: bool = False) -> FileRoots:
     """File roots whose saved mounts are *directories*; saving more mounts is discarded."""
-    repository = SimpleNamespace(load=lambda: [str(directory) for directory in directories], save=lambda roots: None)
+    repository = SimpleNamespace(
+        load=lambda: [str(directory) for directory in directories],
+        add=lambda folder: None,
+        add_unless_removed=lambda folders: folders,
+        remove=lambda folder, registered_as: None,
+    )
     return FileRoots(repository=repository, host_access=host_access)

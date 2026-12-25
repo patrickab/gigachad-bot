@@ -3,6 +3,8 @@
 A project rename also moves the project's workbench folders (`lib.workbench`) and rewrites absolute paths into them.
 Only documents and canvas log values whose stored text holds the old key or slug (the needle) are fetched, so a new
 kind of reference must name it literally or percent-encoded.
+What changes in a stored canvas is also logged as its next revision (`lib.canvas_store.log_rewrite`): an open canvas
+would otherwise keep the old path and write it back with its next edit.
 """
 from __future__ import annotations
 
@@ -16,6 +18,7 @@ from psycopg.types.json import Jsonb
 
 import config
 from lib import workbench
+from lib.canvas_store import InvalidCanvasSnapshot, canonical_snapshot, is_canvas_key, log_rewrite
 from lib.changes import UserScope
 from lib.clock import utc_now_iso
 from lib.data_store import StorageConflictError
@@ -134,6 +137,19 @@ class KeyReference:
         return _rewrite_content(key, content, self.text, self.value)
 
 
+def _parsed(key: str, content: bytes) -> Any:  # noqa: ANN401 - any stored JSON value
+    """The JSON value of a document, a canvas in its canonical shape.
+
+    - A canvas without stored entity IDs derives them from its paths: rewriting must keep the ones open clients hold
+    """
+    if is_canvas_key(key):
+        try:
+            return canonical_snapshot(content)
+        except InvalidCanvasSnapshot:
+            pass  # No client can open it, its references are rewritten like those of any JSON document.
+    return load_json(content)
+
+
 def _rewrite_content(key: str, content: bytes, text: Callable[[str], str], value: Callable[[Any], Any]) -> bytes:
     """Rewrite JSON and text documents of app namespaces, leave anything else untouched.
 
@@ -144,7 +160,7 @@ def _rewrite_content(key: str, content: bytes, text: Callable[[str], str], value
     try:
         if key.endswith(TEXT_SUFFIXES):
             return text(content.decode()).encode()
-        data = load_json(content)
+        data = _parsed(key, content)
     except ValueError:
         return content
     updated = value(data)
@@ -262,6 +278,7 @@ class PostgresProjectRenamer:
                     "SELECT path FROM vault_roots WHERE user_id = %s ORDER BY created_at, path", (user_id,),
                 ).fetchall()]
                 documents = [(key, None if content is None else bytes(content), is_dir) for key, content, is_dir in rows]
+                stored = {key: content for key, content, _ in documents}
                 for source, target, content in renamed_documents(documents, refs, name, roots):
                     # A row whose content cannot change moves by key only: its content is neither sent nor re-hashed.
                     written = "" if content is None else ", content = %s"
@@ -271,6 +288,8 @@ class PostgresProjectRenamer:
                         (target, *([] if content is None else [content]), user_id, source),
                     ).fetchone()[0]
                     # Canvas shares and log keys follow the document FK ON UPDATE CASCADE.
+                    if content is not None and is_canvas_key(target):
+                        log_rewrite(connection, user_id, target, stored[source], content)
                     if source != target:
                         self._scope.record(connection, kind="document", key=source, operation="move")
                     self._scope.record(
@@ -329,6 +348,8 @@ class PostgresKeyRelocator:
                         " WHERE user_id = %s AND key = %s RETURNING version",
                         (updated, user_id, key),
                     ).fetchone()[0]
+                    if is_canvas_key(key):
+                        log_rewrite(connection, user_id, key, content, updated)
                     self._scope.record(connection, kind="document", key=key, operation="write", version=version)
                 _rewrite_canvas_mutations(connection, user_id, refs.value, old)
                 if Path(old).is_absolute():

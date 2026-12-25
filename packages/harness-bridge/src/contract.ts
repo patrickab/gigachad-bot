@@ -607,7 +607,8 @@ export interface Engine {
     cursor?: Cursor;
     limit?: number;
   }): Promise<Page<SessionSummary>>;
-  search(query: string, opts?: { workspace?: string; limit?: number }): Promise<SearchMatch[]>;
+  /** `sessions` restricts the search to these sessions before `limit` applies: none match for an empty list, absent means all. */
+  search(query: string, opts?: { workspace?: string; sessions?: SessionId[]; limit?: number }): Promise<SearchMatch[]>;
   archive(id: SessionId, archived: boolean): Promise<void>;
   pin(id: SessionId, pinned: boolean): Promise<void>;
   /** The name becomes the session's `title`, also in the harness's own UI; `updatedAt` stays. A blank one rejects `invalid_input`. */

@@ -158,3 +158,60 @@ async def test_the_same_pdf_enqueued_from_two_threads_is_parsed_once(monkeypatch
     finally:
         await extract_queue.stop()
     assert parses == ["twice.pdf"]
+
+
+async def _write_parse(pdf_path: Path, output_dir: Path) -> tuple[Path, Path]:
+    """A successful MinerU parse without images."""
+    output_dir.mkdir()
+    md_path = output_dir / f"{pdf_path.stem}.md"
+    md_path.write_text("# extracted", encoding="utf-8")
+    return md_path, output_dir / "images"
+
+
+@pytest.mark.parametrize("first_problem", ["none", "pdf gone", "store fails"])
+async def test_requests_before_and_during_a_parse_are_all_stored_after_one_parse(first_problem, monkeypatch):
+    parses: list[bytes] = []
+    stored: list[str] = []
+
+    def request(requester: str, problem: str = "none") -> extract_queue.QueuedPdf:
+        def store(stem: str, md_path: Path, images_dir: Path) -> None:
+            if problem == "store fails":
+                raise RuntimeError("database gone")
+            if problem == "none":
+                stored.append(f"{requester}: {md_path.read_text(encoding='utf-8')}")
+
+        content = None if problem == "pdf gone" else b"%PDF body"
+        return extract_queue.QueuedPdf("shared.pdf", "sha256", read=lambda: content, store=store)
+
+    async def fake_parse_pdf(pdf_path: Path, output_dir: Path):
+        parses.append(pdf_path.read_bytes())
+        extract_queue.enqueue(request("during"))
+        await asyncio.sleep(0)  # the loop admits the request while the parse still runs
+        return await _write_parse(pdf_path, output_dir)
+
+    monkeypatch.setattr(extract_queue.mineru, "parse_pdf", fake_parse_pdf)
+    monkeypatch.setattr(extract_queue, "_queue", asyncio.Queue())  # an earlier test's idle worker bound the old one to its loop
+    monkeypatch.setattr(extract_queue, "_failed_at", {})
+    extract_queue.enqueue(request("first", first_problem))
+    extract_queue.enqueue(request("before"))
+    await extract_queue.start()
+    await extract_queue.stop()
+
+    assert parses == [b"%PDF body"]
+    first_stored = ["first: # extracted"] if first_problem == "none" else []
+    assert stored == [*first_stored, "before: # extracted", "during: # extracted"]
+
+
+async def test_repeated_requests_of_one_library_write_its_markdown_once(asset_store, monkeypatch):
+    published: list[str] = []
+    monkeypatch.setattr(extract_queue.mineru, "parse_pdf", _write_parse)
+    monkeypatch.setattr(extract_queue, "_queue", asyncio.Queue())  # an earlier test's idle worker bound the old one to its loop
+
+    sync_pdf(asset_store, "polled.pdf", b"%PDF body")
+    sync_pdf(asset_store, "polled.pdf", b"%PDF body")
+    sync_pdf(asset_store, "polled.pdf", b"%PDF body", published.append)
+    await extract_queue.start()
+    await extract_queue.stop()
+
+    assert published == ["# extracted"]
+    assert asset_store.read(library_markdown("polled")).version == 1

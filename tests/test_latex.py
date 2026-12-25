@@ -1,6 +1,9 @@
 """Tests of the LaTeX builds and routes: errors, published PDFs, root resolution and new files. A fake latexmk stands in for TeX."""
 
+import asyncio
 import hashlib
+import multiprocessing
+from multiprocessing.synchronize import Barrier
 from pathlib import Path
 import stat
 
@@ -182,6 +185,28 @@ def test_every_build_publishes_its_pdf_under_its_own_path_and_keeps_the_newest_t
     assert len(set(paths)) == 4
     assert not paths[0].exists()
     assert [path.read_text() for path in paths[1:]] == ["pdf 2\n", "pdf 3\n", "pdf 4\n"]
+
+
+def build_in_worker(both_ready: Barrier, source: Path) -> None:
+    both_ready.wait()
+    assert asyncio.run(latex.build(source)).ok
+
+
+def test_two_processes_never_run_tex_on_one_document_at_once(document, tmp_path, monkeypatch):
+    bin_directory = tmp_path / "bin"
+    bin_directory.mkdir()
+    running = tmp_path / "running"
+    # `mkdir` fails while the other build runs, and with it that build
+    fake_latexmk(bin_directory, monkeypatch, f'mkdir "{running}" || exit 1\nsleep 0.5\nrmdir "{running}"')
+    context = multiprocessing.get_context("spawn")
+    both_ready = context.Barrier(2, timeout=60)
+    workers = [context.Process(target=build_in_worker, args=(both_ready, document)) for _ in range(2)]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join()
+
+    assert [worker.exitcode for worker in workers] == [0, 0]
 
 
 def test_discarding_a_build_removes_the_outputs_of_that_stem_only(tmp_path):

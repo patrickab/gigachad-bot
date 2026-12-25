@@ -169,6 +169,11 @@ def test_a_server_that_does_not_load_shows_its_traceback(folder, project):
         with_host(lambda host: host.actions(lab(), project))
 
 
+def test_a_server_that_reports_changes_while_loading_starts(folder, project):
+    (folder / "server.py").write_text(SERVER + "\nchanged()\nchanged()\n")
+    assert len(with_host(lambda host: host.call(lab(), project, "runs", {}))) == 1
+
+
 def test_open_pages_hear_of_watched_files_the_server_and_edits(folder, project):
     async def use(host):
         events: asyncio.Queue[str] = asyncio.Queue()

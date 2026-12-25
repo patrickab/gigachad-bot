@@ -3,7 +3,7 @@
 // - An edit no save has stored yet is never replaced, also when it was made while a save or a read ran
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
 import { ApiError, loadFileViewerText, syncCursorReady } from "@/lib/client"
 import { isDiskPath } from "@/lib/paths"
@@ -105,6 +105,12 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, r
     setValueState(next)
   }, [])
 
+  /** Bring back an unsaved edit of an earlier visit, made from `base` rather than from the text just read. */
+  const restoreEdit = useCallback((edited: T, base: string) => {
+    setValue(edited)
+    diskTextRef.current = base
+  }, [setValue])
+
   // Saves and followed reads run one at a time: a read after a write sees the text that write recorded, so its echo is ignored.
   const saveChain = useRef(Promise.resolve())
 
@@ -121,7 +127,7 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, r
       setLoadError("failed")
     }
   }
-  useFollowFiles([path], (changed) => {
+  const follow = (changed: string) => {
     saveChain.current = saveChain.current.then(() => loadFileViewerText(changed)).then((text) => {
       if (changed !== pathRef.current || text === diskTextRef.current) return
       onFollowed?.(text, changed, savedRef.current.value)
@@ -130,7 +136,14 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, r
       // A disk file missing mid-write is normal, the write that completes it reports again. A stored change reports once.
       if (!isDiskPath(changed) && changed === pathRef.current) showReadFailure(error)
     })
-  })
+    return saveChain.current
+  }
+  useFollowFiles([path], (changed) => { void follow(changed) })
+  // A ref, so `refresh` stays the same function while the caller passes a fresh `onFollowed` each render
+  const latestFollow = useRef(follow)
+  useLayoutEffect(() => { latestFollow.current = follow })
+  /** Take what the file holds now like a followed change, without waiting for its event. Never rejects. */
+  const refresh = useCallback(() => latestFollow.current(path), [path])
 
   /** Go on as if the unsaved edit had been made from what the file holds now, so the next save replaces that text and nothing newer. */
   const rebaseOnStored = useCallback(async () => {
@@ -196,5 +209,5 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, r
     return savedRef.current.text
   }, [codec, persist, hasUnsavedEdit, showStored])
 
-  return { value, loadedPath, loadError, reload, setValue, persist, persistFrom, saved, saveFromNeovim }
+  return { value, loadedPath, loadError, reload, refresh, setValue, restoreEdit, persist, persistFrom, saved, saveFromNeovim }
 }

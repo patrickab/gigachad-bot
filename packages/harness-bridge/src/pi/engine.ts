@@ -131,7 +131,7 @@ export class PiEngine implements Engine {
     return this.connection.call<Page<SessionSummary>>(SESSION_METHODS.list, opts);
   }
 
-  search(query: string, opts: { workspace?: string; limit?: number } = {}): Promise<SearchMatch[]> {
+  search(query: string, opts: { workspace?: string; sessions?: SessionId[]; limit?: number } = {}): Promise<SearchMatch[]> {
     const input: SearchInput = { query, ...opts };
     return this.connection.call<SearchMatch[]>(SEARCH_METHODS.search, input);
   }

@@ -2,9 +2,12 @@
 
 One dedicated connection holds `LISTEN gigachad_changes` for the whole process
 (the trigger from migration 0039 feeds it at commit, in `seq` order per user). Every notification is metadata only
-and is copied into a bounded queue per subscriber; a subscriber that stops
-draining its queue is closed instead of buffering forever, and resumes from
-`GET /api/sync/stream?since=<seq>`.
+and is copied into a bounded queue per subscriber.
+
+A subscriber that may miss a change is closed: its stream ends and its client resumes
+from the last `seq` or canvas revision it saw. This happens when it stops draining its
+queue, and to every subscriber once the listener stands again after a failure, because
+PostgreSQL does not repeat what it announced in between.
 """
 
 from __future__ import annotations
@@ -38,11 +41,10 @@ _Queue = asyncio.Queue["dict | None"]
 
 
 def _close_queue(queue: _Queue) -> None:
-    """Free a slot if needed and hand the subscriber its end-of-stream sentinel."""
-    with suppress(asyncio.QueueEmpty):
+    """End the subscriber's stream, discarding all it has not read: its client must not resume past a missed change."""
+    while not queue.empty():
         queue.get_nowait()
-    with suppress(asyncio.QueueFull):
-        queue.put_nowait(None)
+    queue.put_nowait(None)
 
 
 class ChangeBroker:
@@ -67,6 +69,9 @@ class ChangeBroker:
             task.cancel()
             with suppress(asyncio.CancelledError):
                 await task
+        self._close_subscribers()
+
+    def _close_subscribers(self) -> None:
         for queues in self._subscribers.values():
             for queue in queues:
                 _close_queue(queue)
@@ -114,21 +119,26 @@ class ChangeBroker:
 
     async def _listen_forever(self) -> None:
         attempt = 0
+        is_reconnect = False
         while True:
             started = time.monotonic()
             try:
-                await self._listen_once()
+                await self._listen_once(is_reconnect=is_reconnect)
             except asyncio.CancelledError:
                 raise
             except Exception:
                 logger.exception("Change listener failed; reconnecting")
+            is_reconnect = True
             attempt = 0 if time.monotonic() - started >= _HEALTHY_SECONDS else min(attempt + 1, len(_BACKOFF_SECONDS) - 1)
             await asyncio.sleep(_BACKOFF_SECONDS[attempt])
 
-    async def _listen_once(self) -> None:
+    async def _listen_once(self, *, is_reconnect: bool) -> None:
         assert self._database_url is not None
         async with await psycopg.AsyncConnection.connect(self._database_url, autocommit=True) as connection:
             await connection.execute(f"LISTEN {CHANNEL}")
+            if is_reconnect:
+                # Only now: a client that resumed before the LISTEN could miss a change again
+                self._close_subscribers()
             async for notify in connection.notifies():
                 self.dispatch(notify.payload)
 

@@ -6,7 +6,8 @@
  * - Provides: loopback only, bearer token (C1: the gateway token opens `/v1/*` only): the completion gateway `/v1/*` and
  *   `/usage` (`gateway/index.ts`, over package completion-bridge wired in `gateway/completionBridge.ts`);
  *   the engine bridge routes `/engine/*` (`engine/index.ts`, contract engine-host-api);
- *   the tool server's `PUT /tools/secret-values/*` (`tools/host.ts`, contract gigachad-tool-server); `GET /health`
+ *   the tool server's `PUT /tools/secret-values/*` (`tools/host.ts`, contract gigachad-tool-server); `GET /tools/running-terminal?session=`
+ *   `{terminal}`, where the backend attaches the user to a thread's processes (`tools/process.ts`); `GET /health`
  *   `{ok, piVersion}` for redeploy.sh; the Memory window's `/memory/*` (`memory/routes.ts`, contract
  *   user-memory-wiring); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
  *   `startServer` got browser sessions
@@ -28,6 +29,7 @@
  */
 import type { Server, ServerWebSocket } from "bun";
 import { dirname, join } from "node:path";
+import type { SessionId } from "harness-bridge";
 import addresses from "../../deploy/addresses.json";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { callFactoryCli, createFactoryGrants, FACTORY_GRANTS_FILE } from "./engine/factoryGrants.ts";
@@ -45,7 +47,7 @@ import {
 import { canUseUserScope, childEnv } from "./tools/childEnv.ts";
 import { browserSessions } from "./tools/browserSessions.ts";
 import { createBackendClient } from "./tools/backend.ts";
-import { endSessionTerminals, endTerminals } from "./tools/process.ts";
+import { endSessionTerminals, endTerminals, runningTerminal } from "./tools/process.ts";
 import { startToolHost, TOOL_SERVER_STATE_PATH, type ToolHost } from "./tools/host.ts";
 
 /** What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. */
@@ -68,6 +70,7 @@ function isBrowserSocket(ws: ServerWebSocket<SocketData>): ws is ServerWebSocket
   return "browserStream" in ws.data;
 }
 
+const RUNNING_TERMINAL_PATH = "/tools/running-terminal";
 const DEFAULT_ADDRESS = addresses.development.genaiHost;
 /** The file the Pi engine's config versions have always been kept in, apart from the retired engine's. */
 const CONFIG_VERSIONS_FILE = "thread-config-versions.pi.json";
@@ -125,6 +128,9 @@ export function startServer({
       if (url.pathname === EVENTS_PATH) return engine.upgrade(request, url, server);
       if (url.pathname === BROWSER_STREAM_PATH && browser) return browser.upgrade(request, url, server);
       if (url.pathname === "/health") return Response.json(health);
+      if (url.pathname === RUNNING_TERMINAL_PATH) {
+        return Response.json({ terminal: await runningTerminal((url.searchParams.get("session") ?? "") as SessionId) });
+      }
       const started = performance.now();
       const response =
         (await handleGateway(request, url)) ??

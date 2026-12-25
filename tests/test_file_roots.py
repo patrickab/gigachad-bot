@@ -1,8 +1,10 @@
 """Tests of file roots and the file routes: trees, project files, workspace files and extraction markdown."""
 
+from collections.abc import Callable
 from pathlib import Path
 import shutil
 from types import SimpleNamespace
+from uuid import UUID
 
 from fastapi.testclient import TestClient
 import pytest
@@ -18,7 +20,7 @@ from backend.routes.deps import get_file_roots, get_project_store, get_thread_im
 from lib import engine, extract_queue, git_worktree
 from lib import git as git_library
 from lib.attachment_materialize import sync_library_pdf
-from lib.changes import UserScope
+from lib.changes import UserScope, head_cursor, latest_changes
 from lib.chat_store import ChatStore
 from lib.data_store import write_text
 from lib.disk_files import DiskFiles
@@ -116,6 +118,37 @@ def test_the_picker_lists_a_file_under_two_nested_mounts_once(tmp_path):
     listed = [file["path"] for file in mounted_roots(tmp_path, inner).list_files()]
 
     assert listed == [str(tmp_path / ".gitignore"), str(inner / "private.md"), str(inner / "shared.md")]
+
+
+def test_saving_one_changed_line_of_a_crlf_file_leaves_every_other_byte(tmp_path):
+    note = tmp_path / "windows.md"
+    note.write_bytes("eins\r\nzwei\r\n\r\nüber".encode())
+    roots = mounted_roots(tmp_path)
+
+    roots.write(str(note), roots.read(str(note)).replace("zwei", "two"))
+
+    assert note.read_bytes() == "eins\r\ntwo\r\n\r\nüber".encode()
+
+
+@pytest.mark.parametrize(
+    ("on_disk", "saved", "expected"),
+    [
+        pytest.param(b"a\r\nb\r\n", "a\r\nc\r\n", b"a\r\nc\r\n", id="crlf-file-crlf-text"),
+        pytest.param(b"a\nb\n", "a\nc\n", b"a\nc\n", id="lf-file-lf-text"),
+        pytest.param(b"a\nb\n", "a\r\nc\r\n", b"a\r\nc\r\n", id="lf-file-crlf-text"),
+        pytest.param(b"a\r\nb\n", "a\r\nc\n", b"a\r\nc\n", id="mixed-file"),
+        pytest.param(None, "a\nb\n", b"a\nb\n", id="new-file-lf-text"),
+        pytest.param(None, "a\r\nb\r\n", b"a\r\nb\r\n", id="new-file-crlf-text"),
+    ],
+)
+def test_a_save_keeps_crlf_of_a_crlf_file_and_else_the_texts_own_endings(tmp_path, on_disk, saved, expected):
+    note = tmp_path / "note.md"
+    if on_disk is not None:
+        note.write_bytes(on_disk)
+
+    mounted_roots(tmp_path).write(str(note), saved)
+
+    assert note.read_bytes() == expected
 
 
 class _Project:
@@ -445,12 +478,15 @@ def test_renaming_moves_no_secret_file_into_reach_but_a_mounted_file_or_link(tmp
     assert outside.exists()
 
 
-def test_a_mount_is_reached_and_removed_by_its_own_user_only(tmp_path, postgres_pool, clean_database):
+@pytest.fixture
+def roots_of(postgres_pool, clean_database) -> Callable[[UUID], FileRoots]:
+    """Loads a user's file roots from the test database, as each request does."""
+    return lambda user_id: FileRoots(repository=PostgresFileRootRepository(UserScope(postgres_pool, user_id)))
+
+
+def test_a_mount_is_reached_and_removed_by_its_own_user_only(tmp_path, postgres_pool, roots_of):
     note = tmp_path / "notes.md"
     note.write_text("private")
-
-    def roots_of(user_id) -> FileRoots:
-        return FileRoots(repository=PostgresFileRootRepository(UserScope(postgres_pool, user_id)))
 
     alice, bob = create_user(postgres_pool), create_user(postgres_pool)
     roots_of(alice).add_root(str(tmp_path))
@@ -461,6 +497,62 @@ def test_a_mount_is_reached_and_removed_by_its_own_user_only(tmp_path, postgres_
         roots_of(bob).read(str(note))
     roots_of(bob).remove_root(str(tmp_path))
     assert roots_of(alice).roots() == [str(tmp_path)]
+
+
+def test_overlapping_requests_change_only_the_folders_they_name(tmp_path, postgres_pool, roots_of):
+    folders = [tmp_path / name for name in ("old-a", "old-b", "new-a", "new-b")]
+    for folder in folders:
+        folder.mkdir()
+    old_a, old_b, new_a, new_b = map(str, folders)
+    user = create_user(postgres_pool)
+    for folder in (old_a, old_b):
+        roots_of(user).add_root(folder)
+    before = head_cursor(postgres_pool, user)
+
+    first, second = roots_of(user), roots_of(user)
+    first.add_root(new_a)
+    first.remove_root(old_a)
+    second.add_root(new_b)
+    second.remove_root(old_b)
+
+    assert roots_of(user).roots() == [new_a, new_b]
+    changes = latest_changes(postgres_pool, user, before)
+    assert [(change["operation"], change["resource_key"]) for change in changes] == [
+        ("write", new_a), ("delete", old_a), ("write", new_b), ("delete", old_b),
+    ]
+
+
+def test_a_mount_is_removed_whatever_spelling_it_was_registered_in(tmp_path, postgres_pool, roots_of):
+    folder, link = tmp_path / "notes", tmp_path / "link"
+    folder.mkdir()
+    link.symlink_to(folder)
+    user = create_user(postgres_pool)
+    PostgresFileRootRepository(UserScope(postgres_pool, user)).add(str(link))
+    assert roots_of(user).roots() == [str(folder)]
+
+    roots_of(user).remove_root(str(folder))
+
+    assert roots_of(user).roots() == []
+
+
+def test_an_unmounted_repository_is_mounted_again_by_hand_only(tmp_path, monkeypatch, postgres_pool, roots_of):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    clone = tmp_path / "clone"
+    clone.mkdir()
+    git(clone, "init", "-q")
+    user = create_user(postgres_pool)
+    assert roots_of(user).mount_repositories_of([str(clone)]) == [clone]
+    loaded_before_the_removal = roots_of(user)
+
+    roots_of(user).remove_root(str(clone))
+    assert roots_of(user).mount_repositories_of([str(clone)]) == []
+    assert roots_of(user).roots() == []
+
+    loaded_before_the_removal.add_root(str(clone))
+    assert roots_of(user).roots() == [str(clone)]
+
+    with postgres_pool.connection() as connection:
+        assert connection.execute("SELECT path FROM removed_mounts").fetchall() == []
 
 
 def test_writing_a_file_records_a_document_change_keyed_by_its_resolved_path(tmp_path):
@@ -506,6 +598,27 @@ def test_a_save_over_a_file_changed_on_disk(tmp_path, body, status, answered, st
     assert saved.json().get("content") == answered
     assert note.read_text() == stored
     assert len(scope.changes) == (1 if status == 200 else 0)
+
+
+@pytest.mark.parametrize(
+    ("base", "answered", "stored"),
+    [
+        pytest.param("1\n2\n3\n", "ONE\n2\nTHREE\n", b"ONE\r\n2\r\nTHREE\r\n", id="merged"),
+        pytest.param("1\n2\nTHREE\n", "ONE\n2\n3\n", b"ONE\r\n2\r\n3\r\n", id="line-endings-are-no-change"),
+    ],
+)
+def test_a_save_over_a_crlf_file_compares_lf_text_and_keeps_crlf(tmp_path, base, answered, stored):
+    note = tmp_path / "windows.md"
+    note.write_bytes(b"1\r\n2\r\nTHREE\r\n")
+    client = route_client(
+        file_roots_route.router,
+        overrides={file_roots_route.get_file_roots: mounted_roots(tmp_path), get_user_scope: RecordingScope()},
+    )
+
+    saved = client.post("/api/fileroots/file", json={"path": str(note), "content": "ONE\n2\n3\n", "base": base})
+
+    assert saved.json()["content"] == answered
+    assert note.read_bytes() == stored
 
 
 def test_a_save_over_a_file_that_is_gone_writes_it_anew(tmp_path):
@@ -623,7 +736,8 @@ def test_listing_threads_mounts_each_thread_repository_once_with_its_project(tmp
     worktree = tmp_path / "git" / "worktrees" / "repo_map" / "task"
     git(repository, "worktree", "add", "-q", str(worktree), "-b", "task")
     saved = [str(user_mount)]
-    roots = FileRoots(repository=SimpleNamespace(load=lambda: list(saved), save=lambda paths: saved.__setitem__(slice(None), paths)))
+    repository_stub = SimpleNamespace(load=lambda: list(saved), add_unless_removed=lambda paths: saved.extend(paths) or paths)
+    roots = FileRoots(repository=repository_stub)
     projects = ProjectStore(ChatStore(data_store=MemoryDataStore()), rename=lambda *_: None)
     folders = {"in-src": repository / "src", "in-root": repository, "in-worktree": worktree, "plain": plain}
 

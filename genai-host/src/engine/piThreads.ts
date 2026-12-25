@@ -28,7 +28,7 @@
  * - The store is only read, but for `rename`: it blanks a moved thread's stored title, so Pi's name shows from then on
  * - `list` merges Pi's whole listing with the frozen threads and pages them itself (newest first, ties by id), each
  *   thread once; every page costs a whole listing of Pi, so a call without a limit answers everything in one page
- * - `search` answers each thread once, Pi's matches first
+ * - `search` answers each thread once, Pi's matches first; its `sessions` are thread ids and restrict frozen threads too
  *
  * Accepted limit: run hooks reach Pi as given, their callbacks see Pi's session ids (genai-host registers none).
  */
@@ -154,7 +154,8 @@ export class PiThreadsEngine implements Engine {
 
   async search(query: string, opts?: SearchOptions): Promise<SearchMatch[]> {
     const directory = await this.directory();
-    const piMatches = (await this.pi.search(query, opts)).map((match) => ({ ...match, session: threadOf(directory, match.session) }));
+    const piOptions = opts?.sessions && { ...opts, sessions: opts.sessions.map((id) => piSessionOf(directory, id)) };
+    const piMatches = (await this.pi.search(query, piOptions ?? opts)).map((match) => ({ ...match, session: threadOf(directory, match.session) }));
     const frozenMatches = frozenTitleMatches(directory, query, opts);
     const matchesBySession = new Map<string, SearchMatch>();
     for (const match of [...piMatches, ...frozenMatches]) if (!matchesBySession.has(match.session)) matchesBySession.set(match.session, match);
@@ -440,8 +441,11 @@ async function allSessions(listPage: (cursor?: Cursor) => Promise<Page<SessionSu
 function frozenTitleMatches(directory: ThreadDirectory, query: string, opts: SearchOptions): SearchMatch[] {
   const needle = query.trim().toLowerCase();
   if (needle === "") return [];
+  const wantedThreads = opts?.sessions && new Set(opts.sessions);
   const isMatch = (thread: SessionSummary) =>
-    (opts?.workspace === undefined || thread.workspace === opts.workspace) && thread.title.toLowerCase().includes(needle);
+    (opts?.workspace === undefined || thread.workspace === opts.workspace) &&
+    (wantedThreads === undefined || wantedThreads.has(thread.id)) &&
+    thread.title.toLowerCase().includes(needle);
   const matching = [...directory.frozenThreads.values()].filter(isMatch).sort(newestFirst);
   return matching.map((thread) => ({ session: thread.id, snippet: thread.title }));
 }
@@ -457,6 +461,10 @@ function storedTranscriptPage(items: TranscriptItem[], opts: { cursor?: Cursor; 
 function decodeOffsetCursor(cursor: Cursor): number {
   if (!/^\d+$/.test(cursor)) throw new EngineError("invalid_input", `Not a cursor of transcript: ${cursor}`);
   return Number(cursor);
+}
+
+function piSessionOf(directory: ThreadDirectory, thread: SessionId): SessionId {
+  return directory.piSessionOfThread.get(thread) ?? thread;
 }
 
 function threadOf(directory: ThreadDirectory, piSession: SessionId): SessionId {

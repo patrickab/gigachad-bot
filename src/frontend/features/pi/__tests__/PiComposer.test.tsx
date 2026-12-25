@@ -4,11 +4,13 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { installClickHints } from "@gigachad/chat-ui/hints"
 import { composerEditor, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
+import { openAgentTerminal } from "@/features/editor/ShellTerminal"
 import { clearChips, stageChip } from "@/features/chat/composer/composerChips"
 import { fetchPiFiles, keepLocalFile, pastePiVideo, uploadFile, type PiFileScope } from "@/lib/client"
 import { PiComposer, type Notice, type PiInsertion, type PiSubmit } from "../PiComposer"
 import type { ExtensionDialog } from "../types"
 
+vi.mock("@/features/editor/ShellTerminal", () => ({ openAgentTerminal: vi.fn() }))
 vi.mock("@/features/chat/EnabledToolsContext", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
@@ -52,7 +54,7 @@ function plainAndHtmlClipboard(text: string) {
 
 interface ComposerUpdate { disabled: boolean; insertion: PiInsertion | null; dialog?: ExtensionDialog }
 
-function renderComposer({ running = false, disabled = false, onAbort = vi.fn(async () => [] as string[]), files = { repo: "repo" } as PiFileScope, insertion = null as PiInsertion | null, onInserted = vi.fn() } = {}) {
+function renderComposer({ running = false, disabled = false, onAbort = vi.fn(async () => [] as string[]), files = { repo: "repo" } as PiFileScope, insertion = null as PiInsertion | null, onInserted = vi.fn(), statusLines = {} as Record<string, string> } = {}) {
   const onSubmit = vi.fn<(submit: PiSubmit) => void>()
   const element = (props: ComposerUpdate) => (
     <PiComposer
@@ -63,7 +65,7 @@ function renderComposer({ running = false, disabled = false, onAbort = vi.fn(asy
       commands={[]}
       dialog={props.dialog}
       notices={[]}
-      statusLines={{}}
+      statusLines={statusLines}
       editorText={null}
       insertion={props.insertion}
       onInserted={onInserted}
@@ -111,6 +113,12 @@ describe("PiComposer", () => {
     })
     expect(onAbort).toHaveBeenCalledOnce()
     await waitFor(() => expect(draftText(textbox)).toBe("queued steer\n\ndraft"))
+  })
+
+  it("opens the terminal on its own thread's processes from the running control", () => {
+    renderComposer({ statusLines: { "agent-proc": "1 running" } })
+    fireEvent.click(screen.getByRole("button", { name: "1 running" }))
+    expect(openAgentTerminal).toHaveBeenCalledExactlyOnceWith(SESSION)
   })
 
   it("leaves Esc alone while idle", () => {

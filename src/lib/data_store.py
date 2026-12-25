@@ -41,6 +41,10 @@ class Revision:
     token: str
 
 
+# Expected of a `DataStore` key that must not be stored yet.
+ABSENT = Revision("absent")
+
+
 @dataclass(frozen=True)
 class Entry:
     """Listing item. `size` and `revision` are None for directories, `modified` (last write) is set for files where it is known."""
@@ -62,15 +66,22 @@ class ByteStore(Protocol):
 
 
 class DataStore(ByteStore, Protocol):
-    """Key-addressed byte store. A stale `expected` revision raises StorageConflictError."""
+    """Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is taken."""
     # Every write replaces a file's meta (none given clears it), so stored meta never describes older content.
     def read_many(self, keys: Iterable[str]) -> dict[str, tuple[bytes, Revision]]:
         """Content and revision of every file among *keys* at once. Missing keys and directories are left out."""
         ...
     def apply(
-        self, writes: list[tuple[str, bytes, Revision | None]], deletes: list[str], *, meta: Mapping[str, Meta] | None = None
+        self, writes: list[tuple[str, bytes, Revision | None]], deletes: list[str], *,
+        meta: Mapping[str, Meta] | None = None, expected_deletes: Mapping[str, Revision] | None = None,
+        continued: Mapping[str, Revision] | None = None,
     ) -> list[Revision]:
-        """`ByteStore.apply`, storing ``meta[key]`` with each written key that has one."""
+        """`ByteStore.apply`, storing ``meta[key]`` with each written key that has one.
+
+        - A delete is guarded by ``expected_deletes[key]`` where given: a stale one aborts everything too
+        - A write of an `ABSENT` key that moves a file names in ``continued[key]`` the revision it had, which then never
+          names a later state of the file, whichever key it is moved to
+        """
         ...
     def write_bytes(self, key: str, content: bytes, *, expected: Revision | None = None, meta: Meta | None = None) -> Revision: ...
     def create_bytes(self, key: str, content: bytes) -> Revision:

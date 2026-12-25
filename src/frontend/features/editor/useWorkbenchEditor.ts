@@ -44,6 +44,8 @@ interface WorkbenchEditor {
   shownText: string | null
   /** Every file open in Neovim and the text Neovim and the disk last agreed on. */
   synced: RefObject<ReadonlyMap<string, string>>
+  /** Read the open file at `path` and take what it holds now like a change from outside. Never rejects. */
+  refresh: (path: string) => Promise<void>
   /** Hand `command` to Neovim. False while the session is not open, `onNotice` then gets `refusal`. */
   send: (command: NeovimCommand, refusal: string) => boolean
   /** Put Neovim's cursor on 1-based `line` and 0-based UTF-8 byte `column` of the file at `path`, switching to its buffer through `onPathChange` when Neovim shows another file. A refusal while the session is not open goes to `onNotice`. */
@@ -142,7 +144,7 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
     return taken
   }, [enabled, sendCommand, updateSynced])
 
-  const pull = async (changedPath: string) => {
+  const pull = useCallback(async (changedPath: string) => {
     let text: string
     try {
       text = await loadFileViewerText(changedPath)
@@ -152,7 +154,7 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
     }
     if (!syncedRef.current.has(changedPath) || text === syncedRef.current.get(changedPath)) return
     setContent(text, changedPath)
-  }
+  }, [setContent])
   useFollowFiles([...synced.keys()], (changedPath) => { void pull(changedPath) })
 
   const send = (command: NeovimCommand, refusal: string) => {
@@ -245,6 +247,7 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
     loadError,
     shownText: synced.get(path) ?? null,
     synced: syncedRef,
+    refresh: pull,
     send,
     reveal,
   }

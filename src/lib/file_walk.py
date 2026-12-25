@@ -6,27 +6,42 @@ LaTeX build output (`latex.is_build_output`) is never listed.
 
 pathspec decides, but it tests a `.gitignore`'s patterns one by one, most of a listing's cost. Most entries match none,
 so one regular expression of all patterns sorts those out first (`_Gitignore`).
+
+git tolerates lines pathspec rejects, such as a lone `!`: such a line is logged and ignores nothing, the others apply.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+import logging
 import os
 from pathlib import Path
 import re
 from typing import TYPE_CHECKING
 
 from pathspec import GitIgnoreSpec
+from pathspec.patterns.gitignore.spec import GitIgnoreSpecPattern
 
 from lib.latex import BUILD_DIRECTORY, aux_source_name
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+log = logging.getLogger(__name__)
+
 # Directories that hold app internals (e.g. Obsidian's) or noise rather than files, skipped even without a .gitignore.
 _SKIP_DIRS = frozenset({".obsidian", ".trash", ".git", "node_modules"})
 # pathspec opens this named group in its patterns, and one expression cannot hold a group name twice.
 _PATHSPEC_NAMED_GROUP = "(?P<ps_d>"
+
+
+def _valid_patterns(text: str, path: str) -> Iterator[GitIgnoreSpecPattern]:
+    """The patterns of *text*, read from the `.gitignore` at *path*, without the lines pathspec rejects."""
+    for line in text.splitlines():
+        try:
+            yield GitIgnoreSpecPattern(line)
+        except (ValueError, re.error) as exc:
+            log.warning("Skipping invalid line %r of %s: %s", line, path, exc)
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,9 +52,9 @@ class _Gitignore:
     any_pattern: re.Pattern[str]
 
     @classmethod
-    def parse(cls, text: str) -> _Gitignore | None:
-        """The patterns of *text*, None when it holds none."""
-        spec = GitIgnoreSpec.from_lines(text.splitlines())
+    def parse(cls, text: str, path: str) -> _Gitignore | None:
+        """The patterns of *text*, read from the `.gitignore` at *path*, None when it holds none."""
+        spec = GitIgnoreSpec(list(_valid_patterns(text, path)))
         expressions = [pattern.regex.pattern for pattern in spec.patterns if pattern.regex is not None]
         if not expressions:
             return None
@@ -77,7 +92,7 @@ def _compiled_gitignore(path: str, stamp: tuple[int, ...]) -> _Gitignore | None:
     if cached is not None and cached[0] == stamp:
         return cached[1]
     try:
-        gitignore = _Gitignore.parse(Path(path).read_text(encoding="utf-8"))
+        gitignore = _Gitignore.parse(Path(path).read_text(encoding="utf-8"), path)
     except (OSError, UnicodeDecodeError):
         gitignore = None
     if len(_compiled_gitignores) >= _MAX_COMPILED_GITIGNORES:

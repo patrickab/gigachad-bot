@@ -1,6 +1,7 @@
 """Factory change notices: `lib.factory_changes` and its socket `WS /api/factory/changes`."""
 
 import asyncio
+from collections.abc import Callable
 from pathlib import Path
 import threading
 import time
@@ -12,7 +13,7 @@ from starlette.websockets import WebSocketDisconnect
 from backend import websocket_origin
 from backend.identity import get_request_identity
 from backend.routes.factory import get_factory_changes, router
-from lib.factory_changes import FactoryChanges, scan
+from lib.factory_changes import FactoryChanges, WatchSet, scan
 from tests.support.routes import request_identity, route_client
 
 WINDOW_SECONDS = 0.1
@@ -211,6 +212,47 @@ async def test_folder_created_later_is_watched(tmp_path, roots):
         await notices.running(factory_root / "tasks" / "probe.json")
         new_folder = factory_root / "waves" / "w2"
         new_folder.mkdir()
+        await notices.quiet_count()
+
+        write_as_one_event(new_folder / "wave.jsonl", "{}", tmp_path)
+
+        assert await notices.quiet_count() == 1
+    finally:
+        notices.close()
+
+
+class ChangeBeforeFirstWatch(FactoryChanges):
+    """Runs *change* once, after the first scan and before its watch stands."""
+
+    def __init__(self, roots: tuple[Path, Path], change: Callable[[], object]) -> None:
+        super().__init__(*roots, window_seconds=WINDOW_SECONDS)
+        self._pending_changes = [change]
+
+    def watch_set(self) -> WatchSet:
+        found = super().watch_set()
+        if self._pending_changes:
+            self._pending_changes.pop()()
+        return found
+
+
+async def test_record_written_between_scan_and_running_watch_is_noticed(roots):
+    record = roots[0] / "tasks" / "t1.json"
+    notices = Notices(ChangeBeforeFirstWatch(roots, lambda: record.write_text("{}")))
+    try:
+        assert await notices.comes_within(NOTICE_TIMEOUT_SECONDS)
+        assert record.exists()
+        # The watch tells of its start once and stays quiet from then on.
+        await notices.quiet_count()
+        assert not await notices.comes_within(WINDOW_SECONDS + QUIET_MARGIN_SECONDS)
+    finally:
+        notices.close()
+
+
+async def test_folder_created_between_scan_and_running_watch_is_watched(tmp_path, roots):
+    new_folder = roots[0] / "waves" / "w2"
+    notices = Notices(ChangeBeforeFirstWatch(roots, new_folder.mkdir))
+    try:
+        assert await notices.comes_within(NOTICE_TIMEOUT_SECONDS)
         await notices.quiet_count()
 
         write_as_one_event(new_folder / "wave.jsonl", "{}", tmp_path)

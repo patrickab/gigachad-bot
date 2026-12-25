@@ -8,15 +8,15 @@ import pytest
 from config import TEST_MODEL
 from lib import completions, toolcalling, tools
 from lib.tool_context import ToolContext, ToolOptions
-from tests.fakes import SandboxServiceStub, collect_tool_turn, text_chunk, tool_chunk
+from tests.fakes import SandboxServiceStub, collect_tool_turn, streamed, text_chunk, tool_chunk
 
 
 @pytest.mark.asyncio
 async def test_workspace_agent_result_carries_sandbox_state_to_the_browser(monkeypatch: pytest.MonkeyPatch) -> None:
     """Only sandbox-backed tools attach a `sandbox` payload; ordinary tools leave it null."""
     rounds = [
-        iter([tool_chunk(0, "call_1", "workspace_agent", '{"prompt": "write a script"}')]),
-        iter([text_chunk("OK")]),
+        streamed([tool_chunk(0, "call_1", "workspace_agent", '{"prompt": "write a script"}')]),
+        streamed([text_chunk("OK")]),
     ]
     monkeypatch.setattr(completions, "stream", lambda *_, **__: rounds.pop(0))
 
@@ -28,8 +28,8 @@ async def test_workspace_agent_result_carries_sandbox_state_to_the_browser(monke
     assert result["sandbox"]["workspace_changed"] is True
 
     rounds = [
-        iter([tool_chunk(0, "call_2", "web_search", '{"query": "x"}')]),
-        iter([text_chunk("OK")]),
+        streamed([tool_chunk(0, "call_2", "web_search", '{"query": "x"}')]),
+        streamed([text_chunk("OK")]),
     ]
 
     async def fake_execute(*_: Any, **__: Any) -> toolcalling.ToolOutcome:

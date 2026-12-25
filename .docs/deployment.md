@@ -285,7 +285,7 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 - Runs `run-backend.sh --prod`: loads credentials/config, starts or reuses production PostgreSQL, serves loopback Uvicorn without reload.
 - Keep restart handling and stop timeout. `run-backend.sh` fails whenever the backend or a helper service ends unasked, also when uvicorn itself exits 0 after a failed startup; systemd then starts it again every 5 s until it stays up.
 - Runs the factory CLI per call (`src/lib/factory_cli.py`), so the unit has genai-host's `PATH` (`~/.local/bin/factory`, mise shims for `pi`, linuxbrew for `bun`; `run-backend.sh` adds the venv in front) and, like genai-host's unit, no `NoNewPrivileges`, `PrivateTmp` or `UMask`: the runners it starts inherit them and `systemd-run --scope` does not undo them.
-- The CLI and its runners get the backend's environment without its database and service variables (`BACKEND_ONLY_ENV`).
+- Every program it starts for a user (factory CLI and its runners, `!` commands, terminals, Neovim, Jupyter, plugins) gets its environment without its database and service variables (`BACKEND_ONLY_ENV` in `src/lib/process_owner.py`).
 - A backend restart (deploy, crash, dev reload) loses a factory call in flight: the caller gets no answer, the CLI is killed with the unit (a dev reload leaves it to finish unanswered). Runners already started live on in their own systemd scope; one started without a scope (no user manager reachable) sits in the backend's cgroup and dies with it.
 - **Never bind FastAPI to a LAN, Tailnet or wildcard address.**
 - Starts after `gigachad-bot-genai-host.service`, reaching it via `GIGACHAD_GENAI_HOST_URL=http://127.0.0.1:8301`, set in its unit, **not** in `$ENV`: development's genai-host holds the default `127.0.0.1:8300`.

@@ -25,6 +25,8 @@
 //   session or has an ancestor there: a daemon that detached itself from both may serve others and lives on
 // - The tmux server runs outside a session's read-only mount (contract reading-session): for a session that only reads
 //   its workspace, every op that could write through a process is refused (`OPERATIONS_REFUSED_WHILE_READING`)
+// - Where a session's processes run is known here only: the backend asks for it (`runningTerminal`) to attach the user's
+//   floating terminal, and `start`'s answer names the same tmux server and session
 // - A process's environment is genai-host's child allowlist (childEnv.ts) plus its own secrets: the tmux server
 //   is started with that allowlist and the runner filters again, so no genai-host token or provider key reaches it
 // - genai-host additionally masks the values it holds in memory (lost on restart) in everything it sends, which also
@@ -124,6 +126,23 @@ export async function endTerminals(tmuxSocketPath = DEFAULT_OPTIONS.tmuxSocketPa
   await execFileAsync("tmux", ["-S", tmuxSocketPath, "kill-server"], { env: childEnv([]) }).catch(() => undefined);
 }
 
+/** What `tmux -S <socketPath> attach -t <session>` needs. */
+export type RunningTerminal = { socketPath: string; session: string };
+
+function tmuxSessionOf(session: SessionId): string {
+  return `${SESSION_FOLDER_PREFIX}${createHash("sha256").update(session).digest("hex").slice(0, 12)}`;
+}
+
+/** Where the running processes of `session` can be attached to, null when none runs. */
+export async function runningTerminal(session: SessionId, socketPath = DEFAULT_OPTIONS.tmuxSocketPath): Promise<RunningTerminal | null> {
+  const tmuxSession = tmuxSessionOf(session);
+  const listWindows = ["-S", socketPath, "list-windows", "-t", `=${tmuxSession}`, "-F", "#{window_name}"];
+  // tmux fails when the server or the session is gone: both end with their last window
+  const windowNames = await execFileAsync("tmux", listWindows, { env: childEnv([]) }).then(({ stdout }) => stdout.split("\n"), () => []);
+  const isProcessRunning = windowNames.some((name) => name.startsWith(WINDOW_PREFIX));
+  return isProcessRunning ? { socketPath, session: tmuxSession } : null;
+}
+
 type RunRecord = {
   session: SessionId;
   role: string;
@@ -187,7 +206,6 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     const { stdout } = await execFileAsync("tmux", ["-S", options.tmuxSocketPath, ...args], { env: childEnv([]) });
     return stdout;
   };
-  const tmuxSessionOf = (session: SessionId) => `${SESSION_FOLDER_PREFIX}${createHash("sha256").update(session).digest("hex").slice(0, 12)}`;
   const sessionDirectory = (session: SessionId) => join(options.stateDirectory, tmuxSessionOf(session));
   const runKey = (session: SessionId, name: string) => `${tmuxSessionOf(session)}/${name}`;
   const maskFor = (session: SessionId, name: string) => (text: string) => maskText(text, replacementsOf(secretsByRun.get(runKey(session, name)) ?? {}));

@@ -130,6 +130,20 @@ async def test_list_threads_leaves_unknown_threads_out(monkeypatch):
     assert [summary.thread_id for summary in summaries] == [THREAD_ID]
 
 
+async def test_search_threads_names_the_wanted_threads_to_the_engine(monkeypatch):
+    match = {"session": THREAD_ID, "snippet": "the needle", "item": "item-1"}
+    fake = _fake(monkeypatch, {"search": [match]})
+
+    results = await engine.search_threads(["thread-2", THREAD_ID], "needle")
+
+    assert fake.args_of("search") == [["needle", {"sessions": [THREAD_ID, "thread-2"]}]]
+    assert results == [
+        engine.ThreadSearchResult(
+            thread_id=THREAD_ID, hits=[engine.SearchHit(item_id="item-1", ordinal=0, snippet="the needle")]
+        )
+    ]
+
+
 def _directory_stream(monkeypatch) -> asyncio.Queue:
     """Fakes the all-threads stream: events put on the returned queue arrive on it, `None` ends it."""
     events: asyncio.Queue = asyncio.Queue()
