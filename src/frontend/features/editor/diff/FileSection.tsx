@@ -35,11 +35,12 @@ const LINE_HEIGHT_PX = 20
  * Let the browser skip style, layout and paint of an off-screen section, reserving its exact height.
  * Only where the height is known. Split lines wrap, and WebKit then jumps when the guess is wrong
  * (bugs.webkit.org 335846). Review notes are as tall as their text.
+ * No `auto` size: the last drawn height would outlive lines that changed off screen.
  */
 export function offScreenStyle({ lineCount, split, hasNotes }: { lineCount: number | null; split: boolean; hasNotes: boolean }): CSSProperties | undefined {
   if (lineCount === null || split || hasNotes) return undefined
   const height = HEADER_HEIGHT_PX + LIST_PADDING_PX + lineCount * LINE_HEIGHT_PX
-  return { contentVisibility: "auto", containIntrinsicBlockSize: `auto ${height}px` }
+  return { contentVisibility: "auto", containIntrinsicBlockSize: `${height}px` }
 }
 
 function LineNumbers({ numbers }: { numbers: (number | null)[] }) {

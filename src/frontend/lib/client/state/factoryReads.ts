@@ -1,15 +1,18 @@
 // The factory lists views share (contract factory-read-client): one value, one read and one failure per action and params.
-// Consumes the core's list actions through `callFactory` and the factory change notices, provides `factoryResource` and
-// `factoryRead`, which `hooks/useFactoryRead.ts` binds to React.
+// Consumes the core's list actions through `callFactory`, the factory change notices and the views' declarations
+// (`./factoryViews.ts`), provides `factoryRead`, which `hooks/useFactoryRead.ts` binds to React.
 // - Each read starts a factory process on the host: a notice is read only while a reader is visible, once for all of them
 // - Mounted readers observe the notices even while hidden, so a reader that shows again knows whether it missed one
+// - An answer equal as JSON keeps the held object and renders nothing: what follows the clock needs its own timer
 // - Each read observes the notices by itself: the stream paces per observer, so a slow read never holds back another
 // - A `waves.list` read with other `parts` is another read: an answer never stands in for one with other parts
 // - Read a resource again only through its read's `refresh`: a `load` or `invalidate` beside it escapes the pacing and the failure
 import { callFactory } from "../api"
+import type { FactoryViewRead } from "./factoryViews"
 import { observeFactoryChanges } from "../streams/factoryChanges"
 import { pacedRuns } from "../streams/pacedRuns"
 import { createResource, onResourcesReset, type Resource } from "./resource"
+import { KEEP_EQUAL } from "./resources"
 import type { Brainstorm } from "@/lib/domain/brainstorm"
 import type { WavesListPart } from "agent-factory/answers"
 import type { FactoryListedTask, FactoryReleaseStatus, FactoryTask, FactoryWaveListParts } from "@/lib/domain/factory"
@@ -30,7 +33,7 @@ export type FactoryReadAction = keyof FactoryReadAnswers
 export interface FactoryRead<T> {
   /** The last good answer, kept without subscribers and through failed reads. */
   resource: Resource<T>
-  /** When the held answer arrived, in ms since the epoch; 0 before the first. */
+  /** When the last good answer arrived, equal to the held one or not, in ms since the epoch; 0 before the first. */
   readAtMs: () => number
   /** What the last read failed with, null after a good one. */
   failure: () => unknown
@@ -54,7 +57,7 @@ const listeners = new Set<() => void>()
 const notifyListeners = () => listeners.forEach((listener) => listener())
 
 /** The core's answer; one the parser rejects throws its problem line. */
-async function readAnswer<A extends FactoryReadAction>(action: A, params: Record<string, unknown>): Promise<FactoryReadAnswers[A]> {
+async function readAnswer<A extends FactoryReadAction>(action: A, params: Readonly<Record<string, unknown>>): Promise<FactoryReadAnswers[A]> {
   const value = await callFactory<unknown>(action, params)
   const waveListParts = action === "waves.list" ? params.parts as readonly WavesListPart[] | undefined : undefined
   const parsed = parseFactoryAnswer(action, value, waveListParts)
@@ -65,12 +68,14 @@ async function readAnswer<A extends FactoryReadAction>(action: A, params: Record
 }
 
 function createFactoryRead<T>(readValue: () => Promise<T>): FactoryRead<T> {
-  const resource = createResource(readValue)
   let readAtMs = 0
-  resource.subscribe(() => {
+  // Stamped before the value is stored, so listeners of a new answer already rank it
+  const resource = createResource(async () => {
+    const answer = await readValue()
     readAtMs = Date.now()
-    notifyListeners()
-  })
+    return answer
+  }, KEEP_EQUAL)
+  resource.subscribe(notifyListeners)
   let failure: unknown = null
   /** A notice may have come since the last read began, or that read failed. */
   let isOutdated = true
@@ -134,25 +139,20 @@ function createFactoryRead<T>(readValue: () => Promise<T>): FactoryRead<T> {
 }
 
 /** One key for equal content, whatever the order of the params; an undefined param counts as absent. */
-function paramsKey(params: Record<string, unknown>): string {
+function paramsKey(params: Readonly<Record<string, unknown>>): string {
   const given = Object.entries(params).filter(([, value]) => value !== undefined)
   const sorted = given.sort(([left], [right]) => left < right ? -1 : 1)
   return JSON.stringify(sorted)
 }
 
-/** The shared read of `action` with `params`: equal action and params give the same one. */
-export function factoryRead<A extends FactoryReadAction>(action: A, params: Record<string, unknown>): FactoryRead<FactoryReadAnswers[A]> {
+/** The shared read of a view's declaration: equal action and params give the same one. */
+export function factoryRead<A extends FactoryReadAction>({ action, params }: FactoryViewRead<A>): FactoryRead<FactoryReadAnswers[A]> {
   const key = paramsKey(params)
   const known = reads[action].get(key)
   if (known) return known
   const created = createFactoryRead(() => readAnswer(action, params))
   reads[action].set(key, created)
   return created
-}
-
-/** The shared value of one read: equal action and params give the same resource. */
-export function factoryResource<A extends FactoryReadAction>(action: A, params: Record<string, unknown>): Resource<FactoryReadAnswers[A]> {
-  return factoryRead(action, params).resource
 }
 
 /** The held answers of `action`, whatever their params, the last read first: an entry in several is the newest there. */

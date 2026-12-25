@@ -23,7 +23,7 @@ import { isInside } from "@/lib/paths"
 // Reads call the client at load time, never at import, so tests mocking only part of the client can still import this module.
 
 /** For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. */
-const KEEP_EQUAL = { same: (current: unknown, next: unknown) => JSON.stringify(current) === JSON.stringify(next) }
+export const KEEP_EQUAL = { same: (current: unknown, next: unknown) => JSON.stringify(current) === JSON.stringify(next) }
 
 /** The backend's config for this login: default models, host access, Neovim, the animated background. */
 export const backendConfigResource = createResource((signal) => fetchBackendConfig(signal))

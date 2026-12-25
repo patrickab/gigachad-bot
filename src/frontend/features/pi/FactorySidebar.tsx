@@ -25,8 +25,8 @@
 // - The brainstorm saves and restores the panel's scroll position (`scrollerRef`) on its way to a document and back
 // - Above the groups the Decide section (./DecideInbox, model ./decideInbox) lists what needs the owner, each once; it shows
 //   while it has items, starts open, and holds which row is expanded so a card's link opens and scrolls to its row
-// - The inbox's structured asks (contract decision-asks-api) are read at mount, every `ASK_POLL_MS` and after each answer;
-//   a failed read lists none and leaves the rest of the inbox as it is
+// - The inbox's structured asks (contract decision-asks-api) come from `useOpenAsks`, read only while the Plans tab shows;
+//   an answered one leaves at once. "Decided for you" is read only then too
 // - At the Plans panel's end (not inside the brainstorm) "Decided for you" (./DecidedForYou) lists the decisions taken for the
 //   owner in the session `origin`, whether or not a brainstorm or inbox items exist: collapsed at first, hidden while it has
 //   neither entries nor a read error
@@ -51,10 +51,10 @@ import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { PinnedPanel, usePanelTabShown } from "@/features/editor/FilePanel"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
+import { useOpenAsks } from "@/hooks/useOpenAsks"
+import { FACTORY_VIEWS } from "@/lib/client"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import type { WorkGraph, WorkNode } from "agent-factory/answers"
-import { listOpenAsks } from "@/lib/client"
-import type { Ask } from "@/lib/domain/decisions"
 import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
 import { useUserSetting } from "@/lib/settings/userSettings"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
@@ -85,8 +85,6 @@ const FACTORY_TAB_ORDER = 0
 const DOCUMENT_STORAGE_PREFIX = "brainstorm-document:"
 /** localStorage key of the owner's open and closed Plans groups. */
 const PLAN_GROUPS_STORAGE_KEY = DEVICE_SETTINGS.factoryPlanGroups.key
-/** How often the open structured asks are read again while the panel is mounted. */
-const ASK_POLL_MS = 10_000
 const BUTTON_CLASS = "flex items-center gap-1 rounded-md px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink"
 const SECTION_CLASS = "flex w-full min-w-0 items-center gap-1 rounded px-1 py-0.5 text-left text-xs text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
@@ -219,8 +217,9 @@ export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, r
   }
   const panelProps = (tab: PanelTab) => ({ tab, idPrefix: tabIdPrefix, isOpen: tab === openTab })
   const { brainstorm, waves } = factory
+  const isPlansShown = isPanelShown && openTab === "plans"
   // The answer FactoryBrainstorm keeps current; hidden, this reader starts no read of its own
-  const { answer: brainstormAnswer } = useFactoryRead("brainstorm.get", brainstorm && { repo: brainstorm.repo }, { isShown: false })
+  const { answer: brainstormAnswer } = useFactoryRead(brainstorm && FACTORY_VIEWS.plansPanel.brainstorm(brainstorm.repo), { isShown: false })
   const hasPlanGraph = brainstormAnswer?.work !== undefined
   return (
     <PinnedPanel id={FACTORY_TAB_ID} label="Factory" icon={Factory} order={FACTORY_TAB_ORDER} revealKey={revealKey}>
@@ -241,9 +240,9 @@ export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, r
           {brainstorm
             // Keyed by store so the open document never carries over to another brainstorm.
             ? <FactoryBrainstorm key={brainstorm.store} brainstormRef={brainstorm} origin={origin} scrollerRef={scroller}
-              shownOwnerIds={planScope === "local" ? ownIds : null} view={planView} isShown={isPanelShown && openTab === "plans"} />
+              shownOwnerIds={planScope === "local" ? ownIds : null} view={planView} isShown={isPlansShown} />
             : <EmptyTabNote>This session has no brainstorm.</EmptyTabNote>}
-          <DecidedForYouSection origin={origin} />
+          <DecidedForYouSection origin={origin} isShown={isPlansShown} />
         </FactoryTabPanel>
         <FactoryTabPanel {...panelProps("analytics")}>
           {waves.length > 0
@@ -297,34 +296,10 @@ function SectionToggle({ title, count, isOpen, onToggle, children }: {
 }
 
 const NO_IDS: readonly string[] = []
-const NO_ASKS: readonly Ask[] = []
-
-/** The backend's open structured asks, read at mount and every `ASK_POLL_MS`; none after a failed read. */
-function useOpenAsks(): { asks: readonly Ask[]; refresh: () => void } {
-  const [asks, setAsks] = useState<readonly Ask[]>(NO_ASKS)
-  const isMounted = useRef(true)
-  const refresh = useCallback(() => {
-    // Started inside a promise so even a synchronous failure counts as a failed read
-    Promise.resolve().then(() => listOpenAsks()).then(
-      (openAsks) => isMounted.current && setAsks(openAsks),
-      () => isMounted.current && setAsks(NO_ASKS),
-    )
-  }, [])
-  useEffect(() => {
-    isMounted.current = true
-    refresh()
-    const poll = setInterval(refresh, ASK_POLL_MS)
-    return () => {
-      isMounted.current = false
-      clearInterval(poll)
-    }
-  }, [refresh])
-  return { asks, refresh }
-}
 
 /** The "Decided for you" section below the Plans panel's content: hidden without entries or a read error, closed at first. */
-function DecidedForYouSection({ origin }: { origin: string | null }) {
-  const decided = useDecidedForYou(origin)
+function DecidedForYouSection({ origin, isShown }: { origin: string | null; isShown: boolean }) {
+  const decided = useDecidedForYou(origin, isShown)
   const [isOpen, setIsOpen] = useState(false)
   if (decided.entries.length === 0 && decided.readError === null) return null
   return (
@@ -410,7 +385,7 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
       readAtMs, shownTaskIds(allCards),
     ), [fastLaneTasks, readAtMs, allCards, shownOwnerIds],
   )
-  const { asks, refresh: refreshAsks } = useOpenAsks()
+  const { asks, markAnswered } = useOpenAsks({ isShown })
   const decisions = useMemo(() => (shownOwnerIds === null ? decisionItems(allCards, asks) : decisionItems(
     allCards.filter((card) => isOwnedBy(card, shownOwnerIds)),
     asks.filter(({ asker }) => !asker.session || shownOwnerIds.has(asker.session)),
@@ -504,7 +479,7 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
   const openPlan = (planId: string) => openTargetDocument({ documentId: planId, tab: OVERVIEW_TAB })
   const renderDecisions = (items: readonly DecisionItem[]) => (
     <DecideInbox items={items} brainstorm={brainstorm} expandedId={expandedDecisionId} onToggle={toggleDecision}
-      onOpenPlan={openPlan} onAskAnswered={refreshAsks} />
+      onOpenPlan={openPlan} onAskAnswered={markAnswered} />
   )
   const backToList = () => {
     pendingScrollTop.current = listScrollTop.current

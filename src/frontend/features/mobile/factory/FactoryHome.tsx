@@ -3,7 +3,8 @@
 // - The repository is the user's last pick on this device; without one that of the newest session
 // - A task of a wave shows inside its wave only; it surfaces here while it waits
 // - Finished work grows without end: `FINISHED_PAGE` entries at a time
-// - Reads the whole task history (`all`): the finished count and the supervisor sessions span all of it
+// - Reads the current tasks (`useFactoryTasks`); the whole history only once Show more pages past the finished ones
+//   (`useOlderTasks`). The finished count and the supervisor sessions span the tasks read
 "use client"
 
 import Link from "next/link"
@@ -13,12 +14,12 @@ import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { FINISHED_STATES, shownState, WAITING_STATES } from "@/features/factory/states"
-import { useFactoryTasks } from "@/features/factory/useFactoryTasks"
+import { useFactoryTasks, useOlderTasks } from "@/features/factory/useFactoryTasks"
 import { piSessionRepository, usePiRepositoriesRead } from "@/features/pi/usePiSidebar"
 import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
-import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { useNowMs } from "@/hooks/useNowMs"
 import { callFactory } from "@/lib/client"
+import type { FactoryTask } from "@/lib/domain/factory"
 import { baseName, shortPath } from "@/lib/paths"
 import { readStorage, writeStorage } from "@/lib/storage"
 import { describeError } from "@/lib/utils"
@@ -73,8 +74,11 @@ export function FactoryHome() {
 }
 
 function RepoFactory({ repo }: { repo: string }) {
-  const { tasks, waves, error, isRead } = useFactoryTasks(repo, { all: true })
+  const { tasks: currentTasks, waves, error, isRead } = useFactoryTasks(repo)
   const [finishedShown, setFinishedShown] = useState(FINISHED_PAGE)
+  const [isOlderWanted, setOlderWanted] = useState(false)
+  const { olderTasks, isLoading: isLoadingOlder, error: olderError, refresh: refreshOlder } = useOlderTasks(repo, currentTasks, isOlderWanted)
+  const tasks = [...currentTasks, ...olderTasks]
 
   const needsYou = tasks.filter((task) => WAITING_STATES.includes(shownState(task)))
   const working = tasks.filter((task) => task.wave === null && !needsYou.includes(task) && !FINISHED_STATES.includes(shownState(task)))
@@ -88,6 +92,13 @@ function RepoFactory({ repo }: { repo: string }) {
   if (!isRead && !error) return <LoadingPlaceholder />
   const waitingCount = waitingWaves.length + needsYou.length
   const workingCount = workingWaves.length + working.length
+  const hasHiddenFinished = finished.length > finishedShown
+  const mayHaveOlder = !isOlderWanted || isLoadingOlder || olderError !== null
+  const showMore = () => {
+    if (!hasHiddenFinished) setOlderWanted(true)
+    if (olderError !== null) void refreshOlder()
+    setFinishedShown((count) => count + FINISHED_PAGE)
+  }
   return (
     <div className="pb-6">
       <ErrorText className="px-4 py-2">{error}</ErrorText>
@@ -107,12 +118,15 @@ function RepoFactory({ repo }: { repo: string }) {
       <div className="flex justify-center px-4 py-2">
         <LinkButton href={newSessionHref({ kind: "task", repo })} />
       </div>
-      <Supervisors repo={repo} />
-      {finished.length > 0 && <>
-        <SectionHeading count={finished.length}>Finished</SectionHeading>
+      <Supervisors tasks={tasks} />
+      {(finished.length > 0 || mayHaveOlder) && <>
+        <SectionHeading count={finished.length || undefined}>Finished</SectionHeading>
         {finished.slice(0, finishedShown).map(({ key, row }) => <div key={key}>{row}</div>)}
-        {finished.length > finishedShown && (
-          <button type="button" onClick={() => setFinishedShown((count) => count + FINISHED_PAGE)} className="min-h-11 w-full text-sm text-ink-subtle active:bg-hover">Show more</button>
+        <ErrorText className="px-4 py-2">{olderError}</ErrorText>
+        {(hasHiddenFinished || mayHaveOlder) && (
+          <button type="button" disabled={isLoadingOlder} onClick={showMore} className="min-h-11 w-full text-sm text-ink-subtle active:bg-hover">
+            {isLoadingOlder ? "Loading…" : "Show more"}
+          </button>
         )}
       </>}
     </div>
@@ -123,13 +137,12 @@ function LinkButton({ href }: { href: string }) {
   return <Link href={href} className={QUIET_BUTTON}><Plus className="h-4 w-4" aria-hidden="true" />New task</Link>
 }
 
-/** The agent sessions that started factory work in `repo`, newest first. */
-function Supervisors({ repo }: { repo: string }) {
-  const { answer } = useFactoryRead("tasks.list", { repo, all: true })
+/** The agent sessions that started any of `tasks`, newest first. */
+function Supervisors({ tasks }: { tasks: FactoryTask[] }) {
   const { rows } = useSessionRows()
   const statuses = useSessionStatuses(rows)
   const nowMs = useNowMs()
-  const origins = new Set(answer?.tasks.flatMap((task) => (task as { origin?: string | null }).origin ?? []))
+  const origins = new Set(tasks.flatMap((task) => (task as { origin?: string | null }).origin ?? []))
   const supervisors = rows.filter(({ thread }) => origins.has(thread.threadId) || (thread.harnessSessionId != null && origins.has(thread.harnessSessionId)))
   if (supervisors.length === 0) return null
   return <>

@@ -25,9 +25,12 @@ vi.mock("@/lib/client/streams/factoryChanges", async () => {
 
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
+import { factoryRead, FACTORY_VIEWS } from "@/lib/client"
 import { CAPTURED_TASKS_LIST } from "@/lib/domain/__tests__/tasksListCaptured"
 
-const PARAMS = { repo: "/git/repo" }
+const REPO = "/git/repo"
+const PARAMS = { repo: REPO }
+const REST_MS = FACTORY_VIEWS.board.tasks(REPO).restMs
 const listOf = (id: string) => ({ tasks: [{ ...CAPTURED_TASKS_LIST.tasks[0], id }] })
 const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(0) })
 
@@ -37,6 +40,12 @@ async function notify() {
   await settle()
 }
 
+/** A notice that comes once the rest after an earlier notice's read is over. */
+async function notifyAfterRest() {
+  await act(async () => { await vi.advanceTimersByTimeAsync(REST_MS) })
+  await notify()
+}
+
 /** Hide or show the whole page. */
 async function setPageVisibility(state: DocumentVisibilityState) {
   vi.spyOn(document, "visibilityState", "get").mockReturnValue(state)
@@ -44,11 +53,11 @@ async function setPageVisibility(state: DocumentVisibilityState) {
   await settle()
 }
 
-interface ReaderOptions { isShown?: boolean; restMs?: number }
+interface ReaderOptions { isShown?: boolean }
 
-/** A mounted reader of the repo's tasks; its params are a new object on each render. */
+/** A mounted reader of the repo's tasks; its declared read is a new object on each render. */
 async function mountReader(options: ReaderOptions = {}) {
-  const reader = renderHook((props: ReaderOptions) => useFactoryRead("tasks.list", { ...PARAMS }, props), { initialProps: options })
+  const reader = renderHook((props: ReaderOptions) => useFactoryRead(FACTORY_VIEWS.board.tasks(REPO), props), { initialProps: options })
   await settle()
   return reader
 }
@@ -87,7 +96,7 @@ describe("useFactoryRead", () => {
     expect(api.callFactory).toHaveBeenCalledTimes(2)
 
     finishRead(listOf("task0001"))
-    await settle()
+    await act(async () => { await vi.advanceTimersByTimeAsync(REST_MS) })
     expect(api.callFactory).toHaveBeenCalledTimes(3)
   })
 
@@ -97,14 +106,14 @@ describe("useFactoryRead", () => {
       if (action === "tasks.list") return listOf("task0001")
       return isBrainstormSlow ? new Promise(() => {}) : ANSWER_SAMPLES["brainstorm.get"]
     })
-    renderHook(() => useFactoryRead("brainstorm.get", PARAMS))
+    renderHook(() => useFactoryRead(FACTORY_VIEWS.plansPanel.brainstorm(REPO)))
     const { rerender } = await mountReader({ isShown: true })
     const taskReads = () => api.callFactory.mock.calls.filter(([action]) => action === "tasks.list").length
 
     isBrainstormSlow = true
     await notify()
     expect(taskReads()).toBe(2)
-    await notify()
+    await notifyAfterRest()
     expect(taskReads()).toBe(3)
 
     rerender({ isShown: false })
@@ -114,8 +123,8 @@ describe("useFactoryRead", () => {
     expect(taskReads()).toBe(4)
   })
 
-  it("reads nothing for null params", async () => {
-    const { result } = renderHook(() => useFactoryRead("tasks.list", null))
+  it("reads nothing for a null read", async () => {
+    const { result } = renderHook(() => useFactoryRead(null))
     await notify()
     expect(api.callFactory).not.toHaveBeenCalled()
     expect(result.current).toMatchObject({ answer: undefined, error: null })
@@ -156,7 +165,7 @@ describe("useFactoryRead", () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <TabContext.Provider value={{ isActive } as TabContextValue}>{children}</TabContext.Provider>
     )
-    const { rerender } = renderHook(() => useFactoryRead("tasks.list", PARAMS), { wrapper })
+    const { rerender } = renderHook(() => useFactoryRead(FACTORY_VIEWS.board.tasks(REPO)), { wrapper })
     await notify()
     expect(api.callFactory).not.toHaveBeenCalled()
 
@@ -203,13 +212,13 @@ describe("useFactoryRead", () => {
   })
 
   it.each([
-    ["tasks.list", { tasks: [] }, "tasks"],
-    ["waves.list", ANSWER_SAMPLES["waves.list"], "tree"],
-    ["brainstorm.get", ANSWER_SAMPLES["brainstorm.get"], "graph"],
-  ] as const)("keeps the last %s answer and sets the problem line when the parser rejects one", async (action, good, field) => {
+    ["tasks.list", FACTORY_VIEWS.board.tasks(REPO), { tasks: [] }, "tasks"],
+    ["waves.list", FACTORY_VIEWS.agentWindow.waves(PARAMS), ANSWER_SAMPLES["waves.list"], "tree"],
+    ["brainstorm.get", FACTORY_VIEWS.plansPanel.brainstorm(REPO), ANSWER_SAMPLES["brainstorm.get"], "graph"],
+  ] as const)("keeps the last %s answer and sets the problem line when the parser rejects one", async (action, declared, good, field) => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
     api.callFactory.mockResolvedValue(good)
-    const { result } = renderHook(() => useFactoryRead(action, PARAMS))
+    const { result } = renderHook(() => useFactoryRead<typeof declared.action>(declared))
     await waitFor(() => expect(result.current.answer).toBe(good))
 
     api.callFactory.mockResolvedValue({ ...good, [field]: undefined })
@@ -219,14 +228,41 @@ describe("useFactoryRead", () => {
     expect(consoleError).toHaveBeenCalled()
   })
 
-  it("reads a notice within restMs at its end", async () => {
-    const restMs = 10_000
-    await mountReader({ restMs })
+  it("renders no reader for an equal answer, though it counts as read", async () => {
+    let renderCount = 0
+    const { result } = renderHook(() => {
+      renderCount += 1
+      return useFactoryRead(FACTORY_VIEWS.board.tasks(REPO))
+    })
+    await settle()
+    const read = factoryRead(FACTORY_VIEWS.board.tasks(REPO))
+    const held = { answer: result.current.answer, readAtMs: read.readAtMs(), renderCount }
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_000) })
+    api.callFactory.mockResolvedValue(listOf("task0001"))
+    await notify()
+    expect(result.current.answer).toBe(held.answer)
+    expect(renderCount).toBe(held.renderCount)
+    expect(read.readAtMs()).toBeGreaterThan(held.readAtMs)
+
+    api.callFactory.mockResolvedValue(listOf("task0002"))
+    await notifyAfterRest()
+    expect(result.current.answer?.tasks[0].id).toBe("task0002")
+
+    api.callFactory.mockResolvedValue(listOf("task0002"))
+    await notifyAfterRest()
+    api.callFactory.mockRejectedValue(new Error("Factory is down"))
+    await notifyAfterRest()
+    expect(result.current.error).toBe("Factory is down")
+  })
+
+  it("reads a notice within the declared rest at its end", async () => {
+    await mountReader()
     await notify()
     expect(api.callFactory).toHaveBeenCalledTimes(2)
 
     await notify()
-    await act(async () => { await vi.advanceTimersByTimeAsync(restMs - 1_000) })
+    await act(async () => { await vi.advanceTimersByTimeAsync(REST_MS - 1_000) })
     expect(api.callFactory).toHaveBeenCalledTimes(2)
     await act(async () => { await vi.advanceTimersByTimeAsync(1_000) })
     expect(api.callFactory).toHaveBeenCalledTimes(3)

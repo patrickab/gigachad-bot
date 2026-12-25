@@ -1,42 +1,19 @@
 // The decisions agents wait for (contract decision-asks-api), above the phone's sessions: each question opens a sheet with its
 // background and options; an own answer can be typed instead.
-// - Read on mount, on every return to the foreground and at `POLL_MS` while the page is visible: asks are not pushed
+// - The asks come from the shared read `useOpenAsks`; an answered one leaves at once
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { CircleHelp } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { usePageVisible } from "@/hooks/usePolling"
-import { answerAsk, listOpenAsks, onForeground } from "@/lib/client"
+import { useOpenAsks } from "@/hooks/useOpenAsks"
+import { answerAsk } from "@/lib/client"
 import type { Ask, AskAnswerChoice } from "@/lib/domain/decisions"
 import { describeError } from "@/lib/utils"
 import { BottomSheet, FIELD, PRIMARY_BUTTON, SectionHeading, SheetRow } from "../ui"
 
-const POLL_MS = 20_000
-
-function useOpenAsks(): { asks: Ask[]; drop: (id: string) => void } {
-  const [asks, setAsks] = useState<Ask[]>([])
-  const isVisible = usePageVisible()
-  // A read begun before an answer was accepted still lists that question
-  const answered = useRef(new Set<string>())
-  // A failed read keeps what is shown; the next one follows shortly
-  const read = useCallback(() => { listOpenAsks().then((open) => setAsks(open.filter((ask) => !answered.current.has(ask.id))), () => {}) }, [])
-  const drop = (id: string) => {
-    answered.current.add(id)
-    setAsks((current) => current.filter((ask) => ask.id !== id))
-  }
-  useEffect(() => onForeground(read), [read])
-  useEffect(() => {
-    if (!isVisible) return
-    read()
-    const timer = window.setInterval(read, POLL_MS)
-    return () => window.clearInterval(timer)
-  }, [isVisible, read])
-  return { asks, drop }
-}
-
 export function OpenAsks() {
-  const { asks, drop } = useOpenAsks()
+  const { asks, markAnswered } = useOpenAsks()
   const [openId, setOpenId] = useState<string | null>(null)
   const open = asks.find((ask) => ask.id === openId)
   if (asks.length === 0) return null
@@ -48,7 +25,7 @@ export function OpenAsks() {
         <span className="line-clamp-3 text-sm text-ink">{ask.question}</span>
       </button>
     ))}
-    {open && <AskSheet key={open.id} ask={open} onClose={() => setOpenId(null)} onAnswered={() => { setOpenId(null); drop(open.id) }} />}
+    {open && <AskSheet key={open.id} ask={open} onClose={() => setOpenId(null)} onAnswered={() => { setOpenId(null); markAnswered(open.id) }} />}
   </section>
 }
 

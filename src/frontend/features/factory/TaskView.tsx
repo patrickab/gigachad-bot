@@ -3,7 +3,7 @@
 // - The handoff and the brief's final message are the core's `lastMessage` (`useTaskLastMessage`), never a timeline entry: the
 //   coder's last entry may be the commit message it was asked for
 // - The shown state comes from `states.ts`: an unknown stored state shows as "Unknown state"
-// - Diff review comments go out as one message (`taskReview`), only while the core accepts `tasks.message`
+// - `taskReview` reads the diff and sends its review comments as one message, only while the core accepts `tasks.message`
 "use client"
 
 import { useState } from "react"
@@ -29,7 +29,6 @@ import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./s
 import { BranchDiff } from "@/features/editor/diff/BranchDiff"
 import { useTaskReview } from "./taskReview"
 import { useFactoryTask, useFactoryTasks, useTaskLastMessage } from "./useFactoryTasks"
-import { useTaskDiff } from "./useTaskDiff"
 import { useTaskSession } from "./useTaskSession"
 import { useTaskTimeline } from "./useTaskTimeline"
 
@@ -54,8 +53,8 @@ const commandFailure = (command: FactoryTaskCommand) => `Could not ${command} th
  * One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`), its timeline and a message box to its coder in the tab's file panel.
  *
  * - The task comes from its repo's task list (`useFactoryTasks` keeps it current), undefined until the list has it
- * - The timeline is read on whenever the task moves and, while a runner holds it, on a poll; the diff whenever the
- *   timeline grows
+ * - The timeline is read on whenever the task moves and, while a runner holds it, on a poll; the diff follows its
+ *   growth while the Changes or Handoff pane is shown or review comments are pending
  * - A command or message answers the task as the core has it then, the list is read again after it
  * - Review comments on the diff go out as one message with "Send review", the round it opens arrives the same way
  */
@@ -68,13 +67,14 @@ export function TaskView({ repo, taskId, onBack }: {
   const task = useFactoryTask(taskId)
   useTabWorkingDirectory(task?.repo)
   const timeline = useTaskTimeline(taskId, taskRevision(task), task?.running ?? false)
-  const diff = useTaskDiff(taskId, timeline.entries.length, task !== undefined && task.state !== null)
   const session = useTaskSession(task?.sessionId ?? "", taskRevision(task), task?.running ?? false)
   const { lastMessage, error: lastMessageError } = useTaskLastMessage(taskId, taskRevision(task))
   const handoff = task?.running ? null : lastMessage
   const [chosen, setPane] = useState<TaskPane>("session")
   const pane = chosen === "handoff" && !handoff ? "session" : chosen
   const panes = PANES.filter((one) => one.value !== "handoff" || handoff)
+  const showsDiff = pane === "changes" || pane === "handoff"
+  const { diff, review } = useTaskReview(taskId, task, timeline.entries.length, showsDiff, refresh)
   const [panelOpen, setPanelOpen] = useState(true)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const { run, pending, error: commandError } = useAsyncAction(async (command: FactoryTaskCommand) => {
@@ -89,7 +89,6 @@ export function TaskView({ repo, taskId, onBack }: {
   const state = task && shownState(task)
   const commands = task && taskCommands(task.actions)
   const canMessage = task?.actions.includes("tasks.message") ?? false
-  const review = useTaskReview(taskId, state, canMessage, diff.files)
 
   return (
     <div className="flex h-full min-h-0">

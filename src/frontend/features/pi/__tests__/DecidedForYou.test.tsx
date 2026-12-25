@@ -1,7 +1,7 @@
 // Tests of the "Decided for you" list: one line per entry with and without an alternative, and an overrule posting the entry's
-// id, correction and decider, after which the re-read entry shows overruled with its delivery state.
+// id, correction and decider, after which the re-read entry shows overruled with its delivery state. Hidden, nothing is read.
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import type { DecidedEntry, Overrule } from "@/lib/domain/decisions"
 
 const api = vi.hoisted(() => ({ listDecided: vi.fn(), overruleDecided: vi.fn() }))
@@ -33,6 +33,22 @@ afterEach(() => {
 })
 
 describe("DecidedForYou", () => {
+  it("is not read while its view is hidden, and at once when it shows again", async () => {
+    vi.useFakeTimers()
+    api.listDecided.mockResolvedValue([])
+    const view = renderHook(({ isShown }) => useDecidedForYou("s1", isShown), { initialProps: { isShown: true } })
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+
+    view.rerender({ isShown: false })
+    api.listDecided.mockClear()
+    await act(async () => { await vi.advanceTimersByTimeAsync(3_600_000) })
+    expect(api.listDecided).not.toHaveBeenCalled()
+
+    await act(async () => { view.rerender({ isShown: true }) })
+    expect(api.listDecided).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+
   it("shows each entry on one line, its alternative only when it has one", async () => {
     api.listDecided.mockResolvedValue([WITH_ALTERNATIVE, WITHOUT_ALTERNATIVE])
     render(<Decided />)

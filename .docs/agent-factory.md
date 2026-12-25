@@ -332,7 +332,8 @@ Deeper behavior from here on.
     per 10 s, and once per started watch for what changed before it stood. What a read of the factory writes (temporary files, folds, locks no runner holds) is no notice; the board, the task view and the Pi tab's
     factory panel re-read on it and on each reopen (`lib/client/streams/factoryChanges.ts`), no polling.
     Views read `tasks.list`, `waves.list`, `brainstorm.get` and `release.status` through `hooks/useFactoryRead.ts` only: one
-    shared read per action and params, none while no view of it is visible.
+    shared read per action and params, none while no view of it is visible. What each view reads and how long it rests after
+    a notice (10 s, the release status 30 s) is declared in `lib/client/state/factoryViews.ts`.
     The repeated `waves.list` reads name the `parts` they show (its help lists them), since the full answer of a long session is
     megabytes: the board `waves`, a session `waveRows`, `activeAgents`, `cost` and `brainstormRef`. The parser requires
     each part asked for.
