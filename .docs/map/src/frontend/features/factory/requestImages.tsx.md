@@ -30,6 +30,7 @@ Facts:
 
 - [`src/frontend/features/factory/AgentPanel.tsx`](AgentPanel.tsx.md)
 - [`src/frontend/features/factory/NewTaskDialog.tsx`](NewTaskDialog.tsx.md)
+- [`src/frontend/features/mobile/new/NewSession.tsx`](../mobile/new/NewSession.tsx.md)
 
 ## Interfaces
 
@@ -38,7 +39,7 @@ Facts:
 | [`AttachImageButton`](#interface-AttachImageButton) | function | ×2 | ×2 | The button that picks images to attach. `className` is the shape of the buttons beside it. | `src/frontend/features/factory/requestImages.tsx:42-63` |
 | [`ImageChips`](#interface-ImageChips) | function | ×2 | ×2 | The attached images by name, each removable. | `src/frontend/features/factory/requestImages.tsx:66-80` |
 | [`useRequestImages`](#interface-useRequestImages) | function | ×2 | ×2 | The images attached to a request or message, until it is sent. | `src/frontend/features/factory/requestImages.tsx:19-39` |
-| [`withImages`](#interface-withImages) | function | ×0 | ×0 | `text` followed by the stored images' paths, one per line: the core takes text only, the coder opens the paths. | `src/frontend/features/factory/requestImages.tsx:9-11` |
+| [`withImages`](#interface-withImages) | function | ×1 | ×1 | `text` followed by the stored images' paths, one per line: the core takes text only, the coder opens the paths. | `src/frontend/features/factory/requestImages.tsx:9-11` |
 
 <a id="interface-AttachImageButton"></a>
 
@@ -75,7 +76,7 @@ The images attached to a request or message, until it is sent.
 
 <a id="interface-withImages"></a>
 
-**`withImages`** · `src/frontend/features/factory/requestImages.tsx:9-11` · function · ×0 files · ×0 uses
+**`withImages`** · `src/frontend/features/factory/requestImages.tsx:9-11` · function · ×1 files · ×1 uses
 
 ```tsx
 export function withImages(text: string, paths: readonly string[]): string

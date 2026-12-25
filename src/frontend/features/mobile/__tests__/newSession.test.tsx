@@ -1,0 +1,213 @@
+// The phone's new-session screen: what was typed survives switching the kind and a reload, a link's text joins it once; an
+// agent starts on the user's own model and the shown branch, a refused first message reuses its thread, and a chat's
+// first message reaches the chat's screen with its files.
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import type { Harness } from "@/lib/domain/threads"
+
+const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }))
+const backend = vi.hoisted(() => ({
+  createThread: vi.fn(), startTask: vi.fn(), sendToThread: vi.fn(), fetchThreadDefaults: vi.fn(), fetchThreadBranches: vi.fn(), saveChat: vi.fn(),
+}))
+const REPOSITORIES = vi.hoisted(() => [{ path: "/w/repo", name: "repo" }])
+const HARNESSES = vi.hoisted(() => [{
+  id: "pi-bare", label: "Pi", available: true, capabilities: [],
+  models: [{ id: "anthropic/opus", label: "Opus", thinkingLevels: [], contextWindow: null }, { id: "openai/gpt", label: "GPT", thinkingLevels: [], contextWindow: null }],
+}] satisfies Harness[])
+
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/m/new" }))
+vi.mock("@/lib/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/client")>()), ...backend, harnessesResource: { load: catalog.load } }))
+vi.mock("@/features/pi/usePiSidebar", () => ({
+  usePiRepositories: () => REPOSITORIES,
+  usePiRepositoriesRead: () => ({ repositories: REPOSITORIES, isSettled: true }),
+  piSessionRepository: () => undefined,
+}))
+vi.mock("@/features/threads/threadSessions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/threads/threadSessions")>()),
+  useSessionRows: () => ({ rows: [], loading: false, error: null, retry: () => {} }),
+}))
+const catalog = vi.hoisted(() => ({ isRead: true, load: vi.fn() }))
+vi.mock("@/features/threads/threadLists", () => ({ useHarnessCatalog: () => ({ harnesses: catalog.isRead ? HARNESSES : [], isSettled: catalog.isRead }) }))
+vi.mock("@/features/factory/useFactoryTasks", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/features/factory/useFactoryTasks")>()), startTask: backend.startTask }))
+
+import { chatDraftKey, takeFirstModel } from "../chat/newChat"
+import { readDraft } from "../drafts"
+import { NewSession } from "../new/NewSession"
+import { loadUserSettings } from "@/lib/settings/userSettings"
+
+const CATALOG = { ollama: [], providers: [{ label: "OpenAI", provider_id: "openai", models: ["gpt"], source: null }], unavailable: [], defaults: {}, tab_order: [] }
+const LAST_MODEL = "openai/gpt"
+
+async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
+  const path = new URL(input instanceof Request ? input.url : String(input), "http://localhost").pathname
+  const body = path === "/api/models" ? CATALOG : path === "/api/settings" ? { last_model: LAST_MODEL }
+    : path === "/api/factory/call" ? { repos: ["/w/repo"] } : []
+  return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
+}
+
+const stored = new Map<string, string>()
+vi.stubGlobal("localStorage", {
+  getItem: (key: string) => stored.get(key) ?? null,
+  setItem: (key: string, value: string) => { stored.set(key, value) },
+  removeItem: (key: string) => { stored.delete(key) },
+})
+vi.stubGlobal("fetch", vi.fn(fakeFetch))
+
+const field = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" })
+const type = (text: string) => fireEvent.change(field(), { target: { value: text } })
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
+
+/** Open the screen by an address, as a tap or a reload does: the page hands over what the address holds then. */
+async function open(address?: string) {
+  if (address) window.history.replaceState(null, "", address)
+  const text = new URL(window.location.href).searchParams.get("text") ?? ""
+  const view = render(<NewSession kind="agent" repo="/w/repo" text={text} />)
+  await screen.findByRole("button", { name: "Project: repo" })
+  return view
+}
+
+describe("NewSession", () => {
+  beforeEach(async () => {
+    stored.clear()
+    vi.clearAllMocks()
+    catalog.isRead = true
+    backend.createThread.mockResolvedValue({ threadId: "t1" })
+    backend.sendToThread.mockResolvedValue(undefined)
+    backend.saveChat.mockResolvedValue(undefined)
+    backend.fetchThreadDefaults.mockResolvedValue({ harness: "pi-bare", model: "anthropic/opus", thinking: null, modelPlace: "user" })
+    backend.fetchThreadBranches.mockResolvedValue({ current: "main", branches: ["main", "next"] })
+    await act(async () => { await loadUserSettings() })
+  })
+
+  it("keeps what was typed onto a link's text across a switch of the kind and a reload", async () => {
+    const view = await open("/m/new?text=a.ts%3A%20")
+    expect(field().value).toBe("a.ts: ")
+    type("a.ts: a long request")
+    const task = screen.queryByRole("tab", { name: "Factory task" }) ?? screen.getByText("Factory task")
+    fireEvent.click(task)
+    await screen.findByText("What should the factory do?")
+    expect(field().value).toBe("a.ts: a long request")
+    type("my own words")
+    view.unmount()
+    await open()
+    expect(field().value).toBe("my own words")
+  })
+
+  it("adds a link's text to an unsent draft, and replaces a link's text left as it was", async () => {
+    (await open("/m/new?text=a.ts%3A%20")).unmount()
+    const second = await open("/m/new?text=b.ts%3A%20")
+    expect(field().value).toBe("b.ts: ")
+    type("unsent")
+    second.unmount()
+    await open("/m/new?text=c.ts%3A%20")
+    expect(field().value).toBe("unsent\n\nc.ts: ")
+  })
+
+  it("starts an agent on the user's last model and the shown branch, and reuses its thread after a refused message", async () => {
+    backend.sendToThread.mockRejectedValueOnce(new Error("engine is away"))
+    await open("/m/new")
+    await screen.findByRole("button", { name: "Branch: main" })
+    type("build it")
+    press("Send")
+    await screen.findByText(/engine is away/)
+    expect(field().value).toBe("build it")
+    press("Send")
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/m/thread?id=t1"))
+    expect(backend.createThread).toHaveBeenCalledTimes(1)
+    expect(backend.createThread).toHaveBeenCalledWith({ cwd: "/w/repo", branch: "main", model: expect.objectContaining({ harness: "pi-bare", model: "openai/gpt" }) })
+    expect(backend.sendToThread).toHaveBeenLastCalledWith("t1", "build it", [], "prompt")
+  })
+
+  it("sends no model where the project sets one, and no branch where none is offered", async () => {
+    backend.fetchThreadDefaults.mockResolvedValue({ harness: "pi-bare", model: "anthropic/opus", thinking: null, modelPlace: "project" })
+    backend.fetchThreadBranches.mockRejectedValue(new Error("no repository"))
+    await open("/m/new")
+    await screen.findByRole("button", { name: /Opus/ })
+    type("build it")
+    press("Send")
+    await waitFor(() => expect(backend.createThread).toHaveBeenCalledWith({ cwd: "/w/repo" }))
+  })
+
+  it("waits for the project's own model when sent before it was read", async () => {
+    const defaults = Promise.withResolvers<unknown>()
+    backend.fetchThreadDefaults.mockReturnValue(defaults.promise)
+    await open("/m/new")
+    await screen.findByRole("button", { name: "Branch: main" })
+    type("build it")
+    press("Send")
+    await act(async () => {})
+    expect(backend.createThread).not.toHaveBeenCalled()
+    defaults.resolve({ harness: "pi-bare", model: "anthropic/opus", thinking: null, modelPlace: "project" })
+    await waitFor(() => expect(backend.createThread).toHaveBeenCalledWith({ cwd: "/w/repo", branch: "main" }))
+  })
+
+  it("hands a chat's first message with its files to the chat's screen", async () => {
+    await open("/m/new")
+    fireEvent.click(screen.getByText("Chat"))
+    await waitFor(() => expect(screen.getByRole("button", { name: "Model: gpt" })).toBeEnabled())
+    type("look at this")
+    const file = new File(["x"], "notes.txt", { type: "text/plain" })
+    fireEvent.change(screen.getByLabelText("Files to attach"), { target: { files: [file] } })
+    press("Send")
+    await waitFor(() => expect(router.replace).toHaveBeenCalled())
+    const historyFile = new URL(router.replace.mock.calls[0][0] as string, "http://localhost").searchParams.get("file")!
+    expect(readDraft(chatDraftKey(historyFile))).toMatchObject({ text: "look at this", files: [file] })
+    expect(takeFirstModel(historyFile)).toBe(LAST_MODEL)
+  })
+
+  it("does not pull the user to a started session once the screen was left, and holds the kind while it starts", async () => {
+    const sending = Promise.withResolvers<void>()
+    backend.sendToThread.mockReturnValue(sending.promise)
+    const view = await open("/m/new")
+    await screen.findByRole("button", { name: "Branch: main" })
+    type("build it")
+    press("Send")
+    await waitFor(() => expect(backend.sendToThread).toHaveBeenCalled())
+    expect(screen.getByRole("button", { name: "Chat" })).toBeDisabled()
+    view.unmount()
+    await act(async () => sending.resolve())
+    expect(router.replace).not.toHaveBeenCalled()
+    await open("/m/new")
+    expect(field().value).toBe("")
+  })
+
+  it("reads the models first when sent before they were read, so the user's last one is used", async () => {
+    catalog.isRead = false
+    catalog.load.mockResolvedValue(HARNESSES)
+    await open("/m/new")
+    await screen.findByRole("button", { name: "Branch: main" })
+    type("build it")
+    press("Send")
+    await waitFor(() => expect(backend.createThread).toHaveBeenCalledWith(expect.objectContaining({ model: expect.objectContaining({ model: "openai/gpt" }) })))
+  })
+
+  it("keeps a task's request until the factory has accepted it", async () => {
+    const starting = Promise.withResolvers<void>()
+    backend.startTask.mockReturnValueOnce(starting.promise)
+    await open("/m/new")
+    fireEvent.click(screen.getByText("Factory task"))
+    await screen.findByRole("button", { name: "Repository: repo" })
+    type("tidy up")
+    press("Send")
+    await waitFor(() => expect(backend.startTask).toHaveBeenCalledTimes(1))
+    expect([...stored.values()]).toContain("tidy up")
+    expect(router.replace).not.toHaveBeenCalled()
+    await act(async () => starting.reject(new Error("connection lost")))
+    await screen.findByText(/connection lost/)
+    expect(field().value).toBe("tidy up")
+    press("Send")
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/m/factory"))
+    expect(field().value).toBe("")
+  })
+
+  it("starts nothing when the project's own model cannot be read", async () => {
+    backend.fetchThreadDefaults.mockRejectedValue(new Error("settings are away"))
+    await open("/m/new")
+    await screen.findByRole("button", { name: "Branch: main" })
+    type("build it")
+    press("Send")
+    await screen.findByText(/settings are away/)
+    expect(field().value).toBe("build it")
+    expect(backend.createThread).not.toHaveBeenCalled()
+  })
+})

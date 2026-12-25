@@ -1,12 +1,15 @@
 // One saved chat on the phone: its history read once, a turn sent at a time with its reply streamed in, saved after it.
 // - The reply streams through `lib/chatTurn.ts`, the desktop chat's own send loop, with the prior messages as it builds them
 // - Every reply that ends, completed, interrupted or failed, is saved with its question, so the desktop reads the same history
-// - Chats have no steer or follow-up: one reply streams at a time; leaving the screen aborts it and still saves what arrived
+// - Chats have no steer or follow-up: one reply streams at a time; leaving the screen aborts it and still saves what arrived.
+//   A chat opened again waits for that save; one left while its files upload sends nothing and gets its message back
 // - Reads its history file once: a caller showing another file mounts it anew (`key={historyFile}`)
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { loadChatHistory, saveChat } from "@/lib/client"
+import { loadChatHistory, parseFiles, saveChat, uploadFile } from "@/lib/client"
+import { buildAttachedSend, deactivateSentImages, withAttachments } from "@/features/chat/attachments"
+import { oneByOne, scaledPhoto } from "../composerFiles"
 import { buildHistory, streamChatReply } from "@/lib/chatTurn"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import type { Message, Usage } from "@/lib/domain/types"
@@ -21,6 +24,7 @@ interface SavedChat {
 }
 
 export interface ChatSession {
+  historyFile: string
   /** Null until the history is read. */
   chat: SavedChat | null
   messages: Message[]
@@ -28,7 +32,7 @@ export interface ChatSession {
   /** Why the history could not be read, or the last save failed. */
   error: string | null
   /** Rejects without sending when the chat is not read yet or already streaming. */
-  send: (text: string, model: string) => Promise<void>
+  send: (text: string, model: string, files?: readonly File[]) => Promise<void>
   /** Aborts the streaming reply, keeping what arrived. */
   interrupt: () => void
 }
@@ -38,7 +42,11 @@ function savedUsage(usage: Usage | null): Usage | undefined {
   return usage && usage.total_tokens > 0 ? usage : undefined
 }
 
+/** The turn of each chat that is not saved yet: reading the history before would lose it with the next save. */
+const unsavedTurns = new Map<string, Promise<void>>()
+
 async function readChat(historyFile: string): Promise<{ chat: SavedChat; messages: Message[] }> {
+  await unsavedTurns.get(historyFile)
   const history = await loadChatHistory(historyFile)
   const { slug, filename } = parseHistoryFile(historyFile)
   const chat = {
@@ -57,6 +65,8 @@ export function useChatSession(historyFile: string): ChatSession {
   const [error, setError] = useState<string | null>(null)
   const messagesRef = useRef(messages)
   const abortRef = useRef<(() => void) | null>(null)
+  /** Its files are still on their way to the backend. */
+  const isPreparingRef = useRef(false)
 
   useEffect(() => {
     let isCurrent = true
@@ -72,13 +82,27 @@ export function useChatSession(historyFile: string): ChatSession {
     return () => { isCurrent = false }
   }, [historyFile])
 
-  useEffect(() => () => abortRef.current?.(), [])
+  const isLeftRef = useRef(false)
+  useEffect(() => {
+    isLeftRef.current = false
+    return () => {
+      isLeftRef.current = true
+      abortRef.current?.()
+    }
+  }, [])
 
-  const send = useCallback(async (text: string, model: string) => {
+  const send = useCallback(async (text: string, model: string, files: readonly File[] = []) => {
     if (!chat) throw new Error("The chat is not loaded yet")
-    if (abortRef.current) throw new Error("Wait for the reply to finish")
+    if (abortRef.current || isPreparingRef.current) throw new Error("Wait for the reply to finish")
+    const { chatId, projectSlug } = chat
     const prior = messagesRef.current
-    const question: Message = { role: "user", content: text }
+    isPreparingRef.current = true
+    const { enriched, request } = await oneByOne(files, async (file) => ({ ...await uploadFile(chatId, await scaledPhoto(file), projectSlug), active: true })).then((attachments) => buildAttachedSend(
+      { text, attachments, priorMessages: prior, chatId, slug: projectSlug, baseParams: { model, messages: buildHistory(prior) } }, parseFiles,
+    )).finally(() => { isPreparingRef.current = false })
+    if (isLeftRef.current) throw new Error("Not sent: you left the chat while its files were uploading")
+    const typed: Message = { role: "user", content: text }
+    const question = enriched.length > 0 ? withAttachments(typed, enriched) : typed
     const answer: Message = { role: "assistant", content: "" }
     const showAnswer = () => {
       messagesRef.current = [...prior, question, { ...answer }]
@@ -90,21 +114,26 @@ export function useChatSession(historyFile: string): ChatSession {
     setError(null)
 
     // `streamChatReply` hands over the stream's abort before it first waits, so a second send right after is refused
-    const request = { model, chat_id: chat.chatId, user_msg: text, img_paths: [], project_slug: chat.projectSlug, messages: buildHistory(prior) }
-    void streamChatReply(request, answer, {
+    const turn = streamChatReply(request, answer, {
       onAnswer: showAnswer,
       onUsage: (streamedUsage) => { usage = streamedUsage },
       onAbortable: (abort) => { abortRef.current = abort },
-    }).then(async () => {
+    }).then(async (isCompleted) => {
       abortRef.current = null
+      // Images the model answered to are not sent again with every later turn, as on the desktop
+      const asked = isCompleted ? deactivateSentImages([...prior, question], request.img_paths ?? []) : [...prior, question]
+      const finished = [...asked, { ...answer }]
+      messagesRef.current = finished
+      setMessages(finished)
       setIsStreaming(false)
       setChat((current) => current && { ...current, usage })
-      const finished = [...prior, question, { ...answer }]
       await saveChat(historyFile, chat.projectSlug, finished, { chatId: chat.chatId, title: chat.title, usage: savedUsage(usage) })
     }).catch((reason: unknown) => setError(`The chat could not be saved: ${describeError(reason)}`))
+      .finally(() => { if (unsavedTurns.get(historyFile) === turn) unsavedTurns.delete(historyFile) })
+    unsavedTurns.set(historyFile, turn)
   }, [chat, historyFile])
 
   const interrupt = useCallback(() => abortRef.current?.(), [])
 
-  return { chat, messages, isStreaming, error, send, interrupt }
+  return { historyFile, chat, messages, isStreaming, error, send, interrupt }
 }

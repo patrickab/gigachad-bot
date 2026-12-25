@@ -37,17 +37,18 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/mobile/files/FileReader.tsx`](FileReader.tsx.md)
 - [`src/frontend/features/mobile/files/index.ts`](index.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfFileView`](#interface-PdfFileView) | function | ×3 | ×2 | A PDF at phone width with pinch and button zoom. | `src/frontend/features/mobile/files/PdfFileView.tsx:27-80` |
+| [`PdfFileView`](#interface-PdfFileView) | function | ×4 | ×3 | A PDF at phone width with pinch and button zoom. | `src/frontend/features/mobile/files/PdfFileView.tsx:27-80` |
 
 <a id="interface-PdfFileView"></a>
 
-**`PdfFileView`** · `src/frontend/features/mobile/files/PdfFileView.tsx:27-80` · function · ×3 files · ×2 uses
+**`PdfFileView`** · `src/frontend/features/mobile/files/PdfFileView.tsx:27-80` · function · ×4 files · ×3 uses
 
 ```tsx
 export function PdfFileView({ path }: { path: string })

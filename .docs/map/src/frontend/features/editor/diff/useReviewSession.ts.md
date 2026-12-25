@@ -42,22 +42,34 @@ Facts:
 - [`src/frontend/features/editor/diff/FileSection.tsx`](FileSection.tsx.md)
 - [`src/frontend/features/editor/diff/ReviewAnnotations.tsx`](ReviewAnnotations.tsx.md)
 - [`src/frontend/features/factory/taskReview.ts`](../../factory/taskReview.ts.md)
+- [`src/frontend/features/mobile/review/DiffView.tsx`](../../mobile/review/DiffView.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadChanges.tsx`](../../mobile/thread/ThreadChanges.tsx.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../../pi/useThreadWorkspace.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Draft`](#interface-Draft) | type | ×3 | ×7 | New note when noteId is null, otherwise an existing note. | `src/frontend/features/editor/diff/useReviewSession.ts:17` |
-| [`NO_NOTES`](#interface-NO_NOTES) | constant | ×3 | ×3 |  | `src/frontend/features/editor/diff/useReviewSession.ts:26` |
-| [`ReviewActions`](#interface-ReviewActions) | type | ×3 | ×6 |  | `src/frontend/features/editor/diff/useReviewSession.ts:19-24` |
+| [`useReviewSession`](#interface-useReviewSession) | function | ×5 | ×5 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
+| [`Draft`](#interface-Draft) | type | ×4 | ×8 | New note when noteId is null, otherwise an existing note. | `src/frontend/features/editor/diff/useReviewSession.ts:17` |
+| [`NO_NOTES`](#interface-NO_NOTES) | constant | ×4 | ×4 |  | `src/frontend/features/editor/diff/useReviewSession.ts:26` |
+| [`ReviewActions`](#interface-ReviewActions) | type | ×4 | ×10 |  | `src/frontend/features/editor/diff/useReviewSession.ts:19-24` |
 | [`ReviewTarget`](#interface-ReviewTarget) | type | ×3 | ×3 | Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text. | `src/frontend/features/editor/diff/useReviewSession.ts:14` |
-| [`useReviewSession`](#interface-useReviewSession) | function | ×3 | ×3 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
 | [`ReviewTargetChoice`](#interface-ReviewTargetChoice) | type | ×0 | ×0 | Receivers the user picks among, `send` delivers to `chosen`. | `src/frontend/features/editor/diff/useReviewSession.ts:11` |
+
+<a id="interface-useReviewSession"></a>
+
+**`useReviewSession`** · `src/frontend/features/editor/diff/useReviewSession.ts:29-81` · function · ×5 files · ×5 uses
+
+```ts
+export function useReviewSession(root: string, review: ReviewTarget | undefined, files: RootDiffFiles["files"], patches: Record<string, FilePatch>)
+```
+
+Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard.
 
 <a id="interface-Draft"></a>
 
-**`Draft`** · `src/frontend/features/editor/diff/useReviewSession.ts:17` · type · ×3 files · ×7 uses
+**`Draft`** · `src/frontend/features/editor/diff/useReviewSession.ts:17` · type · ×4 files · ×8 uses
 
 ```ts
 export type Draft
@@ -67,7 +79,7 @@ New note when noteId is null, otherwise an existing note.
 
 <a id="interface-NO_NOTES"></a>
 
-**`NO_NOTES`** · `src/frontend/features/editor/diff/useReviewSession.ts:26` · constant · ×3 files · ×3 uses
+**`NO_NOTES`** · `src/frontend/features/editor/diff/useReviewSession.ts:26` · constant · ×4 files · ×4 uses
 
 ```ts
 export const NO_NOTES: ReviewNote[]
@@ -75,7 +87,7 @@ export const NO_NOTES: ReviewNote[]
 
 <a id="interface-ReviewActions"></a>
 
-**`ReviewActions`** · `src/frontend/features/editor/diff/useReviewSession.ts:19-24` · type · ×3 files · ×6 uses
+**`ReviewActions`** · `src/frontend/features/editor/diff/useReviewSession.ts:19-24` · type · ×4 files · ×10 uses
 
 ```ts
 export type ReviewActions
@@ -90,16 +102,6 @@ export type ReviewTarget
 ```
 
 Review delivery callback and receiver availability, `format` replaces `formatReview` as the sent text.
-
-<a id="interface-useReviewSession"></a>
-
-**`useReviewSession`** · `src/frontend/features/editor/diff/useReviewSession.ts:29-81` · function · ×3 files · ×3 uses
-
-```ts
-export function useReviewSession(root: string, review: ReviewTarget | undefined, files: RootDiffFiles["files"], patches: Record<string, FilePatch>)
-```
-
-Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard.
 
 <a id="interface-ReviewTargetChoice"></a>
 

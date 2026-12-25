@@ -41,12 +41,12 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`ChatListing`](#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:87` |
 | [`loadChatHistory`](#interface-loadChatHistory) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/chat.ts:50-54` |
+| [`cascadeDelete`](#interface-cascadeDelete) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/chat.ts:80-84` |
 | [`createChatStream`](#interface-createChatStream) | function | ×2 | ×2 | Tools and tool options are sent only when at least one tool is offered. | `src/frontend/lib/client/api/chat.ts:14-33` |
 | [`listAllChats`](#interface-listAllChats) | function | ×2 | ×2 | Every chat of the login, newest first. | `src/frontend/lib/client/api/chat.ts:96-99` |
 | [`searchChats`](#interface-searchChats) | function | ×2 | ×2 | Chats whose question or answer text holds `query` (case-insensitive), newest first, at most `limit` (1..100) chats. | `src/frontend/lib/client/api/chat.ts:102-105` |
 | [`ChatSearchHit`](#interface-ChatSearchHit) | type | ×1 | ×1 | A chat holding the query, with its matches (capped per chat by the backend). | `src/frontend/lib/client/api/chat.ts:93` |
 | [`ChatSearchMatch`](#interface-ChatSearchMatch) | type | ×1 | ×1 | One occurrence of the query: in the question or answer of the pair at `qaIndex`, the `ordinal`-th in that text. | `src/frontend/lib/client/api/chat.ts:90` |
-| [`cascadeDelete`](#interface-cascadeDelete) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:80-84` |
 | [`createBranch`](#interface-createBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:72-74` |
 | [`fetchBranchMeta`](#interface-fetchBranchMeta) | function | ×1 | ×1 | An unreadable chat's entry is `{}`: callers read every field optionally. | `src/frontend/lib/client/api/chat.ts:45-48` |
 | [`listChatHistories`](#interface-listChatHistories) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:40-42` |
@@ -70,6 +70,14 @@ A chat of the login, project chats included. `historyFile` is what `loadChatHist
 
 ```ts
 export async function loadChatHistory(filename: string): Promise<ChatHistory>
+```
+
+<a id="interface-cascadeDelete"></a>
+
+**`cascadeDelete`** · `src/frontend/lib/client/api/chat.ts:80-84` · function · ×2 files · ×2 uses
+
+```ts
+export async function cascadeDelete(filename: string): Promise<{ status: string; deleted: string[] }>
 ```
 
 <a id="interface-createChatStream"></a>
@@ -121,14 +129,6 @@ export type ChatSearchMatch
 ```
 
 One occurrence of the query: in the question or answer of the pair at `qaIndex`, the `ordinal`-th in that text.
-
-<a id="interface-cascadeDelete"></a>
-
-**`cascadeDelete`** · `src/frontend/lib/client/api/chat.ts:80-84` · function · ×1 files · ×1 uses
-
-```ts
-export async function cascadeDelete(filename: string): Promise<{ status: string; deleted: string[] }>
-```
 
 <a id="interface-createBranch"></a>
 

@@ -39,7 +39,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 | Client | For |
 | --- | --- |
 | `/` | The full workspace |
-| `/m` | The phone: sessions, threads, chats, canvases, files, workbench |
+| `/m` | The phone: start and follow agents, chats and factory tasks, review and land changes, answer open questions, browse and edit files, LaTeX and Markdown with their agent, canvases read-only |
 | Desktop app | The workspace in its own Linux window: [desktop](desktop.md) |
 
 ## Chats and projects

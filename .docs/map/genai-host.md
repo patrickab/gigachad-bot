@@ -2,14 +2,14 @@
 
 The local service that gives the Python backend language models, agent threads, agent tools and user memory.
 
-The Python backend cannot run models or agents itself, so it calls this TypeScript service over HTTP on the same machine. The service holds the provider keys; sandboxed agents and containers get only a weaker token, which opens the models and nothing else.
+The Python backend leaves chat completions and agents to this TypeScript service, so it calls it over HTTP on the same machine. The service holds the provider keys; the agents' Pi processes and the backend's web research are handed only the weaker of its two access tokens, which opens the models and nothing else.
 
-A request is checked for its token and then answered by the model gateway, the agent engine, the tool server or the memory routes in `src/`. Agent threads run outside this service, as processes of Pi, the coding agent program. The add-ons in `extensions/` are loaded into those processes and connect them back to the service's models and the user's memory. When an add-on fails, the thread still runs, without the models or the memory.
+A request is checked for its token and then answered by the model gateway, the agent engine, the tool server or the memory routes in `src/`. Agent threads run outside this service, as processes of Pi, the coding agent program. The add-ons in `extensions/` are loaded into those processes and connect them back to the service's models and the user's memory. When an add-on fails, the thread still starts, without the models or without the memory rules and topics in its prompt; a thread set to one of the service's models then lacks its model.
 
 ## Boundaries
 
 - Model calls, agent control and memory storage come from the workspace packages completion-bridge, harness-bridge and memory-store in packages/
-- The repository's pi-extensions/ compile against this directory's dependencies and TypeScript settings
+- The repository's pi-extensions/ compile against the packages installed at the repository root and this directory's TypeScript settings
 
 ## Parent
 

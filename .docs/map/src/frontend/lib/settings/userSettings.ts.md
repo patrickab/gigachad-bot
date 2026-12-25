@@ -48,6 +48,7 @@ Facts:
 - [`src/frontend/features/chat/useChatTurns.ts`](../../features/chat/useChatTurns.ts.md)
 - [`src/frontend/features/editor/diff/useDiffLayout.ts`](../../features/editor/diff/useDiffLayout.ts.md)
 - [`src/frontend/features/mobile/chat/ChatConversation.tsx`](../../features/mobile/chat/ChatConversation.tsx.md)
+- [`src/frontend/features/mobile/new/NewSession.tsx`](../../features/mobile/new/NewSession.tsx.md)
 - [`src/frontend/features/pi/FactorySidebar.tsx`](../../features/pi/FactorySidebar.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
@@ -61,9 +62,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useUserSetting`](#interface-useUserSetting) | function | ×10 | ×14 | One setting's value for the user and its setter; re-renders when it changes. | `src/frontend/lib/settings/userSettings.ts:165-168` |
+| [`useUserSetting`](#interface-useUserSetting) | function | ×11 | ×16 | One setting's value for the user and its setter; re-renders when it changes. | `src/frontend/lib/settings/userSettings.ts:165-168` |
+| [`rememberLastModel`](#interface-rememberLastModel) | function | ×4 | ×4 | Records `model` as the user's most recently used model (`last_model`); a model already recorded stores nothing. | `src/frontend/lib/settings/userSettings.ts:147-149` |
 | [`setUserSetting`](#interface-setUserSetting) | function | ×4 | ×4 | Changes one setting for the user: shown at once, stored on the server; a failed store reloads the server's value. | `src/frontend/lib/settings/userSettings.ts:133-144` |
-| [`rememberLastModel`](#interface-rememberLastModel) | function | ×3 | ×3 | Records `model` as the user's most recently used model (`last_model`); a model already recorded stores nothing. | `src/frontend/lib/settings/userSettings.ts:147-149` |
 | [`useUserSettingsReady`](#interface-useUserSettingsReady) | function | ×2 | ×2 | A value is known, from this browser's cache or the server; false only on a browser's first visit until the load answers. | `src/frontend/lib/settings/userSettings.ts:171-173` |
 | [`UserSettings`](#interface-UserSettings) | interface | ×1 | ×1 | Every per-user setting with the value it has for the user. | `src/frontend/lib/settings/userSettings.ts:15-32` |
 | [`loadUserSettings`](#interface-loadUserSettings) | function | ×1 | ×1 | Reads the user's settings from the server, once per call; the first call also uploads settings kept by older versions… | `src/frontend/lib/settings/userSettings.ts:112-130` |
@@ -74,13 +75,23 @@ Facts:
 
 <a id="interface-useUserSetting"></a>
 
-**`useUserSetting`** · `src/frontend/lib/settings/userSettings.ts:165-168` · function · ×10 files · ×14 uses
+**`useUserSetting`** · `src/frontend/lib/settings/userSettings.ts:165-168` · function · ×11 files · ×16 uses
 
 ```ts
 export function useUserSetting<K extends UserSettingName>(name: K): [UserSettings[K], (value: UserSettings[K]) => void]
 ```
 
 One setting's value for the user and its setter; re-renders when it changes.
+
+<a id="interface-rememberLastModel"></a>
+
+**`rememberLastModel`** · `src/frontend/lib/settings/userSettings.ts:147-149` · function · ×4 files · ×4 uses
+
+```ts
+export function rememberLastModel(model: string)
+```
+
+Records `model` as the user's most recently used model (`last_model`); a model already recorded stores nothing.
 
 <a id="interface-setUserSetting"></a>
 
@@ -91,16 +102,6 @@ export function setUserSetting<K extends UserSettingName>(name: K, value: UserSe
 ```
 
 Changes one setting for the user: shown at once, stored on the server; a failed store reloads the server's value.
-
-<a id="interface-rememberLastModel"></a>
-
-**`rememberLastModel`** · `src/frontend/lib/settings/userSettings.ts:147-149` · function · ×3 files · ×3 uses
-
-```ts
-export function rememberLastModel(model: string)
-```
-
-Records `model` as the user's most recently used model (`last_model`); a model already recorded stores nothing.
 
 <a id="interface-useUserSettingsReady"></a>
 

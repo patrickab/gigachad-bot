@@ -40,16 +40,17 @@ Facts:
 
 - [`src/frontend/features/factory/AgentWindow.tsx`](AgentWindow.tsx.md)
 - [`src/frontend/features/factory/TaskView.tsx`](TaskView.tsx.md)
+- [`src/frontend/features/mobile/factory/TaskScreen.tsx`](../mobile/factory/TaskScreen.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTaskSession`](#interface-useTaskSession) | function | ×2 | ×2 | The transcript of the session `sessionId`, null until the first read. | `src/frontend/features/factory/useTaskSession.ts:64-74` |
+| [`useTaskSession`](#interface-useTaskSession) | function | ×3 | ×3 | The transcript of the session `sessionId`, null until the first read. | `src/frontend/features/factory/useTaskSession.ts:64-74` |
 
 <a id="interface-useTaskSession"></a>
 
-**`useTaskSession`** · `src/frontend/features/factory/useTaskSession.ts:64-74` · function · ×2 files · ×2 uses
+**`useTaskSession`** · `src/frontend/features/factory/useTaskSession.ts:64-74` · function · ×3 files · ×3 uses
 
 ```ts
 export function useTaskSession(sessionId: string, revision: string, running: boolean): { transcript: Transcript | null; error: string }

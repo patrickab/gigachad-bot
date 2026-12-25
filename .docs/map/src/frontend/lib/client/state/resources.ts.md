@@ -52,17 +52,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`projectDocumentsResource`](#interface-projectDocumentsResource) | constant | ×5 | ×5 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:77-85` |
-| [`modelsResource`](#interface-modelsResource) | constant | ×3 | ×4 |  | `src/frontend/lib/client/state/resources.ts:31` |
+| [`projectDocumentsResource`](#interface-projectDocumentsResource) | constant | ×6 | ×6 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:77-85` |
+| [`projectsResource`](#interface-projectsResource) | constant | ×5 | ×7 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:71` |
+| [`modelsResource`](#interface-modelsResource) | constant | ×4 | ×5 |  | `src/frontend/lib/client/state/resources.ts:31` |
+| [`rootTreeResource`](#interface-rootTreeResource) | constant | ×4 | ×6 | The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. | `src/frontend/lib/client/state/resources.ts:91` |
 | [`notesResource`](#interface-notesResource) | constant | ×3 | ×3 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:74` |
-| [`projectsResource`](#interface-projectsResource) | constant | ×3 | ×4 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:71` |
 | [`promptsResource`](#interface-promptsResource) | constant | ×3 | ×3 | Resolved system prompt per prompt slug. | `src/frontend/lib/client/state/resources.ts:37` |
 | [`watchDocumentLists`](#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:176-236` |
 | [`architectureResource`](#interface-architectureResource) | constant | ×2 | ×6 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:100` |
 | [`fileRootsEnabledResource`](#interface-fileRootsEnabledResource) | constant | ×2 | ×3 | Whether any file root is mounted. | `src/frontend/lib/client/state/resources.ts:46` |
 | [`refreshProjectDocuments`](#interface-refreshProjectDocuments) | function | ×2 | ×11 | Read project `scope`'s documents again (the loose notes for ""), with all documents, after a file was added to it. | `src/frontend/lib/client/state/resources.ts:109-111` |
 | [`refreshRootTree`](#interface-refreshRootTree) | function | ×2 | ×3 | Read the file mount tree again, after this device mounted, unmounted or changed files on disk. | `src/frontend/lib/client/state/resources.ts:128-130` |
-| [`rootTreeResource`](#interface-rootTreeResource) | constant | ×2 | ×2 | The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines. | `src/frontend/lib/client/state/resources.ts:91` |
 | [`allDocumentsResource`](#interface-allDocumentsResource) | constant | ×1 | ×1 | Every document any project references, the document picker's global list. | `src/frontend/lib/client/state/resources.ts:88` |
 | [`backendConfigResource`](#interface-backendConfigResource) | constant | ×1 | ×1 | The backend's config for this login: default models, host access, Neovim, the animated background. | `src/frontend/lib/client/state/resources.ts:29` |
 | [`forgetProjectDocuments`](#interface-forgetProjectDocuments) | function | ×1 | ×2 | Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away. | `src/frontend/lib/client/state/resources.ts:122-125` |
@@ -81,7 +81,7 @@ Facts:
 
 <a id="interface-projectDocumentsResource"></a>
 
-**`projectDocumentsResource`** · `src/frontend/lib/client/state/resources.ts:77-85` · constant · ×5 files · ×5 uses
+**`projectDocumentsResource`** · `src/frontend/lib/client/state/resources.ts:77-85` · constant · ×6 files · ×6 uses
 
 ```ts
 export const projectDocumentsResource
@@ -89,13 +89,33 @@ export const projectDocumentsResource
 
 The files each project lists, by project slug, none for a project that no longer exists.
 
+<a id="interface-projectsResource"></a>
+
+**`projectsResource`** · `src/frontend/lib/client/state/resources.ts:71` · constant · ×5 files · ×7 uses
+
+```ts
+export const projectsResource
+```
+
+The projects, kept current by `watchDocumentLists`.
+
 <a id="interface-modelsResource"></a>
 
-**`modelsResource`** · `src/frontend/lib/client/state/resources.ts:31` · constant · ×3 files · ×4 uses
+**`modelsResource`** · `src/frontend/lib/client/state/resources.ts:31` · constant · ×4 files · ×5 uses
 
 ```ts
 export const modelsResource
 ```
+
+<a id="interface-rootTreeResource"></a>
+
+**`rootTreeResource`** · `src/frontend/lib/client/state/resources.ts:91` · constant · ×4 files · ×6 uses
+
+```ts
+export const rootTreeResource
+```
+
+The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines.
 
 <a id="interface-notesResource"></a>
 
@@ -106,16 +126,6 @@ export const notesResource
 ```
 
 Canvases and notes outside any project.
-
-<a id="interface-projectsResource"></a>
-
-**`projectsResource`** · `src/frontend/lib/client/state/resources.ts:71` · constant · ×3 files · ×4 uses
-
-```ts
-export const projectsResource
-```
-
-The projects, kept current by `watchDocumentLists`.
 
 <a id="interface-promptsResource"></a>
 
@@ -187,16 +197,6 @@ export async function refreshRootTree(): Promise<void>
 ```
 
 Read the file mount tree again, after this device mounted, unmounted or changed files on disk.
-
-<a id="interface-rootTreeResource"></a>
-
-**`rootTreeResource`** · `src/frontend/lib/client/state/resources.ts:91` · constant · ×2 files · ×2 uses
-
-```ts
-export const rootTreeResource
-```
-
-The file mounts' tree, keyed by the worktree paths shown instead of their clones joined with newlines.
 
 <a id="interface-allDocumentsResource"></a>
 

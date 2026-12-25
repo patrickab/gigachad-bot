@@ -29,17 +29,18 @@ Facts:
 
 - [`src/frontend/features/factory/TaskView.tsx`](TaskView.tsx.md)
 - [`src/frontend/features/factory/taskBrief.ts`](taskBrief.ts.md)
+- [`src/frontend/features/mobile/factory/TaskScreen.tsx`](../mobile/factory/TaskScreen.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`handoffOf`](#interface-handoffOf) | function | ×2 | ×2 | What the coder said last: its handoff, undefined while it has said nothing. | `src/frontend/features/factory/TaskHandoff.tsx:12-18` |
+| [`handoffOf`](#interface-handoffOf) | function | ×3 | ×3 | What the coder said last: its handoff, undefined while it has said nothing. | `src/frontend/features/factory/TaskHandoff.tsx:12-18` |
 | [`TaskHandoff`](#interface-TaskHandoff) | function | ×1 | ×1 | The coder's last message rendered as markdown, with the files it changed below: a file opens the diff. `onShowChanges`… | `src/frontend/features/factory/TaskHandoff.tsx:24-59` |
 
 <a id="interface-handoffOf"></a>
 
-**`handoffOf`** · `src/frontend/features/factory/TaskHandoff.tsx:12-18` · function · ×2 files · ×2 uses
+**`handoffOf`** · `src/frontend/features/factory/TaskHandoff.tsx:12-18` · function · ×3 files · ×3 uses
 
 ```tsx
 export function handoffOf(entries: readonly FactoryTimelineEntry[]): string | undefined

@@ -60,19 +60,17 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory/AgentWindow.tsx`](AgentWindow.tsx.md)
 - [`src/frontend/features/factory/FactorySurface.tsx`](FactorySurface.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`),… | `src/frontend/features/factory/TaskView.tsx:66-161` |
-| [`taskRevision`](#interface-taskRevision) | function | ×1 | ×2 | What moves when the task's session grows: its state, its runner and its usage. | `src/frontend/features/factory/TaskView.tsx:50-53` |
+| [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`),… | `src/frontend/features/factory/TaskView.tsx:60-155` |
 
 <a id="interface-TaskView"></a>
 
-**`TaskView`** · `src/frontend/features/factory/TaskView.tsx:66-161` · function · ×1 files · ×1 uses
+**`TaskView`** · `src/frontend/features/factory/TaskView.tsx:60-155` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskView({ repo, taskId, onBack }: {
@@ -89,13 +87,3 @@ One task: its diff as the surface (or its preview, or its brief with what was sa
   timeline grows
 - A command or message answers the task as the core has it then, the list is read again after it
 - Review comments on the diff go out as one message with "Send review", the round it opens arrives the same way
-
-<a id="interface-taskRevision"></a>
-
-**`taskRevision`** · `src/frontend/features/factory/TaskView.tsx:50-53` · function · ×1 files · ×2 uses
-
-```tsx
-export function taskRevision(task: FactoryTask | undefined): string
-```
-
-What moves when the task's session grows: its state, its runner and its usage.

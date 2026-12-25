@@ -35,19 +35,21 @@ Facts:
 - [`src/frontend/features/factory/TaskHandoff.tsx`](../../factory/TaskHandoff.tsx.md)
 - [`src/frontend/features/factory/taskReview.ts`](../../factory/taskReview.ts.md)
 - [`src/frontend/features/factory/useTaskDiff.ts`](../../factory/useTaskDiff.ts.md)
+- [`src/frontend/features/mobile/review/DiffView.tsx`](../../mobile/review/DiffView.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadChanges.tsx`](../../mobile/thread/ThreadChanges.tsx.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../../pi/useThreadWorkspace.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BranchDiffFile`](#interface-BranchDiffFile) | interface | ×5 | ×10 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:11-20` |
-| [`formatBranchReview`](#interface-formatBranchReview) | function | ×2 | ×2 | The message of a review: a first line, then one block per comment in path and line order: `path:line`, the quoted line… | `src/frontend/features/editor/diff/branchPatch.ts:83-91` |
-| [`parseBranchDiff`](#interface-parseBranchDiff) | function | ×2 | ×2 | The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the diff… | `src/frontend/features/editor/diff/branchPatch.ts:59-71` |
+| [`BranchDiffFile`](#interface-BranchDiffFile) | interface | ×7 | ×16 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:11-20` |
+| [`formatBranchReview`](#interface-formatBranchReview) | function | ×3 | ×3 | The message of a review: a first line, then one block per comment in path and line order: `path:line`, the quoted line… | `src/frontend/features/editor/diff/branchPatch.ts:83-91` |
+| [`parseBranchDiff`](#interface-parseBranchDiff) | function | ×3 | ×3 | The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the diff… | `src/frontend/features/editor/diff/branchPatch.ts:59-71` |
 
 <a id="interface-BranchDiffFile"></a>
 
-**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:11-20` · interface · ×5 files · ×10 uses
+**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:11-20` · interface · ×7 files · ×16 uses
 
 ```ts
 export interface BranchDiffFile
@@ -57,7 +59,7 @@ One file of a branch's diff, shaped like a changed file of a root diff.
 
 <a id="interface-formatBranchReview"></a>
 
-**`formatBranchReview`** · `src/frontend/features/editor/diff/branchPatch.ts:83-91` · function · ×2 files · ×2 uses
+**`formatBranchReview`** · `src/frontend/features/editor/diff/branchPatch.ts:83-91` · function · ×3 files · ×3 uses
 
 ```ts
 export function formatBranchReview(notes: readonly ReviewNote[]): string
@@ -68,7 +70,7 @@ line as a fenced snippet, the comment. A comment keeps the line it was written o
 
 <a id="interface-parseBranchDiff"></a>
 
-**`parseBranchDiff`** · `src/frontend/features/editor/diff/branchPatch.ts:59-71` · function · ×2 files · ×2 uses
+**`parseBranchDiff`** · `src/frontend/features/editor/diff/branchPatch.ts:59-71` · function · ×3 files · ×3 uses
 
 ```ts
 export function parseBranchDiff({ diff, files }: Pick<FactoryTaskDiff, "diff" | "files">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[]

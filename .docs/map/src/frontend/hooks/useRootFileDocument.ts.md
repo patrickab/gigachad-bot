@@ -50,21 +50,22 @@ Facts:
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../features/editor/canvas/FileCanvasEditor.tsx.md)
 - [`src/frontend/features/editor/useWorkbenchEditor.ts`](../features/editor/useWorkbenchEditor.ts.md)
+- [`src/frontend/features/mobile/files/SourceEditor.tsx`](../features/mobile/files/SourceEditor.tsx.md)
 - [`src/frontend/features/notebook/useNotebookFile.ts`](../features/notebook/useNotebookFile.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useRootFileDocument`](#interface-useRootFileDocument) | function | ×4 | ×4 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:54-177` |
-| [`FileLoadFailure`](#interface-FileLoadFailure) | type | ×3 | ×4 |  | `src/frontend/hooks/useRootFileDocument.ts:11` |
+| [`useRootFileDocument`](#interface-useRootFileDocument) | function | ×5 | ×5 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:54-177` |
+| [`FileLoadFailure`](#interface-FileLoadFailure) | type | ×4 | ×5 |  | `src/frontend/hooks/useRootFileDocument.ts:11` |
+| [`TEXT_CODEC`](#interface-TEXT_CODEC) | constant | ×3 | ×3 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:20` |
 | [`DocumentCodec`](#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:14-17` |
-| [`TEXT_CODEC`](#interface-TEXT_CODEC) | constant | ×2 | ×2 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:20` |
 | [`loadFailureOf`](#interface-loadFailureOf) | function | ×1 | ×1 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:37-43` |
 
 <a id="interface-useRootFileDocument"></a>
 
-**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:54-177` · function · ×4 files · ×4 uses
+**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:54-177` · function · ×5 files · ×5 uses
 
 ```ts
 export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, readBackAfterSave = false, onSaved, onFollowed }: RootFileDocumentOptions<T>)
@@ -80,11 +81,21 @@ Load, edit and save one file the backend serves, as `codec` reads its text.
 
 <a id="interface-FileLoadFailure"></a>
 
-**`FileLoadFailure`** · `src/frontend/hooks/useRootFileDocument.ts:11` · type · ×3 files · ×4 uses
+**`FileLoadFailure`** · `src/frontend/hooks/useRootFileDocument.ts:11` · type · ×4 files · ×5 uses
 
 ```ts
 export type FileLoadFailure
 ```
+
+<a id="interface-TEXT_CODEC"></a>
+
+**`TEXT_CODEC`** · `src/frontend/hooks/useRootFileDocument.ts:20` · constant · ×3 files · ×3 uses
+
+```ts
+export const TEXT_CODEC: DocumentCodec<string>
+```
+
+Plain text documents edit the stored text itself.
 
 <a id="interface-DocumentCodec"></a>
 
@@ -95,16 +106,6 @@ export interface DocumentCodec<T>
 ```
 
 Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it.
-
-<a id="interface-TEXT_CODEC"></a>
-
-**`TEXT_CODEC`** · `src/frontend/hooks/useRootFileDocument.ts:20` · constant · ×2 files · ×2 uses
-
-```ts
-export const TEXT_CODEC: DocumentCodec<string>
-```
-
-Plain text documents edit the stored text itself.
 
 <a id="interface-loadFailureOf"></a>
 

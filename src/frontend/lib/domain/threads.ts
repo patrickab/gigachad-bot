@@ -520,6 +520,18 @@ export function widgetOf(content: unknown): ThreadWidget | null {
   return isWidget ? { widget, title, html } : null
 }
 
+/** The newest version of every widget, by id. */
+export function newestWidgets(parts: readonly UiPart[]): Map<string, ThreadWidget> {
+  const widgets = parts.flatMap((part) => (part.tool === WIDGET_UI_PART_TOOL ? widgetOf(part.content) ?? [] : []))
+  return new Map(widgets.map((widget) => [widget.widget, widget]))
+}
+
+/** The files the agent showed, each with its newest title. */
+export function shownFiles(parts: readonly UiPart[]): ShownFilePreview[] {
+  const previews = parts.flatMap((part) => (part.tool === PREVIEW_UI_PART_TOOL ? filePreviewOf(part.content) ?? [] : []))
+  return [...new Map(previews.map((preview) => [preview.file, preview])).values()]
+}
+
 /** The tool name of the UI-only parts of the `terminal` tool, among them each ended background process's `processExit` part. */
 export const TERMINAL_UI_PART_TOOL = "terminal"
 

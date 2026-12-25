@@ -30,35 +30,42 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/Composer.tsx`](../../components/ui/Composer.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/features/mobile/composerFiles.ts`](composerFiles.ts.md)
+- [`src/frontend/features/mobile/drafts.ts`](drafts.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
 - [`src/frontend/features/mobile/chat/ChatConversation.tsx`](chat/ChatConversation.tsx.md)
+- [`src/frontend/features/mobile/factory/TaskScreen.tsx`](factory/TaskScreen.tsx.md)
+- [`src/frontend/features/mobile/factory/WaveScreen.tsx`](factory/WaveScreen.tsx.md)
+- [`src/frontend/features/mobile/new/NewSession.tsx`](new/NewSession.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](thread/ThreadConversation.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MobileComposer`](#interface-MobileComposer) | function | ×2 | ×2 |  | `src/frontend/features/mobile/MobileComposer.tsx:45-133` |
-| [`ComposerSendMode`](#interface-ComposerSendMode) | type | ×1 | ×1 | `prompt` while idle; while running the user's pick: `steer` into the turn or `followUp` after it. | `src/frontend/features/mobile/MobileComposer.tsx:15` |
-| [`MobileComposerProps`](#interface-MobileComposerProps) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/MobileComposer.tsx:24-43` |
+| [`MobileComposer`](#interface-MobileComposer) | function | ×5 | ×7 |  | `src/frontend/features/mobile/MobileComposer.tsx:74-173` |
+| [`ComposerSendMode`](#interface-ComposerSendMode) | type | ×3 | ×5 | `prompt` while idle; while running the user's pick: `steer` into the turn or `followUp` after it. | `src/frontend/features/mobile/MobileComposer.tsx:19` |
+| [`MobileComposerProps`](#interface-MobileComposerProps) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/MobileComposer.tsx:27-52` |
 
 <a id="interface-MobileComposer"></a>
 
-**`MobileComposer`** · `src/frontend/features/mobile/MobileComposer.tsx:45-133` · function · ×2 files · ×2 uses
+**`MobileComposer`** · `src/frontend/features/mobile/MobileComposer.tsx:74-173` · function · ×5 files · ×7 uses
 
 ```tsx
 export function MobileComposer({
-  isRunning, disabled = false, onSend, onInterrupt, canSendWhileRunning = false, above, waiting = null, isSendingQueued = false, controls, placeholder = "Message",
+  isRunning, disabled = false, onSend, onInterrupt, canSendWhileRunning = false, above, waiting = null, isSendingQueued = false, controls,
+  accept, draftKey, placeholder = "Message", minRows = 1,
 }: MobileComposerProps)
 ```
 
 <a id="interface-ComposerSendMode"></a>
 
-**`ComposerSendMode`** · `src/frontend/features/mobile/MobileComposer.tsx:15` · type · ×1 files · ×1 uses
+**`ComposerSendMode`** · `src/frontend/features/mobile/MobileComposer.tsx:19` · type · ×3 files · ×5 uses
 
 ```tsx
 export type ComposerSendMode
@@ -68,7 +75,7 @@ export type ComposerSendMode
 
 <a id="interface-MobileComposerProps"></a>
 
-**`MobileComposerProps`** · `src/frontend/features/mobile/MobileComposer.tsx:24-43` · interface · ×0 files · ×0 uses
+**`MobileComposerProps`** · `src/frontend/features/mobile/MobileComposer.tsx:27-52` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface MobileComposerProps

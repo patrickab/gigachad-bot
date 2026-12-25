@@ -52,17 +52,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionRow`](#interface-SessionRow) | interface | ×6 | ×36 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:27-35` |
-| [`SessionStatus`](#interface-SessionStatus) | interface | ×5 | ×13 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:46-55` |
+| [`SessionRow`](#interface-SessionRow) | interface | ×7 | ×37 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:27-35` |
+| [`SessionStatus`](#interface-SessionStatus) | interface | ×5 | ×14 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:46-55` |
+| [`archiveSessionRow`](#interface-archiveSessionRow) | function | ×3 | ×4 |  | `src/frontend/lib/client/state/sessionRows.ts:275-279` |
+| [`deleteSessionRow`](#interface-deleteSessionRow) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:281-285` |
+| [`markThreadRead`](#interface-markThreadRead) | function | ×3 | ×3 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:160-165` |
 | [`IDLE_SESSION_STATUS`](#interface-IDLE_SESSION_STATUS) | constant | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:57` |
-| [`archiveSessionRow`](#interface-archiveSessionRow) | function | ×2 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:275-279` |
-| [`deleteSessionRow`](#interface-deleteSessionRow) | function | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:281-285` |
-| [`markThreadRead`](#interface-markThreadRead) | function | ×2 | ×2 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:160-165` |
+| [`pinSessionRow`](#interface-pinSessionRow) | function | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:270-273` |
 | [`SessionNode`](#interface-SessionNode) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/sessionRows.ts:37-40` |
 | [`WorkspaceJob`](#interface-WorkspaceJob) | type | ×1 | ×2 | The review or merge of a session's work that runs, or is due, without its agent. | `src/frontend/lib/client/state/sessionRows.ts:43` |
 | [`currentReadMarks`](#interface-currentReadMarks) | function | ×1 | ×2 | Per thread id the `updatedAt` the user last read; the same object until the marks change. | `src/frontend/lib/client/state/sessionRows.ts:137-140` |
 | [`observeSessionThreads`](#interface-observeSessionThreads) | function | ×1 | ×1 | Call `listener` with every thread of the list of every session each time it is read; keeps the list live. Returns the… | `src/frontend/lib/client/state/sessionRows.ts:243-256` |
-| [`pinSessionRow`](#interface-pinSessionRow) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/sessionRows.ts:270-273` |
 | [`readSessionTranscript`](#interface-readSessionTranscript) | function | ×1 | ×1 | The whole transcript of `row`'s thread, an imported one's history before it. | `src/frontend/lib/client/state/sessionRows.ts:292-302` |
 | [`searchSessionThreads`](#interface-searchSessionThreads) | function | ×1 | ×1 | Threads whose transcripts match `query`, none for a blank query. | `src/frontend/lib/client/state/sessionRows.ts:305-308` |
 | [`sessionForest`](#interface-sessionForest) | function | ×1 | ×1 | Forks nested under the thread they branched from, newest first; a fork whose parent is not in `rows` is a root. | `src/frontend/lib/client/state/sessionRows.ts:84-95` |
@@ -79,7 +79,7 @@ Facts:
 
 <a id="interface-SessionRow"></a>
 
-**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:27-35` · interface · ×6 files · ×36 uses
+**`SessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:27-35` · interface · ×7 files · ×37 uses
 
 ```ts
 export interface SessionRow
@@ -89,13 +89,39 @@ One row of a session list: a thread.
 
 <a id="interface-SessionStatus"></a>
 
-**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:46-55` · interface · ×5 files · ×13 uses
+**`SessionStatus`** · `src/frontend/lib/client/state/sessionRows.ts:46-55` · interface · ×5 files · ×14 uses
 
 ```ts
 export interface SessionStatus
 ```
 
 What a row's dot shows.
+
+<a id="interface-archiveSessionRow"></a>
+
+**`archiveSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:275-279` · function · ×3 files · ×4 uses
+
+```ts
+export async function archiveSessionRow(row: SessionRow, archived: boolean): Promise<ThreadSummary>
+```
+
+<a id="interface-deleteSessionRow"></a>
+
+**`deleteSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:281-285` · function · ×3 files · ×3 uses
+
+```ts
+export async function deleteSessionRow(row: SessionRow): Promise<ThreadSummary>
+```
+
+<a id="interface-markThreadRead"></a>
+
+**`markThreadRead`** · `src/frontend/lib/client/state/sessionRows.ts:160-165` · function · ×3 files · ×3 uses
+
+```ts
+export function markThreadRead(threadId: string): void
+```
+
+Clear the unread mark of `threadId`, e.g. while it is in view.
 
 <a id="interface-IDLE_SESSION_STATUS"></a>
 
@@ -105,31 +131,13 @@ What a row's dot shows.
 export const IDLE_SESSION_STATUS: SessionStatus
 ```
 
-<a id="interface-archiveSessionRow"></a>
+<a id="interface-pinSessionRow"></a>
 
-**`archiveSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:275-279` · function · ×2 files · ×3 uses
-
-```ts
-export async function archiveSessionRow(row: SessionRow, archived: boolean): Promise<ThreadSummary>
-```
-
-<a id="interface-deleteSessionRow"></a>
-
-**`deleteSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:281-285` · function · ×2 files · ×2 uses
+**`pinSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:270-273` · function · ×2 files · ×2 uses
 
 ```ts
-export async function deleteSessionRow(row: SessionRow): Promise<ThreadSummary>
+export async function pinSessionRow(row: SessionRow, pinned: boolean): Promise<void>
 ```
-
-<a id="interface-markThreadRead"></a>
-
-**`markThreadRead`** · `src/frontend/lib/client/state/sessionRows.ts:160-165` · function · ×2 files · ×2 uses
-
-```ts
-export function markThreadRead(threadId: string): void
-```
-
-Clear the unread mark of `threadId`, e.g. while it is in view.
 
 <a id="interface-SessionNode"></a>
 
@@ -168,14 +176,6 @@ export function observeSessionThreads(listener: (threads: ThreadSummary[]) => vo
 ```
 
 Call `listener` with every thread of the list of every session each time it is read; keeps the list live. Returns the stop.
-
-<a id="interface-pinSessionRow"></a>
-
-**`pinSessionRow`** · `src/frontend/lib/client/state/sessionRows.ts:270-273` · function · ×1 files · ×1 uses
-
-```ts
-export async function pinSessionRow(row: SessionRow, pinned: boolean): Promise<void>
-```
 
 <a id="interface-readSessionTranscript"></a>
 

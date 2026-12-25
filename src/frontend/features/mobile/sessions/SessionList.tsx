@@ -1,27 +1,31 @@
-// The phone's sessions list (`/m/sessions`): agent sessions and chats in one list, newest first, filtered by the server
+// The phone's sessions list (`/m/sessions`): agent sessions and chats in one list, what waits and
+// what runs first, then newest first, filtered by the server
 // searches of both while a query is entered (`sessionEntries.ts`).
 // - Agent rows stay live through the data layer's pushed thread list (`useSessionRows`); chats have no push, so they are
 //   re-read whenever the app returns to the foreground
-// - Every row is a 44 px touch target (`min-h-11`)
+// - Decisions that agents ask for stand above the list (`OpenAsks`); a row's menu holds the session's actions
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState } from "react"
-import { Search } from "lucide-react"
+import { Fragment, useEffect, useState } from "react"
+import { Bot, MessageCircle, MoreVertical, Search } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
 import { useNowMs } from "@/hooks/useNowMs"
 import { listAllChats, onForeground, type ChatListing, type SessionStatus } from "@/lib/client"
-import { compactElapsed, errorMessage } from "@/lib/utils"
+import { cn, compactElapsed, errorMessage } from "@/lib/utils"
 import { chatHref, threadHref } from "../routes"
+import { BottomSheet, EmptyNote, ICON_BUTTON, SectionHeading, Segments } from "../ui"
+import { OpenAsks } from "./OpenAsks"
+import { ChatActions, SessionActions } from "./SessionActions"
 import { matchedEntries, searchSessions, sessionEntries, type SessionEntry } from "./sessionEntries"
 
-const ROW_CLASS = "flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left active:bg-hover"
+const ROW_CLASS = "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left active:bg-hover"
 
 /** Every chat of the login, re-read on each return to the foreground; null until the first read. */
-function useAllChats(): { chats: ChatListing[] | null; error: string } {
+function useAllChats(): { chats: ChatListing[] | null; error: string; dropChat: (historyFile: string) => void } {
   const [chats, setChats] = useState<ChatListing[] | null>(null)
   const [error, setError] = useState("")
   useEffect(() => {
@@ -42,7 +46,8 @@ function useAllChats(): { chats: ChatListing[] | null; error: string } {
       controller.abort()
     }
   }, [])
-  return { chats, error }
+  const dropChat = (historyFile: string) => setChats((current) => current?.filter((chat) => chat.historyFile !== historyFile) ?? null)
+  return { chats, error, dropChat }
 }
 
 function EntryText({ entry, status, nowMs }: { entry: SessionEntry; status?: SessionStatus; nowMs: number }) {
@@ -50,7 +55,7 @@ function EntryText({ entry, status, nowMs }: { entry: SessionEntry; status?: Ses
   return <>
     <span className="flex min-w-0 flex-1 flex-col">
       <span data-row-title className="truncate text-sm text-ink">{entry.title}</span>
-      <span className="truncate text-xs text-ink-faint">{entry.kind === "chat" ? "Chat" : "Agent"}{entry.place && ` · ${entry.place}`}</span>
+      <span className="truncate text-xs text-ink-faint">{entry.place || (entry.kind === "chat" ? "Chat" : "Agent")}</span>
     </span>
     <span className="flex shrink-0 flex-col items-end gap-0.5 text-xs text-ink-faint">
       {compactElapsed(Date.parse(entry.updatedAt), nowMs)}
@@ -59,45 +64,86 @@ function EntryText({ entry, status, nowMs }: { entry: SessionEntry; status?: Ses
   </>
 }
 
-function EntryRow({ entry, status, nowMs }: { entry: SessionEntry; status?: SessionStatus; nowMs: number }) {
-  if (entry.kind === "chat") {
-    return <Link href={chatHref(entry.chat.historyFile)} className={ROW_CLASS}><EntryText entry={entry} nowMs={nowMs} /></Link>
-  }
-  return <Link href={threadHref(entry.row.thread.threadId)} className={ROW_CLASS}><EntryText entry={entry} status={status} nowMs={nowMs} /></Link>
+function EntryRow({ entry, status, nowMs, onMenu }: { entry: SessionEntry; status?: SessionStatus; nowMs: number; onMenu: (entry: SessionEntry) => void }) {
+  const isChat = entry.kind === "chat"
+  const Icon = isChat ? MessageCircle : Bot
+  return <div className="flex items-center">
+    <Link href={isChat ? chatHref(entry.chat.historyFile) : threadHref(entry.row.thread.threadId)} className={cn(ROW_CLASS, "min-w-0 flex-1 pr-1")}>
+      <Icon className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
+      <EntryText entry={entry} status={status} nowMs={nowMs} />
+    </Link>
+    <button type="button" aria-label={`Actions of ${entry.title}`} onClick={() => onMenu(entry)} className={ICON_BUTTON}><MoreVertical className="h-4 w-4" aria-hidden="true" /></button>
+  </div>
 }
 
+type EntryFilter = "all" | "agent" | "chat"
+const FILTERS: { value: EntryFilter; label: string }[] = [{ value: "all", label: "All" }, { value: "agent", label: "Agents" }, { value: "chat", label: "Chats" }]
+
+/** The heading an entry sorts under: what waits for the user and what works come before the rest. */
+function groupOf(entry: SessionEntry, status: SessionStatus | undefined, nowMs: number): string {
+  if (status?.waiting) return "Needs you"
+  if (status?.running) return "Working"
+  if (entry.kind === "agent" && entry.row.pinned) return "Pinned"
+  const dayStart = new Date(nowMs).setHours(0, 0, 0, 0)
+  const at = Date.parse(entry.updatedAt)
+  if (at >= dayStart) return "Today"
+  return at >= dayStart - 6 * DAY_MS ? "This week" : "Earlier"
+}
+const DAY_MS = 86_400_000
+const GROUPS = ["Needs you", "Working", "Pinned", "Today", "This week", "Earlier"]
+/** Entries rendered at first and per "Show more". */
+const PAGE_SIZE = 60
+
 function SearchField({ query, onChange }: { query: string; onChange: (query: string) => void }) {
-  return <label className="sticky top-0 z-10 flex items-center gap-2 border-b border-divider bg-paper px-4">
+  return <label className="sticky top-0 z-10 mx-3 mb-1 flex items-center gap-2 rounded-full border border-divider bg-surface px-4">
     <Search className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
     {/* 16 px text: iOS zooms into smaller inputs on focus */}
     <input type="search" value={query} onChange={(event) => onChange(event.target.value)} aria-label="Search sessions" placeholder="Search"
-      spellCheck={false} className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-faint" />
+      spellCheck={false} className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-ink outline-none [&::-webkit-search-cancel-button]:hidden placeholder:text-ink-faint" />
   </label>
 }
 
-/** Agent sessions and chats, newest first, searchable across both. */
+/** Agent sessions and chats under their groups, newest first in each, searchable across both. */
 export function SessionList() {
   const { rows, loading, error: rowsError } = useSessionRows()
   const statuses = useSessionStatuses(rows)
-  const { chats, error: chatsError } = useAllChats()
+  const { chats, error: chatsError, dropChat } = useAllChats()
   const nowMs = useNowMs()
   const [query, setQuery] = useState("")
+  const [filter, setFilter] = useState<EntryFilter>("all")
+  const [shownCount, setShownCount] = useState(PAGE_SIZE)
+  const [menuEntry, setMenuEntry] = useState<SessionEntry | null>(null)
   const search = useDebouncedSearch(query.trim(), searchSessions)
 
   const isSearching = query.trim() !== ""
-  const entries = isSearching ? matchedEntries(rows, search.hits ?? []) : sessionEntries(rows, chats ?? [])
+  const found = isSearching ? matchedEntries(rows, search.hits ?? []) : sessionEntries(rows, chats ?? [])
+  const entries = found.filter((entry) => filter === "all" || entry.kind === filter)
+  const grouped = GROUPS.map((name) => ({ name, entries: entries.filter((entry) => groupOf(entry, statuses.get(entry.key), nowMs) === name) }))
+  const ordered = isSearching ? [{ name: "", entries }] : grouped.filter((group) => group.entries.length > 0)
+  const shownKeys = new Set(ordered.flatMap((group) => group.entries).slice(0, shownCount).map((entry) => entry.key))
   const isPending = isSearching ? search.hits === null : loading || chats === null
   const error = search.error || rowsError || chatsError
 
-  return <div className="flex flex-col">
+  return <div className="flex flex-col pb-4">
     <SearchField query={query} onChange={setQuery} />
+    <Segments label="Kinds" options={FILTERS} value={filter} onChange={setFilter} />
+    <OpenAsks />
     <ErrorText className="px-4 py-2">{error}</ErrorText>
-    <ul className="divide-y divide-divider">
-      {entries.map((entry) => (
-        <li key={entry.key}><EntryRow entry={entry} status={statuses.get(entry.key)} nowMs={nowMs} /></li>
-      ))}
+    <ul>
+      {ordered.map((group) => {
+        const shown = group.entries.filter((entry) => shownKeys.has(entry.key))
+        return shown.length > 0 && <Fragment key={group.name}>
+          {group.name && <li role="presentation"><SectionHeading>{group.name}</SectionHeading></li>}
+          {shown.map((entry) => <li key={entry.key}><EntryRow entry={entry} status={statuses.get(entry.key)} nowMs={nowMs} onMenu={setMenuEntry} /></li>)}
+        </Fragment>
+      })}
     </ul>
+    {entries.length > shownCount && <button type="button" onClick={() => setShownCount((count) => count + PAGE_SIZE)} className="min-h-11 text-sm text-ink-subtle active:bg-hover">Show more</button>}
     {isPending && <p className="px-4 py-3 text-sm text-ink-faint">{isSearching ? "Searching…" : "Loading…"}</p>}
-    {!isPending && entries.length === 0 && <p className="px-4 py-3 text-sm text-ink-faint">{isSearching ? "No matches" : "No sessions yet"}</p>}
+    {!isPending && entries.length === 0 && <EmptyNote>{isSearching ? "No matches" : "No sessions yet"}</EmptyNote>}
+    <BottomSheet title={menuEntry?.title ?? ""} isOpen={menuEntry !== null} onClose={() => setMenuEntry(null)}>
+      {menuEntry?.kind === "agent" && <SessionActions row={menuEntry.row} onDone={() => setMenuEntry(null)} />}
+      {menuEntry?.kind === "chat" && <ChatActions historyFile={menuEntry.chat.historyFile} onGone={() => { dropChat(menuEntry.chat.historyFile); setMenuEntry(null) }} />}
+    </BottomSheet>
   </div>
 }

@@ -38,7 +38,7 @@ Facts:
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/features/factory/TaskSession.tsx`](TaskSession.tsx.md)
-- [`src/frontend/features/factory/TaskView.tsx`](TaskView.tsx.md)
+- [`src/frontend/features/factory/states.ts`](states.ts.md)
 - [`src/frontend/features/factory/taskBrief.ts`](taskBrief.ts.md)
 - [`src/frontend/features/factory/useFactoryTasks.ts`](useFactoryTasks.ts.md)
 - [`src/frontend/features/factory/useTaskSession.ts`](useTaskSession.ts.md)

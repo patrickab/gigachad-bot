@@ -28,20 +28,33 @@ The shared frame in `MobileScreen.tsx` sets up the data layer for the phone as i
 | ---------------------------------------------------- | --- |
 | [`canvas/`](mobile/canvas.md)                        | Drawing canvases on the phone: a list of canvases, without archived projects, and a read-only viewer with pan and zoom. |
 | [`chat/`](mobile/chat.md)                            | Saved chats on the phone: read a conversation, continue it and choose the model that answers. |
+| [`factory/`](mobile/factory.md)                      | ? |
 | [`files/`](mobile/files.md)                          | Read-only, full-screen views of a file on the phone: architecture diagram, Markdown document, saved plot or PDF. |
+| [`new/`](mobile/new.md)                              | ? |
+| [`review/`](mobile/review.md)                        | ? |
 | [`sessions/`](mobile/sessions.md)                    | The phone's start list: agent sessions and chats in one list, newest first, searchable by content. |
 | [`thread/`](mobile/thread.md)                        | An agent's conversation on the phone: live transcript, its questions to the user, message field and model choice. |
 | [`workbench/`](mobile/workbench.md)                  | Workbench documents on the phone: a list by project, and a read-only page per document with its agent chat. |
 | [`MobileComposer.tsx`](mobile/MobileComposer.tsx.md) | The phone's message field with Send and Stop, shared by agent threads and chats. |
 | [`MobileScreen.tsx`](mobile/MobileScreen.tsx.md)     | The frame of the phone's screens: header with back link, title and connection state, scrolling body, bottom navigation. |
+| [`ModelSheet.tsx`](mobile/ModelSheet.tsx.md)         | The phone's model picker: the current model as a button of the composer row, opening a searchable sheet of the models… |
 | [`PhoneOffer.tsx`](mobile/PhoneOffer.tsx.md)         | Banner on the desktop start page that offers the phone layout on phone-sized touch screens. |
+| [`composerFiles.ts`](mobile/composerFiles.ts.md)     | Files the phone composer holds, and their way to an agent thread and back. |
+| [`drafts.ts`](mobile/drafts.ts.md)                   | The phone composers' drafts, one per conversation: what is typed, the files attached and the message on its way. |
 | [`routes.ts`](mobile/routes.ts.md)                   | The addresses of the phone UI's pages and the query parameters they carry. |
+| [`screenTrail.ts`](mobile/screenTrail.ts.md)         | The addresses of the phone screens walked through, the shown one last, in step with the browser's history: a screen… |
+| [`ui.tsx`](mobile/ui.tsx.md)                         | The phone UI's shared parts (contract mobile-ui): bottom sheet, sheet rows, section headings, segmented views and… |
 
 ## Imports from
 
 - [`src/frontend/components/content/`](../components/content.md)
 - [`src/frontend/components/content/pdf/`](../components/content/pdf.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
+- [`src/frontend/features/chat/`](chat.md)
+- [`src/frontend/features/editor/`](editor.md)
+- [`src/frontend/features/editor/diff/`](editor/diff.md)
+- [`src/frontend/features/factory/`](factory.md)
+- [`src/frontend/features/pi/`](pi.md)
 - [`src/frontend/features/threads/`](threads.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
@@ -57,56 +70,98 @@ The shared frame in `MobileScreen.tsx` sets up the data layer for the phone as i
 - [`src/frontend/app/m/canvases/`](../app/m/canvases.md)
 - [`src/frontend/app/m/chat/`](../app/m/chat.md)
 - [`src/frontend/app/m/document/`](../app/m/document.md)
+- [`src/frontend/app/m/factory/`](../app/m/factory.md)
 - [`src/frontend/app/m/file/`](../app/m/file.md)
+- [`src/frontend/app/m/files/`](../app/m/files.md)
+- [`src/frontend/app/m/new/`](../app/m/new.md)
 - [`src/frontend/app/m/sessions/`](../app/m/sessions.md)
+- [`src/frontend/app/m/task/`](../app/m/task.md)
 - [`src/frontend/app/m/thread/`](../app/m/thread.md)
+- [`src/frontend/app/m/wave/`](../app/m/wave.md)
 - [`src/frontend/app/m/workbench/`](../app/m/workbench.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MobileScreen`](mobile/MobileScreen.tsx.md#interface-MobileScreen) | function | ×8 | ×22 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:36-55` |
-| [`SESSIONS_HREF`](mobile/routes.ts.md#interface-SESSIONS_HREF) | constant | ×3 | ×5 |  | `src/frontend/features/mobile/routes.ts:8` |
-| [`CANVASES_HREF`](mobile/routes.ts.md#interface-CANVASES_HREF) | constant | ×2 | ×3 |  | `src/frontend/features/mobile/routes.ts:9` |
+| [`MobileScreen`](mobile/MobileScreen.tsx.md#interface-MobileScreen) | function | ×10 | ×24 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:48-90` |
+| [`CANVASES_HREF`](mobile/routes.ts.md#interface-CANVASES_HREF) | constant | ×3 | ×4 |  | `src/frontend/features/mobile/routes.ts:9` |
+| [`EmptyNote`](mobile/ui.tsx.md#interface-EmptyNote) | function | ×3 | ×6 |  | `src/frontend/features/mobile/ui.tsx:152-154` |
+| [`SESSIONS_HREF`](mobile/routes.ts.md#interface-SESSIONS_HREF) | constant | ×3 | ×4 |  | `src/frontend/features/mobile/routes.ts:8` |
+| [`FACTORY_HREF`](mobile/routes.ts.md#interface-FACTORY_HREF) | constant | ×2 | ×2 |  | `src/frontend/features/mobile/routes.ts:12` |
+| [`WORKBENCH_HREF`](mobile/routes.ts.md#interface-WORKBENCH_HREF) | constant | ×2 | ×2 |  | `src/frontend/features/mobile/routes.ts:10` |
+| [`WorkbenchTabs`](mobile/workbench/WorkbenchTabs.tsx.md#interface-WorkbenchTabs) | function | ×2 | ×2 |  | `src/frontend/features/mobile/workbench/WorkbenchTabs.tsx:12-23` |
 | [`ArchitectureFileView`](mobile/files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | function | ×1 | ×1 | An architecture window's saved view, read-only, at full size. | `src/frontend/features/mobile/files/ArchitectureFileView.tsx:30-37` |
 | [`ArchitectureFileView`](mobile/files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView) | re-export | ×1 | ×1 | from src/frontend/features/mobile/files/ArchitectureFileView.tsx | `src/frontend/features/mobile/files/index.ts:2` |
-| [`CanvasList`](mobile/canvas/CanvasList.tsx.md#interface-CanvasList) | function | ×1 | ×1 | Every global and project canvas, grouped by project. | `src/frontend/features/mobile/canvas/CanvasList.tsx:30-41` |
+| [`BrowserOnly`](mobile/ui.tsx.md#interface-BrowserOnly) | function | ×1 | ×2 | Renders `children` in the browser only. The phone's screens read this device's storage (drafts, last picks) and… | `src/frontend/features/mobile/ui.tsx:29-32` |
+| [`CanvasList`](mobile/canvas/CanvasList.tsx.md#interface-CanvasList) | function | ×1 | ×1 | Every global and project canvas, grouped by project. | `src/frontend/features/mobile/canvas/CanvasList.tsx:30-42` |
 | [`CanvasViewer`](mobile/canvas/CanvasViewer.tsx.md#interface-CanvasViewer) | function | ×1 | ×1 | One canvas, read-only, fitted to the screen on first show. | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:50-128` |
-| [`ChatConversation`](mobile/chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:82-114` |
-| [`DocumentScreen`](mobile/workbench/DocumentScreen.tsx.md#interface-DocumentScreen) | function | ×1 | ×1 | One workbench document by its listed path (stored key or disk path). | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:37-79` |
+| [`ChatConversation`](mobile/chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:94-138` |
+| [`DiskFileScreen`](mobile/files/DiskFileScreen.tsx.md#interface-DiskFileScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/DiskFileScreen.tsx:19-37` |
+| [`DocumentScreen`](mobile/workbench/DocumentScreen.tsx.md#interface-DocumentScreen) | function | ×1 | ×1 | One workbench document by its listed path (stored key or disk path). | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:47-114` |
+| [`FactoryHome`](mobile/factory/FactoryHome.tsx.md#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:63-80` |
+| [`FilesHome`](mobile/files/FileBrowser.tsx.md#interface-FilesHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:83-100` |
+| [`FolderScreen`](mobile/files/FileBrowser.tsx.md#interface-FolderScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:117-123` |
 | [`MarkdownFileView`](mobile/files/MarkdownFileView.tsx.md#interface-MarkdownFileView) | function | ×1 | ×1 | A document at full width: rendered markdown, or the figure of a plot document. | `src/frontend/features/mobile/files/MarkdownFileView.tsx:31-41` |
 | [`MarkdownFileView`](mobile/files/MarkdownFileView.tsx.md#interface-MarkdownFileView) | re-export | ×1 | ×1 | from src/frontend/features/mobile/files/MarkdownFileView.tsx | `src/frontend/features/mobile/files/index.ts:3` |
 | [`MobileFileKind`](mobile/routes.ts.md#interface-MobileFileKind) | type | ×1 | ×3 |  | `src/frontend/features/mobile/routes.ts:6` |
+| [`NewSession`](mobile/new/NewSession.tsx.md#interface-NewSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/new/NewSession.tsx:62-83` |
+| [`NewSessionKind`](mobile/routes.ts.md#interface-NewSessionKind) | type | ×1 | ×2 | What the new-session screen starts. | `src/frontend/features/mobile/routes.ts:16` |
 | [`PdfFileView`](mobile/files/PdfFileView.tsx.md#interface-PdfFileView) | function | ×1 | ×1 | A PDF at phone width with pinch and button zoom. | `src/frontend/features/mobile/files/PdfFileView.tsx:27-80` |
 | [`PdfFileView`](mobile/files/PdfFileView.tsx.md#interface-PdfFileView) | re-export | ×1 | ×1 | from src/frontend/features/mobile/files/PdfFileView.tsx | `src/frontend/features/mobile/files/index.ts:4` |
 | [`PhoneOffer`](mobile/PhoneOffer.tsx.md#interface-PhoneOffer) | function | ×1 | ×1 | Banner offering the phone UI on phone-sized screens, until dismissed. | `src/frontend/features/mobile/PhoneOffer.tsx:26-51` |
-| [`SessionList`](mobile/sessions/SessionList.tsx.md#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats, newest first, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:79-103` |
-| [`ThreadConversation`](mobile/thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:77-142` |
-| [`WORKBENCH_HREF`](mobile/routes.ts.md#interface-WORKBENCH_HREF) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/routes.ts:10` |
-| [`WorkbenchList`](mobile/workbench/WorkbenchList.tsx.md#interface-WorkbenchList) | function | ×1 | ×1 | Every active project's workbench documents, grouped by project. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:45-56` |
+| [`ProjectScreen`](mobile/files/FileBrowser.tsx.md#interface-ProjectScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:153-177` |
+| [`SessionList`](mobile/sessions/SessionList.tsx.md#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:107-149` |
+| [`TaskScreen`](mobile/factory/TaskScreen.tsx.md#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:38-104` |
+| [`ThreadScreen`](mobile/thread/ThreadScreen.tsx.md#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:41-95` |
+| [`WaveScreen`](mobile/factory/WaveScreen.tsx.md#interface-WaveScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/WaveScreen.tsx:39-99` |
+| [`WorkbenchList`](mobile/workbench/WorkbenchList.tsx.md#interface-WorkbenchList) | function | ×1 | ×1 | Every active project's workbench documents and the LaTeX in its linked folder, grouped by project. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:60-82` |
 | [`canvasName`](mobile/canvas/CanvasList.tsx.md#interface-canvasName) | function | ×1 | ×1 | A canvas's name as listed: its display name without the `.canvas` extension. | `src/frontend/features/mobile/canvas/CanvasList.tsx:24-27` |
 | [`useCanvasDocument`](mobile/canvas/useCanvasDocument.ts.md#interface-useCanvasDocument) | function | ×1 | ×1 | Canvas `canvasKey` as stored now, null until loaded; mount it once per key. | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:24-62` |
-| [`useChatSession`](mobile/chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:53-110` |
+| [`useChatSession`](mobile/chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:61-139` |
 
-**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:36-55` · function · ×8 files · ×22 uses
+**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:48-90` · function · ×10 files · ×24 uses
 
 ```tsx
-export function MobileScreen({ title, back, actions, children }: MobileScreenProps)
+export function MobileScreen({ title, subtitle, onTitle, back, actions, children }: MobileScreenProps)
 ```
 
 One phone page: header, a self-scrolling body, and the channel nav when it has no back link.
 
-**`SESSIONS_HREF`** · `src/frontend/features/mobile/routes.ts:8` · constant · ×3 files · ×5 uses
+**`CANVASES_HREF`** · `src/frontend/features/mobile/routes.ts:9` · constant · ×3 files · ×4 uses
+
+```ts
+export const CANVASES_HREF
+```
+
+**`EmptyNote`** · `src/frontend/features/mobile/ui.tsx:152-154` · function · ×3 files · ×6 uses
+
+```tsx
+export function EmptyNote({ children }: { children: ReactNode })
+```
+
+**`SESSIONS_HREF`** · `src/frontend/features/mobile/routes.ts:8` · constant · ×3 files · ×4 uses
 
 ```ts
 export const SESSIONS_HREF
 ```
 
-**`CANVASES_HREF`** · `src/frontend/features/mobile/routes.ts:9` · constant · ×2 files · ×3 uses
+**`FACTORY_HREF`** · `src/frontend/features/mobile/routes.ts:12` · constant · ×2 files · ×2 uses
 
 ```ts
-export const CANVASES_HREF
+export const FACTORY_HREF
+```
+
+**`WORKBENCH_HREF`** · `src/frontend/features/mobile/routes.ts:10` · constant · ×2 files · ×2 uses
+
+```ts
+export const WORKBENCH_HREF
+```
+
+**`WorkbenchTabs`** · `src/frontend/features/mobile/workbench/WorkbenchTabs.tsx:12-23` · function · ×2 files · ×2 uses
+
+```tsx
+export function WorkbenchTabs({ current }: { current: string })
 ```
 
 **`ArchitectureFileView`** · `src/frontend/features/mobile/files/ArchitectureFileView.tsx:30-37` · function · ×1 files · ×1 uses
@@ -121,7 +176,16 @@ An architecture window's saved view, read-only, at full size.
 
 Defined in [`src/frontend/features/mobile/files/ArchitectureFileView.tsx`](mobile/files/ArchitectureFileView.tsx.md#interface-ArchitectureFileView)
 
-**`CanvasList`** · `src/frontend/features/mobile/canvas/CanvasList.tsx:30-41` · function · ×1 files · ×1 uses
+**`BrowserOnly`** · `src/frontend/features/mobile/ui.tsx:29-32` · function · ×1 files · ×2 uses
+
+```tsx
+export function BrowserOnly({ children }: { children: ReactNode })
+```
+
+Renders `children` in the browser only. The phone's screens read this device's storage (drafts, last picks) and abilities
+(microphone) in their first render, which the prerendered page cannot know.
+
+**`CanvasList`** · `src/frontend/features/mobile/canvas/CanvasList.tsx:30-42` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasList()
@@ -137,19 +201,43 @@ export function CanvasViewer({ document }: { document: CanvasDocument })
 
 One canvas, read-only, fitted to the screen on first show.
 
-**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:82-114` · function · ×1 files · ×1 uses
+**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:94-138` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatConversation({ session }: { session: ChatSession })
 ```
 
-**`DocumentScreen`** · `src/frontend/features/mobile/workbench/DocumentScreen.tsx:37-79` · function · ×1 files · ×1 uses
+**`DiskFileScreen`** · `src/frontend/features/mobile/files/DiskFileScreen.tsx:19-37` · function · ×1 files · ×1 uses
+
+```tsx
+export function DiskFileScreen({ path }: { path: string })
+```
+
+**`DocumentScreen`** · `src/frontend/features/mobile/workbench/DocumentScreen.tsx:47-114` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DocumentScreen({ listedPath }: { listedPath: string })
 ```
 
 One workbench document by its listed path (stored key or disk path).
+
+**`FactoryHome`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:63-80` · function · ×1 files · ×1 uses
+
+```tsx
+export function FactoryHome()
+```
+
+**`FilesHome`** · `src/frontend/features/mobile/files/FileBrowser.tsx:83-100` · function · ×1 files · ×1 uses
+
+```tsx
+export function FilesHome()
+```
+
+**`FolderScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:117-123` · function · ×1 files · ×1 uses
+
+```tsx
+export function FolderScreen({ path }: { path: string })
+```
 
 **`MarkdownFileView`** · `src/frontend/features/mobile/files/MarkdownFileView.tsx:31-41` · function · ×1 files · ×1 uses
 
@@ -168,6 +256,20 @@ Defined in [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](mobile/fi
 ```ts
 export type MobileFileKind
 ```
+
+**`NewSession`** · `src/frontend/features/mobile/new/NewSession.tsx:62-83` · function · ×1 files · ×1 uses
+
+```tsx
+export function NewSession({ kind: firstKind, repo, text }: NewSessionProps)
+```
+
+**`NewSessionKind`** · `src/frontend/features/mobile/routes.ts:16` · type · ×1 files · ×2 uses
+
+```ts
+export type NewSessionKind
+```
+
+What the new-session screen starts.
 
 **`PdfFileView`** · `src/frontend/features/mobile/files/PdfFileView.tsx:27-80` · function · ×1 files · ×1 uses
 
@@ -189,33 +291,45 @@ export function PhoneOffer()
 
 Banner offering the phone UI on phone-sized screens, until dismissed.
 
-**`SessionList`** · `src/frontend/features/mobile/sessions/SessionList.tsx:79-103` · function · ×1 files · ×1 uses
+**`ProjectScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:153-177` · function · ×1 files · ×1 uses
+
+```tsx
+export function ProjectScreen({ slug }: { slug: string })
+```
+
+**`SessionList`** · `src/frontend/features/mobile/sessions/SessionList.tsx:107-149` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionList()
 ```
 
-Agent sessions and chats, newest first, searchable across both.
+Agent sessions and chats under their groups, newest first in each, searchable across both.
 
-**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:77-142` · function · ×1 files · ×1 uses
+**`TaskScreen`** · `src/frontend/features/mobile/factory/TaskScreen.tsx:38-104` · function · ×1 files · ×1 uses
 
 ```tsx
-export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConversationProps)
+export function TaskScreen({ repo, taskId }: { repo: string; taskId: string })
 ```
 
-**`WORKBENCH_HREF`** · `src/frontend/features/mobile/routes.ts:10` · constant · ×1 files · ×1 uses
+**`ThreadScreen`** · `src/frontend/features/mobile/thread/ThreadScreen.tsx:41-95` · function · ×1 files · ×1 uses
 
-```ts
-export const WORKBENCH_HREF
+```tsx
+export function ThreadScreen({ threadId }: { threadId: string })
 ```
 
-**`WorkbenchList`** · `src/frontend/features/mobile/workbench/WorkbenchList.tsx:45-56` · function · ×1 files · ×1 uses
+**`WaveScreen`** · `src/frontend/features/mobile/factory/WaveScreen.tsx:39-99` · function · ×1 files · ×1 uses
+
+```tsx
+export function WaveScreen({ repo, waveId }: { repo: string; waveId: string })
+```
+
+**`WorkbenchList`** · `src/frontend/features/mobile/workbench/WorkbenchList.tsx:60-82` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkbenchList()
 ```
 
-Every active project's workbench documents, grouped by project.
+Every active project's workbench documents and the LaTeX in its linked folder, grouped by project.
 
 **`canvasName`** · `src/frontend/features/mobile/canvas/CanvasList.tsx:24-27` · function · ×1 files · ×1 uses
 
@@ -233,7 +347,7 @@ export function useCanvasDocument(canvasKey: string): CanvasLoad
 
 Canvas `canvasKey` as stored now, null until loaded; mount it once per key.
 
-**`useChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:53-110` · function · ×1 files · ×1 uses
+**`useChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:61-139` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatSession(historyFile: string): ChatSession

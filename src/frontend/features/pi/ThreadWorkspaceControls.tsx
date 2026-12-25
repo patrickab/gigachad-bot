@@ -36,20 +36,20 @@ import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads
 import { cn, describeError } from "@/lib/utils"
 import { useAgentWindow } from "./agentWindow"
 
-type WorkspaceAction = "review" | "merge"
+export type WorkspaceAction = "review" | "merge"
 type FullRun = NonNullable<ThreadWorkspace["full_run"]>
 type FollowUp = NonNullable<ThreadWorkspace["follow_up"]>
 type WorkingSession = FollowUp["waits_for"][number]
 
-const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Promise<ThreadWorkspaceState>> = {
+export const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Promise<ThreadWorkspaceState>> = {
   review: reviewThreadWorkspace,
   merge: landThreadWorkspace,
 }
 
-const ACTION_LABELS: Record<WorkspaceAction | "rename", string> = { review: "Review, fix & merge", merge: "Merge now", rename: "Rename" }
+export const ACTION_LABELS: Record<WorkspaceAction | "rename", string> = { review: "Review, fix & merge", merge: "Merge now", rename: "Rename" }
 
 /** Why a landing failed, by the factory's `last_land.reason`. */
-const LANDING_FAILURES: Record<string, string> = {
+export const LANDING_FAILURES: Record<string, string> = {
   conflict: "conflicts with the target",
   gates: "the gates failed",
   empty: "nothing to merge",
@@ -87,7 +87,7 @@ interface Refusal {
 }
 
 /** The one thing the owner must know first, as the bar's short label. */
-function workspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
+export function workspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
   if (workspace.follow_up) return workspace.follow_up.kind === "merge" ? { label: "merge scheduled", tone: "landing" } : { label: "fixing merge", tone: "active" }
   switch (workspace.state) {
     case "landed": return workspace.full_run ? FULL_RUN_STATUS[workspace.full_run.state] : { label: "merged", tone: "done" }
@@ -108,7 +108,7 @@ function openWorkspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
 }
 
 /** The actions the factory accepts in the workspace's state. */
-function offeredActions(workspace: ThreadWorkspace): WorkspaceAction[] {
+export function offeredActions(workspace: ThreadWorkspace): WorkspaceAction[] {
   if (workspace.follow_up) return []
   if (workspace.state === "open") return ["review", "merge"]
   if (workspace.state === "conflict") return ["merge"]

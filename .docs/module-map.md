@@ -156,7 +156,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │       └── workspace.ts                      The agent tools that have a thread's work reviewed and merged, hold that merge, or ask for a worktree to edit in.
 │   └── tsconfig.json                             TypeScript settings for type-checking genai-host's source, tests and Pi extensions; nothing is compiled.
 ├── package.json                                  Joins genai-host and everything under packages/ into one bun workspace with a shared lockfile.
-├── packages/                                     Self-contained packages the app builds on: agent factory, agent control, model calls, stored knowledge, machine values.
+├── packages/                                     Self-contained packages the app builds on: agent factory, agent control, model calls, stored knowledge.
 │   ├── agent-factory/                            The agent factory: runs coding agents in the background, checks their work and merges it into a repository.
 │   │   ├── .gitignore                            Keeps installed packages and local run output of the agent factory package out of git.
 │   │   ├── AGENTS.md                             The rules every change to the agent factory must keep: design, safety, tests, code layout and stored formats.
@@ -767,7 +767,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── machine-settings.sh                       Prints every setting of this machine, its effective value and where it comes from: one line `<entry> <value> <source>`…
 │   ├── setup-postgres.sh                         Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker.
 │   └── sync-factory-answers.sh                   Copies the installed agent factory's answer types and action schemas into the frontend.
-├── skills/                                       Skills shipped with the app: instructions its coding agents load when a task calls for them.
+├── skills/                                       Skills shipped with the app: instructions its agents load when a task calls for them.
 │   └── gigachad-plugin/                          Skill that teaches coding agents to write a gigachad plugin: a page with live data for one project.
 │       └── SKILL.md                              Instructions for agents on writing a gigachad plugin: a page with live data for one project.
 ├── src/                                          The app's source: Python backend and its libraries, web frontend, Linux desktop app and the diagram service.
@@ -886,14 +886,24 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   └── page.tsx                  The phone page `/m/chat` that shows one saved chat as a conversation.
 │   │   │   │   ├── document/                     The phone page `/m/document`: shows one Markdown or LaTeX document rendered, together with its chat.
 │   │   │   │   │   └── page.tsx                  The phone page `/m/document` that shows one Markdown or LaTeX document rendered, with its chat.
+│   │   │   │   ├── factory/                      ?
+│   │   │   │   │   └── page.tsx                  The phone's factory channel `/m/factory` (contract mobile-ui): one repository's tasks, waves and supervisors.
 │   │   │   │   ├── file/                         The phone page `/m/file`: shows a file attached to a canvas full screen, as Markdown, plot, PDF or diagram.
 │   │   │   │   │   └── page.tsx                  The phone page `/m/file` that shows a file attached to a canvas full screen: Markdown, PDF or a diagram.
+│   │   │   │   ├── files/                        ?
+│   │   │   │   │   └── page.tsx                  The phone's files channel `/m/files` (contract mobile-ui): the mounted folders and projects, with `?path=` one folder,…
 │   │   │   │   ├── layout.tsx                    The frame of the phone UI under `/m`: an edge-to-edge viewport and what installs it to the home screen.
+│   │   │   │   ├── new/                          ?
+│   │   │   │   │   └── page.tsx                  The phone's new-session screen `/m/new?kind=agent|chat|task&repo=<path>&text=<first text>` (contract mobile-ui), all…
 │   │   │   │   ├── page.tsx                      The phone UI's start page `/m`, which forwards to the list of sessions.
 │   │   │   │   ├── sessions/                     The phone page `/m/sessions`: the phone UI's start screen, listing agent sessions and chats together, with search.
 │   │   │   │   │   └── page.tsx                  The phone page `/m/sessions` that lists agent sessions and chats together, with search.
+│   │   │   │   ├── task/                         ?
+│   │   │   │   │   └── page.tsx                  The phone's factory task `/m/task?repo=<path>&id=<task id>` (contract mobile-ui): one task in `TaskScreen`.
 │   │   │   │   ├── thread/                       The phone page `/m/thread`: shows one agent session as a live conversation.
 │   │   │   │   │   └── page.tsx                  The phone page `/m/thread` that shows one agent session as a live conversation.
+│   │   │   │   ├── wave/                         ?
+│   │   │   │   │   └── page.tsx                  The phone's factory wave `/m/wave?repo=<path>&id=<wave id>` (contract mobile-ui): one wave in `WaveScreen`.
 │   │   │   │   └── workbench/                    The phone page `/m/workbench`: lists each active project's Markdown and LaTeX documents to open.
 │   │   │   │       └── page.tsx                  The phone page `/m/workbench` that lists each project's Markdown and LaTeX documents to open.
 │   │   │   ├── page.tsx                          The main page `/`: connects the frontend to its backend and shows the whole app.
@@ -1240,6 +1250,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── mobile/                           The phone UI's screens: agent sessions, chats, canvases and workbench documents, built for touch and small displays.
 │   │   │   │   ├── MobileComposer.tsx            The phone's message field with Send and Stop, shared by agent threads and chats.
 │   │   │   │   ├── MobileScreen.tsx              The frame of the phone's screens: header with back link, title and connection state, scrolling body, bottom navigation.
+│   │   │   │   ├── ModelSheet.tsx                The phone's model picker: the current model as a button of the composer row, opening a searchable sheet of the models…
 │   │   │   │   ├── PhoneOffer.tsx                Banner on the desktop start page that offers the phone layout on phone-sized touch screens.
 │   │   │   │   ├── canvas/                       Drawing canvases on the phone: a list of canvases, without archived projects, and a read-only viewer with pan and zoom.
 │   │   │   │   │   ├── CanvasList.tsx            The phone's list of canvases, the global ones first and then each project's.
@@ -1249,28 +1260,55 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── chat/                         Saved chats on the phone: read a conversation, continue it and choose the model that answers.
 │   │   │   │   │   ├── ChatConversation.tsx      A saved chat on the phone: its messages, the message field and the choice of model.
 │   │   │   │   │   ├── ChatModelPicker.tsx       Lets the phone user choose which model answers a chat, grouped by provider.
+│   │   │   │   │   ├── newChat.ts                Beginning a chat on the phone: its history file is saved empty first, so it is listed and reopens whatever happens to…
 │   │   │   │   │   └── useChatSession.ts         Runs one saved chat on the phone: reads its history, streams a reply at a time and saves each exchange.
+│   │   │   │   ├── composerFiles.ts              Files the phone composer holds, and their way to an agent thread and back.
+│   │   │   │   ├── drafts.ts                     The phone composers' drafts, one per conversation: what is typed, the files attached and the message on its way.
+│   │   │   │   ├── factory/                      ?
+│   │   │   │   │   ├── FactoryHome.tsx           The phone's factory channel (`/m/factory`) of one repository: what waits for the user or the supervisor, what works,…
+│   │   │   │   │   ├── FactoryRows.tsx           The rows of the phone's factory: a wave with its progress and a task, each leading to its own screen. Used by the…
+│   │   │   │   │   ├── TaskScreen.tsx            One factory task on the phone (`/m/task`): its session, brief, handoff and changes, with exactly the commands the core…
+│   │   │   │   │   └── WaveScreen.tsx            One factory wave on the phone (`/m/wave`): its goal, tasks, reviews with their findings and open notes, the commands…
 │   │   │   │   ├── files/                        Read-only, full-screen views of a file on the phone: architecture diagram, Markdown document, saved plot or PDF.
 │   │   │   │   │   ├── ArchitectureFileView.tsx  Shows an architecture diagram read-only on the phone, with touch pan, pinch zoom and a fit button.
+│   │   │   │   │   ├── DiskFileScreen.tsx        One file of a mounted folder on the phone (`/m/file?path=`): image, PDF and HTML as such, text rendered with its source…
+│   │   │   │   │   ├── FileBrowser.tsx           The phone's files channel (`/m/files`): the mounted folders and the projects, one folder's entries, or one project's…
+│   │   │   │   │   ├── FileReader.tsx            A file to look at on the phone, following it on disk: a PDF with touch zoom, image and HTML as such, other text…
 │   │   │   │   │   ├── MarkdownFileView.tsx      Shows a document file read-only on the phone: formatted Markdown, or a chart for a saved plot.
 │   │   │   │   │   ├── PdfFileView.tsx           Shows a PDF on the phone at screen width, zoomed by pinch or touch buttons.
+│   │   │   │   │   ├── SourceEditor.tsx          A text file edited in place at phone width: a plain text field with line wrapping, saved by its button.
 │   │   │   │   │   ├── ViewControls.tsx          Floating touch buttons, such as zoom and fit, for the phone's file views.
 │   │   │   │   │   ├── architectureGeometry.ts   Geometry of the phone's architecture diagram: fitting it on screen and drawing connections between boxes.
 │   │   │   │   │   └── index.ts                  The phone's full-screen file views offered to its pages: architecture, Markdown and PDF.
+│   │   │   │   ├── new/                          ?
+│   │   │   │   │   └── NewSession.tsx            The phone's new-session screen (`/m/new`): begin an agent session, a chat or a factory task from one composer.
+│   │   │   │   ├── review/                       ?
+│   │   │   │   │   └── DiffView.tsx              A branch's changes at phone width: one card per file that opens to its unified diff, lines wrapped instead of scrolled…
 │   │   │   │   ├── routes.ts                     The addresses of the phone UI's pages and the query parameters they carry.
+│   │   │   │   ├── screenTrail.ts                The addresses of the phone screens walked through, the shown one last, in step with the browser's history: a screen…
 │   │   │   │   ├── sessions/                     The phone's start list: agent sessions and chats in one list, newest first, searchable by content.
+│   │   │   │   │   ├── OpenAsks.tsx              The decisions agents wait for (contract decision-asks-api), above the phone's sessions: each question opens a sheet…
+│   │   │   │   │   ├── SessionActions.tsx        The actions on one session as the rows of a bottom sheet: pin, archive and delete an agent session (sessions list and…
 │   │   │   │   │   ├── SessionList.tsx           The phone's start list: agent sessions and chats together, newest first, with a search over their content.
 │   │   │   │   │   └── sessionEntries.ts         Merges agent sessions, chats and search hits into the one list the phone shows.
 │   │   │   │   ├── thread/                       An agent's conversation on the phone: live transcript, its questions to the user, message field and model choice.
+│   │   │   │   │   ├── ShownView.tsx             The full-screen view of what a phone session shows (`shown.tsx`): a widget, a file or the worktree's app preview.
+│   │   │   │   │   ├── ThreadChanges.tsx         The Changes view of a phone thread: the state of its workspace, the actions the factory accepts now (the desktop's…
 │   │   │   │   │   ├── ThreadConversation.tsx    An agent's conversation on the phone: live transcript, questions it asks, message field and model choice.
+│   │   │   │   │   ├── ThreadFactory.tsx         The Factory view of a phone thread: the waves its agent started as their supervisor, and the agents at work for it.
 │   │   │   │   │   ├── ThreadModelPicker.tsx     Lets the phone user choose the model an agent thread runs on, grouped by harness.
 │   │   │   │   │   ├── ThreadRequests.tsx        Cards on the phone for what an agent is waiting on: its questions to the user and its requests for secrets.
+│   │   │   │   │   ├── ThreadScreen.tsx          One agent thread on the phone (`/m/thread`): its chat, the changes of its worktree and the factory work it supervises…
 │   │   │   │   │   ├── TranscriptList.tsx        The scrolling transcript of an agent thread on the phone, kept smooth for thousands of items.
-│   │   │   │   │   └── transcriptParts.tsx       How each kind of transcript entry looks on the phone: messages, reasoning, tool calls, notices and injected context.
+│   │   │   │   │   ├── shown.tsx                 Opening what a phone session shows (widgets, files, its app preview) above the chat, and the card that does it in the…
+│   │   │   │   │   ├── transcriptParts.tsx       How each kind of transcript entry looks on the phone: messages, reasoning, tool calls, notices and injected context.
+│   │   │   │   │   └── transcriptRows.ts         Turns a transcript's items into the phone's rows: runs of tool calls and thoughts become one row of steps.
+│   │   │   │   ├── ui.tsx                        The phone UI's shared parts (contract mobile-ui): bottom sheet, sheet rows, section headings, segmented views and…
 │   │   │   │   └── workbench/                    Workbench documents on the phone: a list by project, and a read-only page per document with its agent chat.
 │   │   │   │       ├── DocumentChatSheet.tsx     The chat about a workbench document on the phone, as a sheet that slides over the document.
 │   │   │   │       ├── DocumentScreen.tsx        The phone's page for one workbench document: Markdown or the built LaTeX PDF, read-only, with its chat.
-│   │   │   │       └── WorkbenchList.tsx         The phone's list of workbench documents, Markdown and LaTeX, grouped by project.
+│   │   │   │       ├── WorkbenchList.tsx         The phone's list of workbench documents, Markdown and LaTeX, grouped by project.
+│   │   │   │       └── WorkbenchTabs.tsx         The two lists of the phone's workbench channel as tabs: documents (`/m/workbench`) and canvases (`/m/canvases`), each…
 │   │   │   ├── navigation/                       The desktop app's navigation: the sidebar tree, the open tabs with their switcher, the top bar and the usage display.
 │   │   │   │   ├── ArchiveSelector.tsx           Sidebar header popover that lists projects and directories and restores archived ones.
 │   │   │   │   ├── BranchContext.tsx             Shares the saved chats, how they branch from each other, and the actions that branch, merge, move and delete them.
@@ -1350,6 +1388,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── PiWorkspacePicker.tsx         Project dropdown of an empty chat's composer: picks the folder in which the first message starts an agent thread.
 │   │   │   │   ├── PlanTree.tsx                  Draws a factory plan's card as a tree of branches, tasks and agents with their status, token use and timeline bars.
 │   │   │   │   ├── PreviewAppView.tsx            Full-window view of a thread workspace's live preview, with a slim bar that leads back to gigachad.
+│   │   │   │   ├── PreviewBody.tsx               The body of a thread workspace's preview (contract thread-workspaces), for the desktop's panel and whole-window view…
 │   │   │   │   ├── PrunedContext.tsx             Shows which tool calls were pruned from the model's context and lets the user bring them back into view.
 │   │   │   │   ├── RepoWiki.tsx                  Wiki view of a repository's .docs folder: a page tree beside the selected page rendered as markdown.
 │   │   │   │   ├── SessionInbox.tsx              The sidebar's inbox: sessions waiting for the user or changed within the last hour, each with an archive button.
@@ -1378,6 +1417,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── mapAgentView.ts               Loads what an agent role is given of a repository's map and arranges it as a directory tree with token counts
 │   │   │   │   ├── notifications.ts              Raises desktop notifications when an agent thread finishes, fails or waits for the user's answer
 │   │   │   │   ├── openFile.tsx                  Opens the file an agent thread's `/files` command picked in the tab's file panel, and shows it as a transcript row
+│   │   │   │   ├── piModels.ts                   How a harness model, Pi's own model naming and the catalog's selectors name the same model. No UI: the phone uses it…
 │   │   │   │   ├── planGraph/                    The graph of the agent factory's plans, waves and tasks: what it shows, how it connects, the selected card's details.
 │   │   │   │   │   ├── LazyPlanGraph.ts          Loads the factory panel's plan graph only when it is first shown, and only in the browser.
 │   │   │   │   │   ├── PlanGraph.tsx             The plan graph of the factory panel: the drawing of plans, waves and tasks with a details strip for the selected card.
@@ -1408,7 +1448,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── useThreadSideQuestion.tsx     Handles `/btw` side questions: asks them on a hidden copy of the thread, so the main conversation stays untouched.
 │   │   │   │   ├── useThreadSubagents.ts         Gives the current list of subagents of one live agent thread.
 │   │   │   │   ├── useThreadTurnActions.ts       Lets the user branch an agent thread at a past turn, or edit an earlier prompt and run it again.
+│   │   │   │   ├── useThreadWork.ts              The factory work of an agent thread, for the Pi tab's factory part (./useThreadFactory) and the phone's thread screen.
 │   │   │   │   ├── useThreadWorkspace.tsx        Adds a thread's workspace controls to the composer and a Diff tab for reviewing the agent's changes.
+│   │   │   │   ├── useWorkspacePreview.ts        The preview of a thread's workspace and what keeps it running (contract thread-workspaces), for the desktop's Pi tab…
 │   │   │   │   └── waveAnalytics.ts              Defines the columns, cell texts and sorting of the table showing what each agent of a factory wave used and cost.
 │   │   │   ├── plugins/                          Shows a project's plugins, small apps with a page and backend actions of their own, each in a tab of the app.
 │   │   │   │   ├── HtmlPage.tsx                  Shows a plugin's HTML page in a sandboxed frame and lets it call that plugin's actions.

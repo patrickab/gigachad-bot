@@ -31,16 +31,17 @@ Facts:
 
 - [`src/frontend/features/factory/AgentWindow.tsx`](AgentWindow.tsx.md)
 - [`src/frontend/features/factory/TaskView.tsx`](TaskView.tsx.md)
+- [`src/frontend/features/mobile/factory/TaskScreen.tsx`](../mobile/factory/TaskScreen.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`taskBrief`](#interface-taskBrief) | function | ×2 | ×2 |  | `src/frontend/features/factory/taskBrief.ts:43-55` |
+| [`taskBrief`](#interface-taskBrief) | function | ×3 | ×3 |  | `src/frontend/features/factory/taskBrief.ts:43-55` |
 
 <a id="interface-taskBrief"></a>
 
-**`taskBrief`** · `src/frontend/features/factory/taskBrief.ts:43-55` · function · ×2 files · ×2 uses
+**`taskBrief`** · `src/frontend/features/factory/taskBrief.ts:43-55` · function · ×3 files · ×3 uses
 
 ```ts
 export function taskBrief(task: Pick<FactoryTask, "state" | "interrupted" | "question">, entries: readonly FactoryTimelineEntry[]): string

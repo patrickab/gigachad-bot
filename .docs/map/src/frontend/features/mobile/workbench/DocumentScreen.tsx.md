@@ -28,8 +28,10 @@ Facts:
 
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/features/mobile/MobileScreen.tsx`](../MobileScreen.tsx.md)
+- [`src/frontend/features/mobile/files/SourceEditor.tsx`](../files/SourceEditor.tsx.md)
 - [`src/frontend/features/mobile/files/index.ts`](../files/index.ts.md)
 - [`src/frontend/features/mobile/routes.ts`](../routes.ts.md)
+- [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
 - [`src/frontend/features/mobile/workbench/DocumentChatSheet.tsx`](DocumentChatSheet.tsx.md)
 - [`src/frontend/hooks/useFollowFiles.ts`](../../../hooks/useFollowFiles.ts.md)
 - [`src/frontend/hooks/useLatexBuild.ts`](../../../hooks/useLatexBuild.ts.md)
@@ -49,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DocumentScreen`](#interface-DocumentScreen) | function | ×1 | ×1 | One workbench document by its listed path (stored key or disk path). | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:37-79` |
+| [`DocumentScreen`](#interface-DocumentScreen) | function | ×1 | ×1 | One workbench document by its listed path (stored key or disk path). | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:47-114` |
 
 <a id="interface-DocumentScreen"></a>
 
-**`DocumentScreen`** · `src/frontend/features/mobile/workbench/DocumentScreen.tsx:37-79` · function · ×1 files · ×1 uses
+**`DocumentScreen`** · `src/frontend/features/mobile/workbench/DocumentScreen.tsx:47-114` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DocumentScreen({ listedPath }: { listedPath: string })

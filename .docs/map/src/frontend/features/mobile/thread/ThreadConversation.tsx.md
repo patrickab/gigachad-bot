@@ -33,9 +33,12 @@ Facts:
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../../components/ui/StatusDot.tsx.md)
 - [`src/frontend/features/mobile/MobileComposer.tsx`](../MobileComposer.tsx.md)
+- [`src/frontend/features/mobile/composerFiles.ts`](../composerFiles.ts.md)
+- [`src/frontend/features/mobile/drafts.ts`](../drafts.ts.md)
 - [`src/frontend/features/mobile/thread/ThreadModelPicker.tsx`](ThreadModelPicker.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadRequests.tsx`](ThreadRequests.tsx.md)
 - [`src/frontend/features/mobile/thread/TranscriptList.tsx`](TranscriptList.tsx.md)
+- [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
 - [`src/frontend/features/threads/PendingMessages.tsx`](../../threads/PendingMessages.tsx.md)
 - [`src/frontend/features/threads/skillText.ts`](../../threads/skillText.ts.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../../threads/threadWorkspace.ts.md)
@@ -46,18 +49,18 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/app/m/thread/page.tsx`](../../../app/m/thread/page.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](ThreadScreen.tsx.md)
 - [`src/frontend/features/mobile/workbench/DocumentChatSheet.tsx`](../workbench/DocumentChatSheet.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadConversation`](#interface-ThreadConversation) | function | ×2 | ×2 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:77-142` |
+| [`ThreadConversation`](#interface-ThreadConversation) | function | ×2 | ×2 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:79-150` |
 
 <a id="interface-ThreadConversation"></a>
 
-**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:77-142` · function · ×2 files · ×2 uses
+**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:79-150` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConversationProps)

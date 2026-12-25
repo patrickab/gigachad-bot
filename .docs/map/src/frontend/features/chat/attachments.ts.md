@@ -19,13 +19,16 @@ Invariants:
 - A message's `hiddenContent` is rebuilt with every change to its attachments, else the model reads stale text
 - Extracted text (`parsedMd`, which an edit of it replaces) wins over `content`; an attachment without it is edited in `content`
 - A missing reference is never saved: writing it would recreate the deleted file
+- Naming images in a request and switching the sent ones off go by the same identity
 
 Facts:
+- An uploaded image is named in a request by the storage key in its URL, as names like `img-01.png` repeat in every chat; without an upload URL it goes by its bare name
+- An image that is a live reference is left out of the request and stays switched on: the chat route takes uploads only
 - A loaded attachment of an app document takes its URL from `vaultPath`: a project rename rewrites that key but leaves the stored URL on the old one
 - Uploads, files on disk and library PDFs keep their stored URL: a missing PDF's URL names its library copy while `vaultPath` still names the lost file
 - Stored URLs are absolute against the origin of the upload, so only their path is trusted and rebased onto the current API
 - Chat id and project do not locate an upload reliably: uploads stay under the project that was active when sent
-- Images are referenced by name and switched off once sent; text attachments stay active
+- Images are switched off once sent; text attachments stay active
 - A 404 marks a reference missing, any other read failure leaves it as is for the next send
 - An uploaded PDF without text is parsed at send unless its extraction was declined; a referenced PDF is not
 
@@ -48,31 +51,63 @@ Facts:
 - [`src/frontend/features/chat/composer/useDraftAttachments.ts`](composer/useDraftAttachments.ts.md)
 - [`src/frontend/features/chat/messages/MessageAttachments.tsx`](messages/MessageAttachments.tsx.md)
 - [`src/frontend/features/chat/useChatTurns.ts`](useChatTurns.ts.md)
+- [`src/frontend/features/mobile/chat/useChatSession.ts`](../mobile/chat/useChatSession.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`buildAttachedSend`](#interface-buildAttachedSend) | function | ×2 | ×2 | Pure attachment-intake transform: parses unparsed non-image attachments (via injected `parse`), merges results back,… | `src/frontend/features/chat/attachments.ts:189-216` |
+| [`deactivateSentImages`](#interface-deactivateSentImages) | function | ×2 | ×2 |  | `src/frontend/features/chat/attachments.ts:218-233` |
 | [`findAttachment`](#interface-findAttachment) | function | ×2 | ×4 | The attachment of `msg` named `name`, if any. | `src/frontend/features/chat/attachments.ts:94-96` |
 | [`isImageAttachment`](#interface-isImageAttachment) | function | ×2 | ×2 |  | `src/frontend/features/chat/attachments.ts:37-39` |
 | [`liveReferencePaths`](#interface-liveReferencePaths) | function | ×2 | ×2 | Paths a send re-reads: active references found last time. Inactive ones never reach the model, a missing one keeps its… | `src/frontend/features/chat/attachments.ts:137-139` |
 | [`readReferences`](#interface-readReferences) | function | ×2 | ×3 | Read each distinct path in `paths` once. | `src/frontend/features/chat/attachments.ts:142-147` |
 | [`saveAttachmentEdit`](#interface-saveAttachmentEdit) | function | ×2 | ×2 | `attachment` with `text` as its edited text (`parsedMd` wins over `content`), saved to its source first when it is a… | `src/frontend/features/chat/attachments.ts:179-183` |
+| [`withAttachments`](#interface-withAttachments) | function | ×2 | ×3 | Replace a message's attachments and rebuild the model-facing `hiddenContent` from them. | `src/frontend/features/chat/attachments.ts:89-91` |
 | [`withReferenceRead`](#interface-withReferenceRead) | function | ×2 | ×2 | `attachment` updated from the read of its source, itself when it was not read or the read failed. | `src/frontend/features/chat/attachments.ts:156-164` |
 | [`applyReferenceReads`](#interface-applyReferenceReads) | function | ×1 | ×2 | `messages` with every reference in `reads` updated and the text the model reads rebuilt. Untouched messages keep their… | `src/frontend/features/chat/attachments.ts:167-172` |
-| [`buildAttachedSend`](#interface-buildAttachedSend) | function | ×1 | ×1 | Pure attachment-intake transform: parses unparsed non-image attachments (via injected `parse`), merges results back,… | `src/frontend/features/chat/attachments.ts:189-216` |
 | [`collectActiveImagePaths`](#interface-collectActiveImagePaths) | function | ×1 | ×1 |  | `src/frontend/features/chat/attachments.ts:112-114` |
-| [`deactivateSentImages`](#interface-deactivateSentImages) | function | ×1 | ×1 |  | `src/frontend/features/chat/attachments.ts:218-233` |
 | [`normalizeMessageAttachments`](#interface-normalizeMessageAttachments) | function | ×1 | ×1 |  | `src/frontend/features/chat/attachments.ts:70-73` |
 | [`toolArtifactDocument`](#interface-toolArtifactDocument) | function | ×1 | ×1 | Turn a renderable chat-tool result into a normal document for later reuse. | `src/frontend/features/chat/attachments.ts:20-35` |
 | [`withAttachment`](#interface-withAttachment) | function | ×1 | ×3 | `msg` with its attachment `name` replaced by `update(attachment)` (null drops it) and `hiddenContent` rebuilt; null… | `src/frontend/features/chat/attachments.ts:99-102` |
-| [`withAttachments`](#interface-withAttachments) | function | ×1 | ×2 | Replace a message's attachments and rebuild the model-facing `hiddenContent` from them. | `src/frontend/features/chat/attachments.ts:89-91` |
 | [`AttachReference`](#interface-AttachReference) | type | ×0 | ×0 | Re-read a document reference by its path (`attachReference` in the API module). | `src/frontend/features/chat/attachments.ts:131` |
 | [`ReferenceReads`](#interface-ReferenceReads) | type | ×0 | ×0 | Result per re-read path: the fresh attachment, `"missing"` for a 404, null for any other failure (kept as is, retried… | `src/frontend/features/chat/attachments.ts:134` |
 | [`buildHiddenContent`](#interface-buildHiddenContent) | function | ×0 | ×0 |  | `src/frontend/features/chat/attachments.ts:75-86` |
 | [`composeUserMessage`](#interface-composeUserMessage) | function | ×0 | ×0 | The text the model receives for a user turn: attached-file content ahead of the prompt, with a default prompt for… | `src/frontend/features/chat/attachments.ts:107-110` |
 | [`normalizeAttachment`](#interface-normalizeAttachment) | function | ×0 | ×0 |  | `src/frontend/features/chat/attachments.ts:62-68` |
 | [`withParsedAttachments`](#interface-withParsedAttachments) | function | ×0 | ×0 | Parse the uploaded non-image attachments that carry no text yet (PDFs, unless declined) and merge the markdown in. | `src/frontend/features/chat/attachments.ts:119-128` |
+
+<a id="interface-buildAttachedSend"></a>
+
+**`buildAttachedSend`** · `src/frontend/features/chat/attachments.ts:189-216` · function · ×2 files · ×2 uses
+
+```ts
+export async function buildAttachedSend(
+  opts: {
+    text: string
+    attachments: Attachment[] // already marked active
+    priorMessages: Message[]
+    chatId: string
+    slug: string | null
+    baseParams: Omit<ChatRequest, "chat_id" | "user_msg" | "img_paths" | "project_slug">
+  },
+  parse: ParseAttachments,
+): Promise<{ enriched: Attachment[]; request: ChatRequest }>
+```
+
+Pure attachment-intake transform: parses unparsed non-image attachments (via injected
+`parse`), merges results back, and assembles the ChatRequest with prior + new image
+paths. The optimistic placeholder and post-parse patch stay in the caller. Throws if
+`parse` throws, and the caller renders the failure.
+
+<a id="interface-deactivateSentImages"></a>
+
+**`deactivateSentImages`** · `src/frontend/features/chat/attachments.ts:218-233` · function · ×2 files · ×2 uses
+
+```ts
+export function deactivateSentImages(messages: Message[], sentPaths: string[]): Message[]
+```
 
 <a id="interface-findAttachment"></a>
 
@@ -124,6 +159,16 @@ export async function saveAttachmentEdit(attachment: Attachment, text: string): 
 
 - A missing reference is a read-only snapshot: saving it would recreate the deleted file
 
+<a id="interface-withAttachments"></a>
+
+**`withAttachments`** · `src/frontend/features/chat/attachments.ts:89-91` · function · ×2 files · ×3 uses
+
+```ts
+export function withAttachments(msg: Message, attachments: Attachment[]): Message
+```
+
+Replace a message's attachments and rebuild the model-facing `hiddenContent` from them.
+
 <a id="interface-withReferenceRead"></a>
 
 **`withReferenceRead`** · `src/frontend/features/chat/attachments.ts:156-164` · function · ×2 files · ×2 uses
@@ -148,43 +193,12 @@ export function applyReferenceReads(messages: Message[], reads: ReferenceReads):
 
 `messages` with every reference in `reads` updated and the text the model reads rebuilt. Untouched messages keep their identity.
 
-<a id="interface-buildAttachedSend"></a>
-
-**`buildAttachedSend`** · `src/frontend/features/chat/attachments.ts:189-216` · function · ×1 files · ×1 uses
-
-```ts
-export async function buildAttachedSend(
-  opts: {
-    text: string
-    attachments: Attachment[] // already marked active
-    priorMessages: Message[]
-    chatId: string
-    slug: string | null
-    baseParams: Omit<ChatRequest, "chat_id" | "user_msg" | "img_paths" | "project_slug">
-  },
-  parse: ParseAttachments,
-): Promise<{ enriched: Attachment[]; request: ChatRequest }>
-```
-
-Pure attachment-intake transform: parses unparsed non-image attachments (via injected
-`parse`), merges results back, and assembles the ChatRequest with prior + new image
-paths. The optimistic placeholder and post-parse patch stay in the caller. Throws if
-`parse` throws, and the caller renders the failure.
-
 <a id="interface-collectActiveImagePaths"></a>
 
 **`collectActiveImagePaths`** · `src/frontend/features/chat/attachments.ts:112-114` · function · ×1 files · ×1 uses
 
 ```ts
 export function collectActiveImagePaths(messages: Message[]): string[]
-```
-
-<a id="interface-deactivateSentImages"></a>
-
-**`deactivateSentImages`** · `src/frontend/features/chat/attachments.ts:218-233` · function · ×1 files · ×1 uses
-
-```ts
-export function deactivateSentImages(messages: Message[], sentPaths: string[]): Message[]
 ```
 
 <a id="interface-normalizeMessageAttachments"></a>
@@ -214,16 +228,6 @@ export function withAttachment(msg: Message, name: string, update: (attachment: 
 ```
 
 `msg` with its attachment `name` replaced by `update(attachment)` (null drops it) and `hiddenContent` rebuilt; null when `msg` has no attachments.
-
-<a id="interface-withAttachments"></a>
-
-**`withAttachments`** · `src/frontend/features/chat/attachments.ts:89-91` · function · ×1 files · ×2 uses
-
-```ts
-export function withAttachments(msg: Message, attachments: Attachment[]): Message
-```
-
-Replace a message's attachments and rebuild the model-facing `hiddenContent` from them.
 
 <a id="interface-AttachReference"></a>
 

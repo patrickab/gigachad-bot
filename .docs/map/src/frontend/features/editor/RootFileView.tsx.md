@@ -48,6 +48,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/editor/FilePanel.tsx`](FilePanel.tsx.md)
+- [`src/frontend/features/mobile/files/FileReader.tsx`](../mobile/files/FileReader.tsx.md)
 - [`src/frontend/features/pi/ThreadWidgets.tsx`](../pi/ThreadWidgets.tsx.md)
 
 ## Interfaces

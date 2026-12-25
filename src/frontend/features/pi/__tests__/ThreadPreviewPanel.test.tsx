@@ -10,7 +10,8 @@ vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ availa
 
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
-import { KEEP_ALIVE_MS, useThreadPreview } from "../useThreadPreview"
+import { useThreadPreview } from "../useThreadPreview"
+import { KEEP_ALIVE_MS } from "../useWorkspacePreview"
 
 const PREVIEW_URL = "http://preview.test/app"
 

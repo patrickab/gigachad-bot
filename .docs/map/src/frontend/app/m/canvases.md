@@ -22,3 +22,4 @@ It is how a phone user reaches a single canvas, which opens on its own page; a c
 
 - [`src/frontend/features/mobile/`](../../features/mobile.md)
 - [`src/frontend/features/mobile/canvas/`](../../features/mobile/canvas.md)
+- [`src/frontend/features/mobile/workbench/`](../../features/mobile/workbench.md)

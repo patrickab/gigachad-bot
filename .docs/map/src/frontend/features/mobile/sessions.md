@@ -15,10 +15,12 @@ Agent sessions and chats come from separate sources, and this directory merges t
 
 ## Contents
 
-| Name                                                 | Description |
-| ---------------------------------------------------- | --- |
-| [`SessionList.tsx`](sessions/SessionList.tsx.md)     | The phone's start list: agent sessions and chats together, newest first, with a search over their content. |
-| [`sessionEntries.ts`](sessions/sessionEntries.ts.md) | Merges agent sessions, chats and search hits into the one list the phone shows. |
+| Name                                                   | Description |
+| ------------------------------------------------------ | --- |
+| [`OpenAsks.tsx`](sessions/OpenAsks.tsx.md)             | The decisions agents wait for (contract decision-asks-api), above the phone's sessions: each question opens a sheet… |
+| [`SessionActions.tsx`](sessions/SessionActions.tsx.md) | The actions on one session as the rows of a bottom sheet: pin, archive and delete an agent session (sessions list and… |
+| [`SessionList.tsx`](sessions/SessionList.tsx.md)       | The phone's start list: agent sessions and chats together, newest first, with a search over their content. |
+| [`sessionEntries.ts`](sessions/sessionEntries.ts.md)   | Merges agent sessions, chats and search hits into the one list the phone shows. |
 
 ## Imports from
 
@@ -28,21 +30,35 @@ Agent sessions and chats come from separate sources, and this directory merges t
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/client/`](../../lib/client.md)
+- [`src/frontend/lib/domain/`](../../lib/domain.md)
 
 ## Imported by
 
 - [`src/frontend/app/m/sessions/`](../../app/m/sessions.md)
+- [`src/frontend/features/mobile/thread/`](thread.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionList`](sessions/SessionList.tsx.md#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats, newest first, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:79-103` |
+| [`SessionActions`](sessions/SessionActions.tsx.md#interface-SessionActions) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionActions.tsx:24-58` |
+| [`SessionList`](sessions/SessionList.tsx.md#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:107-149` |
 
-**`SessionList`** · `src/frontend/features/mobile/sessions/SessionList.tsx:79-103` · function · ×1 files · ×1 uses
+**`SessionActions`** · `src/frontend/features/mobile/sessions/SessionActions.tsx:24-58` · function · ×1 files · ×1 uses
+
+```tsx
+export function SessionActions({ row, onDone, onGone }: {
+  row: SessionRow
+  onDone: () => void
+  /** The session left the list: archived or deleted. */
+  onGone?: () => void
+})
+```
+
+**`SessionList`** · `src/frontend/features/mobile/sessions/SessionList.tsx:107-149` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionList()
 ```
 
-Agent sessions and chats, newest first, searchable across both.
+Agent sessions and chats under their groups, newest first in each, searchable across both.
