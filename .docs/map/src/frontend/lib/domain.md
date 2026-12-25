@@ -168,7 +168,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`TexProject`](domain/latex.ts.md#interface-TexProject) | type | ×4 | ×6 | The LaTeX project a file belongs to. | `src/frontend/lib/domain/latex.ts:24` |
 | [`ThreadStatus`](domain/threads.ts.md#interface-ThreadStatus) | type | ×4 | ×8 | `waiting`: a dialog or secret request is open. | `src/frontend/lib/domain/threads.ts:248` |
 | [`ThreadUsage`](domain/threads.ts.md#interface-ThreadUsage) | type | ×4 | ×9 | The thread's token and cost sums (`GET /threads/{id}/usage`); `costUsd` is null or absent when the harness reports none. | `src/frontend/lib/domain/threads.ts:193` |
-| [`ThreadWorkspaceState`](domain/threads.ts.md#interface-ThreadWorkspaceState) | type | ×4 | ×10 | A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). | `src/frontend/lib/domain/threads.ts:362` |
+| [`ThreadWorkspaceState`](domain/threads.ts.md#interface-ThreadWorkspaceState) | type | ×4 | ×9 | A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). | `src/frontend/lib/domain/threads.ts:362` |
 | [`ToolStatusLine`](domain/threads.ts.md#interface-ToolStatusLine) | type | ×4 | ×7 | A tool server's status line set now on a thread (`GET /threads/{id}/tool-status`); a cleared line is absent. | `src/frontend/lib/domain/threads.ts:173` |
 | [`TopicNode`](domain/memory.ts.md#interface-TopicNode) | type | ×4 | ×10 | A topic in the tree: `path` is slash-separated from the top (`coding/python`), `descriptor` its one-line description. | `src/frontend/lib/domain/memory.ts:11` |
 | [`TurnId`](domain/threads.ts.md#interface-TurnId) | type | ×4 | ×11 |  | `src/frontend/lib/domain/threads.ts:23` |
@@ -199,6 +199,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`ThreadCommand`](domain/threads.ts.md#interface-ThreadCommand) | type | ×3 | ×2 | Narrowed: the schema allows a null `description`, the command menu expects text. | `src/frontend/lib/domain/threads.ts:350` |
 | [`ThreadContextFold`](domain/threads.ts.md#interface-ThreadContextFold) | type | ×3 | ×2 | A range of the conversation the harness folded into `summary`; `children` are the earlier folds it covers, oldest first. | `src/frontend/lib/domain/threads.ts:286-297` |
 | [`ThreadSearchResult`](domain/threads.ts.md#interface-ThreadSearchResult) | type | ×3 | ×3 | Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one. | `src/frontend/lib/domain/threads.ts:346` |
+| [`ThreadWorkspace`](domain/threads.ts.md#interface-ThreadWorkspace) | type | ×3 | ×10 | The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what… | `src/frontend/lib/domain/threads.ts:365` |
 | [`TopicFact`](domain/memory.ts.md#interface-TopicFact) | type | ×3 | ×5 | A fact of a topic; `at`, `by` and `why` belong to its last change. | `src/frontend/lib/domain/memory.ts:14` |
 | [`modelRefFor`](domain/threads.ts.md#interface-modelRefFor) | function | ×3 | ×5 | `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without… | `src/frontend/lib/domain/threads.ts:405-408` |
 | [`mountOf`](domain/files.ts.md#interface-mountOf) | constant | ×3 | ×7 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:14` |
@@ -247,7 +248,6 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`PromptMeta`](domain/types.ts.md#interface-PromptMeta) | type | ×2 | ×5 |  | `src/frontend/lib/domain/types.ts:203` |
 | [`SHELL_UI_PART_TOOL`](domain/threads.ts.md#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:451` |
 | [`StoredImage`](domain/latex.ts.md#interface-StoredImage) | type | ×2 | ×2 | A pasted image stored on disk: its absolute `path`, its `placeholder_path` (image folder and file name) relative to the… | `src/frontend/lib/domain/latex.ts:36` |
-| [`ThreadWorkspace`](domain/threads.ts.md#interface-ThreadWorkspace) | type | ×2 | ×9 | The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what… | `src/frontend/lib/domain/threads.ts:365` |
 | [`ToolName`](domain/types.ts.md#interface-ToolName) | type | ×2 | ×9 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:39` |
 | [`ToolNotice`](domain/threads.ts.md#interface-ToolNotice) | interface | ×2 | ×2 | A tool server's notice as the `tool_notice` frame relays it; `id` is unique per notice. | `src/frontend/lib/domain/threads.ts:176-182` |
 | [`Topic`](domain/memory.ts.md#interface-Topic) | type | ×2 | ×2 | A topic with its facts. | `src/frontend/lib/domain/memory.ts:17` |
@@ -861,7 +861,7 @@ export type ThreadUsage
 
 The thread's token and cost sums (`GET /threads/{id}/usage`); `costUsd` is null or absent when the harness reports none.
 
-**`ThreadWorkspaceState`** · `src/frontend/lib/domain/threads.ts:362` · type · ×4 files · ×10 uses
+**`ThreadWorkspaceState`** · `src/frontend/lib/domain/threads.ts:362` · type · ×4 files · ×9 uses
 
 ```ts
 export type ThreadWorkspaceState
@@ -1083,6 +1083,14 @@ export type ThreadSearchResult
 ```
 
 Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one.
+
+**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:365` · type · ×3 files · ×10 uses
+
+```ts
+export type ThreadWorkspace
+```
+
+The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what the backend does next by itself (`follow_up`).
 
 **`TopicFact`** · `src/frontend/lib/domain/memory.ts:14` · type · ×3 files · ×5 uses
 
@@ -1443,14 +1451,6 @@ export type StoredImage
 ```
 
 A pasted image stored on disk: its absolute `path`, its `placeholder_path` (image folder and file name) relative to the folder it is stored under, the `reference` line to insert into the open file and the `changed` absolute paths of other files the paste rewrote (the root when `graphicx` was added).
-
-**`ThreadWorkspace`** · `src/frontend/lib/domain/threads.ts:365` · type · ×2 files · ×9 uses
-
-```ts
-export type ThreadWorkspace
-```
-
-The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what the backend does next by itself (`follow_up`).
 
 **`ToolName`** · `src/frontend/lib/domain/types.ts:39` · type · ×2 files · ×9 uses
 

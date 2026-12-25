@@ -136,6 +136,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useTwoFingerGesture`](hooks/useTwoFingerGesture.ts.md#interface-useTwoFingerGesture) | function | ×5 | ×5 | Two-finger pinch-zoom + pan, the one touch behaviour shared by every canvas. Pointer events, not TouchEvents: some… | `src/frontend/hooks/useTwoFingerGesture.ts:22-93` |
 | [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×4 | ×4 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:16-34` |
 | [`useOutsidePress`](hooks/useOutsidePress.ts.md#interface-useOutsidePress) | function | ×4 | ×4 | Call `onOutside` on a document press outside `ref` while `active`; no Escape handling. | `src/frontend/hooks/useOutsidePress.ts:7-15` |
+| [`useResourceFamily`](hooks/useResource.ts.md#interface-useResourceFamily) | function | ×4 | ×4 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:95-101` |
 | [`useRootFileDocument`](hooks/useRootFileDocument.ts.md#interface-useRootFileDocument) | function | ×4 | ×4 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:53-160` |
 | [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×4 | ×6 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
 | [`FileLoadFailure`](hooks/useRootFileDocument.ts.md#interface-FileLoadFailure) | type | ×3 | ×4 |  | `src/frontend/hooks/useRootFileDocument.ts:10` |
@@ -143,7 +144,6 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×3 | ×3 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:6-13` |
 | [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:50-125` |
 | [`useLatestRequest`](hooks/useLatestRequest.ts.md#interface-useLatestRequest) | function | ×3 | ×5 | Only the latest of a series of requests may act: `run(request, onResult, onFailure?)` drops the answer of a request a… | `src/frontend/hooks/useLatestRequest.ts:11-32` |
-| [`useResourceFamily`](hooks/useResource.ts.md#interface-useResourceFamily) | function | ×3 | ×3 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:95-101` |
 | [`useSelectionAction`](hooks/useSelectionAction.ts.md#interface-useSelectionAction) | function | ×3 | ×3 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`. | `src/frontend/hooks/useSelectionAction.ts:14-52` |
 | [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×3 | ×4 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
 | [`useStoredString`](hooks/useStoredString.ts.md#interface-useStoredString) | function | ×3 | ×5 | The `localStorage` string under `key` (null when missing or `key` is null), kept in sync across components and tabs.… | `src/frontend/hooks/useStoredString.ts:26-32` |
@@ -357,6 +357,14 @@ export function useOutsidePress(
 
 Call `onOutside` on a document press outside `ref` while `active`; no Escape handling.
 
+**`useResourceFamily`** · `src/frontend/hooks/useResource.ts:95-101` · function · ×4 files · ×4 uses
+
+```ts
+export function useResourceFamily<T>(label: string | null, family: ResourceFamily<T>, keys: readonly string[], enabled = true): Readonly<Record<string, T>>
+```
+
+Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while `enabled` and one is unloaded.
+
 **`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:53-160` · function · ×4 files · ×4 uses
 
 ```ts
@@ -426,14 +434,6 @@ Only the latest of a series of requests may act: `run(request, onResult, onFailu
 
 - `onResult` gets the answer, `onFailure` the failure of the latest request, neither runs for an overtaken one
 - `run` resolves whether `onResult` ran. Without `onFailure` it rejects with the request's failure, overtaken or not
-
-**`useResourceFamily`** · `src/frontend/hooks/useResource.ts:95-101` · function · ×3 files · ×3 uses
-
-```ts
-export function useResourceFamily<T>(label: string | null, family: ResourceFamily<T>, keys: readonly string[], enabled = true): Readonly<Record<string, T>>
-```
-
-Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while `enabled` and one is unloaded.
 
 **`useSelectionAction`** · `src/frontend/hooks/useSelectionAction.ts:14-52` · function · ×3 files · ×3 uses
 

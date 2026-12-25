@@ -10,6 +10,7 @@ import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import { FloatingPicker, isRemoveRowKey, neighbourKey, PreviewControls, useAltKeyPicker, useProjectFilter, type PickerGroup } from "@/components/ui/CommandPicker"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { SESSION_TEXT_WIDTH, SessionCard } from "@/components/ui/SessionCard"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
@@ -23,9 +24,8 @@ import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { shortPath } from "@/lib/paths"
 import { cn, errorMessage } from "@/lib/utils"
 import { focusThreadSearchHit, type ThreadSearchHit } from "./searchFocus"
-import { ROW_TEXT_WIDTH, SessionCard } from "./SessionCard"
 import { ThreadTranscript } from "./ThreadTranscript"
-import { piSessionRepository, usePiRepositories } from "./usePiSidebar"
+import { PiStatusDot, piSessionRepository, piSessionWorktree, usePiRepositories } from "./usePiSidebar"
 
 /** How long the highlight rests before previews are requested, so a row passed by requests nothing. */
 const PREVIEW_REST_MS = 150
@@ -126,9 +126,14 @@ function snippetText(hit: ThreadSearchHit): string {
 
 function SessionRowView({ entry: { row, hit, first = true }, status, repositories, now }: { entry: Entry; status: SessionStatus | undefined; repositories: readonly PiRepository[]; now: number }) {
   if (hit && !first) {
-    return <span className={cn("ml-3.5 truncate py-0.5 text-[10px] text-ink-subtle", ROW_TEXT_WIDTH)}>{snippetText(hit)}</span>
+    return <span className={cn("ml-3.5 truncate py-0.5 text-[10px] text-ink-subtle", SESSION_TEXT_WIDTH)}>{snippetText(hit)}</span>
   }
-  return <SessionCard row={row} status={status} repositories={repositories} now={now} snippet={hit && snippetText(hit)} />
+  const repository = piSessionRepository(row, repositories)
+  const project = repository?.name ?? shortPath(row.cwd)
+  const worktree = piSessionWorktree(row, repository)
+  return <SessionCard density="spacious" title={row.title} mark={status ? <PiStatusDot status={status} /> : null} at={Date.parse(row.updatedAt)} now={now}
+    snippet={hit && snippetText(hit)}
+    place={<span className="min-w-0 truncate">{worktree ? `${project} · ${worktree}` : project}</span>} />
 }
 
 /**

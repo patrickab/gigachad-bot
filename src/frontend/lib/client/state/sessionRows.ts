@@ -39,6 +39,9 @@ export interface SessionNode {
   forks: SessionNode[]
 }
 
+/** The review or merge of a session's work that runs, or is due, without its agent. */
+export type WorkspaceJob = "Reviewing" | "Merging" | "Merge scheduled"
+
 /** What a row's dot shows. */
 export interface SessionStatus {
   running: boolean
@@ -47,6 +50,8 @@ export interface SessionStatus {
   unread: boolean
   /** Until when the prompt cache is likely warm (epoch ms), absent while running. */
   cachedUntil?: number
+  /** Known only to lists that watch their sessions' workspaces (`useWorkspaceJobs`). */
+  workspaceJob?: WorkspaceJob
 }
 
 export const IDLE_SESSION_STATUS: SessionStatus = { running: false, waiting: false, failed: false, unread: false }

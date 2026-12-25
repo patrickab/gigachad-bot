@@ -66,7 +66,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`useResource`](#interface-useResource) | function | ×15 | ×17 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
 | [`useResourceOnMount`](#interface-useResourceOnMount) | function | ×8 | ×12 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
-| [`useResourceFamily`](#interface-useResourceFamily) | function | ×3 | ×3 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:95-101` |
+| [`useResourceFamily`](#interface-useResourceFamily) | function | ×4 | ×4 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:95-101` |
 | [`useResourceState`](#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:39-43` |
 
 <a id="interface-useResource"></a>
@@ -91,7 +91,7 @@ export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undef
 
 <a id="interface-useResourceFamily"></a>
 
-**`useResourceFamily`** · `src/frontend/hooks/useResource.ts:95-101` · function · ×3 files · ×3 uses
+**`useResourceFamily`** · `src/frontend/hooks/useResource.ts:95-101` · function · ×4 files · ×4 uses
 
 ```ts
 export function useResourceFamily<T>(label: string | null, family: ResourceFamily<T>, keys: readonly string[], enabled = true): Readonly<Record<string, T>>
