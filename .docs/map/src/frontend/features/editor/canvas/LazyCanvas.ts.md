@@ -21,7 +21,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx`](CanvasDocumentEditor.tsx.md)
-- [`src/frontend/features/editor/canvas/CanvasWorkspace.tsx`](CanvasWorkspace.tsx.md)
+- [`src/frontend/features/editor/canvas/CompanionCanvas.tsx`](CompanionCanvas.tsx.md)
 - [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](FileCanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/SharedCanvas.tsx`](SharedCanvas.tsx.md)
 
@@ -31,6 +31,7 @@ Facts:
 - [`src/frontend/app/share/page.tsx`](../../../app/share/page.tsx.md)
 - [`src/frontend/features/editor/DocumentEditor.tsx`](../DocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/useCanvasScreenshot.ts`](attachments/useCanvasScreenshot.ts.md)
+- [`src/frontend/features/editor/snapViews.tsx`](../snapViews.tsx.md)
 
 ## Interfaces
 
@@ -38,7 +39,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`CanvasCaptureContext`](#interface-CanvasCaptureContext) | constant | ×2 | ×3 | Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not… | `src/frontend/features/editor/canvas/LazyCanvas.ts:7` |
 | [`LazyCanvasDocumentEditor`](#interface-LazyCanvasDocumentEditor) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:15-18` |
-| [`LazyCanvasWorkspace`](#interface-LazyCanvasWorkspace) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would pull the canvas editor (ink, camera, attachments,… | `src/frontend/features/editor/canvas/LazyCanvas.ts:10-13` |
+| [`LazyCompanionCanvas`](#interface-LazyCompanionCanvas) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would pull the canvas editor (ink, camera, attachments,… | `src/frontend/features/editor/canvas/LazyCanvas.ts:10-13` |
 | [`LazyFileCanvasEditor`](#interface-LazyFileCanvasEditor) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:20-23` |
 | [`LazySharedCanvas`](#interface-LazySharedCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:25-28` |
 
@@ -60,12 +61,12 @@ Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to at
 export const LazyCanvasDocumentEditor
 ```
 
-<a id="interface-LazyCanvasWorkspace"></a>
+<a id="interface-LazyCompanionCanvas"></a>
 
-**`LazyCanvasWorkspace`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:10-13` · constant · ×1 files · ×1 uses
+**`LazyCompanionCanvas`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:10-13` · constant · ×1 files · ×1 uses
 
 ```ts
-export const LazyCanvasWorkspace
+export const LazyCompanionCanvas
 ```
 
 Own module, like LazyAnnotatedPdfViewer: a static import would pull the canvas editor (ink, camera, attachments, mutation sync) into every importer's bundle.

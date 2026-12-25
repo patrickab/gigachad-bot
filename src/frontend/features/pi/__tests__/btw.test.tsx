@@ -9,7 +9,8 @@ import { backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, th
 
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: ({ content }: { content: string }) => <div>{content}</div> }))
 
-vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => () => {}, PinnedPanel: () => null }))
+const freePanelFront = vi.hoisted(() => vi.fn())
+vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => () => {}, useFreePanelFront: () => freePanelFront, PinnedPanel: () => null }))
 
 const thread = (over: Partial<BtwThread> = {}): BtwThread => ({ id: "btw-1", question: "why?", answer: "because", status: "done", followUps: [], createdAt: "2026-01-01T00:00:00Z", ...over })
 
@@ -62,9 +63,11 @@ describe("a /btw question with an image", () => {
   it("reaches the fork with the image", async () => {
     answerFork(null)
     const { result } = renderHook(() => useThreadSideQuestion("t1"))
+    expect(freePanelFront).not.toHaveBeenCalled()
 
     await act(() => result.current.onSideQuestion("/btw what is this", [IMAGE]))
 
+    expect(freePanelFront).toHaveBeenCalledOnce()
     expect(bodiesOf("POST", "/threads/t-fork/send")).toEqual([{ text: sideQuestionText("what is this"), images: [IMAGE], mode: "prompt" }])
     expect(result.current.panel).not.toBeNull()
   })

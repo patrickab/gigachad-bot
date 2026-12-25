@@ -37,7 +37,7 @@ vi.mock("@/features/workbench/Workbench", () => ({
     workbench.props = props
     const editor: WorkbenchEditorActions = { reveal: workbench.reveal, send: workbench.send, focus: workbench.focus }
     return <div data-testid="workbench">
-      {props.renderPane({ layout: { width: 600, top: 56, bottom: 12, height: 500 }, text: null, loadError: null, refresh: async () => {}, editor })}
+      {props.renderPane({ layout: { width: 600, top: 56, bottom: 12, height: 500 }, text: null, unsaved: null, editUnsaved: () => false, loadError: null, refresh: async () => {}, editor })}
       {props.status}
       {props.notices?.notice && <span role="alert">{props.notices.notice}</span>}
       {props.center?.(editor)}

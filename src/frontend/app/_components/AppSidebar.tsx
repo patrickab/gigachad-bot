@@ -6,7 +6,9 @@
 "use client"
 
 import { memo, useCallback } from "react"
+import { SidebarView, useSidebarView } from "@/components/ui/snap-view/SidebarView"
 import { Sidebar } from "@/features/navigation/Sidebar"
+import { useSidebar } from "@/features/navigation/SidebarContext"
 import { SettingsMenu } from "@/features/settings/SettingsMenu"
 import type { ChatReveal } from "@/features/chat/ChatContainer"
 import { useEnabledTools } from "@/features/chat/useEnabledTools"
@@ -44,8 +46,12 @@ export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRen
   // Another chat's reveal marks no question of this one
   const activeQaIndex = reveal.historyFile === tab.historyFile ? reveal.qaIndex : null
 
+  const view = useSidebarView()
+  const { toggleCollapsed } = useSidebar()
+
   return (
     <Sidebar
+      cover={view && <SidebarView key={view.id} view={view} onCollapse={toggleCollapsed} />}
       onProjectSelect={onOpenProject}
       onProjectRenamed={onProjectRenamed}
       onNewChat={onNewChat}

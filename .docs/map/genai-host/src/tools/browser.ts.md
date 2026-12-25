@@ -2,29 +2,27 @@
 
 The agent tool that drives a thread's own Chrome browser: navigate, click, read pages and take screenshots.
 
-The model sends commands in the style of the agent-browser command line, one or a batch. This file decides which commands are allowed and shapes their results for the model; the browser sessions module runs them. The user can watch the same browser and take control of it.
+The model sends commands in the style of the agent-browser command line, one or a batch. This file decides which commands are allowed and shapes their results for the model; the browser sessions module runs them.
 
 Consumes:
 - The browser sessions adapter, which starts the thread's browser and refuses actions while the user holds control
+- The workspace's preview opener, asked before an address of this machine is opened
 - The photon image library, to scale and encode screenshots
 
 Provides:
-- Screenshots as images for the model, scaled to the pixel budget of the requested level and never enlarged
+- Screenshots as JPEG images (quality 80) scaled to the pixel budget of the requested level and never enlarged
 - Text output capped at 6000 characters, with the full text retrievable by an id
 
 Invariants:
 - The flags and commands on the refusal lists, which would name another session, profile or browser or change launch settings, are refused before agent-browser is called
-- A command line of several words that starts with a flag is refused: commands are compared by the first word, and the CLI itself accepts global flags before the command
 - A command not known as read-only counts as an action, so it is refused while the user holds control
 - A batch stops at its first failing command
 
 State:
-- The last 10 truncated outputs per session, in memory; the entries of an ended session are not removed
+- The last truncated outputs per session, in memory
 
 Facts:
 - A new agent-browser flag or command that reaches beyond the thread's browser has to be added to the refusal lists: they are deny lists
-- Flags are checked only up to a `--` argument
-- A bare `snapshot` gets the flags for interactive elements and compact output; any flag given turns these defaults off
 - Full-page screenshots taller than two viewports are refused above level low
 
 ## Directory

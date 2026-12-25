@@ -27,6 +27,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/contexts/KeyScope.tsx`](../../../contexts/KeyScope.tsx.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../../hooks/useEventListener.ts.md)
 - [`src/frontend/hooks/useResetOnChange.ts`](../../../hooks/useResetOnChange.ts.md)
@@ -40,11 +41,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useRemoveFromViewOffer`](#interface-useRemoveFromViewOffer) | function | ×1 | ×1 | Removing from a saved view leaves the element in the model; the user is then asked whether to delete it there too.… | `src/frontend/features/editor/architecture/useRemoveFromViewOffer.ts:12-39` |
+| [`useRemoveFromViewOffer`](#interface-useRemoveFromViewOffer) | function | ×1 | ×1 | Removing from a saved view leaves the element in the model; the user is then asked whether to delete it there too.… | `src/frontend/features/editor/architecture/useRemoveFromViewOffer.ts:13-41` |
 
 <a id="interface-useRemoveFromViewOffer"></a>
 
-**`useRemoveFromViewOffer`** · `src/frontend/features/editor/architecture/useRemoveFromViewOffer.ts:12-39` · function · ×1 files · ×1 uses
+**`useRemoveFromViewOffer`** · `src/frontend/features/editor/architecture/useRemoveFromViewOffer.ts:13-41` · function · ×1 files · ×1 uses
 
 ```ts
 export function useRemoveFromViewOffer({ run, view, workspace }: {

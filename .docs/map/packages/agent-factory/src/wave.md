@@ -32,7 +32,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | ------------------------------------------------------------------------ | --- |
 | [`contracts.ts`](wave/contracts.ts.md)                                   | Reads and changes the contracts a wave's tasks work by, and tells the affected coders and orchestrators of each change. |
 | [`gates-prove-runner.ts`](wave/gates-prove-runner.ts.md)                 | `bun gates-prove-runner.ts &lt;proof id>`: the detached runner of one gate proof (`central/proof.ts`), which then wakes… |
-| [`in-process-agents-test-kit.ts`](wave/in-process-agents-test-kit.ts.md) | Plays the wave's read-only agents inside the test process: a pi-slot's host and its Pi cost some 0.4 s of CPU per test,… |
+| [`in-process-agents-test-kit.ts`](wave/in-process-agents-test-kit.ts.md) | Test helper that plays a wave's reviewer and orchestrator inside the test process instead of real Pi hosts. |
 | [`orchestrator-session.ts`](wave/orchestrator-session.ts.md)             | Reads back a wave orchestrator's session: its turns, tool calls, usage, current work and answers to coders' questions. |
 | [`orchestrator.ts`](wave/orchestrator.ts.md)                             | Runs the turns of a wave's orchestrator, the agent that turns the wave's goal into tasks and steers its coders. |
 | [`release-promotion.ts`](wave/release-promotion.ts.md)                   | Shows how far the running factory release lags behind master and promotes master to the new release in the background. |

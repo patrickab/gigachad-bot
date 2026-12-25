@@ -29,6 +29,7 @@ Facts:
 
 - [`src/frontend/components/ui/CommandPicker.tsx`](CommandPicker.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](file-tree/FileTree.tsx.md)
+- [`src/frontend/components/ui/snap-view/SnapWindows.tsx`](snap-view/SnapWindows.tsx.md)
 - [`src/frontend/features/conversation/preview/AttachmentPreview.tsx`](../../features/conversation/preview/AttachmentPreview.tsx.md)
 - [`src/frontend/features/editor/ShellTerminal.tsx`](../../features/editor/ShellTerminal.tsx.md)
 - [`src/frontend/features/factory/AgentWindow.tsx`](../../features/factory/AgentWindow.tsx.md)
@@ -44,8 +45,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FloatingWindow`](#interface-FloatingWindow) | function | ×10 | ×20 | Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
+| [`FloatingPanel`](#interface-FloatingPanel) | function | ×2 | ×4 | A floating window's panel: fades and grows in, instantly under reduced motion. | `src/frontend/components/ui/FloatingWindow.tsx:22-50` |
 | [`FLOATING_PANEL_CLASS`](#interface-FLOATING_PANEL_CLASS) | constant | ×1 | ×1 | Look of a floating window's panel, shared by `FloatingWindow` and the picker preview. | `src/frontend/components/ui/FloatingWindow.tsx:19` |
-| [`FloatingPanel`](#interface-FloatingPanel) | function | ×1 | ×2 | A floating window's panel: fades and grows in, instantly under reduced motion. | `src/frontend/components/ui/FloatingWindow.tsx:22-50` |
 
 <a id="interface-FloatingWindow"></a>
 
@@ -60,25 +61,15 @@ Modal overlay with a panel centered in the app window. Backdrop click and Escape
 - Takes focus on open unless a child already focused itself, so Escape and keys reach it
 - The panel fades and grows in, instantly under reduced motion
 
-<a id="interface-FLOATING_PANEL_CLASS"></a>
-
-**`FLOATING_PANEL_CLASS`** · `src/frontend/components/ui/FloatingWindow.tsx:19` · constant · ×1 files · ×1 uses
-
-```tsx
-export const FLOATING_PANEL_CLASS
-```
-
-Look of a floating window's panel, shared by `FloatingWindow` and the picker preview.
-
 <a id="interface-FloatingPanel"></a>
 
-**`FloatingPanel`** · `src/frontend/components/ui/FloatingWindow.tsx:22-50` · function · ×1 files · ×2 uses
+**`FloatingPanel`** · `src/frontend/components/ui/FloatingWindow.tsx:22-50` · function · ×2 files · ×4 uses
 
 ```tsx
 export function FloatingPanel({ children, className, style, ref, onClick, ...aria }: {
   children?: ReactNode
   className?: string
-  style?: CSSProperties
+  style?: MotionStyle
   ref?: Ref<HTMLDivElement>
   onClick?: (event: MouseEvent<HTMLDivElement>) => void
   role?: string
@@ -90,3 +81,13 @@ export function FloatingPanel({ children, className, style, ref, onClick, ...ari
 ```
 
 A floating window's panel: fades and grows in, instantly under reduced motion.
+
+<a id="interface-FLOATING_PANEL_CLASS"></a>
+
+**`FLOATING_PANEL_CLASS`** · `src/frontend/components/ui/FloatingWindow.tsx:19` · constant · ×1 files · ×1 uses
+
+```tsx
+export const FLOATING_PANEL_CLASS
+```
+
+Look of a floating window's panel, shared by `FloatingWindow` and the picker preview.

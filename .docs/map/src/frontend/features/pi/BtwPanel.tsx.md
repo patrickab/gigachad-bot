@@ -41,8 +41,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`BtwActions`](#interface-BtwActions) | interface | ×1 | ×1 |  | `src/frontend/features/pi/BtwPanel.tsx:19-23` |
-| [`BtwTab`](#interface-BtwTab) | function | ×1 | ×1 | The `/btw` conversation as a tab of the tab's file panel, present while a thread exists. | `src/frontend/features/pi/BtwPanel.tsx:66-76` |
-| [`BtwPanel`](#interface-BtwPanel) | function | ×0 | ×0 | The `/btw` side questions: the newest thread (question, streaming answer, follow-ups, a follow-up input, Stop while it… | `src/frontend/features/pi/BtwPanel.tsx:83-127` |
+| [`BtwTab`](#interface-BtwTab) | function | ×1 | ×1 | The `/btw` conversation as a tab of the tab's file panel, present while a thread exists. | `src/frontend/features/pi/BtwPanel.tsx:67-77` |
+| [`BtwPanel`](#interface-BtwPanel) | function | ×0 | ×0 | The `/btw` side questions: the newest thread (question, streaming answer, follow-ups, a follow-up input, Stop while it… | `src/frontend/features/pi/BtwPanel.tsx:84-128` |
 
 <a id="interface-BtwActions"></a>
 
@@ -54,7 +54,7 @@ export interface BtwActions
 
 <a id="interface-BtwTab"></a>
 
-**`BtwTab`** · `src/frontend/features/pi/BtwPanel.tsx:66-76` · function · ×1 files · ×1 uses
+**`BtwTab`** · `src/frontend/features/pi/BtwPanel.tsx:67-77` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BtwTab({ threads, actions, fileLinks }: { threads: BtwThread[]; actions: BtwActions; fileLinks?: FileLinks })
@@ -62,11 +62,12 @@ export function BtwTab({ threads, actions, fileLinks }: { threads: BtwThread[]; 
 
 The `/btw` conversation as a tab of the tab's file panel, present while a thread exists.
 
+- Questions read back after a reload show it too, so whoever asks a new one uncovers the panel
 - A new question shows the tab, its close dismisses the newest thread like the panel's own close
 
 <a id="interface-BtwPanel"></a>
 
-**`BtwPanel`** · `src/frontend/features/pi/BtwPanel.tsx:83-127` · function · ×0 files · ×0 uses
+**`BtwPanel`** · `src/frontend/features/pi/BtwPanel.tsx:84-128` · function · ×0 files · ×0 uses
 
 ```tsx
 export function BtwPanel({ threads, actions, fileLinks }: { threads: BtwThread[]; actions: BtwActions; fileLinks?: FileLinks })

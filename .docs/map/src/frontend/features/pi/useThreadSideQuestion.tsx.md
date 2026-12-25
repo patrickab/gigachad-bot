@@ -47,12 +47,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSideQuestion`](#interface-useThreadSideQuestion) | function | ×1 | ×1 |  | `src/frontend/features/pi/useThreadSideQuestion.tsx:51-115` |
+| [`useThreadSideQuestion`](#interface-useThreadSideQuestion) | function | ×1 | ×1 |  | `src/frontend/features/pi/useThreadSideQuestion.tsx:51-117` |
 | [`ThreadSideQuestion`](#interface-ThreadSideQuestion) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadSideQuestion.tsx:24-29` |
 
 <a id="interface-useThreadSideQuestion"></a>
 
-**`useThreadSideQuestion`** · `src/frontend/features/pi/useThreadSideQuestion.tsx:51-115` · function · ×1 files · ×1 uses
+**`useThreadSideQuestion`** · `src/frontend/features/pi/useThreadSideQuestion.tsx:51-117` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadSideQuestion(threadId: string): ThreadSideQuestion

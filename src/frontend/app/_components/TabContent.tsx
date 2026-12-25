@@ -15,6 +15,7 @@ import { moveComposerDraft } from "@/features/conversation/composer/useComposerD
 import { piDraftKey } from "@/features/pi/composerInput"
 import { FileViewer } from "@/features/editor/FileViewer"
 import { DocumentPicker } from "@/features/editor/DocumentPicker"
+import { DockedViews } from "@/features/editor/DockedViews"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
 import { TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSlots"
 import { newPiItem, shownItem, threadItem, useMarkTabActivity, useTab, useTabShown, type WorkspaceItem } from "@/contexts/TabContext"
@@ -45,7 +46,7 @@ interface TabContentProps {
  * Memoized on this hook-free wrapper (see `AppSidebar`), so a tab switch or a history refresh re-renders only the tabs whose context changed.
  */
 export const TabContent = memo(function TabContent(props: TabContentProps) {
-  return <FilePanelProvider><ErrorBoundary><TopBarSlotProvider><TabWorkspace {...props} /></TopBarSlotProvider></ErrorBoundary></FilePanelProvider>
+  return <FilePanelProvider><ErrorBoundary><TopBarSlotProvider><TabWorkspace {...props} /></TopBarSlotProvider></ErrorBoundary><DockedViews /></FilePanelProvider>
 })
 
 /**

@@ -69,6 +69,8 @@ export const DEVICE_SETTINGS = {
   filePanelShare: share("file-panel-share", 0.5),
   ocrSidebarWidth: pixels("ocr-sidebar-width", 340),
   workbenchView: choice("workbench_view", ["split", "editor", "render"] as const, "split"),
+  /** The pane a workbench shows in a window or docked, where it has no split. */
+  workbenchFramedView: choice("workbench_framed_view", ["render", "editor"] as const, "render"),
   /** The page width of the workbench's single views; null is the split's default. */
   workbenchPageWidth: optionalPixels("workbench_page_width"),
   chatColumnWidth: ownedBy("chat-column-width"),

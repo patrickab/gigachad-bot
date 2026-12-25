@@ -1,6 +1,18 @@
 # `packages/agent-factory/src/wave/in-process-agents-test-kit.ts`
 
-Plays the wave's read-only agents inside the test process: a pi-slot's host and its Pi cost some 0.4 s of CPU per test,…
+Test helper that plays a wave's reviewer and orchestrator inside the test process instead of real Pi hosts.
+
+Starting a Pi host costs test time that a test about wave behaviour does not need. It replaces only the start of an agent in a slot's host, so the rest of the launch stays real.
+
+Consumes:
+- The Pi host's `startAgent`, which it replaces
+- The fake Pi's notes and knobs of the core test kit
+
+Provides:
+- Scripted reviewer and orchestrator runs, with a switch back to the real host for one test
+
+Facts:
+- It plays Pi-way agents only, and only those started in the test process: a detached wave runner starts real hosts
 
 ## Directory
 

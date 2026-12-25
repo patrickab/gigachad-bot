@@ -20,7 +20,6 @@ Invariants:
 - A fold never lists itself as a child, else it would become its own parent
 
 Facts:
-- Child folds coming from the engine name their range `from` / `to`, not `fromItemId` / `toItemId`, so they are left out here: a fold over earlier folds gets no children, and the earlier folds stand beside it as rows of their own
 - No harness is named here: any harness that emits the neutral items gets folds
 - A child's row shows only while its parent is open, and comes before the parent's row
 - Freed characters are the folded items' text minus summary and ledger; items that are no model context count zero

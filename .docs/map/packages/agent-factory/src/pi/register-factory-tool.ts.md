@@ -1,6 +1,20 @@
 # `packages/agent-factory/src/pi/register-factory-tool.ts`
 
-Registers the `factory` tool in a Pi session: `tool.ts` makes its calls, `cards-tui.ts` draws its results.
+Registers the `factory` tool in a Pi session, with the schema of the caller's role and cards for its results.
+
+It is separate from the calls behind the tool because it loads Pi's rendering libraries, which the processes serving engine threads must not pay for. Both a supervisor's or task's Pi and a reviewer's or orchestrator's Pi register through it.
+
+Consumes:
+- The description and schema of the role's actions from the CLI
+- The scout tracker of a supervisor session, for `scouts.start`
+- The card renderers
+
+Provides:
+- The `factory` tool in Pi, run one call at a time, whose failures are error results without details
+
+Facts:
+- The role is taken at registration, so a warm Pi registers again at each session start
+- Registering again with another exposure turns a hidden tool visible
 
 ## Directory
 

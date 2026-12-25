@@ -10,7 +10,7 @@ import { GitCompare, RefreshCw } from "lucide-react"
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
-import { PinnedPanel } from "@/features/editor/FilePanel"
+import { PinnedPanel, useFreePanelFront } from "@/features/editor/FilePanel"
 import { LazyBranchDiff } from "@/features/editor/diff/LazyDiffViewer"
 import { useBranchDiff, useBranchReview } from "@/features/editor/diff/useBranchDiff"
 import { useThreadSelector } from "@/features/threads/useThread"
@@ -70,7 +70,11 @@ function WorkspaceDiffTab({ threadId, revision, onRefresh, onClose }: { threadId
 export function useThreadWorkspace(threadId: string): ThreadWorkspace {
   // The Diff tab's read count, null while the tab is closed; each Diff click reads again and shows the tab
   const [diffRevision, setDiffRevision] = useState<number | null>(null)
-  const showDiff = useCallback(() => setDiffRevision((revision) => (revision ?? 0) + 1), [])
+  const freePanelFront = useFreePanelFront()
+  const showDiff = useCallback(() => {
+    freePanelFront()
+    setDiffRevision((revision) => (revision ?? 0) + 1)
+  }, [freePanelFront])
   const closeDiff = useCallback(() => setDiffRevision(null), [])
   const controls = useMemo(() => <ThreadWorkspaceControls threadId={threadId} onDiff={showDiff} />, [threadId, showDiff])
   const panel = diffRevision === null ? null

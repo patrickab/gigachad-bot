@@ -42,7 +42,7 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | [`scout-test-kit.ts`](agents/scout-test-kit.ts.md)         | Test helper that fakes scouts, the factory's read-only exploring agents, without starting a real agent |
 | [`scouts.ts`](agents/scouts.ts.md)                         | Starts, tracks, cancels and reads scouts, the read-only agents that explore a repository and update its map. |
 | [`session-figures.ts`](agents/session-figures.ts.md)       | Counts what an agent's session used and did: tokens, turns, tool calls, failures, and where its time and rounds went. |
-| [`thread-agent.ts`](agents/thread-agent.ts.md)             | What a factory agent run as an engine thread starts with (contract factory-thread-agents): what its Pi process gets, in… |
+| [`thread-agent.ts`](agents/thread-agent.ts.md)             | Turns a factory role and launch into what an engine thread starts with: model, prompt, tools, settings and shell guard. |
 | [`thread-transcript.ts`](agents/thread-transcript.ts.md)   | Presents an agent engine thread as a Pi session, stored or while it runs, so readers handle both the same way. |
 | [`tool-failures.ts`](agents/tool-failures.ts.md)           | Tool calls that ended in an error, recorded by every agent's pi (`recordToolFailures`: `pi/factory-agent.ts` for the… |
 | [`tool-server-runner.ts`](agents/tool-server-runner.ts.md) | Background process, one per machine, that serves the factory's tools to agent threads and to supervisor threads. |

@@ -64,17 +64,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NeovimEditor`](#interface-NeovimEditor) | function | ×6 | ×6 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:312-325` |
-| [`useNeovimTerminal`](#interface-useNeovimTerminal) | function | ×5 | ×5 | Run one backend Neovim session for `document`, which is its first buffer. | `src/frontend/features/editor/NeovimEditor.tsx:97-303` |
+| [`NeovimEditor`](#interface-NeovimEditor) | function | ×6 | ×6 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:346-359` |
+| [`useNeovimTerminal`](#interface-useNeovimTerminal) | function | ×5 | ×5 | Run one backend Neovim session for `document`, which is its first buffer. | `src/frontend/features/editor/NeovimEditor.tsx:102-337` |
 | [`NeovimSelection`](#interface-NeovimSelection) | type | ×2 | ×2 | Lines picked in visual mode with the ask keymap, 1-based and inclusive, `text` is those full lines of the file at… | `src/frontend/features/editor/NeovimEditor.tsx:49` |
 | [`NeovimDocument`](#interface-NeovimDocument) | interface | ×1 | ×1 |  | `src/frontend/features/editor/NeovimEditor.tsx:36-46` |
 | [`NeovimStatus`](#interface-NeovimStatus) | type | ×1 | ×1 |  | `src/frontend/features/editor/NeovimEditor.tsx:32-34` |
-| [`NeovimStopped`](#interface-NeovimStopped) | function | ×1 | ×1 | Neovim's stopped page: an optional `message` over one button, filling its positioned parent. | `src/frontend/features/editor/NeovimEditor.tsx:328-337` |
+| [`NeovimStopped`](#interface-NeovimStopped) | function | ×1 | ×1 | Neovim's stopped page: an optional `message` over one button, filling its positioned parent. | `src/frontend/features/editor/NeovimEditor.tsx:362-371` |
 | [`NeovimTerminal`](#interface-NeovimTerminal) | type | ×1 | ×1 |  | `src/frontend/features/editor/NeovimEditor.tsx:30` |
 
 <a id="interface-NeovimEditor"></a>
 
-**`NeovimEditor`** · `src/frontend/features/editor/NeovimEditor.tsx:312-325` · function · ×6 files · ×6 uses
+**`NeovimEditor`** · `src/frontend/features/editor/NeovimEditor.tsx:346-359` · function · ×6 files · ×6 uses
 
 ```tsx
 export function NeovimEditor({ terminal, status, onRestart, className }: {
@@ -89,7 +89,7 @@ Show `terminal` here. Keys stop at this element, so app shortcuts never steal th
 
 <a id="interface-useNeovimTerminal"></a>
 
-**`useNeovimTerminal`** · `src/frontend/features/editor/NeovimEditor.tsx:97-303` · function · ×5 files · ×5 uses
+**`useNeovimTerminal`** · `src/frontend/features/editor/NeovimEditor.tsx:102-337` · function · ×5 files · ×5 uses
 
 ```tsx
 export function useNeovimTerminal(document: NeovimDocument | null, save: (text: string, path: string, base: string) => Promise<string>, onQuit: () => void, options: NeovimOptions = {})
@@ -107,11 +107,14 @@ Run one backend Neovim session for `document`, which is its first buffer.
   - `set_content` hands text that is already on disk to the buffer of `path`, hidden or shown. While the session is opening the latest text per path waits for the open frame
     - An unmodified buffer is replaced (one undo step) and stays unmodified
     - A modified buffer gets the text merged into its unsaved edits, the agent's lines win where both changed, and stays modified
+  - `edit_content` puts an edit made from a text with unsaved edits into the buffer, unsaved like them. False while the session is not open
   - `renamed` renames the buffer of `from` (kept while connecting too), keeping its text and unsaved edits. A changed `document.path` under the same `key` renames the buffer of the previous path
   - `insert_lines` inserts lines below the cursor of the shown buffer, `insert_frame` a Beamer frame after the frame under the cursor (at the cursor outside one), cursor on its title. Both false while the session is not open
 - Neovim's `p` and `"+p` ask the browser clipboard (`clipboard_read`). A screenshot is stored in the image folder next to the shown LaTeX or Markdown file and pasted as its reference, text as text, a failure is shown in Neovim. Ctrl+Shift+V of a screenshot is stored the same way and sent as `insert_image` with its placeholder path, filling an `example-image` placeholder on the cursor line
 - Unmounting or a new `document.key` discards unsaved edits
 - A `notebook` document's buffer is virtual (never read from or written to disk), `:w` still calls `save`. Shift+Enter and Ctrl+Enter are sent as `<S-CR>` and `<C-CR>`, the cell they ran arrives as `run_cell`
+- `unsaved` holds the text of each Markdown buffer that has unsaved edits, by path, following the typing. Empty without a session
+- `saveUnsaved(path)` saves that buffer like `:w`. It rejects with the reason when the text was not stored, without a session there is nothing to save
 - App events (`NeovimEvent`) go to their handler in `options.on`
 
 <a id="interface-NeovimSelection"></a>
@@ -142,7 +145,7 @@ export type NeovimStatus
 
 <a id="interface-NeovimStopped"></a>
 
-**`NeovimStopped`** · `src/frontend/features/editor/NeovimEditor.tsx:328-337` · function · ×1 files · ×1 uses
+**`NeovimStopped`** · `src/frontend/features/editor/NeovimEditor.tsx:362-371` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NeovimStopped({ message, action, onAction }: { message?: string; action: string; onAction: () => void })

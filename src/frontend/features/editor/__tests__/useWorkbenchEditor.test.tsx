@@ -54,7 +54,7 @@ vi.mock("@/features/editor/NeovimEditor", () => ({
         default: return false
       }
     }
-    return { terminal: null, status: editor.status, restart: ops.restart, send }
+    return { unsaved: new Map(), saveUnsaved: async () => {}, terminal: null, status: editor.status, restart: ops.restart, send }
   },
 }))
 

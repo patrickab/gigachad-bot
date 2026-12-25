@@ -9,6 +9,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, typ
 import { animate, useReducedMotion } from "framer-motion"
 import { useEscapeLayer, useEscapeWithin } from "@/hooks/useEscapeLayer"
 import { useOutsidePress } from "@/hooks/useOutsidePress"
+import { useTopLayer } from "@/hooks/useTopLayer"
 import { cn } from "@/lib/utils"
 
 /** How long a closed menu fades out before it unmounts. */
@@ -111,6 +112,7 @@ export function MenuPopover({ trigger, children, className }: {
   }
   const shown = open || leaving
   useFlipUp(ref, shown)
+  useTopLayer(ref, shown)
   useLayoutEffect(() => {
     const menu = ref.current?.children[1]
     if (!(menu instanceof HTMLElement)) return
@@ -121,7 +123,7 @@ export function MenuPopover({ trigger, children, className }: {
       return
     }
     if (!leaving) return
-    const up = menu.classList.contains("bottom-full") || menu.style.bottom !== ""
+    const up = menu.classList.contains("bottom-full") || !["", "auto"].includes(menu.style.bottom)
     const fade = animate(menu, { opacity: 0, y: up ? 4 : -4, scale: 0.98 }, { duration: MENU_EXIT_S, ease: "easeIn" })
     // The timer, not the animation, unmounts the menu: it also runs where nothing animates
     const done = setTimeout(() => setLeaving(false), MENU_EXIT_S * 1000 + 30)

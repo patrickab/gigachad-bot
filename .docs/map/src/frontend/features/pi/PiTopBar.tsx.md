@@ -73,7 +73,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiCatalogProps`](#interface-PiCatalogProps) | type | ×4 | ×6 | The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. | `src/frontend/features/pi/PiTopBar.tsx:57` |
+| [`PiCatalogProps`](#interface-PiCatalogProps) | type | ×4 | ×7 | The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. | `src/frontend/features/pi/PiTopBar.tsx:57` |
 | [`HarnessChoice`](../settings/ModelDropdown.tsx.md#interface-HarnessChoice) | re-export | ×2 | ×6 | from src/frontend/features/settings/ModelDropdown.tsx | `src/frontend/features/pi/PiTopBar.tsx:19` |
 | [`PiModelControls`](#interface-PiModelControls) | interface | ×2 | ×3 | The session's model and thinking level as a header shows and changes them, with every model Pi offers it… | `src/frontend/features/pi/PiTopBar.tsx:46-54` |
 | [`PiPanelHeader`](#interface-PiPanelHeader) | interface | ×2 | ×2 | What a Pi tab's top bar or a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness… | `src/frontend/features/pi/PiTopBar.tsx:60-66` |
@@ -91,7 +91,7 @@ Facts:
 
 <a id="interface-PiCatalogProps"></a>
 
-**`PiCatalogProps`** · `src/frontend/features/pi/PiTopBar.tsx:57` · type · ×4 files · ×6 uses
+**`PiCatalogProps`** · `src/frontend/features/pi/PiTopBar.tsx:57` · type · ×4 files · ×7 uses
 
 ```tsx
 export type PiCatalogProps

@@ -32,7 +32,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`PendingMessages.tsx`](threads/PendingMessages.tsx.md)     | The list of messages an agent has not read yet, shown above the message box, each to edit, remove or send now. |
 | [`SecretRequestCard.tsx`](threads/SecretRequestCard.tsx.md) | The card in which a user answers or declines an agent's request for a secret such as a password or token. |
 | [`renderers.ts`](threads/renderers.ts.md)                   | The registry through which features add their own rendering for special items in an agent thread's transcript. |
-| [`sessionCheckouts.ts`](threads/sessionCheckouts.ts.md)     | Which checkout, folder and worktree a session belongs to, and the checkouts under `~/git` these rules read. |
+| [`sessionCheckouts.ts`](threads/sessionCheckouts.ts.md)     | Decides which checkout, folder and worktree an agent session is shown under, on desktop and phone. |
 | [`skillText.ts`](threads/skillText.ts.md)                   | Recognises the skill text a sent message starts with and shows it as the short `/skill:` call the user typed. |
 | [`threadLists.ts`](threads/threadLists.ts.md)               | Gives components the catalogue of agent engines and their models. |
 | [`threadSessions.ts`](threads/threadSessions.ts.md)         | Gives components the live session lists, each session's status dot and the match of a search by title and folder. |

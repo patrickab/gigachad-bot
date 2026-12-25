@@ -15,7 +15,7 @@ Consumes:
 Provides:
 - Exit code 0 for a completed run, also when a `/factory` command reported an error or a stop came while it waited for a slot, 1 for a refused or lost one or an agent that did not start, 2 for wrong arguments
 - Run facts and an agent record for every launch
-- Messages in the inbox reach the coder as follow-ups, each at most once
+- Messages in the inbox reach the coder, each at most once: as follow-ups on Pi
 
 Invariants:
 - Committing the task's work on its branch is tried before the slot's lease is released; protected paths are left out. After a failure, also a git operation in progress such as an open rebase, the slot is given up with the task still named as its holder, so its next lease tries to save the work first
@@ -33,7 +33,7 @@ Facts:
 - Inbox lines wait while the task is `merging`, because the plugin would drop them
 - A line that arrives after the run closed is the sender's to deliver with a new runner
 - A merged or cancelled wave is not woken: its cancel would otherwise start a new wave runner after stopping the old one
-- Interactive dialogs of the agent are always answered as cancelled
+- On Pi interactive dialogs of the agent are always answered as cancelled; the thread branch answers none
 - Changed contracts of the task are appended to its next message, or on Pi sent as a follow-up of their own when a coder run begins; a failed check is only logged
 - On Pi the session log is read for the task's state only on the signal, a written inbox, Pi's answer or a turn's or run's start or end, never on streamed content; a read every 2 s covers a missed cue
 

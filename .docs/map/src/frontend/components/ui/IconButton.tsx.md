@@ -16,10 +16,14 @@ Provides:
 
 ## Imported by
 
+- [`src/frontend/app/_components/FloatViewButton.tsx`](../../app/_components/FloatViewButton.tsx.md)
+- [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/components/diagram/DiagramDetails.tsx`](../diagram/DiagramDetails.tsx.md)
 - [`src/frontend/components/diagram/DiagramSurface.tsx`](../diagram/DiagramSurface.tsx.md)
 - [`src/frontend/components/ui/PillTabs.tsx`](PillTabs.tsx.md)
 - [`src/frontend/components/ui/PopoverSelector.tsx`](PopoverSelector.tsx.md)
+- [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
+- [`src/frontend/features/editor/RootFileView.tsx`](../../features/editor/RootFileView.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx`](../../features/editor/architecture/ArchitectureDiagramSurface.tsx.md)
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
 - [`src/frontend/features/factory-panel/planGraph/PlanGraphDetails.tsx`](../../features/factory-panel/planGraph/PlanGraphDetails.tsx.md)
@@ -43,14 +47,14 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`IconButton`](#interface-IconButton) | function | ×22 | ×42 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:17-27` |
+| [`IconButton`](#interface-IconButton) | function | ×26 | ×48 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:20-31` |
 
 <a id="interface-IconButton"></a>
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:17-27` · function · ×22 files · ×42 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:20-31` · function · ×26 files · ×48 uses
 
 ```tsx
-export function IconButton({ icon: Icon, label, onClick, disabled, danger, className }: IconButtonProps)
+export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)
 ```
 
 Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state.

@@ -3,7 +3,7 @@
 // - `CollaborativeCanvasEditor` binds it to a canvas's sync and is the one place that tells when edits are not stored
 "use client"
 
-import { useCallback, useMemo, useRef, type ComponentProps } from "react"
+import { useCallback, useMemo, useRef, type ComponentProps, type RefObject } from "react"
 import { emptyCanvasDoc, type CanvasDocument, type NestedCanvasAttachment } from "@/lib/domain/canvasDocument"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { inkColor } from "@/lib/drawing"
@@ -20,6 +20,7 @@ import { useCanvasHistory } from "@/features/editor/canvas/useCanvasHistory"
 import { useCollaborativeCanvas } from "@/features/editor/canvas/useCollaborativeCanvas"
 import { canvasEndpoint, type CanvasEndpoint } from "@/lib/client"
 import { useTabActive } from "@/contexts/TabContext"
+import { keyScopeOf, useKeyScope } from "@/contexts/KeyScope"
 import { useDisplayName } from "@/contexts/ProjectContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useUndoRedoKeys } from "@/hooks/useUndoRedoKeys"
@@ -66,11 +67,20 @@ function isKeyTargetOfCanvas(target: EventTarget | null, root: HTMLElement | nul
   return innermostCanvas ? innermostCanvas === root : isOutermost
 }
 
+/** Whether an image pasted at `target` belongs to the outermost canvas `root` in the key scope `scope`: pasted anywhere inside it, or in its scope outside every canvas. */
+function isPasteTargetOfCanvas(target: EventTarget | null, root: HTMLElement | null, scope: RefObject<HTMLElement | null> | null): boolean {
+  if (keyScopeOf(target) !== (scope?.current ?? null)) return false
+  return !(target instanceof Element) || (root?.contains(target) ?? false) || !target.closest("[data-canvas-editor]")
+}
+
 /** Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes through `onChange`. */
 export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1, isGuest = false }: CanvasEditorProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  // Set beside the tab's surface: then only keys pressed in that box are this canvas's
+  const keyScope = useKeyScope()
   const isOwnKeyTarget = useCallback((target: EventTarget | null) => isKeyTargetOfCanvas(target, rootRef.current, depth === 0), [depth])
+  const isPasteTarget = useCallback((target: EventTarget | null) => isPasteTargetOfCanvas(target, rootRef.current, keyScope), [keyScope])
   // gates the window/document key listeners below to the frontmost tab
   const active = useTabActive()
 
@@ -79,7 +89,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   const { beginDrag, startDrag } = useCanvasDrag({ liveRef, scaleRef, snapshotOnce, applyChange, endGesture })
   const selection = useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag })
   const { clear: clearSelection, select } = selection
-  const insert = useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, active })
+  const insert = useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, active, isPasteTarget })
   const attachments = useCanvasAttachments({ liveRef, commit, applyChange, applyOutsideChange, slug, isGuest })
   const shownName = useDisplayName()
   const captureScreenshot = useCanvasScreenshot({ liveRef, containerRef, screenToCanvas })
@@ -157,7 +167,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
       <div
         ref={containerRef}
         tabIndex={0}
-        className={cn("flex-1 min-h-0 overflow-hidden relative", isDrawing || pointerIsPen ? "cursor-none" : isPanning ? "cursor-grabbing" : tool !== "draw" || inkTool ? "cursor-crosshair" : "cursor-grab")}
+        className={cn("flex-1 min-h-0 overflow-hidden relative outline-none", isDrawing || pointerIsPen ? "cursor-none" : isPanning ? "cursor-grabbing" : tool !== "draw" || inkTool ? "cursor-crosshair" : "cursor-grab")}
         style={{ touchAction: "none", WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", fontFamily: "var(--font-handwriting), cursive" }}
         onKeyDown={handleCanvasKeyDown}
         {...containerHandlers}

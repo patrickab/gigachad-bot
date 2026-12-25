@@ -13,6 +13,7 @@ The floating single-row top bar and its control containers (`TopBarPill`, `TopBa
 ## Imported by
 
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../../app/_components/WorkspaceSurface.tsx.md)
+- [`src/frontend/features/editor/canvas/CompanionCanvas.tsx`](../../../features/editor/canvas/CompanionCanvas.tsx.md)
 - [`src/frontend/features/notebook/NotebookToolbar.tsx`](../../../features/notebook/NotebookToolbar.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../../../features/workbench/WorkbenchFrame.tsx.md)
 
@@ -20,13 +21,13 @@ The floating single-row top bar and its control containers (`TopBarPill`, `TopBa
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TopBarPill`](#interface-TopBarPill) | function | ×3 | ×25 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/components/ui/top-bar/TopBar.tsx:191-195` |
-| [`TopBar`](#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/components/ui/top-bar/TopBar.tsx:161-186` |
-| [`TopBarTransparent`](#interface-TopBarTransparent) | function | ×1 | ×11 | Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot.… | `src/frontend/components/ui/top-bar/TopBar.tsx:198-200` |
+| [`TopBarPill`](#interface-TopBarPill) | function | ×4 | ×39 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/components/ui/top-bar/TopBar.tsx:192-196` |
+| [`TopBar`](#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/components/ui/top-bar/TopBar.tsx:162-187` |
+| [`TopBarTransparent`](#interface-TopBarTransparent) | function | ×1 | ×11 | Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot.… | `src/frontend/components/ui/top-bar/TopBar.tsx:199-201` |
 
 <a id="interface-TopBarPill"></a>
 
-**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:191-195` · function · ×3 files · ×25 uses
+**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:192-196` · function · ×4 files · ×39 uses
 
 ```tsx
 export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean })
@@ -36,7 +37,7 @@ Group controls on a raised surface: the composer's fill and depth, no outline. H
 
 <a id="interface-TopBar"></a>
 
-**`TopBar`** · `src/frontend/components/ui/top-bar/TopBar.tsx:161-186` · function · ×1 files · ×1 uses
+**`TopBar`** · `src/frontend/components/ui/top-bar/TopBar.tsx:162-187` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TopBar({ left, center, right, raised = false, adaptive = false, onFit }: {
@@ -66,7 +67,8 @@ Examples
 ... />
 
 `center` sits in the middle of the bar between two equal side columns, so it stays centered and the left and right items
-keep their places. Only when a side outgrows its half does the middle move over, nothing ever overlaps.
+keep their places. Only when a side outgrows its half does the middle move over. Such a bar is a size container: below 620 px its
+gaps tighten, and its caller hides what can be spared (`@max-[620px]:hidden`), so nothing overlaps beside an open side panel.
 
 `adaptive` (a conversation's bar) fits the bar against the cards under it, see `TopBarFit`, and reports it to `onFit`:
 1. Nothing covers the column: the bar floats as it is.
@@ -76,7 +78,7 @@ keep their places. Only when a side outgrows its half does the middle move over,
 
 <a id="interface-TopBarTransparent"></a>
 
-**`TopBarTransparent`** · `src/frontend/components/ui/top-bar/TopBar.tsx:198-200` · function · ×1 files · ×11 uses
+**`TopBarTransparent`** · `src/frontend/components/ui/top-bar/TopBar.tsx:199-201` · function · ×1 files · ×11 uses
 
 ```tsx
 export function TopBarTransparent({ children, ref, fitIgnore = false }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; fitIgnore?: boolean })

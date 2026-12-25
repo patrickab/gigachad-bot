@@ -1,32 +1,32 @@
 # `src/backend/routes/pi.py`
 
-Supporting HTTP API of the agent chat tab: start folders, file mentions, pasted videos, packages and user memory.
+Supporting HTTP API of the agent chat tab: start folders, file mentions, videos, packages, findings and user memory.
 
-The Pi tab is where the user talks to coding agents running on the host; the conversations themselves (threads) have their own routes. This file supplies what its message box and side windows need around them.
+The Pi tab is where the user talks to coding agents running on the host; the conversations themselves have their own routes. This file supplies what its message box and side windows need around them.
 
 Consumes:
-- Repository index: the host's repositories by name.
-- The user's agent threads, to order repositories by last use.
-- File roots and the workbench folder, which bound the folders a request may name as `cwd`.
-- genai-host's user memory routes.
-- Pi's user `settings.json`, for installed packages.
+- Repository index: the host's repositories by name
+- The user's agent threads, to order repositories by last use
+- File roots and the workbench folder, which bound the folders a request may name as `cwd`
+- genai-host's user memory and exploration routes
+- Pi's user `settings.json`, for installed packages
 
 Provides:
-- Repositories, the most recently used first; without the engine they keep their discovery order.
-- Files for `@` completion, unranked: the browser ranks them.
-- Memory answers and refusals of genai-host, passed on unchanged with their status.
+- Repositories, the most recently used first; without the engine they keep their discovery order
+- Files for `@` completion, unranked: the browser ranks them
+- Memory and findings answers and refusals of genai-host, passed on with their status
 
 Invariants:
-- Every route needs host access.
-- A request names either a repository or an absolute folder, never both or neither.
-- A `cwd` for `@` completion must lie in the file roots or the workbench folder; a `repo` may also be the absolute path of any existing folder, which is then stored as a repository.
+- Every route needs host access
+- A request for files or pastes names either a repository or an absolute folder, never both or neither
+- A `cwd` for `@` completion must lie in the file roots or the workbench folder
 
 Facts:
-- Worktrees under `~/git/worktrees` are left out of the repositories, because the sidebar lists them under their clone.
-- Generated map pages and repomix dumps are left out of file completion, as they would crowd out real files.
-- Completion is capped at 20,000 files when the request names no limit.
-- Pasted videos are stored in the session folder's `.pi/pastes/`, at most 200 MB; the user's own Pi extension previews them.
-- Memory edits are not validated here; a bad edit is reported in the result.
+- Listing repositories builds the summaries of all the user's threads to order them, so it costs as much server time as the thread list
+- Worktrees under `~/git/worktrees` are left out of the repositories
+- Generated map pages and repomix dumps are left out of file completion
+- Completion is capped at 20,000 files when the request names no limit
+- Pasted videos are stored in the session folder's `.pi/pastes/`, at most 200 MB
 
 ## Directory
 

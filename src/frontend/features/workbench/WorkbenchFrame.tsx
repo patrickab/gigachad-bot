@@ -8,9 +8,11 @@
 import { useRef, type ReactNode } from "react"
 import { roundedPageClip } from "@/components/ui/top-bar/TopBarFit"
 import { TopBarPill } from "@/components/ui/top-bar/TopBar"
+import { InSnapBar, OwnSnapContent, SnapSlot } from "@/components/ui/snap-view/SnapContent"
 import { InTopBar } from "@/components/ui/top-bar/TopBarSlots"
 import { cn } from "@/lib/utils"
-import { PageResizeHandles, WorkbenchViewSwitch, usePaneLayout, type PaneLayout, type WorkbenchView } from "./WorkbenchSplit"
+import type { WorkbenchSnap } from "./snapWorkbenchView"
+import { FramedViewSwitch, PageResizeHandles, WorkbenchViewSwitch, usePaneLayout, type PaneLayout, type WorkbenchView } from "./WorkbenchSplit"
 
 /**
  * The workbench layout: Neovim's page and the rendered pane share the width, top and bottom edge, the chat drawer on the right.
@@ -20,8 +22,9 @@ import { PageResizeHandles, WorkbenchViewSwitch, usePaneLayout, type PaneLayout,
  * - The rendered pane scrolls inside its box, below the top bar, so both panes keep the same height. The box clips to the page's width with the pages' rounded corners, so a page cut at the box's edge keeps them
  * - The view switch and `status` render into the top bar's `workbenchStatus` slot, `center` into its `center` slot, lifted off the bar with `raised`
  * - The owner holds the view (`useWorkbenchView`), so it can bring a hidden pane back itself
+ * - With `snap` the document can leave the tab for a window or panel (`isFramed`): one pane without margins, the switch in the frame's bar, `status` and `center` in a row below it. The tab then shows `chat` alone
  */
-export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, renderPane, chat, status, center, raised = false }: {
+export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, renderPane, chat, status, center, raised = false, snap }: {
   /** The chosen view, `render` whatever it is without an editor. */
   view: WorkbenchView
   onViewChange: (view: WorkbenchView) => void
@@ -37,16 +40,18 @@ export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, rend
   center?: ReactNode
   /** Lift the status and center pills off the bar (`chip-raised`), like the notebook's controls. */
   raised?: boolean
+  /** Where the document shows; without it the document stays in the tab. */
+  snap?: WorkbenchSnap
 }) {
+  const isFramed = snap?.isFramed ?? false
   const hasEditor = editor !== null
   const view = hasEditor ? workbenchView : "render"
   const splitRef = useRef<HTMLDivElement>(null)
-  const { layout, resize } = usePaneLayout(splitRef, view)
+  const { layout, resize } = usePaneLayout(splitRef, view, isFramed)
 
-  return (
-    <div className="flex h-full">
-      {/* The padding sits outside the measured area: `useElementSize` reads the content box */}
-      <div className={cn("flex min-w-0 flex-1", hasEditor && "px-2.5")}>
+  const document = (
+      /* The padding sits outside the measured area: `useElementSize` reads the content box */
+      <div className={cn("flex min-h-0 min-w-0 flex-1", hasEditor && !isFramed && "px-2.5")}>
         <div ref={splitRef} className="relative flex min-w-0 flex-1">
           {hasEditor && (
             <div className={cn("min-w-0 flex-1", view === "render" && "hidden")}>
@@ -55,15 +60,32 @@ export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, rend
           )}
           <div
             className={cn("relative min-w-0 flex-1", view === "editor" && "hidden")}
-            style={{ marginTop: layout.top, height: layout.height, clipPath: roundedPageClip(`${layout.width}px`) }}
+            style={{ marginTop: layout.top, height: layout.height, clipPath: isFramed ? undefined : roundedPageClip(`${layout.width}px`) }}
           >
             {renderPane({ ...layout, top: 0, bottom: 0 })}
           </div>
           {resize && <PageResizeHandles layout={layout} resize={resize} />}
         </div>
       </div>
+  )
+
+  return (
+    <div className="flex h-full">
+      {snap ? <>
+        {!isFramed && <SnapSlot id={snap.id} className="relative min-w-0 flex-1" />}
+        <OwnSnapContent id={snap.id} isInFrame={isFramed}>
+          {document}
+          {isFramed && (status != null || center != null) && (
+            <div data-frame-footer className="flex h-7 shrink-0 items-center gap-2 border-t border-divider bg-surface pl-2 pr-6">
+              {status}
+              {center != null && <div className="ml-auto flex items-center">{center}</div>}
+            </div>
+          )}
+        </OwnSnapContent>
+        {isFramed && hasEditor && <InSnapBar id={snap.id}><FramedViewSwitch view={workbenchView} onChange={onViewChange} /></InSnapBar>}
+      </> : document}
       {chat}
-      {(hasEditor || status != null) && (
+      {!isFramed && (hasEditor || status != null) && (
         <InTopBar name="workbenchStatus">
           <TopBarPill raised={raised}>
             {hasEditor && <WorkbenchViewSwitch view={workbenchView} onChange={onViewChange} />}
@@ -71,7 +93,7 @@ export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, rend
           </TopBarPill>
         </InTopBar>
       )}
-      {center != null && (
+      {!isFramed && center != null && (
         <InTopBar name="center">
           <TopBarPill raised={raised}>{center}</TopBarPill>
         </InTopBar>

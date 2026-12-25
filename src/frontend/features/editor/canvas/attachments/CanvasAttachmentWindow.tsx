@@ -88,6 +88,7 @@ export function CanvasAttachmentWindow({
     <div
       // Fullscreen, the title bar belongs to the window too: a gesture on it must not move the camera, and the window with it
       data-canvas-attachment={full || undefined}
+      data-canvas-full={full || undefined}
       className={cn(
         "canvas-card absolute flex flex-col overflow-hidden bg-surface transition-shadow ease-out motion-reduce:transition-none",
         full ? "z-20" : "rounded-2xl",

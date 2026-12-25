@@ -10,11 +10,23 @@ import type { ChatReveal, ChatRevealHit } from "@/features/chat/ChatContainer"
 import { MemoryViewer } from "@/features/memory/MemoryViewer"
 import { LazyProjectDashboard } from "@/features/projects/LazyProjectDashboard"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
-import { nextTab, tabShowingItem } from "@/features/navigation/tabs"
+import { nextTab, projectOfMovedFile, tabShowingItem } from "@/features/navigation/tabs"
 import { BranchProvider } from "@/features/navigation/BranchContext"
 import { appendComposerDraft, forgetComposerDraft, newChatDraftKey } from "@/features/conversation/composer/useComposerDraft"
 import { piDraftKey } from "@/features/pi/composerInput"
 import { MemoryViewerProvider } from "@/features/memory/MemoryViewerContext"
+import { openSnapView, snapViewKind } from "@/components/ui/snap-view/defineSnapView"
+import { closeView, closeViewsOfTab, dockView, findView, floatViewsOfTab, openViews, relocateViewProject, returnView, SIDEBAR_DOCK, watchOpenViews, type OpenView } from "@/components/ui/snap-view/openViews"
+import { SnapContentLayer } from "@/components/ui/snap-view/SnapContent"
+import { SnapWindows } from "@/components/ui/snap-view/SnapWindows"
+import { canvasView } from "@/features/editor/snapViews"
+import "@/features/plugins/snapPluginView"
+import "@/features/workbench/snapWorkbenchView"
+import { saveOpenDocument } from "@/features/editor/openDocuments"
+import { storeOldScratch } from "@/features/editor/canvas/oldScratch"
+import { useStore } from "@/hooks/useStore"
+import { isDiskPath } from "@/lib/paths"
+import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { ShellTerminals } from "@/features/editor/ShellTerminal"
 import { useSettings } from "@/contexts/SettingsContext"
 import { ProviderUsagePoll } from "@/features/navigation/ProviderUsage"
@@ -66,7 +78,12 @@ export function AppShell() {
     setTabIds((current) => hasTabIds(current, tabs) ? current : tabs.map((tab) => tab.id))
     // A closed tab takes the draft of its unsent new chat with it
     const open = new Set(tabs.map((tab) => tab.id))
-    for (const id of openTabIds.current) if (!open.has(id)) forgetComposerDraft(newChatDraftKey(id))
+    for (const id of openTabIds.current) {
+      if (open.has(id)) continue
+      forgetComposerDraft(newChatDraftKey(id))
+      // A tab closed by hand took its canvas along (`onCloseTab`); one that went with its deleted file leaves it
+      floatViewsOfTab(id)
+    }
     openTabIds.current = [...open]
   }, [])
 
@@ -113,12 +130,55 @@ export function AppShell() {
     tabManagerRef.current?.showChat(historyFile, tabId)
   }, [])
 
-  const handleOpenItem = useCallback((item: WorkspaceItem, inNewTab = false) => {
-    if (!inNewTab) {
-      tabManagerRef.current?.showItem(item)
+  // Joined: a selector returns no new object
+  const busyTabs = useStore(openViews, (views) => views.flatMap(({ owner }) => owner ?? []).join(" "))
+  const [, setSidebarCollapsed] = useDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed)
+  const showInSidebar = useCallback(({ id }: Pick<OpenView, "id">) => {
+    dockView(id, SIDEBAR_DOCK)
+    setSidebarCollapsed(false)
+  }, [setSidebarCollapsed])
+
+  /** Show a stored canvas where it is open already (a tab, a side panel, the sidebar or a window), else in a new window. */
+  const showCanvas = useCallback((item: WorkspaceItem) => {
+    const manager = tabManagerRef.current
+    if (!manager) return
+    const tabs = manager.getTabs()
+    if (tabShowingItem(tabs, item, activeTabRef.current?.id ?? "")) {
+      manager.showItem(item)
       return
     }
-    openNewTab(showingItem(item))
+    const view = findView(canvasView.kind, item)
+    const dockedIn = view?.dockedIn
+    if (view && dockedIn === SIDEBAR_DOCK) showInSidebar(view)
+    else if (view && dockedIn && tabs.some((tab) => tab.id === dockedIn)) {
+      manager.switchToTab(dockedIn)
+      dockView(view.id, dockedIn)
+    } else openSnapView(canvasView, { path: item.path, projectSlug: item.projectSlug })
+  }, [showInSidebar])
+
+  const handleOpenItem = useCallback((item: WorkspaceItem, inNewTab = false) => {
+    if (inNewTab) openNewTab(showingItem(item))
+    else if (item.kind === "canvas" && !isDiskPath(item.path)) showCanvas(item)
+    else tabManagerRef.current?.showItem(item)
+  }, [openNewTab, showCanvas])
+
+  const openViewAsTab = useCallback(async (view: OpenView) => {
+    if (view.owner) {
+      returnView(view.id)
+      tabManagerRef.current?.switchToTab(view.owner)
+      return
+    }
+    // The tab reads the stored text
+    if (!await saveOpenDocument(view.path)) return
+    // Meanwhile a second click may have closed it, or it shows another path
+    const current = openViews.get().find((open) => open.id === view.id)
+    const item = current && snapViewKind(current.kind)?.tabItem?.(current)
+    if (!item) return
+    closeView(view.id)
+    // An empty chat in front takes the view, so going back and forth leaves no pile of empty tabs
+    const front = activeTabRef.current
+    if (front && !front.workspaceItem && !front.historyFile) tabManagerRef.current?.showItem(item)
+    else openNewTab({ ...showingItem(item), openedFrom: front?.id })
   }, [openNewTab])
 
   // A factory preview opens its scenario's chat, canvas, document or architecture through `?open=`, once at startup.
@@ -127,7 +187,7 @@ export function AppShell() {
     if (!target) return
     window.history.replaceState(window.history.state, "", withoutOpenParam(new URL(window.location.href)))
     if (target.kind === "chat") handleOpenChat(target.historyFile)
-    else handleOpenItem(target.item)
+    else tabManagerRef.current?.showItem(target.item)
   })
   // eslint-disable-next-line react-hooks/set-state-in-effect -- opening the linked item is a one-shot startup action that must follow the commit, once the tab manager's handle exists
   useEffect(() => openFromLink(), [])
@@ -150,10 +210,14 @@ export function AppShell() {
 
   const handleProjectRenamed = useCallback((oldSlug: string, newSlug: string) => {
     tabManagerRef.current?.relocateProject(oldSlug, newSlug)
+    relocateViewProject(oldSlug, newSlug)
   }, [])
 
   // A file moved by this device or another one moves the tabs that show it
   useEffect(() => onFileMove(({ from, to }) => tabManagerRef.current?.relocateDocument(from, to)), [])
+
+  useEffect(() => watchOpenViews({ projectOf: projectOfMovedFile, showsFile: (view) => snapViewKind(view.kind)?.showsFile !== false }), [])
+  useEffect(() => void storeOldScratch(), [])
 
   // One subscription keeps the sidebar's lists current
   useEffect(() => watchDocumentLists(), [])
@@ -179,6 +243,8 @@ export function AppShell() {
             <TabManager
               ref={tabManagerRef}
               onTabsChange={handleTabsChange}
+              onCloseTab={closeViewsOfTab}
+              busyTabs={busyTabs}
               onActiveTabChange={handleActiveTabChange}
               defaultConfig={settings.tabDefaults}
               chrome={(stack) => (
@@ -199,6 +265,8 @@ export function AppShell() {
             {dashboardSlug && <LazyProjectDashboard key={dashboardSlug} slug={dashboardSlug} onClose={closeDashboard} />}
             <ProviderUsagePoll />
             <MemoryViewer />
+            <SnapContentLayer />
+            <SnapWindows activeTabId={activeTabId} onOpenAsTab={(view) => void openViewAsTab(view)} onDockInSidebar={showInSidebar} />
             <ShellTerminals activeTabId={activeTabId} tabIds={tabIds} />
           </MemoryViewerProvider>
         </SidebarProvider>

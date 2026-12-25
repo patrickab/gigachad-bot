@@ -1,6 +1,18 @@
 # `src/frontend/features/mobile/thread/ShownView.tsx`
 
-The full-screen view of what a phone session shows (`shown.tsx`): a widget, a file or the worktree's app preview.
+The phone's full-screen view of a widget, file or app preview that an agent session shows.
+
+Consumes:
+- The thread's live UI parts, for the newest widget version and shown files' titles
+- The workspace preview's state and controls
+- The phone's file reader
+
+Provides:
+- One full-screen layer with a way back to the chat, which Escape also closes
+
+Facts:
+- Opening the app preview starts it
+- A widget's script errors are reported to the agent; a failed report is ignored
 
 ## Directory
 

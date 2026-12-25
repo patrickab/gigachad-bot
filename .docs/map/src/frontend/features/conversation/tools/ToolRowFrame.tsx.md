@@ -1,6 +1,17 @@
 # `src/frontend/features/conversation/tools/ToolRowFrame.tsx`
 
-The frame of one tool call's row, shared by the default row (`ToolCallRow.tsx`) and features' own rows (factory,…
+The shared collapsible frame of a tool call's row, and the one place that reads a run's result text.
+
+Consumes:
+- A tool run in Pi's protocol shape and the row's preview, name and figures from the caller
+
+Provides:
+- The state indicator, header and collapsing details used by the default tool row and by the factory and memory rows
+- The text of a run's result: its text blocks joined, null before there is a result
+
+Facts:
+- Details are mounted only while the row is open
+- A row without a controlled `open` starts closed and keeps the choice itself
 
 ## Directory
 

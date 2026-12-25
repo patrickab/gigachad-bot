@@ -30,7 +30,7 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useSettings: () => ({ ocrModel: "" }),
   useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
 }))
-vi.mock("@/features/editor/FilePanel", () => ({
+vi.mock("@/features/editor/FilePanel", () => ({ useFreePanelFront: () => () => {},
   useOpenFile: () => () => {}, useRevealPanelTab: () => () => {},
   PanelLauncher: ({ label }: { label: string }) => <button type="button">{`Panel: ${label}`}</button>,
 }))

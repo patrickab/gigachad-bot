@@ -1,5 +1,5 @@
 // The Neovim session's frames against a fake socket and terminal: opening, saving, renames, notebook keys, clipboard images.
-import { renderHook, waitFor } from "@testing-library/react"
+import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { onFileChange } from "@/lib/client"
 import { useNeovimTerminal, type NeovimDocument } from "../NeovimEditor"
@@ -171,6 +171,22 @@ describe("useNeovimTerminal frames", () => {
 
     expect(document.execCommand).toHaveBeenCalledWith("copy")
     Reflect.deleteProperty(document, "execCommand")
+  })
+
+  it("follows the unsaved text of a buffer, and saves it on request with Neovim's reason when it cannot", async () => {
+    const { socket, result } = await connect()
+    socket.open()
+    act(() => socket.receive({ type: "unsaved", path: "/p/a.md", content: "typed" }))
+    expect(result.current.unsaved.get("/p/a.md")).toBe("typed")
+    const refused = result.current.saveUnsaved("/p/a.md")
+    expect(JSON.parse(socket.sent.at(-1)!)).toEqual({ type: "write", path: "/p/a.md" })
+    socket.receive({ type: "written", path: "/p/a.md", error: "stale" })
+    await expect(refused).rejects.toThrow("stale")
+    const saved = result.current.saveUnsaved("/p/a.md")
+    socket.receive({ type: "written", path: "/p/a.md", error: null })
+    await saved
+    act(() => socket.receive({ type: "unsaved", path: "/p/a.md", content: null }))
+    expect(result.current.unsaved.size).toBe(0)
   })
 
   it("hands forward_search frames to the forward_search handler", async () => {

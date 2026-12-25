@@ -2,8 +2,9 @@
 // React Flow is the real one; only the box sizes it asks jsdom for are given.
 import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react"
 import { createRef } from "react"
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Edge, Node } from "@xyflow/react"
+import { KeyScope } from "@/contexts/KeyScope"
 import { DiagramSurface, type DiagramSurfaceHandle, type DiagramSurfaceProps } from "../DiagramSurface"
 import { nestCards, type NestableCard } from "../nestedNodes"
 import { useDiagramDetail } from "../useDiagramDetail"
@@ -182,4 +183,33 @@ it("brings a nested card that gets the keyboard focus into view, and moves nothi
   expect(y).toBeGreaterThanOrEqual(0)
   expect(x + CARD.width * zoom).toBeLessThanOrEqual(BOX.width)
   expect(y + CARD.height * zoom).toBeLessThanOrEqual(BOX.height)
+})
+
+describe("deleting the selection", () => {
+  function renderEditable(inScope: boolean) {
+    const onNodesDelete = vi.fn()
+    const ref = createRef<DiagramSurfaceHandle>()
+    const nodes = flowNodes([card("a", 0, 0), card("b", 300, 0)]).map((node) => ({ ...node, selected: node.id === "a" }))
+    const surface = <DiagramSurface ref={ref} label="Diagram" mode="edit" framing="readable-start" nodes={nodes} edges={[]} nodeTypes={nodeTypes} onNodesDelete={onNodesDelete} />
+    render(<>
+      {inScope ? <KeyScope>{surface}<button>own</button></KeyScope> : <>{surface}<button>own</button><KeyScope><button>other</button></KeyScope></>}
+      {inScope && <button>other</button>}
+      <input aria-label="field" />
+    </>)
+    act(() => { vi.advanceTimersByTime(10) })
+    act(() => { vi.advanceTimersByTime(1000) })
+    const press = async (target: HTMLElement, init: object) => { await act(async () => { fireEvent.keyDown(target, init) }) }
+    return { onNodesDelete, press }
+  }
+
+  it.each([[false, "Delete"], [true, "Backspace"]])("takes only presses of its own key scope (in a box: %s)", async (inScope, key) => {
+    const { onNodesDelete, press } = renderEditable(inScope)
+    await press(screen.getByText("other"), { key })
+    await press(screen.getByLabelText("field"), { key })
+    await press(screen.getByText("own"), { key, ctrlKey: true })
+    expect(onNodesDelete).not.toHaveBeenCalled()
+    await press(screen.getByText("own"), { key })
+    expect(onNodesDelete).toHaveBeenCalledOnce()
+    expect(onNodesDelete.mock.calls[0]![0]).toMatchObject([{ id: "a" }])
+  })
 })

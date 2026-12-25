@@ -75,6 +75,8 @@ function pastedImage(clipboard: DataTransfer | null): Blob | null {
   return items.find((item) => item.kind === "file" && item.type === "image/png")?.getAsFile() ?? null
 }
 
+const NOTHING_UNSAVED: ReadonlyMap<string, string> = new Map()
+
 /** Run one backend Neovim session for `document`, which is its first buffer.
  *
  * - `:w` of any buffer calls `save(text, path, base)`, whose resolved text replaces that buffer if it differs. `base` is the stored text `text` was made from, to save over
@@ -87,17 +89,21 @@ function pastedImage(clipboard: DataTransfer | null): Blob | null {
  *   - `set_content` hands text that is already on disk to the buffer of `path`, hidden or shown. While the session is opening the latest text per path waits for the open frame
  *     - An unmodified buffer is replaced (one undo step) and stays unmodified
  *     - A modified buffer gets the text merged into its unsaved edits, the agent's lines win where both changed, and stays modified
+ *   - `edit_content` puts an edit made from a text with unsaved edits into the buffer, unsaved like them. False while the session is not open
  *   - `renamed` renames the buffer of `from` (kept while connecting too), keeping its text and unsaved edits. A changed `document.path` under the same `key` renames the buffer of the previous path
  *   - `insert_lines` inserts lines below the cursor of the shown buffer, `insert_frame` a Beamer frame after the frame under the cursor (at the cursor outside one), cursor on its title. Both false while the session is not open
  * - Neovim's `p` and `"+p` ask the browser clipboard (`clipboard_read`). A screenshot is stored in the image folder next to the shown LaTeX or Markdown file and pasted as its reference, text as text, a failure is shown in Neovim. Ctrl+Shift+V of a screenshot is stored the same way and sent as `insert_image` with its placeholder path, filling an `example-image` placeholder on the cursor line
  * - Unmounting or a new `document.key` discards unsaved edits
  * - A `notebook` document's buffer is virtual (never read from or written to disk), `:w` still calls `save`. Shift+Enter and Ctrl+Enter are sent as `<S-CR>` and `<C-CR>`, the cell they ran arrives as `run_cell`
+ * - `unsaved` holds the text of each Markdown buffer that has unsaved edits, by path, following the typing. Empty without a session
+ * - `saveUnsaved(path)` saves that buffer like `:w`. It rejects with the reason when the text was not stored, without a session there is nothing to save
  * - App events (`NeovimEvent`) go to their handler in `options.on`
  */
 export function useNeovimTerminal(document: NeovimDocument | null, save: (text: string, path: string, base: string) => Promise<string>, onQuit: () => void, options: NeovimOptions = {}) {
   const [terminal, setTerminal] = useState<NeovimTerminal | null>(null)
   const [status, setStatus] = useState<NeovimStatus>({ state: "running" })
   const [generation, setGeneration] = useState(0)
+  const [unsaved, setUnsaved] = useState(NOTHING_UNSAVED)
   const readDocument = useEffectEvent(() => document)
   const readOptions = useEffectEvent(() => options)
   const saveText = useEffectEvent(save)
@@ -112,6 +118,20 @@ export function useNeovimTerminal(document: NeovimDocument | null, save: (text: 
     pendingContentRef.current.set(command.path, command.content)
     return true
   }, [])
+
+  const writes = useRef(new Set<{ path: string; settle: (error: string | null) => void }>())
+  const settleWrites = useCallback((error: string | null, path?: string) => {
+    for (const write of [...writes.current]) {
+      if (path !== undefined && write.path !== path) continue
+      writes.current.delete(write)
+      write.settle(error)
+    }
+  }, [])
+  const saveUnsaved = useCallback((path: string) => new Promise<void>((resolve, reject) => {
+    const write = { path, settle: (error: string | null) => { if (error === null) resolve(); else reject(new Error(error)) } }
+    writes.current.add(write)
+    if (!send({ type: "write", path })) settleWrites(null, path)
+  }), [send, settleWrites])
 
   const documentKey = document?.key ?? null
   const documentPath = document?.path ?? null
@@ -222,6 +242,16 @@ export function useNeovimTerminal(document: NeovimDocument | null, save: (text: 
         const message = JSON.parse(event.data)
         if (message.type === "exit") exitCode = message.code
         if (message.type === "yank") { copyText(message.content); return }
+        if (message.type === "written") { settleWrites(message.error, message.path); return }
+        if (message.type === "unsaved") {
+          setUnsaved((current) => {
+            const next = new Map(current)
+            if (message.content === null) next.delete(message.path)
+            else next.set(message.path, message.content)
+            return next
+          })
+          return
+        }
         if (message.type === "leave") { giveFocusBack(host); return }
         if (dispatchNeovimEvent(readOptions().on ?? {}, message)) return
         if (message.type === "clipboard_read") {
@@ -241,6 +271,8 @@ export function useNeovimTerminal(document: NeovimDocument | null, save: (text: 
       }
       socket.onclose = (event) => {
         if (disposed) return
+        setUnsaved(NOTHING_UNSAVED)
+        settleWrites("Lost the connection to Neovim")
         if (exitCode === 0) { quit(); return }
         setStatus({ state: "stopped", message: stoppedMessage(exitCode, event.code) })
       }
@@ -295,11 +327,13 @@ export function useNeovimTerminal(document: NeovimDocument | null, save: (text: 
       pendingContentRef.current = null
       dispose()
       setTerminal(null)
+      setUnsaved(NOTHING_UNSAVED)
+      settleWrites("Neovim was closed")
     }
-  }, [documentKey, generation])
+  }, [documentKey, generation, settleWrites])
 
   const restart = useCallback(() => setGeneration((value) => value + 1), [])
-  return { terminal, status, restart, send }
+  return { terminal, status, restart, send, unsaved, saveUnsaved }
 }
 
 function stoppedMessage(exitCode: number | null, closeCode: number): string {

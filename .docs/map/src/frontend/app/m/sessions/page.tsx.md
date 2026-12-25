@@ -4,10 +4,10 @@ The phone page `/m/sessions` that lists agent sessions and chats together, with 
 Entry: Phone sessions list `/m/sessions`
 
 Consumes:
-- The session list of the mobile feature
+- The sessions screen of the mobile feature
 
 Provides:
-- The screen the phone UI starts on: `/m` forwards here, and the chat and thread pages lead back to it
+- The screen the phone UI starts on: `/m` forwards here
 
 ## Directory
 

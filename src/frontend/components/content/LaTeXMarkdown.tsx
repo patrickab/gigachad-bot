@@ -134,6 +134,7 @@ function LaTeXMarkdownInner({
   streaming,
   compact,
   onContentChange,
+  savesWhileTyping,
   style,
   imageDirectory,
   fileLinks,
@@ -146,6 +147,8 @@ function LaTeXMarkdownInner({
   compact?: boolean
   /** Makes checkboxes, tables and blocks editable: receives the whole markdown with the edit applied. Unset: read-only. */
   onContentChange?: (newContent: string) => void
+  /** Hands an open block to `onContentChange` while it is typed, for a file others follow (Neovim); else once it is left. */
+  savesWhileTyping?: boolean
   style?: CSSProperties
   /** Host folder relative image paths resolve against, the document's own. Without it they stay blocked. */
   imageDirectory?: string
@@ -172,13 +175,20 @@ function LaTeXMarkdownInner({
   const handleEditingChange = useCallback((cancel: (() => void) | null) => setCancelEdit(() => cancel), [])
   useEscapeLayer(() => cancelEdit?.(), cancelEdit !== null)
 
-  const processed = useMemo(() => normalizeMathDelimiters(escapeCurrencyDollars(content)), [content])
 
   const togglingEnabled = !!onContentChange
   // The latest source, read when an edit is made: a handler that changed with every streamed character would rebuild `components`, and Streamdown then re-parses every block.
   const latest = useRef(content)
   useLayoutEffect(() => { latest.current = content }, [content])
   const readSource = useCallback(() => latest.current, [])
+  // What is rendered while a block is open: the text as it was, so the page around the block stays still
+  const [heldText, setHeldText] = useState<string | null>(null)
+  const handleBlockEditing = useCallback((cancel: (() => void) | null) => {
+    handleEditingChange(cancel)
+    setHeldText(cancel && latest.current)
+  }, [handleEditingChange])
+  const shown = heldText ?? content
+  const processed = useMemo(() => normalizeMathDelimiters(escapeCurrencyDollars(shown)), [shown])
   const writeSource = useCallback((next: string) => {
     // A host that saves before it re-renders must not lose this edit to the next one.
     latest.current = next
@@ -193,7 +203,7 @@ function LaTeXMarkdownInner({
   }, [readSource, writeSource])
 
   const rootRef = useRef<HTMLDivElement>(null)
-  const tablesEditable = useMemo(() => togglingEnabled && !streaming && sourceTables(content).length > 0, [content, togglingEnabled, streaming])
+  const tablesEditable = useMemo(() => togglingEnabled && !streaming && sourceTables(shown).length > 0, [shown, togglingEnabled, streaming])
   const tableEditing = useTableEditing({ root: rootRef, readSource, writeSource: tablesEditable ? writeSource : undefined, onEditingChange: handleEditingChange })
 
   const components = useMemo<Components>(() => {
@@ -217,7 +227,7 @@ function LaTeXMarkdownInner({
 
   // Copy the underlying markdown (headings, math, code fences) instead of the rendered text, the exact source when all of it is selected.
   const handleCopy = useCallback((event: ReactClipboardEvent<HTMLDivElement>) => {
-    if (event.target instanceof HTMLTextAreaElement) return
+    if (event.target instanceof Element && event.target.closest("textarea, .gc-markdown-block-editor")) return
     const selection = window.getSelection()
     if (!selection || selection.rangeCount === 0) return
     // Reaching beyond this text: `copyAcrossTexts` takes it
@@ -269,7 +279,7 @@ function LaTeXMarkdownInner({
         {processed}
       </Streamdown>
       {tableEditing.editor}
-      {!compact && !streaming && togglingEnabled && <BlockLayer root={rootRef} readSource={readSource} writeSource={writeSource} onEditingChange={handleEditingChange} />}
+      {!compact && !streaming && togglingEnabled && <BlockLayer root={rootRef} readSource={readSource} writeSource={writeSource} savesWhileTyping={savesWhileTyping} onEditingChange={handleBlockEditing} />}
     </div>
   )
 }

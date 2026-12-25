@@ -11,7 +11,7 @@ Consumes:
 Provides:
 - Which limit message is due, and its text
 - The messages due at a step boundary: the worktree sync the host hands in, then the limit's
-- Whether the current round is stopped, which makes the hosts refuse every tool call
+- Whether the current round is stopped, which makes the hosts refuse tool calls
 - The general span count, also used for the orchestrator's own output notice
 
 Invariants:
@@ -20,6 +20,7 @@ Invariants:
 - After the stop was told nothing further fires in that round, and no sync is asked for
 
 Facts:
+- A Pi session refuses every call after the stop; a thread's hook does not see `grep`, `find` and `ls`
 - A limit that is absent or 0 never fires
 - The message that contains the span-opening call is not counted itself
 - A report is asked only of an agent that goes on; the stop always gets its handoff turn

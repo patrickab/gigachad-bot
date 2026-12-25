@@ -77,9 +77,9 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`PiRepository`](api/pi.ts.md#interface-PiRepository) | type | ×6 | ×21 |  | `src/frontend/lib/client/api/pi.ts:8` |
 | [`sendToThread`](api/threads.ts.md#interface-sendToThread) | function | ×6 | ×8 |  | `src/frontend/lib/client/api/threads.ts:115-117` |
 | [`ChatListing`](api/chat.ts.md#interface-ChatListing) | type | ×5 | ×16 | A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take. | `src/frontend/lib/client/api/chat.ts:92` |
+| [`canvasEndpoint`](api/canvases.ts.md#interface-canvasEndpoint) | function | ×5 | ×5 |  | `src/frontend/lib/client/api/canvases.ts:18-20` |
 | [`CanvasEndpoint`](api/canvases.ts.md#interface-CanvasEndpoint) | type | ×4 | ×9 | API path of one canvas's snapshot and `/mutations` routes: the owner's by key, or a share link's (with `/stream`). | `src/frontend/lib/client/api/canvases.ts:16` |
 | [`attachReference`](api/references.ts.md#interface-attachReference) | function | ×4 | ×5 | Attach any document as a live reference, re-read on every send. | `src/frontend/lib/client/api/references.ts:26-32` |
-| [`canvasEndpoint`](api/canvases.ts.md#interface-canvasEndpoint) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/canvases.ts:18-20` |
 | [`listRootFiles`](api/fileroots.ts.md#interface-listRootFiles) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
 | [`loadChatHistory`](api/chat.ts.md#interface-loadChatHistory) | function | ×4 | ×6 |  | `src/frontend/lib/client/api/chat.ts:50-54` |
 | [`mediaSource`](api/uploads.ts.md#interface-mediaSource) | function | ×4 | ×7 | The source to show an attachment from: the uploaded file while this page has it, else `url`. | `src/frontend/lib/client/api/uploads.ts:60-63` |
@@ -380,6 +380,12 @@ export type ChatListing
 
 A chat of the login, project chats included. `historyFile` is what `loadChatHistory` and `TabManager.showChat` take.
 
+**`canvasEndpoint`** · `src/frontend/lib/client/api/canvases.ts:18-20` · function · ×5 files · ×5 uses
+
+```ts
+export function canvasEndpoint(canvasKey: string): CanvasEndpoint
+```
+
 **`CanvasEndpoint`** · `src/frontend/lib/client/api/canvases.ts:16` · type · ×4 files · ×9 uses
 
 ```ts
@@ -399,12 +405,6 @@ Attach any document as a live reference, re-read on every send.
 - Mount files (absolute paths) go through the attach route, which follows moved files
 - So do library PDFs (`PDFs/<name>`) and stored project PDFs, whose extracted text it answers
 - Other app documents (logical keys) are read by key, text only
-
-**`canvasEndpoint`** · `src/frontend/lib/client/api/canvases.ts:18-20` · function · ×4 files · ×4 uses
-
-```ts
-export function canvasEndpoint(canvasKey: string): CanvasEndpoint
-```
 
 **`listRootFiles`** · `src/frontend/lib/client/api/fileroots.ts:10-12` · function · ×4 files · ×4 uses
 

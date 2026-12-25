@@ -33,7 +33,7 @@ function titleOf(thread: ThreadSummary): string {
  * - The list loads each time the menu opens (a new thread announces no list change): the file's linked threads, newest first
  * - The trash button archives a thread, archiving the shown one starts a new thread
  */
-function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: () => void }) {
+export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: () => void }) {
   const [threads, setThreads] = useState<ThreadSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const activeId = chat.opened?.thread.threadId ?? null

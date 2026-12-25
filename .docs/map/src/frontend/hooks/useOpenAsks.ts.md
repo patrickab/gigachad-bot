@@ -1,6 +1,23 @@
 # `src/frontend/hooks/useOpenAsks.ts`
 
-The open decision asks (contract decision-asks-api), one shared read for every view of them: the factory panel's inbox…
+Shares the list of agents' open questions between views and polls it while one of them is visible.
+
+Consumes:
+- The backend's list of open decision asks
+
+Provides:
+- The open asks, oldest first, and a way to hide an answered one at once
+
+Invariants:
+- One visible reader polls at a time
+- An answered ask stays filtered from every later answer
+
+State:
+- The shared list, the answered ids and the visible readers, in module memory
+
+Facts:
+- Polls every 10 seconds and on window focus, only while the page, the app tab and the view are visible
+- A failed read keeps the asks shown
 
 ## Directory
 

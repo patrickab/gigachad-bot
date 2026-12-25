@@ -18,6 +18,7 @@ Invariants:
 - Imported history leads the items; its ids are prefixed so that events never touch it
 
 Facts:
+- An item not seen before is added where it arrives, so an event for an item missing from a loaded list adds it out of its historical place
 - No event removes an item: turns dropped by a rewind go only when the items are loaded anew
 - A loaded state starts without an open dialog; only a dialog event sets one
 - The activity and a running call's output come only from live events; a reload keeps them from the previous state, but only while the thread runs
@@ -27,7 +28,7 @@ Facts:
 - Engine notices become no transcript item; a failed turn adds an error notice unless the turn already shows one
 - Tools named with a `pi.custom/`, `pi.entry/` or `pi.widget/` prefix are extension output in older transcripts, not real calls
 - Unknown item and event types are dropped without a warning, so a newer engine does not break loading; `session.deleted` changes nothing here
-- The `children` of a context fold are passed on unmapped, relying on the wire type already having the views' shape
+- A context fold's wire range `from`/`to` is renamed to `fromItemId`/`toItemId`, for its child folds too
 - When the engine and a tool server set the same status key, the later one wins
 
 ## Directory

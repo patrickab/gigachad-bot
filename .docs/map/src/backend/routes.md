@@ -34,7 +34,7 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`assets.py`](routes/assets.py.md)                     | Serves the bytes of a user's stored binary files, such as images, by their storage path. |
 | [`canvases.py`](routes/canvases.py.md)                 | HTTP and WebSocket API for collaborative canvases: submit edits, read a snapshot, follow new edits. |
 | [`chat.py`](routes/chat.py.md)                         | Streams one reply of the app's plain model chat, with or without the built-in tools. |
-| [`config.py`](routes/config.py.md)                     | Tells the browser its model defaults and allowed host features, and reads or changes the user's settings. |
+| [`config.py`](routes/config.py.md)                     | Tells the browser its model defaults and allowed host features, and reads, changes and syncs the user's settings. |
 | [`decisions.py`](routes/decisions.py.md)               | HTTP API for questions agents ask the user and for decisions agents took on the user's behalf. |
 | [`deploy.py`](routes/deploy.py.md)                     | Lets a login with host access redeploy the running app from the browser. |
 | [`deps.py`](routes/deps.py.md)                         | Shared building blocks of the routes: per-user stores and services, and the access checks on threads and files. |
@@ -55,7 +55,7 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`models.py`](routes/models.py.md)                     | HTTP API for choosing models and prompts: model catalog, default models, provider usage limits and saved prompts. |
 | [`neovim.py`](routes/neovim.py.md)                     | WebSocket that runs a real Neovim on the host as an editor in the browser, one process per connection. |
 | [`ocr.py`](routes/ocr.py.md)                           | Streams the text and LaTeX formulas a vision model reads out of an image. |
-| [`pi.py`](routes/pi.py.md)                             | Supporting HTTP API of the agent chat tab: start folders, file mentions, pasted videos, packages and user memory. |
+| [`pi.py`](routes/pi.py.md)                             | Supporting HTTP API of the agent chat tab: start folders, file mentions, videos, packages, findings and user memory. |
 | [`plugins.py`](routes/plugins.py.md)                   | HTTP and WebSocket API that lists projects' plugins, serves their pages and runs their actions. |
 | [`projects.py`](routes/projects.py.md)                 | HTTP routes for projects: list, create, rename, archive and delete them, and edit their kanban cards and chat tabs. |
 | [`repo_map.py`](routes/repo_map.py.md)                 | Shows the machine's repository map viewer inside the app, as a read-only proxy on the backend. |

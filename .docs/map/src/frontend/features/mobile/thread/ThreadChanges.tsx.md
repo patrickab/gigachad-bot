@@ -1,6 +1,18 @@
 # `src/frontend/features/mobile/thread/ThreadChanges.tsx`
 
-The Changes view of a phone thread: the state of its workspace, the actions the factory accepts now (the desktop's…
+The phone view of an agent thread's worktree: its state, merge and review actions, preview and diff with comments.
+
+Consumes:
+- The thread's shared workspace state and its branch diff
+- The desktop workspace control's rules (status, offered actions, action requests and labels), imported from its component file
+
+Provides:
+- Review and merge actions, a merge asking for confirmation first
+- A diff reread when a turn ends, whose review comments are sent to the thread's agent
+
+Facts:
+- A landed or released workspace shows only its card, without a diff or preview
+- Importing from the desktop `ThreadWorkspaceControls.tsx` also bundles that component's popover and its animation library into the phone thread page
 
 ## Directory
 

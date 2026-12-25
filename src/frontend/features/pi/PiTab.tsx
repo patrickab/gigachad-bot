@@ -190,15 +190,15 @@ function ThreadTabView({ threadId, ...props }: Omit<ThreadViewProps, "contextBre
  * A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo, its state and its workspace's controls
  * left in the composer's row, cost and cache share right; factory, findings, /btw, browser, preview and workspace diff panels beside it. `openThread` puts a thread a turn action opened in its place.
  */
-function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubmitted, openThread }: {
+export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = null, onFirstSubmitted, openThread, ...fileChat }: {
   threadId: string
   repo: string
   slots: PiTopBarSlots
   modelProps: PiCatalogProps
-  firstSubmit: PiSubmit | null
-  onFirstSubmitted: () => void
+  firstSubmit?: PiSubmit | null
+  onFirstSubmitted?: () => void
   openThread: (threadId: string) => void
-}) {
+} & Pick<ThreadViewProps, "insertion" | "onInserted" | "lead" | "onLeadSent">) {
   const cwd = useThreadSelector(threadId, selectCwd)
   useTabWorkingDirectory(cwd ?? undefined)
   const onShell = useThreadShell(threadId)
@@ -225,6 +225,7 @@ function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit, onFirstSubm
         onShell={onShell}
         onSideQuestion={sideQuestion.onSideQuestion}
         turnActions={turnActions}
+        {...fileChat}
         aside={<>{factory.aside}{sideQuestion.panel}{browser}{preview}{workspace.panel}{findings}</>}
       />
     </ThreadWidgets>

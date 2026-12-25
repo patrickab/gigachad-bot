@@ -7,8 +7,8 @@ import dynamic from "next/dynamic"
 export const CanvasCaptureContext = createContext<((png: File) => void) | null>(null)
 
 // Own module, like LazyAnnotatedPdfViewer: a static import would pull the canvas editor (ink, camera, attachments, mutation sync) into every importer's bundle.
-export const LazyCanvasWorkspace = dynamic(
-  () => import("./CanvasWorkspace").then((m) => ({ default: m.CanvasWorkspace })),
+export const LazyCompanionCanvas = dynamic(
+  () => import("./CompanionCanvas").then((m) => ({ default: m.CompanionCanvas })),
   { ssr: false },
 )
 

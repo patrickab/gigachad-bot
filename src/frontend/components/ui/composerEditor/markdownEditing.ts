@@ -42,7 +42,8 @@ function isInCodeBlock(state: EditorState, position: number): boolean {
   return false
 }
 
-function continueListOrBreakLine(view: EditorView): boolean {
+/** The line break of a markdown field: the next item in a list, else a new line. */
+export function continueListOrBreakLine(view: EditorView): boolean {
   return continueList(view) || insertNewlineAndIndent(view)
 }
 

@@ -9,7 +9,7 @@ Consumes:
 - The sidebar's collapsed flag and the device setting for whether the section is expanded
 
 Provides:
-- A five-minute refresh of provider usage while the sidebar is open
+- A five-minute refresh of provider usage while the sidebar is open, also while the page is hidden
 - Manual refresh and the entry to the usage dashboard
 
 Invariants:
@@ -20,10 +20,9 @@ State:
 
 Facts:
 - A weekly limit never replaces a missing 5-hour one in the headline, because Anthropic omits the 5-hour window while no session runs
-- The section's headline is the lowest main-limit percentage among the available accounts, not a total
+- The headline is the lowest main-limit percentage among the available accounts, not a total
 - The section renders nothing when there are no accounts and loading did not fail
 - A failed load shows here as unavailable and not in the startup error banner
-- The dashboard's code loads when it is first opened, so its window is empty for a moment then
 
 ## Directory
 

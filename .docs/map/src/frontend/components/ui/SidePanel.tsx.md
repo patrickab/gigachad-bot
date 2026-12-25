@@ -40,6 +40,7 @@ Facts:
 
 - [`src/frontend/components/diagram/DiagramDetails.tsx`](../diagram/DiagramDetails.tsx.md)
 - [`src/frontend/components/ui/CommandPicker.tsx`](CommandPicker.tsx.md)
+- [`src/frontend/components/ui/snap-view/magnet.ts`](snap-view/magnet.ts.md)
 - [`src/frontend/features/editor/EditorSidebar.tsx`](../../features/editor/EditorSidebar.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureTree.tsx`](../../features/editor/architecture/ArchitectureTree.tsx.md)
@@ -55,15 +56,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SidePanelScroll`](#interface-SidePanelScroll) | function | ×8 | ×16 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:203-282` |
-| [`SidePanel`](#interface-SidePanel) | function | ×5 | ×10 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:132-183` |
-| [`SIDEBAR_CARD_CLASS`](#interface-SIDEBAR_CARD_CLASS) | constant | ×2 | ×2 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the… | `src/frontend/components/ui/SidePanel.tsx:31` |
-| [`PanelSheet`](#interface-PanelSheet) | interface | ×0 | ×0 | The panel as a bottom sheet of a flex column: `height` in px, `onDismiss` runs when its top edge was pulled down. | `src/frontend/components/ui/SidePanel.tsx:28` |
-| [`SIDEBAR_LINE_CLASS`](#interface-SIDEBAR_LINE_CLASS) | constant | ×0 | ×0 | The thin line between a sidebar's sections. | `src/frontend/components/ui/SidePanel.tsx:192` |
+| [`SidePanelScroll`](#interface-SidePanelScroll) | function | ×8 | ×16 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:205-284` |
+| [`SidePanel`](#interface-SidePanel) | function | ×5 | ×10 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:134-185` |
+| [`SIDEBAR_CARD_CLASS`](#interface-SIDEBAR_CARD_CLASS) | constant | ×2 | ×2 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the… | `src/frontend/components/ui/SidePanel.tsx:33` |
+| [`SIDE_CARD_INSET_PX`](#interface-SIDE_CARD_INSET_PX) | constant | ×1 | ×1 | Where an open card lies, as distances to the window's edges (`mt-3.5`, `mb-5` and the gutter below), for shapes that… | `src/frontend/components/ui/SidePanel.tsx:19` |
+| [`PanelSheet`](#interface-PanelSheet) | interface | ×0 | ×0 | The panel as a bottom sheet of a flex column: `height` in px, `onDismiss` runs when its top edge was pulled down. | `src/frontend/components/ui/SidePanel.tsx:30` |
+| [`SIDEBAR_LINE_CLASS`](#interface-SIDEBAR_LINE_CLASS) | constant | ×0 | ×0 | The thin line between a sidebar's sections. | `src/frontend/components/ui/SidePanel.tsx:194` |
 
 <a id="interface-SidePanelScroll"></a>
 
-**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:203-282` · function · ×8 files · ×16 uses
+**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:205-284` · function · ×8 files · ×16 uses
 
 ```tsx
 export function SidePanelScroll({ className, hasTopLine = true, scrollerRef: outerScrollerRef, children }: {
@@ -84,7 +86,7 @@ The vertical scroll area of a sidebar, without the native scrollbar.
 
 <a id="interface-SidePanel"></a>
 
-**`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:132-183` · function · ×5 files · ×10 uses
+**`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:134-185` · function · ×5 files · ×10 uses
 
 ```tsx
 export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WIDTH, onShut, sheet, label, className, children, ref }: {
@@ -118,7 +120,7 @@ A sidebar card floating at the `side` edge of the window, the app's one sidebar 
 
 <a id="interface-SIDEBAR_CARD_CLASS"></a>
 
-**`SIDEBAR_CARD_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:31` · constant · ×2 files · ×2 uses
+**`SIDEBAR_CARD_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:33` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const SIDEBAR_CARD_CLASS
@@ -126,9 +128,19 @@ export const SIDEBAR_CARD_CLASS
 
 Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the cards' fill, the panel shadow.
 
+<a id="interface-SIDE_CARD_INSET_PX"></a>
+
+**`SIDE_CARD_INSET_PX`** · `src/frontend/components/ui/SidePanel.tsx:19` · constant · ×1 files · ×1 uses
+
+```tsx
+export const SIDE_CARD_INSET_PX
+```
+
+Where an open card lies, as distances to the window's edges (`mt-3.5`, `mb-5` and the gutter below), for shapes that preview one.
+
 <a id="interface-PanelSheet"></a>
 
-**`PanelSheet`** · `src/frontend/components/ui/SidePanel.tsx:28` · interface · ×0 files · ×0 uses
+**`PanelSheet`** · `src/frontend/components/ui/SidePanel.tsx:30` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PanelSheet
@@ -138,7 +150,7 @@ The panel as a bottom sheet of a flex column: `height` in px, `onDismiss` runs w
 
 <a id="interface-SIDEBAR_LINE_CLASS"></a>
 
-**`SIDEBAR_LINE_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:192` · constant · ×0 files · ×0 uses
+**`SIDEBAR_LINE_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:194` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const SIDEBAR_LINE_CLASS

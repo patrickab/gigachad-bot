@@ -37,6 +37,7 @@ Facts:
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../../components/ui/FloatingWindow.tsx.md)
+- [`src/frontend/contexts/KeyScope.tsx`](../../contexts/KeyScope.tsx.md)
 - [`src/frontend/features/factory/TaskSession.tsx`](TaskSession.tsx.md)
 - [`src/frontend/features/factory/factoryDetail.ts`](factoryDetail.ts.md)
 - [`src/frontend/features/factory/states.ts`](states.ts.md)
@@ -58,11 +59,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentWindow`](#interface-AgentWindow) | function | ×0 | ×0 | The agent `handle` in a floating window; Escape and a click on the backdrop call `onClose`. Key it by `handle`. | `src/frontend/features/factory/AgentWindow.tsx:325-331` |
+| [`AgentWindow`](#interface-AgentWindow) | function | ×0 | ×0 | The agent `handle` in a floating window; Escape and a click on the backdrop call `onClose`. Key it by `handle`. | `src/frontend/features/factory/AgentWindow.tsx:326-332` |
 
 <a id="interface-AgentWindow"></a>
 
-**`AgentWindow`** · `src/frontend/features/factory/AgentWindow.tsx:325-331` · function · ×0 files · ×0 uses
+**`AgentWindow`** · `src/frontend/features/factory/AgentWindow.tsx:326-332` · function · ×0 files · ×0 uses
 
 ```tsx
 export function AgentWindow({ handle, onClose }: { handle: string; onClose: () => void })

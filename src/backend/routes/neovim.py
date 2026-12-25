@@ -4,7 +4,8 @@
 directory. Binary frames carry terminal bytes both ways, text frames carry JSON control messages, `type` names each:
 
 - client -> server: `open` first (`OpenMessage`), then `resize`, `saved` and `clipboard` (answers by `id`), `set_content`,
-  `open_file`, `renamed`, `insert_lines`, `insert_frame`, `insert_image`, `background` and `message` (the `_Control` models
+  `edit_content`, `write`, `open_file`, `renamed`, `insert_lines`, `insert_frame`, `insert_image`, `background` and
+  `message` (the `_Control` models
   below). A frame that fits none of them is ignored
 - server -> client: `save {id, path, content, base}` on `:w` (`base`: the stored text `content` was made from),
   `clipboard_read {id, path}` when Neovim pastes from `+` or `*` (no
@@ -12,7 +13,9 @@ directory. Binary frames carry terminal bytes both ways, text frames carry JSON 
   `selection {path, start_line, end_line, text}` (visual-mode `<leader>a` with `ask_keymap`), `switched {path}` (Neovim
   itself showed another file's buffer, not after `open_file`), `open_failed {path, message}`, `leave` (normal-mode `<Esc>`,
   the browser gives focus back to the app), `run_cell {path, line}`, `forward_search {path, line}` (normal-mode `<leader>v`
-  in a `.tex` file) and `exit {code}` when `nvim` quits. Lines are 1-based
+  in a `.tex` file), `unsaved {path, content}` (a Markdown buffer's text while it has unsaved edits, null once it agrees with
+  the file again), `written {path, error}` (the answer to `write`, null for a stored document) and `exit {code}` when `nvim`
+  quits. Lines are 1-based
 
 The browser persists `:w` through the document's own API, so every save keeps that API's validation and side effects. A
 file-root file changed on disk since Neovim last agreed with it saves merged (`NeovimSession`). Disconnecting discards unsaved
@@ -112,6 +115,22 @@ class SetContentMessage(_Control):
     path: str
 
 
+class EditContentMessage(_Control):
+    """An edit of *path* made from `base`, a text with unsaved edits: its buffer takes the change to `content` as unsaved too."""
+
+    type: Literal["edit_content"]
+    content: str
+    base: str
+    path: str
+
+
+class WriteMessage(_Control):
+    """Save the buffer of *path* like `:w` when it has unsaved edits, answered by `written`."""
+
+    type: Literal["write"]
+    path: str
+
+
 class OpenFileMessage(_Control):
     """Show the file *path*, loaded into a private copy of its own when not open yet, nothing is saved.
 
@@ -183,6 +202,8 @@ _CONTROL_MESSAGES: TypeAdapter[_Control] = TypeAdapter(
         ResizeMessage
         | ReplyMessage
         | SetContentMessage
+        | EditContentMessage
+        | WriteMessage
         | OpenFileMessage
         | RenamedMessage
         | InsertLinesMessage
@@ -304,6 +325,14 @@ async def _open_file(session: NeovimSession, saves: _BrowserSaves, message: Open
         saves.notify("open_failed", path=message.path, message=str(exc))
 
 
+async def _write(session: NeovimSession, saves: _BrowserSaves, path: str) -> None:
+    try:
+        error = await session.write(path)
+    except (RuntimeError, ConnectionError, TimeoutError) as exc:
+        error = str(exc) or "Neovim did not answer"
+    saves.notify("written", path=path, error=error)
+
+
 async def _relay_input(websocket: WebSocket, session: NeovimSession, saves: _BrowserSaves, roots: FileRoots) -> None:
     # `set_text`, `rename` and the others wait for a running `:w`, whose answer arrives on this socket, or for each other
     # in Neovim, so the work a control message returns runs beside the relay. The relay waits for that of `_IN_ORDER`
@@ -329,6 +358,8 @@ async def _relay_input(websocket: WebSocket, session: NeovimSession, saves: _Bro
         ResizeMessage: lambda message: session.resize(message.rows, message.cols),
         ReplyMessage: lambda message: saves.resolve(message.id, message.model_extra or {}),
         SetContentMessage: lambda message: _guarded("take the changed file", session.set_text(message.content, message.path)),
+        EditContentMessage: lambda message: _guarded("take the edit", session.take_edit(message.content, message.base, message.path)),
+        WriteMessage: lambda message: _write(session, saves, message.path),
         OpenFileMessage: open_file,
         RenamedMessage: rename,
         InsertLinesMessage: lambda message: _guarded("take the inserted lines", session.insert_lines(message.text)),
@@ -380,6 +411,7 @@ async def _run(websocket: WebSocket, session: NeovimSession, roots: FileRoots, *
             on_run_cell=lambda path, line: saves.notify("run_cell", path=path, line=line),
             on_leave=lambda: saves.notify("leave"),
             on_forward_search=lambda path, line: saves.notify("forward_search", path=path, line=line),
+            on_unsaved=lambda path, text: saves.notify("unsaved", path=path, content=text),
         )
     )
     try:

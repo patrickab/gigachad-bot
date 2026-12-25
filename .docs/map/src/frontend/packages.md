@@ -44,10 +44,10 @@ Chats, agent threads, the editor and the factory screens all show model output. 
 | --- | --- | --- | --- | --- | --- |
 | [`fenceCode`](packages/chat-ui/src/fenceCode.ts.md#interface-fenceCode) | function | ×5 | ×5 | Fence `code` with a backtick run longer than any run inside it. | `src/frontend/packages/chat-ui/src/fenceCode.ts:5-9` |
 | [`fenceCode`](packages/chat-ui/src/fenceCode.ts.md#interface-fenceCode) | re-export | ×5 | ×5 | from src/frontend/packages/chat-ui/src/fenceCode.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
-| [`handleListKey`](packages/chat-ui/src/listEditing.ts.md#interface-handleListKey) | re-export | ×4 | ×4 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:4` |
-| [`handleListKey`](packages/chat-ui/src/listEditing.ts.md#interface-handleListKey) | function | ×4 | ×4 | Handles Enter, Tab and Shift+Tab of a markdown textarea inside a list. True: the key was taken. | `src/frontend/packages/chat-ui/src/listEditing.ts:109-119` |
 | [`CodeBlock`](packages/chat-ui/src/CodeBlock.tsx.md#interface-CodeBlock) | function | ×3 | ×3 | Syntax-highlighted code under a header with its language and a copy button, lines numbered. Shared by markdown-rendered… | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:26-60` |
 | [`CodeBlock`](packages/chat-ui/src/CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
+| [`handleListKey`](packages/chat-ui/src/listEditing.ts.md#interface-handleListKey) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:4` |
+| [`handleListKey`](packages/chat-ui/src/listEditing.ts.md#interface-handleListKey) | function | ×3 | ×3 | Handles Enter, Tab and Shift+Tab of a markdown textarea inside a list. True: the key was taken. | `src/frontend/packages/chat-ui/src/listEditing.ts:109-119` |
 | [`CodeBlockProps`](packages/chat-ui/src/CodeBlock.tsx.md#interface-CodeBlockProps) | interface | ×2 | ×2 | A code fence. `plain` skips highlighting, for diagrams drawn with text characters. | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:12-16` |
 | [`CodeBlockProps`](packages/chat-ui/src/CodeBlock.tsx.md#interface-CodeBlockProps) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`PREVIEW_HEAD_CHARS`](packages/chat-ui/src/previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:7` |
@@ -104,18 +104,6 @@ Fence `code` with a backtick run longer than any run inside it.
 
 Defined in [`src/frontend/packages/chat-ui/src/fenceCode.ts`](packages/chat-ui/src/fenceCode.ts.md#interface-fenceCode)
 
-**`handleListKey`** · `src/frontend/packages/chat-ui/src/index.ts:4` · re-export · ×4 files · ×4 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/listEditing.ts`](packages/chat-ui/src/listEditing.ts.md#interface-handleListKey)
-
-**`handleListKey`** · `src/frontend/packages/chat-ui/src/listEditing.ts:109-119` · function · ×4 files · ×4 uses
-
-```ts
-export function handleListKey(event: KeyboardEvent<HTMLTextAreaElement>): boolean
-```
-
-Handles Enter, Tab and Shift+Tab of a markdown textarea inside a list. True: the key was taken.
-
 **`CodeBlock`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:26-60` · function · ×3 files · ×3 uses
 
 ```tsx
@@ -129,6 +117,18 @@ Syntax-highlighted code under a header with its language and a copy button, line
 **`CodeBlock`** · `src/frontend/packages/chat-ui/src/index.ts:3` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](packages/chat-ui/src/CodeBlock.tsx.md#interface-CodeBlock)
+
+**`handleListKey`** · `src/frontend/packages/chat-ui/src/index.ts:4` · re-export · ×3 files · ×3 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/listEditing.ts`](packages/chat-ui/src/listEditing.ts.md#interface-handleListKey)
+
+**`handleListKey`** · `src/frontend/packages/chat-ui/src/listEditing.ts:109-119` · function · ×3 files · ×3 uses
+
+```ts
+export function handleListKey(event: KeyboardEvent<HTMLTextAreaElement>): boolean
+```
+
+Handles Enter, Tab and Shift+Tab of a markdown textarea inside a list. True: the key was taken.
 
 **`CodeBlockProps`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:12-16` · interface · ×2 files · ×2 uses
 

@@ -92,6 +92,47 @@ local function apply_text(buffer, text)
   end
 end
 
+-- Reports the unsaved text of Markdown documents to the caller, which renders it: at most every `REPORT_MS` while it changes, and
+-- once without a text when the buffer agrees with the stored file again.
+local REPORT_MS = 100
+local watched, report_waits, reported = {}, {}, {}
+
+local function is_markdown(id) return id:lower():match("%.md$") ~= nil end
+
+local function report_unsaved(buffer)
+  local id = ids[buffer]
+  if id == nil or not is_markdown(id) or not vim.api.nvim_buf_is_loaded(buffer) then return end
+  local modified = vim.bo[buffer].modified
+  if not modified and not reported[buffer] then return end
+  reported[buffer] = modified
+  vim.rpcnotify(channel, "unsaved", id, modified and buffer_text(buffer) or vim.NIL)
+end
+
+local function report_soon(buffer)
+  if not watched[buffer] or report_waits[buffer] then return end
+  report_waits[buffer] = true
+  vim.defer_fn(function()
+    report_waits[buffer] = nil
+    report_unsaved(buffer)
+  end, REPORT_MS)
+end
+
+-- Follows the changes of the loaded `buffer` when it holds a Markdown document. `:e!` detaches it, so it is attached again.
+local function watch_text(buffer)
+  if ids[buffer] == nil or watched[buffer] or not is_markdown(ids[buffer]) or not vim.api.nvim_buf_is_loaded(buffer) then return end
+  watched[buffer] = vim.api.nvim_buf_attach(buffer, false, {
+    on_lines = function() report_soon(buffer) end,
+    on_reload = function() report_soon(buffer) end,
+    on_detach = function()
+      watched[buffer] = nil
+      vim.schedule(function()
+        watch_text(buffer)
+        report_soon(buffer)
+      end)
+    end,
+  })
+end
+
 -- The text `:w` would store, whether it has unsaved edits, and the change tick `gigachad_set_text` checks.
 function _G.gigachad_buffer_state(id)
   local buffer = buffer_of(id)
@@ -99,13 +140,15 @@ function _G.gigachad_buffer_state(id)
 end
 
 -- Shows `text` as one undo step, false without a change when the buffer moved past `tick`.
--- An unmodified buffer stays unmodified (the text is on disk) unless `dirty`, a modified one keeps its unsaved state.
+-- `dirty` says whether the text has unsaved edits; without it the buffer keeps its state (unmodified: the text is on disk).
 function _G.gigachad_set_text(id, text, tick, dirty)
   local buffer = buffer_of(id)
   if tick ~= vim.api.nvim_buf_get_changedtick(buffer) then return false end
-  local modified = vim.bo[buffer].modified or dirty == true
+  local modified = vim.bo[buffer].modified
+  if type(dirty) == "boolean" then modified = dirty end
   if text ~= buffer_text(buffer) then apply_text(buffer, text) end
   vim.bo[buffer].modified = modified
+  report_soon(buffer)
   return true
 end
 
@@ -164,6 +207,9 @@ end
 -- Renames the buffer for a file that was renamed, `:w` and the saved message follow the new name.
 function _G.gigachad_rename(id, new_id, new_path)
   local buffer = buffer_of(id)
+  -- Reported under the new id again, when that is a Markdown document too
+  if reported[buffer] then vim.rpcnotify(channel, "unsaved", id, vim.NIL) end
+  reported[buffer] = nil
   if virtual_names[buffer] ~= nil then set_virtual_name(buffer, new_path) end
   rename_buffer(buffer, new_path)
   tracked[id] = nil
@@ -171,6 +217,8 @@ function _G.gigachad_rename(id, new_id, new_path)
   ids[buffer] = new_id
   if current_id == id then current_id = new_id end
   install_keymaps(buffer)
+  watch_text(buffer)
+  report_soon(buffer)
 end
 
 -- The window the documents show in: the current one, else the first window showing a document.
@@ -191,6 +239,7 @@ local function display(id)
   vim.api.nvim_set_current_win(window)
   vim.api.nvim_win_set_buf(window, buffer)
   vim.bo[buffer].bufhidden = "hide"
+  watch_text(buffer)
 end
 
 -- Inserts the lines of `text` below the cursor of the shown document, the cursor lands on the first one.
@@ -368,6 +417,7 @@ local function track(name, id, virtual)
       if not ok then error("Save failed: " .. tostring(stored), 0) end
       if stored.text ~= buffer_text(buffer) then apply_text(buffer, stored.text) end
       vim.bo[buffer].modified = false
+      report_soon(buffer)
       saved = true
       local name = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buffer), ":t")
       local message = stored.merged and "Saved, merged with the agent's edits" or "Saved " .. name
@@ -376,6 +426,15 @@ local function track(name, id, virtual)
   })
   install_keymaps(buffer)
   if virtual then virtualize(buffer, name) end
+end
+
+-- Saves the document like `:w` when it has unsaved edits. Answers why it could not, nil once it is stored.
+function _G.gigachad_write(id)
+  local buffer = buffer_of(id)
+  if not vim.bo[buffer].modified then return nil end
+  local ok, failure = pcall(vim.api.nvim_buf_call, buffer, function() vim.cmd("silent write") end)
+  if not ok then return tostring(failure) end
+  return nil
 end
 
 -- Opens a private copy as a new document and shows it.
@@ -420,6 +479,8 @@ vim.api.nvim_create_autocmd("BufDelete", {
   callback = function(event)
     local id = ids[event.buf]
     if id == nil then return end
+    if reported[event.buf] then vim.rpcnotify(channel, "unsaved", id, vim.NIL) end
+    reported[event.buf] = nil
     untrack(id)
   end,
 })

@@ -27,7 +27,7 @@ One regenerates the published sample answers of the factory, so that apps readin
 | Name                                                          | Description |
 | ------------------------------------------------------------- | --- |
 | [`answer-samples.ts`](scripts/answer-samples.ts.md)           | Regenerates the published sample answers of the factory and the record of their shapes. |
-| [`compare-ways.ts`](scripts/compare-ways.ts.md)               | Runs the same small plan with agents as Pi processes and as engine threads, with real models, and compares the two from… |
+| [`compare-ways.ts`](scripts/compare-ways.ts.md)               | Trial script that runs one plan with agents on Pi and as engine threads with real models, then compares them. |
 | [`measure-looks.ts`](scripts/measure-looks.ts.md)             | Measures what a supervisor costs with the factory at a given root: builds a store of the size of a real one, runs that… |
 | [`migrate-task-starts.ts`](scripts/migrate-task-starts.ts.md) | One-time script that moves the start commands of old task records into files of their own. |
 | [`tool-sizes.ts`](scripts/tool-sizes.ts.md)                   | Prints how much text each agent role's tool definitions take up, as a markdown report. |

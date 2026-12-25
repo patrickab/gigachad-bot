@@ -39,16 +39,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PillTabs`](#interface-PillTabs) | function | ×6 | ×6 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
+| [`PillTabs`](#interface-PillTabs) | function | ×6 | ×6 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-118` |
 
 <a id="interface-PillTabs"></a>
 
-**`PillTabs`** · `src/frontend/components/ui/PillTabs.tsx:50-116` · function · ×6 files · ×6 uses
+**`PillTabs`** · `src/frontend/components/ui/PillTabs.tsx:50-118` · function · ×6 files · ×6 uses
 
 ```tsx
 export function PillTabs<T extends string>({ options, value, onChange, tabs, className, pillClassName, disabled, quiet = false }: {
-  /** `ariaLabel` names an icon-only option. */
-  options: readonly { value: T; label: ReactNode; ariaLabel?: string; close?: { label: string; onClick: () => void } }[]
+  /** `ariaLabel` names an icon-only option; `onPointerDown` starts a drag of the pill, a plain click still selects it. */
+  options: readonly { value: T; label: ReactNode; ariaLabel?: string; close?: { label: string; onClick: () => void }; onPointerDown?: (event: PointerEvent<HTMLElement>) => void }[]
   value: T
   onChange: (value: T) => void
   tabs?: TabSemantics

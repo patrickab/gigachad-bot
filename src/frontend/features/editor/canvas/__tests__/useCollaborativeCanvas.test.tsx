@@ -128,6 +128,39 @@ describe("useCollaborativeCanvas", () => {
       expect(sent(1).map((change) => change.id)).toEqual(["first", "second"])
       expect(sent(1)[0]!.mutationId).toBe(sent(0)[0]!.mutationId)
     })
+
+    it("resends at once when the network returns, and stops listening once all is stored", async () => {
+      const { result, unmount } = renderHook(() => useCollaborativeCanvas(SOURCE))
+      await flush()
+      api.submitCanvasMutations.mockRejectedValue(new TypeError("offline"))
+      await edit(result, [page("first")])
+      unmount()
+      await flush()
+      act(() => vi.advanceTimersByTime(20_000))
+      await flush()
+      api.submitCanvasMutations.mockClear().mockResolvedValue({ revision: 1 })
+      window.dispatchEvent(new Event("online"))
+      expect(sent(0)).toMatchObject([{ id: "first" }])
+      await flush()
+      window.dispatchEvent(new Event("online"))
+      act(() => vi.advanceTimersByTime(20_000))
+      expect(api.submitCanvasMutations).toHaveBeenCalledTimes(1)
+    })
+
+    it("keeps trying through a long outage, so a canvas moved to another place loses nothing", async () => {
+      const { result, unmount } = renderHook(() => useCollaborativeCanvas(SOURCE))
+      await flush()
+      api.submitCanvasMutations.mockRejectedValue(new TypeError("network unavailable"))
+      await edit(result, [page("first")])
+      const outage = async () => { for (let i = 0; i < 12; i++) { act(() => vi.advanceTimersByTime(5_000)); await flush() } }
+      await outage()
+      unmount()
+      await outage()
+      api.submitCanvasMutations.mockReset().mockResolvedValue({ revision: 1 })
+      act(() => vi.advanceTimersByTime(5_000))
+      await flush()
+      expect(sent(0).map((change) => change.id)).toEqual(["first"])
+    })
   })
 
   it("reloads the snapshot on a resync, follows from its revision and sends the queued edit", async () => {

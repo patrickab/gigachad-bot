@@ -14,13 +14,13 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 
 | Name                                                         | Description |
 | ------------------------------------------------------------ | --- |
-| [`ShownView.tsx`](thread/ShownView.tsx.md)                   | The full-screen view of what a phone session shows (`shown.tsx`): a widget, a file or the worktree's app preview. |
-| [`ThreadChanges.tsx`](thread/ThreadChanges.tsx.md)           | The Changes view of a phone thread: the state of its workspace, the actions the factory accepts now (the desktop's… |
+| [`ShownView.tsx`](thread/ShownView.tsx.md)                   | The phone's full-screen view of a widget, file or app preview that an agent session shows. |
+| [`ThreadChanges.tsx`](thread/ThreadChanges.tsx.md)           | The phone view of an agent thread's worktree: its state, merge and review actions, preview and diff with comments. |
 | [`ThreadConversation.tsx`](thread/ThreadConversation.tsx.md) | An agent's conversation on the phone: live transcript, its notices and questions, message field and model choice. |
 | [`ThreadFactory.tsx`](thread/ThreadFactory.tsx.md)           | The Factory view of a phone thread: the waves its agent started as their supervisor, and the agents at work for it. |
 | [`ThreadModelPicker.tsx`](thread/ThreadModelPicker.tsx.md)   | Lets the phone user choose the model an agent thread runs on, grouped by harness. |
 | [`ThreadRequests.tsx`](thread/ThreadRequests.tsx.md)         | Cards on the phone for what an agent is waiting on: its questions to the user and its requests for secrets. |
-| [`ThreadScreen.tsx`](thread/ThreadScreen.tsx.md)             | One agent thread on the phone (`/m/thread`): its chat, the changes of its worktree and the factory work it supervises… |
+| [`ThreadScreen.tsx`](thread/ThreadScreen.tsx.md)             | The phone screen of one agent thread, with its chat, its worktree changes and its factory work. |
 | [`TranscriptList.tsx`](thread/TranscriptList.tsx.md)         | The scrolling transcript of an agent thread on the phone, kept smooth for thousands of items. |
 | [`shown.tsx`](thread/shown.tsx.md)                           | Opening what a phone session shows (widgets, files, its app preview) above the chat, and the card that does it in the… |
 | [`transcriptParts.tsx`](thread/transcriptParts.tsx.md)       | How each kind of transcript entry looks on the phone: messages, reasoning, tool calls, notices and injected context. |

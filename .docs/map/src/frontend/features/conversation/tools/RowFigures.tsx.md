@@ -1,6 +1,17 @@
 # `src/frontend/features/conversation/tools/RowFigures.tsx`
 
-The figures at the end of a tool row, the same two columns in every kind of row: the result's size, the run time.
+Shows the result size and run time at the end of a tool call's row.
+
+Consumes:
+- The run's full result text, from which the token estimate is computed
+- The run's start time or duration
+
+Provides:
+- The same two cells in every kind of tool row, also when empty, so the columns align
+
+Facts:
+- The size is an estimate from the full result text the caller passes, so a shortened result would understate it
+- Runs under one second show no duration
 
 ## Directory
 

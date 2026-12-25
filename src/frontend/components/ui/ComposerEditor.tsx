@@ -5,21 +5,15 @@
 // - Composer keys run at `Prec.highest`, before every other binding: `onKeyDown` first (open menus and pickers),
 //   then Enter (also Ctrl+Enter and Alt+Enter) submits, a free Escape blurs; Shift+Enter breaks the line (`markdownEditing`)
 // - `onPaste` runs in the capture phase, before CodeMirror's own paste: preventing it takes the paste over
-// - Code fences highlight the languages of `CODE_LANGUAGES`, each package loaded on its first fence
-// - `COMPOSER_EXTENSIONS` adds list and pair editing (`markdownEditing`, `Prec.high`, below the composer keys), highlighting
-//   and live math; `commandNames` feeds `composerCommandNames` through a compartment, so names loaded later recolour the draft
+// - `MARKDOWN_DRAFT` (markdownDraft.ts) brings the markdown editing itself; `commandNames` feeds `composerCommandNames` through a compartment, so names loaded later recolour the draft
 // - Shares `@codemirror/state` and `@codemirror/view` with `@jupyterlab/codemirror`: two copies in the bundle break extensions
 "use client"
 
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent } from "react"
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands"
-import { markdown, markdownLanguage } from "@codemirror/lang-markdown"
-import { LanguageDescription, type LanguageSupport } from "@codemirror/language"
-import { Annotation, Compartment, EditorState, Prec, Transaction, type Extension } from "@codemirror/state"
+import { Annotation, Compartment, EditorState, Prec, Transaction } from "@codemirror/state"
 import { EditorView, keymap, placeholder as placeholderExtension } from "@codemirror/view"
-import { composerCommandNames, composerHighlighting } from "./composerEditor/composerHighlighting"
-import { liveMath } from "./composerEditor/liveMath"
-import { markdownEditing } from "./composerEditor/markdownEditing"
+import { composerCommandNames } from "./composerEditor/composerHighlighting"
+import { MARKDOWN_DRAFT } from "./composerEditor/markdownDraft"
 
 const MAX_HEIGHT_PX = 200
 const NO_COMMAND_NAMES: readonly string[] = []
@@ -35,43 +29,6 @@ const composerTheme = EditorView.theme({
   ".cm-line": { padding: "0" },
   ".cm-placeholder": { color: "var(--ink-faint)" },
 })
-
-/** A code-fence language, matched by its name, an alias or a file extension, its package loaded on first use. */
-function codeLanguage(name: string, alias: string[], extensions: string[], load: () => Promise<LanguageSupport>): LanguageDescription {
-  return LanguageDescription.of({ name, alias, extensions, load })
-}
-
-const CODE_LANGUAGES: LanguageDescription[] = [
-  codeLanguage("JavaScript", ["js", "javascript", "node"], ["js", "mjs", "cjs"], () => import("@codemirror/lang-javascript").then((module) => module.javascript())),
-  codeLanguage("TypeScript", ["ts", "typescript"], ["ts", "mts", "cts"], () => import("@codemirror/lang-javascript").then((module) => module.javascript({ typescript: true }))),
-  codeLanguage("JSX", ["jsx"], ["jsx"], () => import("@codemirror/lang-javascript").then((module) => module.javascript({ jsx: true }))),
-  codeLanguage("TSX", ["tsx"], ["tsx"], () => import("@codemirror/lang-javascript").then((module) => module.javascript({ jsx: true, typescript: true }))),
-  codeLanguage("Python", ["py", "python"], ["py", "pyi"], () => import("@codemirror/lang-python").then((module) => module.python())),
-  codeLanguage("JSON", ["json"], ["json"], () => import("@codemirror/lang-json").then((module) => module.json())),
-  codeLanguage("HTML", ["html", "htm"], ["html", "htm"], () => import("@codemirror/lang-html").then((module) => module.html())),
-  codeLanguage("CSS", ["css"], ["css"], () => import("@codemirror/lang-css").then((module) => module.css())),
-  codeLanguage("SQL", ["sql"], ["sql"], () => import("@codemirror/lang-sql").then((module) => module.sql())),
-  codeLanguage("XML", ["xml", "svg"], ["xml", "svg"], () => import("@codemirror/lang-xml").then((module) => module.xml())),
-  codeLanguage("Rust", ["rust", "rs"], ["rs"], () => import("@codemirror/lang-rust").then((module) => module.rust())),
-  codeLanguage("Java", ["java"], ["java"], () => import("@codemirror/lang-java").then((module) => module.java())),
-  codeLanguage("C++", ["c", "cpp", "c++", "h", "hpp"], ["c", "h", "cpp", "cc", "hpp"], () => import("@codemirror/lang-cpp").then((module) => module.cpp())),
-  codeLanguage("PHP", ["php"], ["php"], () => import("@codemirror/lang-php").then((module) => module.php())),
-]
-
-/** Editing behaviour every composer shares. */
-const COMPOSER_EXTENSIONS: Extension[] = [
-  // Without its keymap: `markdownEditing()` owns Shift+Enter in lists
-  markdown({ base: markdownLanguage, codeLanguages: CODE_LANGUAGES, addKeymap: false }),
-  // Grammarly rewrites the editor's DOM behind CodeMirror's back
-  EditorView.contentAttributes.of({ "data-gramm": "false", "data-gramm_editor": "false", "data-enable-grammarly": "false" }),
-  history(),
-  markdownEditing(),
-  composerHighlighting(),
-  liveMath(),
-  keymap.of([...defaultKeymap, ...historyKeymap]),
-  EditorView.lineWrapping,
-  composerTheme,
-]
 
 /** What owners of the editor reach through its ref. */
 export interface ComposerEditorHandle {
@@ -150,7 +107,8 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
         selection: { anchor: value.length },
         extensions: [
           composerKeys,
-          COMPOSER_EXTENSIONS,
+          MARKDOWN_DRAFT,
+          composerTheme,
           reportTyping,
           compartments.placeholder.of(placeholderConfig),
           compartments.label.of(labelConfig),

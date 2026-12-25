@@ -37,12 +37,6 @@ export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind> = {
     location: (item, context) => ({ category: "canvases", file: itemName(item, context) }),
     label: itemName,
   },
-  scratch: {
-    holdsFile: false,
-    activity: "keystroke",
-    location: () => ({ category: "canvases", file: "new.canvas" }),
-    label: () => "new.canvas",
-  },
   architecture: {
     holdsFile: false,
     activity: "keystroke",

@@ -9,6 +9,7 @@ import { RENDER_WIDTH } from "@/components/content/pdf/pdfLayout"
 import { useElementSize } from "@/hooks/useElementSize"
 import { Columns2, FileText, Terminal } from "lucide-react"
 import { PillTabs } from "@/components/ui/PillTabs"
+import { BarButton } from "@/components/ui/snap-view/SnapBar"
 import { BARRIER_TOP_PX } from "@/components/ui/top-bar/TopBarFit"
 import { capturePointerDrag } from "@/lib/pointer"
 import { DEVICE_SETTINGS, readDeviceSetting, useDeviceSetting } from "@/lib/settings/deviceSettings"
@@ -17,20 +18,26 @@ import { DEVICE_SETTINGS, readDeviceSetting, useDeviceSetting } from "@/lib/sett
 export type WorkbenchView = "editor" | "split" | "render"
 
 /** Where the editor and the rendered file sit in their panes: same width, same top edge, `height` is the editor's. */
-export type PaneLayout = PdfPageBox & { height: number }
+export type PaneLayout = PdfPageBox & {
+  height: number
+  /** The pane fills a window's or panel's frame, its page has no card of its own. */
+  isFramed?: boolean
+}
 
 /** One of the split's two panes: Neovim's page or the rendered file. */
 export type WorkbenchSide = "editor" | "render"
 
-/** The view, remembered on this device for every workbench tab, and `show(side)`, which brings `side` back when the view hides it. */
-export function useWorkbenchView(): [WorkbenchView, (view: WorkbenchView) => void, (side: WorkbenchSide) => void] {
+/** The view, remembered on this device for every workbench tab, and `show(side)`, which brings `side` back when the view hides it. A framed document has a view of its own, without the split. */
+export function useWorkbenchView(isFramed = false): [WorkbenchView, (view: WorkbenchView) => void, (side: WorkbenchSide) => void] {
   const [view, setView] = useDeviceSetting(DEVICE_SETTINGS.workbenchView)
+  const [framedView, setFramedView] = useDeviceSetting(DEVICE_SETTINGS.workbenchFramedView)
+  const setPane = useCallback((next: WorkbenchView) => { if (next !== "split") setFramedView(next) }, [setFramedView])
   // Reads the view it changes, so a call from an answer that arrived later sees the view of that moment
   const show = useCallback((side: WorkbenchSide) => {
     const current = readDeviceSetting(DEVICE_SETTINGS.workbenchView)
     if (current !== "split" && current !== side) setView("split")
   }, [setView])
-  return [view, setView, show]
+  return isFramed ? [framedView, setPane, setFramedView] : [view, setView, show]
 }
 
 /** Space around each pane's content, the sidebar's: 20 px to the sides (10 here, the split's own padding adds 10) and the bottom, below the top bar the same 14 px the bar keeps above itself (`BARRIER_TOP_PX`). */
@@ -55,10 +62,12 @@ export interface PageResize {
  * - Split view: each page fills its half up to the PDF viewer's `RENDER_WIDTH` cap, centered, so opening a side panel only changes the width
  * - Single view: the page may be dragged wider or narrower (`resize`, remembered on this device for both single views); without a chosen width it is the split's default
  * - `height` ends `PANE_BOTTOM_PX` above the bottom, the rendered pane scrolls inside it
+ * - `isFramed`: the pane fills its frame without margins
  */
-export function usePaneLayout(areaRef: RefObject<HTMLElement | null>, view: WorkbenchView): { layout: PaneLayout; resize: PageResize | null } {
+export function usePaneLayout(areaRef: RefObject<HTMLElement | null>, view: WorkbenchView, isFramed = false): { layout: PaneLayout; resize: PageResize | null } {
   const area = useElementSize(areaRef)
   const [stored, setWidth] = useDeviceSetting(DEVICE_SETTINGS.workbenchPageWidth)
+  if (isFramed) return { layout: { width: Math.floor(area.width), top: 0, bottom: 0, height: area.height, isFramed }, resize: null }
   const chosen = stored !== null && stored >= MIN_PAGE_WIDTH ? stored : null
   const paneWidth = view === "split" ? area.width / 2 : area.width
   const max = Math.max(0, Math.floor(paneWidth - 2 * MARGIN_X))
@@ -102,12 +111,19 @@ export function PageResizeHandles({ layout, resize }: { layout: PaneLayout; resi
 }
 
 const VIEW_OPTIONS = [
-  { value: "editor", label: <Terminal className="h-3.5 w-3.5" />, ariaLabel: "Editor only" },
-  { value: "split", label: <Columns2 className="h-3.5 w-3.5" />, ariaLabel: "Split view" },
-  { value: "render", label: <FileText className="h-3.5 w-3.5" />, ariaLabel: "Preview only" },
+  { value: "editor", icon: Terminal, ariaLabel: "Editor only" },
+  { value: "split", icon: Columns2, ariaLabel: "Split view" },
+  { value: "render", icon: FileText, ariaLabel: "Preview only" },
 ] as const
 
 /** Top-bar switch between editor only, both side by side, and the rendered file only. */
 export function WorkbenchViewSwitch({ view, onChange }: { view: WorkbenchView; onChange: (view: WorkbenchView) => void }) {
-  return <PillTabs options={VIEW_OPTIONS} value={view} onChange={onChange} pillClassName="px-2" />
+  return <PillTabs options={VIEW_OPTIONS.map(({ icon: Icon, ...option }) => ({ ...option, label: <Icon className="h-3.5 w-3.5" /> }))} value={view} onChange={onChange} pillClassName="px-2" />
+}
+
+/** The switch of a framed document's bar: Neovim or the rendered file. */
+export function FramedViewSwitch({ view, onChange }: { view: WorkbenchView; onChange: (view: WorkbenchView) => void }) {
+  return VIEW_OPTIONS.filter(({ value }) => value !== "split").map(({ value, icon, ariaLabel }) => (
+    <BarButton key={value} icon={icon} label={ariaLabel} isPressed={view === value} onClick={() => onChange(value)} />
+  ))
 }

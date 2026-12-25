@@ -1,5 +1,6 @@
 // A thread's widgets (`ThreadWidgets.tsx`): the transcript row, the panel tab and which versions open by themselves.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import type { ReactNode } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { LiveThreadState } from "@/lib/client"
 import type { UiPart } from "@/lib/domain/threads"
@@ -20,8 +21,9 @@ const reportWidgetError = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock("@/lib/client", async (importOriginal) => ({ ...await importOriginal<object>(), liveThread: () => live, reportWidgetError }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
+import { PenLine } from "lucide-react"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
-import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
+import { FilePanelProvider, FilePanelSlot, PinnedPanel } from "@/features/editor/FilePanel"
 import { renderUiPart, type UiPartItem } from "@/features/threads/renderers"
 vi.mock("@/features/editor/RootFileView", () => ({ FilePreview: ({ path }: { path: string }) => <p>shows {path}</p> }))
 
@@ -36,13 +38,14 @@ function version(callId: string, at: string, html: string, title = "Costs"): UiP
 
 const setParts = (uiParts: UiPart[]) => live.set({ isLoaded: true, thread: { uiParts } } as unknown as LiveThreadState)
 
-function renderThread(rows: UiPart[], isActive = true) {
+function renderThread(rows: UiPart[], isActive = true, cover: ReactNode = null) {
   return render(
     <TabContext.Provider value={{ tab: { id: "tab-1" }, isActive } as TabContextValue}>
       <FilePanelProvider>
         <ThreadWidgets threadId="t1">
           {rows.map((part) => <div key={part.callId}>{renderUiPart({ ...part, kind: "uiPart", itemId: part.callId } as UiPartItem, () => null)}</div>)}
         </ThreadWidgets>
+        {cover}
         <FilePanelSlot />
       </FilePanelProvider>
     </TabContext.Provider>,
@@ -76,6 +79,17 @@ it("opens a version that arrives live and updates the open tab", () => {
 
   act(() => setParts([version("v1", LATER, "<p>12</p>"), version("v2", LATER, "<p>13</p>")]))
   expect(frame()?.srcdoc).toContain("<p>13</p>")
+})
+
+it("leaves a canvas over the panel when a version arrives, until its row is clicked", () => {
+  const part = version("v1", LATER, "<p>12</p>")
+  setParts([])
+  renderThread([part], true, <PinnedPanel id="canvas" label="Canvas" icon={PenLine} order={6} isHeld revealKey="1">drawing</PinnedPanel>)
+  act(() => setParts([part]))
+  expect(frame()).not.toBeNull()
+  expect(screen.getByText("drawing").closest(".hidden")).toBeNull()
+  fireEvent.click(screen.getAllByRole("button", { name: "Costs" }).find((button) => !button.closest("aside"))!)
+  expect(screen.getByText("drawing").closest(".hidden")).not.toBeNull()
 })
 
 it("opens nothing by itself for parts read late or while the tab is in the background", () => {

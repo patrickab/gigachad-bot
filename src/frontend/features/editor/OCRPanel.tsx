@@ -3,6 +3,7 @@
 "use client"
 
 import { useRef, useState, useCallback } from "react"
+import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { motion, AnimatePresence } from "framer-motion"
 import { X, Check, ChevronLeft, ChevronRight } from "lucide-react"
@@ -38,11 +39,12 @@ export function OCRPanel({ image, model, onComplete, onClose }: OCRPanelProps) {
     setOutput("")
   }
 
+  const isOwnKeyTarget = useIsOwnKeyTarget()
   // While awaiting a new image, a pasted image restarts OCR
   useEventListener("window", "paste", (e) => {
     const item = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith("image/"))
     const blob = item?.getAsFile()
-    if (!blob) return
+    if (!blob || !isOwnKeyTarget(e.target)) return
     e.preventDefault()
     blobToDataUrl(blob).then(setImg).catch(() => {})
   }, { active: !img })
@@ -55,6 +57,7 @@ export function OCRPanel({ image, model, onComplete, onClose }: OCRPanelProps) {
   }, [output, onComplete])
 
   useEventListener("document", "keydown", (e) => {
+    if (!isOwnKeyTarget(e.target)) return
     if (e.key === "Enter" && isModKey(e)) {
       e.preventDefault()
       doConfirm()

@@ -6,6 +6,7 @@
 "use client"
 
 import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import "@gigachad/chat-ui/turn.css"
 import { useColumnWidth } from "@/components/ui/columnResize"
 import { roundedPageClip, useTopBarFit } from "@/components/ui/top-bar/TopBarFit"
@@ -381,9 +382,10 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     scrollers.add(scrollRef)
     return () => { scrollers.delete(scrollRef) }
   }, [])
+  const isOwnKeyTarget = useIsOwnKeyTarget()
   // Capture phase so these shortcuts win over editor and input handlers
   useEventListener("window", "keydown", (event) => {
-    if (isTerminalKeyEvent(event) || claimedKeys.has(event)) return
+    if (isTerminalKeyEvent(event) || claimedKeys.has(event) || !isOwnKeyTarget(event.target)) return
     const own = scrollRef.current?.parentElement
     const surface = columnSurfaceOf(event.target)
     if (!own || (surface ? surface !== own : isTextField(event.target))) return

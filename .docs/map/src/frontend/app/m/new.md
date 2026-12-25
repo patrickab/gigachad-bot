@@ -10,7 +10,7 @@
 
 | Name                          | Description |
 | ----------------------------- | --- |
-| [`page.tsx`](new/page.tsx.md) | The phone's new-session screen `/m/new?kind=agent\|chat\|task&repo=&lt;path>&text=&lt;first text>` (contract mobile-ui), all… |
+| [`page.tsx`](new/page.tsx.md) | The phone page `/m/new` that starts a new agent session, chat or factory task. |
 
 ## Imports from
 

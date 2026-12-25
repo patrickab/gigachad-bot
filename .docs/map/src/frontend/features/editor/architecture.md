@@ -72,15 +72,16 @@ A project's architecture is written in LikeC4, a text language kept in `.c4` fil
 ## Imported by
 
 - [`src/frontend/app/_components/`](../../app/_components.md)
+- [`src/frontend/features/editor/`](../editor.md)
 - [`src/frontend/features/editor/canvas/attachments/`](canvas/attachments.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyArchitectureWindow`](architecture/LazyArchitectureWindow.ts.md#interface-LazyArchitectureWindow) | constant | ×2 | ×2 | Own module, like LazyAnnotatedPdfViewer: a static import would pull React Flow, libavoid and the diagram surface into… | `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` |
+| [`LazyArchitectureWindow`](architecture/LazyArchitectureWindow.ts.md#interface-LazyArchitectureWindow) | constant | ×3 | ×3 | Own module, like LazyAnnotatedPdfViewer: a static import would pull React Flow, libavoid and the diagram surface into… | `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` |
 
-**`LazyArchitectureWindow`** · `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` · constant · ×2 files · ×2 uses
+**`LazyArchitectureWindow`** · `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` · constant · ×3 files · ×3 uses
 
 ```ts
 export const LazyArchitectureWindow

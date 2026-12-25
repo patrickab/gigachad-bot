@@ -1,6 +1,17 @@
 # `src/frontend/features/mobile/thread/ThreadScreen.tsx`
 
-One agent thread on the phone (`/m/thread`): its chat, the changes of its worktree and the factory work it supervises…
+The phone screen of one agent thread, with its chat, its worktree changes and its factory work.
+
+Consumes:
+- The thread's live state, the list of all sessions and the thread's workspace state
+
+Provides:
+- One screen with a title that switches to another recent session and a menu of session actions
+
+Facts:
+- The chat stays mounted under the other views, so its draft and place survive
+- It reads the whole session list to find its own row and to list recent sessions
+- Seeing the thread clears its unread mark
 
 ## Directory
 

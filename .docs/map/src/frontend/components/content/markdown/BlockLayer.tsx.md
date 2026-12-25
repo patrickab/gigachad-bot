@@ -35,6 +35,9 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/markdown/sourceBlocks.ts`](sourceBlocks.ts.md)
+- [`src/frontend/components/ui/composerEditor/liveMath.ts`](../../ui/composerEditor/liveMath.ts.md)
+- [`src/frontend/components/ui/composerEditor/markdownDraft.ts`](../../ui/composerEditor/markdownDraft.ts.md)
+- [`src/frontend/components/ui/composerEditor/markdownEditing.ts`](../../ui/composerEditor/markdownEditing.ts.md)
 - [`src/frontend/packages/chat-ui/src/index.ts`](../../../packages/chat-ui/src/index.ts.md)
 
 ## Imported by
@@ -45,17 +48,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BlockLayer`](#interface-BlockLayer) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/BlockLayer.tsx:52-126` |
+| [`BlockLayer`](#interface-BlockLayer) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/BlockLayer.tsx:100-184` |
 
 <a id="interface-BlockLayer"></a>
 
-**`BlockLayer`** · `src/frontend/components/content/markdown/BlockLayer.tsx:52-126` · function · ×1 files · ×1 uses
+**`BlockLayer`** · `src/frontend/components/content/markdown/BlockLayer.tsx:100-184` · function · ×1 files · ×1 uses
 
 ```tsx
-export function BlockLayer({ root, readSource, writeSource, onEditingChange }: {
+export function BlockLayer({ root, readSource, writeSource, savesWhileTyping = false, onEditingChange }: {
   root: RefObject<HTMLDivElement | null>
   readSource: () => string
   writeSource: (next: string) => void
+  savesWhileTyping?: boolean
   onEditingChange?: (cancel: (() => void) | null) => void
 })
 ```

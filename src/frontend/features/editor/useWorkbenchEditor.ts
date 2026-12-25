@@ -42,6 +42,10 @@ interface WorkbenchEditor {
   loadError: FileLoadFailure | null
   /** The shown file's text on disk as last read or saved, null while unknown. */
   shownText: string | null
+  /** The shown file's text in Neovim while it has unsaved edits, null otherwise. Markdown files only. */
+  unsavedText: string | null
+  /** Put the edit from `base` to `next` into the shown file's buffer, unsaved. False while the session is not open. */
+  editUnsaved: (next: string, base: string) => boolean
   /** Every file open in Neovim and its text on disk as last read or saved. */
   synced: RefObject<ReadonlyMap<string, string>>
   /** Read the open file at `path` and take what it holds now like a change from outside. Never rejects. */
@@ -247,6 +251,8 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
     content: startText ?? null,
     loadError,
     shownText: synced.get(path) ?? null,
+    unsavedText: editor.unsaved.get(path) ?? null,
+    editUnsaved: useCallback((next, base) => sendCommand({ type: "edit_content", content: next, base, path }), [sendCommand, path]),
     synced: syncedRef,
     refresh: pull,
     send,

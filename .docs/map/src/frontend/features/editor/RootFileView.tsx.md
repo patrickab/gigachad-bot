@@ -34,6 +34,8 @@ Facts:
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/content/PlotElement.tsx`](../../components/content/PlotElement.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
+- [`src/frontend/components/ui/snap-view/defineSnapView.ts`](../../components/ui/snap-view/defineSnapView.ts.md)
 - [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../components/ui/top-bar/TopBarSlots.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
@@ -41,6 +43,7 @@ Facts:
 - [`src/frontend/features/editor/FilePanel.tsx`](FilePanel.tsx.md)
 - [`src/frontend/features/editor/NeovimEditor.tsx`](NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/RawFileView.tsx`](RawFileView.tsx.md)
+- [`src/frontend/features/editor/snapViews.tsx`](snapViews.tsx.md)
 - [`src/frontend/features/editor/useWorkbenchEditor.ts`](useWorkbenchEditor.ts.md)
 - [`src/frontend/features/notebook/NotebookDocument.tsx`](../notebook/NotebookDocument.tsx.md)
 - [`src/frontend/features/notebook/notebookTextStore.ts`](../notebook/notebookTextStore.ts.md)
@@ -52,6 +55,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/editor/FilePanel.tsx`](FilePanel.tsx.md)
+- [`src/frontend/features/editor/snapViews.tsx`](snapViews.tsx.md)
 - [`src/frontend/features/mobile/files/FileReader.tsx`](../mobile/files/FileReader.tsx.md)
 - [`src/frontend/features/pi/ThreadWidgets.tsx`](../pi/ThreadWidgets.tsx.md)
 
@@ -59,13 +63,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilePreview`](#interface-FilePreview) | function | ×0 | ×0 | `path` to look at, never to edit: image and PDF as such, plots as figures, HTML as an isolated page, other text… | `src/frontend/features/editor/RootFileView.tsx:60-63` |
-| [`RootFileView`](#interface-RootFileView) | function | ×0 | ×0 | Show `path` (absolute, inside a file root): image and PDF as such, text in Neovim (setting on) or read-only. | `src/frontend/features/editor/RootFileView.tsx:48-54` |
-| [`RootFileViewProps`](#interface-RootFileViewProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/RootFileView.tsx:39-45` |
+| [`FilePreview`](#interface-FilePreview) | function | ×0 | ×0 | `path` to look at, never to edit: image and PDF as such, plots as figures, HTML as an isolated page, other text… | `src/frontend/features/editor/RootFileView.tsx:68-71` |
+| [`RootFileView`](#interface-RootFileView) | function | ×0 | ×0 | Show `path` (absolute, inside a file root): image and PDF as such, text in Neovim (setting on) or read-only. | `src/frontend/features/editor/RootFileView.tsx:52-58` |
+| [`RootFileViewProps`](#interface-RootFileViewProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/RootFileView.tsx:43-49` |
 
 <a id="interface-FilePreview"></a>
 
-**`FilePreview`** · `src/frontend/features/editor/RootFileView.tsx:60-63` · function · ×0 files · ×0 uses
+**`FilePreview`** · `src/frontend/features/editor/RootFileView.tsx:68-71` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FilePreview({ path, title }: { path: string; title: string })
@@ -75,7 +79,7 @@ export function FilePreview({ path, title }: { path: string; title: string })
 
 <a id="interface-RootFileView"></a>
 
-**`RootFileView`** · `src/frontend/features/editor/RootFileView.tsx:48-54` · function · ×0 files · ×0 uses
+**`RootFileView`** · `src/frontend/features/editor/RootFileView.tsx:52-58` · function · ×0 files · ×0 uses
 
 ```tsx
 export function RootFileView(props: RootFileViewProps)
@@ -85,7 +89,7 @@ Show `path` (absolute, inside a file root): image and PDF as such, text in Neovi
 
 <a id="interface-RootFileViewProps"></a>
 
-**`RootFileViewProps`** · `src/frontend/features/editor/RootFileView.tsx:39-45` · interface · ×0 files · ×0 uses
+**`RootFileViewProps`** · `src/frontend/features/editor/RootFileView.tsx:43-49` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface RootFileViewProps

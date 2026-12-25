@@ -46,6 +46,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DocumentChat`](#interface-DocumentChat) | function | ×2 | ×2 | One file's chat (`useDocumentChat`) in the tab's file panel: the docked `ThreadView` below a compact header. | `src/frontend/features/workbench/DocumentChat.tsx:122-160` |
+| [`SessionMenu`](#interface-SessionMenu) | function | ×1 | ×1 | The file's threads and a button starting a new one, for the chat panel's header. | `src/frontend/features/workbench/DocumentChat.tsx:36-111` |
 
 <a id="interface-DocumentChat"></a>
 
@@ -69,3 +70,16 @@ One file's chat (`useDocumentChat`) in the tab's file panel: the docked `ThreadV
 - A new thread starts on the shown thread's model and thinking level
 - `insertion` (a quote, a canvas screenshot) goes into the composer once the thread is ready
 - A PDF whose text is still extracted shows that instead of the thread until it is ready (`pending`); one whose extraction failed says so above the thread
+
+<a id="interface-SessionMenu"></a>
+
+**`SessionMenu`** · `src/frontend/features/workbench/DocumentChat.tsx:36-111` · function · ×1 files · ×1 uses
+
+```tsx
+export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: () => void })
+```
+
+The file's threads and a button starting a new one, for the chat panel's header.
+
+- The list loads each time the menu opens (a new thread announces no list change): the file's linked threads, newest first
+- The trash button archives a thread, archiving the shown one starts a new thread

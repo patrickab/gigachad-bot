@@ -1,0 +1,47 @@
+# SnapView
+
+Any content as a window that floats over the app and snaps into the left sidebar, the side panel or a tab.
+
+```tsx
+export const plotView = defineSnapView({
+  kind: "plot",                       // stored with every open view: never rename it
+  noun: "plot",                       // "Close plot", "Float plot"
+  icon: ChartLine,
+  useTitle: ({ path }) => baseName(path),
+  render: ({ path }) => <LazyPlot path={path} />,
+  tabItem: ({ path, projectSlug }) => ({ kind: "document", path, projectSlug }), // optional: "Open as tab"
+})
+
+openSnapView(plotView, { path, projectSlug })
+```
+
+- The app must import the definition at its start (`AppShell`), or a reload does not find the kind again
+- `render` fills its box and loads heavy code with `next/dynamic`
+- Moving between window, sidebar and side panel never remounts the content: an embedded page keeps its state. This relies on `Element.moveBefore`; a browser without it reloads embedded pages. "Open as tab" renders the tab's own surface anew
+- The content lies outside every tab: `useTabId()` is null there, and `useTab()` throws
+- `path` identifies the view within its kind and project. Set `showsFile: false` when it is no file
+- `hasControls` gives the bar a place for the content's own buttons (`InSnapBar`)
+- A surface that shows the same content offers `FloatViewButton` (`app/_components`) or a `PinnedPanel` with `detach`
+
+## Content that must keep living in its tab
+
+The workbench's document holds unsaved Neovim text, which ends with its component. So its tab renders it wherever it shows (`features/workbench/snapWorkbenchView.tsx`):
+
+- The kind has no `render`. The tab renders `OwnSnapContent` with a `SnapSlot` for the time no frame shows it, and opens it with `floatOwnView`
+- Closing its window only puts it away (`PUT_AWAY`); `returnView` gives it back to the tab. It ends with the tab
+- `TabManager` keeps such a tab mounted and opens other things beside it (`busyTabs`)
+
+| File | Owns |
+|---|---|
+| `defineSnapView.ts` | The kinds and `openSnapView` |
+| `openViews.ts` | Which views are open and where, kept over a reload |
+| `SnapContent.tsx` | The one place that renders content, and the slots it moves between |
+| `SnapWindows.tsx`, `SnapBar.tsx` | Floating windows, landing shapes, the flight into place |
+| `magnet.ts`, `detachDrag.ts` | Snap areas, stretch, resistance, dragging out |
+| `SidebarView.tsx` | The left sidebar; the side panel's tabs are `features/editor/DockedViews.tsx` |
+
+## The frame's look
+
+- The frame is one rounded card (`frame.ts`): a bar, a straight line, the content. In the sidebar and the side panel the panel is the card
+- Content brings no card or margin of its own: `TextDocumentEditor` takes `isFramed`, a PDF lies in a `pdf-flush` element
+- The card has the color of a document page. Content that needs the app's background sets it itself, like the canvas

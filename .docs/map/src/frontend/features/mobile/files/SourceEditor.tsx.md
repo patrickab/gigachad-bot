@@ -1,6 +1,18 @@
 # `src/frontend/features/mobile/files/SourceEditor.tsx`
 
-A text file edited in place at phone width: a plain text field with line wrapping, saved by its button.
+Plain text editor for a disk file at phone width, saved by a button.
+
+Consumes:
+- The shared file document hook for load, follow and save
+- The root file write API, given the text the edit was made from
+- Browser storage of an unsaved edit
+
+Provides:
+- An unsaved edit kept on the device and restored, with its original base, on the next opening
+- A note when the file changed on disk while an edit is open
+
+Facts:
+- A restored edit keeps the text it began from as base, so a change made meanwhile is merged or refused instead of overwritten
 
 ## Directory
 

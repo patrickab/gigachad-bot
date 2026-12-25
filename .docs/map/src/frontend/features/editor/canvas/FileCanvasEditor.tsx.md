@@ -42,6 +42,7 @@ Facts:
 
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/contexts/KeyScope.tsx`](../../../contexts/KeyScope.tsx.md)
 - [`src/frontend/contexts/ProjectContext.tsx`](../../../contexts/ProjectContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/editor/EditorShell.tsx`](../EditorShell.tsx.md)
@@ -65,11 +66,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileCanvasEditor`](#interface-FileCanvasEditor) | function | ×0 | ×0 | Full-screen overlay for a file-root canvas: loads through the file viewer, autosaves to the same file. | `src/frontend/features/editor/canvas/FileCanvasEditor.tsx:44-125` |
+| [`FileCanvasEditor`](#interface-FileCanvasEditor) | function | ×0 | ×0 | Full-screen overlay for a file-root canvas: loads through the file viewer, autosaves to the same file. | `src/frontend/features/editor/canvas/FileCanvasEditor.tsx:45-127` |
 
 <a id="interface-FileCanvasEditor"></a>
 
-**`FileCanvasEditor`** · `src/frontend/features/editor/canvas/FileCanvasEditor.tsx:44-125` · function · ×0 files · ×0 uses
+**`FileCanvasEditor`** · `src/frontend/features/editor/canvas/FileCanvasEditor.tsx:45-127` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FileCanvasEditor({ path, slug, onClose, onModeLabel }: FileCanvasEditorProps)

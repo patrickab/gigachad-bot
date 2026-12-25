@@ -42,7 +42,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SourceBlock`](#interface-SourceBlock) | interface | ×1 | ×2 |  | `src/frontend/components/content/markdown/sourceBlocks.ts:9` |
+| [`SourceBlock`](#interface-SourceBlock) | interface | ×1 | ×1 |  | `src/frontend/components/content/markdown/sourceBlocks.ts:9` |
 | [`blocksShownBy`](#interface-blocksShownBy) | function | ×1 | ×1 | The blocks of `source`, or null when they are not one to one what `elements` show. | `src/frontend/components/content/markdown/sourceBlocks.ts:50-55` |
 | [`sourceBlocks`](#interface-sourceBlocks) | function | ×1 | ×1 | The blocks of `source` in order. An HTML element spread over blank lines (`&lt;details>`) is one block with all it holds. | `src/frontend/components/content/markdown/sourceBlocks.ts:28-31` |
 | [`withBlock`](#interface-withBlock) | function | ×1 | ×1 | `source` with `block` replaced by `text`; an emptied block goes with the blank lines after it. | `src/frontend/components/content/markdown/sourceBlocks.ts:85-89` |
@@ -50,7 +50,7 @@ Facts:
 
 <a id="interface-SourceBlock"></a>
 
-**`SourceBlock`** · `src/frontend/components/content/markdown/sourceBlocks.ts:9` · interface · ×1 files · ×2 uses
+**`SourceBlock`** · `src/frontend/components/content/markdown/sourceBlocks.ts:9` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SourceBlock

@@ -6,6 +6,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import { cn, errorMessage, isModKey } from "@/lib/utils"
 import { AssistedConsoleEditor } from "./AssistedConsoleEditor"
 import { NeovimEditor, useNeovimTerminal } from "./NeovimEditor"
@@ -22,6 +23,7 @@ import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { TEXT_CODEC, isRefusedOverStored, useRootFileDocument } from "@/hooks/useRootFileDocument"
 import { fileContentOf } from "@/lib/domain/fileContent"
 import { ARTIFACT_FILL, followFileLink, useEditorView } from "./useEditorView"
+import { useSavesOnMove } from "./openDocuments"
 import { usePreviewEdits } from "./usePreviewEdits"
 import { ShowAsToggle, ViewPills } from "./EditorViewSwitch"
 import { EditorShell } from "./EditorShell"
@@ -43,6 +45,8 @@ export interface DocumentEditorProps {
   onModeLabel?: (label: string) => void
   onNavigate?: (path: string) => void
   model?: string
+  /** Its frame already is a page's card: no margin and card of its own. */
+  isFramed?: boolean
 }
 
 /** Whether the preview shows the text itself: wiki links and images are resolved by the backend, so its text is not the source an edit could go into. */
@@ -75,7 +79,7 @@ export function ArchitectureSourceEditor(props: DocumentEditorProps) {
 }
 
 /** Text document editor; `persistOverride` replaces the default document write. */
-export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverride, onModeLabel, onNavigate, model }: DocumentEditorProps) {
+export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverride, onModeLabel, onNavigate, model, isFramed = false }: DocumentEditorProps) {
   const isActive = useTabActive()
   const neovim = useNeovimSetting()
   // Counts the saves and followed changes, each of which outdates the rendered copy
@@ -146,19 +150,34 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
     return stored
   }, [store, onSaved])
   // Neovim's buffer holds the text while it runs, so there an edit in the preview goes to disk and is merged like any change on disk
+  const { send: sendToNeovim } = neovimSession
+  const unsaved = neovimSession.unsaved.get(path) ?? null
   const previewEdits = usePreviewEdits({
     text: content,
+    unsaved,
+    editUnsaved: useCallback((next, base) => sendToNeovim({ type: "edit_content", content: next, base, path }), [sendToNeovim, path]),
     write: writePreviewEdit,
     refresh,
     report: setPreviewNotice,
   })
   const handlePreviewEdit = neovim.enabled ? previewEdits.edit : handleTextChange
 
+  const { saveUnsaved } = neovimSession
+  const { run: saveBeforeMove, error: moveError } = useAsyncAction(async () => {
+    if (neovim.enabled) {
+      // An edit still on its way to Neovim would miss the save
+      if (!await previewEdits.settled()) throw new Error("The last edit was not saved, so the document stays here")
+      await saveUnsaved(path)
+    } else if (isLoaded && !loadError) await persist(content, true)
+  }, "The text could not be saved, so the document stays here")
+  useSavesOnMove(path, saveBeforeMove)
+
+  const isOwnKeyTarget = useIsOwnKeyTarget()
   useEventListener("document", "keydown", (event) => {
     if (!isActive) return
     if (!neovim.enabled && isModKey(event) && (event.key === "s" || event.key === "Enter")) {
       event.preventDefault()
-      handleSave()
+      if (isOwnKeyTarget(event.target)) handleSave()
     }
   })
 
@@ -186,7 +205,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
       {isPlot
         ? fileContent.kind === "plot" ? <PlotElement figure={fileContent.figure} fill /> : <p className="text-xs text-danger">This plot file is not valid Plotly JSON.</p>
         : language === "markdown" && isShownAsWritten(content)
-          ? <LaTeXMarkdown outline content={previewEdits.shownText ?? content} onContentChange={handlePreviewEdit} />
+          ? <LaTeXMarkdown outline content={previewEdits.shownText ?? content} onContentChange={handlePreviewEdit} savesWhileTyping />
           : <LaTeXMarkdown outline content={needsRenderedCopy ? renderedCopy ?? content : content} />}
     </div>
   )
@@ -209,12 +228,12 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
     </div>
   )
 
-  const notice = saveError || previewNotice
+  const notice = saveError || moveError || previewNotice
   return (
     <EditorShell transparent>
       {/* Barrier surface: the page keeps the workbench's margins and rounded corners, text scrolls inside it */}
-      <div className={cn("flex min-h-0 flex-1 flex-col", PAGE_GUTTER)}>
-        <div className={cn("relative flex min-h-0 flex-1 flex-col", PAGE_CLASS)}>
+      <div className={cn("flex min-h-0 flex-1 flex-col", !isFramed && PAGE_GUTTER)}>
+        <div className={cn("relative flex min-h-0 flex-1 flex-col", !isFramed && PAGE_CLASS)}>
           {editorBody}
           <div className="absolute top-2 right-3 z-10 flex items-center gap-1">
             {notice && <span role="alert" className="max-w-[min(60ch,60vw)] text-right text-[10px] leading-snug text-danger">{notice}</span>}

@@ -1,10 +1,11 @@
 // The app sidebar's frame, always mounted: the panel, the file mount dialog and the re-reads of a tab switch.
 // - Collapsed it costs next to nothing: `SidebarBody`, which reads and shows everything, mounts on the first opening. Once
 //   the panel is shut again it is hidden, not unmounted: its state and scroll position stay, its effects and subscriptions end
+// - `cover` fills the panel in the body's place, which stands still meanwhile as if shut
 // - What must work with the sidebar closed belongs here, not in the body (dialogs, `useActivationReads`)
 "use client"
 
-import { Activity, memo, useEffect, useRef, useState, type ComponentProps } from "react"
+import { Activity, memo, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { SidePanel } from "@/components/ui/SidePanel"
 import { TabContext, useTab, type TabContextValue } from "@/contexts/TabContext"
 import { addFileRoot, cloneFileRoot } from "@/lib/client"
@@ -32,7 +33,7 @@ const SidebarContent = memo(function SidebarContent({ mode, frontTab, body }: Si
   </Activity>
 }, (previous, next) => next.collapsed && previous.mode === next.mode)
 
-export function Sidebar(props: SidebarBodyProps) {
+export function Sidebar({ cover, ...props }: SidebarBodyProps & { cover?: ReactNode }) {
   const { collapsed, width, setWidth } = useSidebar()
   const frontTab = useTab()
   const tabId = frontTab.tab.id
@@ -47,11 +48,13 @@ export function Sidebar(props: SidebarBodyProps) {
     if (focused instanceof HTMLElement && panel.current?.contains(focused)) focused.blur()
   }, [tabId])
 
+  const isCovered = Boolean(cover)
   return <>
     <SidePanel ref={panel} side="left" open={!collapsed} width={width} onWidthChange={setWidth} label="Sidebar" className="z-10"
       onShut={() => setContent((current) => current === "visible" ? "hidden" : current)}>
-      {content !== "unopened" && <SidebarContent mode={content} collapsed={collapsed} frontTab={frontTab}
+      {content !== "unopened" && <SidebarContent mode={isCovered ? "hidden" : content} collapsed={collapsed || isCovered} frontTab={frontTab}
         body={{ ...props, onAddFileMount: () => setFileMountPickerOpen(true) }} />}
+      {cover}
     </SidePanel>
     <FileMountPicker open={fileMountPickerOpen} onClose={() => setFileMountPickerOpen(false)}
       onConfirm={(path) => mountThen(() => addFileRoot(path))} onClone={(url) => mountThen(() => cloneFileRoot(url))} />

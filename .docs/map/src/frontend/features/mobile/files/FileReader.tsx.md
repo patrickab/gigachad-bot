@@ -1,6 +1,13 @@
 # `src/frontend/features/mobile/files/FileReader.tsx`
 
-A file to look at on the phone, following it on disk: a PDF with touch zoom, image and HTML as such, other text…
+Shows a file from disk on the phone, choosing the PDF view or the general file preview by its kind.
+
+Consumes:
+- The desktop's file preview from the editor feature, loaded on first use
+- The phone's PDF view
+
+Provides:
+- A file view that needs only a path and a title
 
 ## Directory
 

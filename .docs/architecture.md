@@ -419,6 +419,7 @@ any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
 - Prompts are `templates/workbench/<kind>.md`, carried by the role. The backend never renders them.
 - Chats are linked to a file, a LaTeX project folder or a canvas in `workbench/chats.json`, owned by `lib/workbench/links.py`; renames rewrite it in SQL (`lib/project_rename.py`). After a move the next message tells the agent the new path.
 - A rename keeps the workbench and its Neovim session mounted, so unsaved text survives.
+- The document can leave the tab for a window, the side panel or the sidebar while the chat fills the tab. The tab goes on rendering it, so Neovim and a build are not restarted (`components/ui/snap-view/README.md`). Notebooks stay in their tab.
 - `lib/file_watch.py` watches a file through its parent folder: a watch on the file itself misses saves that replace it by rename. Each folder's watch runs on while the followed set changes; a path that joins one is reported once, since a write before it would go unseen.
 - Users who share a project slug share its workbench folder.
 - Moving hosts needs the same absolute `GIGACHAD_BASE_DIR`, plus `~/.pi/agent/sessions`, `~/.pi/agent/harness-bridge` (archived and pinned marks, thread setups), `~/.pi/agent/factory/sessions` and `~/.local/state/gigachad-bot/threads`.

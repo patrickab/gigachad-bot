@@ -13,7 +13,7 @@ import { useModeLabel } from "@/hooks/useModeLabel"
 import { writeRootFile } from "@/lib/client"
 import { baseName } from "@/lib/paths"
 import { cn } from "@/lib/utils"
-import { PREVIEW_PAGE } from "./pages"
+import { FRAMED_PAGE, PREVIEW_PAGE } from "./pages"
 import { useWorkbenchNotice, type ReportNotice } from "./useWorkbenchNotice"
 import { Workbench, type WorkbenchPane, type WorkbenchProps } from "./Workbench"
 
@@ -28,13 +28,15 @@ interface MarkdownWorkbenchProps extends Omit<WorkbenchProps, "renderPane" | "st
 const CENTERED_NOTE = "flex h-full items-center justify-center text-xs text-ink-faint"
 
 /** The rendered Markdown on a page like a PDF page, lined up with the editor. Pages longer than the pane scroll, artifacts fill the page. */
-function MarkdownPage({ path, layout, text, loadError, refresh, onNavigate, onNotice }: WorkbenchPane & {
+function MarkdownPage({ path, layout, text, unsaved, editUnsaved, loadError, refresh, onNavigate, onNotice }: WorkbenchPane & {
   path: string
   onNavigate: (path: string) => void
   onNotice: ReportNotice
 }) {
   const { shownText, edit } = usePreviewEdits({
     text,
+    unsaved,
+    editUnsaved,
     write: useCallback((next, base) => writeRootFile(path, next, base), [path]),
     refresh: useCallback(() => refresh(path), [path, refresh]),
     report: useCallback((notice) => onNotice("preview", notice), [onNotice]),
@@ -46,10 +48,10 @@ function MarkdownPage({ path, layout, text, loadError, refresh, onNavigate, onNo
     <div className="h-full overflow-y-auto" onClick={(event) => followFileLink(event, onNavigate)}>
       <div style={{ paddingTop: layout.top, paddingBottom: layout.bottom }}>
         <div
-          className={cn("mx-auto", PREVIEW_PAGE, artifact && ARTIFACT_FILL)}
+          className={cn("mx-auto", PREVIEW_PAGE, layout.isFramed && FRAMED_PAGE, artifact && ARTIFACT_FILL)}
           style={{ width: layout.width, minHeight: layout.height, height: artifact ? layout.height : undefined }}
         >
-          {artifact ? <LaTeXMarkdown content={shownText} /> : <LaTeXMarkdown outline content={shownText} onContentChange={edit} />}
+          {artifact ? <LaTeXMarkdown content={shownText} /> : <LaTeXMarkdown outline content={shownText} onContentChange={edit} savesWhileTyping />}
         </div>
       </div>
     </div>
@@ -59,7 +61,7 @@ function MarkdownPage({ path, layout, text, loadError, refresh, onNavigate, onNo
 /**
  * One `.md` file in the workbench: Neovim, its rendered preview and the Pi chat drawer.
  *
- * - The preview renders the synced text, so it follows every save and every agent edit
+ * - The preview renders what Neovim holds: unsaved typing shows at once, and every save and agent edit
  * - An edit in the preview is written to the file, merged with changes made there meanwhile; Neovim takes it like any change from outside, merged into unsaved edits
  * - An edit refused because the same lines changed is told in the notice
  * - Mermaid and markmap documents fill the page height

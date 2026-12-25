@@ -1,6 +1,16 @@
 # `src/frontend/features/threads/sessionCheckouts.ts`
 
-Which checkout, folder and worktree a session belongs to, and the checkouts under `~/git` these rules read.
+Decides which checkout, folder and worktree an agent session is shown under, on desktop and phone.
+
+Consumes:
+- The backend's list of repositories under `/api/pi/repos`
+
+Provides:
+- One naming of a session's repository and worktree for sidebar, pickers and phone
+
+Facts:
+- Every component that mounts the repository read reads the list again; reads that overlap share one request
+- The factory's numbered worktrees are never shown as a worktree name
 
 ## Directory
 

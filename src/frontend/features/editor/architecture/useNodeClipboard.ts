@@ -2,13 +2,14 @@
 // names them to the surface, which selects them once their flow nodes exist.
 import { useRef, type RefObject } from "react"
 import { useEventListener } from "@/hooks/useEventListener"
+import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import { useTabActive } from "@/contexts/TabContext"
 import { isEditableTarget, isModKey } from "@/lib/utils"
 import type { DiagramGraph, DiagramNode } from "./diagramGraph"
 import type { GraphFlowNode } from "./architectureFlow"
 import { duplicateNodes, takesNewNode } from "./graphEdits"
 
-/** Ctrl+C, Ctrl+V and Ctrl+D on the surface's selected nodes, while `enabled` and the tab is shown. */
+/** Ctrl+C, Ctrl+V and Ctrl+D on the surface's selected nodes, while `enabled` and the tab is shown, for presses in the surface's own `KeyScope`. */
 export function useNodeClipboard({ graphRef, nodes, emit, selectCopies, topLevelDrawing, enabled }: {
   graphRef: RefObject<DiagramGraph>
   /** The flow nodes, whose `selected` flags name the selection. */
@@ -20,6 +21,7 @@ export function useNodeClipboard({ graphRef, nodes, emit, selectCopies, topLevel
   enabled: boolean
 }) {
   const active = useTabActive()
+  const isOwnKeyTarget = useIsOwnKeyTarget()
   // A snapshot, not ids: a paste repeats what was copied, even after the
   // originals are edited or deleted.
   const clipboardRef = useRef<DiagramNode[]>([])
@@ -27,7 +29,7 @@ export function useNodeClipboard({ graphRef, nodes, emit, selectCopies, topLevel
     if (!isModKey(event)) return
     const key = event.key.toLowerCase()
     if (key !== "d" && key !== "c" && key !== "v") return
-    if (isEditableTarget(event.target)) return
+    if (isEditableTarget(event.target) || !isOwnKeyTarget(event.target)) return
     const occupied = graphRef.current.nodes.map((node) => node.id)
     const copiesOf = (sources: readonly DiagramNode[]) =>
       duplicateNodes(sources.filter((node) => takesNewNode(node.parent, topLevelDrawing)), occupied)

@@ -13,6 +13,8 @@ Provides:
 - The list of the package's entries, among them `harness-bridge/schema` for Pi's schema library
 - The file formats and merge rules of role files and place files, with their validation errors
 - The consumer's duties: complete a resolved place's Pi extras before the engine gets it, re-resolve a place only between turns, bind a tool grant before the first send, revoke tokens at a session's end, count the usage of `btw` and `handoff` itself
+- The tool server's optional listing per role and ordered calls within a thread, with what the order relies on and how long a call waits
+- The systemd slice a session's Pi process can be put in, and its default
 - Who may start the Pi service: a consumer whose systemd unit ends its whole cgroup connects with `runningServiceOnly` and leaves the start to a long-lived process
 - That one Pi service serves a state dir until its shutdown is complete, and the limits of that: Linux only, one network namespace, a hanging shutdown blocks the state dir
 - When the service removes idle session event logs, after which an older session cursor is `cursor_expired`
