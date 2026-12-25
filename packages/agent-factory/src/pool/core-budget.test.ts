@@ -1,15 +1,20 @@
 /**
  * The machine's core budget: who may start as a table over the pure decision, the bookings in a factory home of each
- * test's own.
+ * test's own. The test of the enforced limit is skipped without a systemd user manager.
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CoreBooking } from "../answers.ts";
+import { isUserManagerReachable, userRuntimeDirectory } from "../base/control-group.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 import { until } from "../task/core-test-kit.ts";
 import { type CoreClaim, claimsToStart, type CoreRequest, isWaitingForCores, lookCores, type MachineBudget, OVERTAKING_LIMIT_MS, runBooked } from "./core-budget.ts";
+
+/** Without the folder of the fake `systemd-run` that `test-preload.ts` puts first. */
+const REAL_PATH = (process.env.PATH ?? "").replace(`${join(process.env.FACTORY_TEST_RUN ?? "", "bin")}:`, "");
+const hasUserManager = Bun.which("systemd-run", { PATH: REAL_PATH }) !== null && (await isUserManagerReachable(userRuntimeDirectory({})));
 
 describe("who may start", () => {
   /** 16 bookable cores. */
@@ -297,6 +302,33 @@ describe("the bookings of a factory home", () => {
     expect(await run.exited).toBe(7);
     const { commands } = await readRunFacts("all");
     expect(commands.map((command) => ({ use: command.use, exit: command.exit }))).toEqual([{ use, exit: 7 }]);
+  });
+
+  describe("factory slot in an environment as bare as that of factory/gates.sh", () => {
+    async function slotFromBareEnvironment(script: string, additions: Record<string, string> = {}) {
+      const passedOn = ["HOME", "TMPDIR", "PI_CODING_AGENT_DIR", "GIGACHAD_MACHINE_FILE", "FACTORY_TEST_RUN", "FACTORY_MACHINE_SAMPLER"];
+      const env = { ...Object.fromEntries(passedOn.map((name) => [name, process.env[name]])), PATH: REAL_PATH, ...additions };
+      const cli = join(import.meta.dir, "..", "cli.ts");
+      const run = Bun.spawn(["bun", cli, "slot", "--", "sh", "-c", script], { cwd: agentDir, env, stdout: "pipe", stderr: "pipe" });
+      const [stdout, stderr, exitCode] = await Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text(), run.exited]);
+      return { lines: stdout.trim().split("\n"), stderr, exitCode };
+    }
+
+    test.skipIf(!hasUserManager).each<[string, Record<string, string>, string]>([
+      ["no", {}, "4 unset"],
+      ["an empty", { XDG_RUNTIME_DIR: "" }, "4"],
+    ])("with %s XDG_RUNTIME_DIR the kernel holds the command to the booked cores, and it sees the variable as it was", async (_name, additions, seen) => {
+      const readQuota = "cat /sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/cpu.max";
+      const { lines, stderr } = await slotFromBareEnvironment(`${readQuota}; echo $FACTORY_TEST_JOBS \${XDG_RUNTIME_DIR-unset}`, additions);
+      expect(lines).toEqual(["400000 100000", seen]);
+      expect(stderr).toBe("");
+    });
+
+    test("without a user manager the command runs, and stderr names the cores nothing enforces", async () => {
+      const { lines, stderr, exitCode } = await slotFromBareEnvironment("echo $FACTORY_TEST_JOBS; exit 7", { XDG_RUNTIME_DIR: agentDir });
+      expect({ lines, exitCode }).toEqual({ lines: ["4"], exitCode: 7 });
+      expect(stderr).toMatch(/^[^\n]*\b4 booked cores are not enforced[^\n]*\n$/);
+    });
   });
 
   describe("the machine file", () => {

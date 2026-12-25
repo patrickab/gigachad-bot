@@ -23,7 +23,7 @@ import { factoryHome, loadSettings, repoDirName, resolveSettings, roleTier, task
 import { isFinal, type StartPayload, type TaskAgents } from "./state.ts";
 import { lockRunner, startRunner, unlockFile } from "../base/lock.ts";
 import { onPath, stopProcesses, type RunnerEnv } from "../base/spawn.ts";
-import { lockTask, removeTask, systemUser, taskLockPath, taskLogPath, tasksDir, writeTask, type ContractStamp, type TaskRecord } from "./tasks.ts";
+import { lockTask, removeTask, systemUser, taskLockPath, taskLogPath, tasksDir, taskStart, writeTask, type ContractStamp, type TaskRecord } from "./tasks.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { errorLine, errorText, FactoryError, isBusy, oneLine, outputTail, short } from "../base/util.ts";
 
@@ -238,7 +238,7 @@ export async function launchTask(input: LaunchInput): Promise<TaskRecord> {
     };
     // The record only once its runner holds the task: a record without a state and without a runner reads interrupted.
     await lockTask(id);
-    await sendCommand(record, record.start, input.env);
+    await sendCommand(record, await taskStart(record), input.env);
     await writeTask(record);
     // A runner whose `pi` exits before it answers (missing, broken, no plugin) leaves a task without any state.
     await requireRunnerStarted(record, 0, input.signal);
