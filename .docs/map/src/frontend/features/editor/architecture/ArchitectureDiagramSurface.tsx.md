@@ -15,6 +15,7 @@ Provides:
 - Removal from the current view instead of from the model when the host passes `onRemoveFromView`
 - Selection of the node named by `select` whenever that value changes
 - Details of a lone selected element or connection while the host keeps `detailsShown` true; none for a draft or several selected items
+- A `readOnly` surface that hands its cards no change, removal or title-edit callback and moves no card, also not one selected through `select`
 
 Invariants:
 - Callbacks read the graph through a ref, so they edit the latest graph and do not change with it; they do change whenever the host passes a new `onChange`
@@ -28,8 +29,9 @@ State:
 - The id of the node just created, claimed once by its card, which opens title editing and brings the card into view
 
 Facts:
+- A node's own `draggable` overrides the surface's view mode in React Flow, so it must stay false when read-only
 - The toolbar adds a node without a parent in a free place of the visible part; a drawn node instead lands in the element under its centre
-- Only a selected card is draggable; a mouse or touch drag on any other card pans the canvas, a pen draws on it unless the surface is read-only
+- Only a selected card of an editable surface is draggable; a mouse or touch drag on any other card pans the canvas, a pen draws on it unless the surface is read-only
 - Revealing the selected card and refitting after a return into the drawing canvas wait two frames: the camera's own move for the resized box comes first and would cut them short
 - A selection made before React Flow is ready reveals nothing, so the first view of the whole graph stays
 - Switching the connection style keeps the saved bends, which mean the same in both styles
@@ -69,12 +71,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureDiagramSurface`](#interface-ArchitectureDiagramSurface) | function | ×1 | ×1 | Editor for a `DiagramGraph`: every edit is emitted through `onChange` as a whole new graph. | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:87-296` |
+| [`ArchitectureDiagramSurface`](#interface-ArchitectureDiagramSurface) | function | ×1 | ×1 | Editor for a `DiagramGraph`: every edit is emitted through `onChange` as a whole new graph. | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:87-299` |
 | [`ArchitectureDiagramSurfaceProps`](#interface-ArchitectureDiagramSurfaceProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:32-57` |
 
 <a id="interface-ArchitectureDiagramSurface"></a>
 
-**`ArchitectureDiagramSurface`** · `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:87-296` · function · ×1 files · ×1 uses
+**`ArchitectureDiagramSurface`** · `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:87-299` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ArchitectureDiagramSurface({ graph, onChange, className, readOnly = false, edgeStyle, onEdgeStyleChange, detailsShown, onDetailsShownChange, autoFit = false, hostScale, toolbar, onRemoveFromView, select = null, kinds = NO_KINDS, topLevelDrawing = true }: ArchitectureDiagramSurfaceProps)

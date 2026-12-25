@@ -104,10 +104,10 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`get_file_roots`](#interface-get_file_roots) | function | ×13 | ×45 |  | `src/backend/routes/deps.py:249-253` |
-| [`get_asset_store`](#interface-get_asset_store) | function | ×7 | ×16 |  | `src/backend/routes/deps.py:153-154` |
+| [`get_asset_store`](#interface-get_asset_store) | function | ×7 | ×17 |  | `src/backend/routes/deps.py:153-154` |
 | [`get_project_store`](#interface-get_project_store) | function | ×7 | ×27 |  | `src/backend/routes/deps.py:226-231` |
 | [`get_disk_files`](#interface-get_disk_files) | function | ×4 | ×6 |  | `src/backend/routes/deps.py:262-263` |
-| [`get_document_store`](#interface-get_document_store) | function | ×4 | ×15 |  | `src/backend/routes/deps.py:149-150` |
+| [`get_document_store`](#interface-get_document_store) | function | ×4 | ×16 |  | `src/backend/routes/deps.py:149-150` |
 | [`get_thread_owners`](#interface-get_thread_owners) | function | ×4 | ×7 |  | `src/backend/routes/deps.py:76-77` |
 | [`Configs`](#interface-Configs) | constant | ×3 | ×8 |  | `src/backend/routes/deps.py:109` |
 | [`get_model_provider_store`](#interface-get_model_provider_store) | function | ×3 | ×3 |  | `src/backend/routes/deps.py:181-182` |
@@ -121,7 +121,7 @@ Facts:
 | [`changes_thread`](#interface-changes_thread) | constant | ×2 | ×19 |  | `src/backend/routes/deps.py:142` |
 | [`get_architecture_store`](#interface-get_architecture_store) | function | ×2 | ×6 | The project's architecture: its linked file mount's ``docs/architecture`` when present, else the database copy. | `src/backend/routes/deps.py:266-272` |
 | [`get_chat_cleanup`](#interface-get_chat_cleanup) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:219-223` |
-| [`get_extraction_publisher`](#interface-get_extraction_publisher) | function | ×2 | ×2 | List a finished extraction `(slug, stem, markdown)` in a project's files. | `src/backend/routes/deps.py:238-246` |
+| [`get_extraction_publisher`](#interface-get_extraction_publisher) | function | ×2 | ×2 | List a finished extraction `(slug, pdf path, markdown)` in a project's files. | `src/backend/routes/deps.py:238-246` |
 | [`get_pool`](#interface-get_pool) | function | ×2 | ×4 | The backend's Postgres pool, for libraries that take it per call (`lib.thread_workspaces`). | `src/backend/routes/deps.py:67-69` |
 | [`get_references`](#interface-get_references) | function | ×2 | ×3 |  | `src/backend/routes/deps.py:212-216` |
 | [`get_relocate`](#interface-get_relocate) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:234-235` |
@@ -156,7 +156,7 @@ def get_file_roots(
 
 <a id="interface-get_asset_store"></a>
 
-**`get_asset_store`** · `src/backend/routes/deps.py:153-154` · function · ×7 files · ×16 uses
+**`get_asset_store`** · `src/backend/routes/deps.py:153-154` · function · ×7 files · ×17 uses
 
 ```python
 def get_asset_store(scope: UserScope = Depends(get_user_scope)) -> AssetStore
@@ -184,7 +184,7 @@ def get_disk_files(roots: FileRoots = Depends(get_file_roots), scope: UserScope 
 
 <a id="interface-get_document_store"></a>
 
-**`get_document_store`** · `src/backend/routes/deps.py:149-150` · function · ×4 files · ×15 uses
+**`get_document_store`** · `src/backend/routes/deps.py:149-150` · function · ×4 files · ×16 uses
 
 ```python
 def get_document_store(scope: UserScope = Depends(get_user_scope)) -> DataStore
@@ -315,7 +315,7 @@ def get_chat_cleanup(
 def get_extraction_publisher(scope: UserScope = Depends(get_user_scope)) -> ExtractionPublisher
 ```
 
-List a finished extraction `(slug, stem, markdown)` in a project's files.
+List a finished extraction `(slug, pdf path, markdown)` in a project's files.
 
 Written as no device, so the device that queued the extraction refreshes its sidebar too.
 

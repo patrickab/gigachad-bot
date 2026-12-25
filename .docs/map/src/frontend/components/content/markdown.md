@@ -4,7 +4,7 @@ Rendering rules and in-place editing for markdown shown in the app: math, tables
 
 Markdown written by models or read from documents breaks a plain renderer: prices look like formulas, unknown tags vanish, equal headings clash across texts on one page. The markdown component one level up uses these parts to clean the text before and while it is parsed, to draw its elements, and to let a reader edit the result where it stands.
 
-Editing changes the markdown source, not the rendered text, and only where the host takes edits. A click on a block or table cell opens its markdown source in a text field over it (`BlockLayer.tsx`, `TableCellEditor.tsx`). Opening an editor matches rendered elements to source text by their order, and saving builds the whole new source (`sourceBlocks.ts`, `markdownTables.ts`), which the editor hands to the host. Where the counts do not match, no edit is offered. If the table row being edited changed in the source meanwhile, or the block's original text is no longer found there, the editor stays open on save so nothing typed is lost.
+Editing changes the markdown source, not the rendered text, and only where the host takes edits. A click on a block or table cell opens its markdown source in a text field over it (`BlockLayer.tsx`, `TableCellEditor.tsx`). Opening an editor matches rendered elements to source text by their order, and saving builds the whole new source (`sourceBlocks.ts`, `markdownTables.ts`), which the editor hands to the host. Where the counts do not match, no edit is offered. If the table row being edited changed in the source meanwhile, or no block of the source still has exactly the edited block's original text, the editor stays open on save so nothing typed is lost.
 
 ## Boundaries
 
@@ -59,13 +59,13 @@ Editing changes the markdown source, not the rendered text, and only where the h
 | --- | --- | --- | --- | --- | --- |
 | [`Outline`](markdown/Outline.tsx.md#interface-Outline) | function | ×2 | ×2 |  | `src/frontend/components/content/markdown/Outline.tsx:30-57` |
 | [`followAnchorLink`](markdown/anchors.ts.md#interface-followAnchorLink) | function | ×2 | ×2 | Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the… | `src/frontend/components/content/markdown/anchors.ts:55-63` |
-| [`BlockLayer`](markdown/BlockLayer.tsx.md#interface-BlockLayer) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/BlockLayer.tsx:44-118` |
+| [`BlockLayer`](markdown/BlockLayer.tsx.md#interface-BlockLayer) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/BlockLayer.tsx:52-126` |
 | [`EDITABLE_TABLE_COMPONENTS`](markdown/components.tsx.md#interface-EDITABLE_TABLE_COMPONENTS) | constant | ×1 | ×1 | Table elements of an editable document: focusable cells and the strips that add a row or a column (TableCellEditor.tsx… | `src/frontend/components/content/markdown/components.tsx:31-44` |
 | [`FORMULA_COMPONENTS`](markdown/formulas.tsx.md#interface-FORMULA_COMPONENTS) | constant | ×1 | ×1 |  | `src/frontend/components/content/markdown/formulas.tsx:78` |
 | [`TASK_CHECKBOX`](markdown/boxGlyphs.ts.md#interface-TASK_CHECKBOX) | constant | ×1 | ×1 | Selects task checkboxes, which have a `[ ]` in the source. | `src/frontend/components/content/markdown/boxGlyphs.ts:20` |
 | [`escapeCurrencyDollars`](markdown/math.ts.md#interface-escapeCurrencyDollars) | function | ×1 | ×1 | Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is preceded by a… | `src/frontend/components/content/markdown/math.ts:67-78` |
 | [`normalizeMathDelimiters`](markdown/math.ts.md#interface-normalizeMathDelimiters) | function | ×1 | ×1 | Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code. | `src/frontend/components/content/markdown/math.ts:81-84` |
-| [`proseComponents`](markdown/components.tsx.md#interface-proseComponents) | function | ×1 | ×1 | Plain elements instead of Streamdown's Tailwind-styled defaults, so `markdown.css` styles them. Fenced code goes to… | `src/frontend/components/content/markdown/components.tsx:50-93` |
+| [`proseComponents`](markdown/components.tsx.md#interface-proseComponents) | function | ×1 | ×1 | Plain elements instead of Streamdown's Tailwind-styled defaults, so `markdown.css` styles them. Fenced code goes to… | `src/frontend/components/content/markdown/components.tsx:50-94` |
 | [`rehypeFormulas`](markdown/formulas.tsx.md#interface-rehypeFormulas) | function | ×1 | ×1 | Rehype plugin: marks every formula for `FORMULA_COMPONENTS` to draw. | `src/frontend/components/content/markdown/formulas.tsx:41-43` |
 | [`rehypeSafeAddresses`](markdown/addresses.ts.md#interface-rehypeSafeAddresses) | function | ×1 | ×1 | Rehype plugin: opens safe links in a new tab and shows links and images with any other address as blocked. | `src/frontend/components/content/markdown/addresses.ts:73-75` |
 | [`remarkBoxGlyphs`](markdown/boxGlyphs.ts.md#interface-remarkBoxGlyphs) | function | ×1 | ×1 | Remark plugin: box characters become read-only checkboxes. | `src/frontend/components/content/markdown/boxGlyphs.ts:69-71` |
@@ -90,7 +90,7 @@ export function followAnchorLink(event: MouseEvent<Element>): boolean
 
 Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the root around it.
 
-**`BlockLayer`** · `src/frontend/components/content/markdown/BlockLayer.tsx:44-118` · function · ×1 files · ×1 uses
+**`BlockLayer`** · `src/frontend/components/content/markdown/BlockLayer.tsx:52-126` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BlockLayer({ root, readSource, writeSource, onEditingChange }: {
@@ -142,7 +142,7 @@ export function normalizeMathDelimiters(input: string): string
 
 Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code.
 
-**`proseComponents`** · `src/frontend/components/content/markdown/components.tsx:50-93` · function · ×1 files · ×1 uses
+**`proseComponents`** · `src/frontend/components/content/markdown/components.tsx:50-94` · function · ×1 files · ×1 uses
 
 ```tsx
 export function proseComponents(renderers: CodeRenderers): Components

@@ -8,11 +8,13 @@ Consumes:
 Provides:
 - Document lists per project, of loose notes and across all projects
 - Text and binary writes that overwrite, and the creation of a text document that is refused for a taken name
+- A text write that, given the text it was made from, merges with the stored changes and answers the stored text, or rejects with 409
 
 Invariants:
 - An empty project slug addresses loose notes outside any project when writing text, moving, renaming or deleting; binary writes and adding files need a project
 
 Facts:
+- A text write answers `content` only when a base was passed
 - Deleting answers only the keys and paths that are really gone: a mounted file that was merely unlinked is not among them
 - Renaming can rewrite other files that refer to the document; their paths come back in `changed` and need re-reading
 - A folder holding a root `.tex` is added as one folder entry, other folders expand to their valid files
@@ -35,8 +37,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writeBinaryDocument`](#interface-writeBinaryDocument) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/documents.ts:72-75` |
-| [`writeDocument`](#interface-writeDocument) | function | ×3 | ×4 | Save the document `name`, over the stored one when it exists. | `src/frontend/lib/client/api/documents.ts:68-70` |
+| [`writeBinaryDocument`](#interface-writeBinaryDocument) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/documents.ts:78-81` |
+| [`writeDocument`](#interface-writeDocument) | function | ×3 | ×4 | Save the document `name`, over the stored one when it exists. | `src/frontend/lib/client/api/documents.ts:72-76` |
 | [`createDocument`](#interface-createDocument) | function | ×2 | ×2 | Store the new document `name`, rejected with 409 when the name is taken. | `src/frontend/lib/client/api/documents.ts:63-65` |
 | [`removeDocument`](#interface-removeDocument) | function | ×2 | ×2 | Delete `path` from project `slug`; resolves with the keys and absolute paths that are gone (a mounted file only… | `src/frontend/lib/client/api/documents.ts:38-42` |
 | [`RenamedDocument`](#interface-RenamedDocument) | type | ×1 | ×1 | The renamed document, and the absolute paths of other files the rename rewrote to follow it (references to it). | `src/frontend/lib/client/api/documents.ts:55` |
@@ -51,7 +53,7 @@ Facts:
 
 <a id="interface-writeBinaryDocument"></a>
 
-**`writeBinaryDocument`** · `src/frontend/lib/client/api/documents.ts:72-75` · function · ×3 files · ×3 uses
+**`writeBinaryDocument`** · `src/frontend/lib/client/api/documents.ts:78-81` · function · ×3 files · ×3 uses
 
 ```ts
 export async function writeBinaryDocument(slug: string, filename: string, blob: Blob): Promise<ProjectDocument>
@@ -59,13 +61,15 @@ export async function writeBinaryDocument(slug: string, filename: string, blob: 
 
 <a id="interface-writeDocument"></a>
 
-**`writeDocument`** · `src/frontend/lib/client/api/documents.ts:68-70` · function · ×3 files · ×4 uses
+**`writeDocument`** · `src/frontend/lib/client/api/documents.ts:72-76` · function · ×3 files · ×4 uses
 
 ```ts
-export async function writeDocument(slug: string, name: string, content: string = ""): Promise<ProjectDocument>
+export async function writeDocument(slug: string, name: string, content: string = "", base?: string): Promise<ProjectDocument & { content?: string }>
 ```
 
 Save the document `name`, over the stored one when it exists.
+- With `base`, the text `content` was made from, changes the document got since are merged in and the stored text is
+  answered; an `ApiError` of status 409 when they cannot be, nothing is written then
 
 <a id="interface-createDocument"></a>
 

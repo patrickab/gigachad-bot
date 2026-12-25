@@ -25,6 +25,7 @@ One agent thread on the phone (`/m/thread`): its chat, the changes of its worktr
 - [`src/frontend/features/threads/useThread.ts`](../../threads/useThread.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../../hooks/useNowMs.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/threads.ts`](../../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
@@ -36,11 +37,11 @@ One agent thread on the phone (`/m/thread`): its chat, the changes of its worktr
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadScreen`](#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:41-95` |
+| [`ThreadScreen`](#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:42-96` |
 
 <a id="interface-ThreadScreen"></a>
 
-**`ThreadScreen`** · `src/frontend/features/mobile/thread/ThreadScreen.tsx:41-95` · function · ×1 files · ×1 uses
+**`ThreadScreen`** · `src/frontend/features/mobile/thread/ThreadScreen.tsx:42-96` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadScreen({ threadId }: { threadId: string })

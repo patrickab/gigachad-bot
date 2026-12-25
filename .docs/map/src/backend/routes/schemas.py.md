@@ -52,11 +52,11 @@ Facts:
 | [`CanvasSnapshot`](#interface-CanvasSnapshot) | class | ×2 | ×2 |  | `src/backend/routes/schemas.py:113-115` |
 | [`ChatSnapshot`](#interface-ChatSnapshot) | class | ×2 | ×2 | A chat as the client saves it, whether into the history or into a project tab. | `src/backend/routes/schemas.py:26-36` |
 | [`FileContent`](#interface-FileContent) | class | ×2 | ×8 |  | `src/backend/routes/schemas.py:62-64` |
-| [`FileListResponse`](#interface-FileListResponse) | class | ×2 | ×12 |  | `src/backend/routes/schemas.py:58-59` |
+| [`FileListResponse`](#interface-FileListResponse) | class | ×2 | ×9 |  | `src/backend/routes/schemas.py:58-59` |
 | [`FileMeta`](#interface-FileMeta) | class | ×2 | ×14 | A listed document. A folder entry (`mime` is `inode/directory`) carries `children`, its file tree. | `src/backend/routes/schemas.py:39-45` |
 | [`OkResponse`](#interface-OkResponse) | class | ×2 | ×5 | An acknowledgement, always `{"ok": true}`. | `src/backend/routes/schemas.py:20-23` |
 | [`RootFile`](#interface-RootFile) | class | ×2 | ×7 | A file under a file root, or a worktree checkout named by its branch. | `src/backend/routes/schemas.py:79-83` |
-| [`file_meta`](#interface-file_meta) | function | ×2 | ×11 | The API description of *path*, with any `path`/`name`/`mime` field replaced by *override*. | `src/backend/routes/schemas.py:48-50` |
+| [`file_meta`](#interface-file_meta) | function | ×2 | ×10 | The API description of *path*, with any `path`/`name`/`mime` field replaced by *override*. | `src/backend/routes/schemas.py:48-50` |
 | [`folder_meta`](#interface-folder_meta) | function | ×2 | ×2 | The API description of the folder entry *path* shown as *name*, with the tree of its files. | `src/backend/routes/schemas.py:53-55` |
 | [`RootFileWrite`](#interface-RootFileWrite) | class | ×1 | ×1 | A save of a mounted file. `base` is the text it was made from; without it the file is overwritten unchecked. | `src/backend/routes/schemas.py:67-70` |
 | [`RootFileWritten`](#interface-RootFileWritten) | class | ×1 | ×4 | `content` is the text the file holds now, null for a save without a `base`, which stores what it was sent. | `src/backend/routes/schemas.py:73-76` |
@@ -119,7 +119,7 @@ class FileContent(BaseModel)
 
 <a id="interface-FileListResponse"></a>
 
-**`FileListResponse`** · `src/backend/routes/schemas.py:58-59` · class · ×2 files · ×12 uses
+**`FileListResponse`** · `src/backend/routes/schemas.py:58-59` · class · ×2 files · ×9 uses
 
 ```python
 class FileListResponse(BaseModel)
@@ -157,7 +157,7 @@ A file under a file root, or a worktree checkout named by its branch.
 
 <a id="interface-file_meta"></a>
 
-**`file_meta`** · `src/backend/routes/schemas.py:48-50` · function · ×2 files · ×11 uses
+**`file_meta`** · `src/backend/routes/schemas.py:48-50` · function · ×2 files · ×10 uses
 
 ```python
 def file_meta(path: str | Path, **override: str) -> FileMeta

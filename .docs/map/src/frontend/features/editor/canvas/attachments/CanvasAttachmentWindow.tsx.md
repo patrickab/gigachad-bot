@@ -19,9 +19,10 @@ Invariants:
 - The title bar height constant must match the rendered bar, because fixed-height bodies subtract it
 
 State:
-- Title editing and the lifted look during a drag
+- Title editing, and the id of the pointer that lifted the window
 
 Facts:
+- The lifted look ends only on the release or cancel of the pointer that lifted it
 - PDFs are laid out at the settled zoom and scaled by CSS in between, so a zoom gesture does not rasterize all pages per frame
 - Interactive windows use their real screen size without a transform, so pointer coordinates stay exact
 - PDF layout width is capped because the viewer renders no wider than 900 px
@@ -36,6 +37,7 @@ Facts:
 - [`src/frontend/features/editor/architecture/LazyArchitectureWindow.ts`](../../architecture/LazyArchitectureWindow.ts.md)
 - [`src/frontend/features/editor/canvas/CanvasResizeHandle.tsx`](../CanvasResizeHandle.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`](CanvasDocumentAttachment.tsx.md)
+- [`src/frontend/features/editor/canvas/selection/useCanvasDrag.ts`](../selection/useCanvasDrag.ts.md)
 - [`src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts`](../../pdf/LazyAnnotatedPdfViewer.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../../../hooks/useEventListener.ts.md)
@@ -52,11 +54,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasAttachmentWindow`](#interface-CanvasAttachmentWindow) | function | ×1 | ×1 | A live, scrollable window over the canvas for a PDF, document, architecture diagram or nested canvas. Never baked into… | `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:52-147` |
+| [`CanvasAttachmentWindow`](#interface-CanvasAttachmentWindow) | function | ×1 | ×1 | A live, scrollable window over the canvas for a PDF, document, architecture diagram or nested canvas. Never baked into… | `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:55-153` |
 
 <a id="interface-CanvasAttachmentWindow"></a>
 
-**`CanvasAttachmentWindow`** · `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:52-147` · function · ×1 files · ×1 uses
+**`CanvasAttachmentWindow`** · `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:55-153` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasAttachmentWindow({

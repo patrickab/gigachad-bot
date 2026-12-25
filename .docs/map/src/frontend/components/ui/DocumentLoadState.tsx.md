@@ -17,7 +17,6 @@ Provides:
 - [`src/frontend/app/share/page.tsx`](../../app/share/page.tsx.md)
 - [`src/frontend/features/chat/ChatContainer.tsx`](../../features/chat/ChatContainer.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../../features/editor/TextDocumentEditor.tsx.md)
-- [`src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx`](../../features/editor/canvas/CanvasDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../../features/editor/canvas/CanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../../features/editor/canvas/FileCanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`](../../features/editor/canvas/attachments/CanvasDocumentAttachment.tsx.md)
@@ -47,12 +46,12 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LoadingPlaceholder`](#interface-LoadingPlaceholder) | function | ×28 | ×35 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
-| [`LoadFailure`](#interface-LoadFailure) | function | ×11 | ×12 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
+| [`LoadingPlaceholder`](#interface-LoadingPlaceholder) | function | ×27 | ×34 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
+| [`LoadFailure`](#interface-LoadFailure) | function | ×11 | ×13 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
 
 <a id="interface-LoadingPlaceholder"></a>
 
-**`LoadingPlaceholder`** · `src/frontend/components/ui/DocumentLoadState.tsx:22-26` · function · ×28 files · ×35 uses
+**`LoadingPlaceholder`** · `src/frontend/components/ui/DocumentLoadState.tsx:22-26` · function · ×27 files · ×34 uses
 
 ```tsx
 export function LoadingPlaceholder({ size = "panel" }: { size?: LoadStateSize })
@@ -62,7 +61,7 @@ Placeholder while a document loads.
 
 <a id="interface-LoadFailure"></a>
 
-**`LoadFailure`** · `src/frontend/components/ui/DocumentLoadState.tsx:7-19` · function · ×11 files · ×12 uses
+**`LoadFailure`** · `src/frontend/components/ui/DocumentLoadState.tsx:7-19` · function · ×11 files · ×13 uses
 
 ```tsx
 export function LoadFailure({ message, onRetry, size = "panel" }: { message: ReactNode; onRetry: () => void; size?: LoadStateSize })

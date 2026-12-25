@@ -7,12 +7,14 @@ Consumes:
 
 Provides:
 - Every read and write answers the project's whole workspace, so a caller can replace its state with the answer
+- A source save that, given the text it was made from, merges with what the source got since, or rejects with 409
 
 Invariants:
 - The domain type `ArchitectureWorkspace` mirrors the C4 service by hand: the schema types the model loosely and the answer is only cast
 
 Facts:
-- Writes carry no revision: an operation that no longer fits the current model is rejected with 400, while a source save overwrites whatever the file held meanwhile
+- Operations carry no revision: one that no longer fits the current model is rejected with 400
+- A source save without a base overwrites whatever the file held meanwhile
 - A source save or deletion is rejected when the remaining model would not parse; connections and view entries that name a removed element are dropped with it instead of causing a rejection
 
 ## Directory
@@ -32,21 +34,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writeArchitectureSource`](#interface-writeArchitectureSource) | function | ×3 | ×3 | Replaces `path` with `content`; rejected unless the model then parses without errors. | `src/frontend/lib/client/api/architecture.ts:29-31` |
+| [`writeArchitectureSource`](#interface-writeArchitectureSource) | function | ×3 | ×3 | Replaces `path` with `content`; rejected unless the model then parses without errors. | `src/frontend/lib/client/api/architecture.ts:33-36` |
 | [`applyArchitectureOperations`](#interface-applyArchitectureOperations) | function | ×2 | ×3 | `file` is the editing window's source, where top-level elements drawn there are written; null for ops that name their… | `src/frontend/lib/client/api/architecture.ts:24-26` |
 | [`readArchitecture`](#interface-readArchitecture) | function | ×2 | ×2 | The whole model: every view, with saved positions applied; empty for a project without an architecture. | `src/frontend/lib/client/api/architecture.ts:19-21` |
-| [`createArchitectureSource`](#interface-createArchitectureSource) | function | ×1 | ×1 | Adds a source file exactly as named, empty: for writing `.c4` by hand. | `src/frontend/lib/client/api/architecture.ts:34-37` |
-| [`deleteArchitectureSources`](#interface-deleteArchitectureSources) | function | ×1 | ×1 | Deletes the files together, rejected while the remaining files still use what they declare. | `src/frontend/lib/client/api/architecture.ts:40-44` |
+| [`createArchitectureSource`](#interface-createArchitectureSource) | function | ×1 | ×1 | Adds a source file exactly as named, empty: for writing `.c4` by hand. | `src/frontend/lib/client/api/architecture.ts:39-42` |
+| [`deleteArchitectureSources`](#interface-deleteArchitectureSources) | function | ×1 | ×1 | Deletes the files together, rejected while the remaining files still use what they declare. | `src/frontend/lib/client/api/architecture.ts:45-49` |
 
 <a id="interface-writeArchitectureSource"></a>
 
-**`writeArchitectureSource`** · `src/frontend/lib/client/api/architecture.ts:29-31` · function · ×3 files · ×3 uses
+**`writeArchitectureSource`** · `src/frontend/lib/client/api/architecture.ts:33-36` · function · ×3 files · ×3 uses
 
 ```ts
-export function writeArchitectureSource(slug: string, path: string, content: string): Promise<ArchitectureWorkspace>
+export function writeArchitectureSource(slug: string, path: string, content: string, base?: string): Promise<ArchitectureWorkspace>
 ```
 
 Replaces `path` with `content`; rejected unless the model then parses without errors.
+- With `base`, the text `content` was made from, changes the file got since are merged in; an `ApiError` of status 409
+  when they touch the same lines, nothing is written then
 
 <a id="interface-applyArchitectureOperations"></a>
 
@@ -70,7 +74,7 @@ The whole model: every view, with saved positions applied; empty for a project w
 
 <a id="interface-createArchitectureSource"></a>
 
-**`createArchitectureSource`** · `src/frontend/lib/client/api/architecture.ts:34-37` · function · ×1 files · ×1 uses
+**`createArchitectureSource`** · `src/frontend/lib/client/api/architecture.ts:39-42` · function · ×1 files · ×1 uses
 
 ```ts
 export function createArchitectureSource(slug: string, path: string): Promise<ArchitectureWorkspace>
@@ -80,7 +84,7 @@ Adds a source file exactly as named, empty: for writing `.c4` by hand.
 
 <a id="interface-deleteArchitectureSources"></a>
 
-**`deleteArchitectureSources`** · `src/frontend/lib/client/api/architecture.ts:40-44` · function · ×1 files · ×1 uses
+**`deleteArchitectureSources`** · `src/frontend/lib/client/api/architecture.ts:45-49` · function · ×1 files · ×1 uses
 
 ```ts
 export function deleteArchitectureSources(slug: string, paths: string[]): Promise<ArchitectureWorkspace>

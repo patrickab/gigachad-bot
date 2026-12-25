@@ -102,11 +102,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Attachment`](#interface-Attachment) | interface | ×24 | ×94 |  | `src/frontend/lib/domain/types.ts:19-36` |
-| [`Message`](#interface-Message) | type | ×14 | ×84 |  | `src/frontend/lib/domain/types.ts:168-175` |
+| [`Attachment`](#interface-Attachment) | interface | ×24 | ×97 |  | `src/frontend/lib/domain/types.ts:19-36` |
+| [`Message`](#interface-Message) | type | ×14 | ×86 |  | `src/frontend/lib/domain/types.ts:168-175` |
 | [`ModelsResponse`](#interface-ModelsResponse) | type | ×9 | ×23 |  | `src/frontend/lib/domain/types.ts:188` |
 | [`Usage`](#interface-Usage) | type | ×9 | ×21 | `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat | `src/frontend/lib/domain/types.ts:13-17` |
-| [`ToolCallRecord`](#interface-ToolCallRecord) | interface | ×7 | ×16 | A tool invocation the model made on its own, rendered as its own chat element. Unlike a QA pair it has no user turn: it… | `src/frontend/lib/domain/types.ts:134-145` |
+| [`ToolCallRecord`](#interface-ToolCallRecord) | interface | ×7 | ×18 | A tool invocation the model made on its own, rendered as its own chat element. Unlike a QA pair it has no user turn: it… | `src/frontend/lib/domain/types.ts:134-145` |
 | [`ChatRequest`](#interface-ChatRequest) | type | ×6 | ×13 | The chat stream's request (`POST /api/chat`). Narrowed from the schema: fields the backend defaults stay optional,… | `src/frontend/lib/domain/types.ts:184-186` |
 | [`PlotFigure`](#interface-PlotFigure) | interface | ×6 | ×7 | Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior. | `src/frontend/lib/domain/types.ts:54-58` |
 | [`ModelProvider`](#interface-ModelProvider) | type | ×5 | ×12 |  | `src/frontend/lib/domain/types.ts:195` |
@@ -129,7 +129,7 @@ Facts:
 
 <a id="interface-Attachment"></a>
 
-**`Attachment`** · `src/frontend/lib/domain/types.ts:19-36` · interface · ×24 files · ×94 uses
+**`Attachment`** · `src/frontend/lib/domain/types.ts:19-36` · interface · ×24 files · ×97 uses
 
 ```ts
 export interface Attachment
@@ -137,7 +137,7 @@ export interface Attachment
 
 <a id="interface-Message"></a>
 
-**`Message`** · `src/frontend/lib/domain/types.ts:168-175` · type · ×14 files · ×84 uses
+**`Message`** · `src/frontend/lib/domain/types.ts:168-175` · type · ×14 files · ×86 uses
 
 ```ts
 export type Message
@@ -163,7 +163,7 @@ export type Usage
 
 <a id="interface-ToolCallRecord"></a>
 
-**`ToolCallRecord`** · `src/frontend/lib/domain/types.ts:134-145` · interface · ×7 files · ×16 uses
+**`ToolCallRecord`** · `src/frontend/lib/domain/types.ts:134-145` · interface · ×7 files · ×18 uses
 
 ```ts
 export interface ToolCallRecord

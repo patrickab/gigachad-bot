@@ -45,11 +45,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionList`](#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:107-149` |
+| [`SessionList`](#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:108-151` |
 
 <a id="interface-SessionList"></a>
 
-**`SessionList`** · `src/frontend/features/mobile/sessions/SessionList.tsx:107-149` · function · ×1 files · ×1 uses
+**`SessionList`** · `src/frontend/features/mobile/sessions/SessionList.tsx:108-151` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionList()

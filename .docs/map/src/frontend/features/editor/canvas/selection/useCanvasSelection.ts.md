@@ -3,22 +3,23 @@
 Selects ink strokes with a lasso and moves, scales, copies, deletes or hands them to another canvas.
 
 Consumes:
-- The canvas's drag session, which follows the pointer until release
+- The canvas's drag session, which follows the pressing pointer until release or cancel
 - The registry of mounted canvases, to find the one under the pointer on release
 
 Provides:
 - Receives strokes dropped from another canvas at the same place and size on screen
-- A preview of the dragged strokes, while the document stays untouched until release
+- A preview of the dragged strokes, while the document stays untouched until the drag ends
 
 Invariants:
 - Each drag frame maps from the geometry at the press; repeated small steps would drift
-- A drag must not write the document before release: that would re-serialize the whole canvas per pointer move
+- A drag must not write the document before it ends: that would re-serialize the whole canvas per pointer move
 - When handing ink over, this canvas removes it before the other one adds it, and the second write must see the first
 
 State:
 - Selected stroke ids, the lasso shape and the drag preview live in the component
 
 Facts:
+- A cancelled drag keeps the ink at its last dragged place and never hands it over
 - Dropping ink into another canvas costs one undo step on each side
 - Only a move can hand ink over, a resize never does
 - After copying, the copies are selected instead of the originals
@@ -45,11 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCanvasSelection`](#interface-useCanvasSelection) | function | ×1 | ×1 | Select, move, scale, duplicate and hand over strokes. A freehand lasso picks strokes by id; once released it becomes… | `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:26-139` |
+| [`useCanvasSelection`](#interface-useCanvasSelection) | function | ×1 | ×1 | Select, move, scale, duplicate and hand over strokes. A freehand lasso picks strokes by id; once released it becomes… | `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:29-142` |
 
 <a id="interface-useCanvasSelection"></a>
 
-**`useCanvasSelection`** · `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:26-139` · function · ×1 files · ×1 uses
+**`useCanvasSelection`** · `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:29-142` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag }: CanvasSelectionOptions)

@@ -44,7 +44,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`answerText`](#interface-answerText) | function | ×4 | ×5 | The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too. | `src/frontend/lib/answerSegments.ts:77-79` |
+| [`answerText`](#interface-answerText) | function | ×5 | ×6 | The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too. | `src/frontend/lib/answerSegments.ts:77-79` |
 | [`appendAnswerLine`](#interface-appendAnswerLine) | function | ×3 | ×4 | `content` followed by `line` as answer text: reasoning that was cut off ends first, else the line would count as… | `src/frontend/lib/answerSegments.ts:82-87` |
 | [`splitAnswer`](#interface-splitAnswer) | function | ×2 | ×2 | The answer's segments, never empty ones; reasoning blocks with nothing between them are one segment. | `src/frontend/lib/answerSegments.ts:28-57` |
 | [`segmentsHead`](#interface-segmentsHead) | function | ×1 | ×1 | The first segments, up to a collapsed card's share of answer text; reasoning does not count. | `src/frontend/lib/answerSegments.ts:60-74` |
@@ -52,7 +52,7 @@ Facts:
 
 <a id="interface-answerText"></a>
 
-**`answerText`** · `src/frontend/lib/answerSegments.ts:77-79` · function · ×4 files · ×5 uses
+**`answerText`** · `src/frontend/lib/answerSegments.ts:77-79` · function · ×5 files · ×6 uses
 
 ```ts
 export function answerText(content: string, isStreaming = false): string

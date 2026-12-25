@@ -1,16 +1,19 @@
 # `src/lib/text_merge.py`
 
-Merges two edited versions of a text with their common original; on a conflict the other side wins or it is refused.
+Merges two edited versions of a text with their original, and decides what a save made from an older text stores.
 
 Consumes:
 - The git command on the host, which needs no repository for this
 
 Provides:
 - A merged text without conflict markers, from a merge that settles conflicts for the other side or from one that raises on them
+- The one rule for a write over a base: write, merge separate changes, or raise a conflict
 - One error type when git is missing, fails or exceeds 10 s, apart from the one for a conflict
 
 Facts:
 - In the merge that settles conflicts the argument order decides who wins: conflicting parts of the first edited version are lost without notice
+- `.canvas` and `.ipynb` files are one JSON document each and are never merged by the write rule; the two merge functions do not check this
+- The write rule stores the new content when there is no base, nothing is stored, or the stored text equals the base or the content
 - Non-empty texts gain a final newline before the merge; the settling merge keeps it, the refusing one restores the final newline or its absence from the side that changed it
 - Changes to neighbouring lines count as a conflict
 
@@ -20,22 +23,26 @@ Facts:
 
 ## Imported by
 
+- [`src/backend/routes/architecture.py`](../backend/routes/architecture.py.md)
+- [`src/backend/routes/documents.py`](../backend/routes/documents.py.md)
 - [`src/backend/routes/file_roots.py`](../backend/routes/file_roots.py.md)
 - [`src/lib/disk_files.py`](disk_files.py.md)
+- [`src/lib/document_service.py`](document_service.py.md)
 - [`src/lib/neovim_session.py`](neovim_session.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TextMergeError`](#interface-TextMergeError) | class | ×2 | ×3 | `git` is missing or `git merge-file` failed. | `src/lib/text_merge.py:19-20` |
-| [`TextMergeConflict`](#interface-TextMergeConflict) | class | ×1 | ×1 | Both sides changed the same lines. | `src/lib/text_merge.py:23-24` |
-| [`merge_separate`](#interface-merge_separate) | function | ×1 | ×1 | Merge *ours* and *theirs* edits of *base*, TextMergeConflict when they touch each other. | `src/lib/text_merge.py:36-45` |
-| [`merge_theirs`](#interface-merge_theirs) | function | ×1 | ×3 | Merge *ours* and *theirs* edits of *base*, a conflict resolves to *theirs* (`git merge-file -p --theirs`). | `src/lib/text_merge.py:27-33` |
+| [`TextMergeError`](#interface-TextMergeError) | class | ×4 | ×5 | `git` is missing or `git merge-file` failed. | `src/lib/text_merge.py:21-22` |
+| [`TextMergeConflict`](#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/text_merge.py:25-26` |
+| [`text_over`](#interface-text_over) | function | ×3 | ×3 | The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*. | `src/lib/text_merge.py:29-40` |
+| [`merge_theirs`](#interface-merge_theirs) | function | ×1 | ×3 | Merge *ours* and *theirs* edits of *base*, a conflict resolves to *theirs* (`git merge-file -p --theirs`). | `src/lib/text_merge.py:43-49` |
+| [`merge_separate`](#interface-merge_separate) | function | ×0 | ×0 | Merge *ours* and *theirs* edits of *base*, TextMergeConflict when they touch each other. | `src/lib/text_merge.py:52-61` |
 
 <a id="interface-TextMergeError"></a>
 
-**`TextMergeError`** · `src/lib/text_merge.py:19-20` · class · ×2 files · ×3 uses
+**`TextMergeError`** · `src/lib/text_merge.py:21-22` · class · ×4 files · ×5 uses
 
 ```python
 class TextMergeError(RuntimeError)
@@ -45,29 +52,31 @@ class TextMergeError(RuntimeError)
 
 <a id="interface-TextMergeConflict"></a>
 
-**`TextMergeConflict`** · `src/lib/text_merge.py:23-24` · class · ×1 files · ×1 uses
+**`TextMergeConflict`** · `src/lib/text_merge.py:25-26` · class · ×3 files · ×3 uses
 
 ```python
 class TextMergeConflict(Exception)
 ```
 
-Both sides changed the same lines.
+Both sides changed the same lines, or a file that is never merged.
 
-<a id="interface-merge_separate"></a>
+<a id="interface-text_over"></a>
 
-**`merge_separate`** · `src/lib/text_merge.py:36-45` · function · ×1 files · ×1 uses
+**`text_over`** · `src/lib/text_merge.py:29-40` · function · ×3 files · ×3 uses
 
 ```python
-def merge_separate(base: str, ours: str, theirs: str) -> str
+def text_over(name: str, content: str, base: str | None, stored: str | None) -> str
 ```
 
-Merge *ours* and *theirs* edits of *base*, TextMergeConflict when they touch each other.
+The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*.
 
-The final newline is no part of the lines compared: it is there or missing as in *ours* if that changed it, else as in *theirs*.
+- No *base* or nothing *stored*: *content*
+- Changes *stored* got since *base* are merged in, TextMergeConflict when they touch those of *content*
+- A file that is never merged raises TextMergeConflict on any such change
 
 <a id="interface-merge_theirs"></a>
 
-**`merge_theirs`** · `src/lib/text_merge.py:27-33` · function · ×1 files · ×3 uses
+**`merge_theirs`** · `src/lib/text_merge.py:43-49` · function · ×1 files · ×3 uses
 
 ```python
 def merge_theirs(base: str, ours: str, theirs: str) -> str
@@ -76,3 +85,15 @@ def merge_theirs(base: str, ours: str, theirs: str) -> str
 Merge *ours* and *theirs* edits of *base*, a conflict resolves to *theirs* (`git merge-file -p --theirs`).
 
 Non-empty texts get a final newline first, so a last line that only gained or lost one is not an edit.
+
+<a id="interface-merge_separate"></a>
+
+**`merge_separate`** · `src/lib/text_merge.py:52-61` · function · ×0 files · ×0 uses
+
+```python
+def merge_separate(base: str, ours: str, theirs: str) -> str
+```
+
+Merge *ours* and *theirs* edits of *base*, TextMergeConflict when they touch each other.
+
+The final newline is no part of the lines compared: it is there or missing as in *ours* if that changed it, else as in *theirs*.

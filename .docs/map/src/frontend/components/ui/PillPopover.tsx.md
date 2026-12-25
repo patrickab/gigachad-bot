@@ -6,21 +6,23 @@ The command picker, the popover selector and the agent feature's own popovers bu
 
 Consumes:
 - The trigger's position in the window, measured on open and on resize, for a panel in the page body
+- The app's stack of Escape layers, so that an open popover closes before a dialog around it
 
 Provides:
 - Open state owned by the caller, so content can close its own panel
 - Focus inside a closing panel returns to the trigger
 - The raised card look for anything shown beside a panel
-- Escape pressed on the trigger or in the panel, also one in the page body, closes the popover and reaches nothing around it
+- Escape closes only the open popover wherever the focus is; pressed on the trigger or in the panel, also one in the page body, the key handlers there have it first
 
 Invariants:
 - Centered alignment works only for a panel placed at the trigger in the page body
 - A docked panel gets no position here: the caller places it, by classes or, as the command picker's preview does, by styles set on the panel
+- The layer taking Escape is registered before those for the trigger's box and the panel, so they lie on top
 
 Facts:
 - A centered panel is placed twice: its width is known only after it has mounted
 - Scrolling does not move a panel in the page body: only opening and resizing measure again
-- With the focus elsewhere Escape is heard on the document, not through the app's stack of Escape handlers
+- A field in the panel keeps Escape for itself by stopping the key in its own handler
 
 ## Directory
 
@@ -29,6 +31,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/MenuPopover.tsx`](MenuPopover.tsx.md)
+- [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -48,15 +51,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePillPopover`](#interface-usePillPopover) | function | ×7 | ×7 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:47-66` |
-| [`PillPopover`](#interface-PillPopover) | function | ×5 | ×10 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:90-165` |
-| [`PillPopoverState`](#interface-PillPopoverState) | interface | ×2 | ×2 |  | `src/frontend/components/ui/PillPopover.tsx:37-44` |
-| [`surfaceClass`](#interface-surfaceClass) | constant | ×2 | ×2 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:17` |
-| [`centredPanelLeft`](#interface-centredPanelLeft) | function | ×0 | ×0 | Left edge centring a panel on `anchorCenter`, clamped inside the viewport with a margin. | `src/frontend/components/ui/PillPopover.tsx:32-35` |
+| [`usePillPopover`](#interface-usePillPopover) | function | ×7 | ×7 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:49-71` |
+| [`PillPopover`](#interface-PillPopover) | function | ×5 | ×10 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:95-170` |
+| [`PillPopoverState`](#interface-PillPopoverState) | interface | ×2 | ×2 |  | `src/frontend/components/ui/PillPopover.tsx:39-46` |
+| [`surfaceClass`](#interface-surfaceClass) | constant | ×2 | ×2 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:19` |
+| [`centredPanelLeft`](#interface-centredPanelLeft) | function | ×0 | ×0 | Left edge centring a panel on `anchorCenter`, clamped inside the viewport with a margin. | `src/frontend/components/ui/PillPopover.tsx:34-37` |
 
 <a id="interface-usePillPopover"></a>
 
-**`usePillPopover`** · `src/frontend/components/ui/PillPopover.tsx:47-66` · function · ×7 files · ×7 uses
+**`usePillPopover`** · `src/frontend/components/ui/PillPopover.tsx:49-71` · function · ×7 files · ×7 uses
 
 ```tsx
 export function usePillPopover(onClose: () => void = closeNothing): PillPopoverState
@@ -66,7 +69,7 @@ Open state of a `PillPopover`: a press outside its trigger and panel or Escape c
 
 <a id="interface-PillPopover"></a>
 
-**`PillPopover`** · `src/frontend/components/ui/PillPopover.tsx:90-165` · function · ×5 files · ×10 uses
+**`PillPopover`** · `src/frontend/components/ui/PillPopover.tsx:95-170` · function · ×5 files · ×10 uses
 
 ```tsx
 export function PillPopover({
@@ -110,7 +113,7 @@ align : "start" | "end" | "center"
 
 <a id="interface-PillPopoverState"></a>
 
-**`PillPopoverState`** · `src/frontend/components/ui/PillPopover.tsx:37-44` · interface · ×2 files · ×2 uses
+**`PillPopoverState`** · `src/frontend/components/ui/PillPopover.tsx:39-46` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface PillPopoverState
@@ -118,7 +121,7 @@ export interface PillPopoverState
 
 <a id="interface-surfaceClass"></a>
 
-**`surfaceClass`** · `src/frontend/components/ui/PillPopover.tsx:17` · constant · ×2 files · ×2 uses
+**`surfaceClass`** · `src/frontend/components/ui/PillPopover.tsx:19` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const surfaceClass
@@ -128,7 +131,7 @@ Raised card look shared by the panel and anything shown beside it.
 
 <a id="interface-centredPanelLeft"></a>
 
-**`centredPanelLeft`** · `src/frontend/components/ui/PillPopover.tsx:32-35` · function · ×0 files · ×0 uses
+**`centredPanelLeft`** · `src/frontend/components/ui/PillPopover.tsx:34-37` · function · ×0 files · ×0 uses
 
 ```tsx
 export function centredPanelLeft(anchorCenter: number, panelWidth: number, viewportWidth: number, margin = VIEWPORT_MARGIN_PX): number

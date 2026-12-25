@@ -37,6 +37,7 @@ Hovering opens a small scrollable card; a click opens images in a floating windo
 - [`src/frontend/contexts/`](../../contexts.md)
 - [`src/frontend/features/chat/`](../chat.md)
 - [`src/frontend/features/editor/`](../editor.md)
+- [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
@@ -55,7 +56,7 @@ Hovering opens a small scrollable card; a click opens images in a floating windo
 | --- | --- | --- | --- | --- | --- |
 | [`AttachmentPreview`](preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×3 | ×3 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/chat/preview/AttachmentPreview.tsx:90-98` |
 | [`useAttachmentHoverCard`](preview/AttachmentHoverCard.tsx.md#interface-useAttachmentHoverCard) | function | ×3 | ×3 | Peek at an attachment: hovering or focusing the anchor shows a scrollable preview card centered above it after a short… | `src/frontend/features/chat/preview/AttachmentHoverCard.tsx:108-154` |
-| [`AttachmentIcon`](preview/AttachmentView.tsx.md#interface-AttachmentIcon) | function | ×2 | ×2 | Icon by mime: image, PDF, else `generic`. `size` is the Tailwind height/width pair; text files are muted unless… | `src/frontend/features/chat/preview/AttachmentView.tsx:32-38` |
+| [`AttachmentIcon`](preview/AttachmentView.tsx.md#interface-AttachmentIcon) | function | ×2 | ×2 | Icon by mime: image, PDF, else `generic`. `size` is the Tailwind height/width pair; text files are muted unless… | `src/frontend/features/chat/preview/AttachmentView.tsx:34-40` |
 
 **`AttachmentPreview`** · `src/frontend/features/chat/preview/AttachmentPreview.tsx:90-98` · function · ×3 files · ×3 uses
 
@@ -84,7 +85,7 @@ Peek at an attachment: hovering or focusing the anchor shows a scrollable previe
 - The card stays open while the pointer is on it, so it can be scrolled
 - Spread `anchorProps` on the element that opens the full preview, render `card` anywhere
 
-**`AttachmentIcon`** · `src/frontend/features/chat/preview/AttachmentView.tsx:32-38` · function · ×2 files · ×2 uses
+**`AttachmentIcon`** · `src/frontend/features/chat/preview/AttachmentView.tsx:34-40` · function · ×2 files · ×2 uses
 
 ```tsx
 export function AttachmentIcon({ mime, generic, size, genericMuted = true }: { mime: string; generic: LucideIcon; size: string; genericMuted?: boolean })

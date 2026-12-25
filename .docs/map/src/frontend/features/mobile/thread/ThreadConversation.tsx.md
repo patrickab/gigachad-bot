@@ -2,7 +2,7 @@
 
 An agent's conversation on the phone: live transcript, questions it asks, message field and model choice.
 
-Used by the phone's thread page and by the chat sheet of a workbench document. The message field says whether a message starts a turn, steers the running one or is queued in the engine until the turn ends; this file sends it that way or holds it in the browser. For a session with its own git worktree it also shows whether the session works there or only reads the main checkout.
+Used by the phone's thread page and by the chat sheet of a workbench document. The message field says whether a message starts a turn, steers the one in progress or is queued in the engine until the turn ends; this file sends it that way or holds it in the browser. For a session with its own git worktree it also shows whether the session works there or only reads the main checkout.
 
 Consumes:
 - The live thread state and actions shared with the desktop, resumed by the data layer after sleep or network changes
@@ -19,6 +19,7 @@ Invariants:
 - The session's place follows the live summary's read-only mark, never the workspace's state
 
 Facts:
+- A turn waiting for an answer (open dialog or secret request) counts as in progress: Stop shows and a message goes as steer or follow-up, since the engine refuses a prompt
 - Once sending a held message has failed, every new message is held behind it without trying the engine, which keeps the order
 - A send refused because the engine is outdated is held as a follow-up instead of failing
 - Stop puts queued and held messages back into the draft, their images as attached files; the engine's messages come before the held ones
@@ -45,6 +46,7 @@ Facts:
 - [`src/frontend/features/threads/useThread.ts`](../../threads/useThread.ts.md)
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../../threads/useThreadFollowUps.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/threads.ts`](../../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -56,11 +58,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadConversation`](#interface-ThreadConversation) | function | ×2 | ×2 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:79-149` |
+| [`ThreadConversation`](#interface-ThreadConversation) | function | ×2 | ×2 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:81-151` |
 
 <a id="interface-ThreadConversation"></a>
 
-**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:79-149` · function · ×2 files · ×2 uses
+**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:81-151` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConversationProps)

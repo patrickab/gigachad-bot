@@ -6,6 +6,7 @@ It holds no state and calls no backend: the sidebar passes in the data and actio
 
 Consumes:
 - Results of the sidebar's hooks for documents, projects, branches, code mounts and renames, typed by those hooks
+- The backend's `extraction_of` on a listed file, naming the PDF it was extracted from
 - Pending undo-delete keys (`project:`, `document:`, `history:`, `root:`), by which rows about to be deleted are hidden
 - Each project's plugins by project slug
 
@@ -18,12 +19,13 @@ Invariants:
 - A mount row's id stays its registered path, so switching worktrees keeps it expanded
 - Disk row ids are absolute paths: the sidebar picks their expansion store by the leading `/`
 - A project's folder is its linked root, else the mount whose folder name equals its slug, the backend architecture store's rule
+- Files are hidden and deleted with a PDF only by `extraction_of`, never by name: a user's Markdown of the same name is their own
 
 Facts:
 - Rows of a closed folder inside a mount or LaTeX project folder are not built, only an empty list that marks it as expandable; the first level of the mount or LaTeX project folder itself is built even while it is closed
 - The general scope shows only chats and canvases; files and plugins exist only under a project
 - The plugins folder appears only for a project with an entry in the plugin list; a broken plugin's row shows its error as description
-- A Markdown file extracted from a PDF has no row of its own and is deleted with the PDF; it is found by name, either stored or in the workbench's markdown folder
+- An extraction has no row while its PDF is among the project's shown files; during the PDF's undo-delete window it shows as a row
 - A mount dragged as a file reference is allowed only while it shows the clone itself, its path would be ambiguous otherwise
 - A mount's diff and changelog open for the folder it shows now, which can be a worktree, while archiving and removing act on the registered path
 - Stored project files have their own drag kind, so they drop on projects' files and code folders but never among chats or canvases
@@ -60,14 +62,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`directoryEntries`](#interface-directoryEntries) | function | ×1 | ×1 | Every mount and unmounted workspace of the Code section, with its archive state. | `src/frontend/features/navigation/workspaceTree.ts:390-395` |
-| [`owningProject`](#interface-owningProject) | function | ×1 | ×1 | Slug of the project the file `path` belongs to: the one listing it (as an entry or inside a folder entry), else the one… | `src/frontend/features/navigation/workspaceTree.ts:95-102` |
-| [`projectItems`](#interface-projectItems) | function | ×1 | ×1 | Project roots followed by the shared "general" root. | `src/frontend/features/navigation/workspaceTree.ts:105-140` |
-| [`workspaceItems`](#interface-workspaceItems) | function | ×1 | ×1 | One tree of projects and code: `projectRoots` (projects, then "general") with the mount, unmounted and unused rows. | `src/frontend/features/navigation/workspaceTree.ts:265-285` |
+| [`directoryEntries`](#interface-directoryEntries) | function | ×1 | ×1 | Every mount and unmounted workspace of the Code section, with its archive state. | `src/frontend/features/navigation/workspaceTree.ts:376-381` |
+| [`owningProject`](#interface-owningProject) | function | ×1 | ×1 | Slug of the project the file `path` belongs to: the one listing it (as an entry or inside a folder entry), else the one… | `src/frontend/features/navigation/workspaceTree.ts:97-104` |
+| [`projectItems`](#interface-projectItems) | function | ×1 | ×1 | Project roots followed by the shared "general" root. | `src/frontend/features/navigation/workspaceTree.ts:107-142` |
+| [`workspaceItems`](#interface-workspaceItems) | function | ×1 | ×1 | One tree of projects and code: `projectRoots` (projects, then "general") with the mount, unmounted and unused rows. | `src/frontend/features/navigation/workspaceTree.ts:251-271` |
 
 <a id="interface-directoryEntries"></a>
 
-**`directoryEntries`** · `src/frontend/features/navigation/workspaceTree.ts:390-395` · function · ×1 files · ×1 uses
+**`directoryEntries`** · `src/frontend/features/navigation/workspaceTree.ts:376-381` · function · ×1 files · ×1 uses
 
 ```ts
 export function directoryEntries({ rootTreeData, unmounted, pending, archived }: CodeTreeContext): ArchiveEntry[]
@@ -77,7 +79,7 @@ Every mount and unmounted workspace of the Code section, with its archive state.
 
 <a id="interface-owningProject"></a>
 
-**`owningProject`** · `src/frontend/features/navigation/workspaceTree.ts:95-102` · function · ×1 files · ×1 uses
+**`owningProject`** · `src/frontend/features/navigation/workspaceTree.ts:97-104` · function · ×1 files · ×1 uses
 
 ```ts
 export function owningProject(path: string, documents: Record<string, ProjectDocument[]>, projects: ProjectListItem[], mounts: readonly string[]): string | null
@@ -87,7 +89,7 @@ Slug of the project the file `path` belongs to: the one listing it (as an entry 
 
 <a id="interface-projectItems"></a>
 
-**`projectItems`** · `src/frontend/features/navigation/workspaceTree.ts:105-140` · function · ×1 files · ×1 uses
+**`projectItems`** · `src/frontend/features/navigation/workspaceTree.ts:107-142` · function · ×1 files · ×1 uses
 
 ```ts
 export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[]
@@ -97,7 +99,7 @@ Project roots followed by the shared "general" root.
 
 <a id="interface-workspaceItems"></a>
 
-**`workspaceItems`** · `src/frontend/features/navigation/workspaceTree.ts:265-285` · function · ×1 files · ×1 uses
+**`workspaceItems`** · `src/frontend/features/navigation/workspaceTree.ts:251-271` · function · ×1 files · ×1 uses
 
 ```ts
 export function workspaceItems(projectRoots: FileTreeItem<string>[], context: CodeTreeContext): FileTreeItem<string>[]

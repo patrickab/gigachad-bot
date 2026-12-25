@@ -67,8 +67,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ApiError`](#interface-ApiError) | class | ×21 | ×29 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`dataOf`](#interface-dataOf) | function | ×21 | ×161 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:158-160` |
-| [`ApiError`](#interface-ApiError) | class | ×20 | ×26 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
 | [`apiClient`](#interface-apiClient) | constant | ×20 | ×162 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:146` |
 | [`fileForm`](#interface-fileForm) | function | ×6 | ×6 |  | `src/frontend/lib/client/http/request.ts:207-212` |
 | [`currentConnectionPool`](#interface-currentConnectionPool) | function | ×3 | ×2 |  | `src/frontend/lib/client/http/request.ts:55-57` |
@@ -81,6 +81,17 @@ Facts:
 | [`request`](#interface-request) | function | ×1 | ×1 |  | `src/frontend/lib/client/http/request.ts:178-180` |
 | [`sendUntyped`](#interface-sendUntyped) | function | ×1 | ×1 | Sends `init` as given (its body already serialized) to `url`: an absolute URL, or a root-relative backend path. | `src/frontend/lib/client/http/request.ts:168-173` |
 
+<a id="interface-ApiError"></a>
+
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×21 files · ×29 uses
+
+```ts
+export class ApiError extends Error
+```
+
+Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and
+`detail` of a `{detail: {code, message, detail?}}` body (the factory core's refusals).
+
 <a id="interface-dataOf"></a>
 
 **`dataOf`** · `src/frontend/lib/client/http/request.ts:158-160` · function · ×21 files · ×161 uses
@@ -90,17 +101,6 @@ export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
 ```
 
 The body of a 2xx answer; any other status rejects with ApiError.
-
-<a id="interface-ApiError"></a>
-
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:20-25` · class · ×20 files · ×26 uses
-
-```ts
-export class ApiError extends Error
-```
-
-Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and
-`detail` of a `{detail: {code, message, detail?}}` body (the factory core's refusals).
 
 <a id="interface-apiClient"></a>
 

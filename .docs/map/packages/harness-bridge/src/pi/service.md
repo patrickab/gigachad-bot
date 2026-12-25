@@ -102,7 +102,7 @@ The server holds the shared basics (an event log on disk, a writer lock per sess
 | [`DIALOG_METHODS`](service/dialogs.ts.md#interface-DIALOG_METHODS) | constant | ×1 | ×2 | The service methods of the `Engine` operations of the same name; inputs `{ id }` and `{ requestId, answer }`. | `packages/harness-bridge/src/pi/service/dialogs.ts:43-46` |
 | [`DecideInput`](service/toolHooks.ts.md#interface-DecideInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:64` |
 | [`DeleteSessionInput`](service/sessionDeletion.ts.md#interface-DeleteSessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/sessionDeletion.ts:24` |
-| [`EventScope`](service/eventLog.ts.md#interface-EventScope) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:35` |
+| [`EventScope`](service/eventLog.ts.md#interface-EventScope) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:38` |
 | [`FORK_METHODS`](service/fork.ts.md#interface-FORK_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name. | `packages/harness-bridge/src/pi/service/fork.ts:30-32` |
 | [`ForkInput`](service/fork.ts.md#interface-ForkInput) | type | ×1 | ×1 | Without `checkpoint` the fork is of the whole session. | `packages/harness-bridge/src/pi/service/fork.ts:35` |
 | [`IMAGE_METHODS`](service/images.ts.md#interface-IMAGE_METHODS) | constant | ×1 | ×1 | The service method of the `Engine` operation of the same name; input `{ id }` (the `ImageId`). | `packages/harness-bridge/src/pi/service/images.ts:14-16` |
@@ -264,7 +264,7 @@ export type DecideInput
 export type DeleteSessionInput
 ```
 
-**`EventScope`** · `packages/harness-bridge/src/pi/service/eventLog.ts:35` · type · ×1 files · ×3 uses
+**`EventScope`** · `packages/harness-bridge/src/pi/service/eventLog.ts:38` · type · ×1 files · ×3 uses
 
 ```ts
 export type EventScope

@@ -7,12 +7,12 @@ File roots are the folders on disk the app may read and write. A write through t
 Consumes:
 - The file roots decide which paths are allowed and do the actual writing
 - The user's change scope supplies the database connection and records the change
-- The text merge that refuses conflicts
+- The shared write-over-base rule of the text merge
 
 Provides:
 - Exclusive create and overwrite, each followed by one recorded document change
 - Recording alone, for callers that already wrote or deleted the files themselves
-- A write over a base text, which merges in what the file got since and raises, writing nothing, when both changed the same lines
+- A write over a base text, which merges in what the file got since and raises, writing nothing, when that cannot be done
 
 Invariants:
 - A change is keyed by the file's path as written on disk, so callers of the record functions must pass the resolved path

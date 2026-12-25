@@ -14,6 +14,7 @@ Provides:
 
 Invariants:
 - After the loaded snapshot, the stream is the only source of server content; a submit response only names the revision that holds the batch
+- A stream batch is rendered synchronously (flushSync): an edit diffed against the older rendered document would delete or revert what the batch changed
 - While the canvas is open, sent changes stay as an overlay until the stream delivers their revision, otherwise they would flicker away; a closed session has no stream, so there the submit response clears them
 - Only one submit is in flight at a time, per session
 - The endpoint must compare equal between renders: a different one starts a new session and blanks the document
@@ -41,7 +42,6 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx`](CanvasDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](CanvasEditor.tsx.md)
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../pdf/AnnotatedPdfViewer.tsx.md)
 
@@ -49,12 +49,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCollaborativeCanvas`](#interface-useCollaborativeCanvas) | function | ×3 | ×3 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:76-233` |
-| [`CollaborativeCanvas`](#interface-CollaborativeCanvas) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:21-27` |
+| [`useCollaborativeCanvas`](#interface-useCollaborativeCanvas) | function | ×2 | ×2 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:78-235` |
+| [`CollaborativeCanvas`](#interface-CollaborativeCanvas) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:23-29` |
 
 <a id="interface-useCollaborativeCanvas"></a>
 
-**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:76-233` · function · ×3 files · ×3 uses
+**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:78-235` · function · ×2 files · ×2 uses
 
 ```ts
 export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeCanvas
@@ -65,7 +65,7 @@ the revision holding a batch; the gapless stream is the single source of content
 
 <a id="interface-CollaborativeCanvas"></a>
 
-**`CollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:21-27` · interface · ×0 files · ×0 uses
+**`CollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:23-29` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CollaborativeCanvas

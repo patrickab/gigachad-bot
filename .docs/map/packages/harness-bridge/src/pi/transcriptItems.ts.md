@@ -42,6 +42,7 @@ Facts:
 - A compaction sets the context token count to 0 until the next assistant message that counts tokens and did not fail
 - A successful nested call's result has empty output, because Pi's record does not keep it
 - Only an abort after a step-stop record reads `completed` (`output_missing` for a turn with a schema); any other reads `interrupted`
+- The aborted answer Pi writes after a step-stop record counts nowhere: no item, position, model request or usage, live and from the file
 
 ## Directory
 

@@ -4,12 +4,12 @@ Saved chats on the phone: begin one, read the conversation, continue it with tex
 
 Chats here are plain question and answer with a model, apart from the phone's agent threads, whose message display they reuse. They share the desktop chat's streaming code and history file, so a conversation can continue on either device.
 
-`newChat.ts` saves a new chat empty and leaves its first message as the chat's draft, which the chat screen sends once it is loaded. `useChatSession.ts` reads the history file once, uploads a message's files, streams one reply at a time and saves each exchange once its reply has ended, also when the reply was stopped, failed or the user went to another screen of the app; a chat opened again waits for that save. `ChatConversation.tsx` shows the messages and the text field, and remembers the used model once a message is sent. When another device continued the chat in the meantime, a save adds the phone's turns after the stored ones and the phone then shows them all; until a save the phone does not notice them. A failed save is shown, and its turns go out with the next one while the screen stays open.
+`newChat.ts` saves a new chat empty and leaves its first message as the chat's draft, which the chat screen sends once it is loaded. `useChatSession.ts` reads the history file when the chat opens and again before each message is sent, uploads a message's files, streams one reply at a time and saves each exchange once its reply has ended, also when the reply was stopped, failed or the user went to another screen of the app; a chat opened again waits for that save. `ChatConversation.tsx` shows the messages and the text field, and remembers the used model once a message is sent. When another device continued the chat in the meantime, the next message is answered on those turns and the screen shows them; a save adds the phone's turns after the stored ones. A message is not sent when the chat cannot be read. A failed save is shown, and its turns go out with the next one while the screen stays open.
 
 ## Where to change
 
 - Change how attachments are uploaded and sent from a phone chat: `src/frontend/features/mobile/chat/useChatSession.ts`
-- Show turns made on another device before the phone saves: `src/frontend/features/mobile/chat/useChatSession.ts`
+- Change when turns made on another device appear: `src/frontend/features/mobile/chat/useChatSession.ts`
 
 ## Parent
 
@@ -50,7 +50,7 @@ Chats here are plain question and answer with a model, apart from the phone's ag
 | [`beginChat`](chat/newChat.ts.md#interface-beginChat) | function | ×1 | ×1 | Save an empty chat titled after `first` and leave `first` to its screen; resolves its history file. | `src/frontend/features/mobile/chat/newChat.ts:22-32` |
 | [`chatTitleOf`](chat/newChat.ts.md#interface-chatTitleOf) | function | ×1 | ×1 | The chat's title from its first message: the first line, cut at a word. | `src/frontend/features/mobile/chat/newChat.ts:14-19` |
 | [`servedModel`](chat/ChatModelPicker.tsx.md#interface-servedModel) | function | ×1 | ×1 | `model` while the catalog loads or when it serves it, else null: a remembered model may be gone. | `src/frontend/features/mobile/chat/ChatModelPicker.tsx:19-22` |
-| [`useChatSession`](chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:75-184` |
+| [`useChatSession`](chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:82-206` |
 
 **`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:101-145` · function · ×1 files · ×1 uses
 
@@ -94,7 +94,7 @@ export function servedModel(catalog: ModelsResponse | undefined, model: string |
 
 `model` while the catalog loads or when it serves it, else null: a remembered model may be gone.
 
-**`useChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:75-184` · function · ×1 files · ×1 uses
+**`useChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:82-206` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatSession(historyFile: string): ChatSession

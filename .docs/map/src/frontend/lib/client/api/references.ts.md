@@ -49,7 +49,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`attachReference`](#interface-attachReference) | function | ×4 | ×5 | Attach any document as a live reference, re-read on every send. | `src/frontend/lib/client/api/references.ts:26-32` |
-| [`writeReference`](#interface-writeReference) | function | ×1 | ×1 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`) and tell every open view of it. | `src/frontend/lib/client/api/references.ts:41-46` |
+| [`writeReference`](#interface-writeReference) | function | ×1 | ×1 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`) and tell every open view of it. | `src/frontend/lib/client/api/references.ts:44-50` |
 
 <a id="interface-attachReference"></a>
 
@@ -67,14 +67,17 @@ Attach any document as a live reference, re-read on every send.
 
 <a id="interface-writeReference"></a>
 
-**`writeReference`** · `src/frontend/lib/client/api/references.ts:41-46` · function · ×1 files · ×1 uses
+**`writeReference`** · `src/frontend/lib/client/api/references.ts:44-50` · function · ×1 files · ×1 uses
 
 ```ts
-export async function writeReference(path: string, content: string): Promise<void>
+export async function writeReference(path: string, content: string, base: string | undefined): Promise<string>
 ```
 
 Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`) and tell every open view of it.
 
 - Mount files in place, project documents (`project/<slug>/document/<name>`) and loose notes (`note/<name>`) by name, architecture sources in their workspace, whose shared value is updated
+- `base` is the text `content` was made from: changes the source got since are merged in, an `ApiError` of status 409 when
+  they cannot be, nothing is written then
+- Answers the text the source holds afterwards
 - Stored documents are announced (`announceFileChange`), the file watch reports mount files
 - Throws for sources that are not text documents (PDFs, images), so a text edit never overwrites them

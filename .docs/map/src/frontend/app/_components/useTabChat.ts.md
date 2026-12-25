@@ -12,7 +12,7 @@ Consumes:
 
 Provides:
 - The chat's state and every action its view needs
-- Shortcuts for save, reset and open file, only while the tab is active and shows its chat
+- Shortcuts for save and open file, only while the tab is active and shows its chat
 - The reason a history load failed, with a retry that loads again
 - One busy state for attaching a file and for a send that prepares its attachments
 - An edited message whose answer does not complete, because it failed or was stopped, is put back into the composer, ahead of any draft
@@ -33,10 +33,11 @@ State:
 - Which history file is loaded and why the last load failed, in component state
 
 Facts:
+- No shortcut may clear the messages: the history file and chat id would stay, and the next save would overwrite the saved chat
+- Alt+R belongs to the OCR panel, which opens over the chat; a handler for it here would run first, on window in the capture phase
 - The save before a branch can put another device's turns before the chosen one, so its position is looked up again
 - Branching a chat whose turns are all saved writes nothing first, also when another device continued it
 - A failed load leaves the chat in its loading state, so its empty messages are not taken for an empty chat
-- The reset shortcut clears the messages without asking
 - The shortcuts listen in the capture phase to win over focused editors, but leave keys typed in a terminal alone
 - A history that arrives after the tab moved to another chat is dropped
 
@@ -75,11 +76,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabChat`](#interface-useTabChat) | function | ×1 | ×1 | Run one tab's chat (history, turns, attachments, shortcuts); called in every mode so the chat survives mode switches. | `src/frontend/app/_components/useTabChat.ts:32-193` |
+| [`useTabChat`](#interface-useTabChat) | function | ×1 | ×1 | Run one tab's chat (history, turns, attachments, shortcuts); called in every mode so the chat survives mode switches. | `src/frontend/app/_components/useTabChat.ts:32-189` |
 
 <a id="interface-useTabChat"></a>
 
-**`useTabChat`** · `src/frontend/app/_components/useTabChat.ts:32-193` · function · ×1 files · ×1 uses
+**`useTabChat`** · `src/frontend/app/_components/useTabChat.ts:32-189` · function · ×1 files · ×1 uses
 
 ```ts
 export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFile: string) => void; onOpenItem: (item: WorkspaceItem) => void })

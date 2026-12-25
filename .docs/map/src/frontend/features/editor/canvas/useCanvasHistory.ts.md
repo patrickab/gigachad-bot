@@ -2,13 +2,13 @@
 
 Undo and redo for one canvas, built so that undoing spares the edits other people make during or after the step.
 
-Each local gesture (a stroke, a drag, a text edit) becomes one entry holding the document before and after it. Undo replays only the difference between the two on the live document, so changes made remotely after the gesture stay; those that arrive while it is open are moved into its start document and so drop out of the difference. All local document writes of the editor pass through here.
+Each local gesture (a stroke, a drag, a text edit) becomes one entry holding the document before and after it. Undo replays only the difference between the two on the live document, so changes made remotely after the gesture stay; those that arrive while it is open are moved into its start document and so drop out of the difference. The editor's local document writes pass through here.
 
 Consumes:
 - The domain's diff and restore functions for canvas documents
 
 Provides:
-- Three ways to write: one undoable step, a gesture of many writes counted as one step, or a write without an undo step
+- Ways to write: one undoable step, a gesture of many writes counted as one step, a write without an undo step, and an outside change no local gesture made
 - A live reference to the latest document for long-lived event listeners
 - Undo and redo report whether anything was travelled, so the caller can drop a stale selection
 
@@ -22,6 +22,7 @@ State:
 - The open gesture in a ref
 
 Facts:
+- An outside change during a gesture that has not written yet is moved into its start document at once, or its first write would make that change undoable
 - When another client changes the entity a gesture is editing, only the fields it changed enter the start document, so undoing a drag keeps text typed elsewhere
 - An entity changed by another client after the gesture's last write is skipped by undo and redo as a whole
 - A gesture enters the undo stack only with its first write, so a click that changes nothing leaves no empty step
@@ -45,11 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCanvasHistory`](#interface-useCanvasHistory) | function | ×2 | ×2 | Undo/redo for one canvas, one entry per local gesture: the doc before it and its latest write. Travelling diffs the two… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-115` |
+| [`useCanvasHistory`](#interface-useCanvasHistory) | function | ×2 | ×2 | Undo/redo for one canvas, one entry per local gesture: the doc before it and its latest write. Travelling diffs the two… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-124` |
 
 <a id="interface-useCanvasHistory"></a>
 
-**`useCanvasHistory`** · `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-115` · function · ×2 files · ×2 uses
+**`useCanvasHistory`** · `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-124` · function · ×2 files · ×2 uses
 
 ```ts
 export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocument) => void)

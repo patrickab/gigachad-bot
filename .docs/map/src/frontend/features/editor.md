@@ -4,7 +4,7 @@ Shared views and editors for files and documents in the desktop app: text, canva
 
 Tabs, chats and workbenches open files, the factory screens show a task's changes, and this directory gives them shared views and editors for it. A path is either absolute, meaning a file on the host's disk, or the key of a document stored by the app; that difference decides how its text is saved and followed for changes, and which editor a canvas opens in. Text documents are edited in Neovim, which runs on the backend and is shown through a browser terminal, when the user turned it on (it is off by default) and the backend offers it to the login. Otherwise documents open in a plain browser code editor, and the side panel shows text read-only.
 
-`DocumentEditor.tsx` picks the view for a document by its path, while a file link in an agent thread goes to `FilePanel.tsx`, the panel beside a tab's chat, which renders it through `RootFileView.tsx`; in read-only session transcripts file links open nothing. With Neovim, `NeovimEditor.tsx` runs the session that holds the unsaved text; `useWorkbenchEditor.ts` keeps several files as buffers of one session and hands changes made on disk to the backend, which merges them into unsaved edits. Terminals live outside React, so hiding or moving a view does not end the session, but closing the document discards unsaved edits. In the plain editor, a save of a file on the host's disk is merged with changes made there since the text was read; when both changed the same lines it is refused with a message, and a further save replaces the file. A text document that fails to load shows an error, and its stored content stays untouched; one that does not exist opens blank in the document editor.
+`DocumentEditor.tsx` picks the view for a document by its path, while a file link in an agent thread goes to `FilePanel.tsx`, the panel beside a tab's chat, which renders it through `RootFileView.tsx`; in read-only session transcripts file links open nothing. With Neovim, `NeovimEditor.tsx` runs the session that holds the unsaved text; `useWorkbenchEditor.ts` keeps several files as buffers of one session and hands changes made on disk to the backend, which merges them into unsaved edits. Terminals live outside React, so hiding or moving a view does not end the session, but closing the document discards unsaved edits. In the plain text editor, a save names the text the edit was made from, so the backend merges in changes made elsewhere since; when both changed the same lines it is refused with a message, and a further save replaces the stored text. A text document that fails to load shows an error, and its stored content stays untouched; one that does not exist opens blank in the document editor.
 
 ## Boundaries
 
@@ -100,7 +100,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`NeovimEditor`](editor/NeovimEditor.tsx.md#interface-NeovimEditor) | function | ×3 | ×3 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:310-323` |
 | [`parseBranchDiff`](editor/diff/branchPatch.ts.md#interface-parseBranchDiff) | function | ×3 | ×3 | The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the diff… | `src/frontend/features/editor/diff/branchPatch.ts:65-79` |
 | [`useOpenFile`](editor/FilePanel.tsx.md#interface-useOpenFile) | function | ×3 | ×3 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:89-91` |
-| [`FilePatch`](editor/diff/useRootDiff.ts.md#interface-FilePatch) | type | ×2 | ×2 |  | `src/frontend/features/editor/diff/useRootDiff.ts:9` |
+| [`FilePatch`](editor/diff/useRootDiff.ts.md#interface-FilePatch) | type | ×2 | ×2 |  | `src/frontend/features/editor/diff/useRootDiff.ts:11` |
 | [`LazyDocumentEditor`](editor/LazyDocumentEditor.ts.md#interface-LazyDocumentEditor) | constant | ×2 | ×2 | Own module, like LazyAnnotatedPdfViewer: a static import would put every document viewer and editor in the start page's… | `src/frontend/features/editor/LazyDocumentEditor.ts:6-9` |
 | [`ReviewTarget`](editor/diff/useReviewSession.ts.md#interface-ReviewTarget) | type | ×2 | ×2 | Review delivery callback and receiver availability. | `src/frontend/features/editor/diff/useReviewSession.ts:14` |
 | [`useCanvasView`](editor/canvas/useCanvasView.ts.md#interface-useCanvasView) | function | ×2 | ×2 | Own which canvas or architecture a tab's canvas mode shows; selecting one clears the other. | `src/frontend/features/editor/canvas/useCanvasView.ts:24-49` |
@@ -139,7 +139,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`usePanelTabShown`](editor/FilePanel.tsx.md#interface-usePanelTabShown) | function | ×1 | ×1 | Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content… | `src/frontend/features/editor/FilePanel.tsx:99-102` |
 | [`usePreviewEdits`](editor/usePreviewEdits.ts.md#interface-usePreviewEdits) | function | ×1 | ×1 | The text a preview shows and its `edit` handler. Pass stable callbacks: `edit` changes with them, and the preview… | `src/frontend/features/editor/usePreviewEdits.ts:39-81` |
 | [`useRevealPanelTab`](editor/FilePanel.tsx.md#interface-useRevealPanelTab) | function | ×1 | ×1 | Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is. | `src/frontend/features/editor/FilePanel.tsx:94-96` |
-| [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:68-254` |
+| [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:69-250` |
 
 **`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:10-21` · interface · ×6 files · ×14 uses
 
@@ -227,7 +227,7 @@ export function useOpenFile(): (path: string, line?: number) => void
 
 Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim).
 
-**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:9` · type · ×2 files · ×2 uses
+**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:11` · type · ×2 files · ×2 uses
 
 ```ts
 export type FilePatch
@@ -585,7 +585,7 @@ export function useRevealPanelTab(): (id: string) => void
 
 Show a pinned tab of this tab's file panel by its id, expanding the panel; one not pinned yet shows once it is.
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:68-254` · function · ×1 files · ×1 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:69-250` · function · ×1 files · ×1 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor
@@ -599,6 +599,7 @@ One Neovim session over the files of a workbench: the shown file and every other
 - Saves go to the path Neovim names, one write at a time
 - A file this device renames (`onFileMove`) or any device does (a change event with `moved_to`) is renamed in Neovim, unsaved edits stay
 - A restart keeps the first file and the shown one, the other buffers are gone
-- Every change of an open file from outside Neovim (the agent, a terminal, another device) is read and pushed into Neovim when it differs from its synced text, the backend merges it into unsaved edits
+- Every change of an open file from outside Neovim (the agent, a terminal, another device) is read and, when it differs from its synced text, becomes that text and is pushed into Neovim, the backend merges it into unsaved edits
+- Without a running session the change still becomes the synced text, which the rendered pane shows and a restart opens
 - A file closed or renamed while it was read is not pushed
-- A failed read or a push Neovim could not take yet is left to the file's next change
+- A failed read is left to the file's next change

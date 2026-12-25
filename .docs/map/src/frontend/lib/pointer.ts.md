@@ -20,6 +20,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/components/ui/SidePanel.tsx`](../components/ui/SidePanel.tsx.md)
+- [`src/frontend/components/ui/columnResize.tsx`](../components/ui/columnResize.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureEdge.tsx`](../features/editor/architecture/ArchitectureEdge.tsx.md)
 - [`src/frontend/features/editor/architecture/useSurfaceDrawing.ts`](../features/editor/architecture/useSurfaceDrawing.ts.md)
 - [`src/frontend/features/factory/FactoryBoard.tsx`](../features/factory/FactoryBoard.tsx.md)
@@ -29,12 +30,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`capturePointerDrag`](#interface-capturePointerDrag) | function | ×3 | ×5 | Captures the pointer on `handle` and reports its moves until release, cancel or lost capture, then runs `onEnd` once. | `src/frontend/lib/pointer.ts:13-41` |
+| [`capturePointerDrag`](#interface-capturePointerDrag) | function | ×4 | ×6 | Captures the pointer on `handle` and reports its moves until release, cancel or lost capture, then runs `onEnd` once. | `src/frontend/lib/pointer.ts:13-41` |
 | [`trackPointer`](#interface-trackPointer) | function | ×2 | ×2 | Follows the pointer on `window` until it lifts or is cancelled, then runs `end`. The returned function ends the… | `src/frontend/lib/pointer.ts:44-60` |
 
 <a id="interface-capturePointerDrag"></a>
 
-**`capturePointerDrag`** · `src/frontend/lib/pointer.ts:13-41` · function · ×3 files · ×5 uses
+**`capturePointerDrag`** · `src/frontend/lib/pointer.ts:13-41` · function · ×4 files · ×6 uses
 
 ```ts
 export function capturePointerDrag(

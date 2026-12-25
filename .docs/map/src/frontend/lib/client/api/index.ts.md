@@ -93,7 +93,7 @@ Facts:
 | [`listPlugins`](plugins.ts.md#interface-listPlugins) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/plugins.ts | `src/frontend/lib/client/api/index.ts:14` |
 | [`listProjectDocuments`](documents.ts.md#interface-listProjectDocuments) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`listProjects`](projects.ts.md#interface-listProjects) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/api/index.ts:13` |
-| [`loadFileViewerText`](fileroots.ts.md#interface-loadFileViewerText) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:7` |
+| [`loadFileViewerText`](fileroots.ts.md#interface-loadFileViewerText) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:7` |
 | [`loadTemplateSets`](latex.ts.md#interface-loadTemplateSets) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/api/index.ts:20` |
 | [`pinThread`](threads.ts.md#interface-pinThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
 | [`postThread`](threads.ts.md#interface-postThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:17` |
@@ -320,7 +320,7 @@ Defined in [`src/frontend/lib/client/api/projects.ts`](projects.ts.md#interface-
 
 <a id="interface-loadFileViewerText"></a>
 
-**`loadFileViewerText`** · `src/frontend/lib/client/api/index.ts:7` · re-export · ×1 files · ×1 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/api/index.ts:7` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](fileroots.ts.md#interface-loadFileViewerText)
 

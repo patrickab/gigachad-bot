@@ -35,6 +35,7 @@ Facts:
 - [`src/lib/attachment_materialize.py`](lib/attachment_materialize.py.md)
 - [`src/lib/database_copy.py`](lib/database_copy.py.md)
 - [`src/lib/document_library.py`](lib/document_library.py.md)
+- [`src/lib/document_service.py`](lib/document_service.py.md)
 - [`src/lib/factory_changes.py`](lib/factory_changes.py.md)
 - [`src/lib/factory_preview.py`](lib/factory_preview.py.md)
 - [`src/lib/factory_sessions.py`](lib/factory_sessions.py.md)

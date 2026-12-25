@@ -68,16 +68,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StorageNotFoundError`](#interface-StorageNotFoundError) | class | ×18 | ×39 | A requested storage key does not exist. | `src/lib/data_store.py:29-30` |
-| [`DataStore`](#interface-DataStore) | class | ×15 | ×49 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/data_store.py:68-112` |
+| [`StorageNotFoundError`](#interface-StorageNotFoundError) | class | ×19 | ×40 | A requested storage key does not exist. | `src/lib/data_store.py:29-30` |
+| [`DataStore`](#interface-DataStore) | class | ×15 | ×53 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/data_store.py:68-112` |
 | [`validate_key`](#interface-validate_key) | function | ×15 | ×42 | Normalize a logical key and reject paths outside the storage root. | `src/lib/data_store.py:147-164` |
 | [`InvalidStorageKey`](#interface-InvalidStorageKey) | class | ×13 | ×17 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/data_store.py:33-34` |
-| [`StorageConflictError`](#interface-StorageConflictError) | class | ×12 | ×28 | A file changed after the caller read the revision it is trying to save. | `src/lib/data_store.py:25-26` |
+| [`StorageConflictError`](#interface-StorageConflictError) | class | ×13 | ×29 | A file changed after the caller read the revision it is trying to save. | `src/lib/data_store.py:25-26` |
 | [`Revision`](#interface-Revision) | class | ×5 | ×38 | Opaque content revision; a digest of the stored bytes. | `src/lib/data_store.py:38-41` |
+| [`ABSENT`](#interface-ABSENT) | constant | ×4 | ×7 |  | `src/lib/data_store.py:45` |
 | [`Entry`](#interface-Entry) | class | ×4 | ×18 | Listing item. `size` and `revision` are None for directories, `modified` (last write) is set for files where it is… | `src/lib/data_store.py:49-55` |
 | [`Meta`](#interface-Meta) | constant | ×4 | ×20 |  | `src/lib/data_store.py:18` |
-| [`read_text`](#interface-read_text) | function | ×3 | ×6 |  | `src/lib/data_store.py:115-117` |
-| [`ABSENT`](#interface-ABSENT) | constant | ×2 | ×4 |  | `src/lib/data_store.py:45` |
+| [`read_text`](#interface-read_text) | function | ×4 | ×7 |  | `src/lib/data_store.py:115-117` |
 | [`create_text`](#interface-create_text) | function | ×2 | ×2 | Store new text at *key*, raising FileExistsError when the key is taken. | `src/lib/data_store.py:124-126` |
 | [`overwrite_text`](#interface-overwrite_text) | function | ×2 | ×3 |  | `src/lib/data_store.py:143-144` |
 | [`ByteStore`](#interface-ByteStore) | class | ×1 | ×1 | The key-addressed byte operations shared by the database store and a workspace directory. | `src/lib/data_store.py:58-65` |
@@ -88,7 +88,7 @@ Facts:
 
 <a id="interface-StorageNotFoundError"></a>
 
-**`StorageNotFoundError`** · `src/lib/data_store.py:29-30` · class · ×18 files · ×39 uses
+**`StorageNotFoundError`** · `src/lib/data_store.py:29-30` · class · ×19 files · ×40 uses
 
 ```python
 class StorageNotFoundError(StorageError, FileNotFoundError)
@@ -98,7 +98,7 @@ A requested storage key does not exist.
 
 <a id="interface-DataStore"></a>
 
-**`DataStore`** · `src/lib/data_store.py:68-112` · class · ×15 files · ×49 uses
+**`DataStore`** · `src/lib/data_store.py:68-112` · class · ×15 files · ×53 uses
 
 ```python
 class DataStore(ByteStore, Protocol)
@@ -128,7 +128,7 @@ A caller supplied an absolute or traversal-containing storage key.
 
 <a id="interface-StorageConflictError"></a>
 
-**`StorageConflictError`** · `src/lib/data_store.py:25-26` · class · ×12 files · ×28 uses
+**`StorageConflictError`** · `src/lib/data_store.py:25-26` · class · ×13 files · ×29 uses
 
 ```python
 class StorageConflictError(StorageError)
@@ -145,6 +145,14 @@ class Revision
 ```
 
 Opaque content revision; a digest of the stored bytes.
+
+<a id="interface-ABSENT"></a>
+
+**`ABSENT`** · `src/lib/data_store.py:45` · constant · ×4 files · ×7 uses
+
+```python
+ABSENT
+```
 
 <a id="interface-Entry"></a>
 
@@ -166,18 +174,10 @@ Meta
 
 <a id="interface-read_text"></a>
 
-**`read_text`** · `src/lib/data_store.py:115-117` · function · ×3 files · ×6 uses
+**`read_text`** · `src/lib/data_store.py:115-117` · function · ×4 files · ×7 uses
 
 ```python
 def read_text(store: DataStore, key: str) -> tuple[str, Revision]
-```
-
-<a id="interface-ABSENT"></a>
-
-**`ABSENT`** · `src/lib/data_store.py:45` · constant · ×2 files · ×4 uses
-
-```python
-ABSENT
 ```
 
 <a id="interface-create_text"></a>

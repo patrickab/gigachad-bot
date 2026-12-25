@@ -35,6 +35,7 @@ Facts:
 
 - [`src/backend/routes/latex.py`](../../backend/routes/latex.py.md)
 - [`src/backend/routes/workbench.py`](../../backend/routes/workbench.py.md)
+- [`src/lib/document_service.py`](../document_service.py.md)
 - [`src/lib/project_rename.py`](../project_rename.py.md)
 - [`src/lib/references.py`](../references.py.md)
 - [`src/lib/workbench/links.py`](links.py.md)

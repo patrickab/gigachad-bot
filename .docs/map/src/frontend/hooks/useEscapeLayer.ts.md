@@ -40,6 +40,8 @@ Facts:
 - [`src/frontend/components/ui/Dialog.tsx`](../components/ui/Dialog.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/InlineConfirm.tsx`](../components/ui/InlineConfirm.tsx.md)
+- [`src/frontend/components/ui/MenuPopover.tsx`](../components/ui/MenuPopover.tsx.md)
+- [`src/frontend/components/ui/PillPopover.tsx`](../components/ui/PillPopover.tsx.md)
 - [`src/frontend/components/ui/SelectionCard.tsx`](../components/ui/SelectionCard.tsx.md)
 - [`src/frontend/components/ui/StyledSelect.tsx`](../components/ui/StyledSelect.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](../components/ui/file-tree/FileTree.tsx.md)
@@ -68,6 +70,7 @@ Facts:
 - [`src/frontend/features/memory/Overview.tsx`](../features/memory/Overview.tsx.md)
 - [`src/frontend/features/mobile/thread/ShownView.tsx`](../features/mobile/thread/ShownView.tsx.md)
 - [`src/frontend/features/mobile/ui.tsx`](../features/mobile/ui.tsx.md)
+- [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/settings/PromptEditor.tsx`](../features/settings/PromptEditor.tsx.md)
 - [`src/frontend/features/settings/useModelSettings.tsx`](../features/settings/useModelSettings.tsx.md)
 
@@ -75,12 +78,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×35 | ×37 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
-| [`useEscapeWithin`](#interface-useEscapeWithin) | function | ×1 | ×1 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:66-68` |
+| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×38 | ×40 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
+| [`useEscapeWithin`](#interface-useEscapeWithin) | function | ×3 | ×4 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:66-68` |
 
 <a id="interface-useEscapeLayer"></a>
 
-**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×35 files · ×37 uses
+**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×38 files · ×40 uses
 
 ```ts
 export function useEscapeLayer(onEscape: () => void, active = true)
@@ -92,7 +95,7 @@ A modal registers when it opens, an inline form inside it registers when editing
 
 <a id="interface-useEscapeWithin"></a>
 
-**`useEscapeWithin`** · `src/frontend/hooks/useEscapeLayer.ts:66-68` · function · ×1 files · ×1 uses
+**`useEscapeWithin`** · `src/frontend/hooks/useEscapeLayer.ts:66-68` · function · ×3 files · ×4 uses
 
 ```ts
 export function useEscapeWithin(boxRef: RefObject<HTMLElement | null>, active: boolean)

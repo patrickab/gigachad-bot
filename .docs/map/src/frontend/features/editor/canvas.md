@@ -4,7 +4,7 @@ The infinite drawing canvas: handwriting, text notes, pages, images and live doc
 
 The same editing surface serves every place a canvas is edited on the desktop: an unsaved scratch canvas in the browser, a canvas in the database, one kept as a file on disk, one opened through a share link, and canvases nested inside others.
 
-A wrapper per case loads the document and mounts `CanvasEditor.tsx`, which holds no document itself: it joins camera, ink, selection and attachments and reports each edit to its owner. Local edits pass through `useCanvasHistory.ts`, which records gestures so that undo spares changes other people made afterwards. For database and shared canvases, and for nested ones that refer to a canvas in the database, `useCollaborativeCanvas.ts` shows the edit at once, sends it as small changes and applies the server's ordered stream of accepted ones; when the network fails it retries a limited number of times and keeps the canvas editable. A canvas file opened on its own has no live sync: it is autosaved as a whole and read again when it changes on disk while nothing is unsaved. Zoom, selection and undo steps live in the open editor and are lost when it closes.
+`CanvasEditor.tsx` holds no document itself: it joins camera, ink, selection and attachments and reports each edit to its owner. Local edits pass through `useCanvasHistory.ts`, which records gestures so that undo spares changes other people made afterwards. For database and shared canvases, and for nested ones that refer to a canvas in the database, the collaboration-bound editor in the same file takes the document from `useCollaborativeCanvas.ts`, which shows the edit at once, sends it as small changes and applies the server's ordered stream of accepted ones. When the network fails it retries a limited number of times and keeps the canvas editable, and the editor shows a line with Retry while the sync is interrupted or offline. A canvas file opened on its own has no live sync: it is autosaved as a whole and read again when it changes on disk while nothing is unsaved. Zoom, selection and undo steps live in the open editor and are lost when it closes.
 
 ## Boundaries
 
@@ -91,8 +91,8 @@ A wrapper per case loads the document and mounts `CanvasEditor.tsx`, which holds
 | [`pointerInkRole`](canvas/ink/canvasInk.ts.md#interface-pointerInkRole) | function | ×1 | ×1 | What a press does with ink, shared by the canvas and the PDF viewer. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:73-79` |
 | [`pointerSample`](canvas/ink/canvasInk.ts.md#interface-pointerSample) | function | ×1 | ×1 | Stroke sample at a pointer position: its point in stroke units plus the pen pressure. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:46-49` |
 | [`strokesAfterErase`](canvas/ink/canvasInk.ts.md#interface-strokesAfterErase) | function | ×1 | ×1 | Strokes that survive an eraser of radius `threshold` centred at (ex, ey), all in canvas units. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:113-124` |
-| [`useCanvasHistory`](canvas/useCanvasHistory.ts.md#interface-useCanvasHistory) | function | ×1 | ×1 | Undo/redo for one canvas, one entry per local gesture: the doc before it and its latest write. Travelling diffs the two… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-115` |
-| [`useCollaborativeCanvas`](canvas/useCollaborativeCanvas.ts.md#interface-useCollaborativeCanvas) | function | ×1 | ×1 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:76-233` |
+| [`useCanvasHistory`](canvas/useCanvasHistory.ts.md#interface-useCanvasHistory) | function | ×1 | ×1 | Undo/redo for one canvas, one entry per local gesture: the doc before it and its latest write. Travelling diffs the two… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-124` |
+| [`useCollaborativeCanvas`](canvas/useCollaborativeCanvas.ts.md#interface-useCollaborativeCanvas) | function | ×1 | ×1 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:78-235` |
 | [`useInkSettings`](canvas/CanvasToolbar.tsx.md#interface-useInkSettings) | function | ×1 | ×1 | Ink tool state: pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:103-118` |
 
 **`SEPARATOR`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:16` · constant · ×2 files · ×3 uses
@@ -227,7 +227,7 @@ export function strokesAfterErase<Stroke extends StrokeData>(strokes: Stroke[], 
 
 Strokes that survive an eraser of radius `threshold` centred at (ex, ey), all in canvas units.
 
-**`useCanvasHistory`** · `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-115` · function · ×1 files · ×1 uses
+**`useCanvasHistory`** · `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-124` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocument) => void)
@@ -238,7 +238,7 @@ Travelling diffs the two and replays only that delta against the live document, 
 entities (and later remote edits) stay intact — and a drag costs nothing extra per pointermove.
 `undo` and `redo` return whether they travelled.
 
-**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:76-233` · function · ×1 files · ×1 uses
+**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:78-235` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeCanvas

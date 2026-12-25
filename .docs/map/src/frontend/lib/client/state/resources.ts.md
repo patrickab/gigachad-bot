@@ -7,7 +7,7 @@ Every tab reads the same module-level values, so a change made in one tab shows 
 Consumes:
 - The backend calls of the API modules
 - The change feed, this device's own changes included, and the file events
-- The key conventions of projects, notes and architecture sources
+- The key conventions of chats, projects, notes and architecture sources
 
 Provides:
 - One shared resource per value, or a family of them by project, mount or model
@@ -18,6 +18,8 @@ Invariants:
 - Reads call the client at load time, never at import, so tests that mock part of the client can still import this module
 
 Facts:
+- A write of a chat the histories already hold does not read them again, since every answer autosaves its chat; `files` holds only chats outside projects, `branchMeta` also project chats
+- Chats the histories leave out (hidden folders, `_` files inside projects) read them again on every write
 - Projects, plugins, project document lists, architectures, mount trees and worktrees keep their identity when a re-read answers the same JSON, so a tab switch that finds nothing new renders nothing; loose notes and the list of all documents re-render their readers on every read
 - The mount tree resource holds every listed file of all mounts, whatever is shown: git-ignored files, `node_modules` and LaTeX build output are left out, and a mount shown as one of its worktrees holds that worktree's files
 - Worktrees, mount trees, plugins, folder entries and architecture sources on disk change without an event: they are read again on activation or on demand
@@ -60,7 +62,7 @@ Facts:
 | [`architectureResource`](#interface-architectureResource) | constant | ×3 | ×7 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:100-103` |
 | [`notesResource`](#interface-notesResource) | constant | ×3 | ×3 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:74` |
 | [`promptsResource`](#interface-promptsResource) | constant | ×3 | ×3 | Resolved system prompt per prompt slug. | `src/frontend/lib/client/state/resources.ts:37` |
-| [`watchDocumentLists`](#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:181-241` |
+| [`watchDocumentLists`](#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:194-257` |
 | [`fileRootsEnabledResource`](#interface-fileRootsEnabledResource) | constant | ×2 | ×3 | Whether any file root is mounted. | `src/frontend/lib/client/state/resources.ts:46` |
 | [`refreshProjectDocuments`](#interface-refreshProjectDocuments) | function | ×2 | ×11 | Read project `scope`'s documents again (the loose notes for ""), with all documents, after a file was added to it. | `src/frontend/lib/client/state/resources.ts:112-114` |
 | [`refreshRootTree`](#interface-refreshRootTree) | function | ×2 | ×3 | Read the file mount tree again, after this device mounted, unmounted or changed files on disk. | `src/frontend/lib/client/state/resources.ts:131-133` |
@@ -150,7 +152,7 @@ Resolved system prompt per prompt slug.
 
 <a id="interface-watchDocumentLists"></a>
 
-**`watchDocumentLists`** · `src/frontend/lib/client/state/resources.ts:181-241` · function · ×3 files · ×3 uses
+**`watchDocumentLists`** · `src/frontend/lib/client/state/resources.ts:194-257` · function · ×3 files · ×3 uses
 
 ```ts
 export function watchDocumentLists(): () => void
@@ -158,6 +160,7 @@ export function watchDocumentLists(): () => void
 
 Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe.
 
+- A chat created, moved or deleted on any device reads the chat histories again, not the save of a listed one
 - A mount added or removed, on any device or by listing Pi sessions (which mounts their repositories), reads the mounts again
 - A change to the project catalog, on any device, reads the projects again
 - A change to a project's file list, on any device, reads that project's documents and all documents again

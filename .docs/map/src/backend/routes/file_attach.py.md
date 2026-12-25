@@ -18,6 +18,7 @@ Provides:
 Invariants:
 - Project entries added here are stored as absolute paths.
 - Attaching a stored project PDF answers its project key as the path, never the library key.
+- Adding to a project lists a PDF before syncing it: a cached Markdown is published at once and is marked as its extraction only for a listed PDF.
 
 Facts:
 - The library holds one PDF per name: attaching two namesakes in turn drops the extraction each time and extracts again.
@@ -42,7 +43,6 @@ Facts:
 - [`src/lib/latex.py`](../../lib/latex.py.md)
 - [`src/lib/project_store.py`](../../lib/project_store.py.md)
 - [`src/lib/references.py`](../../lib/references.py.md)
-- [`src/lib/storage_namespace.py`](../../lib/storage_namespace.py.md)
 
 ## Imported by
 
@@ -52,14 +52,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AddToProjectBody`](#interface-AddToProjectBody) | class | ×0 | ×0 |  | `src/backend/routes/file_attach.py:45-47` |
-| [`add_to_project`](#interface-add_to_project) | function | ×0 | ×0 | Reference file-root files and LaTeX project folders from a project. | `src/backend/routes/file_attach.py:81-114` |
-| [`attach_file`](#interface-attach_file) | function | ×0 | ×0 | Attach a file as a live reference: validate the path, return current content. | `src/backend/routes/file_attach.py:51-77` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/file_attach.py:42` |
+| [`AddToProjectBody`](#interface-AddToProjectBody) | class | ×0 | ×0 |  | `src/backend/routes/file_attach.py:44-46` |
+| [`add_to_project`](#interface-add_to_project) | function | ×0 | ×0 | Reference file-root files and LaTeX project folders from a project. | `src/backend/routes/file_attach.py:80-115` |
+| [`attach_file`](#interface-attach_file) | function | ×0 | ×0 | Attach a file as a live reference: validate the path, return current content. | `src/backend/routes/file_attach.py:50-76` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/file_attach.py:41` |
 
 <a id="interface-AddToProjectBody"></a>
 
-**`AddToProjectBody`** · `src/backend/routes/file_attach.py:45-47` · class · ×0 files · ×0 uses
+**`AddToProjectBody`** · `src/backend/routes/file_attach.py:44-46` · class · ×0 files · ×0 uses
 
 ```python
 class AddToProjectBody(BaseModel)
@@ -67,7 +67,7 @@ class AddToProjectBody(BaseModel)
 
 <a id="interface-add_to_project"></a>
 
-**`add_to_project`** · `src/backend/routes/file_attach.py:81-114` · function · ×0 files · ×0 uses
+**`add_to_project`** · `src/backend/routes/file_attach.py:80-115` · function · ×0 files · ×0 uses
 
 ```python
 def add_to_project(
@@ -90,7 +90,7 @@ Reference file-root files and LaTeX project folders from a project.
 
 <a id="interface-attach_file"></a>
 
-**`attach_file`** · `src/backend/routes/file_attach.py:51-77` · function · ×0 files · ×0 uses
+**`attach_file`** · `src/backend/routes/file_attach.py:50-76` · function · ×0 files · ×0 uses
 
 ```python
 def attach_file(
@@ -112,7 +112,7 @@ Attach a file as a live reference: validate the path, return current content.
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/file_attach.py:42` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/file_attach.py:41` · constant · ×0 files · ×0 uses
 
 ```python
 router

@@ -2,17 +2,19 @@
 
 The infinite pan and zoom canvas itself: assembles ink, frames, attachment windows, text notes and toolbar.
 
-Every place that shows an editable desktop canvas mounts this component: scratch, stored, file-based, shared and nested canvases. It holds no document of its own: it wires the hooks for camera, history, ink, selection and attachments together and reports each edit to its owner. A second variant in the file binds the same editor to a live collaboration.
+Every place that shows an editable desktop canvas mounts this file's editor: scratch, stored, file-based, shared and nested canvases. The plain editor holds no document of its own: it wires the hooks for camera, history, ink, selection and attachments together and reports each edit to its owner. A second variant binds it to a live collaboration and tells the user when edits are not stored.
 
 Consumes:
 - A canvas document and a change callback from its owner, which does the persisting
+- The status and retry of the canvas's collaboration, for the bound variant
 - The zoom of the canvas embedding it, so nested content magnifies with its window
 - Whether its tab is frontmost, which gates the window-level key and paste listeners
+- Whether the user is a share link's guest, whose canvas follows no file changes
 
 Provides:
 - One editing surface for every way a canvas is stored; nesting depth and a missing project change what it offers
 - Nested canvas windows: inline contents edit through the parent document, a referenced file opens its own collaboration
-- A collaboration-bound editor for file-backed windows and share links
+- A collaboration-bound editor for full-screen database canvases, file-backed windows and share links, with a line and Retry while the sync status is error or offline
 
 Invariants:
 - Camera state is local; every document edit goes through the change callback
@@ -20,8 +22,12 @@ Invariants:
 - Frames and strokes share one transformed SVG group, so ink always lies over frame content
 - File-backed canvas windows stop opening at nesting depth 2, otherwise two canvases embedding each other would recurse forever
 - Undo, redo and typing belong to the innermost canvas around the event target, found by the `data-canvas-editor` attribute on each editor's root; undo and redo pressed outside every canvas go to the canvas at depth 0
+- The guest flag must reach every nested canvas: a guest's page must not open the owner's change feed
 
 Facts:
+- The line for unsaved edits lives only in the bound variant, so every view of a collaboration shows the same one
+- The line's wrapper is rendered also without the line, so the editor is not remounted when the status changes
+- The line's text must hold after a permanent refusal (revoked link, deleted canvas), where nothing retries by itself
 - Undo and redo drop the stroke selection, because a restore can bring back or remove strokes under the highlight
 - The empty document for a nested canvas without contents must stay one shared constant: a fresh one per render would reset the nested editor's identity
 - Attachments get their own top bar scope, so nested canvases, diagrams and PDFs do not put controls into the bar this canvas uses
@@ -76,33 +82,33 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasEditor`](#interface-CanvasEditor) | function | ×3 | ×3 | Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:60-248` |
-| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×1 | ×1 | A canvas from its collaboration: a file-backed window or a shared canvas, another view onto the same collaboration… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:282-291` |
-| [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:37-51` |
+| [`CanvasEditor`](#interface-CanvasEditor) | function | ×2 | ×2 | Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:63-250` |
+| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×2 | ×2 | A canvas from its collaboration, with a line and Retry while edits are not stored: full screen, a file-backed window or… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:293-313` |
+| [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:38-54` |
 
 <a id="interface-CanvasEditor"></a>
 
-**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:60-248` · function · ×3 files · ×3 uses
+**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:63-250` · function · ×2 files · ×2 uses
 
 ```tsx
-export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1 }: CanvasEditorProps)
+export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1, isGuest = false }: CanvasEditorProps)
 ```
 
 Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes through `onChange`.
 
 <a id="interface-CollaborativeCanvasEditor"></a>
 
-**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:282-291` · function · ×1 files · ×1 uses
+**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:293-313` · function · ×2 files · ×2 uses
 
 ```tsx
-export function CollaborativeCanvasEditor({ endpoint, ...props }: { endpoint: CanvasEndpoint } & Omit<CanvasEditorProps, "doc" | "onChange">)
+export function CollaborativeCanvasEditor({ endpoint, className, loadFailureMessage = "Failed to load this canvas.", loadStateSize = "fill", ...props }: CollaborativeCanvasEditorProps)
 ```
 
-A canvas from its collaboration: a file-backed window or a shared canvas, another view onto the same collaboration owner.
+A canvas from its collaboration, with a line and Retry while edits are not stored: full screen, a file-backed window or a shared canvas.
 
 <a id="interface-CanvasEditorProps"></a>
 
-**`CanvasEditorProps`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:37-51` · interface · ×0 files · ×0 uses
+**`CanvasEditorProps`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:38-54` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface CanvasEditorProps

@@ -9,17 +9,20 @@ Consumes:
 - The app-wide undo for deletions, which delays the real delete
 
 Provides:
-- Tells the canvas about renamed and deleted files, so windows showing them follow or disappear
+- Tells the canvas about a deleted file, so its windows disappear
+- A rename or real removal made here is announced like any other, which is how the canvas follows it
 
 Invariants:
 - The canvas being edited is left out of the list, so a canvas cannot embed itself
-- Existing canvases are offered only on the outermost canvas
+- Existing canvases are offered only on the outermost canvas, and none with an absolute path: the collaboration routes cannot load a canvas on disk
 
 Facts:
+- The delete callback is needed beside the removal announcement: a file a held canvas still shows is only unlinked, `removed` is empty and nothing is announced
 - Images, PDFs, existing canvases and architecture need a project; without one the menu explains how to get an architecture
 - A deleted document's row hides at once, but file and windows go only when the undo window has passed
 - Blur commits a rename, so Escape sets a cancel flag before it blurs the input
 - Placing something closes the menu, renaming and deleting keep it open
+- Its delete buttons carry the same `Delete <name>` label as the sidebar's
 
 ## Directory
 
@@ -34,6 +37,7 @@ Facts:
 - [`src/frontend/hooks/useResource.ts`](../../../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/projects.ts`](../../../../lib/domain/projects.ts.md)
+- [`src/frontend/lib/paths.ts`](../../../../lib/paths.ts.md)
 
 ## Imported by
 
@@ -43,14 +47,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasAddMenu`](#interface-CanvasAddMenu) | function | ×1 | ×1 | The toolbar's "+" popover: pages, project images/PDFs/documents, an architecture window and canvases. It shows the… | `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:62-185` |
+| [`CanvasAddMenu`](#interface-CanvasAddMenu) | function | ×1 | ×1 | The toolbar's "+" popover: pages, project images/PDFs/documents, an architecture window and canvases. It shows the… | `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:61-184` |
 
 <a id="interface-CanvasAddMenu"></a>
 
-**`CanvasAddMenu`** · `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:62-185` · function · ×1 files · ×1 uses
+**`CanvasAddMenu`** · `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:61-184` · function · ×1 files · ×1 uses
 
 ```tsx
-export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onAddPdf, onAddDocument, onAddArchitecture, onAddNewCanvas, onAddCanvasFile, onDocumentRenamed, onDocumentDeleted }: CanvasAddMenuProps)
+export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onAddPdf, onAddDocument, onAddArchitecture, onAddNewCanvas, onAddCanvasFile, onDocumentDeleted }: CanvasAddMenuProps)
 ```
 
 The toolbar's "+" popover: pages, project images/PDFs/documents, an architecture window and canvases.

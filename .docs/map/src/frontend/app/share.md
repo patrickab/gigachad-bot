@@ -2,7 +2,7 @@
 
 The page behind a share link: shows the one canvas or file the link grants, without the app around it.
 
-Whoever holds a link can open that one item and nothing else. The link carries its secret after the `#` of the address, a part the browser leaves out when it loads the page. With that secret the page asks the backend for the item, then opens a canvas in the canvas editor, where the holder can change it, and shows any other file in a frame drawn by the browser. An invalid or revoked link gets a notice instead.
+Whoever holds a link can open that one item and nothing else. The link carries its secret after the `#` of the address, a part the browser leaves out when it loads the page. With that secret the page asks the backend for the item, then opens a canvas in the canvas editor, where the holder can change it, and shows any other file in a frame drawn by the browser. An invalid or revoked link gets a notice instead, and any other failed load can be retried.
 
 ## Boundaries
 

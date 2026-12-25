@@ -37,11 +37,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`SourceBlock`](#interface-SourceBlock) | interface | ×1 | ×2 |  | `src/frontend/components/content/markdown/sourceBlocks.ts:8` |
 | [`blocksShownBy`](#interface-blocksShownBy) | function | ×1 | ×1 | The blocks of `source`, or null when they are not one to one what `elements` show. | `src/frontend/components/content/markdown/sourceBlocks.ts:42-47` |
+| [`sourceBlocks`](#interface-sourceBlocks) | function | ×1 | ×1 | The blocks of `source` in order. An HTML element spread over blank lines (`&lt;details>`) is one block with all it holds. | `src/frontend/components/content/markdown/sourceBlocks.ts:25-39` |
 | [`withBlock`](#interface-withBlock) | function | ×1 | ×1 | `source` with `block` replaced by `text`; an emptied block goes with the blank lines after it. | `src/frontend/components/content/markdown/sourceBlocks.ts:77-81` |
 | [`withTask`](#interface-withTask) | function | ×1 | ×1 | `source` with task `index` checked or unchecked, or null when it does not hold the `count` tasks shown. | `src/frontend/components/content/markdown/sourceBlocks.ts:69-74` |
-| [`SourceBlock`](#interface-SourceBlock) | interface | ×0 | ×0 |  | `src/frontend/components/content/markdown/sourceBlocks.ts:8` |
-| [`sourceBlocks`](#interface-sourceBlocks) | function | ×0 | ×0 | The blocks of `source` in order. An HTML element spread over blank lines (`&lt;details>`) is one block with all it holds. | `src/frontend/components/content/markdown/sourceBlocks.ts:25-39` |
+
+<a id="interface-SourceBlock"></a>
+
+**`SourceBlock`** · `src/frontend/components/content/markdown/sourceBlocks.ts:8` · interface · ×1 files · ×2 uses
+
+```ts
+export interface SourceBlock
+```
 
 <a id="interface-blocksShownBy"></a>
 
@@ -52,6 +60,16 @@ export function blocksShownBy(elements: readonly Element[], source: string): Sou
 ```
 
 The blocks of `source`, or null when they are not one to one what `elements` show.
+
+<a id="interface-sourceBlocks"></a>
+
+**`sourceBlocks`** · `src/frontend/components/content/markdown/sourceBlocks.ts:25-39` · function · ×1 files · ×1 uses
+
+```ts
+export function sourceBlocks(source: string): SourceBlock[]
+```
+
+The blocks of `source` in order. An HTML element spread over blank lines (`<details>`) is one block with all it holds.
 
 <a id="interface-withBlock"></a>
 
@@ -72,21 +90,3 @@ export function withTask(source: string, index: number, count: number, checked: 
 ```
 
 `source` with task `index` checked or unchecked, or null when it does not hold the `count` tasks shown.
-
-<a id="interface-SourceBlock"></a>
-
-**`SourceBlock`** · `src/frontend/components/content/markdown/sourceBlocks.ts:8` · interface · ×0 files · ×0 uses
-
-```ts
-export interface SourceBlock
-```
-
-<a id="interface-sourceBlocks"></a>
-
-**`sourceBlocks`** · `src/frontend/components/content/markdown/sourceBlocks.ts:25-39` · function · ×0 files · ×0 uses
-
-```ts
-export function sourceBlocks(source: string): SourceBlock[]
-```
-
-The blocks of `source` in order. An HTML element spread over blank lines (`<details>`) is one block with all it holds.

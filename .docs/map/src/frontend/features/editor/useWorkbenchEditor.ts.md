@@ -11,9 +11,9 @@ Consumes:
 
 Provides:
 - Changes from outside Neovim are pushed into its buffer and merged there into unsaved edits, on the file's change event or when the owner asks for a fresh read
+- The text it holds per file follows the disk also while no session takes the change (stopped or Neovim off), for a rendered view and a restart
 - Jumping to a line in any file: for a file not shown yet the jump waits for its buffer and the session, in the shown file one the session cannot take is refused with a notice
 - Refused commands of the owner and files that did not open reach the owner as a notice; a refused push of a disk change does not
-- With Neovim off it still follows the disk, for a rendered view
 
 Invariants:
 - The session is named after its first file for good; only the buffer's path follows renames
@@ -22,11 +22,11 @@ Invariants:
 - The first read waits for the change feed's position, so a change racing the read still arrives as an event
 
 State:
-- Per open file the text Neovim and the disk last agreed on, held both as state and as a ref for callbacks between renders
+- Per open file its text on disk as last read or saved, held both as state and as a ref for callbacks between renders
 
 Facts:
 - Neovim's saves are written without the text they were merged from: a change made on disk between the session's merge and this write is replaced
-- While Neovim is on but its session is not open, the synced text stays behind the disk
+- The push of a disk change ignores the session's answer: withholding the text on a refusal would let a rendered view edit and write back the old text
 - The synced text is not the buffer's text: unsaved edits are only in Neovim
 - A file that cannot open puts the owner back on the file shown before
 - Opening retries on a timer until the session takes the command
@@ -56,11 +56,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:68-254` |
+| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:69-250` |
 
 <a id="interface-useWorkbenchEditor"></a>
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:68-254` · function · ×2 files · ×2 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:69-250` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor
@@ -74,6 +74,7 @@ One Neovim session over the files of a workbench: the shown file and every other
 - Saves go to the path Neovim names, one write at a time
 - A file this device renames (`onFileMove`) or any device does (a change event with `moved_to`) is renamed in Neovim, unsaved edits stay
 - A restart keeps the first file and the shown one, the other buffers are gone
-- Every change of an open file from outside Neovim (the agent, a terminal, another device) is read and pushed into Neovim when it differs from its synced text, the backend merges it into unsaved edits
+- Every change of an open file from outside Neovim (the agent, a terminal, another device) is read and, when it differs from its synced text, becomes that text and is pushed into Neovim, the backend merges it into unsaved edits
+- Without a running session the change still becomes the synced text, which the rendered pane shows and a restart opens
 - A file closed or renamed while it was read is not pushed
-- A failed read or a push Neovim could not take yet is left to the file's next change
+- A failed read is left to the file's next change

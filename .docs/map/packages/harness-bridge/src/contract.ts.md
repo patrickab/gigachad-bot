@@ -22,9 +22,6 @@ Invariants:
 - A session created with a `beforeTool` hook stays gated for life; `attachHooks` must give that hook exactly for such sessions
 - A file copied into the agent dir must not equal, contain or lie under a linked entry
 - After a read-only `moveSession`, no process started for the session can change the workspace until the next move; where that cannot be enforced the turn fails
-- `toolLimit` of a definition leaves a tool outside it neither declared to the model nor callable, from another tool's script too
-- Whether a session has `afterStep` is fixed at `createSession`, as for `beforeTool`
-- A `ToolDecision` allowance with `input` replaces the call's whole input
 
 Facts:
 - A session's summed usage counts only completed turns of the current conversation: turns removed by a rewind, the running turn and failed or interrupted turns are missing from it
@@ -43,8 +40,6 @@ Facts:
 - Ids are branded strings: one made from a plain string needs a cast
 - An unread injected context that a user's interrupt overtakes stays in the conversation only on harnesses with `idleContext`
 - A nested tool call can have `null` input and an empty output when the harness did not keep them
-- `modelRequests` and `resourceUsage` are declared here but the Pi engine does not build them: it refuses both as `unsupported`
-- A step held by `afterStep` has no time limit while a connection with the hook is there; when its connection ends and none attaches within a grace period, the turn ends `interrupted`
 
 ## Directory
 
@@ -84,7 +79,7 @@ Facts:
 | [`BuiltinTool`](#interface-BuiltinTool) | type | ×5 | ×8 | `browser`: a browser the engine itself gives the session's agent, not a tool of the harness. | `packages/harness-bridge/src/contract.ts:189-199` |
 | [`AgentDefinition`](#interface-AgentDefinition) | type | ×4 | ×4 |  | `packages/harness-bridge/src/contract.ts:204-219` |
 | [`JsonSchema`](#interface-JsonSchema) | type | ×4 | ×8 |  | `packages/harness-bridge/src/contract.ts:21` |
-| [`Engine`](#interface-Engine) | interface | ×3 | ×7 | - Every connection to one engine sees the same sessions, and a cursor of one connection resumes on another | `packages/harness-bridge/src/contract.ts:580-748` |
+| [`Engine`](#interface-Engine) | interface | ×3 | ×7 | - Every connection to one engine sees the same sessions, and a cursor of one connection resumes on another | `packages/harness-bridge/src/contract.ts:580-750` |
 | [`Notice`](#interface-Notice) | type | ×3 | ×5 |  | `packages/harness-bridge/src/contract.ts:289` |
 | [`Awaitable`](#interface-Awaitable) | type | ×2 | ×2 |  | `packages/harness-bridge/src/contract.ts:556` |
 | [`Capability`](#interface-Capability) | type | ×2 | ×2 |  | `packages/harness-bridge/src/contract.ts:35-69` |
@@ -228,7 +223,7 @@ export type JsonSchema
 
 <a id="interface-Engine"></a>
 
-**`Engine`** · `packages/harness-bridge/src/contract.ts:580-748` · interface · ×3 files · ×7 uses
+**`Engine`** · `packages/harness-bridge/src/contract.ts:580-750` · interface · ×3 files · ×7 uses
 
 ```ts
 export interface Engine

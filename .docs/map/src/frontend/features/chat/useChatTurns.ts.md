@@ -58,13 +58,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`chatUnsaved`](#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:66` |
-| [`useChatTurns`](#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:79-292` |
-| [`EDIT_UNSAVED`](#interface-EDIT_UNSAVED) | constant | ×0 | ×0 | What the reader is told when an edit's cut could not be saved: the pair stays. | `src/frontend/features/chat/useChatTurns.ts:63` |
+| [`chatUnsaved`](#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:67` |
+| [`useChatTurns`](#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:80-294` |
+| [`EDIT_UNSAVED`](#interface-EDIT_UNSAVED) | constant | ×0 | ×0 | What the reader is told when an edit's cut could not be saved: the pair stays. | `src/frontend/features/chat/useChatTurns.ts:64` |
 
 <a id="interface-chatUnsaved"></a>
 
-**`chatUnsaved`** · `src/frontend/features/chat/useChatTurns.ts:66` · constant · ×1 files · ×1 uses
+**`chatUnsaved`** · `src/frontend/features/chat/useChatTurns.ts:67` · constant · ×1 files · ×1 uses
 
 ```ts
 export const chatUnsaved
@@ -74,7 +74,7 @@ What the reader is told when saving the chat to its file failed.
 
 <a id="interface-useChatTurns"></a>
 
-**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:79-292` · function · ×1 files · ×1 uses
+**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:80-294` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatTurns({
@@ -110,7 +110,7 @@ Send and edit chat turns: attachment intake, tool artifacts, autosave, pair edit
 
 <a id="interface-EDIT_UNSAVED"></a>
 
-**`EDIT_UNSAVED`** · `src/frontend/features/chat/useChatTurns.ts:63` · constant · ×0 files · ×0 uses
+**`EDIT_UNSAVED`** · `src/frontend/features/chat/useChatTurns.ts:64` · constant · ×0 files · ×0 uses
 
 ```ts
 export const EDIT_UNSAVED

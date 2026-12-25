@@ -9,6 +9,7 @@ Provides:
 - An editor whose `:w` stores the text in the attachment
 
 Facts:
+- A save answers the stored text, which may hold merged changes: the buffer has to take it, or the next `:w` drops them
 - Without a store function a write is answered with the original text, so nothing is saved
 
 ## Directory
@@ -29,11 +30,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NeovimAttachment`](#interface-NeovimAttachment) | function | ×0 | ×0 | Text attachment in Neovim: `:w` stores the buffer through `onContentChange` (read-only without it), `:q` closes. | `src/frontend/features/chat/preview/NeovimAttachment.tsx:9-22` |
+| [`NeovimAttachment`](#interface-NeovimAttachment) | function | ×0 | ×0 | Text attachment in Neovim: `:w` stores the buffer through `onContentChange` (read-only without it), `:q` closes. | `src/frontend/features/chat/preview/NeovimAttachment.tsx:11-23` |
 
 <a id="interface-NeovimAttachment"></a>
 
-**`NeovimAttachment`** · `src/frontend/features/chat/preview/NeovimAttachment.tsx:9-22` · function · ×0 files · ×0 uses
+**`NeovimAttachment`** · `src/frontend/features/chat/preview/NeovimAttachment.tsx:11-23` · function · ×0 files · ×0 uses
 
 ```tsx
 export function NeovimAttachment({ attachment, content, onContentChange, onClose }: {

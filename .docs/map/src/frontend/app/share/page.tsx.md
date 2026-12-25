@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - The canvas editor for a canvas, and the browser's own rendering in a frame for any other file
-- A notice when the link is invalid or was revoked
+- A notice when the link is invalid or was revoked, and a load error with Retry for any other failure
 - The undoable deletions the canvas editor requires around it, with their Undo notice
 
 Invariants:
@@ -39,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 | A share link, `/share#&lt;secret>`: the one resource it grants, full page. | `src/frontend/app/share/page.tsx:23-33` |
+| [`default`](#interface-default) | function | ×0 | ×0 | A share link, `/share#&lt;secret>`: the one resource it grants, full page. | `src/frontend/app/share/page.tsx:24-35` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/app/share/page.tsx:23-33` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/app/share/page.tsx:24-35` · function · ×0 files · ×0 uses
 
 ```tsx
 export default function SharePage()

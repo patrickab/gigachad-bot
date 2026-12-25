@@ -2,24 +2,26 @@
 
 Moves and resizes frames, windows and text notes on the canvas by dragging, one undo step per drag.
 
-It follows the pointer on the whole window until release, whichever element the drag started on. The ink selection runs its own drags through the same session.
+It follows the pressing pointer on the whole window until release or cancel, whichever element the drag started on. The ink selection runs its own drags through the same session.
 
 Consumes:
 - The canvas zoom, to turn pointer travel into canvas units
 - The attachment kind's traits, which say whether a resize may change the height
 
 Provides:
-- A generic drag session for other canvas parts, with travel since the press and a release callback
+- A generic drag session for other canvas parts, with travel since the press and an end callback that gets null on a cancel
 
 Invariants:
 - Positions are computed from the values at the press plus total travel, never added up step by step
-- One drag at a time per canvas
-- A pointer release closes the open history gesture only when a drag session ran: a click inside an edited text note must not split its typing into two undo steps
+- A session follows only its own pointer id: moves, releases and cancels of other pointers are ignored, and so is their press while it runs
+- The end of a drag session closes the open history gesture; a release without a session must not: a click inside an edited text note must not split its typing into two undo steps
 
 State:
-- The running session in a ref
+- The running session and its press in a ref
 
 Facts:
+- A pointercancel ends the drag, otherwise the item would stick to a pointer that no longer exists
+- A new press by the same pointer id replaces the session, so a lost release does not block that pointer
 - Frames and PDFs keep their aspect ratio and only change width; text notes and fixed-height windows also change height
 - A press without movement writes nothing
 
@@ -36,32 +38,48 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../CanvasEditor.tsx.md)
+- [`src/frontend/features/editor/canvas/CanvasResizeHandle.tsx`](../CanvasResizeHandle.tsx.md)
+- [`src/frontend/features/editor/canvas/CanvasTextNote.tsx`](../CanvasTextNote.tsx.md)
+- [`src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx`](../attachments/CanvasAttachmentWindow.tsx.md)
+- [`src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx`](../attachments/CanvasFrameView.tsx.md)
+- [`src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx`](CanvasSelectionOverlay.tsx.md)
 - [`src/frontend/features/editor/canvas/selection/useCanvasSelection.ts`](useCanvasSelection.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DragSession`](#interface-DragSession) | interface | ×1 | ×1 | One pointer drag: `move` gets the travel since the press in canvas units, `end` the release. | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:15-18` |
-| [`useCanvasDrag`](#interface-useCanvasDrag) | function | ×1 | ×1 | Window-level pointer drags: one session at a time follows the pointer until release, which also closes the history… | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:46-90` |
+| [`DragPress`](#interface-DragPress) | type | ×6 | ×8 | The press that starts a drag. | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:16` |
+| [`DragSession`](#interface-DragSession) | interface | ×1 | ×1 | One pointer drag: `move` gets the travel since the press in canvas units, `end` the release, or null on a cancel. | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:19-22` |
+| [`useCanvasDrag`](#interface-useCanvasDrag) | function | ×1 | ×1 | Window-level pointer drags: one session at a time follows its pointer until release or cancel, which also closes the… | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:50-98` |
+
+<a id="interface-DragPress"></a>
+
+**`DragPress`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:16` · type · ×6 files · ×8 uses
+
+```ts
+export type DragPress
+```
+
+The press that starts a drag.
 
 <a id="interface-DragSession"></a>
 
-**`DragSession`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:15-18` · interface · ×1 files · ×1 uses
+**`DragSession`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:19-22` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface DragSession
 ```
 
-One pointer drag: `move` gets the travel since the press in canvas units, `end` the release.
+One pointer drag: `move` gets the travel since the press in canvas units, `end` the release, or null on a cancel.
 
 <a id="interface-useCanvasDrag"></a>
 
-**`useCanvasDrag`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:46-90` · function · ×1 files · ×1 uses
+**`useCanvasDrag`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:50-98` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasDrag({ liveRef, scaleRef, snapshotOnce, applyChange, endGesture }: CanvasDragOptions)
 ```
 
-Window-level pointer drags: one session at a time follows the pointer until release, which also closes the history gesture.
+Window-level pointer drags: one session at a time follows its pointer until release or cancel, which also closes the history gesture.
 `startDrag` moves or resizes frames, attachments and text notes, one undo step per drag.

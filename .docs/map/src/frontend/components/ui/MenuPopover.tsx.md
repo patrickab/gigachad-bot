@@ -4,22 +4,24 @@ A button with a dropdown menu that closes on an outside press or Escape and flip
 
 Consumes:
 - The global popover entrance animation, which it steers through CSS properties when a menu flips
+- The app's stack of Escape layers, so that an open menu closes before a dialog around it
 
 Provides:
-- Open state on its own, for menus that bring their own markup
+- Open state on its own, for menus that bring their own markup; `escape: false` leaves Escape alone
 - A short fade on close, during which the menu content is still told it is open
-- Escape pressed inside an open menu's box closes it, puts the focus back on the trigger and reaches nothing around the menu; the pill popover shares that key handling
+- Escape closes only the open menu wherever the focus is; pressed inside the menu's box, the key handlers there have it first
+- Escape pressed inside the box also puts the focus back on the trigger; the pill popover shares that key handling
 
 Invariants:
 - The trigger must render exactly one element and the menu must be the one after it: placement and fading address the wrapper's second child
 - Only absolutely positioned menus below the trigger are flipped
+- The layer taking Escape is registered before the one leaving keys in the box to its handlers, so the latter lies on top
 
 State:
 - Open and fading-out flags, local to each menu
 
 Facts:
-- The key handler sits on the wrapper, not in the capture phase, so an input inside the menu that takes Escape for itself comes first
-- With the focus outside the menu's box a document listener closes it, and a part around the focused element may take the same Escape too
+- Taking Escape for the whole page in the capture phase would keep an input in the menu from cancelling its own edit
 - Room is measured within every scrolling or clipping ancestor, not only the viewport
 - A timer, not the animation's end, unmounts the menu, so it also closes where nothing animates
 - Flip placement uses layout offsets because the entrance animation already shifts the visible box
@@ -30,7 +32,7 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
+- [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useOutsidePress.ts`](../../hooks/useOutsidePress.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -51,13 +53,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MenuPopover`](#interface-MenuPopover) | function | ×7 | ×16 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the… | `src/frontend/components/ui/MenuPopover.tsx:97-142` |
-| [`useMenuPopover`](#interface-useMenuPopover) | function | ×2 | ×2 | Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape on the… | `src/frontend/components/ui/MenuPopover.tsx:34-44` |
+| [`MenuPopover`](#interface-MenuPopover) | function | ×7 | ×16 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the… | `src/frontend/components/ui/MenuPopover.tsx:98-143` |
+| [`useMenuPopover`](#interface-useMenuPopover) | function | ×2 | ×2 | Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape. | `src/frontend/components/ui/MenuPopover.tsx:34-45` |
 | [`closeMenuOnEscape`](#interface-closeMenuOnEscape) | function | ×1 | ×1 | Handles a key pressed inside an open menu's box: Escape runs `close` and reaches nothing around the menu. | `src/frontend/components/ui/MenuPopover.tsx:18-23` |
 
 <a id="interface-MenuPopover"></a>
 
-**`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:97-142` · function · ×7 files · ×16 uses
+**`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:98-143` · function · ×7 files · ×16 uses
 
 ```tsx
 export function MenuPopover({ trigger, children, className }: {
@@ -76,13 +78,13 @@ A trigger and its popover menu inside one `relative` wrapper, closed by an outsi
 
 <a id="interface-useMenuPopover"></a>
 
-**`useMenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:34-44` · function · ×2 files · ×2 uses
+**`useMenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:34-45` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useMenuPopover({ escape = true }: { escape?: boolean } = {}): MenuPopoverState
 ```
 
-Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape on the document.
+Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape.
 
 <a id="interface-closeMenuOnEscape"></a>
 

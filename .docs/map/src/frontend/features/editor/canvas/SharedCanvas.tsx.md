@@ -8,10 +8,11 @@ Consumes:
 - The share link's secret, which addresses the canvas instead of its path
 
 Provides:
-- A live, editable view of the owner's canvas, provided an undo-delete provider surrounds it; the share page mounts none, so the editor's add menu throws there
+- A live, editable view of the owner's canvas, inside the undo-delete provider the share page mounts
 
 Facts:
 - No project is passed on, so everything that needs one is missing: project images and PDFs, architecture windows and image paste
+- The editor is marked as a guest's: a guest has no login, and subscribing to the owner's change feed would be refused and retried without end
 
 ## Directory
 

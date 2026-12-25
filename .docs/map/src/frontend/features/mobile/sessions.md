@@ -42,7 +42,7 @@ Agent sessions and chats come from separate sources, and this directory merges t
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SessionActions`](sessions/SessionActions.tsx.md#interface-SessionActions) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionActions.tsx:24-58` |
-| [`SessionList`](sessions/SessionList.tsx.md#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:107-149` |
+| [`SessionList`](sessions/SessionList.tsx.md#interface-SessionList) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both. | `src/frontend/features/mobile/sessions/SessionList.tsx:108-151` |
 
 **`SessionActions`** · `src/frontend/features/mobile/sessions/SessionActions.tsx:24-58` · function · ×1 files · ×1 uses
 
@@ -55,7 +55,7 @@ export function SessionActions({ row, onDone, onGone }: {
 })
 ```
 
-**`SessionList`** · `src/frontend/features/mobile/sessions/SessionList.tsx:107-149` · function · ×1 files · ×1 uses
+**`SessionList`** · `src/frontend/features/mobile/sessions/SessionList.tsx:108-151` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionList()
