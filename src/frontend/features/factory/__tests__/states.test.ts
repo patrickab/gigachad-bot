@@ -14,6 +14,10 @@ describe("shownState", () => {
     expect(shownState(task(null, { running: true }))).toBe("starting")
   })
 
+  it("shows a task without a factory state the core reports interrupted as interrupted", () => {
+    expect(shownState(task(null, { interrupted: true }))).toBe("interrupted")
+  })
+
   it.each<FactoryTaskState>(["running", "merging"])("shows a %s task the core reports interrupted as interrupted", (state) => {
     expect(shownState(task(state, { interrupted: true }))).toBe("interrupted")
     expect(shownState(task(state, { running: true }))).toBe(state)

@@ -65,7 +65,8 @@ export type PiNestedCallRecord = {
 /**
  * `nestedCalls`: the calls the tool made, of all depths in start order, set only when one ran. `usage`: what the tool
  * used (a script's nested calls and `models.*`), counted once as Pi counts it. `details`: the tool's own data beside its
- * output; the `edit` tool's `patch` is a unified patch. `durationMs`: how long the tool ran; absent when it did not run.
+ * output; the `edit` tool's `patch` is a unified patch, any tool's `card` is for people to see. `durationMs`:
+ * how long the tool ran; absent when it did not run.
  */
 export type PiToolResultMessage = {
   role: "toolResult";

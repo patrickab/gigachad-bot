@@ -58,12 +58,25 @@ describe("brainstorm diff notice", () => {
     expect(screen.getByText("question-3 added")).toBeTruthy()
   })
 
+  it("names and lists only the records whose range advanced", () => {
+    const unchanged = { from_seq: 0, to_seq: 0 }
+    const logs = {
+      idea: unchanged, question: { from_seq: 1, to_seq: 2 }, decision: unchanged, plan: unchanged,
+      specification: unchanged, point: unchanged, feedback: unchanged,
+    }
+    show({ repo: "r", logs })
+    fireEvent.click(screen.getByRole("button", { name: "Received: question" }))
+    expect(screen.getByText("seq 1 → 2")).toBeTruthy()
+    expect(screen.queryByText("seq 0 → 0")).toBeNull()
+  })
+
   it.each([
     undefined,
     { repo: 1, logs: {} },
     { repo: "r", logs: {} },
     { repo: "r", logs: { nonsense: { from_seq: 1, to_seq: 2 }, idea: { from_seq: "1", to_seq: 2 } } },
-  ])("falls back for malformed details %#", (details) => {
+    { repo: "r", logs: { idea: { from_seq: 3, to_seq: 3 } } },
+  ])("falls back for malformed details or no advanced range %#", (details) => {
     show(details)
     expect(screen.getByText("raw text")).toBeTruthy()
     expect(screen.queryByRole("button")).toBeNull()

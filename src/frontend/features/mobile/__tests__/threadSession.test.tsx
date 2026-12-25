@@ -3,9 +3,10 @@
 // prompt when idle, steers or queues a follow-up while running, interrupts, and the picker changes the model. Text typed
 // while a send is pending stays, behind the sent text if the send fails. Across a
 // dropped socket it shows the thread reconnecting, then every event once, though the backend delivers the last one again.
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import type { EngineEvent, Harness, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
+import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import { ThreadConversation } from "../thread/ThreadConversation"
 
 /** An engine event without the fields the fake socket fills in. */
@@ -278,6 +279,19 @@ describe("the phone's thread session", () => {
   it("puts the images of a waiting message back into the draft with its text", async () => {
     answerTakeBack = () => jsonResponse({ text: "Look at this", images: [{ mimeType: "image/png", data: "AQID" }] })
     await stopWithWaitingMessage("stopping-images")
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Look at this"))
+    expect(within(screen.getByRole("list", { name: "Attached files" })).getAllByRole("listitem")).toHaveLength(1)
+  })
+
+  it("puts a held message back into the draft on Stop, its images included", async () => {
+    await openThread("stopping-held")
+    socket().emit("stopping-held", { type: "turn.started", turn: "t2" })
+    const stop = await screen.findByRole("button", { name: "Stop" })
+    const { result: followUps } = renderHook(() => useThreadFollowUps("stopping-held"))
+    act(() => followUps.current.hold("Look at this", [{ mimeType: "image/png", data: "AQID" }]))
+
+    fireEvent.click(stop)
+
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Look at this"))
     expect(within(screen.getByRole("list", { name: "Attached files" })).getAllByRole("listitem")).toHaveLength(1)
   })

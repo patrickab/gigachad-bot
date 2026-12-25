@@ -20,7 +20,6 @@ const api = vi.hoisted(() => {
       return handler(params)
     }),
     fetchModels: vi.fn<() => Promise<never>>(),
-    getFactoryActions: vi.fn(async () => ({ actions: {} })),
   }
 })
 
@@ -36,6 +35,7 @@ const SETTINGS: FactoryRepoSettings = {
   stored: {},
   resolved: { maxRounds: 3, preview: false, models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" } },
   defaults: { maxRounds: 2, preview: false, models: { mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" } },
+  source: null,
 }
 
 let minute = 0
@@ -515,17 +515,17 @@ describe("FactoryBoard", () => {
     const { view } = renderBoard([])
     fireEvent.click(view.getByRole("button", { name: "New task" }))
     await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
-    fireEvent.change(view.getByLabelText("Title"), { target: { value: "Fix" } })
+    fireEvent.change(view.getByLabelText("Title"), { target: { value: "fix: launch" } })
     fireEvent.change(view.getByLabelText("Request"), { target: { value: "Fix it" } })
     fireEvent.click(view.getByRole("button", { name: "Start" }))
 
     await waitFor(() => expect(view.queryByLabelText("Title")).toBeNull())
-    expect(called("tasks.start")).toEqual([{ repo: REPO, title: "Fix", request: "Fix it" }])
-    const launch = within(view.getByRole("region", { name: "Working" })).getByRole("group", { name: "Fix" })
+    expect(called("tasks.start")).toEqual([{ repo: REPO, title: "fix: launch", request: "Fix it" }])
+    const launch = within(view.getByRole("region", { name: "Working" })).getByRole("group", { name: "fix: launch" })
     expect(launch).toHaveTextContent("Launching session")
 
     answer({})
-    await waitFor(() => expect(view.queryByRole("group", { name: "Fix" })).toBeNull())
+    await waitFor(() => expect(view.queryByRole("group", { name: "fix: launch" })).toBeNull())
     expect(called("tasks.list")).toContainEqual({ repo: REPO })
   })
 
@@ -539,26 +539,26 @@ describe("FactoryBoard", () => {
     const { view } = renderBoard([])
     fireEvent.click(view.getByRole("button", { name: "New task" }))
     await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
-    fireEvent.change(view.getByLabelText("Title"), { target: { value: "Refused" } })
+    fireEvent.change(view.getByLabelText("Title"), { target: { value: "fix: refused" } })
     fireEvent.change(view.getByLabelText("Request"), { target: { value: "Fix it" } })
     fireEvent.click(view.getByRole("button", { name: "Start" }))
 
     const needsYou = await view.findByRole("region", { name: "Waiting" })
-    await waitFor(() => expect(within(needsYou).getByRole("group", { name: "Refused" })).toHaveTextContent("Could not start"))
-    expect(within(needsYou).getByRole("group", { name: "Refused" })).toHaveTextContent("the checkout already has a task")
+    await waitFor(() => expect(within(needsYou).getByRole("group", { name: "fix: refused" })).toHaveTextContent("Could not start"))
+    expect(within(needsYou).getByRole("group", { name: "fix: refused" })).toHaveTextContent("the checkout already has a task")
 
-    fireEvent.click(view.getByRole("button", { name: "Retry Refused" }))
-    await waitFor(() => expect(view.queryByRole("group", { name: "Refused" })).toBeNull())
+    fireEvent.click(view.getByRole("button", { name: "Retry fix: refused" }))
+    await waitFor(() => expect(view.queryByRole("group", { name: "fix: refused" })).toBeNull())
     expect(called("tasks.start")).toHaveLength(2)
 
     refusals = ["No"]
     fireEvent.click(view.getByRole("button", { name: "New task" }))
     await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
-    fireEvent.change(view.getByLabelText("Title"), { target: { value: "Dismissed" } })
+    fireEvent.change(view.getByLabelText("Title"), { target: { value: "fix: dismissed" } })
     fireEvent.change(view.getByLabelText("Request"), { target: { value: "Fix it" } })
     fireEvent.click(view.getByRole("button", { name: "Start" }))
-    fireEvent.click(await view.findByRole("button", { name: "Dismiss Dismissed" }))
-    await waitFor(() => expect(view.queryByRole("group", { name: "Dismissed" })).toBeNull())
+    fireEvent.click(await view.findByRole("button", { name: "Dismiss fix: dismissed" }))
+    await waitFor(() => expect(view.queryByRole("group", { name: "fix: dismissed" })).toBeNull())
   })
 })
 

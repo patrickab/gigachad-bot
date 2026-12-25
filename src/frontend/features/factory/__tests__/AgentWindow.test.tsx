@@ -28,7 +28,7 @@ const api = vi.hoisted(() => ({
     if (action !== "tasks.get") throw new Error(`unexpected ${action}`)
     const task = core.tasks.find((one) => one.id === params.id)
     if (!task) throw new Error(`factory: not found: task ${params.id as string}`)
-    return task
+    return { ...task, lastMessage: `last words of ${task.id}` }
   }),
 }))
 
@@ -77,6 +77,13 @@ const CASES: { name: string; handle: string; arrange: () => void; overview: RegE
     arrange: () => { core.tasks = [factoryTask("t2", { repo: "/git/b" })]; core.waveList = waveList({}) },
     overview: /## Brief/,
     sessionIds: ["s-t2"],
+  },
+  {
+    name: "a coder of a finished task: the last message tasks.get answers as the final one",
+    handle: "coder:t3",
+    arrange: () => { core.tasks = [factoryTask("t3", { repo: "/git/c", state: "done", running: false })]; core.waveList = waveList({}) },
+    overview: /## Final message\s+last words of t3/,
+    sessionIds: ["s-t3"],
   },
   {
     name: "an orchestrator whose row names no session: its detail only",

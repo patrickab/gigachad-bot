@@ -1,5 +1,7 @@
 // One factory task's screen: header with its state, panes (session, brief, handoff, changes, preview) and the agent panel.
 // - Commands (retry, cancel) are exactly those of the core's `FactoryTask.actions`; nothing is derived from the state
+// - The handoff and the brief's final message are the core's `lastMessage` (`useTaskLastMessage`), never a timeline entry: the
+//   coder's last entry may be the commit message it was asked for
 // - The shown state comes from `states.ts`: an unknown stored state shows as "Unknown state"
 // - Diff review comments go out as one message (`taskReview`), only while the core accepts `tasks.message`
 "use client"
@@ -20,13 +22,13 @@ import { cn } from "@/lib/utils"
 import { AgentPanel } from "./AgentPanel"
 import { PreviewPane } from "./PreviewPane"
 import { taskBrief } from "./taskBrief"
-import { TaskHandoff, handoffOf } from "./TaskHandoff"
+import { TaskHandoff } from "./TaskHandoff"
 import { TaskSession } from "./TaskSession"
 import { shownState, statusTone, taskRevision, taskStatusLine } from "./states"
 import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "./styles"
 import { BranchDiff } from "@/features/editor/diff/BranchDiff"
 import { useTaskReview } from "./taskReview"
-import { useFactoryTask, useFactoryTasks } from "./useFactoryTasks"
+import { useFactoryTask, useFactoryTasks, useTaskLastMessage } from "./useFactoryTasks"
 import { useTaskDiff } from "./useTaskDiff"
 import { useTaskSession } from "./useTaskSession"
 import { useTaskTimeline } from "./useTaskTimeline"
@@ -68,10 +70,11 @@ export function TaskView({ repo, taskId, onBack }: {
   const timeline = useTaskTimeline(taskId, taskRevision(task), task?.running ?? false)
   const diff = useTaskDiff(taskId, timeline.entries.length, task !== undefined && task.state !== null)
   const session = useTaskSession(task?.sessionId ?? "", taskRevision(task), task?.running ?? false)
-  const handoff = task?.running ? undefined : handoffOf(timeline.entries)
+  const { lastMessage, error: lastMessageError } = useTaskLastMessage(taskId, taskRevision(task))
+  const handoff = task?.running ? null : lastMessage
   const [chosen, setPane] = useState<TaskPane>("session")
-  const pane = chosen === "handoff" && handoff === undefined ? "session" : chosen
-  const panes = PANES.filter((one) => one.value !== "handoff" || handoff !== undefined)
+  const pane = chosen === "handoff" && !handoff ? "session" : chosen
+  const panes = PANES.filter((one) => one.value !== "handoff" || handoff)
   const [panelOpen, setPanelOpen] = useState(true)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const { run, pending, error: commandError } = useAsyncAction(async (command: FactoryTaskCommand) => {
@@ -123,7 +126,7 @@ export function TaskView({ repo, taskId, onBack }: {
           />
           {!panelOpen && <PanelToggleButton open={false} onClick={() => setPanelOpen(true)} openLabel="Open agent" closeLabel="Close agent" />}
         </div>
-        <ErrorText className="px-3 py-1">{commandError || review.sendError || tasksError || diff.error || session.error}</ErrorText>
+        <ErrorText className="px-3 py-1">{commandError || review.sendError || tasksError || diff.error || session.error || lastMessageError}</ErrorText>
         <div id="task-pane" role="tabpanel" aria-labelledby={`task-tab-${pane}`} className="min-h-0 flex-1">
           {!task ? (
             <div className="flex h-full items-center justify-center text-xs text-ink-faint">Loading task</div>
@@ -133,9 +136,9 @@ export function TaskView({ repo, taskId, onBack }: {
             <TaskSession transcript={session.transcript} />
           ) : pane === "brief" ? (
             <div className="h-full overflow-y-auto scrollbar-thin">
-              <article aria-label="Task brief" className="mx-auto max-w-3xl px-6 py-8 text-sm text-ink"><LaTeXMarkdown outline content={taskBrief(task, timeline.entries)} /></article>
+              <article aria-label="Task brief" className="mx-auto max-w-3xl px-6 py-8 text-sm text-ink"><LaTeXMarkdown outline content={taskBrief(task, lastMessage, timeline.entries)} /></article>
             </div>
-          ) : pane === "handoff" && handoff !== undefined ? (
+          ) : pane === "handoff" && handoff ? (
             <TaskHandoff task={task} text={handoff} files={diff.files ?? []} onShowChanges={() => setPane("changes")} />
           ) : (
             <BranchDiff files={diff.files} root={task.branch} review={review} />

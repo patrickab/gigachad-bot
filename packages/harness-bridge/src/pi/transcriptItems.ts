@@ -14,6 +14,8 @@
 //   calling call's tool result message, live and stored alike, as a `tool_call` item and, unless `unfinished`, a
 //   `tool_result` item (empty output, or the kept error text) each with `parentCallId`, placed before that message's
 //   `tool_result` item. They take no position: their ids name the nested call (`ids.ts`)
+// - A tool result's `diff` and `card` are its details' `patch` and `card`, its other details are dropped; a `card` of
+//   `null` counts as none
 // - `at` = the given time: the message's own `timestamp` for user, assistant and toolResult messages; for a custom
 //   message the time of its `custom_message` entry (Pi stamps the entry anew when it appends it, so the live path
 //   passes the stored entry's time, never the streamed message's)
@@ -299,8 +301,9 @@ export class Conversation {
         const output = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
         const images = this.#imageRefsOf(id, message.content);
         const imageField = images.length === 0 ? {} : { images };
-        const patch = isPlainObject(message.details) ? message.details.patch : undefined;
+        const { patch, card } = isPlainObject(message.details) ? message.details : {};
         const diffField = typeof patch === "string" && patch !== "" ? { diff: patch } : {};
+        const cardField = card === undefined || card === null ? {} : { card };
         const durationField = message.durationMs === undefined ? {} : { durationMs: message.durationMs };
         const nestedCalls = message.nestedCalls?.calls ?? [];
         const nestedItems = nestedCalls.flatMap((record) =>
@@ -308,7 +311,7 @@ export class Conversation {
         );
         return [
           ...nestedItems,
-          { ...header, type: "tool_result", callId: message.toolCallId, output, isError: message.isError, ...diffField, ...durationField, ...imageField },
+          { ...header, type: "tool_result", callId: message.toolCallId, output, isError: message.isError, ...diffField, ...cardField, ...durationField, ...imageField },
         ];
       }
       case "custom": {

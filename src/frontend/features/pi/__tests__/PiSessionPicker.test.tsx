@@ -39,8 +39,14 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   },
   fetchPiRepositories: async () => pi.repositories,
   searchThreads: (query: string) => pi.search(query),
-  archiveThread: (threadId: string, archived: boolean) => pi.archive(threadId, archived),
-  deleteThread: (threadId: string) => pi.remove(threadId),
+  archiveThread: async (threadId: string, archived: boolean) => {
+    await pi.archive(threadId, archived)
+    pi.threads = pi.threads.map((listed) => (listed.threadId === threadId ? { ...listed, archived } : listed))
+  },
+  deleteThread: async (threadId: string) => {
+    await pi.remove(threadId)
+    pi.threads = pi.threads.filter((listed) => listed.threadId !== threadId)
+  },
   fetchThreadItems: pi.items,
   fetchThread: async (threadId: string) => pi.threads.find((listed) => listed.threadId === threadId),
   fetchThreadCheckpoints: async () => [],
@@ -70,6 +76,18 @@ const threadItemOf = (threadId: string, cwd = "/git/proj") => ({ kind: "pi", pat
 async function archiveHighlighted() {
   fireEvent.keyDown(searchBox(), { key: "Delete" })
   await act(async () => { fireEvent.keyDown(searchBox(), { key: "a" }) })
+}
+
+/** Pick the session named `name` under the Archive stop, the last one, which restores it. */
+async function restoreFromArchive(name: RegExp) {
+  fireEvent.keyDown(searchBox(), { key: "Tab", shiftKey: true })
+  await act(async () => { fireEvent.click(screen.getByRole("option", { name })) })
+}
+
+/** Open the picker when picking a session closed it. */
+async function openPicker() {
+  if (screen.queryByRole("dialog", { name: "Agents" })) return
+  await act(async () => { fireEvent.keyDown(window, { key: "a", altKey: true }) })
 }
 
 /** The picker opened by Alt+A in `tab`, once its list is read. */
@@ -231,6 +249,33 @@ describe("PiSessionPicker", () => {
     await act(async () => { fireEvent.keyDown(searchBox(), { key: "Enter" }) })
     expect(pi.archive).toHaveBeenCalledWith("old", false)
     expect(onOpenItem).toHaveBeenCalledWith(threadItemOf("old"))
+  })
+
+  it("lists a session again that was archived and then restored", async () => {
+    pi.threads = [thread("moved", HOUR), thread("other", 2 * HOUR)]
+    await renderPicker()
+
+    await archiveHighlighted()
+    expect(screen.queryByRole("option", { name: /moved/ })).not.toBeInTheDocument()
+    await restoreFromArchive(/moved/)
+
+    await openPicker()
+    expect(screen.getByRole("option", { name: /moved/ })).toBeInTheDocument()
+  })
+
+  it("shows a session in the Archive again that was restored and then archived", async () => {
+    pi.threads = [thread("moved", HOUR, { archived: true }), thread("other", 2 * HOUR)]
+    await renderPicker(vi.fn(), TAB, vi.fn(), 1)
+    await restoreFromArchive(/moved/)
+
+    await openPicker()
+    fireEvent.keyDown(searchBox(), { key: "Home" })
+    await archiveHighlighted()
+    expect(pi.archive).toHaveBeenLastCalledWith("moved", true)
+    expect(screen.queryByRole("option", { name: /moved/ })).not.toBeInTheDocument()
+
+    fireEvent.keyDown(searchBox(), { key: "Tab", shiftKey: true })
+    expect(screen.getByRole("option", { name: /moved/ })).toBeInTheDocument()
   })
 
   it("says why an archive failed and keeps the row", async () => {

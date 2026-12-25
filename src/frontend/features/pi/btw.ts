@@ -1,9 +1,11 @@
 /**
  * The `/btw` side questions of an agent thread shown by `BtwPanel` (`useThreadSideQuestion`).
  *
- * - Each side question is a hidden fork of the thread; its exchanges are the fork's user items starting with
+ * - Each side question is a hidden fork of the thread; its exchanges are the fork's user items marked with
  *   `SIDE_QUESTION_PREFIX` (so history the fork inherited never counts as one), each answered by the assistant text
  *   up to the next user item
+ * - The mark opens the item or follows a blank line: the backend may lead a message with notes on where the agent works
+ *   (`src/lib/thread_sends.py`), which the panel leaves out
  */
 import type { ThreadSummary, Transcript } from "@/lib/client"
 
@@ -42,6 +44,14 @@ export function sideQuestionText(question: string): string {
   return SIDE_QUESTION_PREFIX + question
 }
 
+/** The question of a user message sent as a side question, without the backend's leading notes; null for any other message. */
+function askedSideQuestion(message: string): string | null {
+  if (message.startsWith(SIDE_QUESTION_PREFIX)) return message.slice(SIDE_QUESTION_PREFIX.length)
+  const markAfterNote = `\n\n${SIDE_QUESTION_PREFIX}`
+  const markStart = message.indexOf(markAfterNote)
+  return markStart === -1 ? null : message.slice(markStart + markAfterNote.length)
+}
+
 interface Exchange { question: string; answer: string }
 
 function exchangesOf(transcript: Transcript): Exchange[] {
@@ -51,8 +61,9 @@ function exchangesOf(transcript: Transcript): Exchange[] {
     if (current) current.answer = current.answer ? `${current.answer}\n\n${text}` : text
   }
   for (const item of transcript.items) {
-    if (item.kind === "user" && item.text.startsWith(SIDE_QUESTION_PREFIX)) {
-      exchanges.push({ question: item.text.slice(SIDE_QUESTION_PREFIX.length), answer: "" })
+    const question = item.kind === "user" ? askedSideQuestion(item.text) : null
+    if (question !== null) {
+      exchanges.push({ question, answer: "" })
     } else if (item.kind === "assistant") {
       appendAnswer(item.text)
     }

@@ -1,10 +1,12 @@
 // Task and wave lists of the factory repos, shared by the board and the task view, and the starts still on their way.
 // Consumes the shared factory reads (contract factory-read-client) and the core's `tasks.start` and `tasks.get`, provides
-// `useFactoryTasks`, `useFactoryTask`, `useTaskRepo`, `useFactoryLaunches`, `startTask`, `launchTask`, `retryLaunch` and `dismissLaunch`.
+// `useFactoryTasks`, `useFactoryTask`, `useTaskRepo`, `useTaskLastMessage`, `useFactoryLaunches`, `startTask`, `launchTask`,
+// `retryLaunch` and `dismissLaunch`.
+// - Trap: a listed task has no `lastMessage`; only `tasks.get` answers it (`useTaskLastMessage`)
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { callFactory, factoryRead, heldFactoryAnswers, subscribeFactoryReads } from "@/lib/client"
-import { type FactoryTask, type FactoryTaskStart, type FactoryWave } from "@/lib/domain/factory"
+import { type FactoryTask, type FactoryTaskDetail, type FactoryTaskStart, type FactoryWave } from "@/lib/domain/factory"
 import { errorMessage } from "@/lib/utils"
 
 const NO_TASKS: FactoryTask[] = []
@@ -78,6 +80,33 @@ export function useTaskRepo(id: string): { repo: string | null; error: string | 
 
   const isAnswered = location?.id === id
   return isAnswered ? { repo: location.repo, error: location.error } : { repo: null, error: null }
+}
+
+/**
+ * What the coder of task `id` said last, as the core's `tasks.get` answers it; null until read or while it has said nothing.
+ *
+ * - Read on mount and again whenever `revision` changes (the owner passes a value that moves with the task)
+ * - `id` is fixed per mount: key the owner by task
+ * - A failed read keeps the message and sets `error`, the next successful one clears it
+ */
+export function useTaskLastMessage(id: string, revision: string): { lastMessage: string | null; error: string } {
+  const [lastMessage, setLastMessage] = useState<string | null>(null)
+  const [error, setError] = useState("")
+
+  useEffect(() => {
+    let isCurrent = true
+    callFactory<FactoryTaskDetail>("tasks.get", { id }).then(
+      (task) => {
+        if (!isCurrent) return
+        setLastMessage(task.lastMessage)
+        setError("")
+      },
+      (cause: unknown) => { if (isCurrent) setError(errorMessage(cause, "Could not load the coder's last message")) },
+    )
+    return () => { isCurrent = false }
+  }, [id, revision])
+
+  return { lastMessage, error }
 }
 
 /** A start the user sent whose task is not in the list yet: on its way, or refused with `error`. */

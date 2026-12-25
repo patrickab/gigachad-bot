@@ -399,6 +399,22 @@ test("a tool result carries the run time Pi kept for it, and none when Pi kept n
   expect(results.map((item) => ("durationMs" in item ? item.durationMs : "absent"))).toEqual([8400, "absent"]);
 });
 
+test("a tool result carries the card in its tool's details, and none when the tool gave none", async () => {
+  const card = { title: "wave merged", rows: [{ label: "tasks", text: "2" }] };
+  const fieldsByCall: Record<string, Fields> = { shown: { details: { result: {}, card } }, empty: { details: { card: null } }, other: { details: { result: {} } }, bare: {} };
+  const writer = new PiSessionWriter();
+  writer.marker("card-turn");
+  writer.user("run all");
+  const calls = Object.keys(fieldsByCall).map((id) => ({ type: "toolCall", id, name: "report", arguments: {} }));
+  writer.assistant(calls, "toolUse", usageOf(1, 1, 0));
+  for (const [toolCallId, fields] of Object.entries(fieldsByCall)) {
+    writer.message({ role: "toolResult", toolCallId, toolName: "report", content: [text("ok")], isError: false, ...fields });
+  }
+
+  const results = (await read(writer)).items.filter((item) => item.type === "tool_result");
+  expect(results.map((item) => ("card" in item ? item.card : "absent"))).toEqual([card, "absent", "absent", "absent"]);
+});
+
 /** A turn whose codemode call carries `nestedCalls` (none when `undefined`), then a bash call and a final answer. */
 function codemodeSession(nestedCalls: Fields[] | undefined) {
   const writer = new PiSessionWriter();

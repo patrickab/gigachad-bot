@@ -1,6 +1,7 @@
 // One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory) beside it.
 // - An empty chat's composer offers the Pi workspace picker: a picked folder makes the first message start a thread there, a
 //   picked session opens its thread (`threadItem`)
+// - That first message carries images only: one with any other file is refused with a notice, and the composer keeps the draft
 // - Works with useTabChat (the chat's state), WorkspaceSurface (the item's surface) and TabContext
 "use client"
 
@@ -24,6 +25,7 @@ import type { Attachment } from "@/lib/domain/types"
 import { useLaunchHarness, type PiLaunch } from "@/features/pi/PiTab"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { useSkillCommands } from "@/features/pi/useSkillCommands"
+import { imagesAmong } from "@/features/pi/PiComposer"
 import { PiWorkspacePicker } from "@/features/pi/PiWorkspacePicker"
 import { useCanvasView } from "@/features/editor/canvas/useCanvasView"
 import { useStore } from "@/hooks/useStore"
@@ -111,12 +113,22 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
   // The first message goes to an agent, not to the chat's model: `/` offers what the agent will understand
   const startsSession = isEmptyChat && folder !== null
   const sessionCommands = useSkillCommands(null, NO_FILES, startsSession)
-  const [harnessNotice, setHarnessNotice] = useState<string | null>(null)
+  /** Why the first message was refused; it goes with the next folder pick or sent message. */
+  const [launchNotice, setLaunchNotice] = useState<string | null>(null)
   const handleSend = (text: string, attachments: Attachment[]): boolean => {
     if (isEmptyChat && folder === null && launchHarness.modelRef) {
-      setHarnessNotice("Pick a folder to start the session in")
+      setLaunchNotice("Pick a folder to start the session in")
       return false
     }
+    if (startsSession) {
+      const images = imagesAmong(attachments)
+      const refused = attachments.filter((attachment) => !images.includes(attachment))
+      if (refused.length > 0) {
+        setLaunchNotice(`An agent session takes images only, not ${refused.map(({ name }) => name).join(", ")}`)
+        return false
+      }
+    }
+    setLaunchNotice(null)
     markActivity()
     if (folder === null || !isEmptyChat) {
       // A model turn that ended counts as activity too
@@ -149,9 +161,9 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
       slug={projectSlug}
       attachmentActions={attachmentActions}
       attachMenuItems={attachMenuItems}
-      composerLeading={isEmptyChat ? <PiWorkspacePicker folder={folder} onChange={(picked) => { setHarnessNotice(null); pickFolder(picked) }} onOpenThread={(thread) => onOpenItem(threadItem(thread, projectSlug))} /> : undefined}
+      composerLeading={isEmptyChat ? <PiWorkspacePicker folder={folder} onChange={(picked) => { setLaunchNotice(null); pickFolder(picked) }} onOpenThread={(thread) => onOpenItem(threadItem(thread, projectSlug))} /> : undefined}
       composerCommands={startsSession ? sessionCommands : undefined}
-      composerNotice={(isEmptyChat && launchHarness.modelRef ? harnessNotice : null) || turns.turnError || docs.attachError || undefined}
+      composerNotice={(startsSession || (isEmptyChat && launchHarness.modelRef) ? launchNotice : null) || turns.turnError || docs.attachError || undefined}
     />
   )
 

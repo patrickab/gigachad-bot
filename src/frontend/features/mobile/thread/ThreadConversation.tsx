@@ -7,7 +7,7 @@
 //   reading the main checkout, by the live summary's `isReadOnly`; nothing for a session without a workspace
 // - Sends while idle start a turn; while running the user steers or queues a follow-up, both held by the engine and
 //   changeable until the agent reads them (`PendingMessages`); Stop interrupts and puts their texts back into the draft
-// - Images of a message taken off the queue come back into the draft with its text
+// - Images of a message taken back, from the engine's queue or held here, come back into the draft with its text
 // - `beforeSend` rewrites sent and held texts alike; `onSent` follows either, so a one-time lead is used once
 "use client"
 
@@ -102,7 +102,7 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
     onSent?.()
   }
 
-  /** Messages taken off the queue, for the draft. */
+  /** Messages taken back, for the draft. */
   const draftOf = (messages: TakenBackMessage[]): DraftMessage => ({
     text: messages.flatMap(({ text }) => typedPrompt(text) || []).join("\n\n"),
     files: messages.flatMap(filesOfMessage),
@@ -110,11 +110,10 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
 
   const interrupt = async (): Promise<DraftMessage> => {
     setActionError(null)
-    if (!isRunning) return { text: followUps.takeBack().join("\n\n"), files: [] }
+    if (!isRunning) return draftOf(followUps.takeBack())
     const { returned, error } = await actions.interrupt()
-    const { text, files } = draftOf(returned)
     if (error !== null) setActionError(describeError(error))
-    return { text: [text, ...followUps.takeBack()].filter(Boolean).join("\n\n"), files }
+    return draftOf([...returned, ...followUps.takeBack()])
   }
 
   const changeModel = (picked: ModelRef) => {
