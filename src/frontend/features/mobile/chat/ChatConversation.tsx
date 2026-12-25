@@ -1,6 +1,6 @@
 // One saved chat at phone width: its messages with the thread view's transcript parts, and the composer with the model picker.
 // - Tool calls of a reply show as one line each, above its text, and open their arguments and result on tap
-// - A model's reasoning is folded between the texts it wrote, as on the desktop (`splitAnswer`)
+// - The reasoning inside a reply's content (`lib/answerSegments.ts`) folds as in agent threads, in the order it was written
 // - A message on its way shows dimmed until its files arrived and the reply begins
 // - While a reply streams the composer offers only Stop: chats have no steer or follow-up
 // - Follows the bottom while the reader is there; scrolled up, streamed text does not move the view
@@ -10,8 +10,8 @@
 import { memo, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useResourceOnMount } from "@/hooks/useResource"
-import { modelsResource, type Json } from "@/lib/client"
 import { splitAnswer } from "@/lib/answerSegments"
+import { modelsResource, type Json } from "@/lib/client"
 import type { Message, ToolCallRecord } from "@/lib/domain/types"
 import { rememberLastModel, useUserSetting } from "@/lib/settings/userSettings"
 import { submitDraft, useDraft, type DraftMessage } from "../drafts"
@@ -34,13 +34,23 @@ function toolOutput(call: ToolCallRecord): string | undefined {
   return call.error ?? call.summary ?? ""
 }
 
+/** A reply's reasoning and text; before its first token the empty streaming answer. */
+function AnswerContent({ content, isStreaming }: { content: string; isStreaming: boolean }) {
+  const segments = splitAnswer(content, isStreaming)
+  if (segments.length === 0) return isStreaming ? <AssistantMessage text="" streaming /> : null
+  return segments.map((segment, index) => (
+    segment.kind === "reasoning"
+      ? <ReasoningBlock key={index} text={segment.text} />
+      : <AssistantMessage key={index} text={segment.text} streaming={isStreaming && index === segments.length - 1} />
+  ))
+}
+
 const ChatMessageView = memo(function ChatMessageView({ message, isStreaming }: { message: Message; isStreaming: boolean }) {
   if (message.role === "user") {
     const attachmentNames = (message.attachments ?? []).map((attachment) => attachment.name)
     return <UserMessage text={message.content} contextLabels={attachmentNames} />
   }
   if (message.role !== "assistant") return null
-  const segments = splitAnswer(message.content, isStreaming)
   return (
     <div className="flex min-w-0 flex-col gap-1">
       {(message.tool_calls ?? []).map((call) => (
@@ -54,10 +64,7 @@ const ChatMessageView = memo(function ChatMessageView({ message, isStreaming }: 
           isRunning={call.status === "running"}
         />
       ))}
-      {segments.map((segment, index) => segment.kind === "reasoning"
-        ? <ReasoningBlock key={index} text={segment.text} />
-        : <AssistantMessage key={index} text={segment.text} streaming={isStreaming && index === segments.length - 1} />)}
-      {isStreaming && segments.length === 0 && <AssistantMessage text="" streaming />}
+      <AnswerContent content={message.content} isStreaming={isStreaming} />
     </div>
   )
 })

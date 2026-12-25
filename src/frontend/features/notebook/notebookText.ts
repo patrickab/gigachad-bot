@@ -4,7 +4,8 @@
  * - Every cell starts with a marker line, cells are joined by one blank line, the text ends with `\n`. An empty notebook is `""`
  * - A code cell's body is its source, a markdown or raw cell's body is its source with every line commented (`# `, an empty line `#`,
  *   a line starting with `%%` `#%%…` so it never reads as a marker)
- * - The text has no outputs: `applyNotebookText` matches the parsed cells to the model's, so a cell that stays keeps its outputs
+ * - A code line that reads as a marker splits its cell on the first save, the outputs stay on the first part
+ * - The text has no outputs: `applyNotebookText` matches the parsed cells to the model's, so a cell that stays or moves keeps its outputs
  */
 import { applyNotebookOps, diffNotebook, notebookOf, type NotebookCellContent, type NotebookContent, type SharedNotebookLike } from "./notebookSync"
 
@@ -62,17 +63,6 @@ function withoutTrailingBlanks(lines: string[]): string[] {
   let end = lines.length
   while (end > 0 && !lines[end - 1].trim()) end--
   return lines.slice(0, end)
-}
-
-/**
- * The source of a cell as its text reads back: a code cell ends at its first marker-like line and drops trailing blank lines,
- * a markdown or raw cell reads back unchanged (its commented lines are never blank and never markers).
- */
-function shownSource(cellType: string, source: string): string {
-  if (cellType !== "code") return source
-  const lines = source.split("\n")
-  const marker = lines.findIndex((line) => MARKER.test(line))
-  return withoutTrailingBlanks(marker < 0 ? lines : lines.slice(0, marker)).join("\n")
 }
 
 /** The cells of `text` with the 1-based line each starts on. */
@@ -158,17 +148,49 @@ function similarity(a: string, b: string): number {
   return (2 * common) / (left.length + right.length)
 }
 
-/** Pairs `[old index, new index]` of the cells that stay: exact matches, then similar ones of the same type, then same-type cells at the same place in a gap of equal size. */
+const isSameCell = (a: TextCell, b: TextCell) => a.cell_type === b.cell_type && a.source === b.source
+const isSimilarCell = (a: TextCell, b: TextCell) => a.cell_type === b.cell_type && similarity(a.source, b.source) >= 0.5
+
+/** Pairs of the identical cells that `pairs` leaves unmatched, wherever they are. */
+function movedCells(old: TextCell[], next: TextCell[], pairs: Pair[]): Pair[] {
+  const matchedNext = new Set(pairs.map(([, j]) => j))
+  const freeOld = new Set(old.keys())
+  for (const [i] of pairs) freeOld.delete(i)
+  const moved: Pair[] = []
+  next.forEach((cell, j) => {
+    if (matchedNext.has(j)) return
+    const from = [...freeOld].find((i) => isSameCell(old[i], cell))
+    if (from === undefined) return
+    freeOld.delete(from)
+    moved.push([from, j])
+  })
+  return moved
+}
+
+/**
+ * Pairs `[old index, new index]` of the cells that stay: identical ones in order, then identical ones that moved,
+ * then similar ones of the same type, then same-type cells at the same place in a gap of equal size.
+ */
 function matchCells(old: TextCell[], next: TextCell[]): Pair[] {
   const all = [0, old.length, 0, next.length]
-  const exact = lcs(old, next, all, (a, b) => a.cell_type === b.cell_type && a.source === b.source)
-  const pairs = [...exact]
-  for (const gap of gapsOf(exact, all)) {
-    const similar = lcs(old, next, gap, (a, b) => a.cell_type === b.cell_type && similarity(a.source, b.source) >= 0.5)
-    pairs.push(...similar)
+  const inOrder = lcs(old, next, all, isSameCell)
+  const moved = movedCells(old, next, inOrder)
+  const movedOld = new Set(moved.map(([i]) => i))
+  const movedNext = new Set(moved.map(([, j]) => j))
+  const pairs = [...inOrder, ...moved]
+  for (const [oldFrom, oldTo, nextFrom, nextTo] of gapsOf(inOrder, all)) {
+    // The gap's cells that did not move
+    const oldIndexes = [...old.keys()].slice(oldFrom, oldTo).filter((i) => !movedOld.has(i))
+    const nextIndexes = [...next.keys()].slice(nextFrom, nextTo).filter((j) => !movedNext.has(j))
+    const gap = [0, oldIndexes.length, 0, nextIndexes.length]
+    const similar = lcs(oldIndexes, nextIndexes, gap, (i, j) => isSimilarCell(old[i], next[j]))
+    pairs.push(...similar.map(([a, b]): Pair => [oldIndexes[a], nextIndexes[b]]))
     for (const [aFrom, aTo, bFrom, bTo] of gapsOf(similar, gap)) {
       if (aTo - aFrom !== bTo - bFrom) continue
-      for (let k = 0; k < aTo - aFrom; k++) if (old[aFrom + k].cell_type === next[bFrom + k].cell_type) pairs.push([aFrom + k, bFrom + k])
+      for (let k = 0; k < aTo - aFrom; k++) {
+        const [i, j] = [oldIndexes[aFrom + k], nextIndexes[bFrom + k]]
+        if (old[i].cell_type === next[j].cell_type) pairs.push([i, j])
+      }
     }
   }
   return pairs
@@ -182,7 +204,7 @@ function newCell({ cell_type, source }: TextCell): NotebookCellContent {
 
 /**
  * Make `model` hold the cells of the percent `text`: matched cells keep their id, metadata, outputs and execution count and take the new source,
- * the others are deleted or inserted, in the text's order. A matched cell whose source the text did not change (it equals the cell's own
+ * the others are deleted or inserted, in the text's order. A cell the text splits stays as its first part. A matched cell whose source the text did not change (it equals the cell's own
  * round trip through the text, which drops trailing blank lines) keeps its source byte for byte.
  */
 export function applyNotebookText(model: SharedNotebookLike, text: string): void {
@@ -191,13 +213,17 @@ export function applyNotebookText(model: SharedNotebookLike, text: string): void
   // `diffNotebook` emits no op that writes `id` and a matched cell is never inserted
   const current: NotebookContent = { ...notebook, cells: notebook.cells.map((cell, index) => ({ ...cell, id: `cell-${index}` })) }
   const next = parseNotebookText(text)
-  // A cell as the text shows it, so a cell the user did not touch matches exactly
-  const old = current.cells.map((cell) => ({ cell_type: cell.cell_type as TextCell["cell_type"], source: shownSource(cell.cell_type, joined(cell.source)) }))
-  const matched = new Map(matchCells(old, next).map(([i, j]) => [j, i]))
-  const cells = next.map((cell, index) => {
-    const at = matched.get(index)
-    if (at === undefined) return newCell(cell)
-    return cell.source === old[at].source ? current.cells[at] : { ...current.cells[at], source: cell.source }
+  // The cells as the text shows them, so one the user did not touch matches exactly. `cell` is the model's cell, on the first part of a split one
+  const old = current.cells.flatMap((cell) => {
+    const parts = parseNotebookText(notebookToText([cell]))
+    return parts.map((part, index) => ({ ...part, cell: index === 0 ? cell : undefined, isSplit: parts.length > 1 }))
+  })
+  const matched = new Map(matchCells(old, next).map(([i, j]) => [j, old[i]]))
+  const cells = next.map((textCell, index) => {
+    const match = matched.get(index)
+    if (!match?.cell) return newCell(textCell)
+    const isUnchanged = !match.isSplit && textCell.source === match.source
+    return isUnchanged ? match.cell : { ...match.cell, source: textCell.source }
   })
   applyNotebookOps(model, diffNotebook(current, current, { ...current, cells }))
 }

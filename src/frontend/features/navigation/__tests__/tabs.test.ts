@@ -51,6 +51,25 @@ describe("renamedTab", () => {
     expect(renamedTab(mounted, "/src/a.md", "/src/b.md").workspaceItem).toEqual({ kind: "document", path: "/src/b.md", projectSlug: null })
   })
 
+  it.each([
+    ["another project", "project/next/document/notes.md", "next"],
+    ["the loose notes", "note/notes.md", null],
+    ["a folder on disk", "/mnt/docs/notes.md", "proj"],
+  ])("moves a document to %s with its project", (_target, path, projectSlug) => {
+    const stored = tabWith({ kind: "document", path: "project/proj/document/notes.md", projectSlug: "proj" })
+    expect(renamedTab(stored, "project/proj/document/notes.md", path)).toMatchObject({ projectSlug, workspaceItem: { path, projectSlug } })
+  })
+
+  it("gives a loose note the project it is moved into", () => {
+    const note = tabWith({ kind: "document", path: "note/notes.md", projectSlug: null })
+    expect(renamedTab(note, "note/notes.md", "project/proj/document/notes.md")).toMatchObject({ projectSlug: "proj", workspaceItem: { projectSlug: "proj" } })
+  })
+
+  it("keeps the project of a chat that covers the moved item", () => {
+    const covered = { ...tabWith({ kind: "document", path: "project/proj/document/notes.md", projectSlug: "proj" }), itemHidden: true }
+    expect(renamedTab(covered, "project/proj/document/notes.md", "project/next/document/notes.md")).toMatchObject({ projectSlug: "proj", workspaceItem: { projectSlug: "next" } })
+  })
+
   it("leaves tabs of other files and kinds alone", () => {
     const other = tabWith({ kind: "document", path: "project/proj/document/other.md", projectSlug: "proj" })
     expect(renamedTab(other, "project/proj/document/notes.md", "project/proj/document/ideas.md")).toBe(other)

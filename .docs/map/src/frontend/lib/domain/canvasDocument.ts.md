@@ -70,7 +70,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasDocument`](#interface-CanvasDocument) | interface | ×17 | ×47 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
+| [`CanvasDocument`](#interface-CanvasDocument) | interface | ×16 | ×50 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
 | [`CanvasAttachment`](#interface-CanvasAttachment) | type | ×6 | ×10 |  | `src/frontend/lib/domain/canvasDocument.ts:61` |
 | [`CanvasFrame`](#interface-CanvasFrame) | interface | ×5 | ×5 |  | `src/frontend/lib/domain/canvasDocument.ts:20-27` |
 | [`FALLBACK_ASPECT`](#interface-FALLBACK_ASPECT) | constant | ×5 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:10` |
@@ -94,9 +94,9 @@ Facts:
 | [`TEXT_DEFAULT_HEIGHT`](#interface-TEXT_DEFAULT_HEIGHT) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:13` |
 | [`TEXT_DEFAULT_WIDTH`](#interface-TEXT_DEFAULT_WIDTH) | constant | ×1 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:12` |
 | [`diffEntities`](#interface-diffEntities) | function | ×1 | ×1 | Per-entity delta between two id-keyed lists. Unchanged references and entities `same` calls equal are ignored. Upserts… | `src/frontend/lib/domain/canvasDocument.ts:277-294` |
-| [`historyChanges`](#interface-historyChanges) | function | ×1 | ×1 | Per-entity delta between two docs, matched by id. | `src/frontend/lib/domain/canvasDocument.ts:313-320` |
+| [`historyChanges`](#interface-historyChanges) | function | ×1 | ×2 | Per-entity delta between two docs, matched by id. | `src/frontend/lib/domain/canvasDocument.ts:313-320` |
 | [`omitKey`](#interface-omitKey) | function | ×1 | ×1 | Copy of `value` without `key`; the type stays that of `value` since the key may be a legacy field. | `src/frontend/lib/domain/canvasDocument.ts:182-184` |
-| [`restoreHistory`](#interface-restoreHistory) | function | ×1 | ×1 | Replay a recorded delta onto the live doc. A change is skipped when its entity was edited since (no longer equals the… | `src/frontend/lib/domain/canvasDocument.ts:326-360` |
+| [`restoreHistory`](#interface-restoreHistory) | function | ×1 | ×2 | Replay a recorded delta onto the live doc. A change is skipped when its entity was edited since (no longer equals the… | `src/frontend/lib/domain/canvasDocument.ts:326-360` |
 | [`ArchitectureAttachment`](#interface-ArchitectureAttachment) | type | ×0 | ×0 |  | `src/frontend/lib/domain/canvasDocument.ts:50-54` |
 | [`CanvasCollection`](#interface-CanvasCollection) | type | ×0 | ×0 |  | `src/frontend/lib/domain/canvasDocument.ts:91` |
 | [`DocumentAttachment`](#interface-DocumentAttachment) | type | ×0 | ×0 |  | `src/frontend/lib/domain/canvasDocument.ts:56-59` |
@@ -105,7 +105,7 @@ Facts:
 
 <a id="interface-CanvasDocument"></a>
 
-**`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:78-85` · interface · ×17 files · ×47 uses
+**`CanvasDocument`** · `src/frontend/lib/domain/canvasDocument.ts:78-85` · interface · ×16 files · ×50 uses
 
 ```ts
 export interface CanvasDocument
@@ -317,7 +317,7 @@ Upserts and new entities come first in `after` order, deletions follow in `befor
 
 <a id="interface-historyChanges"></a>
 
-**`historyChanges`** · `src/frontend/lib/domain/canvasDocument.ts:313-320` · function · ×1 files · ×1 uses
+**`historyChanges`** · `src/frontend/lib/domain/canvasDocument.ts:313-320` · function · ×1 files · ×2 uses
 
 ```ts
 export function historyChanges(before: CanvasDocument, after: CanvasDocument): CanvasHistoryChange[]
@@ -337,7 +337,7 @@ Copy of `value` without `key`; the type stays that of `value` since the key may 
 
 <a id="interface-restoreHistory"></a>
 
-**`restoreHistory`** · `src/frontend/lib/domain/canvasDocument.ts:326-360` · function · ×1 files · ×1 uses
+**`restoreHistory`** · `src/frontend/lib/domain/canvasDocument.ts:326-360` · function · ×1 files · ×2 uses
 
 ```ts
 export function restoreHistory(doc: CanvasDocument, changes: CanvasHistoryChange[], direction: "undo" | "redo"): CanvasDocument

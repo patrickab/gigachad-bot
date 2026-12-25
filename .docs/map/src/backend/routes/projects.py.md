@@ -5,7 +5,7 @@ HTTP routes for projects: list, create, rename, archive and delete them, and edi
 A project groups a user's files, kanban cards and chat tabs. The web app reads and changes them here; the routes translate requests and errors and leave the data itself to the project store.
 
 Consumes:
-- The project store of the requesting user, whose exceptions are mapped here to 404, 400 and 409, except a stale-revision conflict outside update and delete, which the app answers with 412
+- The project store of the requesting user, whose exceptions are mapped here to 404, 400 and 409, and a stale-revision conflict while saving a tab to 412; in the card routes the app itself answers that conflict with 412
 - Chat cleanup, which wraps a project deletion and receives what the deletion released
 - The host's plugins folder, one per host and named by project slug
 
@@ -20,7 +20,7 @@ Invariants:
 Facts:
 - Card and tab models allow extra keys, so unknown stored keys still reach the client; a stricter model would drop them
 - Project list, read and create answers leave unset fields out: a tab without `name` or `title`, a new project without `linked_root`
-- Saving a tab answers 409 on a ValueError, creating or updating a project 400; the other routes do not map it
+- Saving a tab answers the saved chat's revision, and 409 on a ValueError such as another chat's id in the file; creating or updating a project 400; the other routes do not map it
 
 ## Directory
 
@@ -48,25 +48,26 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`AddCardRequest`](#interface-AddCardRequest) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:32-35` |
 | [`CreateProjectRequest`](#interface-CreateProjectRequest) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:28-29` |
-| [`KanbanCard`](#interface-KanbanCard) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:51-57` |
+| [`KanbanCard`](#interface-KanbanCard) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:56-62` |
 | [`MoveCardRequest`](#interface-MoveCardRequest) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:38-39` |
-| [`ProjectData`](#interface-ProjectData) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:84-90` |
-| [`ProjectList`](#interface-ProjectList) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:80-81` |
-| [`ProjectListItem`](#interface-ProjectListItem) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:70-77` |
-| [`ProjectTab`](#interface-ProjectTab) | class | ×0 | ×0 | A chat tab of the project, `name` set by the user, `title` by the chat. | `src/backend/routes/projects.py:60-67` |
+| [`ProjectData`](#interface-ProjectData) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:89-95` |
+| [`ProjectList`](#interface-ProjectList) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:85-86` |
+| [`ProjectListItem`](#interface-ProjectListItem) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:75-82` |
+| [`ProjectTab`](#interface-ProjectTab) | class | ×0 | ×0 | A chat tab of the project, `name` set by the user, `title` by the chat. | `src/backend/routes/projects.py:65-72` |
 | [`SaveTabRequest`](#interface-SaveTabRequest) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:42-43` |
-| [`UpdateProjectRequest`](#interface-UpdateProjectRequest) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:46-48` |
-| [`UpdatedProject`](#interface-UpdatedProject) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:93-96` |
-| [`add_card`](#interface-add_card) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:146-148` |
-| [`create_project`](#interface-create_project) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:114-116` |
-| [`delete_card`](#interface-delete_card) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:163-165` |
-| [`delete_project`](#interface-delete_project) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:136-142` |
-| [`get_project`](#interface-get_project) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:108-110` |
-| [`list_projects`](#interface-list_projects) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:103-104` |
-| [`move_card`](#interface-move_card) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:152-159` |
+| [`SavedTab`](#interface-SavedTab) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:46-48` |
+| [`UpdateProjectRequest`](#interface-UpdateProjectRequest) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:51-53` |
+| [`UpdatedProject`](#interface-UpdatedProject) | class | ×0 | ×0 |  | `src/backend/routes/projects.py:98-101` |
+| [`add_card`](#interface-add_card) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:151-153` |
+| [`create_project`](#interface-create_project) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:119-121` |
+| [`delete_card`](#interface-delete_card) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:168-170` |
+| [`delete_project`](#interface-delete_project) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:141-147` |
+| [`get_project`](#interface-get_project) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:113-115` |
+| [`list_projects`](#interface-list_projects) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:108-109` |
+| [`move_card`](#interface-move_card) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:157-164` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/projects.py:23` |
-| [`save_project_tab`](#interface-save_project_tab) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:169-176` |
-| [`update_project`](#interface-update_project) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:120-132` |
+| [`save_project_tab`](#interface-save_project_tab) | function | ×0 | ×0 | Save a project's chat and its tab: 409 when the file holds another chat, 412 when it no longer has the expected… | `src/backend/routes/projects.py:174-182` |
+| [`update_project`](#interface-update_project) | function | ×0 | ×0 |  | `src/backend/routes/projects.py:125-137` |
 
 <a id="interface-AddCardRequest"></a>
 
@@ -86,7 +87,7 @@ class CreateProjectRequest(BaseModel)
 
 <a id="interface-KanbanCard"></a>
 
-**`KanbanCard`** · `src/backend/routes/projects.py:51-57` · class · ×0 files · ×0 uses
+**`KanbanCard`** · `src/backend/routes/projects.py:56-62` · class · ×0 files · ×0 uses
 
 ```python
 class KanbanCard(BaseModel)
@@ -102,7 +103,7 @@ class MoveCardRequest(BaseModel)
 
 <a id="interface-ProjectData"></a>
 
-**`ProjectData`** · `src/backend/routes/projects.py:84-90` · class · ×0 files · ×0 uses
+**`ProjectData`** · `src/backend/routes/projects.py:89-95` · class · ×0 files · ×0 uses
 
 ```python
 class ProjectData(BaseModel)
@@ -110,7 +111,7 @@ class ProjectData(BaseModel)
 
 <a id="interface-ProjectList"></a>
 
-**`ProjectList`** · `src/backend/routes/projects.py:80-81` · class · ×0 files · ×0 uses
+**`ProjectList`** · `src/backend/routes/projects.py:85-86` · class · ×0 files · ×0 uses
 
 ```python
 class ProjectList(BaseModel)
@@ -118,7 +119,7 @@ class ProjectList(BaseModel)
 
 <a id="interface-ProjectListItem"></a>
 
-**`ProjectListItem`** · `src/backend/routes/projects.py:70-77` · class · ×0 files · ×0 uses
+**`ProjectListItem`** · `src/backend/routes/projects.py:75-82` · class · ×0 files · ×0 uses
 
 ```python
 class ProjectListItem(BaseModel)
@@ -126,7 +127,7 @@ class ProjectListItem(BaseModel)
 
 <a id="interface-ProjectTab"></a>
 
-**`ProjectTab`** · `src/backend/routes/projects.py:60-67` · class · ×0 files · ×0 uses
+**`ProjectTab`** · `src/backend/routes/projects.py:65-72` · class · ×0 files · ×0 uses
 
 ```python
 class ProjectTab(BaseModel)
@@ -142,9 +143,17 @@ A chat tab of the project, `name` set by the user, `title` by the chat.
 class SaveTabRequest(ChatSnapshot)
 ```
 
+<a id="interface-SavedTab"></a>
+
+**`SavedTab`** · `src/backend/routes/projects.py:46-48` · class · ×0 files · ×0 uses
+
+```python
+class SavedTab(StatusResponse)
+```
+
 <a id="interface-UpdateProjectRequest"></a>
 
-**`UpdateProjectRequest`** · `src/backend/routes/projects.py:46-48` · class · ×0 files · ×0 uses
+**`UpdateProjectRequest`** · `src/backend/routes/projects.py:51-53` · class · ×0 files · ×0 uses
 
 ```python
 class UpdateProjectRequest(BaseModel)
@@ -152,7 +161,7 @@ class UpdateProjectRequest(BaseModel)
 
 <a id="interface-UpdatedProject"></a>
 
-**`UpdatedProject`** · `src/backend/routes/projects.py:93-96` · class · ×0 files · ×0 uses
+**`UpdatedProject`** · `src/backend/routes/projects.py:98-101` · class · ×0 files · ×0 uses
 
 ```python
 class UpdatedProject(BaseModel)
@@ -160,7 +169,7 @@ class UpdatedProject(BaseModel)
 
 <a id="interface-add_card"></a>
 
-**`add_card`** · `src/backend/routes/projects.py:146-148` · function · ×0 files · ×0 uses
+**`add_card`** · `src/backend/routes/projects.py:151-153` · function · ×0 files · ×0 uses
 
 ```python
 def add_card(slug: str, req: AddCardRequest, store: ProjectStore = Depends(get_project_store)) -> dict[str, Any]
@@ -168,7 +177,7 @@ def add_card(slug: str, req: AddCardRequest, store: ProjectStore = Depends(get_p
 
 <a id="interface-create_project"></a>
 
-**`create_project`** · `src/backend/routes/projects.py:114-116` · function · ×0 files · ×0 uses
+**`create_project`** · `src/backend/routes/projects.py:119-121` · function · ×0 files · ×0 uses
 
 ```python
 def create_project(req: CreateProjectRequest, store: ProjectStore = Depends(get_project_store)) -> dict[str, Any]
@@ -176,7 +185,7 @@ def create_project(req: CreateProjectRequest, store: ProjectStore = Depends(get_
 
 <a id="interface-delete_card"></a>
 
-**`delete_card`** · `src/backend/routes/projects.py:163-165` · function · ×0 files · ×0 uses
+**`delete_card`** · `src/backend/routes/projects.py:168-170` · function · ×0 files · ×0 uses
 
 ```python
 def delete_card(slug: str, card_id: str, store: ProjectStore = Depends(get_project_store)) -> dict[str, str]
@@ -184,7 +193,7 @@ def delete_card(slug: str, card_id: str, store: ProjectStore = Depends(get_proje
 
 <a id="interface-delete_project"></a>
 
-**`delete_project`** · `src/backend/routes/projects.py:136-142` · function · ×0 files · ×0 uses
+**`delete_project`** · `src/backend/routes/projects.py:141-147` · function · ×0 files · ×0 uses
 
 ```python
 async def delete_project(
@@ -196,7 +205,7 @@ async def delete_project(
 
 <a id="interface-get_project"></a>
 
-**`get_project`** · `src/backend/routes/projects.py:108-110` · function · ×0 files · ×0 uses
+**`get_project`** · `src/backend/routes/projects.py:113-115` · function · ×0 files · ×0 uses
 
 ```python
 def get_project(slug: str, store: ProjectStore = Depends(get_project_store)) -> dict[str, Any]
@@ -204,7 +213,7 @@ def get_project(slug: str, store: ProjectStore = Depends(get_project_store)) -> 
 
 <a id="interface-list_projects"></a>
 
-**`list_projects`** · `src/backend/routes/projects.py:103-104` · function · ×0 files · ×0 uses
+**`list_projects`** · `src/backend/routes/projects.py:108-109` · function · ×0 files · ×0 uses
 
 ```python
 def list_projects(store: ProjectStore = Depends(get_project_store)) -> dict[str, Any]
@@ -212,7 +221,7 @@ def list_projects(store: ProjectStore = Depends(get_project_store)) -> dict[str,
 
 <a id="interface-move_card"></a>
 
-**`move_card`** · `src/backend/routes/projects.py:152-159` · function · ×0 files · ×0 uses
+**`move_card`** · `src/backend/routes/projects.py:157-164` · function · ×0 files · ×0 uses
 
 ```python
 def move_card(
@@ -233,7 +242,7 @@ router
 
 <a id="interface-save_project_tab"></a>
 
-**`save_project_tab`** · `src/backend/routes/projects.py:169-176` · function · ×0 files · ×0 uses
+**`save_project_tab`** · `src/backend/routes/projects.py:174-182` · function · ×0 files · ×0 uses
 
 ```python
 def save_project_tab(
@@ -244,9 +253,11 @@ def save_project_tab(
 ) -> dict[str, str]
 ```
 
+Save a project's chat and its tab: 409 when the file holds another chat, 412 when it no longer has the expected revision.
+
 <a id="interface-update_project"></a>
 
-**`update_project`** · `src/backend/routes/projects.py:120-132` · function · ×0 files · ×0 uses
+**`update_project`** · `src/backend/routes/projects.py:125-137` · function · ×0 files · ×0 uses
 
 ```python
 def update_project(

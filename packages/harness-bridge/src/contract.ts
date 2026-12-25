@@ -417,6 +417,8 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
    * A nested call's `output` is empty when its result is not kept. `diff`: the unified patch of the file change the call
    * made, for people only, never part of what the agent read; absent when the harness reports none. `durationMs`: how long
    * the tool ran, without the model's time; absent when it did not run, the harness kept none, and on a nested call.
+   * `card`: what the tool offers people to show in place of `output`, opaque JSON whose shape is between the tool and
+   * the consumer; never part of what the agent read; absent when the tool gave none, and on a nested call.
    */
   | {
       type: "tool_result";
@@ -424,6 +426,7 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
       output: string;
       isError: boolean;
       diff?: string;
+      card?: Json;
       durationMs?: number;
       images?: ImageRef[];
       parentCallId?: string;

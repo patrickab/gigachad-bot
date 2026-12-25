@@ -1,9 +1,14 @@
 // Tests of the thread view over a faked `useThread`: transcript rows, sends and commands with images, turn actions, live state;
-// and of the model and harness choices a thread offers.
+// messages held for an outdated engine and taken back (the real held queue); and of the model and harness choices a thread offers.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { useState } from "react"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { composerEditor, draftText, sendText as sendComposerText } from "@/components/ui/__tests__/composerDriver"
-import { ApiError, fetchThreadCommands, keepLocalFile, type Harness, type LiveNotice, type PendingMessage, type ThreadItem, type Transcript } from "@/lib/client"
+import { composerEditor, draftText, sendText as sendComposerText, typeInto } from "@/components/ui/__tests__/composerDriver"
+import {
+  ApiError, fetchThreadCommands, keepLocalFile, sendToThread, uploadFile,
+  type Harness, type LiveNotice, type PendingMessage, type TakenBackMessage, type ThreadItem, type Transcript,
+} from "@/lib/client"
+import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import type { PiInsertion } from "../PiComposer"
 import { fixedHarness, threadModelControls, ThreadView } from "../ThreadView"
 
@@ -18,6 +23,18 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchPiFiles: vi.fn(async () => []),
   fetchThreadCommands: vi.fn(async () => []),
+  sendToThread: vi.fn(async () => {}),
+  uploadFile: vi.fn(),
+}))
+vi.mock("@/lib/client/state/liveThread", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/state/liveThread")>(),
+  liveThread: () => ({
+    store: {
+      get: () => ({ isLoaded: true, revision: 1, thread: { transcript: { items: [], status: fake.status } } }),
+      subscribe: () => () => {},
+    },
+    attach: () => () => {},
+  }),
 }))
 vi.mock("@/features/threads/threadLists", () => ({ useHarnesses: () => [] }))
 vi.mock("@/features/threads/useThreadSecrets", () => ({
@@ -29,12 +46,14 @@ const fake = vi.hoisted(() => ({
   statusLines: {} as Record<string, string>,
   pending: [] as unknown[],
   notices: [] as unknown[],
+  status: "idle" as "idle" | "running",
+  interrupt: vi.fn(async () => ({ returned: [] as unknown[], error: null })),
   send: vi.fn(async () => {}),
   command: vi.fn(async () => {}),
 }))
 vi.mock("@/features/threads/useThread", () => {
-  const actions = { send: fake.send, interrupt: async () => ({ returned: [], error: null }), setModel: async () => {}, command: fake.command }
-  const transcript = (): Transcript => ({ items: fake.items as ThreadItem[], streaming: null, status: "idle", dialog: null })
+  const actions = { send: fake.send, interrupt: fake.interrupt, setModel: async () => {}, command: fake.command }
+  const transcript = (): Transcript => ({ items: fake.items as ThreadItem[], streaming: null, status: fake.status, dialog: null })
   const state = () => ({
     summary: null,
     thread: { transcript: transcript(), contextUsage: null, statusLines: fake.statusLines, pending: fake.pending },
@@ -59,6 +78,7 @@ describe("ThreadView", () => {
     fake.statusLines = {}
     fake.pending = []
     fake.notices = []
+    fake.status = "idle"
     const stored = new Map<string, string>()
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => stored.get(key) ?? null,
@@ -270,7 +290,7 @@ describe("ThreadView", () => {
 
     it("holds a message the outdated engine refused, and takes it back into the draft", async () => {
       const hold = vi.fn()
-      const followUps = { texts: [], waiting: null, isSending: false, hold, takeBack: () => ["go on"] }
+      const followUps = { texts: [], waiting: null, isSending: false, hold, takeBack: () => [{ text: "go on", images: [] }] }
       fake.send.mockRejectedValueOnce(new ApiError("The engine must be updated first", 503, "engine_outdated"))
       const { rerender } = render(<ThreadView threadId="t1" cwd="/work/pdf" followUps={followUps} />)
 
@@ -284,6 +304,58 @@ describe("ThreadView", () => {
       rerender(<ThreadView threadId="t1" cwd="/work/pdf" followUps={waiting} />)
       fireEvent.click(screen.getByRole("button", { name: "Take back" }))
       await waitFor(() => expect(draftText(composerEditor())).toBe("go on"))
+    })
+
+    describe("a screenshot message the outdated engine refused", () => {
+      const outdated = new ApiError("The engine must be updated first", 503, "engine_outdated")
+      const screenshot = { name: "shot.png", mime: "image/png", url: "/api/files/chat/c1/att/shot.png", active: true }
+
+      function HoldingThreadView({ threadId }: { threadId: string }) {
+        const [insertion, setInsertion] = useState<PiInsertion | null>({ id: 1, text: "", attachments: [screenshot] })
+        const followUps = useThreadFollowUps(threadId)
+        return <ThreadView threadId={threadId} cwd="/work/pdf" followUps={followUps} insertion={insertion} onInserted={() => setInsertion(null)} />
+      }
+
+      async function sendRefused(threadId: string) {
+        keepLocalFile(screenshot.url, new File(["frog"], screenshot.name, { type: screenshot.mime }))
+        fake.send.mockRejectedValueOnce(outdated)
+        vi.mocked(sendToThread).mockRejectedValueOnce(outdated)
+        vi.mocked(uploadFile).mockImplementation(async (_chatId, file) => (
+          { name: file.name, mime: file.type, url: `/api/files/chat/back/att/${file.name}`, active: true }
+        ))
+        render(<HoldingThreadView threadId={threadId} />)
+        await screen.findByRole("button", { name: "Preview shot.png" })
+        sendText("see screenshot")
+        await screen.findByRole("region", { name: "Follow-ups" })
+        expect(screen.queryByRole("button", { name: /^Preview/ })).toBeNull()
+      }
+
+      const uploadedSizes = () => vi.mocked(uploadFile).mock.calls.map(([, file]) => file.size)
+
+      it("is back in the composer with text and image after Take back", async () => {
+        await sendRefused("held-take-back")
+
+        fireEvent.click(await screen.findByRole("button", { name: "Take back" }))
+
+        expect(await screen.findByRole("button", { name: "Preview image-1.png" })).toBeTruthy()
+        expect(draftText(composerEditor())).toBe("see screenshot")
+        expect(uploadedSizes()).toEqual(["frog".length])
+      })
+
+      it("is back after Stop, with what the engine returned and what was typed meanwhile", async () => {
+        fake.status = "running"
+        const returned: TakenBackMessage[] = [{ text: "from the engine", images: [{ mimeType: "image/png", data: btoa("tadpole") }] }]
+        fake.interrupt.mockResolvedValueOnce({ returned, error: null })
+        await sendRefused("held-stop")
+        typeInto(composerEditor(), "typed meanwhile")
+
+        fireEvent.keyDown(composerEditor(), { key: "Escape" })
+
+        expect(await screen.findByRole("button", { name: "Preview image-2.png" })).toBeTruthy()
+        expect(screen.getByRole("button", { name: "Preview image-1.png" })).toBeTruthy()
+        expect(draftText(composerEditor())).toBe("typed meanwhile\n\nfrom the engine\n\nsee screenshot")
+        expect(uploadedSizes()).toEqual(["tadpole".length, "frog".length])
+      })
     })
 
     it("shows live notices, a command action running the harness command", async () => {

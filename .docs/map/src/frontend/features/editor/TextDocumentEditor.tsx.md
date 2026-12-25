@@ -14,6 +14,7 @@ Provides:
 - Changes on disk are merged into Neovim's unsaved edits
 - A saved architecture source updates the model every window of the project shows
 - After a save, or a change on disk while the browser editor has no unsaved edits, the preview shows the new text; the previous rendered copy stays until the new one arrives
+- In the browser editor a mounted file's save is merged with changes made on disk since, and the merged text shown; one that touches the same lines is refused with a message, and a further save replaces the file
 
 Invariants:
 - Text of another path must never show or save. The view, the Neovim session and the save shortcut check that the loaded path equals the shown path; the shortcut also does nothing after a failed load
@@ -30,6 +31,7 @@ Facts:
 - A missing document opens blank, while a failed or binary load shows an error and leaves the stored content alone
 - Architecture saves are read back, since the server prunes uses of removed elements; text typed during that read stays
 - The save shortcut works only in the active tab and with Neovim off
+- With Neovim on, saves carry no base: its session merged the file into the text already
 
 ## Directory
 
@@ -72,13 +74,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DocumentEditorProps`](#interface-DocumentEditorProps) | interface | ×2 | ×3 |  | `src/frontend/features/editor/TextDocumentEditor.tsx:34-43` |
-| [`TextDocumentEditor`](#interface-TextDocumentEditor) | function | ×2 | ×2 | Text document editor; `persistOverride` replaces the default document write. | `src/frontend/features/editor/TextDocumentEditor.tsx:75-204` |
-| [`ArchitectureSourceEditor`](#interface-ArchitectureSourceEditor) | function | ×1 | ×1 | Edit a workspace's `.c4` source as text; the architecture route refuses text that no longer parses into a model. The… | `src/frontend/features/editor/TextDocumentEditor.tsx:69-72` |
+| [`DocumentEditorProps`](#interface-DocumentEditorProps) | interface | ×2 | ×3 |  | `src/frontend/features/editor/TextDocumentEditor.tsx:35-44` |
+| [`TextDocumentEditor`](#interface-TextDocumentEditor) | function | ×2 | ×2 | Text document editor; `persistOverride` replaces the default document write. | `src/frontend/features/editor/TextDocumentEditor.tsx:76-208` |
+| [`ArchitectureSourceEditor`](#interface-ArchitectureSourceEditor) | function | ×1 | ×1 | Edit a workspace's `.c4` source as text; the architecture route refuses text that no longer parses into a model. The… | `src/frontend/features/editor/TextDocumentEditor.tsx:70-73` |
 
 <a id="interface-DocumentEditorProps"></a>
 
-**`DocumentEditorProps`** · `src/frontend/features/editor/TextDocumentEditor.tsx:34-43` · interface · ×2 files · ×3 uses
+**`DocumentEditorProps`** · `src/frontend/features/editor/TextDocumentEditor.tsx:35-44` · interface · ×2 files · ×3 uses
 
 ```tsx
 export interface DocumentEditorProps
@@ -86,7 +88,7 @@ export interface DocumentEditorProps
 
 <a id="interface-TextDocumentEditor"></a>
 
-**`TextDocumentEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:75-204` · function · ×2 files · ×2 uses
+**`TextDocumentEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:76-208` · function · ×2 files · ×2 uses
 
 ```tsx
 export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverride, onModeLabel, onNavigate, model }: DocumentEditorProps)
@@ -96,7 +98,7 @@ Text document editor; `persistOverride` replaces the default document write.
 
 <a id="interface-ArchitectureSourceEditor"></a>
 
-**`ArchitectureSourceEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:69-72` · function · ×1 files · ×1 uses
+**`ArchitectureSourceEditor`** · `src/frontend/features/editor/TextDocumentEditor.tsx:70-73` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ArchitectureSourceEditor(props: DocumentEditorProps)

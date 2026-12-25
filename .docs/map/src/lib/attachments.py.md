@@ -57,9 +57,10 @@ Facts:
 | [`sync_pdf`](#interface-sync_pdf) | function | ×3 | ×4 | Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached. | `src/lib/attachments.py:76-82` |
 | [`AttachResult`](#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/attachments.py:37-45` |
 | [`kind_of`](#interface-kind_of) | function | ×2 | ×4 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/attachments.py:64-73` |
-| [`ChatUploads`](#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/attachments.py:117-236` |
+| [`ChatUploads`](#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/attachments.py:124-243` |
 | [`attach_host_file`](#interface-attach_host_file) | function | ×1 | ×1 | A mounted *file* as a live reference: a PDF with its cached markdown, anything else with its UTF-8 text. | `src/lib/attachments.py:91-98` |
-| [`attach_library_pdf`](#interface-attach_library_pdf) | function | ×1 | ×1 | A library PDF key (`PDFs/&lt;name>`, what older chats stored) with its cached markdown. Raises StorageNotFoundError. | `src/lib/attachments.py:101-110` |
+| [`attach_library_pdf`](#interface-attach_library_pdf) | function | ×1 | ×1 | A library PDF key (`PDFs/&lt;name>`, what older chats stored) with its cached markdown. Raises StorageNotFoundError. | `src/lib/attachments.py:108-117` |
+| [`attach_project_pdf`](#interface-attach_project_pdf) | function | ×1 | ×1 | The stored project PDF *key* with its cached markdown, its bytes *content* first synced into the shared library. | `src/lib/attachments.py:101-105` |
 | [`read_text_or_none`](#interface-read_text_or_none) | function | ×1 | ×1 | The UTF-8 text of *path* (universal newlines), `None` when it is not valid UTF-8. | `src/lib/attachments.py:56-61` |
 | [`AttachmentKind`](#interface-AttachmentKind) | constant | ×0 | ×0 |  | `src/lib/attachments.py:32` |
 | [`decode_text`](#interface-decode_text) | function | ×0 | ×0 | The UTF-8 text of *content*, `None` when it is not valid UTF-8. | `src/lib/attachments.py:48-53` |
@@ -97,7 +98,7 @@ What an attachment is, by *mime* when given, else by the suffix of *name* alone.
 
 <a id="interface-ChatUploads"></a>
 
-**`ChatUploads`** · `src/lib/attachments.py:117-236` · class · ×1 files · ×3 uses
+**`ChatUploads`** · `src/lib/attachments.py:124-243` · class · ×1 files · ×3 uses
 
 ```python
 class ChatUploads
@@ -117,13 +118,23 @@ A mounted *file* as a live reference: a PDF with its cached markdown, anything e
 
 <a id="interface-attach_library_pdf"></a>
 
-**`attach_library_pdf`** · `src/lib/attachments.py:101-110` · function · ×1 files · ×1 uses
+**`attach_library_pdf`** · `src/lib/attachments.py:108-117` · function · ×1 files · ×1 uses
 
 ```python
 def attach_library_pdf(assets: AssetStore, path: str) -> AttachResult
 ```
 
 A library PDF key (`PDFs/<name>`, what older chats stored) with its cached markdown. Raises StorageNotFoundError.
+
+<a id="interface-attach_project_pdf"></a>
+
+**`attach_project_pdf`** · `src/lib/attachments.py:101-105` · function · ×1 files · ×1 uses
+
+```python
+def attach_project_pdf(assets: AssetStore, key: str, content: bytes) -> AttachResult
+```
+
+The stored project PDF *key* with its cached markdown, its bytes *content* first synced into the shared library.
 
 <a id="interface-read_text_or_none"></a>
 

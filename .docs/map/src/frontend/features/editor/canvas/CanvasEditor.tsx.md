@@ -19,6 +19,7 @@ Invariants:
 - The body of a nested canvas is passed down to the attachment window as a function: importing the editor there would create an import cycle
 - Frames and strokes share one transformed SVG group, so ink always lies over frame content
 - File-backed canvas windows stop opening at nesting depth 2, otherwise two canvases embedding each other would recurse forever
+- Undo, redo and typing belong to the innermost canvas around the event target, found by the `data-canvas-editor` attribute on each editor's root; undo and redo pressed outside every canvas go to the canvas at depth 0
 
 Facts:
 - Undo and redo drop the stroke selection, because a restore can bring back or remove strokes under the highlight
@@ -36,7 +37,6 @@ Facts:
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/contexts/ProjectContext.tsx`](../../../contexts/ProjectContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
-- [`src/frontend/features/editor/canvas/CanvasContextMenu.tsx`](CanvasContextMenu.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasTextNote.tsx`](CanvasTextNote.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasToolbar.tsx`](CanvasToolbar.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`](attachments/CanvasAddMenu.tsx.md)
@@ -76,13 +76,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasEditor`](#interface-CanvasEditor) | function | ×3 | ×3 | Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:55-245` |
-| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×1 | ×1 | A canvas from its collaboration: a file-backed window or a shared canvas, another view onto the same collaboration… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:279-288` |
-| [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:38-52` |
+| [`CanvasEditor`](#interface-CanvasEditor) | function | ×3 | ×3 | Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:60-248` |
+| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×1 | ×1 | A canvas from its collaboration: a file-backed window or a shared canvas, another view onto the same collaboration… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:282-291` |
+| [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:37-51` |
 
 <a id="interface-CanvasEditor"></a>
 
-**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:55-245` · function · ×3 files · ×3 uses
+**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:60-248` · function · ×3 files · ×3 uses
 
 ```tsx
 export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1 }: CanvasEditorProps)
@@ -92,7 +92,7 @@ Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera stat
 
 <a id="interface-CollaborativeCanvasEditor"></a>
 
-**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:279-288` · function · ×1 files · ×1 uses
+**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:282-291` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CollaborativeCanvasEditor({ endpoint, ...props }: { endpoint: CanvasEndpoint } & Omit<CanvasEditorProps, "doc" | "onChange">)
@@ -102,7 +102,7 @@ A canvas from its collaboration: a file-backed window or a shared canvas, anothe
 
 <a id="interface-CanvasEditorProps"></a>
 
-**`CanvasEditorProps`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:38-52` · interface · ×0 files · ×0 uses
+**`CanvasEditorProps`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:37-51` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface CanvasEditorProps

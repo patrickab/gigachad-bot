@@ -458,10 +458,10 @@ turn there. No session has to poll.
 
 ## Settings and models
 
-Per repo in the core (`settings.get|set`, one file per repo, which also registers it), overridable per task or wave:
-`maxRounds`, `models`, `roles`; `settings.get` answers `{stored, resolved, defaults}`.
-`preview` (boolean) is stored there for gigachad only. A task keeps the settings it started with; a wave resolves its
-settings once at `waves.start`.
+Per repo in the `settings` section of its `factory.yaml`, committed on the default branch, overridable per task or wave:
+`maxRounds`, `models`, `roles`; `settings.get` answers `{stored, resolved, defaults, source}` (`source` null without a
+`factory.yaml` there), `settings.set` always refuses. `preview` (boolean) is kept there for gigachad only.
+A task keeps the settings it started with; a wave resolves its settings once at `waves.start`.
 
 - **Tiers and roles**: `models` names a `provider/model` per tier (`mini`, `small`, `big`, `huge`); `roles` names the tier of
   each role: `coder` the tiers a task may use (the last one its default), `reviewer`, `orchestrator`, `scout`,
@@ -469,9 +469,8 @@ settings once at `waves.start`.
   `model` names (one of `roles.coder`, default its last); the reviewer, orchestrator, scouts and architect on their
   role's tier. The orchestrator's default tier is `big`; a wave whose goal names no file or directory of the map runs
   its orchestrator turns on `huge`, whatever the repository set. A stored `roles.advisor` of an older settings file is read by the factory as `roles.orchestrator`.
-- **The settings dialog**: nine selects (four tier models, five roles). The first option `Default (<value>)` is the
-  factory's default and resets the value; anything else is the repository's own. Save sends only own values and keeps
-  every stored setting the dialog does not show (e.g. `fixMinors`); a legacy `models.reviewer` is neither shown nor written.
+- **The settings dialog** shows the repository's settings read-only with their source, a value the repository does not set
+  marked `(default)`. It edits only the factory models list, which all repositories share: Save stores a changed one.
 - **The new-task dialog** overrides the big tier's model for one task.
 - **Factory models** (`models.get|set`): the list of `provider/model` ids tasks and settings may use.
 

@@ -1,5 +1,6 @@
 // One tab's chat: history, turns, attachments and shortcuts, run in every mode so the chat survives mode switches.
 // - Backend reads and writes go through `@/lib/client`; the chat itself lives in a `ChatStore` (`features/chat/chatStore.ts`)
+// - Until a saved chat's history has arrived nothing is sent or saved: it would replace a history nobody read
 // - The backend branches the history file, and the branch replaces the chat in the tab: unsaved messages are written first
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { FolderOpen, Library } from "lucide-react"
@@ -17,11 +18,15 @@ import { useProjectDocuments } from "@/features/chat/useProjectDocuments"
 import { loadChatHistory } from "@/lib/client"
 import { liveReferencePaths, normalizeMessageAttachments } from "@/features/chat/attachments"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
+import { pairMessages } from "@/lib/domain/pairs"
 import { describeError, isTerminalKeyEvent } from "@/lib/utils"
 import { useBusyCount } from "@/hooks/useBusyCount"
 import { useStore } from "@/hooks/useStore"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useUserSetting } from "@/lib/settings/userSettings"
+
+/** The branch state while no history file is loaded. */
+const NOTHING_LOADED: { historyFile: string | undefined; messageIdx: number | null } = { historyFile: undefined, messageIdx: null }
 
 /** Run one tab's chat (history, turns, attachments, shortcuts); called in every mode so the chat survives mode switches. */
 export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFile: string) => void; onOpenItem: (item: WorkspaceItem) => void }) {
@@ -38,7 +43,9 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
   const reasoningEffort = effectiveReasoningEffort(reasoningLevels, config.reasoningEffort)
 
   const [chatId, setChatId] = useState(() => tab.chatId)
-  const [loadedBranch, setLoadedBranch] = useState<{ historyFile: string | undefined; messageIdx: number | null }>({ historyFile: undefined, messageIdx: null })
+  const [loadedBranch, setLoadedBranch] = useState(NOTHING_LOADED)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loadAttempt, setLoadAttempt] = useState(0)
   // Index where this chat branched off its parent, null for a main chat or while its history loads.
   const historyLoaded = loadedBranch.historyFile === tab.historyFile
   const branchMessageIdx = historyLoaded ? loadedBranch.messageIdx : null
@@ -59,9 +66,11 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
     config,
     reasoningEffort,
     prompts,
+    historyLoading,
+    track,
     save: persistence.handleSave,
-    saveUnfinished: persistence.handleSaveUnfinished,
   })
+  const { setBase, handleSaveUnsaved } = persistence
   const { syncReferences, setTurnError } = turns
 
   // A new tab has a blank selectedModel (DEFAULT_TAB_CONFIG). Seed it from the user's
@@ -81,7 +90,10 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
     const tabChatId = tab.chatId
     if (heldChat.current === tabChatId) return setLoadedBranch((loaded) => ({ ...loaded, historyFile }))
     let stale = false
+    // The messages go, so a return to the chat they belonged to has to load it again
+    heldChat.current = null
     chat.reset()
+    setLoadedBranch(NOTHING_LOADED)
     // Project chats load by their own slug, so switching projects never reloads open tabs.
     const { slug } = parseHistoryFile(historyFile)
     loadChatHistory(historyFile).then((data) => {
@@ -90,19 +102,26 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
       const loaded = data.messages.map((m) => normalizeMessageAttachments(m, data.chat_id, slug))
       const { messages, usage } = chat.get()
       chat.reset(loaded.length > 0 ? loaded : messages, data.usage ?? usage)
+      setBase({ messages: data.messages, revision: data.revision })
       if (loaded.length > 0) void syncReferences(liveReferencePaths(loaded.flatMap((m) => m.attachments ?? [])))
       if (data.chat_id) setChatId(data.chat_id)
       if (data.title) setTitle(data.title)
       setLoadedBranch({ historyFile, messageIdx: data.branch_message_idx ?? null })
-    }).catch(() => { })
-    return () => { stale = true }
-  }, [tab.historyFile, tab.chatId, chat, setTitle, syncReferences])
+    }).catch((reason) => {
+      if (!stale) setLoadError(`The chat could not be loaded: ${describeError(reason)}`)
+    })
+    return () => {
+      stale = true
+      setLoadError(null)
+    }
+  }, [tab.historyFile, tab.chatId, loadAttempt, chat, setBase, setTitle, syncReferences])
 
   // Capture phase so the shortcuts win over handlers inside focused editors.
   useEventListener("window", "keydown", (e) => {
     if (isTerminalKeyEvent(e)) return
     if (e.altKey && e.key === "s") {
       e.preventDefault()
+      if (historyLoading) return
       if (persistence.isTitled) persistence.handleQuickSave().then(() => setTurnError(null), (reason) => setTurnError(chatUnsaved(reason)))
       else setNaming(true)
     }
@@ -131,25 +150,20 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
     ...(handleAttachArchitecture ? [{ label: "Architecture", icon: ArchitectureIcon, onClick: () => void handleAttachArchitecture() }] : []),
   ], [filesEnabled, filePicker.openFilePicker, projectSlug, docs.openDocuments, handleAttachArchitecture])
 
-  const { handleSave } = persistence
-  /** Save the messages only this tab holds, such as an answer whose save failed. A file as long or longer stays: another device may have continued the chat. */
-  const saveUnsavedMessages = useCallback(async (historyFile: string) => {
-    const saved = await loadChatHistory(historyFile)
-    const { messages, usage } = chat.get()
-    if (messages.length > saved.messages.length) await handleSave(messages, usage)
-  }, [chat, handleSave])
-
   const handleBranch = useCallback(async (qaIndex: number) => {
     if (!tab.historyFile) return
     setTurnError(null)
+    const question = pairMessages(chat.get().messages)[qaIndex]?.user
     try {
-      await saveUnsavedMessages(tab.historyFile)
-      const { childFile } = await createBranch(tab.historyFile, qaIndex)
+      await handleSaveUnsaved()
+      // The save may have put another device's turns before the chosen one
+      const savedIndex = pairMessages(chat.get().messages).findIndex((pair) => pair.user === question)
+      const { childFile } = await createBranch(tab.historyFile, savedIndex < 0 ? qaIndex : savedIndex)
       onOpenChat(childFile)
     } catch (reason) {
       setTurnError(`The chat could not be branched: ${describeError(reason)}`)
     }
-  }, [tab.historyFile, saveUnsavedMessages, createBranch, onOpenChat, setTurnError])
+  }, [tab.historyFile, chat, handleSaveUnsaved, createBranch, onOpenChat, setTurnError])
 
   // A send that failed after the cut keeps the edited text: it goes into the composer, ahead of any draft there. A cut that
   // failed leaves the pair, and `turns.turnError` says why
@@ -170,6 +184,7 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
 
   return {
     chat, hasMessages, isStreaming, chatConfig, chatId, branchMessageIdx, historyLoading, extracting, chatInputRef, reasoningLevels, reasoningEffort,
+    loadFailure: loadError === null ? null : { message: loadError, onRetry: () => setLoadAttempt((attempt) => attempt + 1) },
     filePicker, docs, turns, attachmentActions, attachMenuItems, onEditPair,
     onBranch: tab.historyFile ? handleBranch : undefined,
     // The Save As dialog: the name saves the messages of that moment, adopted by this tab

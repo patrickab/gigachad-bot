@@ -51,11 +51,15 @@ function thread(threadId: string, status: ThreadStatus): ThreadSummary {
   }
 }
 
-/** Deliver a read of the thread list with these statuses and let the permission check (a few promise hops) settle. */
-async function read(statuses: Record<string, ThreadStatus>) {
-  const threads = Object.entries(statuses).map(([threadId, status]) => thread(threadId, status))
+/** Deliver a read of the thread list and let the permission check (a few promise hops) settle. */
+async function deliver(threads: ThreadSummary[]) {
   for (const listener of store.listeners) listener(threads)
   for (let hop = 0; hop < 5; hop++) await Promise.resolve()
+}
+
+/** Deliver a read of the thread list with these statuses. */
+async function read(statuses: Record<string, ThreadStatus>) {
+  await deliver(Object.entries(statuses).map(([threadId, status]) => thread(threadId, status)))
 }
 
 /** A run of `threadId` seen starting, then ending in `status`. */
@@ -93,7 +97,7 @@ describe("startPiNotifications", () => {
     expect(shown()).toEqual([
       { title: "Fix the parser", body: "Finished", tag: "t1:settled", closed: false },
       { title: "Fix the parser", body: "Waiting for your answer", tag: "t1:waiting", closed: false },
-      { title: "Pi", body: "Run failed", tag: "t2:failed", closed: false },
+      { title: "t2", body: "Run failed", tag: "t2:failed", closed: false },
     ])
   })
 
@@ -138,8 +142,18 @@ describe("startPiNotifications", () => {
     await run("t1")
     FakeNotification.shown[0].onclick?.()
     expect(focus).toHaveBeenCalled()
-    expect(tabs.open).toHaveBeenCalledWith("t1")
+    expect(tabs.open).toHaveBeenCalledWith(thread("t1", "idle"))
     expect(FakeNotification.shown[0].closed).toBe(true)
+  })
+
+  it("names a thread without a tab by its title and asks to open it on click", async () => {
+    vi.spyOn(window, "focus").mockImplementation(() => {})
+    const untabbed = (status: ThreadStatus) => ({ ...thread("t2", status), title: "Tidy the docs" })
+    await deliver([untabbed("running")])
+    await deliver([untabbed("waiting")])
+    expect(shown().map(({ title }) => title)).toEqual(["Tidy the docs"])
+    FakeNotification.shown[0].onclick?.()
+    expect(tabs.open).toHaveBeenCalledWith(untabbed("waiting"))
   })
 
   it("asks for permission on the first event and shows nothing when denied", async () => {

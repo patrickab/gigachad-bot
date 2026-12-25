@@ -35,6 +35,7 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 
 ## Imported by
@@ -60,26 +61,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CommitMessage`](#interface-CommitMessage) | interface | ×5 | ×8 |  | `packages/agent-factory/src/task/commitmsg.ts:28-34` |
-| [`requireConventionalTitle`](#interface-requireConventionalTitle) | function | ×4 | ×4 | Refuses a wave or task title that is no conventional commit subject; `what` names it in the refusal. | `packages/agent-factory/src/task/commitmsg.ts:41-43` |
-| [`commitMessageFallback`](#interface-commitMessageFallback) | function | ×3 | ×4 | The message of a task whose title is used as it is: a conventional title, or the fallback of an invalid answer. | `packages/agent-factory/src/task/commitmsg.ts:46-48` |
-| [`isConventionalTitle`](#interface-isConventionalTitle) | function | ×3 | ×4 |  | `packages/agent-factory/src/task/commitmsg.ts:36-38` |
-| [`CHANGELOG_FORMAT`](#interface-CHANGELOG_FORMAT) | constant | ×2 | ×2 | What a changelog entry holds, for every writer of one: the coder, the committer, the wave's orchestrator and a… | `packages/agent-factory/src/task/commitmsg.ts:54-58` |
-| [`COMMIT_MESSAGE_FORMAT`](#interface-COMMIT_MESSAGE_FORMAT) | constant | ×2 | ×2 | The message format `parseCommitMessage` reads, as a model is asked for it: the coder and the committer role. | `packages/agent-factory/src/task/commitmsg.ts:61-65` |
-| [`COMMIT_MESSAGE_PROMPT`](#interface-COMMIT_MESSAGE_PROMPT) | constant | ×2 | ×2 | What the coder is asked for once the last round of a task passed that lands by itself or whose title is no conventional… | `packages/agent-factory/src/task/commitmsg.ts:68` |
-| [`agreedCommitMessage`](#interface-agreedCommitMessage) | function | ×2 | ×2 | The message a user agreed to: a title of any form, then optionally a blank line and a body of any form. Trailing… | `packages/agent-factory/src/task/commitmsg.ts:115-126` |
-| [`changelogText`](#interface-changelogText) | function | ×2 | ×2 | The changelog entry of a change committed with `message`: the one written for it, else its body. | `packages/agent-factory/src/task/commitmsg.ts:90-92` |
-| [`commitAnswerMessage`](#interface-commitAnswerMessage) | function | ×2 | ×2 | The answer's message; without a valid one `fallbackTitle`, with the answer's changelog entry when it has one. | `packages/agent-factory/src/task/commitmsg.ts:84-87` |
-| [`commitText`](#interface-commitText) | function | ×2 | ×2 | The message as `git commit -m` takes it. | `packages/agent-factory/src/task/commitmsg.ts:129-131` |
-| [`parseCommitMessage`](#interface-parseCommitMessage) | function | ×2 | ×2 | The coder's answer as a commit message, or null when it is not one: a title matching `COMMIT_TITLE_RE` of at most… | `packages/agent-factory/src/task/commitmsg.ts:100-109` |
-| [`COMMIT_BODY_MAX_CHARS`](#interface-COMMIT_BODY_MAX_CHARS) | constant | ×1 | ×1 | The longest commit body taken from any of them: it goes to `git commit -m` as one argument. | `packages/agent-factory/src/task/commitmsg.ts:23` |
-| [`COMMIT_BODY_MAX_LINES`](#interface-COMMIT_BODY_MAX_LINES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/commitmsg.ts:24` |
-| [`COMMIT_TITLE_MAX_CHARS`](#interface-COMMIT_TITLE_MAX_CHARS) | constant | ×1 | ×1 | The longest commit title taken from a coder, the committer or an agreed message. | `packages/agent-factory/src/task/commitmsg.ts:21` |
-| [`COMMIT_TITLE_RE`](#interface-COMMIT_TITLE_RE) | constant | ×0 | ×0 | A conventional commit title. | `packages/agent-factory/src/task/commitmsg.ts:19` |
+| [`CommitMessage`](#interface-CommitMessage) | interface | ×5 | ×8 |  | `packages/agent-factory/src/task/commitmsg.ts:27-33` |
+| [`requireConventionalTitle`](#interface-requireConventionalTitle) | function | ×4 | ×4 | Refuses a wave or task title that is no conventional commit subject; `what` names it in the refusal. | `packages/agent-factory/src/task/commitmsg.ts:40-42` |
+| [`commitMessageFallback`](#interface-commitMessageFallback) | function | ×3 | ×4 | The message of a task whose title is used as it is: a conventional title, or the fallback of an invalid answer. | `packages/agent-factory/src/task/commitmsg.ts:45-47` |
+| [`isConventionalTitle`](#interface-isConventionalTitle) | function | ×3 | ×4 |  | `packages/agent-factory/src/task/commitmsg.ts:35-37` |
+| [`CHANGELOG_FORMAT`](#interface-CHANGELOG_FORMAT) | constant | ×2 | ×2 | What a changelog entry holds, for every writer of one: the coder, the committer, the wave's orchestrator and a… | `packages/agent-factory/src/task/commitmsg.ts:53-57` |
+| [`COMMIT_MESSAGE_FORMAT`](#interface-COMMIT_MESSAGE_FORMAT) | constant | ×2 | ×2 | The message format `parseCommitMessage` reads, as a model is asked for it: the coder and the committer role. | `packages/agent-factory/src/task/commitmsg.ts:60-64` |
+| [`COMMIT_MESSAGE_PROMPT`](#interface-COMMIT_MESSAGE_PROMPT) | constant | ×2 | ×2 | What the coder is asked for once the last round of a task passed that lands by itself or whose title is no conventional… | `packages/agent-factory/src/task/commitmsg.ts:67` |
+| [`agreedCommitMessage`](#interface-agreedCommitMessage) | function | ×2 | ×2 | The message a user agreed to: a title of any form, then optionally a blank line and a body of any form. Trailing… | `packages/agent-factory/src/task/commitmsg.ts:114-125` |
+| [`changelogText`](#interface-changelogText) | function | ×2 | ×2 | The changelog entry of a change committed with `message`: the one written for it, else its body. | `packages/agent-factory/src/task/commitmsg.ts:89-91` |
+| [`commitAnswerMessage`](#interface-commitAnswerMessage) | function | ×2 | ×2 | The answer's message; without a valid one `fallbackTitle`, with the answer's changelog entry when it has one. | `packages/agent-factory/src/task/commitmsg.ts:83-86` |
+| [`commitText`](#interface-commitText) | function | ×2 | ×2 | The message as `git commit -m` takes it. | `packages/agent-factory/src/task/commitmsg.ts:128-130` |
+| [`parseCommitMessage`](#interface-parseCommitMessage) | function | ×2 | ×2 | The coder's answer as a commit message, or null when it is not one: a title matching `COMMIT_TITLE_RE` of at most… | `packages/agent-factory/src/task/commitmsg.ts:99-108` |
+| [`COMMIT_BODY_MAX_CHARS`](#interface-COMMIT_BODY_MAX_CHARS) | constant | ×1 | ×1 | The longest commit body taken from any of them: it goes to `git commit -m` as one argument. | `packages/agent-factory/src/task/commitmsg.ts:22` |
+| [`COMMIT_BODY_MAX_LINES`](#interface-COMMIT_BODY_MAX_LINES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/commitmsg.ts:23` |
+| [`COMMIT_TITLE_MAX_CHARS`](#interface-COMMIT_TITLE_MAX_CHARS) | constant | ×1 | ×1 | The longest commit title taken from a coder, the committer or an agreed message. | `packages/agent-factory/src/task/commitmsg.ts:20` |
 
 <a id="interface-CommitMessage"></a>
 
-**`CommitMessage`** · `packages/agent-factory/src/task/commitmsg.ts:28-34` · interface · ×5 files · ×8 uses
+**`CommitMessage`** · `packages/agent-factory/src/task/commitmsg.ts:27-33` · interface · ×5 files · ×8 uses
 
 ```ts
 export interface CommitMessage
@@ -87,7 +87,7 @@ export interface CommitMessage
 
 <a id="interface-requireConventionalTitle"></a>
 
-**`requireConventionalTitle`** · `packages/agent-factory/src/task/commitmsg.ts:41-43` · function · ×4 files · ×4 uses
+**`requireConventionalTitle`** · `packages/agent-factory/src/task/commitmsg.ts:40-42` · function · ×4 files · ×4 uses
 
 ```ts
 export function requireConventionalTitle(what: string, title: string): void
@@ -97,7 +97,7 @@ Refuses a wave or task title that is no conventional commit subject; `what` name
 
 <a id="interface-commitMessageFallback"></a>
 
-**`commitMessageFallback`** · `packages/agent-factory/src/task/commitmsg.ts:46-48` · function · ×3 files · ×4 uses
+**`commitMessageFallback`** · `packages/agent-factory/src/task/commitmsg.ts:45-47` · function · ×3 files · ×4 uses
 
 ```ts
 export function commitMessageFallback(taskTitle: string): CommitMessage
@@ -107,7 +107,7 @@ The message of a task whose title is used as it is: a conventional title, or the
 
 <a id="interface-isConventionalTitle"></a>
 
-**`isConventionalTitle`** · `packages/agent-factory/src/task/commitmsg.ts:36-38` · function · ×3 files · ×4 uses
+**`isConventionalTitle`** · `packages/agent-factory/src/task/commitmsg.ts:35-37` · function · ×3 files · ×4 uses
 
 ```ts
 export function isConventionalTitle(title: string): boolean
@@ -115,7 +115,7 @@ export function isConventionalTitle(title: string): boolean
 
 <a id="interface-CHANGELOG_FORMAT"></a>
 
-**`CHANGELOG_FORMAT`** · `packages/agent-factory/src/task/commitmsg.ts:54-58` · constant · ×2 files · ×2 uses
+**`CHANGELOG_FORMAT`** · `packages/agent-factory/src/task/commitmsg.ts:53-57` · constant · ×2 files · ×2 uses
 
 ```ts
 export const CHANGELOG_FORMAT
@@ -125,7 +125,7 @@ What a changelog entry holds, for every writer of one: the coder, the committer,
 
 <a id="interface-COMMIT_MESSAGE_FORMAT"></a>
 
-**`COMMIT_MESSAGE_FORMAT`** · `packages/agent-factory/src/task/commitmsg.ts:61-65` · constant · ×2 files · ×2 uses
+**`COMMIT_MESSAGE_FORMAT`** · `packages/agent-factory/src/task/commitmsg.ts:60-64` · constant · ×2 files · ×2 uses
 
 ```ts
 export const COMMIT_MESSAGE_FORMAT
@@ -135,7 +135,7 @@ The message format `parseCommitMessage` reads, as a model is asked for it: the c
 
 <a id="interface-COMMIT_MESSAGE_PROMPT"></a>
 
-**`COMMIT_MESSAGE_PROMPT`** · `packages/agent-factory/src/task/commitmsg.ts:68` · constant · ×2 files · ×2 uses
+**`COMMIT_MESSAGE_PROMPT`** · `packages/agent-factory/src/task/commitmsg.ts:67` · constant · ×2 files · ×2 uses
 
 ```ts
 export const COMMIT_MESSAGE_PROMPT
@@ -145,7 +145,7 @@ What the coder is asked for once the last round of a task passed that lands by i
 
 <a id="interface-agreedCommitMessage"></a>
 
-**`agreedCommitMessage`** · `packages/agent-factory/src/task/commitmsg.ts:115-126` · function · ×2 files · ×2 uses
+**`agreedCommitMessage`** · `packages/agent-factory/src/task/commitmsg.ts:114-125` · function · ×2 files · ×2 uses
 
 ```ts
 export function agreedCommitMessage(text: string): CommitMessage
@@ -156,7 +156,7 @@ whitespace is dropped, the rest stays as given. Refused as `invalid` when a comm
 
 <a id="interface-changelogText"></a>
 
-**`changelogText`** · `packages/agent-factory/src/task/commitmsg.ts:90-92` · function · ×2 files · ×2 uses
+**`changelogText`** · `packages/agent-factory/src/task/commitmsg.ts:89-91` · function · ×2 files · ×2 uses
 
 ```ts
 export function changelogText(message: CommitMessage): string
@@ -166,7 +166,7 @@ The changelog entry of a change committed with `message`: the one written for it
 
 <a id="interface-commitAnswerMessage"></a>
 
-**`commitAnswerMessage`** · `packages/agent-factory/src/task/commitmsg.ts:84-87` · function · ×2 files · ×2 uses
+**`commitAnswerMessage`** · `packages/agent-factory/src/task/commitmsg.ts:83-86` · function · ×2 files · ×2 uses
 
 ```ts
 export function commitAnswerMessage(answer: string, fallbackTitle: string): CommitMessage
@@ -176,7 +176,7 @@ The answer's message; without a valid one `fallbackTitle`, with the answer's cha
 
 <a id="interface-commitText"></a>
 
-**`commitText`** · `packages/agent-factory/src/task/commitmsg.ts:129-131` · function · ×2 files · ×2 uses
+**`commitText`** · `packages/agent-factory/src/task/commitmsg.ts:128-130` · function · ×2 files · ×2 uses
 
 ```ts
 export function commitText(message: CommitMessage): string
@@ -186,7 +186,7 @@ The message as `git commit -m` takes it.
 
 <a id="interface-parseCommitMessage"></a>
 
-**`parseCommitMessage`** · `packages/agent-factory/src/task/commitmsg.ts:100-109` · function · ×2 files · ×2 uses
+**`parseCommitMessage`** · `packages/agent-factory/src/task/commitmsg.ts:99-108` · function · ×2 files · ×2 uses
 
 ```ts
 export function parseCommitMessage(answer: string): CommitMessage | null
@@ -199,7 +199,7 @@ surrounding code fence is dropped, the changelog entry below it split off.
 
 <a id="interface-COMMIT_BODY_MAX_CHARS"></a>
 
-**`COMMIT_BODY_MAX_CHARS`** · `packages/agent-factory/src/task/commitmsg.ts:23` · constant · ×1 files · ×1 uses
+**`COMMIT_BODY_MAX_CHARS`** · `packages/agent-factory/src/task/commitmsg.ts:22` · constant · ×1 files · ×1 uses
 
 ```ts
 export const COMMIT_BODY_MAX_CHARS
@@ -209,7 +209,7 @@ The longest commit body taken from any of them: it goes to `git commit -m` as on
 
 <a id="interface-COMMIT_BODY_MAX_LINES"></a>
 
-**`COMMIT_BODY_MAX_LINES`** · `packages/agent-factory/src/task/commitmsg.ts:24` · constant · ×1 files · ×1 uses
+**`COMMIT_BODY_MAX_LINES`** · `packages/agent-factory/src/task/commitmsg.ts:23` · constant · ×1 files · ×1 uses
 
 ```ts
 export const COMMIT_BODY_MAX_LINES
@@ -217,20 +217,10 @@ export const COMMIT_BODY_MAX_LINES
 
 <a id="interface-COMMIT_TITLE_MAX_CHARS"></a>
 
-**`COMMIT_TITLE_MAX_CHARS`** · `packages/agent-factory/src/task/commitmsg.ts:21` · constant · ×1 files · ×1 uses
+**`COMMIT_TITLE_MAX_CHARS`** · `packages/agent-factory/src/task/commitmsg.ts:20` · constant · ×1 files · ×1 uses
 
 ```ts
 export const COMMIT_TITLE_MAX_CHARS
 ```
 
 The longest commit title taken from a coder, the committer or an agreed message.
-
-<a id="interface-COMMIT_TITLE_RE"></a>
-
-**`COMMIT_TITLE_RE`** · `packages/agent-factory/src/task/commitmsg.ts:19` · constant · ×0 files · ×0 uses
-
-```ts
-export const COMMIT_TITLE_RE
-```
-
-A conventional commit title.

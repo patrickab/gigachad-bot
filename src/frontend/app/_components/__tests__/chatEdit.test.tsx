@@ -350,22 +350,6 @@ describe("saving", () => {
     expect(contents(lastSaved()).at(-1)).toContain("model unavailable")
   })
 
-  it.each([
-    ["more pairs", ["From the phone", "Answer", "Again", "Answer"]],
-    ["another last pair", ["From the phone", "Answer"]],
-  ])("leaves a file another device gave %s as it is when an answer fails, and says so", async (_case, added) => {
-    streams.fail = true
-    const { result } = await renderChat("c1.json")
-    const continued = added.map((content, i): Message => ({ role: i % 2 ? "assistant" : "user", content }))
-    history.current = { ...history.current as ChatHistory, messages: [...messages, ...continued] }
-
-    await act(async () => { await result.current.turns.handleSend("Failed question", []) })
-
-    await waitFor(() => expect(result.current.turns.turnError).toContain("another device"))
-    expect(saveChat).not.toHaveBeenCalled()
-    expect(contents(result.current.chat.get().messages)).toContain("Failed question")
-  })
-
   it("stores a question whose attachments could not be read", async () => {
     const { result } = await renderChat("c1.json")
     const upload: Attachment = { name: "report.pdf", mime: "application/pdf", url: "/report.pdf", active: true }

@@ -32,7 +32,7 @@ Facts:
 - A search text holding quotes, backslashes or control characters reads every rewritable document and canvas log value, since JSON text escapes them; one with non-ASCII characters reads every rewritable document only, since jsonb text keeps them
 - The byte search sits in a CASE because PostgreSQL would otherwise run it before the key check, also through large binary documents
 - For an absolute old path the caller renames the file on disk; only references and change events are handled here
-- A new home is announced to devices only for a rename within the same directory
+- Relocating one document records its new key or disk path on the old key's change event, so other devices follow; a project rename records no new home
 
 ## Directory
 
@@ -57,7 +57,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PostgresKeyRelocator`](#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/project_rename.py:296-351` |
+| [`PostgresKeyRelocator`](#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/project_rename.py:296-350` |
 | [`PostgresProjectRenamer`](#interface-PostgresProjectRenamer) | class | ×1 | ×2 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/project_rename.py:219-293` |
 | [`CONTENT_NAMESPACES`](#interface-CONTENT_NAMESPACES) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:46` |
 | [`HISTORY_FIELDS`](#interface-HISTORY_FIELDS) | constant | ×0 | ×0 |  | `src/lib/project_rename.py:44` |
@@ -74,7 +74,7 @@ Facts:
 
 <a id="interface-PostgresKeyRelocator"></a>
 
-**`PostgresKeyRelocator`** · `src/lib/project_rename.py:296-351` · class · ×1 files · ×1 uses
+**`PostgresKeyRelocator`** · `src/lib/project_rename.py:296-350` · class · ×1 files · ×1 uses
 
 ```python
 class PostgresKeyRelocator

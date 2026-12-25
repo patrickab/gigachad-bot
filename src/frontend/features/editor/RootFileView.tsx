@@ -1,3 +1,7 @@
+// What the file panel shows for an opened file, by its type, and `FilePreview`, a read-only look at any file.
+// - Loaded on demand by ./FilePanel and the thread view: a static import would pull Neovim and the notebook code into the start page
+// - A notebook's controls go into the panel's header through a top bar slot scope of its own, never into the tab's top bar
+// Works with ./FilePanel, ./NeovimEditor, ./RawFileView and features/notebook.
 "use client"
 
 import { useEffect, useEffectEvent, useState } from "react"
@@ -10,6 +14,7 @@ import { TEXT_CODEC, useRootFileDocument } from "@/hooks/useRootFileDocument"
 import { useWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { extOf, isInside, isNotebookPath, kindOf, relativeIn, shortPath } from "@/lib/paths"
 import { fenceCode } from "@gigachad/chat-ui"
+import { TopBarSlot, TopBarSlotProvider } from "@/features/navigation/TopBarSlots"
 import { NotebookDocument, useEditorPath } from "@/features/notebook/NotebookDocument"
 import { createNotebookTextStore } from "@/features/notebook/notebookTextStore"
 import { FilePanel, LOAD_MESSAGES } from "./FilePanel"
@@ -64,16 +69,22 @@ function TextPreview({ path, title }: { path: string; title: string }) {
   return <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4"><LaTeXMarkdown outline content={asMarkdown(path, value)} /></div>
 }
 
-/** Notebook: the app's notebook editor, without Neovim. */
+/** Notebook: the app's notebook editor, without Neovim, its controls in the panel's header. */
 function NotebookFileView({ path, label, onClose }: { path: string; label: string; onClose: () => void }) {
   const editor = useEditorPath(path)
   const [textStore] = useState(createNotebookTextStore)
   const tabId = useTabId()
   if (tabId === null) throw new Error("A notebook opens only inside a tab")
   return (
-    <FilePanel label={label} onClose={onClose}>
-      <NotebookDocument editor={editor} tabId={tabId} textStore={textStore} />
-    </FilePanel>
+    <TopBarSlotProvider>
+      <FilePanel
+        label={label}
+        onClose={onClose}
+        actions={<TopBarSlot name="center">{(ref) => <div ref={ref} className="flex min-w-0 max-w-2/3" />}</TopBarSlot>}
+      >
+        <NotebookDocument editor={editor} tabId={tabId} textStore={textStore} />
+      </FilePanel>
+    </TopBarSlotProvider>
   )
 }
 

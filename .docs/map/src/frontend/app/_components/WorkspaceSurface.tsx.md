@@ -14,6 +14,7 @@ Consumes:
 
 Provides:
 - Named places in the top bar into which the views render their own controls
+- The public share link control of a canvas stored in the app, under the canvas's document key
 - The measured fit of the conversation bar to its controls and the chat column
 - The floating window of a factory agent, opened from anywhere in the surface
 - Tab activity marks for keystrokes on a canvas and edits in documents and workbenches
@@ -23,11 +24,13 @@ Invariants:
 - Every item kind has a case that returns its bar and body
 - A renamed workbench file keeps the `sessionKey` it was opened with, because that key keeps its editor mounted
 - The surface's `left` and `right` are written outside React, only while it runs under the sidebars: a style prop on it must not set them
+- The share button is keyed by the canvas, so a link created for one canvas is not shown for the next
 
 State:
 - Which side chats are open, the bar's fit and the open agent window, in component state
 
 Facts:
+- A canvas with an absolute path is a file of a mounted folder: it gets no share button, nor do the scratch canvas and an architecture, because share links point only to stored documents and assets
 - The sidebar insets are not custom properties: an inherited one restyles every element of the surface on each frame of a sidebar drag
 - The insets are written once in a layout effect before any resize event, because the canvas places its camera by the width it finds on mount
 - When the bar's controls cover the chat column even with their names collapsed, it becomes a card and the conversation starts below it; otherwise the conversation runs under the bar
@@ -72,6 +75,7 @@ Facts:
 - [`src/frontend/features/settings/ModelDropdown.tsx`](../../features/settings/ModelDropdown.tsx.md)
 - [`src/frontend/features/settings/ReasoningSelector.tsx`](../../features/settings/ReasoningSelector.tsx.md)
 - [`src/frontend/features/settings/ThemeToggle.tsx`](../../features/settings/ThemeToggle.tsx.md)
+- [`src/frontend/features/sharing/ShareButton.tsx`](../../features/sharing/ShareButton.tsx.md)
 - [`src/frontend/features/workbench/LazyWorkbench.ts`](../../features/workbench/LazyWorkbench.ts.md)
 - [`src/frontend/features/workbench/usePreparedWorkbench.ts`](../../features/workbench/usePreparedWorkbench.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
@@ -89,13 +93,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 | Model picker props shared by the chat, document and Pi top bars. | `src/frontend/app/_components/WorkspaceSurface.tsx:52` |
-| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 | The top bar and the surface of the tab's current mode. | `src/frontend/app/_components/WorkspaceSurface.tsx:181-429` |
-| [`useSidebarInsets`](#interface-useSidebarInsets) | function | ×0 | ×0 | Extend the surface over the tab's whole width while it runs under the sidebars, the cards float over it: left to the… | `src/frontend/app/_components/WorkspaceSurface.tsx:154-178` |
+| [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 | Model picker props shared by the chat, document and Pi top bars. | `src/frontend/app/_components/WorkspaceSurface.tsx:54` |
+| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 | The top bar and the surface of the tab's current mode. | `src/frontend/app/_components/WorkspaceSurface.tsx:183-437` |
+| [`useSidebarInsets`](#interface-useSidebarInsets) | function | ×0 | ×0 | Extend the surface over the tab's whole width while it runs under the sidebars, the cards float over it: left to the… | `src/frontend/app/_components/WorkspaceSurface.tsx:156-180` |
 
 <a id="interface-ModelProps"></a>
 
-**`ModelProps`** · `src/frontend/app/_components/WorkspaceSurface.tsx:52` · type · ×1 files · ×1 uses
+**`ModelProps`** · `src/frontend/app/_components/WorkspaceSurface.tsx:54` · type · ×1 files · ×1 uses
 
 ```tsx
 export type ModelProps
@@ -105,7 +109,7 @@ Model picker props shared by the chat, document and Pi top bars.
 
 <a id="interface-WorkspaceSurface"></a>
 
-**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:181-429` · function · ×1 files · ×1 uses
+**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:183-437` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkspaceSurface({ canvas, modelProps, reasoningLevels, reasoningEffort, chat, chatColumn, chatBody, launch, onLaunched, launchHarness }: WorkspaceSurfaceProps)
@@ -115,7 +119,7 @@ The top bar and the surface of the tab's current mode.
 
 <a id="interface-useSidebarInsets"></a>
 
-**`useSidebarInsets`** · `src/frontend/app/_components/WorkspaceSurface.tsx:154-178` · function · ×0 files · ×0 uses
+**`useSidebarInsets`** · `src/frontend/app/_components/WorkspaceSurface.tsx:156-180` · function · ×0 files · ×0 uses
 
 ```tsx
 export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runsUnderSidebars: boolean)

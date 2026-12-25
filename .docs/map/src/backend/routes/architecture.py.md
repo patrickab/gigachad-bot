@@ -10,14 +10,14 @@ Consumes:
 - Architecture service: runs read, C4 service and commit, up to three times when another edit changed a file this one rewrites; new and deleted files are not checked for that.
 
 Provides:
-- Every endpoint answers the full model after the change, so a client needs no second read.
+- Every endpoint that succeeds answers the full model after the change, so a client needs no second read.
 - `created` lists per operation the element id, file path or view id it made, null when it made none.
 - A project without an architecture yet reads as an empty model, not as an error.
 
 Invariants:
 - Operations in one request are applied all or nothing.
 - Source writes, additions and deletions are strict: sources that do not parse are never saved.
-- Overwriting or deleting source also drops every connection and view entry that names an element the model does not have, a mistyped name included.
+- Overwriting or deleting source drops the connections, view entries, scoped views and `extend` blocks naming an element that change removed; any other unresolved name, such as a typo, refuses it.
 
 Facts:
 - Reading checks that the project exists; operations and adding a source check it only while the architecture has no sources yet; overwriting and deleting source do not.
@@ -50,11 +50,11 @@ Facts:
 | [`SourceFile`](#interface-SourceFile) | class | ×0 | ×0 |  | `src/backend/routes/architecture.py:43-45` |
 | [`WorkspaceResponse`](#interface-WorkspaceResponse) | class | ×0 | ×0 |  | `src/backend/routes/architecture.py:31-34` |
 | [`apply_operations`](#interface-apply_operations) | function | ×0 | ×0 | Model, view and layout edits (``{"op": "layout", ...}``), applied all or nothing. New files come from ``createSystem``… | `src/backend/routes/architecture.py:75-86` |
-| [`create_source`](#interface-create_source) | function | ×0 | ×0 | Add a source file as written (empty by default); it must parse. | `src/backend/routes/architecture.py:98-112` |
-| [`delete_source`](#interface-delete_source) | function | ×0 | ×0 | Deletes every ``path`` together (a system with its modules). Connections and view entries naming their elements go with… | `src/backend/routes/architecture.py:116-131` |
+| [`create_source`](#interface-create_source) | function | ×0 | ×0 | Add a source file as written (empty by default); it must parse. | `src/backend/routes/architecture.py:99-113` |
+| [`delete_source`](#interface-delete_source) | function | ×0 | ×0 | Deletes every ``path`` together (a system with its modules). Connections and view entries naming their elements go with… | `src/backend/routes/architecture.py:117-134` |
 | [`read_workspace`](#interface-read_workspace) | function | ×0 | ×0 | The whole model; a project without an architecture yet has an empty one. | `src/backend/routes/architecture.py:58-71` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/architecture.py:28` |
-| [`write_source`](#interface-write_source) | function | ×0 | ×0 | Hand edits must parse cleanly; the model is never saved in a state the diagram cannot show. Connections and view… | `src/backend/routes/architecture.py:90-94` |
+| [`write_source`](#interface-write_source) | function | ×0 | ×0 | Hand edits must parse cleanly; the model is never saved in a state the diagram cannot show. Connections and view… | `src/backend/routes/architecture.py:90-95` |
 
 <a id="interface-NewSourceFile"></a>
 
@@ -108,7 +108,7 @@ element kinds), ``createModule`` (beside its system, extending it with one conta
 
 <a id="interface-create_source"></a>
 
-**`create_source`** · `src/backend/routes/architecture.py:98-112` · function · ×0 files · ×0 uses
+**`create_source`** · `src/backend/routes/architecture.py:99-113` · function · ×0 files · ×0 uses
 
 ```python
 async def create_source(
@@ -123,10 +123,12 @@ Add a source file as written (empty by default); it must parse.
 
 <a id="interface-delete_source"></a>
 
-**`delete_source`** · `src/backend/routes/architecture.py:116-131` · function · ×0 files · ×0 uses
+**`delete_source`** · `src/backend/routes/architecture.py:117-134` · function · ×0 files · ×0 uses
 
 ```python
-async def delete_source(path: list[str] = Query(...), store: ArchitectureStore = Depends(get_architecture_store)) -> WorkspaceResponse
+async def delete_source(
+    path: Annotated[list[str], Query()], store: ArchitectureStore = Depends(get_architecture_store),
+) -> WorkspaceResponse
 ```
 
 Deletes every ``path`` together (a system with its modules). Connections and view
@@ -160,11 +162,12 @@ router
 
 <a id="interface-write_source"></a>
 
-**`write_source`** · `src/backend/routes/architecture.py:90-94` · function · ×0 files · ×0 uses
+**`write_source`** · `src/backend/routes/architecture.py:90-95` · function · ×0 files · ×0 uses
 
 ```python
 async def write_source(file: SourceFile, store: ArchitectureStore = Depends(get_architecture_store)) -> WorkspaceResponse
 ```
 
 Hand edits must parse cleanly; the model is never saved in a state the diagram cannot show.
-Connections and view entries left naming an element the edit removed are dropped with it.
+Connections and view entries left naming an element the edit removed are dropped with it; any
+other name that does not resolve, like a typo, refuses the save.

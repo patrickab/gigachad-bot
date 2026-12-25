@@ -32,11 +32,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useLoadWhile`](#interface-useLoadWhile) | function | ×9 | ×13 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
+| [`useLoadWhile`](#interface-useLoadWhile) | function | ×9 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
 
 <a id="interface-useLoadWhile"></a>
 
-**`useLoadWhile`** · `src/frontend/hooks/useLoadWhile.ts:12-25` · function · ×9 files · ×13 uses
+**`useLoadWhile`** · `src/frontend/hooks/useLoadWhile.ts:12-25` · function · ×9 files · ×12 uses
 
 ```ts
 export function useLoadWhile<T>(active: boolean, load: () => Promise<T>, onValue: (value: T) => void, onError?: (cause: unknown) => void): void

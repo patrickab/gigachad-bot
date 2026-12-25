@@ -803,6 +803,31 @@ code {
   overflow-wrap: break-word;
 }
 
+/* The line numbers stand left of the <pre>'s box */
+.shiki-wrapper pre.shiki {
+  overflow: visible;
+}
+
+/* One block per line, for its number to stand at. A flex container drops the newlines between the
+   lines, which would each take a row of their own; an empty line keeps its row through min-height. */
+.shiki-wrapper pre.shiki code {
+  display: flex;
+  flex-direction: column;
+}
+.shiki-wrapper .line {
+  position: relative;
+  min-height: 1lh;
+  counter-increment: console-line;
+}
+.shiki-wrapper .line::before {
+  content: counter(console-line);
+  position: absolute;
+  right: 100%;
+  margin-right: 1.5rem;
+  white-space: nowrap;
+  color: var(--ink-faint);
+}
+
 /* The editor textarea must wrap at the exact same width as the backdrop, which has
    no scrollbar. The global `scrollbar-width: thin` would steal width from the
    textarea and shift its wrap points, drifting the two layers apart. Hide its

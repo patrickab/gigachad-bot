@@ -1,25 +1,29 @@
 # `src/backend/routes/file_attach.py`
 
-Attaches files from mounted host folders to chats and projects as live references, without copying them.
+Attaches files from mounted host folders to chats and projects, and stored project PDFs to chats, as live references.
 
-A project then shows the file as it is on disk, and a chat reads it again when a message is sent. PDFs are the exception: they are also synced into the shared library, where their text is extracted. Removing an attached file there leaves it alone on disk, except in a workbench document folder, which is deleted once nothing references it.
+A project then shows the file as it is on disk, and a chat reads it again when a message is sent. The text of a PDF is the exception: it is extracted in the shared PDF library, so the attached PDF is first synced there. Removing an attached file there leaves it alone on disk, except in a workbench document folder, which is deleted once nothing references it.
 
 Consumes:
 - File roots: which host files may be reached, and where a moved file is now.
+- The user's document store, for the bytes of a stored project PDF.
 - The asset store holding the PDF library.
 - The project store, for a project's file list.
 
 Provides:
 - Attaching answers the file's current content and can be called again at send time to refresh it.
+- The text of an attached mounted or project PDF is that PDF's own, not that of another PDF of the same name.
 - Adding to a project accepts files and folders and answers the entries it added.
 
 Invariants:
 - Project entries added here are stored as absolute paths.
+- Attaching a stored project PDF answers its project key as the path, never the library key.
 
 Facts:
+- The library holds one PDF per name: attaching two namesakes in turn drops the extraction each time and extracts again.
 - A folder holding a root `.tex` document stays one entry; any other folder expands to the files the file tree lists below it, without git-ignored ones and LaTeX build output.
 - Files that are neither PDF nor UTF-8 text are skipped without an error.
-- A relative PDF path is a library key from older chats and still reads the library copy.
+- A relative PDF path that is no project document is taken for a library key from older chats and reads the library copy of that name.
 - The answered path can differ from the one sent, because a file that moved inside its mount is followed.
 
 ## Directory
@@ -37,6 +41,7 @@ Facts:
 - [`src/lib/file_roots.py`](../../lib/file_roots.py.md)
 - [`src/lib/latex.py`](../../lib/latex.py.md)
 - [`src/lib/project_store.py`](../../lib/project_store.py.md)
+- [`src/lib/references.py`](../../lib/references.py.md)
 - [`src/lib/storage_namespace.py`](../../lib/storage_namespace.py.md)
 
 ## Imported by
@@ -47,14 +52,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AddToProjectBody`](#interface-AddToProjectBody) | class | ×0 | ×0 |  | `src/backend/routes/file_attach.py:28-30` |
-| [`add_to_project`](#interface-add_to_project) | function | ×0 | ×0 | Reference file-root files and LaTeX project folders from a project. | `src/backend/routes/file_attach.py:57-90` |
-| [`attach_file`](#interface-attach_file) | function | ×0 | ×0 | Attach a file as a live reference: validate the path, return current content. | `src/backend/routes/file_attach.py:34-53` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/file_attach.py:25` |
+| [`AddToProjectBody`](#interface-AddToProjectBody) | class | ×0 | ×0 |  | `src/backend/routes/file_attach.py:45-47` |
+| [`add_to_project`](#interface-add_to_project) | function | ×0 | ×0 | Reference file-root files and LaTeX project folders from a project. | `src/backend/routes/file_attach.py:81-114` |
+| [`attach_file`](#interface-attach_file) | function | ×0 | ×0 | Attach a file as a live reference: validate the path, return current content. | `src/backend/routes/file_attach.py:51-77` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/file_attach.py:42` |
 
 <a id="interface-AddToProjectBody"></a>
 
-**`AddToProjectBody`** · `src/backend/routes/file_attach.py:28-30` · class · ×0 files · ×0 uses
+**`AddToProjectBody`** · `src/backend/routes/file_attach.py:45-47` · class · ×0 files · ×0 uses
 
 ```python
 class AddToProjectBody(BaseModel)
@@ -62,7 +67,7 @@ class AddToProjectBody(BaseModel)
 
 <a id="interface-add_to_project"></a>
 
-**`add_to_project`** · `src/backend/routes/file_attach.py:57-90` · function · ×0 files · ×0 uses
+**`add_to_project`** · `src/backend/routes/file_attach.py:81-114` · function · ×0 files · ×0 uses
 
 ```python
 def add_to_project(
@@ -85,12 +90,13 @@ Reference file-root files and LaTeX project folders from a project.
 
 <a id="interface-attach_file"></a>
 
-**`attach_file`** · `src/backend/routes/file_attach.py:34-53` · function · ×0 files · ×0 uses
+**`attach_file`** · `src/backend/routes/file_attach.py:51-77` · function · ×0 files · ×0 uses
 
 ```python
 def attach_file(
     path: str = Query(...),
     roots: FileRoots = Depends(get_file_roots),
+    docs: DataStore = Depends(get_document_store),
     assets: AssetStore = Depends(get_asset_store),
 ) -> AttachResult
 ```
@@ -101,11 +107,12 @@ Attach a file as a live reference: validate the path, return current content.
 - A file that moved inside its mount is followed, the returned `path` is where it is now
 - PDFs are synced into the shared library (`PDFs/<name>`), which drops the cached extraction when the file changed
 - `extractionFailed` tells a PDF whose extraction failed recently from one that is still extracted
+- A stored project PDF (`project/<slug>/document/<name>`) is synced the same way and keeps its key as `path`
 - A library key (`PDFs/<name>`, what older chats stored) is still accepted and reads the library copy
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/file_attach.py:25` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/file_attach.py:42` · constant · ×0 files · ×0 uses
 
 ```python
 router

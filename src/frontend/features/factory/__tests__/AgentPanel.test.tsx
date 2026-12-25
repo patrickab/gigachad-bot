@@ -21,6 +21,7 @@ vi.mock("@/lib/client/api", () => api)
 vi.mock("@/features/factory/useFactoryTasks", () => ({
   useFactoryTasks: () => ({ tasks: [], error: null, refresh: async () => { store.refreshes += 1 } }),
   useFactoryTask: () => store.task,
+  useTaskLastMessage: () => ({ lastMessage: null, error: "" }),
 }))
 vi.mock("@/features/factory/TaskSession", () => ({ TaskSession: () => <div data-testid="task-session" /> }))
 vi.mock("@/features/editor/FilePanel", () => ({

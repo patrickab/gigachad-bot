@@ -42,7 +42,6 @@ The PDF viewer uses the same ink rules, so writing on a PDF feels like writing o
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasContextMenuAt`](ink/useInkSurface.ts.md#interface-CanvasContextMenuAt) | type | ×1 | ×1 | Where the long-press menu opens, in container px, and the canvas point it acts on. | `src/frontend/features/editor/canvas/ink/useInkSurface.ts:21` |
 | [`CanvasStrokeLayer`](ink/CanvasStrokeLayer.tsx.md#interface-CanvasStrokeLayer) | constant | ×1 | ×1 | The committed ink is by far the biggest thing on the canvas, and it does not change when you pan, zoom, type in a note… | `src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx:12-25` |
 | [`ERASER_RADIUS_PX`](ink/canvasInk.ts.md#interface-ERASER_RADIUS_PX) | constant | ×1 | ×1 | Eraser radius in screen px. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:33` |
 | [`HIGHLIGHT_COLORS`](ink/canvasInk.ts.md#interface-HIGHLIGHT_COLORS) | constant | ×1 | ×2 | Highlighter presets, the first is the default. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:14-19` |
@@ -56,15 +55,7 @@ The PDF viewer uses the same ink rules, so writing on a PDF feels like writing o
 | [`pointerSample`](ink/canvasInk.ts.md#interface-pointerSample) | function | ×1 | ×1 | Stroke sample at a pointer position: its point in stroke units plus the pen pressure. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:46-49` |
 | [`strokeWidth`](ink/canvasInk.ts.md#interface-strokeWidth) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:28-30` |
 | [`strokesAfterErase`](ink/canvasInk.ts.md#interface-strokesAfterErase) | function | ×1 | ×1 | Strokes that survive an eraser of radius `threshold` centred at (ex, ey), all in canvas units. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:113-124` |
-| [`useInkSurface`](ink/useInkSurface.ts.md#interface-useInkSurface) | function | ×1 | ×1 | Pointer handling of the canvas's drawing layer: pen strokes, the eraser and rubber bands. | `src/frontend/features/editor/canvas/ink/useInkSurface.ts:54-232` |
-
-**`CanvasContextMenuAt`** · `src/frontend/features/editor/canvas/ink/useInkSurface.ts:21` · type · ×1 files · ×1 uses
-
-```ts
-export type CanvasContextMenuAt
-```
-
-Where the long-press menu opens, in container px, and the canvas point it acts on.
+| [`useInkSurface`](ink/useInkSurface.ts.md#interface-useInkSurface) | function | ×1 | ×1 | Pointer handling of the canvas's drawing layer: pen strokes, the eraser and rubber bands. | `src/frontend/features/editor/canvas/ink/useInkSurface.ts:50-199` |
 
 **`CanvasStrokeLayer`** · `src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx:12-25` · constant · ×1 files · ×1 uses
 
@@ -174,11 +165,11 @@ export function strokesAfterErase<Stroke extends StrokeData>(strokes: Stroke[], 
 
 Strokes that survive an eraser of radius `threshold` centred at (ex, ey), all in canvas units.
 
-**`useInkSurface`** · `src/frontend/features/editor/canvas/ink/useInkSurface.ts:54-232` · function · ×1 files · ×1 uses
+**`useInkSurface`** · `src/frontend/features/editor/canvas/ink/useInkSurface.ts:50-199` · function · ×1 files · ×1 uses
 
 ```ts
 export function useInkSurface({
-  containerRef, screenToCanvas, scaleRef, liveRef, applyChange, commit, snapshotOnce, endGesture,
+  screenToCanvas, scaleRef, liveRef, applyChange, commit, snapshotOnce, endGesture,
   ink, rubberBand, spaceDown, clearSelection, onBandFinished,
 }: InkSurfaceOptions)
 ```
@@ -187,4 +178,3 @@ Pointer handling of the canvas's drawing layer: pen strokes, the eraser and rubb
 
 - The in-progress stroke lives in a ref and renders imperatively through `livePathRef`, so a pointermove never re-renders the editor
 - Holding the pen still mid-stroke snaps the stroke into a straight line from its start
-- A long press opens the context menu; its timers are cleared on unmount

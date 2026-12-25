@@ -45,14 +45,14 @@ Chats here are plain question and answer with a model, apart from the phone's ag
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatConversation`](chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:94-138` |
+| [`ChatConversation`](chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:101-145` |
 | [`ChatModelPicker`](chat/ChatModelPicker.tsx.md#interface-ChatModelPicker) | function | ×1 | ×1 | `catalog` is undefined while it loads. | `src/frontend/features/mobile/chat/ChatModelPicker.tsx:25-31` |
 | [`beginChat`](chat/newChat.ts.md#interface-beginChat) | function | ×1 | ×1 | Save an empty chat titled after `first` and leave `first` to its screen; resolves its history file. | `src/frontend/features/mobile/chat/newChat.ts:22-32` |
 | [`chatTitleOf`](chat/newChat.ts.md#interface-chatTitleOf) | function | ×1 | ×1 | The chat's title from its first message: the first line, cut at a word. | `src/frontend/features/mobile/chat/newChat.ts:14-19` |
 | [`servedModel`](chat/ChatModelPicker.tsx.md#interface-servedModel) | function | ×1 | ×1 | `model` while the catalog loads or when it serves it, else null: a remembered model may be gone. | `src/frontend/features/mobile/chat/ChatModelPicker.tsx:19-22` |
-| [`useChatSession`](chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:61-139` |
+| [`useChatSession`](chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:75-184` |
 
-**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:94-138` · function · ×1 files · ×1 uses
+**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:101-145` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatConversation({ session }: { session: ChatSession })
@@ -94,7 +94,7 @@ export function servedModel(catalog: ModelsResponse | undefined, model: string |
 
 `model` while the catalog loads or when it serves it, else null: a remembered model may be gone.
 
-**`useChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:61-139` · function · ×1 files · ×1 uses
+**`useChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:75-184` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatSession(historyFile: string): ChatSession

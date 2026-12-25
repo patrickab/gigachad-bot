@@ -20,7 +20,7 @@ interface CanvasTextNoteProps {
   autoFocus: boolean
   onStartEditing: () => void
   onEdit: (text: string) => void
-  onFocusNote: () => void
+  onFocusNote: (textarea: HTMLTextAreaElement) => void
   onBlurNote: () => void
   onDragStart: (mode: "move" | "resize", clientX: number, clientY: number) => void
 }
@@ -40,7 +40,7 @@ function NoteSourceEditor({ note: t, scale, autoFocus, onEdit, onFocusNote, onBl
       autoFocus={autoFocus}
       value={t.text}
       onChange={(e) => onEdit(e.target.value)}
-      onFocus={() => { setFocused(true); onFocusNote() }}
+      onFocus={(e) => { setFocused(true); onFocusNote(e.currentTarget) }}
       onBlur={() => { setFocused(false); onBlurNote() }}
       onKeyDown={(e) => {
         e.stopPropagation()

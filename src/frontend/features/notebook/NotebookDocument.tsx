@@ -36,5 +36,5 @@ export function useEditorPath(path: string): EditorPath {
  */
 export function NotebookDocument({ editor, tabId, textStore }: { editor: EditorPath; tabId: string; textStore: NotebookTextStore }) {
   if (!platform.hasFeature("jupyter")) return <p className="p-4 text-sm text-ink-subtle">Notebooks are not available in this app.</p>
-  return <NotebookEditor key={`${tabId}:${editor.generation}`} path={editor.path} tabId={tabId} textStore={textStore} />
+  return <NotebookEditor key={`${tabId}:${editor.generation}`} path={editor.path} textStore={textStore} />
 }

@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - The spot between the fingers stays in place horizontally while zooming
+- A new path under the same document key swaps in behind the shown pages and keeps zoom and scroll position; without a key the path identifies the document
 
 Invariants:
 - Zoom stops where pages reach the viewer's largest render width; a wider frame only adds margin
@@ -43,14 +44,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfFileView`](#interface-PdfFileView) | function | ×4 | ×3 | A PDF at phone width with pinch and button zoom. | `src/frontend/features/mobile/files/PdfFileView.tsx:27-80` |
+| [`PdfFileView`](#interface-PdfFileView) | function | ×4 | ×3 | A PDF at phone width with pinch and button zoom. `documentKey` names the document when its `path` changes with its… | `src/frontend/features/mobile/files/PdfFileView.tsx:28-81` |
 
 <a id="interface-PdfFileView"></a>
 
-**`PdfFileView`** · `src/frontend/features/mobile/files/PdfFileView.tsx:27-80` · function · ×4 files · ×3 uses
+**`PdfFileView`** · `src/frontend/features/mobile/files/PdfFileView.tsx:28-81` · function · ×4 files · ×3 uses
 
 ```tsx
-export function PdfFileView({ path }: { path: string })
+export function PdfFileView({ path, documentKey = path }: { path: string; documentKey?: string })
 ```
 
-A PDF at phone width with pinch and button zoom.
+A PDF at phone width with pinch and button zoom. `documentKey` names the document when its `path` changes with its content.

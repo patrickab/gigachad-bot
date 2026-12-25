@@ -24,13 +24,23 @@ A share link carries a secret, which the page behind the link hands to the backe
 
 ## Imported by
 
+- [`src/frontend/app/_components/`](../app/_components.md)
 - [`src/frontend/app/share/`](../app/share.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ShareButton`](sharing/ShareButton.tsx.md#interface-ShareButton) | function | ×1 | ×1 | Opens the share panel of one resource: create, copy, replace or revoke its link. `className` matches the trigger to its… | `src/frontend/features/sharing/ShareButton.tsx:20-26` |
 | [`useSharedResource`](sharing/useSharedResource.ts.md#interface-useSharedResource) | function | ×1 | ×1 | What a share link opens: undefined while loading, null for an unknown, rotated or revoked link. | `src/frontend/features/sharing/useSharedResource.ts:8-11` |
+
+**`ShareButton`** · `src/frontend/features/sharing/ShareButton.tsx:20-26` · function · ×1 files · ×1 uses
+
+```tsx
+export function ShareButton({ target, className }: { target: ShareTarget; className?: string })
+```
+
+Opens the share panel of one resource: create, copy, replace or revoke its link. `className` matches the trigger to its neighbors.
 
 **`useSharedResource`** · `src/frontend/features/sharing/useSharedResource.ts:8-11` · function · ×1 files · ×1 uses
 

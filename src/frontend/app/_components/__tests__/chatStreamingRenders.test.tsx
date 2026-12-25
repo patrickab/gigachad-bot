@@ -204,7 +204,7 @@ function ChatOfTab({ onTabChat }: { onTabChat: (tabChat: ReturnType<typeof useTa
       attachMenuItems={attachMenuItems}
       composerLeading={undefined}
       composerCommands={undefined}
-      composerNotice={turns.turnError || docs.architectureError || undefined}
+      composerNotice={turns.turnError || docs.attachError || undefined}
     />
   )
 }

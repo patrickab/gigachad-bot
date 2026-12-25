@@ -28,6 +28,22 @@ describe("review notes", () => {
     expect(text).toContain("```diff\n-two\n+TWO\n three\n```\nrename")
   })
 
+  it("sends every selected removed line and names the old side", () => {
+    const removed = parsePatch("@@ -10,5 +10,1 @@\n keep\n-const a = 1\n-const b = 2\n-const c = 3\n-const d = 4")
+    const selectedText = "const a = 1\nconst b = 2\nconst c = 3\nconst d = 4"
+    const note = { ...anchorAt("a.ts", removed, 5, "old")!, selectedText, id: "n", comment: "why removed?" }
+    const text = formatReview([note], { "a.ts": removed })
+    expect(text).toContain("`a.ts:14` (old side)\n")
+    expect(text).toContain(`Selected code:\n\`\`\`\n${selectedText}\n\`\`\`\nwhy removed?`)
+  })
+
+  it("fences quoted and selected text that holds backtick fences with a longer fence", () => {
+    const markdown = parsePatch("@@ -1,2 +1,3 @@\n ```ts\n+code\n ```")
+    const note = { ...anchorAt("a.md", markdown, 2, "new")!, selectedText: "````ts\ncode", id: "n", comment: "Close it" }
+    expect(formatReview([note], { "a.md": markdown })).toContain(
+      "````diff\n ```ts\n+code\n ```\n````\nSelected code:\n`````\n````ts\ncode\n`````\nClose it")
+  })
+
   it("does not attach a replaced target to an unrelated duplicate", () => {
     const original = parsePatch("@@ -1,3 +1,3 @@\n before\n+target\n after")
     const note = { ...anchorAt("f.ts", original, 2, "new")!, id: "n", comment: "fix this" }

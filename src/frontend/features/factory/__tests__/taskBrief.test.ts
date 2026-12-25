@@ -21,7 +21,7 @@ describe("taskBrief", () => {
       entry(8, "review", { round: 2, approved: false, findings: [{ file: "a.ts", line: 3, severity: "major", text: "wrong" }] }),
       entry(9, "coder", { text: "FINAL" }),
     ]
-    const running = taskBrief({ state: "running", interrupted: false, question: null }, entries)
+    const running = taskBrief({ state: "running", interrupted: false, question: null }, "FINAL", entries)
     expect(running).toContain("## Brief\n\nTHE BRIEF")
     expect(running).not.toContain("## Final message")
     expect(running).not.toContain("narration")
@@ -29,6 +29,12 @@ describe("taskBrief", () => {
     const places = ["reading", "which branch?", "master", "done, see the handoff", "1 failed", "major `a.ts:3` wrong", "FINAL"].map((text) => running.indexOf(text, running.indexOf("## Messages")))
     expect(places.every((place) => place > 0)).toBe(true)
     expect([...places].sort((a, b) => a - b)).toEqual(places)
-    expect(taskBrief({ state: "done", interrupted: false, question: null }, entries)).toContain("## Final message\n\nFINAL")
+    expect(taskBrief({ state: "done", interrupted: false, question: null }, "FINAL", entries)).toContain("## Final message\n\nFINAL")
+  })
+
+  it("gives the task's last message as the final one, not the coder's last entry", () => {
+    const entries = [entry(1, "coder", { text: "THE HANDOFF" }), entry(2, "coder", { text: "feat: add the button" })]
+    const done = taskBrief({ state: "done", interrupted: false, question: null }, "THE HANDOFF", entries)
+    expect(done).toContain("## Final message\n\nTHE HANDOFF\n\n## Messages")
   })
 })

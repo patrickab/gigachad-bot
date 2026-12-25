@@ -1,6 +1,7 @@
 // A `factory` tool call in a Pi transcript: its verb and params, then its result as a card, a rendered answer or text.
 // - `VERBS` names only actions the factory still offers; an action without a verb (an old transcript's) shows its raw name
-// - A result with a card (`details.card`) shows the card, else the result text
+// - A result with a card (`details.card`, the thread item's `result.card`) shows the card, else the result text; calls served
+//   by the factory's tool server carry none
 "use client"
 
 import { useId, useState, type ReactNode } from "react"

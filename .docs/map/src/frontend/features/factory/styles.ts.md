@@ -3,7 +3,7 @@
 Shared styles for the fields and buttons of the factory screens, so controls keep one shape
 
 Provides:
-- One look for text fields, compact fields beside selects, and primary, quiet and icon buttons
+- One look for text fields and for primary, quiet and icon buttons
 
 ## Directory
 
@@ -23,15 +23,14 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PRIMARY_BUTTON_CLASS`](#interface-PRIMARY_BUTTON_CLASS) | constant | ×6 | ×7 |  | `src/frontend/features/factory/styles.ts:8` |
-| [`ICON_BUTTON_CLASS`](#interface-ICON_BUTTON_CLASS) | constant | ×4 | ×5 |  | `src/frontend/features/factory/styles.ts:12` |
-| [`QUIET_BUTTON_CLASS`](#interface-QUIET_BUTTON_CLASS) | constant | ×3 | ×4 |  | `src/frontend/features/factory/styles.ts:10` |
+| [`PRIMARY_BUTTON_CLASS`](#interface-PRIMARY_BUTTON_CLASS) | constant | ×6 | ×7 |  | `src/frontend/features/factory/styles.ts:5` |
+| [`ICON_BUTTON_CLASS`](#interface-ICON_BUTTON_CLASS) | constant | ×4 | ×5 |  | `src/frontend/features/factory/styles.ts:9` |
+| [`QUIET_BUTTON_CLASS`](#interface-QUIET_BUTTON_CLASS) | constant | ×3 | ×4 |  | `src/frontend/features/factory/styles.ts:7` |
 | [`FIELD_CLASS`](#interface-FIELD_CLASS) | constant | ×2 | ×3 |  | `src/frontend/features/factory/styles.ts:3` |
-| [`COMPACT_FIELD_CLASS`](#interface-COMPACT_FIELD_CLASS) | constant | ×1 | ×1 | A one-line input beside `StyledSelect`s: their height, padding and text size. | `src/frontend/features/factory/styles.ts:6` |
 
 <a id="interface-PRIMARY_BUTTON_CLASS"></a>
 
-**`PRIMARY_BUTTON_CLASS`** · `src/frontend/features/factory/styles.ts:8` · constant · ×6 files · ×7 uses
+**`PRIMARY_BUTTON_CLASS`** · `src/frontend/features/factory/styles.ts:5` · constant · ×6 files · ×7 uses
 
 ```ts
 export const PRIMARY_BUTTON_CLASS
@@ -39,7 +38,7 @@ export const PRIMARY_BUTTON_CLASS
 
 <a id="interface-ICON_BUTTON_CLASS"></a>
 
-**`ICON_BUTTON_CLASS`** · `src/frontend/features/factory/styles.ts:12` · constant · ×4 files · ×5 uses
+**`ICON_BUTTON_CLASS`** · `src/frontend/features/factory/styles.ts:9` · constant · ×4 files · ×5 uses
 
 ```ts
 export const ICON_BUTTON_CLASS
@@ -47,7 +46,7 @@ export const ICON_BUTTON_CLASS
 
 <a id="interface-QUIET_BUTTON_CLASS"></a>
 
-**`QUIET_BUTTON_CLASS`** · `src/frontend/features/factory/styles.ts:10` · constant · ×3 files · ×4 uses
+**`QUIET_BUTTON_CLASS`** · `src/frontend/features/factory/styles.ts:7` · constant · ×3 files · ×4 uses
 
 ```ts
 export const QUIET_BUTTON_CLASS
@@ -60,13 +59,3 @@ export const QUIET_BUTTON_CLASS
 ```ts
 export const FIELD_CLASS
 ```
-
-<a id="interface-COMPACT_FIELD_CLASS"></a>
-
-**`COMPACT_FIELD_CLASS`** · `src/frontend/features/factory/styles.ts:6` · constant · ×1 files · ×1 uses
-
-```ts
-export const COMPACT_FIELD_CLASS
-```
-
-A one-line input beside `StyledSelect`s: their height, padding and text size.

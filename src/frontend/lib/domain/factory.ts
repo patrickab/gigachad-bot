@@ -6,13 +6,12 @@
 // - `waves.list`, `plans.get` and their parts (waves, reviews, scouts, points, usage, tree, agents) and their enumerations are the
 //   factory release's (`agent-factory/answers`, the committed copy in `lib/factory-answers`, contract factory-answer-types): the `Factory*` names here are aliases, never copies
 // - Type imports only, so the bundle carries none of the release; a runtime list of an enumeration is a record keyed by its type
-// - Hand-written: what the release does not publish (the action catalogue, error codes, tasks, settings, config, timeline,
+// - Hand-written: what the release does not publish (the action names, error codes, tasks, settings, config, timeline,
 //   `waves.get`, `waves.message` and `release.status`), stage labels and the formatters
-// - The backend's own routes (task diff, task preview) alias the generated schema (`generated/openapi.ts`); `FactoryActions`
-//   stays hand-written: the backend passes the core's catalogue through with untyped parameter schemas
+// - The backend's own routes (task diff, task preview) alias the generated schema (`generated/openapi.ts`)
 
 import type {
-  AgentLaunch, AgentRow, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, OrchestratorView, PlanAnswer, Roles, State, Tier,
+  AgentLaunch, AgentRow, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, OrchestratorView, PlanAnswer, Roles, SettingsSource, State, Tier,
   TaskRole, Usage, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer,
 } from "agent-factory/answers"
 import type { components } from "@/lib/client/generated/openapi"
@@ -39,29 +38,6 @@ export type FactoryActionName =
 
 /** The task actions the core would accept for a task now, as `FactoryTask.actions` lists them. */
 export type FactoryTaskAction = "tasks.retry" | "tasks.cancel" | "tasks.remove" | "tasks.message"
-
-/** A JSON schema of one parameter of an action, the keys the core uses. */
-export interface FactoryParamSchema {
-  type?: string
-  description?: string
-  enum?: string[]
-  minimum?: number
-  maximum?: number
-  properties?: Record<string, FactoryParamSchema>
-}
-
-/** One action of the core's `ACTIONS`: what it does, its parameters, whether it changes anything. */
-export interface FactoryActionSpec {
-  summary: string
-  params: { type: "object"; required: string[]; properties: Record<string, FactoryParamSchema> }
-  mutates: boolean
-  hostOnly: boolean
-}
-
-/** `GET /api/factory/actions`: the core's `ACTIONS`. */
-export interface FactoryActions {
-  actions: Partial<Record<FactoryActionName, FactoryActionSpec>>
-}
 
 /** The factory's own repository: `release.status` and `release.promote` compare and promote its master. */
 export const FACTORY_REPO = "/home/noob/git/gigachad-bot"
@@ -141,11 +117,12 @@ export type FactoryStoredSettings = Partial<Pick<FactorySettings, "maxRounds">> 
   fixMinors?: boolean
 }
 
-/** `settings.get` and `settings.set`. */
+/** `settings.get`; `source` is the commit the settings are read from, null when the default branch has no `factory.yaml`. */
 export interface FactoryRepoSettings {
   stored: FactoryStoredSettings
   resolved: FactoryResolvedSettings
   defaults: FactoryResolvedSettings
+  source: SettingsSource | null
 }
 
 /** `config.get`: the repo's `factory.yaml`, or a draft of one with the files it was drawn from. */
@@ -164,7 +141,7 @@ export type FactoryUsage = Usage
 /** An agent's recorded launch: the tier picked, the model it resolved to, the thinking level. */
 export type FactoryAgentLaunch = AgentLaunch
 
-/** A task as every client sees it (the core's `TaskView`). */
+/** A task as `tasks.list` answers it (the core's `ListedTask`); `tasks.get` answers a `FactoryTaskDetail`. */
 export interface FactoryTask {
   id: string
   /** `contexts.get` handles of the task's agents: coder `<role>:<id>` (e.g. `documenter:<id>`), reviewer `reviewer:<wave or id>`. */
@@ -194,7 +171,7 @@ export interface FactoryTask {
   at: string | null
   /** A live runner holds the task. */
   running: boolean
-  /** The state is `running` or `merging` but no runner lives. */
+  /** The state is `running`, `merging` or still null, but no runner lives. */
   interrupted: boolean
   /** The task actions the core would accept now: a client offers exactly these. */
   actions: FactoryTaskAction[]
@@ -202,6 +179,12 @@ export interface FactoryTask {
   usage: FactoryUsage | null
   /** The commit the task's last merge landed, null before one: deleting the task reverts it. */
   merged: string | null
+}
+
+/** `tasks.get`: the task with what a listed one lacks. */
+export interface FactoryTaskDetail extends FactoryTask {
+  /** What the coder said last, its answer to a commit message ask left out; null while it has said nothing. */
+  lastMessage: string | null
 }
 
 /** The part of a `tasks.list` task the Plans tab reads (parsed by `parseFactoryAnswer("tasks.list")`). */

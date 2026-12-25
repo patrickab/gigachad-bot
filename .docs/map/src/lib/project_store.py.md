@@ -24,6 +24,7 @@ State:
 - The catalog lives in one document in the chat namespace, each project's state in its own project.json there
 
 Facts:
+- Saving a tab writes the chat first, so a refused chat save leaves the tab as it was, while a `project.json` that keeps changing raises after the chat is stored
 - The write that first creates the catalog or a project.json has no revision to guard it, so two first writes at the same moment can lose one
 - A taken project directory is refused only when the current catalog has no entry for it, else the creation runs again: the entry came from a parallel creation
 - Changing a project deleted meanwhile raises FileNotFoundError instead of storing its entry again
@@ -63,14 +64,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectStore`](#interface-ProjectStore) | class | ×10 | ×48 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:63-418` |
+| [`ProjectStore`](#interface-ProjectStore) | class | ×10 | ×48 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/project_store.py:63-421` |
 | [`project_states`](#interface-project_states) | function | ×2 | ×2 | `(slug, state)` of the projects in *slugs*, of every user: for callers that know a folder, not whose project it is. | `src/lib/project_store.py:55-60` |
 | [`ProjectExists`](#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/project_store.py:25-26` |
 | [`Rename`](#interface-Rename) | constant | ×0 | ×0 |  | `src/lib/project_store.py:22` |
 
 <a id="interface-ProjectStore"></a>
 
-**`ProjectStore`** · `src/lib/project_store.py:63-418` · class · ×10 files · ×48 uses
+**`ProjectStore`** · `src/lib/project_store.py:63-421` · class · ×10 files · ×48 uses
 
 ```python
 class ProjectStore

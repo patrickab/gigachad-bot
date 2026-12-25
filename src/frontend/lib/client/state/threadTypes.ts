@@ -61,7 +61,7 @@ export interface ToolCallPair {
   liveOutput?: string
   /** When the running call began, from the live `activity`. */
   startedAt?: string
-  result?: { output: string; isError: boolean; images: ThreadImage[]; diff?: string; durationMs?: number }
+  result?: { output: string; isError: boolean; images: ThreadImage[]; diff?: string; card?: Json; durationMs?: number }
   /** The `callId`s of the calls this call's tool made, in the order their calls arrived (the engine sends them in start order). */
   nestedCallIds?: string[]
 }

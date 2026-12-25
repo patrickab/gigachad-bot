@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
 import { PinnedPanel } from "@/features/editor/FilePanel"
-import { formatBranchReview, parseBranchDiff, type BranchDiffFile } from "@/features/editor/diff/branchPatch"
+import { parseBranchDiff, type BranchDiffFile } from "@/features/editor/diff/branchPatch"
 import { LazyBranchDiff } from "@/features/editor/diff/LazyDiffViewer"
 import type { FilePatch } from "@/features/editor/diff/useRootDiff"
 import { useReviewSession, type ReviewTarget } from "@/features/editor/diff/useReviewSession"
@@ -72,7 +72,6 @@ function WorkspaceDiffTab({ threadId, revision, onRefresh, onClose }: { threadId
   const patches = useMemo<Record<string, FilePatch>>(() => Object.fromEntries(shownFiles.map((file) => [file.path, file.patch])), [shownFiles])
   const target: ReviewTarget = {
     canSend: true,
-    format: formatBranchReview,
     send,
   }
   const review = useReviewSession(`workspace-diff:${threadId}`, target, shownFiles, patches)

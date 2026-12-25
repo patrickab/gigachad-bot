@@ -33,6 +33,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/lib/client/api/references.ts`](../api/references.ts.md)
 - [`src/frontend/lib/client/index.ts`](../index.ts.md)
 - [`src/frontend/lib/client/state/resources.ts`](resources.ts.md)
 - [`src/frontend/lib/client/streams/fileWatch.ts`](../streams/fileWatch.ts.md)
@@ -41,15 +42,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`announceFileChange`](#interface-announceFileChange) | function | ×4 | ×5 | Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk,… | `src/frontend/lib/client/state/fileEvents.ts:36-38` |
 | [`onFileMove`](#interface-onFileMove) | function | ×4 | ×4 | Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event).… | `src/frontend/lib/client/state/fileEvents.ts:24-33` |
-| [`announceFileChange`](#interface-announceFileChange) | function | ×3 | ×4 | Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk,… | `src/frontend/lib/client/state/fileEvents.ts:36-38` |
+| [`announceFileMove`](#interface-announceFileMove) | function | ×2 | ×3 | Tell every `onFileMove` listener that this device renamed a file, before any tab follows the new path. | `src/frontend/lib/client/state/fileEvents.ts:19-21` |
 | [`announceFileRemoval`](#interface-announceFileRemoval) | function | ×2 | ×2 | Tell every `onFileRemoval` listener that this device deleted `path` (a file or a folder). Its own change events never… | `src/frontend/lib/client/state/fileEvents.ts:57-59` |
 | [`onFileChange`](#interface-onFileChange) | function | ×2 | ×2 | Call `listener` with the path of every file the predicate (or the exact path) accepts whose content changed: on another… | `src/frontend/lib/client/state/fileEvents.ts:41-54` |
 | [`onFileRemoval`](#interface-onFileRemoval) | function | ×2 | ×2 | Call `listener` with the path (a file or a folder) of everything deleted by this device (`announceFileRemoval`) or by… | `src/frontend/lib/client/state/fileEvents.ts:62-71` |
 | [`FileMove`](#interface-FileMove) | interface | ×1 | ×1 | A file that changed its path: `from` and `to` are absolute paths. | `src/frontend/lib/client/state/fileEvents.ts:6-9` |
 | [`announceFileClosed`](#interface-announceFileClosed) | function | ×1 | ×1 | Tell every `onFileClosed` listener that no tab shows the file at `path` any more. | `src/frontend/lib/client/state/fileEvents.ts:74-76` |
-| [`announceFileMove`](#interface-announceFileMove) | function | ×1 | ×1 | Tell every `onFileMove` listener that this device renamed a file, before any tab follows the new path. | `src/frontend/lib/client/state/fileEvents.ts:19-21` |
 | [`onFileClosed`](#interface-onFileClosed) | function | ×1 | ×1 | Call `listener` with the path of every file the last tab showing it left: that tab closed, was deleted, or opened… | `src/frontend/lib/client/state/fileEvents.ts:79-82` |
+
+<a id="interface-announceFileChange"></a>
+
+**`announceFileChange`** · `src/frontend/lib/client/state/fileEvents.ts:36-38` · function · ×4 files · ×5 uses
+
+```ts
+export function announceFileChange(path: string): void
+```
+
+Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk, and this device announces its own changes through the backend (their change events never come back).
 
 <a id="interface-onFileMove"></a>
 
@@ -61,15 +72,15 @@ export function onFileMove(listener: FileMoveListener): () => void
 
 Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event). Returns the unsubscribe.
 
-<a id="interface-announceFileChange"></a>
+<a id="interface-announceFileMove"></a>
 
-**`announceFileChange`** · `src/frontend/lib/client/state/fileEvents.ts:36-38` · function · ×3 files · ×4 uses
+**`announceFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:19-21` · function · ×2 files · ×3 uses
 
 ```ts
-export function announceFileChange(path: string): void
+export function announceFileMove(move: FileMove): void
 ```
 
-Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk, and this device announces its own changes through the backend (their change events never come back).
+Tell every `onFileMove` listener that this device renamed a file, before any tab follows the new path.
 
 <a id="interface-announceFileRemoval"></a>
 
@@ -120,16 +131,6 @@ export function announceFileClosed(path: string): void
 ```
 
 Tell every `onFileClosed` listener that no tab shows the file at `path` any more.
-
-<a id="interface-announceFileMove"></a>
-
-**`announceFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:19-21` · function · ×1 files · ×1 uses
-
-```ts
-export function announceFileMove(move: FileMove): void
-```
-
-Tell every `onFileMove` listener that this device renamed a file, before any tab follows the new path.
 
 <a id="interface-onFileClosed"></a>
 

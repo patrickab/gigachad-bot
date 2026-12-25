@@ -1,5 +1,5 @@
-// A task for its reader, as markdown (the task view's Brief pane). Consumes the core's task and its timeline
-// (`tasks.timeline`), provides `taskBrief`: the brief, the final message once the task is finished, then what was said
+// A task for its reader, as markdown (the task view's Brief pane). Consumes the core's task, its
+// last message (`tasks.get`) and its timeline (`tasks.timeline`), provides `taskBrief`: the brief, the final message once the task is finished, then what was said
 // to and by its coder in order.
 //
 // - Brief: the request of the timeline's `task` entry
@@ -7,7 +7,6 @@
 //   ended each of its turns (`←`), each failed gate and each rejecting review (`→`)
 import type { FactoryTask, FactoryTimelineEntry } from "@/lib/domain/factory"
 import { FINISHED_STATES, shownState } from "./states"
-import { handoffOf } from "./TaskHandoff"
 
 /** Lines of a failed gate's output shown. */
 const GATE_TAIL_LINES = 15
@@ -40,9 +39,14 @@ function messages(entries: readonly FactoryTimelineEntry[]): string[] {
   return blocks
 }
 
-export function taskBrief(task: Pick<FactoryTask, "state" | "interrupted" | "question">, entries: readonly FactoryTimelineEntry[]): string {
+/** `task` as markdown; `lastMessage` is the core's, shown as the final message once the task is finished. */
+export function taskBrief(
+  task: Pick<FactoryTask, "state" | "interrupted" | "question">,
+  lastMessage: string | null,
+  entries: readonly FactoryTimelineEntry[],
+): string {
   const request = entries.find((entry) => entry.kind === "task")?.data.request
-  const final = FINISHED_STATES.includes(shownState(task)) ? handoffOf(entries) : undefined
+  const final = FINISHED_STATES.includes(shownState(task)) ? lastMessage : null
   const said = messages(entries)
   return [
     "## Brief",

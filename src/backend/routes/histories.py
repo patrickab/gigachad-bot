@@ -15,6 +15,7 @@ from backend.routes.deps import get_chat_cleanup, get_chat_store
 from backend.routes.schemas import ChatSnapshot, StatusResponse
 from lib.chat_cleanup import ChatCleanup
 from lib.chat_store import ChatStore, ParentDiverged
+from lib.data_store import StorageConflictError
 
 router = APIRouter(prefix="/api/chat-histories", tags=["histories"])
 
@@ -164,8 +165,8 @@ def save_chat_history(
     data: ChatSnapshot | None = None,
     store: ChatStore = Depends(get_chat_store),
 ) -> dict[str, str]:
-    """Save a chat."""
-    with http_errors((ValueError, 409, None)):
+    """Save a chat: 409 when the file holds another chat, 412 when it no longer has the expected revision."""
+    with http_errors((StorageConflictError, 412, None), (ValueError, 409, None)):
         return store.save(filename, data.model_dump() if data else None)
 
 

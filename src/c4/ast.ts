@@ -2,7 +2,7 @@
 // `$type` string and property shape lives here, so a LikeC4 grammar change
 // breaks in one place instead of silently in many.
 import type { LikeC4 } from '@likec4/language-services/node'
-import type { AstNode, LangiumDocument } from 'langium'
+import type { AstNode, LangiumDocument, Reference } from 'langium'
 
 /** A `key value` property in an element body, like `title 'Shop'`. */
 export interface PropertyNode extends AstNode {
@@ -60,6 +60,16 @@ export interface FqnRefNode extends AstNode {
   selector?: string
 }
 
+/** One name of a dotted element reference; `parent` is the name before it, like `shop` in `shop.api`. */
+export interface ElementNameNode extends AstNode {
+  readonly $type: 'FqnRef' | 'StrictFqnElementRef'
+  parent?: ElementNameNode
+  /** The reference of a `FqnRef`. */
+  value?: Reference
+  /** The reference of a `StrictFqnElementRef`. */
+  el?: Reference
+}
+
 interface DocumentRoot extends AstNode {
   models?: AstNode[]
 }
@@ -72,6 +82,13 @@ export const isExtend = isType<ExtendNode>('ExtendElement')
 export const isView = isType<ViewNode>('ElementView')
 export const isPredicate = isType<PredicateNode>('ViewRulePredicate')
 export const isFqnRef = isType<FqnRefNode>('FqnRefExpr')
+export const isElementName = (node: AstNode | undefined): node is ElementNameNode =>
+  node?.$type === 'FqnRef' || node?.$type === 'StrictFqnElementRef'
+/** The dotted name written up to `node`, like `shop.api`. */
+export const writtenName = (node: ElementNameNode): string => {
+  const name = (node.value ?? node.el)?.$refText ?? ''
+  return node.parent ? `${writtenName(node.parent)}.${name}` : name
+}
 export const isAutoLayoutRule = (node: AstNode) => node.$type === 'ViewRuleAutoLayout'
 
 /** Predicates an editable view may use: `*` and element references, optionally with `.*`, `.**`, `._`. */

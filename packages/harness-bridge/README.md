@@ -706,6 +706,12 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 - `send` with an `outputSchema` asks the agent to end the turn with the JSON value as its final message; that text is validated against the schema once, with no retry. Invalid or missing JSON ends the turn `failed` (`output_invalid` / `output_missing`)
 - The schema travels in the turn's user message, so the result is read from the session file alone and stays the same after a service restart
 
+**What a tool shows people**
+- A `tool_result` item's optional `card` is what the tool offers people to show in place of `output`: opaque JSON the agent never reads, its shape agreed between the tool and the consumer
+- On Pi: the `card` of an extension tool's result `details`, when it is not `null`; the other details, `patch` (the item's `diff`) aside, are dropped
+- A tool of a tool server gives no `card`: its result reaches the agent's harness as text and images only
+- A service started before the field existed sends none: show `output` whenever `card` is absent
+
 **Codemode (`extras.codemode`)**
 - On: Pi starts with its built-in `codemode` extension and the `codemode` tool; a script reaches the setup's built-in tools, its MCP servers' tools and its extensions' tools, never a built-in the setup leaves out. Off: the extension is never loaded
 - A call a script makes (a nested call) shows as a `tool_call` and, once it finished, a `tool_result` item whose `parentCallId` is the script call's `callId`, between the script's `tool_call` and `tool_result` items. The agent's own calls carry no `parentCallId`

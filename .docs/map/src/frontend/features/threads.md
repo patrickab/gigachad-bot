@@ -75,10 +75,12 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`isEngineOutdated`](threads/useThreadFollowUps.ts.md#interface-isEngineOutdated) | function | ×2 | ×2 | Whether a send failed only because the engine must be replaced first: hold the message, it goes out afterwards. | `src/frontend/features/threads/useThreadFollowUps.ts:25-27` |
 | [`registerItemRenderer`](threads/renderers.ts.md#interface-registerItemRenderer) | function | ×2 | ×2 | Render harness items matching `match` with `render`, ahead of every earlier registration. | `src/frontend/features/threads/renderers.ts:30-32` |
 | [`registerUiPartRenderer`](threads/renderers.ts.md#interface-registerUiPartRenderer) | function | ×2 | ×4 | Render UI-only parts of `tool` with `render`, in place of an earlier registration of that tool. | `src/frontend/features/threads/renderers.ts:41-43` |
-| [`typedPrompt`](threads/skillText.ts.md#interface-typedPrompt) | function | ×2 | ×4 | A prompt as the user typed it: a skill it loaded as its call. | `src/frontend/features/threads/skillText.ts:20-23` |
+| [`splitSkill`](threads/skillText.ts.md#interface-splitSkill) | function | ×2 | ×3 | A prompt's text split into the skill block it opens with, if any, and the text after it. | `src/frontend/features/threads/skillText.ts:14-17` |
+| [`typedPrompt`](threads/skillText.ts.md#interface-typedPrompt) | function | ×2 | ×3 | A prompt as the user typed it: a skill it loaded as its call. | `src/frontend/features/threads/skillText.ts:20-23` |
 | [`useThreadCapabilities`](threads/useThread.ts.md#interface-useThreadCapabilities) | function | ×2 | ×2 | The capabilities of the thread's harness; empty until both the harness catalog and the thread's summary are read. | `src/frontend/features/threads/useThread.ts:111-118` |
 | [`useThreadFollowUps`](threads/useThreadFollowUps.ts.md#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups for `ThreadView`, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:185-192` |
 | [`useThreadSecrets`](threads/useThreadSecrets.ts.md#interface-useThreadSecrets) | function | ×2 | ×2 |  | `src/frontend/features/threads/useThreadSecrets.ts:23-76` |
+| [`HeldFollowUps`](threads/useThreadFollowUps.ts.md#interface-HeldFollowUps) | interface | ×1 | ×1 | Messages the engine could not take yet, listed above the composer and sent once it can. | `src/frontend/features/threads/useThreadFollowUps.ts:36-46` |
 | [`SecretRequestCard`](threads/SecretRequestCard.tsx.md#interface-SecretRequestCard) | function | ×1 | ×1 |  | `src/frontend/features/threads/SecretRequestCard.tsx:18-76` |
 | [`SessionStatusMark`](threads/threadSessions.ts.md#interface-SessionStatusMark) | interface | ×1 | ×1 | A session's dot: its tone, whether only its ring shows, and its accessible name. | `src/frontend/features/threads/threadSessions.ts:34-38` |
 | [`SkillBlock`](threads/skillText.ts.md#interface-SkillBlock) | interface | ×1 | ×1 | A skill file a prompt loaded, as the harness expanded it at the prompt's start. | `src/frontend/features/threads/skillText.ts:4-9` |
@@ -87,7 +89,6 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`renderHarnessItem`](threads/renderers.ts.md#interface-renderHarnessItem) | function | ×1 | ×1 | `item` through the last renderer matching it, which gets `fallback` as `next`; `fallback()` without one. | `src/frontend/features/threads/renderers.ts:35-38` |
 | [`renderUiPart`](threads/renderers.ts.md#interface-renderUiPart) | function | ×1 | ×1 | `part` through its tool's renderer, which gets `fallback` as `next`; `fallback()` without one. | `src/frontend/features/threads/renderers.ts:46-49` |
 | [`sessionGroupMark`](threads/threadSessions.ts.md#interface-sessionGroupMark) | function | ×1 | ×1 | The most pressing mark of `statuses` at `now`, null when none has one. | `src/frontend/features/threads/threadSessions.ts:62-65` |
-| [`splitSkill`](threads/skillText.ts.md#interface-splitSkill) | function | ×1 | ×2 | A prompt's text split into the skill block it opens with, if any, and the text after it. | `src/frontend/features/threads/skillText.ts:14-17` |
 | [`useHarnesses`](threads/threadLists.ts.md#interface-useHarnesses) | function | ×1 | ×1 | Every harness and its models, empty until read: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/features/threads/threadLists.ts:8-10` |
 | [`useNowUntil`](threads/threadSessions.ts.md#interface-useNowUntil) | function | ×1 | ×2 | The current time, moved on when the earliest of `untils` still ahead passes, so a warm cache turns cold on screen. | `src/frontend/features/threads/threadSessions.ts:68-77` |
 | [`useThreadSessionStatus`](threads/threadSessions.ts.md#interface-useThreadSessionStatus) | function | ×1 | ×1 | The dot of thread `threadId` from the list of every session, idle and read for null or a thread not listed. | `src/frontend/features/threads/threadSessions.ts:26-31` |
@@ -193,7 +194,15 @@ export function registerUiPartRenderer(tool: string, render: UiPartRenderer): vo
 
 Render UI-only parts of `tool` with `render`, in place of an earlier registration of that tool.
 
-**`typedPrompt`** · `src/frontend/features/threads/skillText.ts:20-23` · function · ×2 files · ×4 uses
+**`splitSkill`** · `src/frontend/features/threads/skillText.ts:14-17` · function · ×2 files · ×3 uses
+
+```ts
+export function splitSkill(text: string): { skill?: SkillBlock; text: string }
+```
+
+A prompt's text split into the skill block it opens with, if any, and the text after it.
+
+**`typedPrompt`** · `src/frontend/features/threads/skillText.ts:20-23` · function · ×2 files · ×3 uses
 
 ```ts
 export function typedPrompt(sent: string): string
@@ -222,6 +231,14 @@ The thread's held follow-ups for `ThreadView`, shared by every view of the threa
 ```ts
 export function useThreadSecrets(threadId: ThreadId): ThreadSecrets
 ```
+
+**`HeldFollowUps`** · `src/frontend/features/threads/useThreadFollowUps.ts:36-46` · interface · ×1 files · ×1 uses
+
+```ts
+export interface HeldFollowUps
+```
+
+Messages the engine could not take yet, listed above the composer and sent once it can.
 
 **`SecretRequestCard`** · `src/frontend/features/threads/SecretRequestCard.tsx:18-76` · function · ×1 files · ×1 uses
 
@@ -284,14 +301,6 @@ export function sessionGroupMark(statuses: readonly MarkedStatus[], now = Date.n
 ```
 
 The most pressing mark of `statuses` at `now`, null when none has one.
-
-**`splitSkill`** · `src/frontend/features/threads/skillText.ts:14-17` · function · ×1 files · ×2 uses
-
-```ts
-export function splitSkill(text: string): { skill?: SkillBlock; text: string }
-```
-
-A prompt's text split into the skill block it opens with, if any, and the text after it.
 
 **`useHarnesses`** · `src/frontend/features/threads/threadLists.ts:8-10` · function · ×1 files · ×1 uses
 

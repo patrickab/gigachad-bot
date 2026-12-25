@@ -13,6 +13,8 @@ Invariants:
 - Properties stand before nested elements in a body, so a new property goes after the last property or tag
 
 Facts:
+- A new property goes to the end of the last property's line, after a trailing comment; when the body closes on that line, it goes directly after the last property, before the brace
+- A nested element that opens on the last property's line and spans lines is not handled: the new property lands inside the nested body
 - An element drawn without a parent on a view scoped to an element becomes that element's child
 - A connection is written once, into the file of its source element, and not into any view
 - A second inline string after the title is LikeC4's summary, not the description
@@ -43,8 +45,8 @@ Facts:
 | [`addElement`](#interface-addElement) | function | ×1 | ×1 |  | `src/c4/ops/plan-elements.ts:15-33` |
 | [`addRelation`](#interface-addRelation) | function | ×1 | ×1 |  | `src/c4/ops/plan-elements.ts:35-44` |
 | [`setDescription`](#interface-setDescription) | function | ×1 | ×1 |  | `src/c4/ops/plan-elements.ts:59-75` |
-| [`setKind`](#interface-setKind) | function | ×1 | ×1 |  | `src/c4/ops/plan-elements.ts:95-101` |
-| [`setLabel`](#interface-setLabel) | function | ×1 | ×1 |  | `src/c4/ops/plan-elements.ts:103-116` |
+| [`setKind`](#interface-setKind) | function | ×1 | ×1 |  | `src/c4/ops/plan-elements.ts:97-103` |
+| [`setLabel`](#interface-setLabel) | function | ×1 | ×1 |  | `src/c4/ops/plan-elements.ts:105-118` |
 | [`setTitle`](#interface-setTitle) | function | ×1 | ×1 |  | `src/c4/ops/plan-elements.ts:46-57` |
 
 <a id="interface-addElement"></a>
@@ -73,7 +75,7 @@ export function setDescription(c: PlanContext, op: Op<'setDescription'>): Plan
 
 <a id="interface-setKind"></a>
 
-**`setKind`** · `src/c4/ops/plan-elements.ts:95-101` · function · ×1 files · ×1 uses
+**`setKind`** · `src/c4/ops/plan-elements.ts:97-103` · function · ×1 files · ×1 uses
 
 ```ts
 export async function setKind(c: PlanContext, op: Op<'setKind'>): Promise<Plan>
@@ -81,7 +83,7 @@ export async function setKind(c: PlanContext, op: Op<'setKind'>): Promise<Plan>
 
 <a id="interface-setLabel"></a>
 
-**`setLabel`** · `src/c4/ops/plan-elements.ts:103-116` · function · ×1 files · ×1 uses
+**`setLabel`** · `src/c4/ops/plan-elements.ts:105-118` · function · ×1 files · ×1 uses
 
 ```ts
 export function setLabel(c: PlanContext, op: Op<'setLabel'>): Plan

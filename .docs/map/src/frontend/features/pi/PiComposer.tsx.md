@@ -56,6 +56,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/app/_components/TabContent.tsx`](../../app/_components/TabContent.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](ThreadView.tsx.md)
@@ -71,10 +72,10 @@ Facts:
 | [`Notice`](#interface-Notice) | interface | ×2 | ×7 |  | `src/frontend/features/pi/PiComposer.tsx:23-29` |
 | [`PiComposer`](#interface-PiComposer) | function | ×2 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:194-330` |
 | [`PiSubmit`](#interface-PiSubmit) | interface | ×2 | ×9 | One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter… | `src/frontend/features/pi/PiComposer.tsx:48-52` |
+| [`imagesAmong`](#interface-imagesAmong) | function | ×2 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:68-70` |
 | [`returnedMessage`](#interface-returnedMessage) | function | ×2 | ×2 | A message that could not be sent, as the insertion that puts it back into a composer: its text and its images as chips. | `src/frontend/features/pi/PiComposer.tsx:119-121` |
 | [`imageOf`](#interface-imageOf) | function | ×1 | ×1 | `attachment` (an image) as a Pi image block. | `src/frontend/features/pi/PiComposer.tsx:78-87` |
 | [`imageRefusal`](#interface-imageRefusal) | function | ×1 | ×1 | Why a send with images was refused; `what` names the command that has no place for them. | `src/frontend/features/pi/PiComposer.tsx:73-75` |
-| [`imagesAmong`](#interface-imagesAmong) | function | ×1 | ×1 |  | `src/frontend/features/pi/PiComposer.tsx:68-70` |
 | [`takenBackMessage`](#interface-takenBackMessage) | function | ×1 | ×1 | A waiting message taken off the queue to be changed, as the insertion that puts it into the composer; `text` as the… | `src/frontend/features/pi/PiComposer.tsx:124-130` |
 | [`AttachedImage`](#interface-AttachedImage) | interface | ×0 | ×0 | An image block with the attachment it was read from, which shows it as a composer chip again when its message fails. | `src/frontend/features/pi/PiComposer.tsx:43-45` |
 | [`QueueMode`](#interface-QueueMode) | type | ×0 | ×0 | How a message sent while a run streams is queued: delivered after the current tool calls, or once the run ends (F4). | `src/frontend/features/pi/PiComposer.tsx:32` |
@@ -119,6 +120,14 @@ export interface PiSubmit
 
 One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter follows up).
 
+<a id="interface-imagesAmong"></a>
+
+**`imagesAmong`** · `src/frontend/features/pi/PiComposer.tsx:68-70` · function · ×2 files · ×2 uses
+
+```tsx
+export function imagesAmong(attachments: Attachment[]): Attachment[]
+```
+
 <a id="interface-returnedMessage"></a>
 
 **`returnedMessage`** · `src/frontend/features/pi/PiComposer.tsx:119-121` · function · ×2 files · ×2 uses
@@ -148,14 +157,6 @@ export function imageRefusal(what: string): string
 ```
 
 Why a send with images was refused; `what` names the command that has no place for them.
-
-<a id="interface-imagesAmong"></a>
-
-**`imagesAmong`** · `src/frontend/features/pi/PiComposer.tsx:68-70` · function · ×1 files · ×1 uses
-
-```tsx
-export function imagesAmong(attachments: Attachment[]): Attachment[]
-```
 
 <a id="interface-takenBackMessage"></a>
 

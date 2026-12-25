@@ -1,3 +1,5 @@
+// Creates and edits a canvas's text notes.
+// - Key presses on a nested canvas bubble to its host too, `isOwnTarget` keeps the host from adding a note as well
 "use client"
 
 import { useCallback, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
@@ -14,13 +16,15 @@ interface CanvasTextNotesOptions {
   /** Ink colour a new note is written in. */
   penColor: string
   pointAtCenter: (width: number, aspect: number) => { cx: number; cy: number }
+  /** Whether a key press on this target belongs to this canvas, not to one nested in it. */
+  isOwnTarget: (target: EventTarget | null) => boolean
 }
 
 /**
  * Text notes: typing on the bare canvas starts one at the pointer. Notes render as Markdown when
  * unfocused; Enter switches from source to formatted content, clicking the rendered note reopens its textarea.
  */
-export function useCanvasTextNotes({ liveRef, snapshot, applyChange, endGesture, penColor, pointAtCenter }: CanvasTextNotesOptions) {
+export function useCanvasTextNotes({ liveRef, snapshot, applyChange, endGesture, penColor, pointAtCenter, isOwnTarget }: CanvasTextNotesOptions) {
   const pointerPointRef = useRef<[number, number] | null>(null)
   const newTextIds = useRef(new Set<string>())
   const [autoFocusId, setAutoFocusId] = useState<string | null>(null)
@@ -55,8 +59,11 @@ export function useCanvasTextNotes({ liveRef, snapshot, applyChange, endGesture,
     applyChange({ ...cur, texts: cur.texts.map((t) => t.id === id ? { ...t, text } : t) })
   }, [liveRef, snapshot, applyChange])
 
-  const focusText = useCallback((id: string) => {
-    textEdited.current = newTextIds.current.delete(id)
+  const focusText = useCallback((id: string, textarea: HTMLTextAreaElement) => {
+    const isNewNote = newTextIds.current.delete(id)
+    textEdited.current = isNewNote
+    // The key press that created the note already wrote its first letter: typing goes on behind it.
+    if (isNewNote) textarea.setSelectionRange(textarea.value.length, textarea.value.length)
     setAutoFocusId((cur) => cur === id ? null : cur)
   }, [])
 
@@ -77,13 +84,13 @@ export function useCanvasTextNotes({ liveRef, snapshot, applyChange, endGesture,
     if (isModKey(e) || e.altKey || e.nativeEvent.isComposing || Array.from(e.key).length !== 1 || e.key.trim() === "") return
     // Only the bare canvas surface should turn typing into a new text note.
     // Any nested editable (architecture diagram fields, modals, contenteditable) keeps its keystrokes.
-    if (isEditableTarget(e.target, { includeSelect: true })) return
+    if (!isOwnTarget(e.target) || isEditableTarget(e.target, { includeSelect: true })) return
 
     e.preventDefault()
     const centered = pointAtCenter(TEXT_DEFAULT_WIDTH, TEXT_DEFAULT_HEIGHT / TEXT_DEFAULT_WIDTH)
     const [x, y] = pointerPointRef.current ?? [centered.cx, centered.cy]
     addText(x, y, e.key)
-  }, [addText, pointAtCenter])
+  }, [addText, pointAtCenter, isOwnTarget])
 
   return { pointerPointRef, autoFocusId, editingTextId, startEditing, editText, focusText, blurText, handleCanvasKeyDown }
 }

@@ -52,13 +52,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StrokeData`](#interface-StrokeData) | interface | ×13 | ×40 |  | `src/frontend/lib/drawing.ts:6-16` |
+| [`StrokeData`](#interface-StrokeData) | interface | ×13 | ×41 |  | `src/frontend/lib/drawing.ts:6-16` |
 | [`inkColor`](#interface-inkColor) | function | ×6 | ×9 | Display colour of stored ink. The default pen (stored black) follows the theme's text colour (--ink, as the selected… | `src/frontend/lib/drawing.ts:33-35` |
-| [`strokePath`](#interface-strokePath) | function | ×6 | ×7 | Outline path of a committed stroke, cached per stroke object. | `src/frontend/lib/drawing.ts:89-96` |
-| [`pointsBounds`](#interface-pointsBounds) | function | ×5 | ×5 | Bounding box of `[x, y, ...]` points, or null when there are none. | `src/frontend/lib/drawing.ts:118-127` |
+| [`pointsBounds`](#interface-pointsBounds) | function | ×6 | ×6 | Bounding box of `[x, y, ...]` points, or null when there are none. | `src/frontend/lib/drawing.ts:118-127` |
+| [`strokePath`](#interface-strokePath) | function | ×6 | ×8 | Outline path of a committed stroke, cached per stroke object. | `src/frontend/lib/drawing.ts:89-96` |
 | [`inkPoint`](#interface-inkPoint) | function | ×4 | ×4 | Stored stroke point: x/y to 0.01 units, pressure to 0.001. | `src/frontend/lib/drawing.ts:111-113` |
 | [`splitHighlights`](#interface-splitHighlights) | function | ×4 | ×4 | Strokes split into the translucent highlight layer and the pen ink drawn over it. | `src/frontend/lib/drawing.ts:38-40` |
-| [`Bounds`](#interface-Bounds) | interface | ×2 | ×4 |  | `src/frontend/lib/drawing.ts:115` |
+| [`Bounds`](#interface-Bounds) | interface | ×3 | ×9 |  | `src/frontend/lib/drawing.ts:115` |
 | [`DEFAULT_PEN_COLOR`](#interface-DEFAULT_PEN_COLOR) | constant | ×2 | ×2 | Stored colour of the default pen, displayed in the theme's text colour. | `src/frontend/lib/drawing.ts:30` |
 | [`inkOutlinePath`](#interface-inkOutlinePath) | function | ×2 | ×2 | SVG outline of a pen or highlighter stroke. | `src/frontend/lib/drawing.ts:80-82` |
 | [`penPressure`](#interface-penPressure) | function | ×2 | ×2 | Pen pressure of a pointer event, with a mid value for mice and pens that report none. | `src/frontend/lib/drawing.ts:99-101` |
@@ -68,7 +68,7 @@ Facts:
 
 <a id="interface-StrokeData"></a>
 
-**`StrokeData`** · `src/frontend/lib/drawing.ts:6-16` · interface · ×13 files · ×40 uses
+**`StrokeData`** · `src/frontend/lib/drawing.ts:6-16` · interface · ×13 files · ×41 uses
 
 ```ts
 export interface StrokeData
@@ -84,25 +84,25 @@ export function inkColor(color: string): string
 
 Display colour of stored ink. The default pen (stored black) follows the theme's text colour (--ink, as the selected sidebar file).
 
-<a id="interface-strokePath"></a>
-
-**`strokePath`** · `src/frontend/lib/drawing.ts:89-96` · function · ×6 files · ×7 uses
-
-```ts
-export function strokePath(stroke: StrokeData): string
-```
-
-Outline path of a committed stroke, cached per stroke object.
-
 <a id="interface-pointsBounds"></a>
 
-**`pointsBounds`** · `src/frontend/lib/drawing.ts:118-127` · function · ×5 files · ×5 uses
+**`pointsBounds`** · `src/frontend/lib/drawing.ts:118-127` · function · ×6 files · ×6 uses
 
 ```ts
 export function pointsBounds(points: Iterable<readonly number[]>): Bounds | null
 ```
 
 Bounding box of `[x, y, ...]` points, or null when there are none.
+
+<a id="interface-strokePath"></a>
+
+**`strokePath`** · `src/frontend/lib/drawing.ts:89-96` · function · ×6 files · ×8 uses
+
+```ts
+export function strokePath(stroke: StrokeData): string
+```
+
+Outline path of a committed stroke, cached per stroke object.
 
 <a id="interface-inkPoint"></a>
 
@@ -129,7 +129,7 @@ Strokes split into the translucent highlight layer and the pen ink drawn over it
 
 <a id="interface-Bounds"></a>
 
-**`Bounds`** · `src/frontend/lib/drawing.ts:115` · interface · ×2 files · ×4 uses
+**`Bounds`** · `src/frontend/lib/drawing.ts:115` · interface · ×3 files · ×9 uses
 
 ```ts
 export interface Bounds

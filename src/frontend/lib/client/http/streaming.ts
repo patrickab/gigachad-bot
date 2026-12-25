@@ -59,11 +59,11 @@ function withToolCallProgress(
   return (calls ?? []).map((call) => call.id === progress.id ? { ...call, stages: progress.stages } : call)
 }
 
-/** The events that fold into the trailing assistant message. `usage` and `done`
- *  stay with the caller: one lands in React state, the other only ends the loop. */
+/** The events that fold into the trailing assistant message. `usage`, `done` and `error` stay with the caller: one lands in
+ *  React state, one only ends the loop, and an error's text has to end open reasoning first, which this layer cannot tell. */
 type MessageStreamEvent = Extract<
   ChatStreamEvent,
-  { kind: "token" | "tool_call" | "tool_progress" | "tool_result" | "error" }
+  { kind: "token" | "tool_call" | "tool_progress" | "tool_result" }
 >
 
 // Mutates `msg` in place; the chat store publishes the copy.
@@ -80,9 +80,6 @@ export function applyChatStreamEvent(msg: Message, event: MessageStreamEvent): v
       break
     case "tool_progress":
       msg.tool_calls = withToolCallProgress(msg.tool_calls, event.progress)
-      break
-    case "error":
-      msg.content += `\n\nError: ${event.message}`
       break
   }
 }

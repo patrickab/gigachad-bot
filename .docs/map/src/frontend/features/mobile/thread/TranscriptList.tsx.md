@@ -47,12 +47,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TranscriptItems`](#interface-TranscriptItems) | function | ×1 | ×1 | The scrolling items themselves, also for a transcript that is only read (a factory agent's session). | `src/frontend/features/mobile/thread/TranscriptList.tsx:41-121` |
-| [`TranscriptList`](#interface-TranscriptList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:29-32` |
+| [`TranscriptItems`](#interface-TranscriptItems) | function | ×1 | ×1 | The scrolling items themselves, also for a transcript that is only read (a factory agent's session). | `src/frontend/features/mobile/thread/TranscriptList.tsx:42-130` |
+| [`TranscriptList`](#interface-TranscriptList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:30-33` |
 
 <a id="interface-TranscriptItems"></a>
 
-**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:41-121` · function · ×1 files · ×1 uses
+**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:42-130` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TranscriptItems({ items, streaming, isRunning }: TranscriptItemsProps)
@@ -62,7 +62,7 @@ The scrolling items themselves, also for a transcript that is only read (a facto
 
 <a id="interface-TranscriptList"></a>
 
-**`TranscriptList`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:29-32` · function · ×1 files · ×1 uses
+**`TranscriptList`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:30-33` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TranscriptList({ threadId }: { threadId: string })

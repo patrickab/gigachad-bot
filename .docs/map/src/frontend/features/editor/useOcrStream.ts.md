@@ -32,6 +32,7 @@ Facts:
 - [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
 - [`src/frontend/lib/answerSegments.ts`](../../lib/answerSegments.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -41,11 +42,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useOcrStream`](#interface-useOcrStream) | function | ×1 | ×1 | Stream the LaTeX OCR of `image` with `model` into `output`. | `src/frontend/features/editor/useOcrStream.ts:19-63` |
+| [`useOcrStream`](#interface-useOcrStream) | function | ×1 | ×1 | Stream the LaTeX OCR of `image` with `model` into `output`. | `src/frontend/features/editor/useOcrStream.ts:21-67` |
 
 <a id="interface-useOcrStream"></a>
 
-**`useOcrStream`** · `src/frontend/features/editor/useOcrStream.ts:19-63` · function · ×1 files · ×1 uses
+**`useOcrStream`** · `src/frontend/features/editor/useOcrStream.ts:21-67` · function · ×1 files · ×1 uses
 
 ```ts
 export function useOcrStream(image: string | null, model: string)

@@ -1,7 +1,8 @@
 // The canvas mode of a tab: the scratch canvas persisted from the last session, or the selected canvas document.
+// - All tabs share one stored scratch, so a tab writes it only while it holds a change of its own that is not stored yet
 "use client"
 
-import { useEffect, useEffectEvent, useState } from "react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { PenLine } from "lucide-react"
 import { CanvasEditor } from "./CanvasEditor"
 import { emptyCanvasDoc, parseCanvasDoc, serializeCanvasDoc, type CanvasDocument } from "@/lib/domain/canvasDocument"
@@ -46,11 +47,18 @@ export function CanvasWorkspace({ selected, slug, onCloseEditor, onCreated, onMo
   // Scratch canvas shown by default. It has no backing file until saved, so it
   // persists to localStorage on every change and survives unmounting.
   const [doc, setDoc] = useState<CanvasDocument>(loadScratchDoc)
+  const lastSyncedDocRef = useRef(doc) // last loaded from or written to storage by this tab
   const [saveOpen, setSaveOpen] = useState(false)
 
   // Debounced: serializing the doc and writing it is O(whole canvas) and localStorage is
   // synchronous, so doing it per stroke/pointermove stalls the drawing surface itself.
-  const saveScratch = useEffectEvent(() => writeStorage(SCRATCH_STORAGE_KEY, serializeCanvasDoc(doc)))
+  const saveScratch = useEffectEvent(() => {
+    if (doc === lastSyncedDocRef.current) return
+    const serialized = serializeCanvasDoc(doc)
+    writeStorage(SCRATCH_STORAGE_KEY, serialized)
+    // `writeStorage` swallows quota errors: a refused change stays unsynced, so the next save retries it
+    if (readStorage(SCRATCH_STORAGE_KEY) === serialized) lastSyncedDocRef.current = doc
+  })
   useEffect(() => {
     const t = setTimeout(() => saveScratch(), 500)
     return () => clearTimeout(t)
