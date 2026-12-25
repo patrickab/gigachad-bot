@@ -1,4 +1,5 @@
 // Top-level blocks and task items of a markdown source, as a markdown root renders them, and edits of one of them.
+// - BlockLayer asks for the blocks on every hovered block, so those of the last source are kept: never mutate them
 import remarkGfm from "remark-gfm"
 import remarkMath from "remark-math"
 import remarkParse from "remark-parse"
@@ -21,8 +22,15 @@ function openedTags(html: string): number {
   return depth
 }
 
+let lastParsed: { source: string; blocks: SourceBlock[] } | undefined
+
 /** The blocks of `source` in order. An HTML element spread over blank lines (`<details>`) is one block with all it holds. */
 export function sourceBlocks(source: string): SourceBlock[] {
+  if (lastParsed?.source !== source) lastParsed = { source, blocks: parseBlocks(source) }
+  return lastParsed.blocks
+}
+
+function parseBlocks(source: string): SourceBlock[] {
   // `\[…\]` math changes offsets when it is normalized: such a source has no exact positions
   if (normalizeMathDelimiters(source) !== source) return []
   const blocks: SourceBlock[] = []

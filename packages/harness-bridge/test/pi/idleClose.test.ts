@@ -1,5 +1,6 @@
 // `setAgent` against a session's resting Pi process, on the fake Pi's native mode with throwaway agent and state dirs:
-// an idle process is closed so the next turn starts from the new setup, a process running a turn is left alive.
+// an idle process is closed so the next turn starts from the new setup, unless only copied agent dir files changed;
+// a process running a turn is left alive.
 // `moveSession` likewise: the next turn's process runs in the new workspace, with setup and conversation kept.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
@@ -12,6 +13,7 @@ import type { AgentDefinition, Engine, EngineEvent, HarnessId, ModelId, SessionI
 import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
+import { sessionLaunchPaths } from "../../src/pi/launch";
 import {
   FAKE_PI_MODEL,
   fakePiNativeCommand,
@@ -54,8 +56,8 @@ function markedDefinition(): AgentDefinition {
   return { systemPrompt, tools: [], mcpServers: [], skills: [], contextFiles: [] };
 }
 
-async function newSession(): Promise<SessionId> {
-  return (await engine.createSession({ agent: markedDefinition(), harness: PI_BARE, model: MODEL, workspace })).id;
+async function newSession(agent = markedDefinition()): Promise<SessionId> {
+  return (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace })).id;
 }
 
 /** The system prompt the session's Pi process was started with, as the fake's `loadedDefinition` reports it. */
@@ -101,6 +103,35 @@ test(
     expect(await loadedInstructionsOf(session)).toContain(agent.systemPrompt);
     const [nextPid] = await pidsMatching(session);
     expect(nextPid).not.toBe(idlePid!);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "setAgent keeps the idle process when only copied files changed, which the next process start loads",
+  async () => {
+    const agent = markedDefinition();
+    const withCopy = (content: string, isCodemodeEnabled = false) => {
+      const extras = { extensions: [], agentDirFiles: { "copied.json": content }, codemode: isCodemodeEnabled };
+      return { ...agent, extras };
+    };
+    const session = await newSession(withCopy("old"));
+    const copiedFile = join(sessionLaunchPaths(stateDir, session).agentDir, "copied.json");
+    await loadedInstructionsOf(session);
+    const [idlePid] = await pidsMatching(session);
+
+    await engine.setAgent(session, withCopy("new"));
+    expect(await isAlive(idlePid!)).toBe(true);
+    expect(await readFile(copiedFile, "utf8")).toBe("old");
+
+    // Ends the idle process without a new setup
+    await engine.moveSession(session, root);
+    await loadedInstructionsOf(session);
+    expect(await readFile(copiedFile, "utf8")).toBe("new");
+
+    const [nextPid] = await pidsMatching(session);
+    await engine.setAgent(session, withCopy("newer", true));
+    expect(await isAlive(nextPid!)).toBe(false);
   },
   TURN_TIMEOUT_MS,
 );

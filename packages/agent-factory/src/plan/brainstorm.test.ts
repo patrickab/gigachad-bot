@@ -74,6 +74,27 @@ test("a started plan's links and approval are history: after and approved no are
   expect((await logs.plan.edit(started.id, { priority: 2 }, "user", started.seq)).priority).toBe(2);
 });
 
+test("a draft is parked and unparked; parking an approved or started plan and approving a parked one are refused and change nothing", async () => {
+  const { logs } = await openBrainstorm(newRepo());
+  const draft = await logs.plan.add({ plan_name: "draft", approved: "no" }, "user");
+  expect(draft.parked).toBe("no");
+  const parked = await logs.plan.edit(draft.id, { parked: "yes" }, "user", draft.seq);
+  expect(parked.parked).toBe("yes");
+  const approved = await logs.plan.add({ plan_name: "approved", approved: "yes" }, "user");
+  const unstarted = await logs.plan.add({ plan_name: "started", approved: "yes" }, "user");
+  const started = await logs.plan.edit(unstarted.id, { factory_plans: ["repo/started"] }, "factory", unstarted.seq);
+
+  const before = readFileSync(logs.plan.file, "utf8");
+  for (const plan of [approved, started]) {
+    await expect(logs.plan.edit(plan.id, { parked: "yes" }, "user", plan.seq)).rejects.toMatchObject({ code: "refused" });
+  }
+  await expect(logs.plan.edit(parked.id, { approved: "yes" }, "user", parked.seq)).rejects.toMatchObject({ code: "refused" });
+  expect(readFileSync(logs.plan.file, "utf8")).toBe(before);
+
+  const unparked = await logs.plan.edit(parked.id, { parked: "no" }, "user", parked.seq);
+  expect(unparked.parked).toBe("no");
+});
+
 test("a started plan's rename is refused, an unstarted one's is not; the unchanged name is no rename", async () => {
   const { logs } = await openBrainstorm(newRepo());
   const added = await logs.plan.add({ plan_name: "first", approved: "yes" }, "user");

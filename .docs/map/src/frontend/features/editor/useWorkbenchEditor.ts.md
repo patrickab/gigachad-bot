@@ -5,7 +5,7 @@ Edits several files in one Neovim session, keeping its buffers in step with the 
 Used by surfaces that switch between files, such as the side panel. The first file starts the session and each later one becomes another buffer, so unsaved edits survive switching. It reconciles three sides: the path its owner shows, the buffer Neovim shows and the text on disk.
 
 Consumes:
-- The Neovim session hook and its commands
+- The Neovim session hook, its commands and its running/stopped status
 - The app's file change feed and rename events
 - The backend's file read and write routes
 
@@ -25,11 +25,12 @@ State:
 - Per open file its text on disk as last read or saved, held both as state and as a ref for callbacks between renders
 
 Facts:
-- Neovim's saves are written without the text they were merged from: a change made on disk between the session's merge and this write is replaced
+- Neovim's saves are written over the base the session names; the stored text the write answers becomes the synced text, reaches the owner's `onSaved` and goes back to the buffer, a refused write changes none of these
 - The push of a disk change ignores the session's answer: withholding the text on a refusal would let a rendered view edit and write back the old text
 - The synced text is not the buffer's text: unsaved edits are only in Neovim
 - A file that cannot open puts the owner back on the file shown before
-- Opening retries on a timer until the session takes the command
+- Opening retries on a timer until the session takes the command, reusing the text read on the first try
+- While the session is stopped a newly shown file is neither read nor opened, so its load error shows only after a restart
 - A restart opens the first and the shown file again and drops the other buffers; the unsaved edits of all of them are lost
 - A failed read of a changed file is ignored: the write that completes it reports again
 
@@ -56,11 +57,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:69-250` |
+| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:70-255` |
 
 <a id="interface-useWorkbenchEditor"></a>
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:69-250` · function · ×2 files · ×2 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:70-255` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor
@@ -69,9 +70,10 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
 One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers.
 
 - The session starts with the first `path` and learns later ones through `open_file`, loading each from disk once
+- While the session is stopped no newly shown file is read or opened, a restart does it
 - `reveal` of a file that is not shown keeps its line and column until the owner's `path` reaches that file and Neovim took it
 - A `:bnext` in Neovim reports the new buffer to `onPathChange`, the owner's `path` follows
-- Saves go to the path Neovim names, one write at a time
+- Saves go to the path Neovim names, over the base it names, one write at a time. The stored text, which may hold a merged change, becomes the synced one
 - A file this device renames (`onFileMove`) or any device does (a change event with `moved_to`) is renamed in Neovim, unsaved edits stay
 - A restart keeps the first file and the shown one, the other buffers are gone
 - Every change of an open file from outside Neovim (the agent, a terminal, another device) is read and, when it differs from its synced text, becomes that text and is pushed into Neovim, the backend merges it into unsaved edits

@@ -37,10 +37,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`createDocument`](#interface-createDocument) | function | ×3 | ×3 | Store the new document `name`, rejected with 409 when the name is taken. | `src/frontend/lib/client/api/documents.ts:63-65` |
 | [`writeBinaryDocument`](#interface-writeBinaryDocument) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/documents.ts:78-81` |
-| [`writeDocument`](#interface-writeDocument) | function | ×3 | ×4 | Save the document `name`, over the stored one when it exists. | `src/frontend/lib/client/api/documents.ts:72-76` |
-| [`createDocument`](#interface-createDocument) | function | ×2 | ×2 | Store the new document `name`, rejected with 409 when the name is taken. | `src/frontend/lib/client/api/documents.ts:63-65` |
 | [`removeDocument`](#interface-removeDocument) | function | ×2 | ×2 | Delete `path` from project `slug`; resolves with the keys and absolute paths that are gone (a mounted file only… | `src/frontend/lib/client/api/documents.ts:38-42` |
+| [`writeDocument`](#interface-writeDocument) | function | ×2 | ×3 | Save the document `name`, over the stored one when it exists. | `src/frontend/lib/client/api/documents.ts:72-76` |
 | [`RenamedDocument`](#interface-RenamedDocument) | type | ×1 | ×1 | The renamed document, and the absolute paths of other files the rename rewrote to follow it (references to it). | `src/frontend/lib/client/api/documents.ts:55` |
 | [`addDocument`](#interface-addDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:33-35` |
 | [`addRootFilesToProject`](#interface-addRootFilesToProject) | function | ×1 | ×1 | Add file-root files to a project's documents: a folder holding a root `.tex` stays one folder entry, other folders… | `src/frontend/lib/client/api/documents.ts:17-19` |
@@ -51,6 +51,16 @@ Facts:
 | [`moveDocumentToFolder`](#interface-moveDocumentToFolder) | function | ×1 | ×1 | Move the stored project file `path` into the file-root `folder`, every project then references the file on disk. | `src/frontend/lib/client/api/documents.ts:50-52` |
 | [`renameDocument`](#interface-renameDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:57-60` |
 
+<a id="interface-createDocument"></a>
+
+**`createDocument`** · `src/frontend/lib/client/api/documents.ts:63-65` · function · ×3 files · ×3 uses
+
+```ts
+export async function createDocument(slug: string, name: string, content: string = ""): Promise<ProjectDocument>
+```
+
+Store the new document `name`, rejected with 409 when the name is taken.
+
 <a id="interface-writeBinaryDocument"></a>
 
 **`writeBinaryDocument`** · `src/frontend/lib/client/api/documents.ts:78-81` · function · ×3 files · ×3 uses
@@ -58,28 +68,6 @@ Facts:
 ```ts
 export async function writeBinaryDocument(slug: string, filename: string, blob: Blob): Promise<ProjectDocument>
 ```
-
-<a id="interface-writeDocument"></a>
-
-**`writeDocument`** · `src/frontend/lib/client/api/documents.ts:72-76` · function · ×3 files · ×4 uses
-
-```ts
-export async function writeDocument(slug: string, name: string, content: string = "", base?: string): Promise<ProjectDocument & { content?: string }>
-```
-
-Save the document `name`, over the stored one when it exists.
-- With `base`, the text `content` was made from, changes the document got since are merged in and the stored text is
-  answered; an `ApiError` of status 409 when they cannot be, nothing is written then
-
-<a id="interface-createDocument"></a>
-
-**`createDocument`** · `src/frontend/lib/client/api/documents.ts:63-65` · function · ×2 files · ×2 uses
-
-```ts
-export async function createDocument(slug: string, name: string, content: string = ""): Promise<ProjectDocument>
-```
-
-Store the new document `name`, rejected with 409 when the name is taken.
 
 <a id="interface-removeDocument"></a>
 
@@ -90,6 +78,18 @@ export async function removeDocument(slug: string, path: string): Promise<string
 ```
 
 Delete `path` from project `slug`; resolves with the keys and absolute paths that are gone (a mounted file only unlinked stays out).
+
+<a id="interface-writeDocument"></a>
+
+**`writeDocument`** · `src/frontend/lib/client/api/documents.ts:72-76` · function · ×2 files · ×3 uses
+
+```ts
+export async function writeDocument(slug: string, name: string, content: string, base: string | undefined): Promise<ProjectDocument & { content?: string }>
+```
+
+Save the document `name`, over the stored one when it exists.
+- With `base`, the text `content` was made from, changes the document got since are merged in and the stored text is
+  answered; an `ApiError` of status 409 when they cannot be, nothing is written then
 
 <a id="interface-RenamedDocument"></a>
 

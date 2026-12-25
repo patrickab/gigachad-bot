@@ -1,7 +1,10 @@
 /** The brainstorm answer of waves.list and brainstorm.get (`brainstorm-answer.ts`), over the fixture of `core-test-kit.ts`. */
 import { describe, expect } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { json, line, Log, record as logRecord } from "memory-store";
+import { lockFile, unlockFile } from "../base/lock.ts";
+import { proofKind, proofsDir } from "../central/central.ts";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { callAction } from "../core.ts";
 import { startPlanStore, caseDir, caseTests, fakeRecord, git, makeRepo, registeredRepo, runnerHolding, spec, TASK_ENTRY, taskEntry, taskId, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
@@ -9,7 +12,7 @@ import { appendPlanEvent } from "../plan/plan-state.ts";
 import type { BrainstormAnswer, BrainstormGraph, FactoryTree } from "../answers.ts";
 import { factoryHome } from "../base/settings.ts";
 import { removeTask, taskLockPath, writeTask } from "../task/tasks.ts";
-import { appendWaveEvent, createWave, RECENT_WAVES_MS } from "../wave/wave-store.ts";
+import { appendWaveEvent, createWave, RECENT_WAVES_MS, waveLockPath } from "../wave/wave-store.ts";
 
 useCoreFixture();
 
@@ -99,7 +102,40 @@ describe("the kept input of final waves", () => {
   });
 });
 
+/** Records a running proof, this process standing in for its runner; its id and lock. */
+async function runningProof(repo: string): Promise<{ id: string; lock: string }> {
+  const id = crypto.randomUUID();
+  const fields = { repo: line(), branch: line(), commit: line(), origin: line(), dependencies: json({ nullable: true }) };
+  await new Log(logRecord("proof", { describe: "a proof", fields }), join(proofsDir(), `${id}.jsonl`), {}).add({ repo, branch: "main", commit: "abc", origin: "", dependencies: null }, "factory");
+  const { lock } = proofKind.files(id);
+  mkdirSync(dirname(lock), { recursive: true });
+  await lockFile(lock, "the proof is busy");
+  return { id, lock };
+}
+
 describe("waves", () => {
+  test("a recorded wave whose base's gate proof still runs answers as waiting for the proof", async () => {
+    const repo = await registeredRepo();
+    const { plan: store } = await startPlanStore(repo);
+    const plans = (await openBrainstorm(repo)).logs.plan;
+    const plan = await plans.add({ plan_name: "proving", approved: "yes" }, "user");
+    await plans.edit(plan.id, { factory_plans: [store] }, "factory", plan.seq);
+    const id = await declareWave(repo, "proving/w1", store);
+    const proof = await runningProof(repo);
+    await appendWaveEvent(id, { kind: "proof", base: "abc", proof: proof.id });
+    await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
+    const runner = waveLockPath(id);
+    mkdirSync(dirname(runner), { recursive: true });
+    await lockFile(runner, "a runner holds it");
+    try {
+      const { work } = (await callAction("brainstorm.get", { repo })) as BrainstormAnswer;
+      expect(work.nodes.find((node) => node.id === id)).toMatchObject({ state: "waiting", waitingFor: "proof" });
+    } finally {
+      unlockFile(runner);
+      unlockFile(proof.lock);
+    }
+  });
+
   test("waves.list {origin} answers the brainstorm of a session marked by brainstorm.open, null for an unmarked one", async () => {
     const repo = makeRepo();
     await openBrainstorm(repo);

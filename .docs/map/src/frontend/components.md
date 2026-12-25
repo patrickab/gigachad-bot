@@ -88,7 +88,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×68 | ×216 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×68 | ×218 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×39 | ×64 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:277` |
 | [`LoadingPlaceholder`](components/ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×28 | ×35 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`StatusDot`](components/ui/StatusDot.tsx.md#interface-StatusDot) | function | ×23 | ×29 | Small state dot: faint when nothing runs, pulsing while something works, solid ink when it waits on the user, yellow… | `src/frontend/components/ui/StatusDot.tsx:31-42` |
@@ -98,6 +98,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`FileLinks`](components/content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×9 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:97-101` |
 | [`FloatingWindow`](components/ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×9 | ×18 | Modal overlay with a panel centered over the content area. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
 | [`StatusTone`](components/ui/StatusDot.tsx.md#interface-StatusTone) | type | ×9 | ×12 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
+| [`ViewSwitch`](components/ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×7 | ×9 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:10-35` |
 | [`Collapse`](components/ui/Collapse.tsx.md#interface-Collapse) | function | ×6 | ×12 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
 | [`Dialog`](components/ui/Dialog.tsx.md#interface-Dialog) | function | ×6 | ×12 | Centered modal shell: backdrop, animated card with icon + title header, Escape and backdrop-click close. The card fades… | `src/frontend/components/ui/Dialog.tsx:25-60` |
 | [`ErrorBoundary`](components/ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×6 | ×14 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
@@ -105,8 +106,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`MenuPopover`](components/ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×6 | ×14 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the… | `src/frontend/components/ui/MenuPopover.tsx:98-143` |
 | [`PillTabs`](components/ui/PillTabs.tsx.md#interface-PillTabs) | function | ×6 | ×6 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-116` |
 | [`PlotElement`](components/content/PlotElement.tsx.md#interface-PlotElement) | constant | ×6 | ×7 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:83-219` |
-| [`SidePanelScroll`](components/ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×6 | ×12 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:204-283` |
-| [`ViewSwitch`](components/ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×6 | ×8 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:4-29` |
+| [`SidePanelScroll`](components/ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×6 | ×12 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:203-282` |
 | [`CommandPicker`](components/ui/CommandPicker.tsx.md#interface-CommandPicker) | function | ×5 | ×5 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:344-372` |
 | [`FileImage`](components/content/MissingFile.tsx.md#interface-FileImage) | function | ×5 | ×5 | An `&lt;img>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:52-57` |
 | [`usePillPopover`](components/ui/PillPopover.tsx.md#interface-usePillPopover) | function | ×5 | ×5 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:49-71` |
@@ -123,7 +123,6 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`PopoverSelector`](components/ui/PopoverSelector.tsx.md#interface-PopoverSelector) | function | ×4 | ×4 |  | `src/frontend/components/ui/PopoverSelector.tsx:75-168` |
 | [`SessionCard`](components/ui/SessionCard.tsx.md#interface-SessionCard) | function | ×4 | ×4 |  | `src/frontend/components/ui/SessionCard.tsx:24-48` |
 | [`SidePanel`](components/ui/SidePanel.tsx.md#interface-SidePanel) | function | ×4 | ×8 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:132-183` |
-| [`TopBarPanelButton`](components/ui/PanelToggleButton.tsx.md#interface-TopBarPanelButton) | function | ×4 | ×4 | Opens a side panel from a pill of the top bar. | `src/frontend/components/ui/PanelToggleButton.tsx:31-37` |
 | [`useTopBarFit`](components/ui/TopBarFit.tsx.md#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/TopBarFit.tsx:23-25` |
 | [`Field`](components/ui/Field.tsx.md#interface-Field) | function | ×3 | ×18 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
 | [`MissingFile`](components/content/MissingFile.tsx.md#interface-MissingFile) | function | ×3 | ×3 | Says that the file `name` is missing, in place of its content. | `src/frontend/components/content/MissingFile.tsx:16-27` |
@@ -143,9 +142,9 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`ComposerEditorHandle`](components/ui/ComposerEditor.tsx.md#interface-ComposerEditorHandle) | interface | ×2 | ×2 | What owners of the editor reach through its ref. | `src/frontend/components/ui/ComposerEditor.tsx:77-82` |
 | [`ComposerMicButton`](components/ui/Composer.tsx.md#interface-ComposerMicButton) | function | ×2 | ×2 | Dictation toggle that writes into `value`. | `src/frontend/components/ui/Composer.tsx:95-125` |
 | [`ConnectionStatus`](components/ui/ConnectionStatus.tsx.md#interface-ConnectionStatus) | function | ×2 | ×2 | The connection state as a small status line: dot and word, nothing while the backend is reachable. | `src/frontend/components/ui/ConnectionStatus.tsx:16-25` |
-| [`DiagramCard`](components/diagram/DiagramCard.tsx.md#interface-DiagramCard) | function | ×2 | ×4 |  | `src/frontend/components/diagram/DiagramCard.tsx:22-39` |
+| [`DiagramCard`](components/diagram/DiagramCard.tsx.md#interface-DiagramCard) | function | ×2 | ×4 |  | `src/frontend/components/diagram/DiagramCard.tsx:25-42` |
 | [`DiagramDetails`](components/diagram/DiagramDetails.tsx.md#interface-DiagramDetails) | function | ×2 | ×4 | Lays a diagram out with the details of what is selected; fills its parent's box. | `src/frontend/components/diagram/DiagramDetails.tsx:93-136` |
-| [`DiagramLine`](components/diagram/DiagramLine.tsx.md#interface-DiagramLine) | function | ×2 | ×3 |  | `src/frontend/components/diagram/DiagramLine.tsx:64-99` |
+| [`DiagramLine`](components/diagram/DiagramLine.tsx.md#interface-DiagramLine) | function | ×2 | ×3 |  | `src/frontend/components/diagram/DiagramLine.tsx:65-102` |
 | [`DiagramSurface`](components/diagram/DiagramSurface.tsx.md#interface-DiagramSurface) | function | ×2 | ×3 | A diagram on a canvas to pan and zoom; fills its parent's box. | `src/frontend/components/diagram/DiagramSurface.tsx:64-118` |
 | [`DiagramSurfaceHandle`](components/diagram/DiagramSurface.tsx.md#interface-DiagramSurfaceHandle) | interface | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramSurface.tsx:20-32` |
 | [`ElevationProvider`](components/ui/ElevatedContainer.tsx.md#interface-ElevationProvider) | function | ×2 | ×4 | Reset the nesting level for the outermost `ElevatedContainer`s below: to zero (--paper), or to `base`. | `src/frontend/components/ui/ElevatedContainer.tsx:13-15` |
@@ -159,6 +158,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`Placement`](components/ui/TreeGuides.tsx.md#interface-Placement) | interface | ×2 | ×7 | Where a row sits in the tree: its depth, whether it is its parent's last child, and which guides of the levels above… | `src/frontend/components/ui/TreeGuides.tsx:30` |
 | [`RENDER_WIDTH`](components/content/pdf/pdfLayout.ts.md#interface-RENDER_WIDTH) | constant | ×2 | ×2 | Max render width in px, and vertical gap between pages in px. | `src/frontend/components/content/pdf/pdfLayout.ts:7` |
 | [`ROOT_PLACEMENT`](components/ui/TreeGuides.tsx.md#interface-ROOT_PLACEMENT) | constant | ×2 | ×3 |  | `src/frontend/components/ui/TreeGuides.tsx:32` |
+| [`ROW_SWITCH_CLASSES`](components/ui/ViewSwitch.tsx.md#interface-ROW_SWITCH_CLASSES) | constant | ×2 | ×3 | The look of a switch at the end of a panel's tab row. | `src/frontend/components/ui/ViewSwitch.tsx:4-7` |
 | [`ResizeEdges`](components/ui/columnResize.tsx.md#interface-ResizeEdges) | function | ×2 | ×2 | Drag strips on a card's side edges, lit on hover like the sidebars' (`SidePanel`); the card's wrapper must be… | `src/frontend/components/ui/columnResize.tsx:72-82` |
 | [`ResizeStart`](components/ui/columnResize.tsx.md#interface-ResizeStart) | type | ×2 | ×2 |  | `src/frontend/components/ui/columnResize.tsx:13` |
 | [`SESSION_TEXT_WIDTH`](components/ui/SessionCard.tsx.md#interface-SESSION_TEXT_WIDTH) | constant | ×2 | ×2 | Widest a spacious card's lines get, one value so their edges line up. | `src/frontend/components/ui/SessionCard.tsx:7` |
@@ -228,13 +228,13 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`followAnchorLink`](components/content/markdown/anchors.ts.md#interface-followAnchorLink) | function | ×1 | ×1 | Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the… | `src/frontend/components/content/markdown/anchors.ts:55-63` |
 | [`readPageAspects`](components/content/pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×1 | ×1 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:13-22` |
 | [`reconcile`](components/diagram/nestedNodes.ts.md#interface-reconcile) | function | ×1 | ×2 | Rebuild flow items from the graph, carrying over only what React Flow owns. A blind replace clears selection and drops… | `src/frontend/components/diagram/nestedNodes.ts:77-88` |
-| [`useConnectionRoutes`](components/diagram/useConnectionRoutes.ts.md#interface-useConnectionRoutes) | function | ×1 | ×1 | Where the connections between the live flow nodes run. The arguments may be new objects on every render. | `src/frontend/components/diagram/useConnectionRoutes.ts:224-248` |
+| [`useConnectionRoutes`](components/diagram/useConnectionRoutes.ts.md#interface-useConnectionRoutes) | function | ×1 | ×1 | Where the connections between the live flow nodes run. The arguments may be new objects on every render. | `src/frontend/components/diagram/useConnectionRoutes.ts:226-250` |
 | [`useContentAreaRef`](components/ui/ContentArea.tsx.md#interface-useContentAreaRef) | function | ×1 | ×1 | Ref callback that registers its element as a content area. | `src/frontend/components/ui/ContentArea.tsx:35-38` |
-| [`useFrameRoutes`](components/diagram/useConnectionRoutes.ts.md#interface-useFrameRoutes) | function | ×1 | ×1 | Routes for connections from left to right between cards of the same frame, by connection id in absolute coordinates. | `src/frontend/components/diagram/useConnectionRoutes.ts:325-358` |
+| [`useFrameRoutes`](components/diagram/useConnectionRoutes.ts.md#interface-useFrameRoutes) | function | ×1 | ×1 | Routes for connections from left to right between cards of the same frame, by connection id in absolute coordinates. | `src/frontend/components/diagram/useConnectionRoutes.ts:326-359` |
 | [`useMenuPopover`](components/ui/MenuPopover.tsx.md#interface-useMenuPopover) | function | ×1 | ×1 | Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape. | `src/frontend/components/ui/MenuPopover.tsx:34-45` |
 | [`useUnchangedItems`](components/diagram/useUnchangedItems.ts.md#interface-useUnchangedItems) | function | ×1 | ×2 | The given items, as the objects of the render before where their content is the same; the list itself too. | `src/frontend/components/diagram/useUnchangedItems.ts:48-51` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×68 files · ×216 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×68 files · ×218 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -316,6 +316,23 @@ Modal overlay with a panel centered over the content area. Backdrop click and Es
 ```tsx
 export type StatusTone
 ```
+
+**`ViewSwitch`** · `src/frontend/components/ui/ViewSwitch.tsx:10-35` · function · ×7 files · ×9 uses
+
+```tsx
+export function ViewSwitch<T extends string | boolean>({ label = "Show as", value, onChange, options, className = "flex gap-px rounded-md bg-surface p-0.5", buttonClass = "rounded px-2 py-0.5 text-xs transition-colors", activeClass = "bg-surface-elevated text-ink", inactiveClass = "text-ink-subtle hover:text-ink" }: {
+  label?: string
+  value: T
+  onChange: (value: T) => void
+  options: readonly (readonly [T, string])[]
+  className?: string
+  buttonClass?: string
+  activeClass?: string
+  inactiveClass?: string
+})
+```
+
+A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`.
 
 **`Collapse`** · `src/frontend/components/ui/Collapse.tsx:18-38` · function · ×6 files · ×12 uses
 
@@ -401,11 +418,12 @@ Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults 
  override; dimensions and hover behavior are controlled by the chat host. Memoized: canvas
  pan/zoom re-renders its host every frame while the figure stays the same object.
 
-**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:204-283` · function · ×6 files · ×12 uses
+**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:203-282` · function · ×6 files · ×12 uses
 
 ```tsx
-export function SidePanelScroll({ className, scrollerRef: outerScrollerRef, children }: {
+export function SidePanelScroll({ className, hasTopLine = true, scrollerRef: outerScrollerRef, children }: {
   className?: string
+  hasTopLine?: boolean
   scrollerRef?: Ref<HTMLDivElement>
   children: ReactNode
 })
@@ -413,27 +431,11 @@ export function SidePanelScroll({ className, scrollerRef: outerScrollerRef, chil
 
 The vertical scroll area of a sidebar, without the native scrollbar.
 
-- Content clipped at an edge fades out there, deeper the more is clipped, up to `EDGE_FADE_PX`
+- Content is cut at its edges: at the top by a thin line, unless `hasTopLine` is false (nothing above it in the card), at the bottom by
+  the card or the line of the section below
 - A thin overlay thumb shows while hovered or scrolling and can be dragged, it takes no width from the content
 - `className` styles the scrolling element (padding, gaps)
 - `scrollerRef` receives the scrolling element, e.g. to save and restore `scrollTop`
-
-**`ViewSwitch`** · `src/frontend/components/ui/ViewSwitch.tsx:4-29` · function · ×6 files · ×8 uses
-
-```tsx
-export function ViewSwitch<T extends string | boolean>({ label = "Show as", value, onChange, options, className = "flex gap-px rounded-md bg-surface p-0.5", buttonClass = "rounded px-2 py-0.5 text-xs transition-colors", activeClass = "bg-surface-elevated text-ink", inactiveClass = "text-ink-subtle hover:text-ink" }: {
-  label?: string
-  value: T
-  onChange: (value: T) => void
-  options: readonly (readonly [T, string])[]
-  className?: string
-  buttonClass?: string
-  activeClass?: string
-  inactiveClass?: string
-})
-```
-
-A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`.
 
 **`CommandPicker`** · `src/frontend/components/ui/CommandPicker.tsx:344-372` · function · ×5 files · ×5 uses
 
@@ -605,14 +607,6 @@ A sidebar card floating at the `side` edge of the window, the app's one sidebar 
 - `sheet` lays it out as a bottom sheet as wide as its parent; it may come and go, the content stays mounted.
   Its top 44 px pull it down: what is to be pressed there needs `relative z-20`
 - Scrolling content goes in a `SidePanelScroll`
-
-**`TopBarPanelButton`** · `src/frontend/components/ui/PanelToggleButton.tsx:31-37` · function · ×4 files · ×4 uses
-
-```tsx
-export function TopBarPanelButton({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void })
-```
-
-Opens a side panel from a pill of the top bar.
 
 **`useTopBarFit`** · `src/frontend/components/ui/TopBarFit.tsx:23-25` · function · ×4 files · ×4 uses
 
@@ -822,7 +816,7 @@ export function ConnectionStatus({ className }: { className?: string })
 
 The connection state as a small status line: dot and word, nothing while the backend is reachable.
 
-**`DiagramCard`** · `src/frontend/components/diagram/DiagramCard.tsx:22-39` · function · ×2 files · ×4 uses
+**`DiagramCard`** · `src/frontend/components/diagram/DiagramCard.tsx:25-42` · function · ×2 files · ×4 uses
 
 ```tsx
 export function DiagramCard({ kind, header, selected = false, emphasis = "normal", className, children, ...domProps }: DiagramCardProps)
@@ -836,7 +830,7 @@ export function DiagramDetails({ children, details, title, actions, onClose, lab
 
 Lays a diagram out with the details of what is selected; fills its parent's box.
 
-**`DiagramLine`** · `src/frontend/components/diagram/DiagramLine.tsx:64-99` · function · ×2 files · ×3 uses
+**`DiagramLine`** · `src/frontend/components/diagram/DiagramLine.tsx:65-102` · function · ×2 files · ×3 uses
 
 ```tsx
 export function DiagramLine({ points, shape = "elbow", emphasis = "normal", selected = false, pattern = "solid", isActive = false, color, arrow = true, label, labelAbove, isLabelEdited = false, children }: DiagramLineProps)
@@ -941,6 +935,14 @@ Max render width in px, and vertical gap between pages in px.
 ```tsx
 export const ROOT_PLACEMENT: Placement
 ```
+
+**`ROW_SWITCH_CLASSES`** · `src/frontend/components/ui/ViewSwitch.tsx:4-7` · constant · ×2 files · ×3 uses
+
+```tsx
+export const ROW_SWITCH_CLASSES
+```
+
+The look of a switch at the end of a panel's tab row.
 
 **`ResizeEdges`** · `src/frontend/components/ui/columnResize.tsx:72-82` · function · ×2 files · ×2 uses
 
@@ -1621,7 +1623,7 @@ edges jump and handles fade mid-interaction. Merging the other way round is
 just as wrong: it would keep keys the rebuilt item deliberately omits, e.g. a
 stale `parentId` after a node is dropped out of its frame.
 
-**`useConnectionRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:224-248` · function · ×1 files · ×1 uses
+**`useConnectionRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:226-250` · function · ×1 files · ×1 uses
 
 ```ts
 export function useConnectionRoutes(nodes: readonly RoutableNode[], connections: readonly DiagramConnection[]): ConnectionRoutes
@@ -1639,7 +1641,7 @@ export function useContentAreaRef(): ((area: HTMLElement | null) => (() => void)
 
 Ref callback that registers its element as a content area.
 
-**`useFrameRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:325-358` · function · ×1 files · ×1 uses
+**`useFrameRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:326-359` · function · ×1 files · ×1 uses
 
 ```ts
 export function useFrameRoutes(cards: readonly NestableCard[], connections: readonly DiagramConnection[], framePadding: number): Routes
@@ -1650,7 +1652,8 @@ Routes for connections from left to right between cards of the same frame, by co
 - An open frame is an obstacle like any card for its siblings; its contents are routed apart
 - Routes are kept relative to their frame, so a frame that moves as a whole is not routed again
 - `framePadding`: the free space above and below a frame's contents, which its routes may use but not leave
-- Until its first route arrives, a connection runs straight to its cards
+- Connections to one card end in a shared trunk that branches to their sources
+- Until a route past the cards arrives, a connection steps around them
 
 **`useMenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:34-45` · function · ×1 files · ×1 uses
 

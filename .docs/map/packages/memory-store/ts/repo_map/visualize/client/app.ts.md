@@ -2,11 +2,11 @@
 
 The map explorer page's central store: shown repository, selection, theme, URL navigation and live graph reload.
 
-The explorer is the browser page that shows a repository's map. Its panels (sidebar, canvas, page panel, search) never call each other: they ask this store for a change and react to the events it sends. It also keeps a served page up to date by fetching the graph again and again while a repository is shown.
+The explorer is the browser page that shows a repository's map. Its panels (sidebar, canvas, page panel, search) never call each other: they ask this store for a change and react to the events it sends. It also keeps a served page up to date by polling the graph while a repository is shown.
 
 Consumes:
 - The URL fragment, parsed and written by client-lib.ts: the source of the shown repository and the selected node; without a fragment, a static copy's `openRepository` names the repository
-- Repository list and graph document from data.ts, either embedded in a static copy or fetched from the server
+- Repository list and graph from data.ts, either embedded in a static copy or fetched from the server, which answers a poll naming the held revision with nothing
 - localStorage key `repo-map-theme`; without a stored value the system's colour preference decides
 
 Provides:
@@ -26,7 +26,8 @@ State:
 Facts:
 - The browser's own handling of the history keys and buttons is prevented, else one press would take two steps
 - The reload loop pauses for the longer of 10 s and ten times the last round's duration, which covers the fetch and applying its answer; a static copy loads once and never loops
-- A reload counts as changed when the document's JSON text differs, so a different key or list order also triggers a `graph` event
+- The graph's JSON text is the only test of a changed map: a new revision with the same text triggers no `graph` event, since the revision also moves when the map does not
+- A different key or list order in the JSON also counts as changed
 - A non-empty fragment that does not start with `#/` is ignored as an in-page anchor while the page is open; at page load it leads to the start view
 - The selected id may name no node of the graph; consumers must handle a missing node
 - A failed repository list load is reported only on the start view; in a repository view it is swallowed
@@ -58,7 +59,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`ExplorerApp`](#interface-ExplorerApp) | interface | ×6 | ×11 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:60-74` |
 | [`ExplorerEvent`](#interface-ExplorerEvent) | type | ×5 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:45-58` |
-| [`createExplorerApp`](#interface-createExplorerApp) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:126-246` |
+| [`createExplorerApp`](#interface-createExplorerApp) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:126-250` |
 | [`ExplorerState`](#interface-ExplorerState) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:31-43` |
 | [`SelectionSource`](#interface-SelectionSource) | type | ×0 | ×0 | Who changed the selection. The canvas keeps its camera for "canvas" and moves it to the node for every other source. | `packages/memory-store/ts/repo_map/visualize/client/app.ts:27` |
 | [`StoreChange`](#interface-StoreChange) | type | ×0 | ×0 | A change of the store's inputs: what the shell observed or loaded. | `packages/memory-store/ts/repo_map/visualize/client/app.ts:79-84` |
@@ -84,7 +85,7 @@ export type ExplorerEvent
 
 <a id="interface-createExplorerApp"></a>
 
-**`createExplorerApp`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:126-246` · function · ×1 files · ×1 uses
+**`createExplorerApp`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:126-250` · function · ×1 files · ×1 uses
 
 ```ts
 export function createExplorerApp(): ExplorerApp

@@ -16,6 +16,8 @@
 // - A run Pi started by itself (an extension's message) is a turn of its own (`takeOwnTurn`), recorded as its marker is
 //   read; it takes the writer lock then, which it may have to wait for: Pi is already writing. So it is never refused
 //   for a Pi outside the service, but its writes count as the service's own
+// - What an idle Pi appends by itself (`recordIdleAppend`) counts as the service's own write too, unless another writer
+//   appended to the file since the last look: then the file stays written outside
 // - Turn end order, on every path (settled, failed, refused, cancelled, process exit): the turn stops running and the
 //   turn-ended listeners are told synchronously, then the session is announced, and only then the turn's result
 //   resolves; so every event of a turn, its closing `session.updated` included, is logged before `awaitTurn` answers,
@@ -81,9 +83,10 @@ import { readFileUnlessMissing, writeFileByRename } from "../files";
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
 import { sessionLaunchPaths, type ToolGate } from "../launch";
 import { readMarks } from "../marks";
+import type { PiRecord } from "../piProcess";
 import { activeBranch } from "../sessionFile";
 import { readConversation, TURN_LEFT_WITHOUT_END, transcriptPage, type Conversation } from "../transcriptItems";
-import { LiveSession, type TurnListener, type TurnPrompt } from "./liveSession";
+import { isEntryAppend, LiveSession, type TurnListener, type TurnPrompt } from "./liveSession";
 import type { ModelList } from "./models";
 import type { ServiceApi } from "./server";
 import { SessionFileCache } from "./sessionFiles";
@@ -306,6 +309,21 @@ export class Sessions {
     return this.listenerOf(live, turn);
   }
 
+  /** Records as an own write what `live`'s Pi appended outside a turn, told by `event`. */
+  private recordIdleAppend(live: LiveSession, event: PiRecord): void {
+    if (live.activeTurnKey !== null || !isEntryAppend(event)) return;
+    const idleAppend = {
+      id: live.id,
+      file: live.file,
+      isUnderWay: true,
+      hasOutsideWrite: () => hasOutsideWrite(live),
+    } as const;
+    // Not awaited: the lock may be held by a turn start that waits for Pi's next events.
+    this.api.withSessionWriter(idleAppend, () => {}).catch((error: unknown) => {
+      console.error(`Pi session ${live.id}: what its idle Pi appended is not recorded as an own write:`, error);
+    });
+  }
+
   /**
    * The session's live session, restarted first when another writer appended to its file since its Pi loaded it, started
    * when none runs. Call it holding the writer lock with no turn running; `writeThroughPi` takes that lock itself.
@@ -466,6 +484,7 @@ export class Sessions {
       // The next process of the session can be held here by now.
       if (this.liveSessions.get(id) === started) this.liveSessions.delete(id);
     });
+    started.observe((event) => this.recordIdleAppend(started, event));
     for (const listener of this.liveSessionListeners) listener(started);
     // A Pi that ends during its start fails the requests of whoever started it, so nothing is reported here.
     this.startUpsDone.set(started, started.request({ type: "get_state" }).catch(() => {}));
@@ -595,6 +614,13 @@ export class Sessions {
   private async closeAll(): Promise<void> {
     await Promise.all([...this.liveSessions.values()].map((live) => live.close()));
   }
+}
+
+/** Whether another writer appended to the file of `live`'s session; a Pi that is gone cannot tell, so it counts. */
+async function hasOutsideWrite(live: LiveSession): Promise<boolean> {
+  if (!live.isAlive) return true;
+  await live.takeOutsideEntries();
+  return live.isBehindFile;
 }
 
 function isListed(summary: SessionSummary, options: ListOptions): boolean {

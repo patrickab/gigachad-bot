@@ -6,7 +6,7 @@
 import { useCallback, useMemo } from "react"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { useStore } from "@/hooks/useStore"
-import { callFactory, onResourcesReset } from "@/lib/client"
+import { callFactory, FACTORY_VIEWS, onResourcesReset } from "@/lib/client"
 import type { BrainstormRecordName } from "agent-factory/answers"
 import {
   type Brainstorm, type BrainstormFields, type BrainstormItem, type BrainstormRef,
@@ -31,9 +31,6 @@ export interface BrainstormData {
 /** An item hidden from every answer; its repo tells it apart, as two repos' brainstorms number their items alike. */
 interface PurgedItem { repo: string; id: string }
 
-/** The least time between two reads that notices cause: the answer is megabytes, and a running factory notices all the time. */
-const NOTICE_REST_MS = 10_000
-
 const NO_PURGED_ITEMS: readonly PurgedItem[] = []
 const purgedItems = createStore(NO_PURGED_ITEMS)
 onResourcesReset(() => purgedItems.set(NO_PURGED_ITEMS))
@@ -42,7 +39,7 @@ onResourcesReset(() => purgedItems.set(NO_PURGED_ITEMS))
  * The brainstorm of `brainstormRef`; null until the first answer and for a null ref.
  *
  * - Kept current only while `isShown`, the app tab is in front and the page is visible; else the last answer stays
- * - The factory's own changes show within `NOTICE_REST_MS`, an edit made here at once
+ * - The factory's own changes show within the declared read's rest, an edit made here at once
  * - A failed read keeps the last answer and sets `readError`
  * - Every add, edit and purge runs as the session `origin`: the core refuses one without it
  * - Every add and edit re-reads after it settles, then rejects with the call's error if it failed
@@ -51,7 +48,7 @@ onResourcesReset(() => purgedItems.set(NO_PURGED_ITEMS))
  */
 export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: string | null, isShown = true): BrainstormData {
   const repo = brainstormRef?.repo ?? null
-  const { answer, error: readError, refresh } = useFactoryRead("brainstorm.get", repo === null ? null : { repo }, { isShown, restMs: NOTICE_REST_MS })
+  const { answer, error: readError, refresh } = useFactoryRead(repo === null ? null : FACTORY_VIEWS.plansPanel.brainstorm(repo), { isShown })
   const purged = useStore(purgedItems)
   const brainstorm = useMemo(() => {
     if (answer === undefined) return null

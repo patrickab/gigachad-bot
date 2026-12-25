@@ -66,7 +66,7 @@ Facts:
 | [`BrainstormRef`](#interface-BrainstormRef) | type | ×3 | ×3 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:81` |
 | [`BrainstormFields`](#interface-BrainstormFields) | interface | ×2 | ×3 | The fields per record, the factory's items narrowed to what the frontend reads. Refs are item ids; `from` (parent ids)… | `src/frontend/lib/domain/brainstorm.ts:33-50` |
 | [`BrainstormGraphTokens`](#interface-BrainstormGraphTokens) | type | ×2 | ×2 | A graph node's tokens; `cacheRead` and `cacheWrite` absent from an older factory (unknown). | `src/frontend/lib/domain/brainstorm.ts:70` |
-| [`BrainstormIdea`](#interface-BrainstormIdea) | type | ×2 | ×5 |  | `src/frontend/lib/domain/brainstorm.ts:56` |
+| [`BrainstormIdea`](#interface-BrainstormIdea) | type | ×2 | ×4 |  | `src/frontend/lib/domain/brainstorm.ts:56` |
 | [`EditableRecordKind`](#interface-EditableRecordKind) | type | ×2 | ×4 | The records a card edits; plan notes are only shown. | `src/frontend/lib/domain/brainstorm.ts:22` |
 | [`BRAINSTORM_DIFF_TYPE`](#interface-BRAINSTORM_DIFF_TYPE) | constant | ×1 | ×1 | The Pi custom message type of the diff the supervisor received at a turn. | `src/frontend/lib/domain/brainstorm.ts:87` |
 | [`BrainstormPlan`](#interface-BrainstormPlan) | type | ×1 | ×4 |  | `src/frontend/lib/domain/brainstorm.ts:59` |
@@ -169,7 +169,7 @@ A graph node's tokens; `cacheRead` and `cacheWrite` absent from an older factory
 
 <a id="interface-BrainstormIdea"></a>
 
-**`BrainstormIdea`** · `src/frontend/lib/domain/brainstorm.ts:56` · type · ×2 files · ×5 uses
+**`BrainstormIdea`** · `src/frontend/lib/domain/brainstorm.ts:56` · type · ×2 files · ×4 uses
 
 ```ts
 export type BrainstormIdea

@@ -38,7 +38,7 @@ const WORK: WorkGraph = {
 }
 const PLAN_IDS = ["oldest", "base", "dropped", "left", "right", "join", "last"]
 const view = (openIds: string[] = [], changes: Partial<GraphView> = {}): GraphView =>
-  ({ shownPlanIds: new Set(PLAN_IDS), openIds: new Set(openIds), areEndedShown: false, ...changes })
+  ({ shownPlanIds: new Set(PLAN_IDS), openIds: new Set(openIds), areEndedShown: false, areParkedShown: false, ...changes })
 const cardIds = (graphView: GraphView, work = WORK) => visibleGraph(work, graphView).cards.map((card) => card.id)
 const connectionIds = (graphView: GraphView) => visibleGraph(WORK, graphView).connections.map(({ source, target }) => [source, target])
 
@@ -85,6 +85,16 @@ describe("visibleGraph", () => {
     const scope = { shownPlanIds: new Set(["ended", "next"]) }
     expect(cardIds(view([], scope), work).includes("ended")).toBe(isKept)
     expect(cardIds(view([], { shownPlanIds: new Set(["ended"]) }), work)).toEqual([])
+  })
+
+  it("draws and counts a parked plan only on request, and only then does it keep the ended plan it links to", () => {
+    const work = { nodes: [plan("ended", "done"), plan("aside", "parked", [link("ended", true)])] }
+    const scope = { shownPlanIds: new Set(["ended", "aside"]) }
+    expect(cardIds(view([], scope), work)).toEqual([])
+    expect(cardIds(view([], { ...scope, areParkedShown: true }), work)).toEqual(["ended", "aside"])
+    const counts = [false, true].map((areParkedShown) => visibleGraph(work, view([], { ...scope, areParkedShown })))
+    expect(counts.map(({ parkedPlanCount, endedPlanCount }) => [parkedPlanCount, endedPlanCount])).toEqual([[1, 1], [1, 0]])
+    expect(planCounts(work, scope.shownPlanIds)).toEqual([])
   })
 
   it("counts the folded plans of the scope alike in both switch positions", () => {
@@ -212,7 +222,7 @@ describe("nodeFacts", () => {
   })
   it("sums a running plan up by the phase of its one running wave, that wave and its share", () => {
     expect(cardSummary(work.nodes[0], facts, new Map(), 66 * 60_000)).toEqual({
-      label: "In review", tone: "running", issueTone: null, detail: "Active", progress: "37%", doneShare: 1.5 / 4, figures: "2 agents · 1h05m · $12.50",
+      label: "In review", tone: "review", issueTone: null, detail: "Active", progress: "37%", doneShare: 1.5 / 4, figures: "2 agents · 1h05m · $12.50",
     })
   })
   it("names the direct parts that run", () => {
@@ -310,6 +320,57 @@ describe("issues", () => {
   })
 })
 
+describe("words and tone of work under way and waiting", () => {
+  const graphWave = (state: string): BrainstormGraphNode =>
+    ({ kind: "wave", id: "wave", title: "wave", state, status: "building", cost: null, tokens: null, from: [], missing: [], needsOwner: false })
+  /** A running plan with one wave and its task, as each of the three reads. */
+  const looks = (waveChanges: Partial<WorkNode>, taskState: WorkNode["state"], stage = "building") => {
+    const work = { nodes: [
+      plan("plan", "running"), { ...wave("wave", "plan", "running"), ...waveChanges }, task("task", "wave", taskState),
+    ] }
+    const facts = nodeFacts(work, [graphWave(stage)])
+    return work.nodes.map((node) => {
+      const { label, tone } = nodeLook(node, facts)
+      return `${label} (${tone})`
+    })
+  }
+  const NOT_YET = "Waits, then starts (waiting)"
+  const waitingOn = (waitingFor: string): Partial<WorkNode> => ({ state: "waiting", waitingFor: waitingFor as WorkNode["waitingFor"] })
+
+  it.each<[string, Partial<WorkNode>, WorkNode["state"], string, string[]]>([
+    ["building", {}, "running", "building", ["Building (running)", "Building (running)", "Running (running)"]],
+    ["review", {}, "done", "reviewing", ["In review (review)", "In review (review)", "Finished (done)"]],
+    ["merging", {}, "done", "merging", ["Merging (merging)", "Merging (merging)", "Finished (done)"]],
+    ["a gate proof", waitingOn("proof"), "waiting", "building", ["Waits for gate proof (waiting)", "Waits for gate proof (waiting)", NOT_YET]],
+    ["cores", waitingOn("cores"), "waiting", "building", ["Waits for cores (waiting)", "Waits for cores (waiting)", NOT_YET]],
+    ["a work folder", waitingOn("pi-slot"), "done", "reviewing", ["Waits for work folder (waiting)", "Waits for work folder (waiting)", "Finished (done)"]],
+    ["a dependency", { state: "waiting" }, "waiting", "building", ["Waiting (waiting)", NOT_YET, NOT_YET]],
+    ["an unknown reason", waitingOn("moon"), "waiting", "building", ["Waiting (waiting)", NOT_YET, NOT_YET]],
+  ])("of a plan, its wave and task: %s", (_name, waveChanges, taskState, stage, expected) => {
+    expect(looks(waveChanges, taskState, stage)).toEqual(expected)
+  })
+
+  it("speaks an unknown reason with the factory's sentence, on the wave and its plan", () => {
+    const work = { nodes: [plan("plan", "running"), { ...wave("wave", "plan", "waiting"), ...waitingOn("moon"), why: "waits for the moon" }] }
+    const facts = nodeFacts(work, [])
+    const nodeById = new Map(work.nodes.map((node) => [node.id, node]))
+    expect(work.nodes.map((node) => cardSummary(node, facts, nodeById, 0).detail)).toEqual(["waits for the moon", "waits for the moon"])
+  })
+
+  it("keeps the plan running while an agent of its own works", () => {
+    const work = { nodes: [plan("plan", "running"), wave("wave", "plan", "waiting")] }
+    const architect: BrainstormGraphNode = {
+      ...graphWave("building"), kind: "agent", id: "architect", from: ["plan"], span: { start: new Date(0).toISOString(), end: null },
+    }
+    expect(nodeLook(work.nodes[0], nodeFacts(work, [architect])).tone).toBe("running")
+  })
+
+  it("names a parked plan as what a plan waits for, before its other dependencies", () => {
+    const nodes = [plan("busy", "running"), plan("aside", "parked"), plan("next", "waiting", [link("busy"), link("aside")])]
+    expect(waitLabel(nodes[2], new Map(nodes.map((node) => [node.id, node])))).toBe("After parked aside +1")
+  })
+})
+
 it("orders shown ended plans by their end, the latest first, behind all others", () => {
   const work: WorkGraph = { nodes: [plan("old", "done"), plan("new", "done"), plan("current", "running")] }
   const span = (minute: number): NodeFacts => ({
@@ -317,7 +378,7 @@ it("orders shown ended plans by their end, the latest first, behind all others",
     activeRoles: new Map(), agents: [], runningParts: [], issues: [], decisions: [],
   })
   const factsById = new Map([["old", span(1)], ["new", span(2)]])
-  expect(cardIds({ shownPlanIds: new Set(["old", "new", "current"]), openIds: new Set(), areEndedShown: true, factsById }, work))
+  expect(cardIds({ shownPlanIds: new Set(["old", "new", "current"]), openIds: new Set(), areEndedShown: true, areParkedShown: false, factsById }, work))
     .toEqual(["current", "new", "old"])
 })
 

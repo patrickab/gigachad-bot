@@ -3,6 +3,7 @@
 // - Forwards the request and reads the answer as they are; no field is validated, added or dropped.
 // - The gateway answers 200 to a stream before it asks the provider, so a provider's refusal of a streamed request
 //   arrives as a role-only chunk and a `StreamFailure`, not as a rejection.
+// - Each completion first asks whether the broker still listens: without it the gateway fails once its access token expires.
 // - A gateway that refuses the connection never saw the request, so the services are started again and it is sent once more.
 //   A connection lost later is not repeated: the provider may already have answered it.
 // - Works with `services.ts` (finding, starting and stopping OMP) and `chunks.ts` (the SSE answer).
@@ -70,7 +71,10 @@ export function createOmpBridge({ addresses, environment = process.env }: OmpBri
           signal,
         });
       };
-      const start = services.start();
+      let start = services.start();
+      await untilAborted(start, signal);
+      // A gateway outlives its broker and still accepts, so only asking the broker's address finds it gone.
+      if (!(await services.isBrokerListening())) start = services.restart(start);
       const response = await send(start).catch((error: unknown) => {
         if (signal.aborted || !isConnectionRefused(error)) throw error;
         return send(services.restart(start));

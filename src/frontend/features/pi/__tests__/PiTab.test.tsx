@@ -31,7 +31,10 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useSettings: () => ({ ocrModel: "" }),
   useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
 }))
-vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => () => {}, useRevealPanelTab: () => () => {} }))
+vi.mock("@/features/editor/FilePanel", () => ({
+  useOpenFile: () => () => {}, useRevealPanelTab: () => () => {},
+  PanelLauncher: ({ label }: { label: string }) => <button type="button">{`Panel: ${label}`}</button>,
+}))
 
 const PI: Harness = {
   id: "pi-bare", label: "Pi", capabilities: ["checkpoints"], available: true,
@@ -406,7 +409,7 @@ describe("PiTab", () => {
     expect(props).toHaveProperty("contextBreakdown", null)
   })
 
-  it("opens the agent's browser and the preview from the top bar, not from the composer", async () => {
+  it("offers the findings, the agent's browser and the preview in the side panel", async () => {
     const { id, turn, at } = userItem("i1", "turn-1", "")
     const browserCall: TranscriptItem = { id, turn, at, type: "tool_call", callId: "c1", name: "mcp__gigachad__browser", input: {} }
     backend.threads.set("t9", { summary: threadSummary("t9"), items: [browserCall] })
@@ -416,13 +419,12 @@ describe("PiTab", () => {
       state: "open", behind: 0, conflict: null, last_land: null, review: null, follow_up: null,
     }
     answerRoutes((path) => path === "/threads/t9/workspace" ? Response.json({ workspace, preview }) : null)
-    const panels = document.body.appendChild(document.createElement("div"))
-    render(<PiTab view={{ repo: "/w/repo", threadId: "t9" }} onViewChange={vi.fn()} {...TAB_PROPS} slots={{ ...topBarSlots(), panels }} />)
+    render(<PiTab view={{ repo: "/w/repo", threadId: "t9" }} onViewChange={vi.fn()} {...TAB_PROPS} />)
     socket()
 
-    // Each is there once, so not in the composer too
-    expect(panels).toContainElement(await screen.findByRole("button", { name: "Open the agent's browser" }))
-    expect(panels).toContainElement(await screen.findByRole("button", { name: "Open the preview" }))
+    expect(await screen.findByRole("button", { name: "Panel: Browser" })).toBeInTheDocument()
+    expect(await screen.findByRole("button", { name: "Panel: Preview" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Panel: Findings" })).toBeInTheDocument()
   })
 
   it("opens a forked turn's thread in the tab's place", async () => {

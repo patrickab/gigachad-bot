@@ -34,7 +34,7 @@ Facts:
 
 - [`src/frontend/features/mobile/factory/FactoryHome.tsx`](../mobile/factory/FactoryHome.tsx.md)
 - [`src/frontend/features/mobile/new/NewSession.tsx`](../mobile/new/NewSession.tsx.md)
-- [`src/frontend/features/mobile/sessions/SessionList.tsx`](../mobile/sessions/SessionList.tsx.md)
+- [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](../mobile/sessions/SessionsScreen.tsx.md)
 - [`src/frontend/features/mobile/sessions/sessionEntries.ts`](../mobile/sessions/sessionEntries.ts.md)
 - [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](../mobile/thread/ThreadScreen.tsx.md)
 - [`src/frontend/features/navigation/TabPicker.tsx`](../navigation/TabPicker.tsx.md)

@@ -18,12 +18,11 @@ import { useTabActive } from "@/contexts/TabContext"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { usePolling } from "@/hooks/usePolling"
-import { callFactory } from "@/lib/client"
+import { callFactory, FACTORY_VIEWS } from "@/lib/client"
 import { FACTORY_REPO, type FactoryPromotion, type FactoryReleaseStatus } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
 
 const RELEASE_PARAMS = { repo: FACTORY_REPO }
-const STATUS_REST_MS = 30_000
 const PROMOTING_POLL_MS = 3_000
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
@@ -42,7 +41,7 @@ function promotionBlocker(status: FactoryReleaseStatus): string | null {
 /** The latest `release.status`, kept current while shown, and the promotion this panel started or saw running. */
 function useReleaseStatus(isShown: boolean) {
   const isTabActive = useTabActive()
-  const { answer: status = null, error: problem, refresh } = useFactoryRead("release.status", RELEASE_PARAMS, { isShown, restMs: STATUS_REST_MS })
+  const { answer: status = null, error: problem, refresh } = useFactoryRead(FACTORY_VIEWS.releaseIndicator.status(FACTORY_REPO), { isShown })
   /** `startedAt` of the watched promotion, "" without one. */
   const [watchedStart, setWatchedStart] = useState("")
 

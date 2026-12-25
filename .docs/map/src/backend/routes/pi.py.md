@@ -65,9 +65,9 @@ Facts:
 | [`MemoryEditRequest`](#interface-MemoryEditRequest) | class | ×0 | ×0 | The plugin's `TopicEdit` list, passed on unchecked: the plugin answers a bad edit in its result. | `src/backend/routes/pi.py:201-204` |
 | [`PastedVideo`](#interface-PastedVideo) | class | ×0 | ×0 | A stored paste: `path` absolute, `mention` relative to the session folder (what the composer puts after `@`). | `src/backend/routes/pi.py:71-75` |
 | [`RepositoryOut`](#interface-RepositoryOut) | class | ×0 | ×0 |  | `src/backend/routes/pi.py:55-57` |
-| [`get_explorations`](#interface-get_explorations) | function | ×0 | ×0 | The explorations of the repository at folder *repo*, a worktree's under the repository it belongs to. | `src/backend/routes/pi.py:234-238` |
+| [`get_explorations`](#interface-get_explorations) | function | ×0 | ×0 | The explorations of the repository at folder *repo*, a worktree's under the repository it belongs to. | `src/backend/routes/pi.py:234-241` |
 | [`get_files`](#interface-get_files) | function | ×0 | ×0 | Files of *repo*, or of the absolute folder *cwd* of a workbench chat, for `@` completion: unranked (the UI ranks it),… | `src/backend/routes/pi.py:158-170` |
-| [`get_findings_overview`](#interface-get_findings_overview) | function | ×0 | ×0 | The findings of the exploration at *path* as Markdown. | `src/backend/routes/pi.py:242-244` |
+| [`get_findings_overview`](#interface-get_findings_overview) | function | ×0 | ×0 | The findings of the exploration at *path* as Markdown, with *session* ids only those these recorded. | `src/backend/routes/pi.py:245-249` |
 | [`get_memory_topic`](#interface-get_memory_topic) | function | ×0 | ×0 | The user memory's topic *path* with its facts. | `src/backend/routes/pi.py:222-224` |
 | [`get_memory_tree`](#interface-get_memory_tree) | function | ×0 | ×0 | The user memory's topics below *path*, the whole tree without it. | `src/backend/routes/pi.py:216-218` |
 | [`get_packages`](#interface-get_packages) | function | ×0 | ×0 |  | `src/backend/routes/pi.py:110-111` |
@@ -151,13 +151,15 @@ class RepositoryOut(BaseModel)
 
 <a id="interface-get_explorations"></a>
 
-**`get_explorations`** · `src/backend/routes/pi.py:234-238` · function · ×0 files · ×0 uses
+**`get_explorations`** · `src/backend/routes/pi.py:234-241` · function · ×0 files · ×0 uses
 
 ```python
-async def get_explorations(repo: str) -> genai_host.Explorations | JSONResponse
+async def get_explorations(repo: str, session: Annotated[list[str] | None, Query()] = None) -> genai_host.Explorations | JSONResponse
 ```
 
 The explorations of the repository at folder *repo*, a worktree's under the repository it belongs to.
+
+With *session* ids only those holding a finding one of these agent sessions recorded.
 
 <a id="interface-get_files"></a>
 
@@ -177,13 +179,15 @@ ranks it), cut to *limit* when given.
 
 <a id="interface-get_findings_overview"></a>
 
-**`get_findings_overview`** · `src/backend/routes/pi.py:242-244` · function · ×0 files · ×0 uses
+**`get_findings_overview`** · `src/backend/routes/pi.py:245-249` · function · ×0 files · ×0 uses
 
 ```python
-async def get_findings_overview(path: str) -> genai_host.FindingsOverview | JSONResponse
+async def get_findings_overview(
+    path: str, session: Annotated[list[str] | None, Query()] = None
+) -> genai_host.FindingsOverview | JSONResponse
 ```
 
-The findings of the exploration at *path* as Markdown.
+The findings of the exploration at *path* as Markdown, with *session* ids only those these recorded.
 
 <a id="interface-get_memory_topic"></a>
 

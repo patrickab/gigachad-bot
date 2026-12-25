@@ -14,7 +14,7 @@ function wave(id: string, fields: Partial<WorkWaveInput> = {}): WorkWaveInput {
   const stage = fields.stage ?? "building";
   const tasks = fields.tasks ?? [];
   const counts = { done: tasks.filter(({ state }) => state === "done").length, total: tasks.length };
-  return { id, tag: `p/${id}`, title: "feat", plan: "app/p", specifications: [], stage, reason: null, detail: null, after: [], interrupted: false, stuck: false, counts, isStarted: stage !== "queued", tasks, ...fields };
+  return { id, tag: `p/${id}`, title: "feat", plan: "app/p", specifications: [], stage, reason: null, detail: null, after: [], interrupted: false, stuck: false, counts, isStarted: stage !== "queued", isProofRunning: false, tasks, ...fields };
 }
 
 /** The nodes of the plans `plans`, each running unless `standings` says otherwise. */
@@ -73,6 +73,29 @@ describe("waves", () => {
   });
 });
 
+describe("waiting work", () => {
+  const coder = (key: string, state: WorkTaskInput["state"], fields: Partial<WorkTaskInput> = {}) => ({ ...task(key, state), ...fields });
+  const onCores = coder("a", "running", { waitingForSlot: "cores" });
+
+  test.each([
+    ["its base's proof runs", { isProofRunning: true }, "waiting", "proof"],
+    ["its base's proof failed", { stage: "blocked", reason: "gates" }, "stuck", undefined],
+    ["it waits for cores", { waitingForSlot: "cores" }, "waiting", "cores"],
+    ["it waits for a pi-slot, its task under review", { waitingForSlot: "pi-slot", tasks: [coder("a", "reviewing")] }, "waiting", "pi-slot"],
+    ["it waits for cores as its task does", { waitingForSlot: "cores", tasks: [onCores] }, "waiting", "cores"],
+    ["a task is at work beside the wait", { waitingForSlot: "cores", tasks: [onCores, coder("b", "running")] }, "running", undefined],
+  ] as const)("a wave, when %s: %j", (_, fields, state, awaited) => {
+    const node = nodeOf(nodesOf({ waves: [wave("w1", fields as Partial<WorkWaveInput>)] }), "w1");
+    expect([node.state, node.waitingFor]).toEqual([state, awaited]);
+  });
+
+  test("a task waits for its slot, one waiting for a dependency names none", () => {
+    const tasks = [coder("a", "running", { waitingForSlot: "pi-slot" }), task("b", "pending", ["a"])];
+    const nodes = nodesOf({ waves: [wave("w1", { tasks })] });
+    expect(["id-a", "id-b"].map((id) => [nodeOf(nodes, id).state, nodeOf(nodes, id).waitingFor])).toEqual([["waiting", "pi-slot"], ["waiting", undefined]]);
+  });
+});
+
 describe("tasks", () => {
   test("link by task id, fulfilled once merged; one behind a cancelled or blocked task is stuck, through others too", () => {
     const tasks = [task("a", "done"), task("b", "running", ["a", "a"]), task("c", "pending", ["a", "b"]), task("d", "blocked"), task("e", "pending", ["d"]), task("f", "pending", ["e"]), task("g", "pending", ["nowhere"])];
@@ -116,7 +139,8 @@ describe("progress", () => {
 });
 
 test.each([
-  ["draft", false, ["approve", "edit_links"]],
+  ["draft", false, ["approve", "edit_links", "park"]],
+  ["parked", false, ["unpark"]],
   ["waiting", false, ["withdraw", "edit_links"]],
   ["stuck", false, ["withdraw", "edit_links"]],
   ["stuck", true, []],

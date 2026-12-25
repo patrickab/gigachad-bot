@@ -71,6 +71,7 @@ Facts:
 | [`fetchBackendConfig`](system.ts.md#interface-fetchBackendConfig) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:4` |
 | [`fetchBranchMeta`](chat.ts.md#interface-fetchBranchMeta) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:5` |
 | [`fetchHarnesses`](threads.ts.md#interface-fetchHarnesses) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:18` |
+| [`fetchHosts`](system.ts.md#interface-fetchHosts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:4` |
 | [`fetchModels`](models.ts.md#interface-fetchModels) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`fetchPiCatalog`](models.ts.md#interface-fetchPiCatalog) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`fetchPrompts`](models.ts.md#interface-fetchPrompts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:3` |
@@ -180,6 +181,12 @@ Defined in [`src/frontend/lib/client/api/chat.ts`](chat.ts.md#interface-fetchBra
 **`fetchHarnesses`** · `src/frontend/lib/client/api/index.ts:18` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchHarnesses)
+
+<a id="interface-fetchHosts"></a>
+
+**`fetchHosts`** · `src/frontend/lib/client/api/index.ts:4` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/system.ts`](system.ts.md#interface-fetchHosts)
 
 <a id="interface-fetchModels"></a>
 

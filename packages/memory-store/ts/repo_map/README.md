@@ -574,13 +574,14 @@ isRenderedPath(".docs/map/ts.md");                                  // true
 
 - Start page: one entry per listed repository, in the listing's order
   - Available: its name, the first line of its root overview when it has one, and its number of files per state (unexplored, stale, check, current), linking to its graph
-    - Line and counts are derived in the page from the repository's graph; each entry fills as soon as its own graph arrived, a failed load shows its message in that entry
+    - Line and counts are the repository's summary, derived from its graph by the server (`/api/summary`) and by the static copy's page; each entry fills as soon as its own summary arrived, a failed load shows its message in that entry
   - Not available: its name, that it is not available and its last path; no link, never left out
-  - The list and the graphs are loaded again each time the start page is shown
+  - The list and the summaries are loaded again each time the start page is shown
 - Graph document of one repository (`/api/graph`): one node per file and per directory of its module map
   - Node id: a file's path, a directory's path plus `/`, the root `/`
   - State: a file's note state, a directory `unexplored` without overview, `stale` with stale reasons, else `current`
   - Edges: containment (directory to what is directly inside it) and imports (file to file it imports)
+  - No note or overview text, which a node's page holds; `viewsHash` changes the document when only such a text does
 
 ### Layout
 
@@ -698,13 +699,15 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
 
 - No loop, no timer, no event stream on the server: each request lists or reads at its moment, so an idle server reads nothing and a new or changed repository needs no restart
   - `/api/repositories` always reads fresh
-  - `/api/graph`, `/api/page` and `/api/search-index` answer from the last snapshot of the repository, one kept per repository and shared by the three, while a check at the request shows it unchanged; else the server reads the whole map again and keeps that. The answer equals a fresh read's
+  - `/api/graph`, `/api/summary`, `/api/page` and `/api/search-index` answer from the last snapshot of the repository, one kept per repository and shared by the four, while a check at the request shows it unchanged; else the server reads the whole map again and keeps that. The answer equals a fresh read's
     - The check compares inode, size, mtime and ctime of the git index, `.repomapignore`, every tree file and every store file but the parse cache
     - Requests arriving during a read share it; a failed read is not kept
-  - Trap: a write within the file system's timestamp granularity that keeps the size, during a read, goes unseen in all three answers; fetching again does not correct it, only the next change the check sees does
+  - Trap: a write within the file system's timestamp granularity that keeps the size, during a read, goes unseen in all four answers; fetching again does not correct it, only the next change the check sees does
 - While a repository's graph is shown, the page fetches it again in a loop, one fetch at a time
   - Pause after each fetch: at least 10 seconds and at least ten times that fetch's duration, so an open page costs a bounded share of one core
-  - An answer with the same text changes nothing; a different one is shown with layout and camera kept when the nodes and edges are the same, the selection kept, and a toast that the map was updated; kept pages and the search index are dropped
+  - The start page holds each summary it got with its revision and sends that when shown again; an unchanged repository is answered 304
+  - A graph answer names its revision (`ETag`, from the check's fingerprint and the server's start); the page sends the one it holds (`If-None-Match`), and while it is current the server answers 304 without building the graph
+  - An unchanged answer, or a graph with the same text, changes nothing; a different one is shown with layout and camera kept when the nodes and edges are the same, the selection kept, and a toast that the map was updated; kept pages and the search index are dropped
   - A failed fetch keeps the shown graph and marks the live indicator as not live; the loop goes on
   - The loop ends when the view leaves that repository
 - The static copy never reloads
@@ -723,11 +726,12 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
 | --- | --- |
 | `/`, `/index.html`, `/client.js`, `/styles.css`, `/vendor/<name>` | the page and its assets |
 | `/api/repositories` | the listing (`KnownRepository[]`) as JSON |
-| `/api/graph?repository=<name>` | that repository's graph as JSON |
+| `/api/graph?repository=<name>` | that repository's graph as JSON; 304 when `If-None-Match` names its revision |
+| `/api/summary?repository=<name>` | `{ overviewLine, fileCountByState }`, what the start page shows of the repository; 304 as the graph's route |
 | `/api/page?repository=<name>&node=<id>` | the node's page: its view of Views of the map at detail full (`FileMapView` or `DirectoryMapView`) as JSON; a directory's id ends with `/` (`node=src` names a file) |
 | `/api/search-index?repository=<name>` | `{ repository, entries }`, one entry `{ id, summary, text }` per graph node, sorted by id |
 
-- The three `/api/` routes with a parameter answer 404 `text/plain` for a missing parameter, an unknown name, a repository that is not available (naming its last path) or, for `/api/page`, a node id that is no directory (resp. file) of the map; 500 when the read fails
+- The four `/api/` routes with a parameter answer 404 `text/plain` for a missing parameter, an unknown name, a repository that is not available (naming its last path) or, for `/api/page`, a node id that is no directory (resp. file) of the map; 500 when the read fails
 - A repository name selects an entry of the listing by equality and is never joined into a path; a node id only selects a view of the read map; every string of a repository reaches the page escaped or as text
 - No request to another machine: a Content-Security-Policy names no remote origin, and the libraries are vendored under `ts/visualize/vendor/` with their licences; the page loads every `.js` of that directory
   - marked 12.0.2, DOMPurify 3.4.12, byte-identical to the packages' files

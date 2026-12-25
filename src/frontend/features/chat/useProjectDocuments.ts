@@ -45,15 +45,16 @@ export function useProjectDocuments({
   const handleDocumentSelect = useCallback(async (path: string) => {
     setDocumentOpen(false)
     setAttachError("")
-    // Canvas docs are attached as a rendered JPEG of their saved content
+    // Canvas docs are attached as a rendered JPEG of their saved content, which leaves their windows out
     if (path.endsWith(".canvas")) {
       try {
-        const blob = await renderCanvasTextToJpeg(await loadFileViewerText(path))
-        if (!blob) throw new Error("it holds no ink, text or images")
+        const picture = await renderCanvasTextToJpeg(await loadFileViewerText(path))
+        if (!picture) throw new Error("it holds no ink, text or images")
         const name = baseName(path).replace(/\.canvas$/, ".jpg")
-        const file = new File([blob], name, { type: "image/jpeg" })
+        const file = new File([picture.jpeg], name, { type: "image/jpeg" })
         const att = await uploadFile(chatId, file, projectSlug, true)
         chatInputRef.current?.addAttachment(att)
+        if (picture.isMissingWindows) setAttachError(`The picture of ${baseName(path)} is attached, its windows are left out`)
       } catch (cause) {
         setAttachError(`Could not attach ${baseName(path)}: ${errorMessage(cause, "unknown error")}`)
       }
@@ -99,7 +100,7 @@ export function useProjectDocuments({
     setDocumentOpen,
     projectDocuments,
     allDocuments,
-    /** Why the last canvas or architecture was not attached, empty when nothing failed. */
+    /** Why the last canvas or architecture was not attached, or what a canvas picture leaves out, else empty. */
     attachError,
     /** Absent while the project has no architecture sources to attach. */
     handleAttachArchitecture: architectureSources.length > 0 ? handleAttachArchitecture : undefined,

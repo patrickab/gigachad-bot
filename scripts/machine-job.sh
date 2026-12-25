@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs a project's job in a `screen` session reserved by `src/lib/machines.py`, on another machine or on this one.
+# Runs a project's job in a `tmux` or `screen` session reserved by `src/lib/machines.py`, on another machine or on this one.
 # - Run it in the project. Agents run it in their `terminal` tool, which shows the log and wakes them with the exit status
 # - `run`: copies what git does not ignore into a fresh folder, starts the command, then follows it
 # - `follow`: prints the log and exits with the job's status. The job does not depend on it: a lost connection is retried,
@@ -26,8 +26,19 @@ fail() {
     exit 1
 }
 
+# Finds the sessions as `_SESSIONS` in `src/lib/machines.py` does, which reserves them.
+read -r -d '' session_functions <<'SCRIPT' || true
+own_tmux() { env -u TMUX_TMPDIR tmux -L gigachad -f /dev/null "$@"; }
+in_tmux() { command -v tmux >/dev/null && own_tmux has-session -t "=$1" 2>/dev/null; }
+is_reserved() { in_tmux "$1" || { command -v screen >/dev/null && screen -ls | grep -qF ".$1"; }; }
+SCRIPT
+
 # Runs the script on stdin in bash on the machine, with the given words as its arguments.
 on_machine() {
+    { printf '%s\n' "$session_functions"; cat; } | run_bash "$@"
+}
+
+run_bash() {
     if [[ $machine == local ]]; then
         bash -s -- "$@"
     else
@@ -49,7 +60,7 @@ start_job() {
     on_machine "$project_folder" "$run_folder" "$session" <<'SCRIPT'
 set -eu
 cd
-screen -ls | grep -qF ".$3" || { echo "the reservation $3 has ended, request a new one" >&2; exit 1; }
+is_reserved "$3" || { echo "the reservation $3 has ended, request a new one" >&2; exit 1; }
 [ ! -e "$2/job.sh" ] || { echo "$3 already has a job" >&2; exit 1; }
 mkdir -p "$1/shared" "$2"
 SCRIPT
@@ -84,7 +95,13 @@ echo "\${PIPESTATUS[0]}" >job.exit.new && mv job.exit.new job.exit
 JOB
 : >"$run/job.log"
 # One word without quotes or spaces, whatever the home folder is called.
-screen -S "$3" -p 0 -X stuff "bash ~/$(printf %q "$2")/job.sh; exit^M"
+typed="bash ~/$(printf %q "$2")/job.sh; exit"
+if in_tmux "$3"; then
+    own_tmux send-keys -t "=$3:" -l "$typed"
+    own_tmux send-keys -t "=$3:" Enter
+else
+    screen -S "$3" -p 0 -X stuff "$typed^M"
+fi
 SCRIPT
     echo "machine-job: started on $machine in ~/$run_folder"
 }
@@ -104,7 +121,7 @@ while true; do
     ended=
     # Looked up before the log is read, so nothing written before the end is missed.
     [ ! -e job.exit ] || ended=0
-    [ -n "$ended" ] || screen -ls | grep -qF ".$2" || { [ -e job.exit ] && ended=0 || ended=4; }
+    [ -n "$ended" ] || is_reserved "$2" || { [ -e job.exit ] && ended=0 || ended=4; }
     size=$(stat -c %s job.log)
     if [ "$size" -gt "$offset" ]; then
         tail -c +$((offset + 1)) job.log | head -c $((size - offset)) || exit 255
@@ -190,7 +207,7 @@ case $action in
         ;;
     follow) cd "$(git rev-parse --show-toplevel)" ;;
     stop)
-        on_machine "$session" <<<'screen -S "$1" -X quit'
+        on_machine "$session" <<<'if in_tmux "$1"; then own_tmux kill-session -t "=$1"; else screen -S "$1" -X quit; fi'
         exit
         ;;
     *) usage ;;

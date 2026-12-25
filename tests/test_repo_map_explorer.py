@@ -12,7 +12,11 @@ from tests.support.routes import request_identity, route_client
 
 class RepoMapExplorerTests(unittest.TestCase):
     def get(
-        self, path: str, answer: httpx.Response | Exception, has_host_access: bool = True
+        self,
+        path: str,
+        answer: httpx.Response | Exception,
+        has_host_access: bool = True,
+        headers: dict[str, str] | None = None,
     ) -> tuple[httpx.Response, list[httpx.Request]]:
         requests: list[httpx.Request] = []
 
@@ -25,7 +29,7 @@ class RepoMapExplorerTests(unittest.TestCase):
         overrides = {get_request_identity: request_identity(has_host_access)}
         client = route_client(repo_map.router, overrides=overrides)
         with patch.object(repo_map.explorer, "transport", httpx.MockTransport(handle)), client:
-            return client.get(path), requests
+            return client.get(path, headers=headers), requests
 
     def test_the_page_keeps_its_content_type(self) -> None:
         page = httpx.Response(200, text="<html></html>", headers={"content-type": "text/html; charset=utf-8"})
@@ -33,6 +37,12 @@ class RepoMapExplorerTests(unittest.TestCase):
         self.assertEqual((response.status_code, response.text), (200, "<html></html>"))
         self.assertEqual(response.headers["content-type"], "text/html; charset=utf-8")
         self.assertEqual(requests[0].url.path, "/")
+
+    def test_a_held_revision_is_revalidated_by_the_explorer(self) -> None:
+        unchanged = httpx.Response(304, headers={"etag": '"r1"'})
+        response, requests = self.get("/api/repo-map/explorer/api/graph", unchanged, headers={"if-none-match": 'W/"r1"'})
+        self.assertEqual(requests[0].headers["if-none-match"], '"r1"')
+        self.assertEqual((response.status_code, response.headers["etag"]), (304, 'W/"r1"'))
 
     def test_a_document_request_keeps_its_path_and_query(self) -> None:
         response, requests = self.get("/api/repo-map/explorer/api/page?repository=a%20b&node=src%2Flib", httpx.Response(200, json={}))

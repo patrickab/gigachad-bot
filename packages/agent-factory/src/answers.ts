@@ -378,17 +378,18 @@ export type GraphNode = { kind: GraphNodeKind; id: string; title: string; state:
 export type BrainstormGraph = { nodes: GraphNode[]; roots: string[] };
 export type WorkKind = "plan" | "wave" | "task";
 /**
- * draft: a plan the owner has not approved. waiting: starts by itself once every `after` link is fulfilled.
+ * draft: a plan the owner has not approved. parked: such a plan set aside by the owner.
+ * waiting: starts by itself once every `after` link is fulfilled, or once what `waitingFor` names is there.
  * ready: nothing left to wait for, not started yet (short-lived). running: started, not final.
  * done: a landed plan, a merged wave, a merged task. cancelled: final without result.
  * stuck: does not go on by itself (a failed landing, a refused start, a blocked wave, a blocked task, or waiting
  * behind a dependency that is cancelled or stuck).
  */
-export type WorkState = "draft" | "waiting" | "ready" | "running" | "done" | "cancelled" | "stuck";
+export type WorkState = "draft" | "parked" | "waiting" | "ready" | "running" | "done" | "cancelled" | "stuck";
 /** `fulfilled`: the dependency no longer holds the node back. `reason`: the text stored with a plan's link; null without one and for waves and tasks. */
 export type WorkLink = { id: string; reason: string | null; fulfilled: boolean };
 /** What the owner may do to the node now through `brainstorm.call` (contract plan-links). */
-export type WorkAction = "approve" | "withdraw" | "edit_links";
+export type WorkAction = "approve" | "withdraw" | "edit_links" | "park" | "unpark";
 export type WorkNode = {
   kind: WorkKind;
   id: string;
@@ -396,6 +397,8 @@ export type WorkNode = {
   state: WorkState;
   /** One sentence for the owner on what a `stuck` node needs or a `waiting` node waits for; null when the state says it all. */
   why: string | null;
+  /** Only on a `waiting` wave or task that waits for no `after` link: a gate proof, cores or a work folder. Absent otherwise. */
+  waitingFor?: "proof" | SlotWait;
   /** Parts finished of parts known; null while none is known. */
   progress: { done: number; total: number } | null;
   /** The id of the node that holds it: null for a plan, a plan for a wave, a wave for a task. */

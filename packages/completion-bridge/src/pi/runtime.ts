@@ -93,3 +93,9 @@ export function reloadingPiRuntime(): () => Promise<Models> {
     return current;
   };
 }
+
+/** Renews `provider`'s OAuth login under Pi's file lock unless it stays valid for `minValidityMs`; does nothing without one. */
+export async function renewLogin(provider: string, minValidityMs: number): Promise<void> {
+  const runtime = await ModelRuntime.create({ allowModelNetwork: false, refreshOnCreate: false });
+  await runtime.getAuth(provider, { minOAuthValidityMs: minValidityMs });
+}

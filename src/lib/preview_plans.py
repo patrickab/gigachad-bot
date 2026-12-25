@@ -1,11 +1,15 @@
 """Feed a running preview with the owner's present plans, so that the plan graph is judged in the real app.
 
 - Run as `factory/preview.sh plans <preview url>`; `factory/preview.sh start` feeds the review preview the same way
-- Invariant: nothing a fed preview does changes the owner's stores, repositories or running agents. Reads go to the real
-  factory, so waves, agents and costs are the live ones; every write lands in a copy or is refused
+- Invariant: nothing a fed preview does changes the owner's stores, repositories, wave homes or running agents. Reads go
+  to the real factory; every write lands in a copy or is refused
 - The copy: the brainstorm's logs and, of the plan stores its plans name, `plan.jsonl` and each wave's `wave.jsonl`, in
   the preview's own `MEMORY_STORE_ROOT`. Recorded repository paths become throwaway repositories of the same name (a
   store is named after its repository's folder) without a `factory.yaml`, for which the factory refuses to start a plan
+- The factory takes a plan store's wave only when `<factory home>/waves/<id>` leads to the home in that store: the read
+  factory home has a `waves/` of its own whose links lead to the copied homes, the other entries to the owner's
+- Live: tasks, running processes and what a wave's home holds beside its log (linked). A copy's state: each wave's log,
+  so a wave's own progress since the feeding is not shown, nor is a wave declared since
 - The copied records belong to no session: a thread of the preview may then change them, as their own sessions may
 - A repository that is gone stays gone in the copy: its plans read as stuck there as well
 - `factory/preview_factory.py` stands in for the `factory` command: `lib.factory_preview` puts `STAND_IN_FOLDER` first on
@@ -78,6 +82,11 @@ class FedFolders:
         return self.root / "repositories"
 
     @property
+    def read_agent_dir(self) -> Path:
+        """The agent folder the stand-in reads the factory from."""
+        return self.root / "read-agent"
+
+    @property
     def stand_in(self) -> Path:
         return self.data_dir / STAND_IN_FOLDER / "factory"
 
@@ -121,8 +130,10 @@ def write_fed_data(source: PlanSource, folders: FedFolders) -> int:
     _install_stand_in(source, folders, fed_stores=[brainstorm, *sorted(plan_stores)])
     _create_repository(folders.copy_of(str(source.repository)))
     _copy_brainstorm(source.stores / brainstorm, folders.stores / brainstorm, folders)
+    copied_homes: dict[Path, Path] = {}
     for store in plan_stores:
-        _copy_plan_store(source.stores / store, folders.stores / store, folders)
+        copied_homes |= _copy_plan_store(source.stores / store, folders.stores / store, folders)
+    _link_waves(source.agent_dir / "factory" / "waves", folders.read_agent_dir / "factory" / "waves", copied_homes)
     purged_ids = {change["id"] for change in plan_changes if change["op"] == "purge"}
     return len({change["id"] for change in plan_changes} - purged_ids)
 
@@ -184,7 +195,7 @@ def _plan_source(repository: Path, environment: dict[str, str]) -> PlanSource:
 
 def _install_stand_in(source: PlanSource, folders: FedFolders, fed_stores: list[str]) -> None:
     """Write the stand-in, what it runs with, and last the command itself."""
-    read_agent_dir, copy_agent_dir = folders.root / "read-agent", folders.root / "copy-agent"
+    read_agent_dir, copy_agent_dir = folders.read_agent_dir, folders.root / "copy-agent"
     git_only = folders.root / "git-only"
     git = shutil.which("git")
     if git is None:
@@ -221,7 +232,7 @@ def _link_factory_home(real: Path, read_home: Path, copy_home: Path) -> None:
             subprocess.run(["cp", "-a", "--reflink=auto", str(entry), str(target)], check=True)
         elif entry.name == "agents.yaml":
             target.write_text(_agents_without_engine(entry))
-        elif entry.name == "brainstorm-sessions":
+        elif entry.name in ("brainstorm-sessions", "waves"):
             continue
         elif entry.is_dir():
             target.symlink_to(entry)
@@ -249,11 +260,25 @@ def _copy_brainstorm(source: Path, target: Path, folders: FedFolders) -> None:
         _write_lines(target / "run" / log.name, changes)
 
 
-def _copy_plan_store(source: Path, target: Path, folders: FedFolders) -> None:
-    """Copy a plan store's log and its waves' logs; a store its plan claims but that was never made has none."""
+def _link_waves(real: Path, read: Path, copied_homes: dict[Path, Path]) -> None:
+    """The *read* home's `waves/`: links to the *real* one's entries, a wave of *copied_homes* to its copy instead."""
+    read.mkdir()
+    for entry in real.iterdir():
+        target = read / entry.name
+        if entry.name == "index":  # reading a wave adds to its caches
+            subprocess.run(["cp", "-a", "--reflink=auto", str(entry), str(target)], check=True)
+        else:
+            target.symlink_to(copied_homes.get(entry.resolve(), entry))
+
+
+def _copy_plan_store(source: Path, target: Path, folders: FedFolders) -> dict[Path, Path]:
+    """Copy a plan store's log and its waves' logs; each wave's home, resolved, with the home of its copy.
+
+    A store its plan claims but that was never made has none.
+    """
     plan_log = source / "run" / "plan.jsonl"
     if not plan_log.exists():
-        return
+        return {}
     events = [json.loads(line) for line in plan_log.read_text().splitlines()]
     declared = events[0]["data"]
     declared["repo"] = _moved_repository(declared["repo"], folders)
@@ -262,16 +287,30 @@ def _copy_plan_store(source: Path, target: Path, folders: FedFolders) -> None:
     (target / "run").mkdir(parents=True)
     _write_lines(target / "run" / "plan.jsonl", events)
 
+    copied_homes = {}
     for home, subfolders, files in os.walk(source / "run" / "waves"):
         if "wave.jsonl" not in files:
             continue
-        subfolders.clear()  # the wave's sessions and reviews
-        declaration_line, *event_lines = Path(home, "wave.jsonl").read_text().splitlines(keepends=True)
-        declaration = json.loads(declaration_line)
-        declaration["data"]["repo"] = _moved_repository(declaration["data"]["repo"], folders)
-        wave_log = target / Path(home).relative_to(source) / "wave.jsonl"
-        wave_log.parent.mkdir(parents=True)
-        wave_log.write_text(json.dumps(declaration) + "\n" + "".join(event_lines))
+        subfolders.clear()
+        copy = target / Path(home).relative_to(source)
+        _copy_wave_home(Path(home), copy, folders)
+        copied_homes[Path(home).resolve()] = copy
+    return copied_homes
+
+
+def _copy_wave_home(home: Path, copy: Path, folders: FedFolders) -> None:
+    """Copy a wave's log; link what else its home holds, but for the log's kept fold and the sessions.
+
+    Sessions are recorded by their own paths, which lead to the owner's home.
+    """
+    declaration_line, *event_lines = (home / "wave.jsonl").read_text().splitlines(keepends=True)
+    declaration = json.loads(declaration_line)
+    declaration["data"]["repo"] = _moved_repository(declaration["data"]["repo"], folders)
+    copy.mkdir(parents=True)
+    (copy / "wave.jsonl").write_text(json.dumps(declaration) + "\n" + "".join(event_lines))
+    for entry in home.iterdir():
+        if not entry.name.startswith("wave.") and entry.name != "sessions":
+            (copy / entry.name).symlink_to(entry)
 
 
 def _moved_repository(recorded: str, folders: FedFolders) -> str:

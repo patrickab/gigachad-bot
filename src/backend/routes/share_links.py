@@ -141,8 +141,8 @@ async def stream_shared_canvas(
 
 
 async def _until_revoked(
-    updates: AsyncGenerator[list[CanvasBatch]], secret: str, grant: ShareGrant,
-) -> AsyncGenerator[list[CanvasBatch]]:
+    updates: AsyncGenerator[list[CanvasBatch] | None], secret: str, grant: ShareGrant,
+) -> AsyncGenerator[list[CanvasBatch] | None]:
     """Pass updates on while the secret still grants this canvas: a revoked or rotated link receives nothing more.
 
     Revoking publishes no change, so an idle stream ends at the canvas's next change, before delivering it.

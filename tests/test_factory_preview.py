@@ -11,6 +11,8 @@
 """
 
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
@@ -343,6 +345,94 @@ def test_a_start_that_cannot_run_leaves_nothing(tmp_path, previews):
     assert [entry.name for entry in previews.iterdir()] == ["lock"]
 
 
+@dataclass(frozen=True)
+class SlowSetup:
+    """A preview section whose setup stays in its slow part until `release`."""
+
+    runs: Path
+    released: Path
+
+    def section(self) -> dict[str, Any]:
+        line = f"echo run >> {self.runs}; while [ ! -e {self.released} ]; do sleep 0.05; done"
+        return {**SERVED, "setup": [["sh", "-c", line]]}
+
+    def wait_until_entered(self, count: int = 1) -> None:
+        deadline = time.monotonic() + 10
+        while not self.runs.exists() or len(self.runs.read_text().splitlines()) < count:
+            assert time.monotonic() < deadline, "the setup did not begin"
+            time.sleep(0.05)
+
+    def release(self) -> None:
+        self.released.touch()
+
+
+@pytest.fixture
+def slow_setup(tmp_path) -> Iterator[SlowSetup]:
+    setup = SlowSetup(runs=tmp_path / "setup-runs", released=tmp_path / "setup-released")
+    yield setup
+    setup.release()
+
+
+@pytest.fixture
+def threads(slow_setup) -> Iterator[ThreadPoolExecutor]:
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        yield executor
+        slow_setup.release()
+
+
+def test_a_preview_in_its_slow_setup_holds_back_no_other_preview(tmp_path, slow_setup, threads):
+    slow = _task(tmp_path, slow_setup.section(), "slow0001")
+    other = _task(tmp_path, SERVED, "other001")
+    slow_start = threads.submit(start_preview, slow)
+    slow_setup.wait_until_entered()
+
+    assert threads.submit(start_preview, other).result(timeout=10).state == "starting"
+    assert threads.submit(start_preview, other).result(timeout=10).state in ("starting", "ready")
+    assert get_preview(slow.id).state == "starting"
+    assert not slow_start.done()
+    assert _state(slow.id).ports["web"] != _state(other.id).ports["web"]
+
+
+def test_previews_in_their_setup_at_once_get_different_ports(tmp_path, slow_setup, threads):
+    tasks = [_task(tmp_path, slow_setup.section(), f"both000{number}") for number in range(3)]
+
+    starts = [threads.submit(start_preview, task) for task in tasks]
+    slow_setup.wait_until_entered(count=3)
+
+    assert len({_state(task.id).ports["web"] for task in tasks}) == 3
+    slow_setup.release()
+    assert [start.result(timeout=10).state for start in starts] == ["starting"] * 3
+
+
+def test_two_starts_of_a_preview_run_one_after_the_other(tmp_path, slow_setup, threads):
+    task = _task(tmp_path, slow_setup.section())
+    first = threads.submit(start_preview, task)
+    slow_setup.wait_until_entered()
+
+    second = threads.submit(start_preview, task)
+
+    with pytest.raises(TimeoutError):
+        second.result(timeout=0.5)
+    slow_setup.release()
+    assert first.result(timeout=10).state == "starting"
+    assert second.result(timeout=10).state in ("starting", "ready")
+    assert slow_setup.runs.read_text() == "run\n"
+
+
+def test_a_preview_stopped_during_its_setup_stays_stopped(tmp_path, previews, slow_setup, threads):
+    task = _task(tmp_path, slow_setup.section())
+    start = threads.submit(start_preview, task)
+    slow_setup.wait_until_entered()
+
+    stop = threads.submit(stop_preview, task.id)
+    slow_setup.release()
+    start.result(timeout=10)
+    stop.result(timeout=20)
+
+    assert get_preview(task.id) is None
+    assert not (previews / task.id).exists()
+
+
 def test_a_preview_with_a_database_gets_an_empty_one_named_after_the_task_and_stop_drops_it(tmp_path, monkeypatch, database_url):
     monkeypatch.setenv("GIGACHAD_DATABASE_URL", database_url)
     # Preview databases are server-wide: a suite running beside this one must not get the same name.
@@ -602,6 +692,7 @@ def test_a_review_stop_frees_what_its_start_took_spares_the_ui_preview_and_may_r
 
 PLAN_STORE = "app/faster-start"
 WAVE_LOG = Path(PLAN_STORE, "run", "waves", "faster-start", "1", "0a1b2c3d", "wave.jsonl")
+WAVE_ID = "0a1b2c3d-0000-4000-8000-000000000000"
 REAL_FACTORY = """
 import json, os, sys
 with open(os.environ["FACTORY_CALLS"], "a") as calls:
@@ -642,6 +733,7 @@ def owner(tmp_path, monkeypatch) -> preview_plans.PlanSource:
     agent_dir = tmp_path / "owner" / "agent"
     (agent_dir / "factory" / "waves").mkdir(parents=True)
     (agent_dir / "factory" / "brainstorm-sessions").mkdir()
+    (agent_dir / "factory" / "waves" / WAVE_ID).symlink_to(stores / WAVE_LOG.parent)
     real_factory = tmp_path / "owner" / "factory.py"
     real_factory.write_text(REAL_FACTORY)
     monkeypatch.setenv("FACTORY_CALLS", str(tmp_path / "calls.jsonl"))
@@ -721,6 +813,21 @@ def test_a_fed_preview_reads_the_real_factory_and_changes_its_copy_without_reach
     assert (Path(read_call["home"]) / "factory" / "waves").exists()
     assert os.listdir(Path(change_call["home"]) / "factory") == ["brainstorm-sessions"]
     assert os.listdir(change_call["path"]) == ["git"]
+
+
+def test_the_fed_factory_home_links_each_copied_wave_to_its_home_in_the_previews_store(tmp_path, owner):
+    before = _files(tmp_path / "owner")
+    data_dir = tmp_path / "data"
+    folders = preview_plans.FedFolders(data_dir, data_dir / "memory_store")
+
+    preview_plans.write_fed_data(owner, folders)
+    _call_stand_in(folders, "waves.get", "{}", "--json")
+
+    (read_call,) = _real_calls()
+    fed_link = Path(read_call["home"], "factory", "waves", WAVE_ID)
+    assert fed_link.resolve() == (folders.stores / WAVE_LOG.parent).resolve()
+    assert (owner.agent_dir / "factory" / "waves" / WAVE_ID).resolve() == (owner.stores / WAVE_LOG.parent).resolve()
+    assert _files(tmp_path / "owner") == before
 
 
 def test_a_preview_whose_backend_does_not_use_the_stand_in_keeps_nothing_it_was_fed(tmp_path, owner, monkeypatch):

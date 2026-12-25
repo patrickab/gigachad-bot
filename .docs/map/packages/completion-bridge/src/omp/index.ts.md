@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - A completion adapter, or nothing when OMP or its credential store is missing or it is switched off
 - Upstream errors with their status and their whole JSON body
+- A broker that no longer listens is started again before the request is sent
 - A request whose connection the gateway refuses is sent once more after the services were started again
 
 Invariants:
@@ -19,6 +20,7 @@ Invariants:
 - Only a refused connection leads to a second send; an abort, an error status or a connection lost later does not, as the provider may already have answered
 
 Facts:
+- The broker is checked on every completion: a gateway outlives its broker and still accepts, and fails only once its cached access token expires
 - The gateway answers 200 to a stream before it asks the provider, so a refused streamed request arrives as a role-only chunk and a failure without a status, not as a rejection
 - A refused connection is recognised by the error code `ECONNREFUSED` that Bun's fetch sets
 
@@ -36,19 +38,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OmpAddresses`](services.ts.md#interface-OmpAddresses) | re-export | ×0 | ×0 | from packages/completion-bridge/src/omp/services.ts | `packages/completion-bridge/src/omp/index.ts:13` |
-| [`OmpBridgeOptions`](#interface-OmpBridgeOptions) | type | ×0 | ×0 |  | `packages/completion-bridge/src/omp/index.ts:15-20` |
-| [`createOmpBridge`](#interface-createOmpBridge) | function | ×0 | ×0 | Completions through the OMP gateway, or undefined when `omp` or its credential store is missing or… | `packages/completion-bridge/src/omp/index.ts:56-85` |
+| [`OmpAddresses`](services.ts.md#interface-OmpAddresses) | re-export | ×0 | ×0 | from packages/completion-bridge/src/omp/services.ts | `packages/completion-bridge/src/omp/index.ts:14` |
+| [`OmpBridgeOptions`](#interface-OmpBridgeOptions) | type | ×0 | ×0 |  | `packages/completion-bridge/src/omp/index.ts:16-21` |
+| [`createOmpBridge`](#interface-createOmpBridge) | function | ×0 | ×0 | Completions through the OMP gateway, or undefined when `omp` or its credential store is missing or… | `packages/completion-bridge/src/omp/index.ts:57-89` |
 
 <a id="interface-OmpAddresses"></a>
 
-**`OmpAddresses`** · `packages/completion-bridge/src/omp/index.ts:13` · re-export · ×0 files · ×0 uses
+**`OmpAddresses`** · `packages/completion-bridge/src/omp/index.ts:14` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/completion-bridge/src/omp/services.ts`](services.ts.md#interface-OmpAddresses)
 
 <a id="interface-OmpBridgeOptions"></a>
 
-**`OmpBridgeOptions`** · `packages/completion-bridge/src/omp/index.ts:15-20` · type · ×0 files · ×0 uses
+**`OmpBridgeOptions`** · `packages/completion-bridge/src/omp/index.ts:16-21` · type · ×0 files · ×0 uses
 
 ```ts
 export type OmpBridgeOptions
@@ -56,7 +58,7 @@ export type OmpBridgeOptions
 
 <a id="interface-createOmpBridge"></a>
 
-**`createOmpBridge`** · `packages/completion-bridge/src/omp/index.ts:56-85` · function · ×0 files · ×0 uses
+**`createOmpBridge`** · `packages/completion-bridge/src/omp/index.ts:57-89` · function · ×0 files · ×0 uses
 
 ```ts
 export function createOmpBridge({ addresses, environment = process.env }: OmpBridgeOptions): Completer | undefined

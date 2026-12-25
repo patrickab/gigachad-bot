@@ -20,7 +20,7 @@ Invariants:
 
 Facts:
 - Only questions of cards whose dot is `needsYou` count, so those of parked cards stay out
-- A plan without specifications is not offered for approval
+- A plan is not offered for approval when it has no specifications or is approved, started, cancelled or parked
 - Lettered options are recognised only as `(a) … (b) …` in order from `a`, at least two and at most up to `h`
 - An ask belongs to its task, else its wave; one that names only a session or a node outside the work graph is in the inbox alone
 - A brainstorm question is filed under every plan that lists it as open

@@ -1,20 +1,22 @@
 // The `browser` tool and its agent-browser adapter, called as the tool server calls it, with agent-browser replaced by
-// an injected runner that answers like the CLI (no Chrome, no daemon); captures are PNGs the fake writes to a temp dir.
+// an injected runner that answers like the CLI (no Chrome, no daemon); captures are PNGs the fake writes to the given
+// `--screenshot-dir`, else to a shared folder as the CLI does.
 // harness-bridge turns `ToolResult.images` into MCP image content; these tests read the images from the result.
+import { Glob } from "bun";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { Json, SessionId } from "harness-bridge";
 import type { Tool, ToolContext, ToolResult } from "harness-bridge/tools";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { PhotonImage } from "@silvia-odwyer/photon-node";
 import { createBrowserTools } from "../../src/tools/browser";
 import { type AgentBrowser, type BrowserCommandOutput, createBrowserSessions, gpuSettings } from "../../src/tools/browserSessions";
 
 const TEST_SESSION = "browser-test-session" as SessionId;
 
-const SESSION_FLAG_COUNT = 4; // --session <name> --profile <directory>
+const SESSION_FLAG_COUNT = 6; // --session <name> --profile <directory> --screenshot-dir <directory>
 const BUDGETS = { low: 150_000, medium: 400_000, high: 1_000_000 };
 
 /** Answers agent-browser's CLI; `restart()` acts as an idle shutdown: next start launches anew on another port. */
@@ -27,9 +29,12 @@ class FakeAgentBrowser {
   plainStdout = "ok";
   /** The `--profile` directory of the last session command. */
   profileDirectory = "";
+  private screenshotDirectory: string;
   private captureCount = 0;
 
-  constructor(private readonly captureDirectory: string) {}
+  constructor(private readonly sharedDirectory: string) {
+    this.screenshotDirectory = sharedDirectory;
+  }
 
   restart(): void {
     this.isRunning = false;
@@ -40,7 +45,9 @@ class FakeAgentBrowser {
     if (args[0] === "--version") return { stdout: "agent-browser 0.45.1\n", stderr: "", exitCode: 0 };
     if (args.join(" ") === "--json session list") return this.runningSessions();
     const command = args.slice(SESSION_FLAG_COUNT);
-    this.profileDirectory = args[SESSION_FLAG_COUNT - 1];
+    const flagValue = (flag: string) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
+    this.profileDirectory = flagValue("--profile")!;
+    this.screenshotDirectory = flagValue("--screenshot-dir") ?? this.sharedDirectory;
     this.commands.push(command);
     if (command[0] === "close") this.isRunning = false;
     if (command[0] !== "--json") return { stdout: this.plainStdout, stderr: "", exitCode: 0 };
@@ -68,7 +75,7 @@ class FakeAgentBrowser {
     const { width, height } = this.captureSize;
     const image = new PhotonImage(new Uint8Array(width * height * 4).fill(128), width, height);
     this.captureCount += 1;
-    const path = join(this.captureDirectory, `capture-${this.captureCount}.png`);
+    const path = join(this.screenshotDirectory, `capture-${this.captureCount}.png`);
     await Bun.write(path, image.get_bytes());
     image.free();
     return path;
@@ -242,6 +249,15 @@ describe("while a human holds control", () => {
     expect(result.isError).toBe(false);
     expect(sessions.control(TEST_SESSION)).toEqual({ holder: "agent", isAgentActing: false, lastAgentActionAt: expect.any(String) });
   });
+});
+
+test("screenshots lie in the session's profile and are gone once the session is closed", async () => {
+  const captures = () => Array.from(new Glob("**/*.png").scanSync({ cwd: directory, absolute: true, dot: true }));
+  await callBrowser({ command: "screenshot" });
+  expect(captures().map(dirname)).toEqual([join(agentBrowser.profileDirectory, "screenshots")]);
+
+  await sessions.close(TEST_SESSION);
+  expect(captures()).toEqual([]);
 });
 
 test("the stream port is read anew after agent-browser restarted", async () => {

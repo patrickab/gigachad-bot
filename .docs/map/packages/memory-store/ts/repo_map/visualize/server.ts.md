@@ -6,10 +6,11 @@ Lets a person browse repository maps in a browser. Map data is read, or the kept
 
 Consumes:
 - The loaded viewer assets, passed in as a value
-- The listing of known repositories and the graph module's reader for graphs, pages and search indexes
+- The listing of known repositories and the graph module's reader for graphs, summaries, pages and search indexes
 
 Provides:
-- The routes `/api/repositories`, `/api/graph`, `/api/page` and `/api/search-index`, beside the page and its assets
+- The routes `/api/repositories`, `/api/graph`, `/api/summary`, `/api/page` and `/api/search-index`, beside the page and its assets
+- Graph and summary answers carry the repository's revision as `ETag`; a request naming it in `If-None-Match` gets 304 without a body
 - A handle with the bound URL, whether it is loopback only, and a stop that closes all connections
 - The one check of a valid extra host name, shared with the command line
 
@@ -28,6 +29,7 @@ Facts:
 - Extra allowed hosts are for a local reverse proxy: they match with any port and never switch the check off
 - Bound to an unspecified address, it accepts `localhost` and any IP literal with the bound port, but no other name unless allowed
 - The request method is not checked: every method is answered like GET
+- `If-None-Match` is compared as one value with its quotes removed; a list or a weak tag never matches
 
 ## Directory
 
@@ -47,14 +49,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isValidAllowedHost`](#interface-isValidAllowedHost) | function | ×1 | ×1 | Whether `entry` is a valid entry of `ViewerOptions.allowedHosts`. | `packages/memory-store/ts/repo_map/visualize/server.ts:226-228` |
-| [`startViewer`](#interface-startViewer) | function | ×1 | ×1 | Serve the viewer until stop(); rejects for an invalid host or allowed host, an address that cannot be bound or no free… | `packages/memory-store/ts/repo_map/visualize/server.ts:263-290` |
-| [`Viewer`](#interface-Viewer) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/server.ts:59-66` |
-| [`ViewerOptions`](#interface-ViewerOptions) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/server.ts:47-57` |
+| [`isValidAllowedHost`](#interface-isValidAllowedHost) | function | ×1 | ×1 | Whether `entry` is a valid entry of `ViewerOptions.allowedHosts`. | `packages/memory-store/ts/repo_map/visualize/server.ts:260-262` |
+| [`startViewer`](#interface-startViewer) | function | ×1 | ×1 | Serve the viewer until stop(); rejects for an invalid host or allowed host, an address that cannot be bound or no free… | `packages/memory-store/ts/repo_map/visualize/server.ts:297-324` |
+| [`Viewer`](#interface-Viewer) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/server.ts:62-69` |
+| [`ViewerOptions`](#interface-ViewerOptions) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/server.ts:50-60` |
 
 <a id="interface-isValidAllowedHost"></a>
 
-**`isValidAllowedHost`** · `packages/memory-store/ts/repo_map/visualize/server.ts:226-228` · function · ×1 files · ×1 uses
+**`isValidAllowedHost`** · `packages/memory-store/ts/repo_map/visualize/server.ts:260-262` · function · ×1 files · ×1 uses
 
 ```ts
 export function isValidAllowedHost(entry: string): boolean
@@ -64,7 +66,7 @@ Whether `entry` is a valid entry of `ViewerOptions.allowedHosts`.
 
 <a id="interface-startViewer"></a>
 
-**`startViewer`** · `packages/memory-store/ts/repo_map/visualize/server.ts:263-290` · function · ×1 files · ×1 uses
+**`startViewer`** · `packages/memory-store/ts/repo_map/visualize/server.ts:297-324` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startViewer(options: ViewerOptions): Promise<Viewer>
@@ -75,7 +77,7 @@ free port.
 
 <a id="interface-Viewer"></a>
 
-**`Viewer`** · `packages/memory-store/ts/repo_map/visualize/server.ts:59-66` · interface · ×0 files · ×0 uses
+**`Viewer`** · `packages/memory-store/ts/repo_map/visualize/server.ts:62-69` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface Viewer
@@ -83,7 +85,7 @@ export interface Viewer
 
 <a id="interface-ViewerOptions"></a>
 
-**`ViewerOptions`** · `packages/memory-store/ts/repo_map/visualize/server.ts:47-57` · interface · ×0 files · ×0 uses
+**`ViewerOptions`** · `packages/memory-store/ts/repo_map/visualize/server.ts:50-60` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ViewerOptions

@@ -111,6 +111,10 @@ def test_backend_launcher_fails_unless_it_was_stopped(tmp_path: Path, backend: s
     checkout = tmp_path / "checkout"
     shutil.copytree(DEPLOY, checkout / "deploy")
     shutil.copy(REPOSITORY / "run-backend.sh", checkout)
+    # The launcher installs the C4 service's packages through install_deps.py, here with the fake npm
+    (checkout / "src/c4").mkdir(parents=True)
+    (checkout / "src/backend").mkdir()
+    shutil.copy(REPOSITORY / "src/backend/install_deps.py", checkout / "src/backend")
     # The launcher puts its own venv first on PATH
     binaries = checkout / ".venv/bin"
     binaries.mkdir(parents=True)

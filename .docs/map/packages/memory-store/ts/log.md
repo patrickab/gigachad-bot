@@ -35,7 +35,7 @@ A change is decided under a file lock and appended to the log file as a line; a 
 | --- | --- | --- | --- | --- | --- |
 | [`Log`](log/records.ts.md#interface-Log) | class | ×8 | ×18 |  | `packages/memory-store/ts/log/records.ts:307-652` |
 | [`record`](log/records.ts.md#interface-record) | function | ×7 | ×9 |  | `packages/memory-store/ts/log/records.ts:134-150` |
-| [`line`](log/records.ts.md#interface-line) | constant | ×6 | ×22 |  | `packages/memory-store/ts/log/records.ts:73` |
+| [`line`](log/records.ts.md#interface-line) | constant | ×6 | ×23 |  | `packages/memory-store/ts/log/records.ts:73` |
 | [`text`](log/records.ts.md#interface-text) | constant | ×5 | ×13 |  | `packages/memory-store/ts/log/records.ts:74` |
 | [`Item`](log/records.ts.md#interface-Item) | type | ×4 | ×7 |  | `packages/memory-store/ts/log/records.ts:107` |
 | [`Action`](log/records.ts.md#interface-Action) | type | ×3 | ×5 |  | `packages/memory-store/ts/log/records.ts:160` |
@@ -62,7 +62,7 @@ export class Log<F extends Fields = Fields, S = unknown>
 export function record<F extends Fields>(name: string, definition: RecordDefinition<F>): RecordType<F>
 ```
 
-**`line`** · `packages/memory-store/ts/log/records.ts:73` · constant · ×6 files · ×22 uses
+**`line`** · `packages/memory-store/ts/log/records.ts:73` · constant · ×6 files · ×23 uses
 
 ```ts
 export const line

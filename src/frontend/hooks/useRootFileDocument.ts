@@ -223,13 +223,14 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, r
     return queueSave(produce, () => base.text).finally(() => queuedBases.current.delete(base))
   }, [codec, queueSave])
 
-  /** Neovim owns the text while it runs: persist `text`, then show what was stored, unless `setValue` ran meanwhile, and return it. */
-  const saveFromNeovim = useCallback(async (text: string) => {
+  /** Neovim owns the text while it runs: persist `text` over `base`, the stored text it names, then show what was stored, unless `setValue` ran meanwhile, and return it. */
+  const saveFromNeovim = useCallback(async (text: string, base: string) => {
     editRef.current = null
-    await persist(codec.parse(text))
+    const next = codec.parse(text)
+    await queueSave(() => next, () => base)
     if (!hasUnsavedEdit()) showStored(savedRef.current.value)
     return savedRef.current.text
-  }, [codec, persist, hasUnsavedEdit, showStored])
+  }, [codec, queueSave, hasUnsavedEdit, showStored])
 
   return { value, loadedPath, loadError, reload, refresh, setValue, restoreEdit, persist, persistFrom, saved, saveFromNeovim }
 }

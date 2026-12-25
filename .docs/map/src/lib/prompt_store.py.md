@@ -47,15 +47,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PromptStore`](#interface-PromptStore) | class | ×2 | ×3 | Reads, resolves, and manages stored prompt definitions. The library is read on first use. | `src/lib/prompt_store.py:68-174` |
-| [`PromptNameConflict`](#interface-PromptNameConflict) | class | ×1 | ×1 | Another prompt already has the slug of the new one. | `src/lib/prompt_store.py:64-65` |
-| [`seed_prompts`](#interface-seed_prompts) | function | ×1 | ×1 | Initialize editable prompts once from the shipped defaults. | `src/lib/prompt_store.py:45-61` |
-| [`ORDER_KEY`](#interface-ORDER_KEY) | constant | ×0 | ×0 |  | `src/lib/prompt_store.py:28` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/prompt_store.py:24` |
+| [`PromptStore`](#interface-PromptStore) | class | ×2 | ×3 | Reads, resolves, and manages stored prompt definitions. The library is read on first use. | `src/lib/prompt_store.py:69-175` |
+| [`PromptNameConflict`](#interface-PromptNameConflict) | class | ×1 | ×1 | Another prompt already has the slug of the new one. | `src/lib/prompt_store.py:65-66` |
+| [`seed_prompts`](#interface-seed_prompts) | function | ×1 | ×1 | Initialize editable prompts once from the shipped defaults. | `src/lib/prompt_store.py:46-62` |
+| [`ORDER_KEY`](#interface-ORDER_KEY) | constant | ×0 | ×0 |  | `src/lib/prompt_store.py:29` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/prompt_store.py:25` |
 
 <a id="interface-PromptStore"></a>
 
-**`PromptStore`** · `src/lib/prompt_store.py:68-174` · class · ×2 files · ×3 uses
+**`PromptStore`** · `src/lib/prompt_store.py:69-175` · class · ×2 files · ×3 uses
 
 ```python
 class PromptStore
@@ -65,7 +65,7 @@ Reads, resolves, and manages stored prompt definitions. The library is read on f
 
 <a id="interface-PromptNameConflict"></a>
 
-**`PromptNameConflict`** · `src/lib/prompt_store.py:64-65` · class · ×1 files · ×1 uses
+**`PromptNameConflict`** · `src/lib/prompt_store.py:65-66` · class · ×1 files · ×1 uses
 
 ```python
 class PromptNameConflict(Exception)
@@ -75,7 +75,7 @@ Another prompt already has the slug of the new one.
 
 <a id="interface-seed_prompts"></a>
 
-**`seed_prompts`** · `src/lib/prompt_store.py:45-61` · function · ×1 files · ×1 uses
+**`seed_prompts`** · `src/lib/prompt_store.py:46-62` · function · ×1 files · ×1 uses
 
 ```python
 def seed_prompts(store: DataStore) -> None
@@ -85,10 +85,11 @@ Initialize editable prompts once from the shipped defaults.
 
 An existing collection is authoritative, including deleted prompts. Defaults
 remain source assets; all subsequent editor writes go to persistent storage.
+The files appear at once: `lib.settings_sync` takes one missing from the collection for a deleted one.
 
 <a id="interface-ORDER_KEY"></a>
 
-**`ORDER_KEY`** · `src/lib/prompt_store.py:28` · constant · ×0 files · ×0 uses
+**`ORDER_KEY`** · `src/lib/prompt_store.py:29` · constant · ×0 files · ×0 uses
 
 ```python
 ORDER_KEY
@@ -96,7 +97,7 @@ ORDER_KEY
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/prompt_store.py:24` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/prompt_store.py:25` · constant · ×0 files · ×0 uses
 
 ```python
 log

@@ -1,9 +1,11 @@
-// A card of the plan graph as a React Flow node: one look for plans, waves and tasks, closed as a box, open as the header of its frame.
+// A card of the plan graph as a React Flow node: the same content for plans, waves and tasks, closed as a box, open as the header of its frame.
 // - All it shows comes in `data`, which the surface keeps the same object while its content is: the card renders again only for a new one
 //   or when zooming reaches another level of detail
 // - Zoomed out it shows less in larger type: first title and state, then the state's sign and the title, on a tint where
 //   somebody is needed
 // - The frame around it, with selection and emphasis, is the shared DiagramCard
+// - The level shows in the outline alone, readable at every zoom: a plan is the roundest and heaviest, a task square and thin.
+//   The state colours the outline and never changes its shape
 // - Its two buttons are all that takes the pointer: the body of an open frame belongs to the surface, so pressing it clears the selection
 // - The open control sits at the left edge, the one spot that stays in place when the card grows into a frame
 // - Sizes come from planGraphLayout, never from the content: every text is cut to the lines that fit
@@ -21,6 +23,7 @@ import { cn } from "@/lib/utils"
 import { CARD_SIZE, FRAME_HEADER_HEIGHT } from "./planGraphLayout"
 import { shortTitle, type CardSummary, type GraphCard, type StateTone } from "./planGraphModel"
 import { StateDot } from "./StateDot"
+import type { WorkKind } from "agent-factory/answers"
 
 export type PlanGraphCardNode = Node<{
   card: GraphCard
@@ -41,33 +44,40 @@ export interface CardActions {
 /** What a card's buttons do, provided by the surface. */
 export const CardActionsContext = createContext<CardActions>({ onSelect: () => {}, onToggle: () => {}, onReach: () => {} })
 
+const LEVEL_CLASS: Record<WorkKind, string> = {
+  plan: "rounded-3xl [--diagram-card-weight:4px]",
+  wave: "rounded-xl [--diagram-card-weight:2px]",
+  task: "rounded-xs",
+}
 const BORDER_CLASS: Record<StateTone, string> = {
-  done: "border-divider",
+  done: "",
   running: "border-ink-muted [--diagram-card-ink:var(--ink-muted)]",
-  waiting: "border-dashed border-ink-subtle [--diagram-card-ink:var(--divider-strong)]",
+  review: "border-ink-muted [--diagram-card-ink:var(--ink-muted)]",
+  merging: "border-ink-muted [--diagram-card-ink:var(--ink-muted)]",
+  waiting: "border-dashed border-ink-subtle",
   owner: "border-warning [--diagram-card-ink:var(--warning)]",
   blocked: "border-danger [--diagram-card-ink:var(--danger)]",
-  quiet: "border-divider",
-}
-/** Work under way lies raised, work to come and finished work flat on the canvas. */
-const FILL_CLASS: Record<StateTone, string> = {
-  done: "bg-paper", running: "bg-surface-elevated", waiting: "bg-paper", owner: "bg-card", blocked: "bg-card", quiet: "bg-paper",
+  quiet: "",
 }
 /** Zoomed far out, where signs shrink to a few pixels, the whole card tells what is blocked or needs the owner. */
 const FAR_FILL_CLASS: Partial<Record<StateTone, string>> = { owner: "bg-warning/25", blocked: "bg-danger/35" }
 const TITLE_CLASS: Record<StateTone, string> = {
-  done: "text-ink-subtle", running: "text-ink", waiting: "text-ink-muted", owner: "text-ink", blocked: "text-ink", quiet: "text-ink-subtle",
+  done: "text-ink-subtle", running: "text-ink", review: "text-ink", merging: "text-ink",
+  waiting: "text-ink-muted", owner: "text-ink", blocked: "text-ink", quiet: "text-ink-subtle",
 }
 const LABEL_CLASS: Record<StateTone, string> = {
   done: "text-ink-subtle",
   running: "text-ink-muted",
+  review: "text-ink-muted",
+  merging: "text-ink-muted",
   waiting: "text-ink-subtle",
   owner: "text-warning",
   blocked: "text-danger",
   quiet: "text-ink-subtle",
 }
+const AT_WORK_TONES: ReadonlySet<StateTone> = new Set<StateTone>(["running", "review", "merging"])
 const ISSUE_LABELS = { owner: "Needs you", blocked: "Blocked" } as const
-const BUTTON_CLASS = "pointer-events-auto h-full touch-none rounded-lg transition-colors hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-muted"
+const BUTTON_CLASS = "pointer-events-auto h-full touch-none rounded-[inherit] transition-colors hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-muted"
 
 /** Not by its other props: those tell where it lies, which is React Flow's affair. */
 const hasSameData = (previous: NodeProps<PlanGraphCardNode>, next: NodeProps<PlanGraphCardNode>) => previous.data === next.data
@@ -87,11 +97,11 @@ export const PlanGraphCard = memo(function PlanGraphCard({ data: { card, summary
 
   return (
     <DiagramCard data-plan-graph-card={id} onFocus={handleFocus} kind={isOpen ? "frame" : "card"} selected={isSelected} emphasis={emphasis}
-      className={cn(!isOpen && FILL_CLASS[tone], !isOpen && detail === "minimal" && FAR_FILL_CLASS[issueTone ?? tone], emphasis !== "lit" && BORDER_CLASS[issueTone ?? tone])}>
+      className={cn(LEVEL_CLASS[node.kind], !isOpen && detail === "minimal" && FAR_FILL_CLASS[issueTone ?? tone], emphasis !== "lit" && BORDER_CLASS[issueTone ?? tone])}>
       {/* React Flow draws no edge without them; where a connection meets the card follows from its route */}
       <Handle type="target" position={Position.Left} isConnectable={false} className="invisible" />
       <Handle type="source" position={Position.Right} isConnectable={false} className="invisible" />
-      <div className={cn("flex min-w-0", isOpen && "border-b border-divider")} style={{ height: (isOpen ? FRAME_HEADER_HEIGHT : CARD_SIZE.height) - 2 }}>
+      <div className={cn("flex min-w-0", isOpen ? "rounded-t-[inherit] border-b border-divider" : "rounded-[inherit]")} style={{ height: (isOpen ? FRAME_HEADER_HEIGHT : CARD_SIZE.height) - 2 }}>
         {hasOpenControl && (
           <button type="button" aria-label={`${isOpen ? "Close" : "Open"} ${node.title}`} aria-expanded={isOpen} onClick={() => onToggle(id)}
             className={cn(BUTTON_CLASS, "flex shrink-0 justify-center text-ink-subtle hover:text-ink", detail === "full" ? "w-7 pt-2.5" : "w-9 pt-3")}>
@@ -156,7 +166,7 @@ function FullContent({ title, summary: { label, tone, issueTone, detail, progres
 
 /** Readable from zoom 0.35: the title and what matters most of the state. */
 function CompactContent({ title, summary: { label, tone, issueTone, progress }, isOpen }: CardContentProps) {
-  const isRunning = tone === "running"
+  const isAtWork = AT_WORK_TONES.has(tone)
   // Open, the state is a sign alone
   return <>
     <ReducedTitle title={title} tones={[tone]} isOpen={isOpen} className="text-2xl leading-[27px]" dotClassName="h-5 w-5" />
@@ -164,7 +174,7 @@ function CompactContent({ title, summary: { label, tone, issueTone, progress }, 
       <span className="mt-auto flex w-full min-w-0 items-center gap-2 text-[22px] leading-7">
         {issueTone && <StateDot tone={issueTone} className="h-5 w-5" />}
         <span className={cn("min-w-0 truncate", LABEL_CLASS[issueTone ?? tone])}>{issueTone ? ISSUE_LABELS[issueTone] : label}</span>
-        {isRunning && progress && <span className="ml-auto shrink-0 tabular-nums text-ink-muted">{progress}</span>}
+        {isAtWork && progress && <span className="ml-auto shrink-0 tabular-nums text-ink-muted">{progress}</span>}
       </span>
     )}
   </>

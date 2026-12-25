@@ -32,7 +32,7 @@ Facts:
 - Without `toolLimit.only` the `+` before each tool picks built-ins without dropping extension or MCP tools
 - `toolLimit.except` is passed as `--exclude-tools`; `only` as a plain `--tools` allowlist, which must hold an `mcp__` entry or Pi keeps unlisted MCP tools callable from codemode
 - A built-in the definition leaves out is dropped from `only`, since naming it in the allowlist would turn it on
-- Names holding `*` or `,` are dropped from a limit: Pi would read them as a pattern or a separator
+- Names holding `*` or `,` or starting with `+` or `-` are dropped from a limit: Pi would read them as a pattern, a separator or a modifier
 
 ## Directory
 

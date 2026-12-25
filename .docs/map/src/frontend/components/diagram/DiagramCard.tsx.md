@@ -20,11 +20,11 @@ The frame of one card in a diagram drawn with React Flow: border, fill and state
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiagramCard`](#interface-DiagramCard) | function | ×2 | ×4 |  | `src/frontend/components/diagram/DiagramCard.tsx:22-39` |
+| [`DiagramCard`](#interface-DiagramCard) | function | ×2 | ×4 |  | `src/frontend/components/diagram/DiagramCard.tsx:25-42` |
 
 <a id="interface-DiagramCard"></a>
 
-**`DiagramCard`** · `src/frontend/components/diagram/DiagramCard.tsx:22-39` · function · ×2 files · ×4 uses
+**`DiagramCard`** · `src/frontend/components/diagram/DiagramCard.tsx:25-42` · function · ×2 files · ×4 uses
 
 ```tsx
 export function DiagramCard({ kind, header, selected = false, emphasis = "normal", className, children, ...domProps }: DiagramCardProps)

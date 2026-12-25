@@ -29,7 +29,7 @@ export interface ComposerCompletion extends MenuItem {
 export type CompleteDraft = (text: string, caret: number) => Promise<ComposerCompletion[]>
 
 const REQUEST_DELAY_MS = 80
-const NO_ITEMS: ComposerCompletion[] = []
+const NO_ANSWER: { items: ComposerCompletion[]; note?: string } = { items: [] }
 
 /**
  * Suggestion state for a composer's draft editor.
@@ -37,11 +37,12 @@ const NO_ITEMS: ComposerCompletion[] = []
  * - `request` after every edit, debounced, only the latest answer shows
  * - `handleKey` drives the open menu (arrows, Enter/Tab apply) and reports whether it took the key; Escape closes it through an escape layer
  * - Applying edits the draft like typing, so the owner's `onChange` asks again: a directory keeps the menu open for its contents
- * - A new `complete` (its source loaded more) answers the open query again; without one no menu shows
+ * - A new `complete` or `noteFor` (its source loaded more) answers the open query again; without a `complete` no menu shows
+ * - `noteFor` gives a line shown under the suggestions for a draft, also when there are none
  */
-export function useCompletions(complete: CompleteDraft | undefined, editorRef: RefObject<ComposerEditorHandle | null>) {
-  const [answered, setItems] = useState<ComposerCompletion[]>(NO_ITEMS)
-  const items = complete ? answered : NO_ITEMS
+export function useCompletions(complete: CompleteDraft | undefined, editorRef: RefObject<ComposerEditorHandle | null>, noteFor?: (text: string) => string | undefined) {
+  const [answered, setAnswered] = useState<{ items: ComposerCompletion[]; note?: string }>(NO_ANSWER)
+  const { items, note } = complete ? answered : NO_ANSWER
   const [activeIndex, setActiveIndex] = useState(0)
   const { run: runCompletion, cancel: dropCompletion } = useLatestRequest()
   const timerRef = useRef<number | undefined>(undefined)
@@ -54,7 +55,7 @@ export function useCompletions(complete: CompleteDraft | undefined, editorRef: R
     dropCompletion()
     openQueryRef.current = null
     window.clearTimeout(timerRef.current)
-    setItems([])
+    setAnswered(NO_ANSWER)
   }, [dropCompletion])
 
   const request = useCallback((text: string, caret: number) => {
@@ -65,11 +66,11 @@ export function useCompletions(complete: CompleteDraft | undefined, editorRef: R
     window.clearTimeout(timerRef.current)
     timerRef.current = window.setTimeout(() => {
       void runCompletion(complete(text, caret), (next) => {
-        setItems(next)
+        setAnswered({ items: next, note: noteFor?.(text) })
         setActiveIndex(0)
       }, () => {})
     }, REQUEST_DELAY_MS)
-  }, [complete, dropCompletion, runCompletion])
+  }, [complete, noteFor, dropCompletion, runCompletion])
 
   useEffect(() => {
     const query = openQueryRef.current
@@ -92,9 +93,9 @@ export function useCompletions(complete: CompleteDraft | undefined, editorRef: R
     return true
   }, [items, activeIndex, apply])
 
-  useEscapeLayer(close, items.length > 0)
+  useEscapeLayer(close, items.length > 0 || note !== undefined)
 
-  return { items, activeIndex, setActiveIndex, request, close, apply, handleKey }
+  return { items, note, activeIndex, setActiveIndex, request, close, apply, handleKey }
 }
 
 /** A row of a `DraftPicker`, `key` identifies the pick. */
@@ -159,43 +160,46 @@ export function useDraftPicker(picker: DraftPicker | undefined, text: string, fo
   return { items, activeIndex, setActiveIndex, pick, handleKey }
 }
 
-/** List above the composer, keyboard state from `useCompletions` or `useDraftPicker`. `emptyText` keeps it open without rows. */
-export function CompletionMenu<Item extends MenuItem>({ items, activeIndex, onHover, onApply, label = "Suggestions", emptyText }: {
+/** List above the composer, keyboard state from `useCompletions` or `useDraftPicker`. `emptyText` or `note` keep it open without rows. */
+export function CompletionMenu<Item extends MenuItem>({ items, activeIndex, onHover, onApply, label = "Suggestions", emptyText, note }: {
   items: Item[]
   activeIndex: number
   onHover: (index: number) => void
   onApply: (item: Item) => void
   label?: string
   emptyText?: string
+  /** A status line under the rows, visible however far they scroll. */
+  note?: string
 }) {
   const listRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     listRef.current?.querySelector(`[data-index="${activeIndex}"]`)?.scrollIntoView?.({ block: "nearest" })
   }, [activeIndex, items])
 
-  if (items.length === 0 && emptyText === undefined) return null
+  if (items.length === 0 && emptyText === undefined && note === undefined) return null
   return (
-    <div ref={listRef} role="listbox" aria-label={label}
-      className="absolute inset-x-0 bottom-full mb-2 max-h-72 overflow-y-auto rounded-xl border border-divider bg-paper p-1.5 shadow-[var(--shadow-xl)]"
-    >
-      {items.length === 0 && <div className="px-3 py-1.5 text-xs text-ink-subtle">{emptyText}</div>}
-      {items.map((item, index) => (
-        <button key={`${index}:${item.label}`} type="button" role="option" data-index={index}
-          aria-selected={index === activeIndex}
-          // Keep focus in the draft, its blur closes the menu
-          onMouseDown={(event) => event.preventDefault()}
-          onMouseEnter={() => onHover(index)}
-          onClick={() => onApply(item)}
-          className={cn(
-            "flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left text-xs text-ink transition-colors",
-            index === activeIndex && "bg-surface-elevated",
-          )}
-        >
-          {item.icon && <item.icon className="h-3.5 w-3.5 shrink-0 text-ink-muted" />}
-          <span className={cn("max-w-[60%] shrink-0 truncate", item.mono && "font-mono")}>{item.label}</span>
-          {item.detail && <span className="min-w-0 flex-1 truncate text-ink-subtle">{item.detail}</span>}
-        </button>
-      ))}
+    <div className="absolute inset-x-0 bottom-full mb-2 flex max-h-72 flex-col rounded-xl border border-divider bg-paper p-1.5 shadow-[var(--shadow-xl)]">
+      <div ref={listRef} role="listbox" aria-label={label} className="min-h-0 overflow-y-auto">
+        {items.length === 0 && <div className="px-3 py-1.5 text-xs text-ink-subtle">{emptyText}</div>}
+        {items.map((item, index) => (
+          <button key={`${index}:${item.label}`} type="button" role="option" data-index={index}
+            aria-selected={index === activeIndex}
+            // Keep focus in the draft, its blur closes the menu
+            onMouseDown={(event) => event.preventDefault()}
+            onMouseEnter={() => onHover(index)}
+            onClick={() => onApply(item)}
+            className={cn(
+              "flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left text-xs text-ink transition-colors",
+              index === activeIndex && "bg-surface-elevated",
+            )}
+          >
+            {item.icon && <item.icon className="h-3.5 w-3.5 shrink-0 text-ink-muted" />}
+            <span className={cn("max-w-[60%] shrink-0 truncate", item.mono && "font-mono")}>{item.label}</span>
+            {item.detail && <span className="min-w-0 flex-1 truncate text-ink-subtle">{item.detail}</span>}
+          </button>
+        ))}
+      </div>
+      {note && <div role="status" className="px-3 py-1.5 text-xs text-ink-subtle">{note}</div>}
     </div>
   )
 }

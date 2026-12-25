@@ -14,7 +14,13 @@ import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import { emptyCanvasDoc, type CanvasDocument } from "@/lib/domain/canvasDocument"
 import type { StrokeData } from "@/lib/drawing"
 
-vi.mock("@/lib/client/api", () => ({ canvasEndpoint: (key: string) => key, listProjectDocuments: async () => [], listNotes: async () => [] }))
+vi.mock("@/lib/client/api", () => ({
+  canvasEndpoint: (key: string) => key,
+  listProjectDocuments: async () => [],
+  listNotes: async () => [],
+  writeBinaryDocument: async () => ({ path: "pasted.png" }),
+  projectDocumentUrl: () => "",
+}))
 vi.mock("@/lib/client/streams/changes", () => ({ syncCursorReady: () => Promise.resolve(), subscribeToChanges: () => () => {} }))
 vi.mock("@/components/content/LaTeXMarkdown", () => ({
   LaTeXMarkdown: ({ content }: { content: string }) => <div data-testid="note-markdown">{content}</div>,
@@ -52,7 +58,7 @@ afterEach(() => {
 })
 
 /** The editor on `initialDoc`. `changeRemotely` edits the document as another client's change arrives: past the editor. */
-function renderCanvas(initialDoc: Partial<CanvasDocument>) {
+function renderCanvas(initialDoc: Partial<CanvasDocument>, slug?: string) {
   let current: CanvasDocument
   let setCurrent: (update: (doc: CanvasDocument) => CanvasDocument) => void
   function Harness() {
@@ -61,7 +67,7 @@ function renderCanvas(initialDoc: Partial<CanvasDocument>) {
     setCurrent = setDoc
     return (
       <UndoDeleteProvider>
-        <TabContext.Provider value={activeTab}><CanvasEditor doc={doc} onChange={setDoc} /></TabContext.Provider>
+        <TabContext.Provider value={activeTab}><CanvasEditor doc={doc} onChange={setDoc} slug={slug} /></TabContext.Provider>
       </UndoDeleteProvider>
     )
   }
@@ -193,6 +199,25 @@ describe("undo of one gesture", () => {
     fireEvent.change(textarea, { target: { value: "abc one two" } })
     fireEvent.blur(textarea)
 
+    clickButton(container, "Undo")
+    expect(doc().texts[0]!.text).toBe("abc")
+  })
+
+  it("splits the typing in a note at an image pasted meanwhile", async () => {
+    const { container, doc } = renderCanvas({ texts: [note] }, "project")
+    fireEvent.click(container.querySelector('[data-testid="note-markdown"]')!)
+    const textarea = container.querySelector("textarea")!
+    fireEvent.change(textarea, { target: { value: "abc one" } })
+    const image = { type: "image/png", getAsFile: () => new Blob() }
+    await act(async () => { fireEvent.paste(textarea, { clipboardData: { items: [image] } }) })
+    fireEvent.change(textarea, { target: { value: "abc one two" } })
+    fireEvent.blur(textarea)
+
+    clickButton(container, "Undo")
+    expect(doc().texts[0]!.text).toBe("abc one")
+    expect(doc().frames).toHaveLength(1)
+    clickButton(container, "Undo")
+    expect(doc().frames).toHaveLength(0)
     clickButton(container, "Undo")
     expect(doc().texts[0]!.text).toBe("abc")
   })

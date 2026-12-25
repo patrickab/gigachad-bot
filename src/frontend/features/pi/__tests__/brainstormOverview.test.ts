@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Tests of the brainstorm's overview model: its cards and sections from the factory's answer.
-import type { BrainstormRecordName, GraphNodeKind, GraphStatus } from "agent-factory/answers"
+import type { BrainstormRecordName, GraphNodeKind, GraphStatus, WorkAction } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import {
@@ -56,8 +56,8 @@ function brainstormOf(
 }
 
 /** Every field the frontend reads per editable record; keyed by them so a field added to the narrowing must be named here. */
-// `after` is exempt while the sample in lib/factory-answers comes from a release without it: remove once a synced release carries it.
-const READ_FIELDS: { [R in EditableRecordKind]: Record<Exclude<keyof BrainstormFields[R], "after">, true> } = {
+// `after` and `parked` are exempt while the sample in lib/factory-answers comes from a release without it: remove once a synced release carries it.
+const READ_FIELDS: { [R in EditableRecordKind]: Record<Exclude<keyof BrainstormFields[R], R extends "plan" ? "after" | "parked" : "after">, true> } = {
   idea: { title: true, text: true, priority: true, parked: true, from: true },
   question: { title: true, text: true, from: true },
   decision: { title: true, text: true, priority: true, from: true },
@@ -114,6 +114,7 @@ const FIXTURE = brainstormOf(
     plan: [
       plan("notStarted", { at: "2026-01-05" }),
       plan("unapproved", { approved: "no" }),
+      plan("parkedPlan", { approved: "no", parked: "yes" }),
       plan("building", { factory_plans: ["other/building", "repoA/building"], priority: 2 }),
       plan("landedPlan", { factory_plans: ["gigachad-bot/landedPlan"], at: "2026-01-01" }),
     ],
@@ -159,6 +160,7 @@ describe("sections", () => {
     { id: "waitingIdea", section: "needsYou", dot: "needsYou" },
     { id: "notStarted", section: "needsYou", dot: "needsYou" },
     { id: "unapproved", section: "needsYou", dot: "needsYou" },
+    { id: "parkedPlan", section: "parked", dot: "notYet" },
     { id: "landedPlan", section: "landed", dot: "done" },
     { id: "landedIdeaNew", section: "landed", dot: "done" },
     { id: "building", section: "building", dot: "working" },
@@ -181,6 +183,18 @@ describe("sections", () => {
     const idsOf = (key: string) => sections.find((section) => section.key === key)?.cards.map((candidate) => candidate.id)
     expect(idsOf("ideas")).toEqual(["highIdea", "lowIdea"])
     expect(idsOf("landed")).toEqual(["landedPlan", "landedIdeaNew", "landedIdeaOld"])
+  })
+})
+
+describe("park offers", () => {
+  it("offers a plan Park or Unpark only where its work node names it", () => {
+    const workNode = (id: string, actions: WorkAction[]) =>
+      ({ kind: "plan" as const, id, title: id, state: "draft" as const, why: null, progress: null, parent: null, after: [], actions })
+    const offered = brainstormOverview({
+      ...FIXTURE, work: { nodes: [workNode("unapproved", ["approve", "park"]), workNode("parkedPlan", ["unpark"]), workNode("building", [])] },
+    }).flatMap((section) => section.cards).filter((candidate): candidate is PlanCard => candidate.kind === "plan")
+    expect(Object.fromEntries(offered.map((candidate) => [candidate.id, candidate.parkAction])))
+      .toEqual({ unapproved: "park", parkedPlan: "unpark", building: null, notStarted: null, landedPlan: null })
   })
 })
 

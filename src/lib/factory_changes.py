@@ -5,8 +5,9 @@ The factory board, the task view and the Pi tab's factory panel re-read their li
 - Watched: the factory's state folder (records, runner locks, task sessions) and the memory-store targets of its
   symlinks (wave folders), plus the brainstorm logs of the memory stores (`<store root>/*/brainstorm/run/`)
 - Not watched, so a later change must not widen it: the factory's `releases` (installed factory builds, tens of
-  thousands of folders, no state), its `cache` (derived) and any symlink leading outside the factory folder and the
-  memory store (the `*.cwd` links into worktrees: millions of folders)
+  thousands of folders, no state), its `cache` (derived), its `run-facts` (measurements no view reads, written all the
+  time) and any symlink leading outside the factory folder and the memory store (the `*.cwd` links into worktrees:
+  millions of folders)
 - Reading the factory writes temporary files, locks and folds. They are no notice (`_is_silent`): every page answers a
   notice with reads, which would cause the next one. A runner's lock is one: only it tells that a runner died or ended
 - Every folder is watched on its own (non-recursive): a recursive watch follows every symlink below it. A folder
@@ -53,7 +54,7 @@ BATCH_MS = 50
 # A new watch that sees no event catches up after this long: `watch` tells only by its first answer that it stands.
 IDLE_ANSWER_MS = 200
 
-_SKIPPED_FACTORY_FOLDERS = ("releases", "cache")
+_SKIPPED_FACTORY_FOLDERS = ("releases", "cache", "run-facts")
 
 # What the factory's log and lock writers leave beside a record; a fold is only a cache of its log, the sizes one of
 # the recorded commands, the indexes ones of the task and wave records. A core booking

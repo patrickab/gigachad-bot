@@ -228,7 +228,7 @@ function InjectedContextView({ item }: { item: Extract<ThreadItem, { kind: "cont
   return <FoldRow label={label} icon={icon}><pre className={PRE_CLASS}>{text}</pre></FoldRow>
 }
 
-const NOTICE_TONE = { info: "text-ink-subtle", warning: "text-ink-muted", error: "text-danger" } as const
+export const NOTICE_TONE = { info: "text-ink-subtle", warning: "text-ink-muted", error: "text-danger" } as const
 
 /** One thread item at phone width; `isThreadRunning` marks a tool call without answer as running. */
 export const TranscriptItemView = memo(function TranscriptItemView({ item, isStreaming = false, isThreadRunning = false }: {

@@ -9,7 +9,7 @@ Consumes:
 - Per plan a status derived from its stores, and waves, tasks and agent runs with their time spans
 
 Provides:
-- One status per node and a mark on what waits for the owner: open questions and unapproved plans
+- One status per node and a mark on what waits for the owner: open questions and unapproved plans that are not parked
 - Cost and tokens per node, null while none is known; questions, points and feedback get none
 - Links to records that do not exist, listed on the node instead of being dropped
 
@@ -21,7 +21,7 @@ Invariants:
 Facts:
 - A question is answered only while a live decision names it in `from`; no answered flag is stored
 - A plan record is work for status but not for cost: the records above it sum the agents of its waves, which are work nodes themselves
-- An open question anywhere below a node makes that node read open, before any work status counts; only a parked idea and a question, which keeps its own answered or open, are judged earlier
+- An open question anywhere below a node makes that node read open, before any work status counts; a parked idea or plan, an agent and a question, which keeps its own answered or open, are judged earlier
 - A plan's own agents hang under every wave of its specifications, so they can appear under several parents; without such a wave they hang under the plan record
 
 ## Directory
@@ -49,8 +49,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`GraphAgentInput`](#interface-GraphAgentInput) | type | ×2 | ×3 | An agent's run belongs to its plan (`planName`) or to the wave or task `parentId`. `lastFact`: the time of the last… | `packages/agent-factory/src/plan/brainstorm-graph.ts:38` |
 | [`GraphTaskInput`](#interface-GraphTaskInput) | type | ×2 | ×3 | `span` null before the task started; `commit` once its change merged. | `packages/agent-factory/src/plan/brainstorm-graph.ts:25` |
-| [`brainstormGraph`](#interface-brainstormGraph) | function | ×2 | ×2 |  | `packages/agent-factory/src/plan/brainstorm-graph.ts:60-198` |
-| [`recordGraph`](#interface-recordGraph) | function | ×2 | ×2 | The graph of the brainstorm records alone, without the work they reached. | `packages/agent-factory/src/plan/brainstorm-graph.ts:201-203` |
+| [`brainstormGraph`](#interface-brainstormGraph) | function | ×2 | ×2 |  | `packages/agent-factory/src/plan/brainstorm-graph.ts:60-199` |
+| [`recordGraph`](#interface-recordGraph) | function | ×2 | ×2 | The graph of the brainstorm records alone, without the work they reached. | `packages/agent-factory/src/plan/brainstorm-graph.ts:202-204` |
 | [`GraphPlanInput`](#interface-GraphPlanInput) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm-graph.ts:33` |
 | [`GraphWaveInput`](#interface-GraphWaveInput) | type | ×1 | ×2 | `span` null before the wave started. | `packages/agent-factory/src/plan/brainstorm-graph.ts:27` |
 | [`PlanStatus`](#interface-PlanStatus) | type | ×1 | ×1 | A plan's status from its stores: `planned` names none, `building` names some not all landed, `landed` all landed,… | `packages/agent-factory/src/plan/brainstorm-graph.ts:32` |
@@ -80,7 +80,7 @@ export type GraphTaskInput
 
 <a id="interface-brainstormGraph"></a>
 
-**`brainstormGraph`** · `packages/agent-factory/src/plan/brainstorm-graph.ts:60-198` · function · ×2 files · ×2 uses
+**`brainstormGraph`** · `packages/agent-factory/src/plan/brainstorm-graph.ts:60-199` · function · ×2 files · ×2 uses
 
 ```ts
 export function brainstormGraph(input: BrainstormGraphInput): BrainstormGraph
@@ -88,7 +88,7 @@ export function brainstormGraph(input: BrainstormGraphInput): BrainstormGraph
 
 <a id="interface-recordGraph"></a>
 
-**`recordGraph`** · `packages/agent-factory/src/plan/brainstorm-graph.ts:201-203` · function · ×2 files · ×2 uses
+**`recordGraph`** · `packages/agent-factory/src/plan/brainstorm-graph.ts:202-204` · function · ×2 files · ×2 uses
 
 ```ts
 export function recordGraph(logs: BrainstormLook["logs"]): BrainstormGraph

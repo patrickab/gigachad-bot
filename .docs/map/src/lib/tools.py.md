@@ -17,11 +17,13 @@ Invariants:
 - Tools without arguments, except OCR, take the request from the conversation in the context, so the caller must fill in history and message
 
 Facts:
-- The tool descriptions and the guidance text are prompts: rewording them changes when a model calls a tool
+- The tool descriptions, parameter descriptions and guidance text are prompts: rewording them changes when and how a model calls a tool
+- Web search runs no model of its own: the query's quality and depth come from the calling model; depth is medium when left out
+- The web search query is cut to 600 characters before the search domain is put in front
+- The search domain setting is a keyword put before the query, not a filter
 - The mind map is the whole reply, so no answer round follows it
 - The diagram result tells the model the user already sees the diagram, else it would repeat it
 - Deep research sources carry only a URL and label, without title or evidence text
-- The search domain setting is a keyword put before the planned query, not a filter
 - Without a sandbox service the chart and workspace tools answer that they are not configured
 - OCR uses the vision model, else the chat's model, and needs an attached image
 
@@ -48,13 +50,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stream_chat_with_tools`](#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream one optional tool call and the answer, each call bound to *context* with its id. | `src/lib/tools.py:230-249` |
-| [`BUILTIN_TOOLS`](#interface-BUILTIN_TOOLS) | constant | ×0 | ×0 |  | `src/lib/tools.py:167-227` |
+| [`stream_chat_with_tools`](#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream one optional tool call and the answer, each call bound to *context* with its id. | `src/lib/tools.py:251-270` |
+| [`BUILTIN_TOOLS`](#interface-BUILTIN_TOOLS) | constant | ×0 | ×0 |  | `src/lib/tools.py:188-248` |
 | [`TOOL_GUIDANCE`](#interface-TOOL_GUIDANCE) | constant | ×0 | ×0 |  | `src/lib/tools.py:23-27` |
 
 <a id="interface-stream_chat_with_tools"></a>
 
-**`stream_chat_with_tools`** · `src/lib/tools.py:230-249` · function · ×1 files · ×1 uses
+**`stream_chat_with_tools`** · `src/lib/tools.py:251-270` · function · ×1 files · ×1 uses
 
 ```python
 def stream_chat_with_tools(
@@ -70,7 +72,7 @@ Stream one optional tool call and the answer, each call bound to *context* with 
 
 <a id="interface-BUILTIN_TOOLS"></a>
 
-**`BUILTIN_TOOLS`** · `src/lib/tools.py:167-227` · constant · ×0 files · ×0 uses
+**`BUILTIN_TOOLS`** · `src/lib/tools.py:188-248` · constant · ×0 files · ×0 uses
 
 ```python
 BUILTIN_TOOLS: ToolCatalog[ToolContext]

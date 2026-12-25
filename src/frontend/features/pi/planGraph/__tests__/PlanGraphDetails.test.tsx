@@ -73,6 +73,8 @@ describe("PlanGraphDetails", () => {
     { actions: ["approve"], headerControls: ["Approve"], bodyControls: [] },
     { actions: ["withdraw"], headerControls: ["Withdraw approval"], bodyControls: [] },
     { actions: ["edit_links"], headerControls: [], bodyControls: ["Add link"] },
+    { actions: ["park"], headerControls: ["Park"], bodyControls: [] },
+    { actions: ["unpark"], headerControls: ["Unpark"], bodyControls: [] },
   ])("offers only the controls of $actions", ({ actions, headerControls, bodyControls }) => {
     renderDetails(plan("plan-3", { actions }))
     expect(buttonNames()).toEqual([...headerControls, "Close details", ...bodyControls])
@@ -83,6 +85,16 @@ describe("PlanGraphDetails", () => {
     expect(screen.getByText("paused")).toBeInTheDocument()
     expect(screen.getByText("postpone")).toBeInTheDocument()
     expect(buttonNames()).toEqual(["Close details"])
+  })
+
+  it.each<{ action: WorkAction; button: string; sent: PlanChanges }>([
+    { action: "park", button: "Park", sent: { parked: "yes" } },
+    { action: "unpark", button: "Unpark", sent: { parked: "no" } },
+  ])("sends the change of $action", async ({ action, button, sent }) => {
+    const { changePlan } = renderDetails(plan("plan-3", { actions: [action] }))
+    fireEvent.click(screen.getByRole("button", { name: button }))
+    expect(changePlan).toHaveBeenCalledWith("plan-3", sent)
+    await waitFor(() => expect(screen.getByRole("button", { name: button })).toBeEnabled())
   })
 
   it("adds a link behind the stored ones, whose reasons stay", async () => {
@@ -213,6 +225,7 @@ describe("PlanGraphDetails", () => {
 
   it.each<{ state: WorkState; runTime: string }>([
     { state: "running", runTime: "unknown" }, { state: "done", runTime: "unknown" }, { state: "waiting", runTime: "not started" },
+    { state: "parked", runTime: "not started" },
   ])("names the figures of a $state plan the factory does not know", ({ state, runTime }) => {
     renderDetails(plan("plan-3", { state }))
     expect([figure("Run time"), figure("Cost")]).toEqual([runTime, "unknown"])

@@ -44,6 +44,11 @@ def image() -> Response:
     return Response(b"\x89PNG" + b"\0" * 4096, media_type="image/png")
 
 
+@app.get("/revisioned")
+def revisioned() -> Response:
+    return Response(json.dumps(BIG), media_type="application/json", headers={"ETag": 'W/"r1"'})
+
+
 @app.get("/stream")
 def stream() -> StreamingResponse:
     return StreamingResponse(iter([b"data: a\n\n", b"data: b\n\n"]), media_type="text/event-stream")
@@ -76,6 +81,12 @@ def test_json_is_gzipped_only_for_clients_that_accept_it():
     plain = client.get("/json", headers={"Accept-Encoding": "identity"})
     assert "content-encoding" not in plain.headers
     assert plain.headers["etag"] == zipped.headers["etag"]
+
+
+def test_a_routes_weak_etag_is_kept_on_its_gzipped_body():
+    response = client.get("/revisioned", headers={"Accept-Encoding": "gzip"})
+    assert (response.headers["etag"], response.headers["content-encoding"]) == ('W/"r1"', "gzip")
+    assert response.json() == BIG
 
 
 def test_non_get_responses_are_compressed_but_never_validated():

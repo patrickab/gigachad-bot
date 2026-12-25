@@ -57,7 +57,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolRun`](conversation/tools/types.ts.md#interface-ToolRun) | interface | ×4 | ×5 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-23` |
+| [`ToolRun`](conversation/tools/types.ts.md#interface-ToolRun) | interface | ×4 | ×6 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-23` |
 | [`formatDuration`](conversation/tools/format.ts.md#interface-formatDuration) | function | ×4 | ×4 | Label for a run duration (`0.4s`, `12s`, `20m 5s`, `1h 5m`). | `src/frontend/features/conversation/tools/format.ts:168-175` |
 | [`ConversationColumn`](conversation/ConversationColumn.tsx.md#interface-ConversationColumn) | function | ×3 | ×3 | The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header… | `src/frontend/features/conversation/ConversationColumn.tsx:172-493` |
 | [`ConversationReveal`](conversation/ConversationColumn.tsx.md#interface-ConversationReveal) | interface | ×3 | ×3 | A turn to mount, open and scroll to, once per `seq`. | `src/frontend/features/conversation/ConversationColumn.tsx:49-54` |
@@ -79,14 +79,14 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`useTextHighlights`](conversation/useTextHighlights.ts.md#interface-useTextHighlights) | function | ×2 | ×2 | Paints every hit of `highlight` in the texts mounted in `container` and the shown one apart, with the CSS Custom… | `src/frontend/features/conversation/useTextHighlights.ts:67-101` |
 | [`ConversationColumnProps`](conversation/ConversationColumn.tsx.md#interface-ConversationColumnProps) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/ConversationColumn.tsx:56-86` |
 | [`PairedResult`](conversation/tools/DiffView.tsx.md#interface-PairedResult) | function | ×1 | ×1 | A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first. | `src/frontend/features/conversation/tools/DiffView.tsx:170-182` |
-| [`ProcessDetails`](conversation/tools/ProcessDetails.tsx.md#interface-ProcessDetails) | function | ×1 | ×2 | Folded "Process details · N messages · M tool calls" toggle; `children` renders only while expanded. `forceOpen` holds… | `src/frontend/features/conversation/tools/ProcessDetails.tsx:30-51` |
+| [`ProcessDetails`](conversation/tools/ProcessDetails.tsx.md#interface-ProcessDetails) | function | ×1 | ×2 | Folded "Process details · N messages · M tool calls" toggle; `children` renders only while expanded, `folded` below the… | `src/frontend/features/conversation/tools/ProcessDetails.tsx:30-52` |
 | [`ProcessSummary`](conversation/tools/ProcessDetails.tsx.md#interface-ProcessSummary) | function | ×1 | ×1 | One quiet line for all the activity of a collapsed turn: the counts alone, the rows are in the open turn. | `src/frontend/features/conversation/tools/ProcessDetails.tsx:20-27` |
 | [`RowFigures`](conversation/tools/RowFigures.tsx.md#interface-RowFigures) | function | ×1 | ×1 | Both cells stand in every row, also empty, so the figures of all rows align. `resultText`: null before a result. | `src/frontend/features/conversation/tools/RowFigures.tsx:12-24` |
 | [`TextFinder`](conversation/useTextHighlights.ts.md#interface-TextFinder) | type | ×1 | ×2 | Where a query matches in one text: its spans in text order, never overlapping. | `src/frontend/features/conversation/useTextHighlights.ts:6` |
 | [`TextMatcher`](conversation/useTextHighlights.ts.md#interface-TextMatcher) | type | ×1 | ×1 | Compiles a query into its finder, null for a query without anything to find. A module-level function: an effect keys on… | `src/frontend/features/conversation/useTextHighlights.ts:8` |
 | [`TurnEditsPaused`](conversation/TurnQuestion.tsx.md#interface-TurnEditsPaused) | constant | ×1 | ×2 | True while a reply streams in the conversation: no turn offers its edit then, in the chat as in Pi. A context, not… | `src/frontend/features/conversation/TurnQuestion.tsx:20` |
 
-**`ToolRun`** · `src/frontend/features/conversation/tools/types.ts:15-23` · interface · ×4 files · ×5 uses
+**`ToolRun`** · `src/frontend/features/conversation/tools/types.ts:15-23` · interface · ×4 files · ×6 uses
 
 ```ts
 export interface ToolRun
@@ -299,13 +299,13 @@ export function PairedResult({ text, isEmpty, isError, keep = "end" }: { text: s
 
 A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first.
 
-**`ProcessDetails`** · `src/frontend/features/conversation/tools/ProcessDetails.tsx:30-51` · function · ×1 files · ×2 uses
+**`ProcessDetails`** · `src/frontend/features/conversation/tools/ProcessDetails.tsx:30-52` · function · ×1 files · ×2 uses
 
 ```tsx
-export function ProcessDetails({ messageCount, toolCallCount, forceOpen = false, children }: { messageCount: number; toolCallCount: number; forceOpen?: boolean; children: () => ReactNode }): JSX.Element
+export function ProcessDetails({ messageCount, toolCallCount, forceOpen = false, folded, children }: { messageCount: number; toolCallCount: number; forceOpen?: boolean; folded?: ReactNode; children: () => ReactNode }): JSX.Element
 ```
 
-Folded "Process details · N messages · M tool calls" toggle; `children` renders only while expanded. `forceOpen` holds it open.
+Folded "Process details · N messages · M tool calls" toggle; `children` renders only while expanded, `folded` below the toggle only while not. `forceOpen` holds it open.
 
 **`ProcessSummary`** · `src/frontend/features/conversation/tools/ProcessDetails.tsx:20-27` · function · ×1 files · ×1 uses
 

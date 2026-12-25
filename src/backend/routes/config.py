@@ -2,6 +2,7 @@
 
 - The model defaults come from `ModelProviderStore.load_defaults`, which always holds exactly `MODEL_DEFAULT_KEYS`
 - Settings answer only what the user set (`lib.user_settings`); `PATCH` sets the fields it names, null resets one
+- `/api/settings/sync` is called by the user's other hosts (`lib.settings_sync`), Serve names the login their machine belongs to
 """
 
 from fastapi import APIRouter, Depends
@@ -10,6 +11,8 @@ from pydantic import BaseModel, ConfigDict
 from backend.identity import RequestIdentity, get_request_identity
 from lib.model_provider_store import ModelProviderStore
 from lib.neovim_session import is_neovim_installed
+from lib.postgres_pool import get_postgres_pool
+from lib.settings_sync import SettingChange, receive
 from lib.user_settings import UserSettings, UserSettingsStore
 
 from .deps import get_model_provider_store, get_user_settings
@@ -53,3 +56,11 @@ def get_settings(store: UserSettingsStore = Depends(get_user_settings)) -> UserS
 @router.patch("/settings", response_model=UserSettings, response_model_exclude_none=True)
 def update_settings(changes: UserSettings, store: UserSettingsStore = Depends(get_user_settings)) -> UserSettings:
     return store.update(changes)
+
+
+@router.post("/settings/sync")
+def sync_settings(
+    changes: dict[str, SettingChange], identity: RequestIdentity = Depends(get_request_identity)
+) -> dict[str, SettingChange]:
+    """Take over what another host of the user has newer and answer what this one has newer."""
+    return receive(get_postgres_pool(), identity.user_id, changes)

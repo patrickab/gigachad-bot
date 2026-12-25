@@ -22,6 +22,7 @@ State:
 - The column gap is one stored device setting; a drag writes it when released, the arrow, Home and End keys write it with each press
 
 Facts:
+- A card's age follows its own minute timer: a task read that answers the same as before renders nothing
 - Deleting asks first; a refusal that carries `force` leads to a second question that drops unmerged work, any other refusal shows as an error
 - Deleting a merged done task also reverts its code, as the question says
 - A task of an older factory has no `wave` field at all, hence the loose null check
@@ -53,6 +54,7 @@ Facts:
 - [`src/frontend/features/factory/waveTree.ts`](waveTree.ts.md)
 - [`src/frontend/features/navigation/TopBarSlots.tsx`](../navigation/TopBarSlots.tsx.md)
 - [`src/frontend/hooks/useLoadWhile.ts`](../../hooks/useLoadWhile.ts.md)
+- [`src/frontend/hooks/useNowMs.ts`](../../hooks/useNowMs.ts.md)
 - [`src/frontend/hooks/useStoredJson.ts`](../../hooks/useStoredJson.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
@@ -69,12 +71,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryBoard`](#interface-FactoryBoard) | function | ×1 | ×1 | Kanban board of the tasks of the repo at path `repo`: what waits on the user first, then what runs, then what is… | `src/frontend/features/factory/FactoryBoard.tsx:263-471` |
-| [`formatAge`](#interface-formatAge) | function | ×0 | ×0 | Age of a task as the card shows it: minutes under an hour, hours under a day, days under a week, then weeks. | `src/frontend/features/factory/FactoryBoard.tsx:120-127` |
+| [`FactoryBoard`](#interface-FactoryBoard) | function | ×1 | ×1 | Kanban board of the tasks of the repo at path `repo`: what waits on the user first, then what runs, then what is… | `src/frontend/features/factory/FactoryBoard.tsx:267-475` |
+| [`formatAge`](#interface-formatAge) | function | ×0 | ×0 | Age of a task as the card shows it: minutes under an hour, hours under a day, days under a week, then weeks. | `src/frontend/features/factory/FactoryBoard.tsx:122-129` |
 
 <a id="interface-FactoryBoard"></a>
 
-**`FactoryBoard`** · `src/frontend/features/factory/FactoryBoard.tsx:263-471` · function · ×1 files · ×1 uses
+**`FactoryBoard`** · `src/frontend/features/factory/FactoryBoard.tsx:267-475` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh, onOpenTask, onOpenSession }: {
@@ -99,7 +101,7 @@ are cards in the columns of their states, naming the wave.
 
 <a id="interface-formatAge"></a>
 
-**`formatAge`** · `src/frontend/features/factory/FactoryBoard.tsx:120-127` · function · ×0 files · ×0 uses
+**`formatAge`** · `src/frontend/features/factory/FactoryBoard.tsx:122-129` · function · ×0 files · ×0 uses
 
 ```tsx
 export function formatAge(createdAt: string, now = Date.now()): string

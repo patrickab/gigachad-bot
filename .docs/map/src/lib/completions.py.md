@@ -48,7 +48,6 @@ Facts:
 - [`src/lib/sandbox_plot.py`](sandbox_plot.py.md)
 - [`src/lib/toolcalling.py`](toolcalling.py.md)
 - [`src/lib/tools.py`](tools.py.md)
-- [`src/lib/web_search.py`](web_search.py.md)
 
 ## Interfaces
 

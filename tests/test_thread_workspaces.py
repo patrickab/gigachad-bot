@@ -388,6 +388,7 @@ def test_a_busy_factory_fails_the_start(client, folders, fake_engine, factory):
 
 def test_a_send_syncs_first_and_tells_each_new_conflict_once(client, folders, fake_engine, factory):
     thread_id = _start(client, folders)
+    factory.view["behind"] = 1
 
     def send() -> str:
         assert client.post(f"/api/threads/{thread_id}/send", json={"text": "go"}).status_code == 204
@@ -407,9 +408,35 @@ def test_a_send_syncs_first_and_tells_each_new_conflict_once(client, folders, fa
     assert recurred == first
 
 
+def test_a_send_syncs_only_a_workspace_that_is_behind_or_in_conflict(client, folders, fake_engine, factory):
+    thread_id = _start(client, folders)
+
+    def send() -> tuple[str, int]:
+        """The text the agent got and how often its workspace was synced for it."""
+        earlier = len(factory.calls)
+        assert client.post(f"/api/threads/{thread_id}/send", json={"text": "go"}).status_code == 204
+        return fake_engine.sent[-1], factory.actions()[earlier:].count("workspaces.sync")
+
+    factory.conflict = CONFLICT
+    factory.view["behind"] = 1
+    behind = send()
+    factory.view["behind"] = 0
+    up_to_date = send()
+    factory.view["behind"] = 1
+    behind_again = send()
+    factory.view |= {"behind": 0, "conflict": CONFLICT}
+    in_conflict = send()
+
+    assert up_to_date == ("go", 0)
+    assert behind[0].startswith("This worktree conflicts with") and behind[1] == 1
+    assert behind_again == behind
+    assert in_conflict == ("go", 1)
+
+
 def test_no_sync_while_the_thread_runs(client, folders, fake_engine, factory):
     thread_id = _start(client, folders)
     fake_engine.status = "running"
+    factory.view["behind"] = 1
     factory.conflict = CONFLICT
 
     response = client.post(f"/api/threads/{thread_id}/send", json={"text": "steer", "mode": "steer"})

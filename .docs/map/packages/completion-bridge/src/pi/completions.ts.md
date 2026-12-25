@@ -9,15 +9,17 @@ Consumes:
 - The wording of pi-ai's error texts, the only place where it reports an upstream HTTP status
 
 Provides:
-- A completion or a stream; early upstream failures reject with the provider's HTTP status where the error text starts with it, else 502
+- A completion or a stream; early upstream failures reject with the provider's HTTP status where the error text starts with it or is a JSON body with it in `error.code`, else 502
 
 Invariants:
 - The first event of a stream is read before the stream is returned, so that a refused request rejects instead of becoming a broken stream
-- The status match is anchored at the start of the error text and limited to 4xx and 5xx, so that a number inside a text is not taken for a status
+- The leading status match is anchored at the start of the error text and limited to 4xx and 5xx, so that a number inside a text is not taken for a status
+- A JSON body's `error.code` counts as a status only when the whole text parses as JSON and the code is an integer from 400 to 599
 
 Facts:
-- Three wordings carry a status: `<status> <text>` (SDK messages, Anthropic's among them), `<status>: <body>` (OpenAI-compatible providers) and `<provider> API error (<status>): <text>` (Mistral, OpenAI Responses, Azure)
-- Google's refusals arrive as plain JSON and Bedrock's service exceptions behind an error name, so both reject with 502
+- Three wordings lead with a status: `<status> <text>` (SDK messages, Anthropic's among them), `<status>: <body>` (OpenAI-compatible providers) and `<provider> API error (<status>): <text>` (Mistral, OpenAI Responses, Azure)
+- Google's refusals arrive as a bare JSON body `{"error":{"code":429,...}}`, read when no leading status matches
+- Bedrock's service exceptions carry an error name in front, so they reject with 502
 
 ## Directory
 
@@ -38,11 +40,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCompletion`](#interface-runCompletion) | function | ×1 | ×1 | Run one chat completion on the model the request names. | `packages/completion-bridge/src/pi/completions.ts:33-45` |
+| [`runCompletion`](#interface-runCompletion) | function | ×1 | ×1 | Run one chat completion on the model the request names. | `packages/completion-bridge/src/pi/completions.ts:52-64` |
 
 <a id="interface-runCompletion"></a>
 
-**`runCompletion`** · `packages/completion-bridge/src/pi/completions.ts:33-45` · function · ×1 files · ×1 uses
+**`runCompletion`** · `packages/completion-bridge/src/pi/completions.ts:52-64` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runCompletion(models: Models, request: CompletionRequest, signal: AbortSignal): Promise<CompletionResult>

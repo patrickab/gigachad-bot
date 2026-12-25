@@ -11,6 +11,8 @@
 - `NEW_DOCUMENT` is the content of a new `.tex` file
 
 Traps and invariants:
+- latexmk answers an unchanged failed build from its cache without writing a log, so such a run is repeated with `-g`,
+  which else is left out: it forces all TeX passes on an unchanged document
 - A published PDF never changes, each build gets a name of its own: the viewer reads it by byte ranges
 - The build lock (`lib.file_lock`) lies outside `.latex-build`, so `discard_build` cannot remove it
 - `discard_build` does not wait for a running build
@@ -157,7 +159,6 @@ def _command(source: Path, output_directory: Path, engine: str) -> list[str]:
     return [
         "latexmk",
         "-norc",
-        "-g",  # always run TeX: latexmk otherwise replays a cached failure without its errors, even after a package install
         engine,
         "-interaction=nonstopmode",
         "-halt-on-error",
@@ -196,6 +197,26 @@ async def _run_latexmk(command: list[str], directory: Path) -> tuple[int | None,
     return process.returncode, output.decode("utf-8", errors="replace")
 
 
+def _modification_time(path: Path) -> int | None:
+    return path.stat().st_mtime_ns if path.is_file() else None
+
+
+async def _compile(source: Path, output_directory: Path, engine: str) -> tuple[int | None, str]:
+    """Run latexmk on *source*, and once more with `-g` when it failed without running TeX.
+
+    Its cached failure has no TeX errors and stays after their cause is gone, such as a package installed since.
+    """
+    log_path = output_directory / f"{source.stem}.log"
+    previous_log_time = _modification_time(log_path)
+    command = _command(source, output_directory, engine)
+    code, output = await _run_latexmk(command, source.parent)
+    is_failure = code not in (0, None)
+    if is_failure and _modification_time(log_path) == previous_log_time:
+        program, *arguments = command
+        return await _run_latexmk([program, "-g", *arguments], source.parent)
+    return code, output
+
+
 async def build(source: Path) -> LatexBuild:
     """Compile *source* with latexmk, waiting for a build of the same file already running.
 
@@ -207,7 +228,7 @@ async def build(source: Path) -> LatexBuild:
         started = time.monotonic()
         output_directory = source.parent / BUILD_DIRECTORY
         engine = engine_flag(await asyncio.to_thread(_read_head, source))
-        code, output = await _run_latexmk(_command(source, output_directory, engine), source.parent)
+        code, output = await _compile(source, output_directory, engine)
         if code == 0:
             await asyncio.to_thread(_publish, output_directory / f"{source.stem}.pdf")
         published = await asyncio.to_thread(_published_copies, output_directory / f"{source.stem}.pdf")

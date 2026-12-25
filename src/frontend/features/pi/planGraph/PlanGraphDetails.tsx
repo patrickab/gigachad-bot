@@ -15,7 +15,7 @@
 "use client"
 
 import { useId, useState, type FormEvent, type KeyboardEvent, type ReactElement, type ReactNode, type Ref } from "react"
-import { Check, Circle, Plus, X } from "lucide-react"
+import { Archive, ArchiveRestore, Check, Circle, Plus, X } from "lucide-react"
 import { CommandPicker, type PickerGroup } from "@/components/ui/CommandPicker"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
@@ -32,7 +32,7 @@ import {
 } from "./planGraphModel"
 import { StateDot } from "./StateDot"
 
-export interface PlanChanges { approved?: "yes" | "no"; after?: string[] }
+export interface PlanChanges { approved?: "yes" | "no"; after?: string[]; parked?: "yes" | "no" }
 
 /** A plan picked to be linked, not sent yet. */
 export interface NewLinkDraft { id: string; reason: string }
@@ -90,6 +90,16 @@ function PlanAction({ action, isDisabled, onChange }: { action: string; isDisabl
       return <button type="button" disabled={isDisabled} onClick={() => onChange({ approved: "yes" })} className={HEADER_BUTTON_CLASS}>Approve</button>
     case "withdraw":
       return <button type="button" aria-label="Withdraw approval" disabled={isDisabled} onClick={() => onChange({ approved: "no" })} className={HEADER_BUTTON_CLASS}>Withdraw</button>
+    case "park":
+    case "unpark": {
+      const isUnpark = action === "unpark"
+      const Icon = isUnpark ? ArchiveRestore : Archive
+      return (
+        <button type="button" disabled={isDisabled} onClick={() => onChange({ parked: isUnpark ? "no" : "yes" })} className={cn(HEADER_BUTTON_CLASS, "flex items-center gap-1")}>
+          <Icon aria-hidden className="size-3.5" />{isUnpark ? "Unpark" : "Park"}
+        </button>
+      )
+    }
     case "edit_links":
       return null
     default:
@@ -266,7 +276,10 @@ function Progress({ node, factsById, onSelect }: Pick<PlanGraphDetailsProps, "no
       )}
       {runningParts.length > 0 && (
         <ShortList label="Running now" items={runningParts} keyOf={(part) => part.id}
-          renderItem={(part) => <NodeLink node={part} mark={<StateDot tone="running" />} note={factsById.get(part.id)?.phase} onSelect={onSelect} />} />
+          renderItem={(part) => {
+            const { label, tone } = nodeLook(part, factsById)
+            return <NodeLink node={part} mark={<StateDot tone={tone} />} note={tone === "running" ? factsById.get(part.id)?.phase : label} onSelect={onSelect} />
+          }} />
       )}
     </Section>
   )
@@ -307,7 +320,7 @@ function runTime({ state }: WorkNode, facts: NodeFacts | undefined, nowMs: numbe
   const isEnded = state === "done" || state === "cancelled"
   const endedAtMs = isEnded ? facts?.endedAtMs ?? null : nowMs
   if (startedAtMs !== null && endedAtMs !== null) return minutesLabel(endedAtMs - startedAtMs)
-  const isBeforeStart = state === "draft" || state === "waiting" || state === "ready"
+  const isBeforeStart = state === "draft" || state === "parked" || state === "waiting" || state === "ready"
   return isBeforeStart ? "not started" : UNKNOWN
 }
 

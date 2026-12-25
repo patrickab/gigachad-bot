@@ -2,9 +2,9 @@
 
 One agent session on the phone: its live conversation, the changes of its worktree and the factory work it supervises.
 
-The phone's thread page shows the session as one screen whose views are the chat, the changes and the factory work, the latter two for a session that has them; widgets, files and the app preview the session shows open above it. The chat sheet of a workbench document shows the conversation alone, and the phone's saved chats reuse its message and tool call pieces. Thread state and actions and the list of waiting messages are the ones shared with the desktop; the transcript, the request cards and the message field are the phone's own, built for touch and for transcripts of thousands of items.
+The phone's thread page shows the session as one screen whose views are the chat, the changes and the factory work, the latter two for a session that has them; widgets, files and the app preview the session shows open above it. The chat sheet of a workbench document shows the conversation alone, and the phone's saved chats reuse its message and tool call pieces. Thread state and actions and the list of waiting messages are the ones shared with the desktop; the transcript, the notices, the request cards and the message field are the phone's own, built for touch and for transcripts of thousands of items.
 
-A sent message starts a turn, steers the running one or is queued as a follow-up; the engine holds what the agent has not read yet, and the user can change it until the engine hands it to the agent. Messages an outdated engine refused are held in the browser, in a store shared per thread; once sending a held message has failed, newer messages are held behind it until it goes out. Stop puts waiting messages back into the draft, their images included. The transcript alone redraws as text streams in; the parts around it follow single fields of the thread, such as status, model, connection, waiting messages and the open question.
+A sent message starts a turn, steers the running one or is queued as a follow-up; the engine holds what the agent has not read yet, and the user can change it until the engine hands it to the agent. Messages an outdated engine refused are held in the browser, in a store shared per thread; once sending a held message has failed, newer messages are held behind it until it goes out. Stop puts waiting messages back into the draft, their images included. The thread's short-lived notices, such as why a queued follow-up could not start, stand above the message field. The transcript alone redraws as text streams in; the parts around it follow single fields of the thread, such as status, model, connection, notices, waiting messages and the open question.
 
 ## Parent
 
@@ -16,7 +16,7 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 | ------------------------------------------------------------ | --- |
 | [`ShownView.tsx`](thread/ShownView.tsx.md)                   | The full-screen view of what a phone session shows (`shown.tsx`): a widget, a file or the worktree's app preview. |
 | [`ThreadChanges.tsx`](thread/ThreadChanges.tsx.md)           | The Changes view of a phone thread: the state of its workspace, the actions the factory accepts now (the desktop's… |
-| [`ThreadConversation.tsx`](thread/ThreadConversation.tsx.md) | An agent's conversation on the phone: live transcript, questions it asks, message field and model choice. |
+| [`ThreadConversation.tsx`](thread/ThreadConversation.tsx.md) | An agent's conversation on the phone: live transcript, its notices and questions, message field and model choice. |
 | [`ThreadFactory.tsx`](thread/ThreadFactory.tsx.md)           | The Factory view of a phone thread: the waves its agent started as their supervisor, and the agents at work for it. |
 | [`ThreadModelPicker.tsx`](thread/ThreadModelPicker.tsx.md)   | Lets the phone user choose the model an agent thread runs on, grouped by harness. |
 | [`ThreadRequests.tsx`](thread/ThreadRequests.tsx.md)         | Cards on the phone for what an agent is waiting on: its questions to the user and its requests for secrets. |
@@ -57,7 +57,7 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 | --- | --- | --- | --- | --- | --- |
 | [`AssistantMessage`](thread/transcriptParts.tsx.md#interface-AssistantMessage) | function | ×1 | ×2 | The agent's reply as markdown; `streaming` while it is still being written. | `src/frontend/features/mobile/thread/transcriptParts.tsx:66-72` |
 | [`ReasoningBlock`](thread/transcriptParts.tsx.md#interface-ReasoningBlock) | function | ×1 | ×1 | Reasoning, folded to one "Thinking" row. | `src/frontend/features/mobile/thread/transcriptParts.tsx:105-111` |
-| [`ThreadConversation`](thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:81-151` |
+| [`ThreadConversation`](thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:100-171` |
 | [`ThreadModelPicker`](thread/ThreadModelPicker.tsx.md#interface-ThreadModelPicker) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:15-39` |
 | [`ThreadScreen`](thread/ThreadScreen.tsx.md#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:42-96` |
 | [`ToolCallRow`](thread/transcriptParts.tsx.md#interface-ToolCallRow) | function | ×1 | ×1 | One tool call as a single row; a tap opens its input (a codemode call's script), output and the calls it made. | `src/frontend/features/mobile/thread/transcriptParts.tsx:170-185` |
@@ -80,7 +80,7 @@ export function ReasoningBlock({ text }: { text: string })
 
 Reasoning, folded to one "Thinking" row.
 
-**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:81-151` · function · ×1 files · ×1 uses
+**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:100-171` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConversationProps)

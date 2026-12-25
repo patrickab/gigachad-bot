@@ -5,13 +5,15 @@
 // - A thread created for a message that could not be sent is kept, so sending again uses it instead of leaving empty ones
 // - Each kind replaces this screen by what it started, so Back leads to where the user came from; left before, it starts
 //   in the background and the kind stays put until then
+// - Picking another host of the network opens this screen there with the text and the project's name (`lib/hostHandoff`);
+//   images stay behind. A project that host lacks is left for the user to pick
 // - A task's title is the request's first line, cut by `chatTitleOf`. The factory refuses one that is no commit subject, so
 //   the title really sent is checked before anything leaves the phone
 "use client"
 
 import { useEffect, useRef, useState } from "react"
 import { COMMIT_TITLE_RE } from "agent-factory/answers"
-import { ChevronDown, Folder, GitBranch, Shapes } from "lucide-react"
+import { ChevronDown, Folder, GitBranch, Monitor, Shapes } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { withImages } from "@/features/factory/requestImages"
 import { startTask } from "@/features/factory/useFactoryTasks"
@@ -21,9 +23,10 @@ import { useHarnessCatalog } from "@/features/threads/threadLists"
 import { useSessionRows } from "@/features/threads/threadSessions"
 import { useLoaded } from "@/hooks/useLoaded"
 import { useResourceOnMount } from "@/hooks/useResource"
-import { createThread, fetchThreadBranches, fetchThreadDefaults, harnessesResource, modelsResource, projectsResource, sendToThread, uploadFactoryImage, type ModelRef } from "@/lib/client"
+import { createThread, fetchThreadBranches, fetchThreadDefaults, harnessesResource, hostKey, hostsResource, modelsResource, projectsResource, sendToThread, uploadFactoryImage, type ModelRef } from "@/lib/client"
 import type { Harness, ThreadDefaults } from "@/lib/domain/threads"
 import { modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
+import { handoffUrl, readHostHandoff, takeHostHandoff } from "@/lib/hostHandoff"
 import { baseName, shortPath } from "@/lib/paths"
 import { rememberLastModel, useUserSetting } from "@/lib/settings/userSettings"
 import { readStorage, writeStorage } from "@/lib/storage"
@@ -31,19 +34,17 @@ import { ChatModelPicker, servedModel } from "../chat/ChatModelPicker"
 import { beginChat, chatTitleOf } from "../chat/newChat"
 import { isImageFile, oneByOne, outgoingImages, scaledPhoto } from "../composerFiles"
 import { useFactoryRepo } from "../factory/FactoryHome"
-import { seedDraft, useDraft } from "../drafts"
+import { readDraft, seedDraft, useDraft } from "../drafts"
 import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
 import { MobileScreen } from "../MobileScreen"
-import { chatHref, FACTORY_HREF, SESSIONS_HREF, threadHref, type NewSessionKind } from "../routes"
-import { dropQueryParam, useReplaceScreen } from "../screenTrail"
+import { chatHref, FACTORY_HREF, newSessionHref, SESSIONS_HREF, threadHref, type NewSessionKind } from "../routes"
+import { dropQueryParam, noteRewrittenAddress, useReplaceScreen } from "../screenTrail"
 import { ThreadModelPicker } from "../thread/ThreadModelPicker"
-import { BottomSheet, FIELD, Segments, SheetRow } from "../ui"
+import { ChoiceSheet, Segments, type Choice } from "../ui"
 
 /** One draft for all kinds: switching the kind keeps what was typed. */
 const DRAFT_KEY = "new"
 const FOLDER_KEY = "mobile-new-folder"
-/** From this many folders on, the sheet offers a search. */
-const SEARCHABLE_COUNT = 8
 
 const KINDS: { value: NewSessionKind; label: string }[] = [
   { value: "agent", label: "Agent" },
@@ -63,13 +64,22 @@ interface NewSessionProps {
 }
 
 export function NewSession({ kind: firstKind, repo, text }: NewSessionProps) {
-  const [kind, setKind] = useState(() => {
-    if (text) seedDraft(DRAFT_KEY, text)
-    return firstKind
+  const [kind, setKind] = useState(firstKind)
+  const [handedRepo] = useState(() => {
+    // Only read: React may drop a first render and repeat it
+    const handoff = readHostHandoff()
+    const firstText = handoff?.text || text
+    if (firstText) seedDraft(DRAFT_KEY, firstText)
+    return handoff?.repo ?? null
   })
   const isStarting = useDraft(DRAFT_KEY).outgoing !== null
   // The text is in the draft now: a reload must not bring it back over the user's edit
-  useEffect(() => dropQueryParam("text"), [])
+  useEffect(() => {
+    if (takeHostHandoff()) noteRewrittenAddress()
+    dropQueryParam("text")
+  }, [])
+  // A chat's project is a slug, the other kinds' a checkout
+  const handedCheckout = firstKind === "chat" ? null : handedRepo
   return (
     <MobileScreen title="New" back={SESSIONS_HREF}>
       <div className="flex h-full flex-col">
@@ -77,43 +87,56 @@ export function NewSession({ kind: firstKind, repo, text }: NewSessionProps) {
         <div className="flex min-h-0 flex-1 items-center justify-center px-6">
           <h2 className="text-balance text-center text-2xl font-medium tracking-tight text-ink">{HEADLINES[kind]}</h2>
         </div>
-        {kind === "agent" && <NewAgent repo={repo} />}
-        {kind === "chat" && <NewChat />}
-        {kind === "task" && <NewTask repo={repo} />}
+        {kind === "agent" && <NewAgent repo={repo} handedRepo={handedCheckout} />}
+        {kind === "chat" && <NewChat handedProject={firstKind === "chat" ? handedRepo : null} />}
+        {kind === "task" && <NewTask repo={repo} handedRepo={handedCheckout} />}
       </div>
     </MobileScreen>
   )
 }
 
-interface Choice {
-  value: string
-  label: string
-  detail?: string
+interface RepoProps {
+  repo: string | null
+  /** Name of the project another host's composer handed over. */
+  handedRepo: string | null
 }
 
+/** The checkout of a handed-over project here, null when this host lacks it. */
+const checkoutNamed = (name: string, paths: readonly string[]) => paths.find((path) => baseName(path) === name) ?? null
+
 /** A pill naming the current choice; a tap opens the choices in a sheet. */
-function ChoicePill({ label, icon: Icon, choices, value, onChange }: { label: string; icon: typeof Folder; choices: readonly Choice[]; value: string | null; onChange: (value: string) => void }) {
+function ChoicePill({ label, icon: Icon, choices, value, isIconOnly = false, disabled, onChange }: { label: string; icon: typeof Folder; choices: readonly Choice[]; value: string | null; isIconOnly?: boolean; disabled?: boolean; onChange: (value: string) => void }) {
   const [isOpen, setOpen] = useState(false)
-  const [query, setQuery] = useState("")
   const current = choices.find((choice) => choice.value === value)
-  const matching = choices.filter((choice) => `${choice.label} ${choice.detail ?? ""}`.toLowerCase().includes(query.trim().toLowerCase()))
-  const close = () => { setOpen(false); setQuery("") }
   return <>
-    <button type="button" aria-label={`${label}: ${current?.label ?? "none"}`} onClick={() => setOpen(true)} className="flex min-h-11 min-w-0 items-center">
-      <span className="flex min-w-0 items-center gap-1.5 rounded-full border border-divider bg-surface px-3 py-1.5 text-sm text-ink-muted active:bg-hover">
+    <button type="button" aria-label={`${label}: ${current?.label ?? "none"}`} disabled={disabled} onClick={() => setOpen(true)} className="flex min-h-11 min-w-11 shrink-0 items-center disabled:opacity-40">
+      <span className="flex min-h-[34px] min-w-0 items-center gap-1.5 rounded-full border border-divider bg-surface px-3 py-1.5 text-sm text-ink-muted active:bg-hover">
         <Icon className="h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
-        <span className="max-w-40 truncate">{current?.label ?? label}</span>
+        {!isIconOnly && <span className="max-w-40 truncate">{current?.label ?? label}</span>}
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-faint" aria-hidden="true" />
       </span>
     </button>
-    <BottomSheet title={label} isOpen={isOpen} onClose={close}>
-      {choices.length >= SEARCHABLE_COUNT && (
-        <div className="sticky top-0 z-10 bg-surface px-2 pb-2"><input type="search" aria-label={`Search ${label.toLowerCase()}`} placeholder="Search" value={query} onChange={(event) => setQuery(event.target.value)} className={FIELD} /></div>
-      )}
-      {matching.map((choice) => <SheetRow key={choice.value} label={choice.label} detail={choice.detail} selected={choice.value === value} onClick={() => { onChange(choice.value); close() }} />)}
-      {matching.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-faint">No matches</p>}
-    </BottomSheet>
+    <ChoiceSheet label={label} choices={choices} value={value} isOpen={isOpen} onChange={onChange} onClose={() => setOpen(false)} />
   </>
+}
+
+/** The host the session starts on, hidden while there is no second one. Another host has its own sessions, so the app goes on there. */
+function HostPill({ kind, project }: { kind: NewSessionKind; project: string | null }) {
+  const { value: hosts } = useResourceOnMount(hostsResource)
+  // Leaving the page now could lose the message on its way
+  const isStarting = useDraft(DRAFT_KEY).outgoing !== null
+  const current = hosts?.find((host) => host.is_current)
+  if (!hosts || !current || hosts.length < 2) return null
+  const open = (key: string) => {
+    const host = hosts.find((listed) => hostKey(listed) === key)
+    if (!host?.origin || host.is_current) return
+    window.location.assign(handoffUrl(host.origin, { repo: project && baseName(project), text: readDraft(DRAFT_KEY).text }, newSessionHref({ kind })))
+  }
+  const choices = hosts.map((host): Choice => {
+    const isAway = !host.is_current && !host.origin
+    return { value: hostKey(host), label: host.name, detail: isAway ? "Not reachable" : host.address ?? undefined, disabled: isAway }
+  })
+  return <ChoicePill label="Host" icon={Monitor} isIconOnly choices={choices} value={hostKey(current)} disabled={isStarting} onChange={open} />
 }
 
 /** The checkouts an agent can work in, that of the newest session first. */
@@ -133,11 +156,11 @@ function lastUsedIn(harnesses: readonly Harness[], lastModel: string): ModelRef 
   return last ? modelRefFor(pi, pi.models[models.indexOf(last)], null) : null
 }
 
-function NewAgent({ repo }: { repo: string | null }) {
+function NewAgent({ repo, handedRepo }: RepoProps) {
   const showStarted = useReplaceScreen()
   const folders = useFolders()
-  const [pickedFolder, setPickedFolder] = useState(() => repo ?? readStorage(FOLDER_KEY))
-  const folder = pickedFolder ?? folders[0] ?? null
+  const [pickedFolder, setPickedFolder] = useState(() => repo ?? (handedRepo ? null : readStorage(FOLDER_KEY)))
+  const folder = pickedFolder ?? (handedRepo ? checkoutNamed(handedRepo, folders) : folders[0] ?? null)
   const choices = folder && !folders.includes(folder) ? [folder, ...folders] : folders
 
   const { harnesses, isSettled: isCatalogRead } = useHarnessCatalog()
@@ -181,6 +204,7 @@ function NewAgent({ repo }: { repo: string | null }) {
 
   return <>
     <div className="flex shrink-0 gap-2 overflow-x-auto px-3 [scrollbar-width:none]">
+      <HostPill kind="agent" project={folder} />
       <ChoicePill label="Project" icon={Folder} value={folder} choices={choices.map((path) => ({ value: path, label: baseName(path), detail: shortPath(path) }))}
         onChange={(path) => { setPickedFolder(path); setPickedBranch(null) }} />
       {branches && branches.branches.length > 0 && (
@@ -194,33 +218,37 @@ function NewAgent({ repo }: { repo: string | null }) {
 
 const NO_PROJECT = ""
 
-function NewChat() {
+function NewChat({ handedProject }: { handedProject: string | null }) {
   const showStarted = useReplaceScreen()
   const { value: projects } = useResourceOnMount(projectsResource)
   const catalog = useResourceOnMount(modelsResource)
-  const [project, setProject] = useState(NO_PROJECT)
+  const [pickedProject, setPickedProject] = useState<string | null>(null)
+  const projectIn = (listed: typeof projects) => pickedProject ?? listed?.find((known) => !known.archived && known.slug === handedProject)?.slug ?? NO_PROJECT
+  const project = projectIn(projects)
   const [pickedModel, setPickedModel] = useState<string | null>(null)
   const [lastModel] = useUserSetting("last_model")
   const model = pickedModel ?? servedModel(catalog.value, lastModel)
   const choices = [{ value: NO_PROJECT, label: "No project" }, ...(projects ?? []).filter((listed) => !listed.archived).map((listed) => ({ value: listed.slug, label: listed.name }))]
   const start = async (message: string, _mode: ComposerSendMode, files: readonly File[]) => {
     if (!model) throw new Error("Pick a model first")
+    // Unread they would hide the handed-over project
+    const chatProject = handedProject && !projects ? projectIn(await projectsResource.load()) : project
     rememberLastModel(model)
-    showStarted(chatHref(await beginChat({ text: message, files }, model, project || null)))
+    showStarted(chatHref(await beginChat({ text: message, files }, model, chatProject || null)))
   }
   return <>
-    <div className="shrink-0 px-3"><ChoicePill label="Project" icon={Shapes} value={project} choices={choices} onChange={setProject} /></div>
+    <div className="flex shrink-0 gap-2 px-3"><HostPill kind="chat" project={project || null} /><ChoicePill label="Project" icon={Shapes} value={project} choices={choices} onChange={setPickedProject} /></div>
     <ErrorText className="px-4">{catalog.error}</ErrorText>
     <MobileComposer isRunning={false} minRows={2} accept="*/*" draftKey={DRAFT_KEY} onSend={start}
       controls={<ChatModelPicker catalog={catalog.value} current={model} onChange={setPickedModel} />} />
   </>
 }
 
-function NewTask({ repo }: { repo: string | null }) {
+function NewTask({ repo, handedRepo }: RepoProps) {
   const showStarted = useReplaceScreen()
   const { repos, repo: lastRepo, error, pick } = useFactoryRepo()
   const [picked, setPicked] = useState(repo)
-  const shown = picked && repos?.includes(picked) ? picked : lastRepo
+  const shown = picked && repos?.includes(picked) ? picked : handedRepo ? checkoutNamed(handedRepo, repos ?? []) : lastRepo
   const start = async (request: string, _mode: ComposerSendMode, files: readonly File[]) => {
     if (!request) throw new Error("A task needs a text")
     const title = chatTitleOf(request)
@@ -236,7 +264,7 @@ function NewTask({ repo }: { repo: string | null }) {
     showStarted(FACTORY_HREF)
   }
   return <>
-    <div className="shrink-0 px-3"><ChoicePill label="Repository" icon={Folder} value={shown} choices={(repos ?? []).map((path) => ({ value: path, label: baseName(path), detail: shortPath(path) }))} onChange={setPicked} /></div>
+    <div className="flex shrink-0 gap-2 px-3"><HostPill kind="task" project={shown} /><ChoicePill label="Repository" icon={Folder} value={shown} choices={(repos ?? []).map((path) => ({ value: path, label: baseName(path), detail: shortPath(path) }))} onChange={setPicked} /></div>
     <ErrorText className="px-4">{error}</ErrorText>
     <MobileComposer isRunning={false} minRows={2} accept="image/*" draftKey={DRAFT_KEY} onSend={start} />
   </>

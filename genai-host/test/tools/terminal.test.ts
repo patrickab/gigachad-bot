@@ -239,6 +239,7 @@ describe("terminal", () => {
     await logContaining(harness, "env", "end of environment");
     const output = (await callTerminal(harness, { op: "logs", name: "env", lines: 1000 })).text;
     expect(output).toContain(`home=${process.env.HOME}`);
+    expect(output).toContain(`MEMORY_STORE_SESSION=${TEST_SESSION}`);
     expect(output).not.toContain("GIGACHAD_TOOLS_TOKEN");
   });
 

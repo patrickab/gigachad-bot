@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { listExplorations, readFindings } from "./index.ts";
 
 const MAIN_PATH = join(import.meta.dir, "..", "cli", "main.ts");
 const EXPLORATION = "shop/explorations/locking";
@@ -22,9 +23,10 @@ afterEach(async () => {
 });
 
 /** Runs `memory-store exploration <argv>`, with `data` as JSON on stdin. */
-async function exploration(argv: string[], data?: unknown): Promise<{ exitCode: number; stdout: string; stderr: string }> {
+async function exploration(argv: string[], data?: unknown, env: Record<string, string> = {}): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   const child = Bun.spawn([process.execPath, MAIN_PATH, "--root", root, "exploration", ...argv], {
     stdin: new TextEncoder().encode(data === undefined ? "" : JSON.stringify(data)), stdout: "pipe", stderr: "pipe",
+    env: { ...process.env, ...env },
   });
   const [stdout, stderr, exitCode] = await Promise.all([
     new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,
@@ -44,6 +46,19 @@ test("findings added by several processes at once all stay, each under its own i
     const indexLine = index.split("\n").find((shown) => shown.includes(title));
     expect(indexLine).toContain(ids[position]!);
   }
+}, 30_000);
+
+test("a finding names the session it was added from, and a session's list of explorations holds only its own", async () => {
+  await exploration(["start", EXPLORATION], START);
+  await exploration(["add", EXPLORATION], PROPOSAL, { MEMORY_STORE_SESSION: "session-1", PI_SESSION_ID: "shell" });
+  expect((await readFindings(EXPLORATION, { root })).map(({ session }) => session)).toEqual(["session-1"]);
+  expect(await listExplorations("shop", { root, sessions: ["session-1", "other"] })).toEqual([EXPLORATION]);
+  expect(await listExplorations("shop", { root, sessions: ["other"] })).toEqual([]);
+
+  // An unreadable exploration hides only itself
+  await Bun.write(`${root}/shop/explorations/broken/exploration.jsonl`, "no json\n");
+  expect(await listExplorations("shop", { root })).toHaveLength(2);
+  expect(await listExplorations("shop", { root, sessions: ["session-1"] })).toEqual([EXPLORATION]);
 }, 30_000);
 
 test("settle, close and reopen take many findings by number, all or none", async () => {

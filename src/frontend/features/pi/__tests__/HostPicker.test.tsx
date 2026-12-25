@@ -5,7 +5,7 @@ import { appendComposerDraft } from "@/features/chat/composer/useComposerDraft"
 import { handoffUrl, takeHostHandoff } from "@/lib/hostHandoff"
 
 const fetchHosts = vi.hoisted(() => vi.fn())
-vi.mock("@/lib/client", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client")>(), fetchHosts }))
+vi.mock("@/lib/client/api/system", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client/api/system")>(), fetchHosts }))
 vi.mock("@/contexts/SettingsContext", () => ({ useHostAccess: () => true }))
 
 import { HostPicker } from "../HostPicker"

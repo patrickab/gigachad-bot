@@ -7,7 +7,7 @@ This serves the chat that talks to a model directly, not the agent threads run b
 Consumes:
 - The conversation from the request: this route reads no history from the store.
 - Uploaded images of any of the user's chats, named by storage key, or by bare file name for the open chat.
-- The user's default small and vision models, which the tool loop is given.
+- The user's default vision model, which the tool loop is given.
 
 Provides:
 - A plain completion stream when `tools` is empty, the tool loop's event stream otherwise.
@@ -42,7 +42,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ChatRequest`](#interface-ChatRequest) | class | ×0 | ×0 |  | `src/backend/routes/chat.py:32-45` |
-| [`chat`](#interface-chat) | function | ×0 | ×0 | Stream a completion as SSE, running the tool loop when `req.tools` is non-empty. | `src/backend/routes/chat.py:62-104` |
+| [`chat`](#interface-chat) | function | ×0 | ×0 | Stream a completion as SSE, running the tool loop when `req.tools` is non-empty. | `src/backend/routes/chat.py:62-103` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/chat.py:29` |
 
 <a id="interface-ChatRequest"></a>
@@ -55,7 +55,7 @@ class ChatRequest(BaseModel)
 
 <a id="interface-chat"></a>
 
-**`chat`** · `src/backend/routes/chat.py:62-104` · function · ×0 files · ×0 uses
+**`chat`** · `src/backend/routes/chat.py:62-103` · function · ×0 files · ×0 uses
 
 ```python
 async def chat(

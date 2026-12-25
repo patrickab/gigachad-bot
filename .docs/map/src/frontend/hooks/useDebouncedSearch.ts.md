@@ -24,7 +24,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/chat/useChatPicker.ts`](../features/chat/useChatPicker.ts.md)
-- [`src/frontend/features/mobile/sessions/SessionList.tsx`](../features/mobile/sessions/SessionList.tsx.md)
+- [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](../features/mobile/sessions/SessionsScreen.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
 
 ## Interfaces

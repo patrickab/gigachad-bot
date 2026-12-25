@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - The editing session with its opening and error state, and a callback to the diff when the editor closes
 - A change on disk also becomes the open document's content, so a restart of a stopped session opens the current text
+- A save is written over the base Neovim names; the stored text, which may hold a merged change, becomes the document's content and goes back to the buffer, and a refused one changes neither
 
 Invariants:
 - The text last read or written must be recorded on every save, otherwise the change event of the editor's own save is pushed back into the buffer

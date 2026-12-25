@@ -331,6 +331,32 @@ describe("PiSessionPicker", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
+  it("holds only the most recently used previews and loads a dropped one again", async () => {
+    const ids = Array.from({ length: 13 }, (_, index) => `held-${index + 1}`)
+    pi.threads = ids.map((id, index) => thread(id, (index + 1) * HOUR))
+    await renderPicker()
+    await waitFor(() => expect(requestedIds()).toEqual(["held-1", "held-2"]))
+    vi.useFakeTimers()
+    const highlight = async (key: string) => {
+      fireEvent.keyDown(searchBox(), { key })
+      await act(() => vi.advanceTimersByTimeAsync(200))
+    }
+    try {
+      for (let step = 1; step < ids.length; step++) await highlight("ArrowDown")
+      expect(requestedIds()).toEqual(ids)
+      pi.items.mockClear()
+
+      await highlight("Home")
+      expect(requestedIds()).toEqual(["held-1", "held-2"])
+      pi.items.mockClear()
+
+      await highlight("End")
+      expect(requestedIds()).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("says why a preview failed and loads it again on Retry", async () => {
     pi.threads = [thread("broken", HOUR)]
     pi.items.mockRejectedValueOnce(new ApiError("Engine unavailable", 503))

@@ -235,13 +235,15 @@ function lineSection(heading: string, findings: readonly Finding[], note: (findi
   return [`## ${heading} (${findings.length})`, findings.map((finding) => `- ${finding.id}: ${inline(finding.title)}${note(finding)}`).join("\n")];
 }
 
-/** The findings of `exploration` by phase: what is open to decide on, what waits for a judge, what was settled or closed. */
-export function overviewMarkdown(exploration: Exploration, findings: readonly Finding[]): string {
-  const open = findings.filter((finding) => finding.status === "confirmed" && !isResolved(finding, findings));
-  const unjudged = findings.filter((finding) => isJudgementDue(finding, findings));
-  const closed = findings.filter((finding) => finding.resolution === "dropped");
-  const settled = findings.filter((finding) => finding.resolution && finding.resolution !== "dropped");
-  const countOf = (status: Finding["status"]): number => findings.filter((finding) => finding.status === status).length;
+/** The findings of `exploration` by phase: what is open to decide on, what waits for a judge, what was settled or closed; with `sessions` only what these recorded. */
+export function overviewMarkdown(exploration: Exploration, findings: readonly Finding[], { sessions }: { sessions?: readonly string[] } = {}): string {
+  // A duplicate's original may be another session's, so states are read against all findings
+  const listed = sessions === undefined ? findings : findings.filter(({ session }) => sessions.includes(session));
+  const open = listed.filter((finding) => finding.status === "confirmed" && !isResolved(finding, findings));
+  const unjudged = listed.filter((finding) => isJudgementDue(finding, findings));
+  const closed = listed.filter((finding) => finding.resolution === "dropped");
+  const settled = listed.filter((finding) => finding.resolution && finding.resolution !== "dropped");
+  const countOf = (status: Finding["status"]): number => listed.filter((finding) => finding.status === status).length;
 
   const openSections = FINDING_KINDS.flatMap((kind) => {
     const ofKind = open.filter((finding) => finding.kind === kind);
@@ -252,7 +254,7 @@ export function overviewMarkdown(exploration: Exploration, findings: readonly Fi
     "# Findings",
     labelled("Goal", exploration.goal),
     [
-      `- Scouts: ${findings.length} found, ${unjudged.length} wait for a judge`,
+      `- Scouts: ${listed.length} found, ${unjudged.length} wait for a judge`,
       `- Judges: ${countOf("confirmed")} confirmed, ${countOf("rejected")} rejected, ${countOf("duplicate")} duplicates`,
       `- Now: ${open.length} open, ${settled.length} settled, ${closed.length} closed`,
     ].join("\n"),

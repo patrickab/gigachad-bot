@@ -1,4 +1,5 @@
-// The factory board: a repository's tasks as cards in state columns, with a resizable column gap.
+// The factory board: a repository's tasks as cards in state columns, with a resizable column gap. Takes the tasks and waves
+// from `useFactoryTasks`, which render it only when they change, and sends changes to the core with `callFactory`.
 "use client"
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -16,6 +17,7 @@ import { InTopBar } from "@/features/navigation/TopBarSlots"
 import { useStoredJson } from "@/hooks/useStoredJson"
 import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
+import { useNowMs } from "@/hooks/useNowMs"
 import { ApiError, callFactory } from "@/lib/client"
 import type { FactoryConfig, FactoryTask, FactoryTaskRemoval, FactoryWave } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
@@ -156,6 +158,8 @@ function TaskCard({ task, archived, waveLabel, onArchive, onOpen, onDelete, onDe
   const [deleting, setDeleting] = useState(false)
   /** The core's refusal of a delete without `force`, null until one. */
   const [refusal, setRefusal] = useState<string | null>(null)
+  // An unchanged task list renders nothing, so the age follows the clock
+  const now = useNowMs()
   const state = shownState(task)
   const failed = state === "blocked" || state === "interrupted"
   const close = () => {
@@ -189,7 +193,7 @@ function TaskCard({ task, archived, waveLabel, onArchive, onOpen, onDelete, onDe
         <span className="flex min-w-0 items-center gap-2 text-[11px]">
           <StatusDot tone={taskTone(task)} />
           <span className={cn("min-w-0 flex-1 truncate", failed ? "text-danger" : "text-ink-subtle")}>{taskStatusLine(task)}</span>
-          <span aria-label="Age" className="shrink-0 tabular-nums text-ink-faint">{formatAge(task.createdAt)}</span>
+          <span aria-label="Age" className="shrink-0 tabular-nums text-ink-faint">{formatAge(task.createdAt, now)}</span>
         </span>
         {state === "blocked" && task.reason && <span className="truncate text-[11px] text-ink-subtle">{task.reason}</span>}
         {state === "waiting_answer" && task.question && <span aria-label="Question" className="line-clamp-3 whitespace-pre-wrap text-[11px] text-ink-muted">{task.question}</span>}

@@ -98,7 +98,7 @@ const diff = (text: string): FactoryTaskDiff => ({ base: "abc", diff: text, file
 describe("useTaskDiff", () => {
   it("reads the diff on mount and again when the revision changes, keeping the shown files meanwhile", async () => {
     core.diff.mockResolvedValueOnce(diff(MODIFIED))
-    const hook = renderHook(({ revision }) => useTaskDiff("t1", revision, true), { initialProps: { revision: 0 } })
+    const hook = renderHook(({ revision }) => useTaskDiff("t1", revision, true, true), { initialProps: { revision: 0 } })
     expect(hook.result.current.files).toBeUndefined()
     await waitFor(() => expect(hook.result.current.files).toHaveLength(1))
     expect(api.getFactoryTaskDiff).toHaveBeenLastCalledWith("t1")
@@ -119,7 +119,7 @@ describe("useTaskDiff", () => {
 
   it("has no files, no read and no error for a task that has not started, and reads once it has", async () => {
     core.diff.mockResolvedValue(diff(MODIFIED))
-    const hook = renderHook(({ started }) => useTaskDiff("t1", 0, started), { initialProps: { started: false } })
+    const hook = renderHook(({ started }) => useTaskDiff("t1", 0, started, true), { initialProps: { started: false } })
 
     expect(hook.result.current.files).toEqual([])
     expect(hook.result.current.error).toBe("")
@@ -131,7 +131,7 @@ describe("useTaskDiff", () => {
 
   it("reports a failed read and keeps the files it has", async () => {
     core.diff.mockResolvedValueOnce(diff(MODIFIED)).mockRejectedValueOnce(new Error("the worktree of task t1 is gone (/w/t1)"))
-    const hook = renderHook(({ revision }) => useTaskDiff("t1", revision, true), { initialProps: { revision: 0 } })
+    const hook = renderHook(({ revision }) => useTaskDiff("t1", revision, true, true), { initialProps: { revision: 0 } })
     await waitFor(() => expect(hook.result.current.files).toHaveLength(1))
 
     hook.rerender({ revision: 1 })

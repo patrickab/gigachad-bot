@@ -125,6 +125,47 @@ test("a long page comes in slices that offset continues", async () => {
   expect(second.text).toBe("abcdefghij");
 });
 
+const MEGABYTE = 1024 * 1024;
+const OVERSIZED_MEGABYTES = 50;
+
+/** A text page ten times the size limit that records how much of it was taken and whether it was given up. */
+function oversizedPage(headers: Record<string, string> = {}) {
+  const taken = { bytes: 0, isCancelled: false };
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      taken.bytes += MEGABYTE;
+      controller.enqueue(new Uint8Array(MEGABYTE));
+      if (taken.bytes === OVERSIZED_MEGABYTES * MEGABYTE) controller.close();
+    },
+    cancel() {
+      taken.isCancelled = true;
+    },
+  }, { highWaterMark: 0 });
+  return { taken, response: new Response(body, { headers: { "content-type": "text/plain", ...headers } }) };
+}
+
+test("a page whose content-length is over the limit is refused without reading it", async () => {
+  const { taken, response } = oversizedPage({ "content-length": String(OVERSIZED_MEGABYTES * MEGABYTE) });
+  stubNetwork(() => response);
+  const server = await startWebTools();
+
+  const result = await server.callTool("web_fetch", { url: "https://example.com/huge.txt" });
+
+  expect(result).toEqual({ text: "Error: Response too large (50MB)", isError: true });
+  expect(taken).toEqual({ bytes: 0, isCancelled: true });
+});
+
+test("a page without content-length is cancelled once it passes the limit", async () => {
+  const { taken, response } = oversizedPage();
+  stubNetwork(() => response);
+  const server = await startWebTools();
+
+  const result = await server.callTool("web_fetch", { url: "https://example.com/huge.txt" });
+
+  expect(result).toEqual({ text: "Error: Response too large (6MB)", isError: true });
+  expect(taken).toEqual({ bytes: 6 * MEGABYTE, isCancelled: true });
+});
+
 test("a failed page fetch is a tool error", async () => {
   stubNetwork(() => new Response("gone", { status: 404, statusText: "Not Found" }));
   const server = await startWebTools();

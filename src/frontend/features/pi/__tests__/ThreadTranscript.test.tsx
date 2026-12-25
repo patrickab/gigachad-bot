@@ -1,7 +1,9 @@
 // Tests of the transcript over neutral thread items: factory notices, a factory call's card, the diff of a file edit, codemode calls, UI parts, folded and pruned context, the
-// skill fold of a prompt, and the row of an ended background process.
+// skill fold of a prompt, the row of an ended background process, and the run a tool row keeps while its call is unchanged.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { registerToolRenderer } from "@/features/conversation/tools/renderers"
+import type { ToolRun } from "@/features/conversation/tools/types"
 import type { Json, ThreadContextFold, ThreadItem, Transcript } from "@/lib/client"
 import { ThreadTranscript } from "../ThreadTranscript"
 import { CARD_FIXTURES } from "./factoryCardFixtures"
@@ -80,6 +82,27 @@ describe("ThreadTranscript tool run time", () => {
     expect(container.querySelectorAll(".pi-activity-row")).toHaveLength(2)
     const durations = [...container.querySelectorAll(".pi-activity-row-duration")].map((element) => element.textContent)
     expect(durations).toEqual(["8.4s", ""])
+  })
+})
+
+describe("ThreadTranscript tool run", () => {
+  it("stays the same object while its call is unchanged, so its row's memo holds", () => {
+    const runs = new Map<string, ToolRun | undefined>()
+    registerToolRenderer("probe", (call, run, next) => {
+      runs.set(call.id, run)
+      return next()
+    })
+    const call = (callId: string, content: string): ThreadItem =>
+      ({ kind: "toolCall", itemId: callId, callId, toolName: "probe", args: {}, result: { content, isError: false, images: [] } })
+    const unchanged = call("unchanged", "ok")
+    const transcriptWith = (changed: ThreadItem): Transcript => ({ ...transcriptOf([unchanged, changed]), status: "running" })
+    const { rerender } = render(<ThreadTranscript transcript={transcriptWith(call("changed", "first"))} fileLinks={fileLinks} />)
+    const firstRuns = new Map(runs)
+
+    rerender(<ThreadTranscript transcript={transcriptWith(call("changed", "second"))} fileLinks={fileLinks} />)
+
+    expect(runs.get("unchanged")).toBe(firstRuns.get("unchanged"))
+    expect(runs.get("changed")).not.toBe(firstRuns.get("changed"))
   })
 })
 
@@ -244,6 +267,42 @@ describe("pruned context", () => {
 
     fireEvent.click(toggle)
     expect(container.querySelector("[data-pruned-call]")).toBeNull()
+  })
+})
+
+describe("browser screenshots", () => {
+  const image = (id: string) => ({ url: `/api/threads/t/images/${id}`, mimeType: "image/png" })
+  const call = (callId: string, toolName: string): ThreadItem =>
+    ({ kind: "toolCall", itemId: `call-${callId}`, callId, toolName, args: {}, result: { content: callId, isError: false, images: [image(callId)] } })
+  const prompt: ThreadItem = { kind: "user", itemId: "u0", text: "Look", images: [], contextLabels: [] }
+  const answer: ThreadItem = { kind: "assistant", itemId: "a1", text: "Done" }
+  const shownImages = (container: HTMLElement) => [...container.querySelectorAll("img")].map((img) => img.src.split("/").at(-1))
+
+  it("show below closed process details and in their call's row once open, never twice", () => {
+    const items = [prompt, call("shot", "mcp__gigachad__browser"), call("other", "render_plot"), answer]
+    const { container } = render(<ThreadTranscript transcript={transcriptOf(items)} fileLinks={fileLinks} />)
+    expect(shownImages(container)).toEqual(["shot"])
+    fireEvent.click(screen.getByRole("button", { name: /Process details/ }))
+    expect(shownImages(container)).toEqual(["shot", "other"])
+  })
+
+  it("stay in a pruned box while the summary that covers their call is closed", () => {
+    const items: ThreadItem[] = [
+      prompt, call("shot", "browser"), call("other", "render_plot"),
+      { kind: "contextPruned", itemId: "prune-1", callIds: ["shot", "other"], summary: "Fact", freedTokens: 10 }, answer,
+    ]
+    const { container } = render(<ThreadTranscript transcript={transcriptOf(items)} fileLinks={fileLinks} />)
+    expect(screen.queryByText(/Process details/)).toBeNull()
+    expect(shownImages(container)).toEqual(["shot"])
+    expect(container.querySelector("[data-pruned-call~='shot'] img")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: /^Pruned context/ }))
+    expect(shownImages(container)).toEqual(["shot", "other"])
+  })
+
+  it("show in a collapsed turn", () => {
+    const { container } = render(<ThreadTranscript transcript={transcriptOf([prompt, call("shot", "browser"), answer, ...history(6).slice(2)])} fileLinks={fileLinks} />)
+    expect(shownImages(container)).toEqual(["shot"])
+    expect(container.querySelector(".gc-turn-preview img")).toBeTruthy()
   })
 })
 

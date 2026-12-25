@@ -3,9 +3,11 @@
 // - Parents, dependencies and states are read from `work` as given, never derived from other parts of the brainstorm
 // - A brainstorm holds thousands of nodes: every function indexes once and stays linear in nodes and links
 // - `nodeLook` is the one rule for a node's state in words and tone: card, counts and details all name a node by it, never by `state` alone
+// - Running work with no agent of its own, whose unfinished parts all wait, reads as what they wait for
 // - What needs somebody is an issue: one per cause, never one per node waiting behind it. Every holder of the cause answers it too
 // - Whether a draft plan needs the owner is told by his open decisions alone, those of the Decide inbox; without one it is still being planned
 // - A plan's architect is an agent of the plan, although the graph lists it at the plan's waves
+// - A parked plan is drawn only on request and counted nowhere; while hidden it keeps no ended plan in the drawing
 
 import type { BrainstormGraphNode } from "@/lib/domain/brainstorm"
 import { formatCost } from "@/lib/domain/factory"
@@ -18,22 +20,24 @@ export interface GraphCard { id: string; parent: string | null; node: WorkNode; 
 export interface GraphConnection {
   id: string; source: string; target: string; parent: string | null; fulfilled: boolean; isMoving: boolean
 }
-/** `endedPlanCount`: the plans the ended switch hides or reveals, the same number in both positions. */
-export interface VisibleGraph { cards: GraphCard[]; connections: GraphConnection[]; endedPlanCount: number }
+/** `endedPlanCount`, `parkedPlanCount`: the plans a switch hides or reveals, the same number in both its positions. */
+export interface VisibleGraph { cards: GraphCard[]; connections: GraphConnection[]; endedPlanCount: number; parkedPlanCount: number }
 export interface GraphView {
-  shownPlanIds: ReadonlySet<string>; openIds: ReadonlySet<string>; areEndedShown: boolean
+  shownPlanIds: ReadonlySet<string>; openIds: ReadonlySet<string>; areEndedShown: boolean; areParkedShown: boolean
   /** Orders the ended plans, the latest first; without it they keep the order of `work.nodes`. */
   factsById?: ReadonlyMap<string, NodeFacts>
 }
 
 const ENDED_STATES: ReadonlySet<WorkState> = new Set<WorkState>(["done", "cancelled"])
-const NOT_STARTED_STATES: ReadonlySet<WorkState> = new Set<WorkState>(["draft", "waiting", "ready", "stuck"])
+const NOT_STARTED_STATES: ReadonlySet<WorkState> = new Set<WorkState>(["draft", "parked", "waiting", "ready", "stuck"])
 
 /** The cards and connections to draw; a parent comes before its children, siblings keep the order of `work.nodes`, ended plans come last. */
 export function visibleGraph(work: WorkGraph, view: GraphView): VisibleGraph {
   const childrenByParent = groupBy(work.nodes, (node) => node.parent)
   const shownPlans = (childrenByParent.get(null) ?? []).filter((plan) => view.shownPlanIds.has(plan.id))
-  const foldedPlanIds = foldedEndedPlanIds(shownPlans)
+  const parkedPlans = shownPlans.filter(isParked)
+  const drawablePlans = view.areParkedShown ? shownPlans : shownPlans.filter((plan) => !isParked(plan))
+  const foldedPlanIds = foldedEndedPlanIds(drawablePlans)
 
   const cards: GraphCard[] = []
   const addCard = (node: WorkNode) => {
@@ -43,14 +47,16 @@ export function visibleGraph(work: WorkGraph, view: GraphView): VisibleGraph {
     cards.push({ id: node.id, parent: node.parent, node, isOpen, canOpen })
     if (isOpen) children.forEach(addCard)
   }
-  shownPlans.filter((plan) => !foldedPlanIds.has(plan.id)).forEach(addCard)
+  drawablePlans.filter((plan) => !foldedPlanIds.has(plan.id)).forEach(addCard)
   if (view.areEndedShown) {
     const endedAtMs = (plan: WorkNode) => view.factsById?.get(plan.id)?.endedAtMs ?? 0
-    shownPlans.filter((plan) => foldedPlanIds.has(plan.id)).sort((a, b) => endedAtMs(b) - endedAtMs(a)).forEach(addCard)
+    drawablePlans.filter((plan) => foldedPlanIds.has(plan.id)).sort((a, b) => endedAtMs(b) - endedAtMs(a)).forEach(addCard)
   }
 
-  return { cards, connections: connectionsBetween(cards), endedPlanCount: foldedPlanIds.size }
+  return { cards, connections: connectionsBetween(cards), endedPlanCount: foldedPlanIds.size, parkedPlanCount: parkedPlans.length }
 }
+
+export const isParked = (node: WorkNode): boolean => node.state === "parked"
 
 /** The ended plans no shown plan still to start links to directly. */
 function foldedEndedPlanIds(shownPlans: readonly WorkNode[]): Set<string> {
@@ -115,11 +121,12 @@ export function relationsOf(work: WorkGraph, id: string): { waitsFor: GraphRelat
 const relation = (node: WorkNode, { reason, fulfilled }: WorkLink): GraphRelation => ({ node, reason, fulfilled })
 
 /** `owner`: the owner has to decide. `blocked`: does not go on by itself, first the affair of its wave's orchestrator. */
-export type StateTone = "done" | "running" | "waiting" | "owner" | "blocked" | "quiet"
+export type StateTone = "done" | "running" | "review" | "merging" | "waiting" | "owner" | "blocked" | "quiet"
 export interface StateLook { label: string; tone: StateTone }
 
 const STATE_LOOKS: Record<WorkState, StateLook> = {
   draft: { label: "Being planned", tone: "waiting" },
+  parked: { label: "Parked", tone: "quiet" },
   waiting: { label: "Waits, then starts", tone: "waiting" },
   ready: { label: "Starts next", tone: "waiting" },
   running: { label: "Running", tone: "running" },
@@ -135,9 +142,20 @@ export function stateLook(state: string): StateLook {
 }
 
 /** What a wave does now, by its stage; a stage without an entry is told by the node's state alone. */
-const WAVE_PHASES: Readonly<Record<string, string>> = {
-  orchestrating: "Planning", building: "Building", reviewing: "In review", merging: "Merging",
+const WAVE_PHASES: Readonly<Record<string, StateLook>> = {
+  orchestrating: { label: "Planning", tone: "running" },
+  building: { label: "Building", tone: "running" },
+  reviewing: { label: "In review", tone: "review" },
+  merging: { label: "Merging", tone: "merging" },
 }
+const phaseLook = (phase: string | null | undefined): StateLook | undefined =>
+  Object.values(WAVE_PHASES).find(({ label }) => label === phase)
+
+/** What a node's `waitingFor` reads as. */
+const WAIT_LABELS: Record<NonNullable<WorkNode["waitingFor"]>, string> = {
+  proof: "Waits for gate proof", cores: "Waits for cores", "pi-slot": "Waits for work folder",
+}
+const isKnownWait = (waitingFor: string): waitingFor is keyof typeof WAIT_LABELS => Object.hasOwn(WAIT_LABELS, waitingFor)
 
 /** An agent of a node; times in ms since the epoch. */
 export interface WorkAgent extends AgentEntry {
@@ -160,6 +178,8 @@ export interface NodeFacts {
   agents: readonly WorkAgent[]
   /** Its direct parts that run now, in the order of `work.nodes`. */
   runningParts: readonly WorkNode[]
+  /** For running work that only waits: the part, or a part's part, whose wait it reads as. */
+  waitingPart?: WorkNode
   /** What holds it or something below it, decisions first; at most one per node and kind. */
   issues: readonly NodeIssue[]
   /** The owner's open decisions on this node itself; none of the nodes below it. */
@@ -196,7 +216,7 @@ export function nodeFacts(
     const starts = [timeOf(graphNode?.span?.start), ...children.map(({ facts }) => facts.startedAtMs)].filter((time) => time !== null)
     const ends = [timeOf(graphNode?.span?.end), ...children.map(({ facts }) => facts.endedAtMs)].filter((time) => time !== null)
     const facts: NodeFacts = {
-      phase: node.state === "running" ? WAVE_PHASES[graphNode?.state ?? ""] ?? null : null,
+      phase: node.state === "running" ? WAVE_PHASES[graphNode?.state ?? ""]?.label ?? null : null,
       agentCount: children.reduce((count, child) => count + child.facts.agentCount, activeAgentNodes.length),
       activeRoles: sumOfRoles([rolesOf(activeAgentNodes), ...children.map((child) => child.facts.activeRoles)]),
       agents: workAgents(agentNodes),
@@ -208,11 +228,21 @@ export function nodeFacts(
       cost: graphNode?.cost ?? null,
       doneShare: doneShareOf(node, children.map((child) => child.node.state === "done" ? 1 : child.facts.doneShare ?? 0)),
     }
+    const isAtWorkItself = activeAgentNodes.length > 0
+    if (node.state === "running" && !isAtWorkItself) facts.waitingPart = waitingPartOf(children)
     factsById.set(node.id, facts)
     return facts
   }
   childrenByParent.get(null)?.forEach(addFacts)
   return factsById
+}
+
+/** The waiting part that speaks for its holder, one with a `waitingFor` first; none unless all unfinished parts wait. */
+function waitingPartOf(children: readonly { node: WorkNode; facts: NodeFacts }[]): WorkNode | undefined {
+  const unfinished = children.filter(({ node }) => !ENDED_STATES.has(node.state))
+  const waitingParts = unfinished.flatMap(({ node, facts }) => node.state === "waiting" ? [node] : facts.waitingPart ?? [])
+  if (waitingParts.length < unfinished.length) return undefined
+  return waitingParts.find((part) => part.waitingFor) ?? waitingParts[0]
 }
 
 const timeOf = (iso: string | null | undefined): number | null => iso ? Date.parse(iso) : null
@@ -296,11 +326,13 @@ export function shortTitle({ kind, title }: Pick<WorkNode, "kind" | "title">): s
 
 export const capitalized = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
-/** What a waiting node waits for, in a few words; null without an open link. */
+/** What a waiting node waits for, in a few words, a parked plan first; null without an open link. */
 export function waitLabel(node: WorkNode, nodeById: ReadonlyMap<string, WorkNode>): string | null {
   const open = node.after.flatMap((link) => link.fulfilled ? [] : [nodeById.get(link.id)]).filter((source) => source !== undefined)
   if (node.state !== "waiting" || open.length === 0) return null
-  return `After ${shortTitle(open[0])}${open.length > 1 ? ` +${open.length - 1}` : ""}`
+  const parked = open.find(isParked)
+  const awaited = parked ? `parked ${shortTitle(parked)}` : shortTitle(open[0])
+  return `After ${awaited}${open.length > 1 ? ` +${open.length - 1}` : ""}`
 }
 
 /** What a card says of its node, in finished words: two equal summaries look the same. */
@@ -333,7 +365,8 @@ export function cardSummary(
     label,
     tone,
     issueTone: issueTone === tone ? null : issueTone,
-    detail: issueLabel(node, facts) ?? runningLabel(node, facts) ?? waitLabel(waitingNode, nodeById) ?? (node.state === "stuck" ? node.why : null),
+    detail: issueLabel(node, facts) ?? runningLabel(node, facts) ?? waitLabel(waitingNode, nodeById)
+      ?? unnamedWaitReason(facts?.waitingPart ?? node) ?? (node.state === "stuck" ? node.why : null),
     progress: progressLabel(node, facts),
     doneShare: isEnded ? null : facts?.doneShare ?? null,
     figures: figuresOf(facts, isEnded ? null : nowMs).join(" · "),
@@ -349,18 +382,29 @@ function undecidedDraftLook(decisions: readonly DecisionItem[]): StateLook {
 /**
  * A node's state in words and tone.
  *
- * - Running work reads by its phase, where known
+ * - Running work reads by its phase, where known, and as waiting while all it has left waits
  * - A node stuck only behind a blocked sibling waits
  * - A draft plan needs the owner only while a decision of his is open on it
  */
 export function nodeLook(node: WorkNode, factsById: ReadonlyMap<string, NodeFacts>): StateLook {
   const facts = factsById.get(node.id)
   if (node.state === "draft" && facts?.decisions.length) return undecidedDraftLook(facts.decisions)
+  if (node.state === "waiting") return waitingLook(node)
+  if (facts?.waitingPart) return waitingLook(facts.waitingPart, "Waiting")
   const { label, tone } = stateLook(isStuckBehindAnother(node, facts) ? "waiting" : node.state)
   const runningParts = node.state === "running" ? facts?.runningParts ?? [] : []
   const partPhase = runningParts.length === 1 ? factsById.get(runningParts[0].id)?.phase : null
-  return { label: facts?.phase ?? partPhase ?? label, tone }
+  return phaseLook(facts?.phase ?? partPhase) ?? { label, tone }
 }
+
+/** `fallbackLabel` names a wait without a known `waitingFor`. */
+function waitingLook({ waitingFor }: WorkNode, fallbackLabel = STATE_LOOKS.waiting.label): StateLook {
+  const label = waitingFor && isKnownWait(waitingFor) ? WAIT_LABELS[waitingFor] : fallbackLabel
+  return { label, tone: "waiting" }
+}
+
+/** The factory's sentence for a `waitingFor` of a newer factory, which has no words here. */
+const unnamedWaitReason = ({ waitingFor, why }: WorkNode): string | null => waitingFor && !isKnownWait(waitingFor) ? why : null
 
 /** Stuck, but the cause is a blocked sibling, which alone counts as blocked; false without `facts`, which tell the cause. */
 const isStuckBehindAnother = (node: WorkNode, facts: NodeFacts | undefined): boolean =>
@@ -392,7 +436,7 @@ function issueLabel(node: WorkNode, facts: NodeFacts | undefined): string | null
 
 /** The parts at work, for a node without such parts its agents by role. */
 function runningLabel(node: WorkNode, facts: NodeFacts | undefined): string | null {
-  if (!facts || node.state !== "running") return null
+  if (!facts || node.state !== "running" || facts.waitingPart) return null
   const { runningParts, activeRoles } = facts
   if (runningParts.length > 0) return `${shortTitle(runningParts[0])}${runningParts.length > 1 ? ` +${runningParts.length - 1}` : ""}`
   return roleLabels(activeRoles).join(", ") || null
@@ -418,7 +462,8 @@ export interface PlanCount { tone: StateTone; label: string; planIds: string[] }
 
 const COUNTED_TONES: readonly { tone: StateTone; label: string; pluralLabel?: string }[] = [
   { tone: "owner", label: "needs you", pluralLabel: "need you" }, { tone: "blocked", label: "blocked" },
-  { tone: "running", label: "running" }, { tone: "waiting", label: "waiting" },
+  { tone: "running", label: "running" }, { tone: "review", label: "in review" }, { tone: "merging", label: "merging" },
+  { tone: "waiting", label: "waiting" },
 ]
 
 const NO_FACTS: ReadonlyMap<string, NodeFacts> = new Map()
@@ -429,9 +474,9 @@ function countedTone(plan: WorkNode, factsById: ReadonlyMap<string, NodeFacts>):
   return issue ? ISSUE_TONES[issue.kind] : nodeLook(plan, factsById).tone
 }
 
-/** The shown plans that have not ended, each counted once by what it needs, the owner's first; an empty group is left out. */
+/** The shown plans that have neither ended nor are parked, each counted once by what it needs, the owner's first; an empty group is left out. */
 export function planCounts(work: WorkGraph, shownPlanIds: ReadonlySet<string>, factsById = NO_FACTS): PlanCount[] {
-  const plans = work.nodes.filter((node) => node.kind === "plan" && shownPlanIds.has(node.id))
+  const plans = work.nodes.filter((node) => node.kind === "plan" && shownPlanIds.has(node.id) && !isParked(node))
   const plansByTone = groupBy(plans, (plan) => countedTone(plan, factsById))
   return COUNTED_TONES
     .map(({ tone, label, pluralLabel = label }) => {

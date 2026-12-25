@@ -143,7 +143,7 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
     </div>
     {code.hostAccess && <SessionInbox onOpenItem={props.onItemOpen} />}
     <nav aria-label="Workspace" className="flex min-h-0 flex-1 flex-col">
-      <SidePanelScroll className="px-2 pb-3">
+      <SidePanelScroll className="px-2 py-2">
         <FileTree label="Projects" items={workspaceItems(items, codeContext)} controller={controller} loading={branches.historiesLoading}
           headerActions={<>
             <ArchiveSelector noun="projects" entries={archiveEntries} onRestore={restore} />

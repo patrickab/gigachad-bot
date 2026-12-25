@@ -149,6 +149,7 @@ What agents find when they search a repository for problems, each finding judged
   - `addFindings` adds proposals in one write, all or none, and skips those the exploration already holds (same title, kind, file and line)
   - `readFindings` answers all findings in the order added
   - `settleFindings` applies each verdict on its own and answers the refused ones with the reason; a finding already settled stays as it is, except a duplicate whose original is rejected (`isJudgementDue`)
+- Every added finding records the agent session it was found for (`session`, from `MEMORY_STORE_SESSION`, else `PI_SESSION_ID`); `listExplorations` and `renderOverview` take `sessions` to show only theirs. Older findings have none
 - Roles: a `finder` adds and lists findings; a `judge` can also set a finding's status with the reason for it, its rank and which finding it duplicates
 - To confirm a finding a judge gives its `gain` and `complexity` (high, medium or small); a small gain at high complexity is refused
 - A finding is **open** once confirmed, until it has a **resolution**, which stands beside its verdict: `resolveFindings` marks many at once, all or none, as settled (`fixed`, `obsolete`) or closed (`dropped`: not wanted), with a reason, the date and, unless dropped, the commit it was checked at; `reopenFindings` takes it away

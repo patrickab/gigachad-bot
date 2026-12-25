@@ -10,7 +10,7 @@
  *   `{terminal}`, where the backend attaches the user to a thread's processes (`tools/process.ts`); `GET /health`
  *   `{ok, piVersion}` for redeploy.sh; the Memory window's `/memory/*` (`memory/routes.ts`, contract
  *   user-memory-wiring); the Findings panel's `/explorations*` (`explorations.ts`); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
- *   `startServer` got browser sessions
+ *   `startServer` got browser sessions; `POST /logins/renew`, where the backend has a login of Pi renewed ahead of time
  *
  * One Bun websocket handler serves both socket kinds; a socket's data names its kind (`engineEvents` or
  * `browserStream`) and picks the handler, also for client frames (an engine socket's resume frame).
@@ -35,6 +35,7 @@ import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { callFactoryCli, createFactoryGrants, FACTORY_GRANTS_FILE } from "./engine/factoryGrants.ts";
 import { CALL_PATH, createEngineBridge, EVENTS_PATH, warnWhenSlow, type EngineBridge, type EngineSocketData } from "./engine/index.ts";
 import { configVersionStore } from "./engine/threadSetup.ts";
+import { renewLogin } from "completion-bridge/pi";
 import { completionBridge } from "./gateway/completionBridge.ts";
 import { handleGateway } from "./gateway/index.ts";
 import { handleExplorations } from "./explorations.ts";
@@ -72,6 +73,7 @@ function isBrowserSocket(ws: ServerWebSocket<SocketData>): ws is ServerWebSocket
 }
 
 const RUNNING_TERMINAL_PATH = "/tools/running-terminal";
+const RENEW_LOGIN_PATH = "/logins/renew";
 const DEFAULT_ADDRESS = addresses.development.genaiHost;
 /** The file the Pi engine's config versions have always been kept in, apart from the retired engine's. */
 const CONFIG_VERSIONS_FILE = "thread-config-versions.pi.json";
@@ -107,6 +109,17 @@ export async function piVersion(piBin: string): Promise<string> {
   return output.trim().split(/\s+/).pop() ?? "";
 }
 
+/** Renews one of Pi's logins (`{provider, minValidityMs}`). The answer never holds the login, nor the provider's words. */
+async function renewLoginRoute(request: Request): Promise<Response> {
+  const { provider, minValidityMs } = (await request.json()) as { provider: string; minValidityMs: number };
+  try {
+    await renewLogin(provider, minValidityMs);
+    return Response.json({ ok: true });
+  } catch {
+    return Response.json({ error: `The login for ${provider} could not be renewed` }, { status: 502 });
+  }
+}
+
 /** Serve every route behind the Origin and bearer check (C3, C1). */
 export function startServer({
   hostname,
@@ -132,6 +145,7 @@ export function startServer({
       if (url.pathname === RUNNING_TERMINAL_PATH) {
         return Response.json({ terminal: await runningTerminal((url.searchParams.get("session") ?? "") as SessionId) });
       }
+      if (url.pathname === RENEW_LOGIN_PATH && request.method === "POST") return renewLoginRoute(request);
       const started = performance.now();
       const response =
         (await handleGateway(request, url)) ??

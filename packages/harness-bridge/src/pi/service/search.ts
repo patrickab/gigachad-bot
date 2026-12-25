@@ -6,20 +6,24 @@
 // - Reads Pi's session files through the catalogue (`Sessions.sessionsOnDisk`), so a terminal Pi's sessions are found
 //   too. Nothing is indexed or kept in `stateDir`: each search scans the files again
 // - `workspace` and `sessions` narrow the sessions before the scan, so `limit` counts matches among the wanted ones only
-// - A session's file is parsed only when its raw text holds the query as JSON writes it (same case folding as the item
-//   match, so this check never drops a match). The check runs `SCAN_CONCURRENCY` files at a time in newest-first order
-//   and stops once `limit` sessions matched
-// - Memory: a file is checked in windows of `SCAN_WINDOW_BYTES`, and the files that pass are parsed one after another,
-//   so a search holds at most one whole file, however many there are. The runtime alone lets parsed files pile up to
-//   over 1 GB before it frees them, so the search frees them itself (`freeParsedFiles`)
+// - A session's file is parsed only when its raw text holds the query as JSON writes it, which ripgrep (`rg`, on the
+//   service's PATH) answers for all wanted files at once. A missing or failing `rg` rejects the search (`unavailable`)
+// - `rg` must never drop a file the item match would find: it gets each file by name (so hidden and ignored folders
+//   count), reads binary-looking ones as text, ignores the user's config and takes the query as a fixed string
+// - Known gap: `rg` 16.0.0 folds no case for 56 letters Unicode 16 and 17 added (U+A7CE to U+A7D5 in part, U+16EA0 to
+//   U+16ED3), so a query holding one misses a file that holds it in the other case only
+// - Memory: the files that pass are parsed one after another, so a search holds at most one whole file, however many
+//   there are. The runtime alone lets parsed files pile up to over 1 GB before it frees them, so the search frees them
+//   itself (`freeParsedFiles`)
 // - Files are parsed outside `Sessions.sessionFiles`: a search must not push the files of sessions in use out of it
 // - A session running a turn here is read from its live conversation, which holds text its file may not hold yet
 // - A file that vanishes after the listing (a deletion, a user removing it) is no match; every other read error rejects
-//   the search
+//   the search. `rg` exits with an error for a vanished file too, so its error lines are told apart (`isOnlyMissingFiles`)
 // - Matching is case-insensitive and literal; the query is trimmed, 2 to 200 characters, at most 50 matches, else
 //   `invalid_input`
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `SEARCH_METHODS`.
-import { open, type FileHandle } from "node:fs/promises";
+import { execFile, type ExecFileException } from "node:child_process";
+import { promisify } from "node:util";
 
 import { EngineError, type SearchMatch, type SessionId, type TranscriptItem } from "harness-bridge";
 
@@ -44,11 +48,12 @@ const MAX_MATCHES = 50;
 /** Characters a snippet shows on each side of the match. */
 const SNIPPET_CONTEXT_LENGTH = 60;
 const ELLIPSIS = "…";
-const SCAN_CONCURRENCY = 8;
-/** The part of a file checked at once. */
-export const SCAN_WINDOW_BYTES = 256 * 1024;
-/** The most bytes UTF-8 takes for one UTF-16 code unit. */
-const MAX_BYTES_PER_CODE_UNIT = 3;
+/** Keeps the arguments of one `rg` run well below the system's limit on their total size. */
+const FILES_PER_RG_RUN = 1000;
+/** The exit codes of `rg`: files matched, none did, something failed. */
+const RG_NO_MATCH = 1;
+const RG_FAILED = 2;
+const execFileAsync = promisify(execFile);
 /** The text of parsed files that may await collection: a collection blocks the service, so not one per small file. */
 const MAX_UNFREED_CHARACTERS = 64 * 1024 * 1024;
 
@@ -65,26 +70,24 @@ const search: OperationGroup = {
 
 export default search;
 
-/** How one query is looked for: in a session file's raw JSON, where it takes at most `maxBytesInFile`, and in a text. */
-type QueryPatterns = { inFile: RegExp; maxBytesInFile: number; inText: RegExp };
+/** How one query is looked for: in a session file's raw JSON, as a fixed string, and in a text. */
+type QueryPatterns = { inFile: string; inText: RegExp };
 
 async function searchSessions(sessions: Sessions, input: SearchInput): Promise<SearchMatch[]> {
   const patterns = patternsOf(validQuery(input.query));
   const limit = Math.min(validLimit(input.limit) ?? MAX_MATCHES, MAX_MATCHES);
   const candidates = await wantedSessionsNewestFirst(sessions, input);
-  const windows = Array.from({ length: SCAN_CONCURRENCY }, () => Buffer.allocUnsafe(SCAN_WINDOW_BYTES));
+  // Asked once: a turn that ends while `rg` runs must not drop its session.
+  const running = new Set(candidates.filter((session) => isRunningHere(sessions, session)));
+  const stored = candidates.filter((session) => !running.has(session));
+  const filesHoldingQuery = await filesHolding(patterns.inFile, stored.map((session) => session.file));
   const matches: SearchMatch[] = [];
-  for (let start = 0; start < candidates.length; start += SCAN_CONCURRENCY) {
-    const batch = candidates.slice(start, start + SCAN_CONCURRENCY);
-    const canMatch = await Promise.all(
-      batch.map((session, index) => canSessionMatch(sessions, session, patterns, windows[index]!)),
-    );
-    for (const session of batch.filter((_, index) => canMatch[index])) {
-      const match = await firstMatchIn(sessions, session, patterns);
-      freeParsedFiles();
-      if (match !== null) matches.push(match);
-      if (matches.length === limit) return matches;
-    }
+  for (const session of candidates) {
+    if (!running.has(session) && !filesHoldingQuery.has(session.file)) continue;
+    const match = await firstMatchIn(sessions, session, patterns);
+    freeParsedFiles();
+    if (match !== null) matches.push(match);
+    if (matches.length === limit) break;
   }
   return matches;
 }
@@ -111,48 +114,43 @@ function validQuery(query: string): string {
 }
 
 function patternsOf(query: string): QueryPatterns {
-  const queryAsJsonWritesIt = JSON.stringify(query).slice(1, -1);
-  return {
-    inFile: new RegExp(escapeRegExp(queryAsJsonWritesIt), "iu"),
-    // Counted in code units, which case folding keeps, not in the query's bytes: `k` also finds the 3-byte Kelvin sign.
-    maxBytesInFile: queryAsJsonWritesIt.length * MAX_BYTES_PER_CODE_UNIT,
-    inText: new RegExp(escapeRegExp(query), "iu"),
-  };
+  return { inFile: JSON.stringify(query).slice(1, -1), inText: new RegExp(escapeRegExp(query), "iu") };
 }
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Whether the session's conversation may hold the query; `window` is overwritten. */
-async function canSessionMatch(
-  sessions: Sessions,
-  session: CatalogueEntry,
-  patterns: QueryPatterns,
-  window: Buffer,
-): Promise<boolean> {
-  if (isRunningHere(sessions, session)) return true;
+/** The files among `files` whose raw text holds `text`, in any letter case. */
+async function filesHolding(text: string, files: string[]): Promise<Set<string>> {
+  const holding = new Set<string>();
+  // No run without files: `rg` would search the working directory instead.
+  for (let start = 0; start < files.length; start += FILES_PER_RG_RUN) {
+    const output = await rgOutput(text, files.slice(start, start + FILES_PER_RG_RUN));
+    for (const file of output.split("\0").filter(Boolean)) holding.add(file);
+  }
+  return holding;
+}
+
+/** The NUL-ended names of the files `rg` found `text` in. */
+async function rgOutput(text: string, files: string[]): Promise<string> {
+  const options = ["--no-config", "--files-with-matches", "--null", "--text", "--ignore-case", "--fixed-strings"];
   try {
-    await using file = await open(session.file, "r");
-    return await isQueryInFile(file, patterns, window);
+    // The output only names files of the arguments, so it needs no limit of its own.
+    const limits = { encoding: "utf8" as const, env: process.env, maxBuffer: Infinity };
+    const { stdout } = await execFileAsync("rg", [...options, "--", text, ...files], limits);
+    return stdout;
   } catch (error) {
-    const isFileGone = (error as NodeJS.ErrnoException).code === "ENOENT";
-    if (isFileGone) return false;
-    throw error;
+    const { code, stdout = "", stderr = "", message } = error as ExecFileException & { stdout?: string; stderr?: string };
+    if (code === RG_NO_MATCH || (code === RG_FAILED && isOnlyMissingFiles(stderr))) return stdout;
+    throw new EngineError("unavailable", `Search needs ripgrep (rg), which failed: ${stderr.trim() || message}`);
   }
 }
 
-/**
- * Whether the file's raw text holds the query, read window by window into `window`.
- * - Windows overlap by the most bytes the query takes, so one of them holds every occurrence whole
- * - A character cut at a window's edge decodes to replacement characters and leaves its neighbours as they are
- */
-async function isQueryInFile(file: FileHandle, patterns: QueryPatterns, window: Buffer): Promise<boolean> {
-  for (let start = 0; ; start += window.length - patterns.maxBytesInFile) {
-    const { bytesRead } = await file.read(window, 0, window.length, start);
-    if (patterns.inFile.test(window.toString("utf8", 0, bytesRead))) return true;
-    if (bytesRead < window.length) return false;
-  }
+/** Whether every error `rg` reports is a file that does not exist (`ENOENT`, os error 2). */
+function isOnlyMissingFiles(stderr: string): boolean {
+  const errorLines = stderr.split("\n").filter(Boolean);
+  return errorLines.length > 0 && errorLines.every((line) => line.endsWith("(os error 2)"));
 }
 
 async function firstMatchIn(

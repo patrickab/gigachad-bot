@@ -12,6 +12,9 @@
 - `read_last_entry_time` gives the entry time alone, read from the end of the file; both must answer the same time
 - `list_sessions` lists the session files cheaply for the terminal-session sweep: header lines and file mtime only
 - Never writes, locks or moves a file: files are only opened for reading
+- Views poll, so two bounded in-memory caches: `find_session_file` remembers where it found a session and walks again
+  once that file is gone or another session's (a later copy in an earlier root goes unnoticed until then);
+  `read_transcript` parses a file again only when its inode, size or mtime changed, and answers a copy each time
 - `session_files` is the one walker over session roots; it leaves dependency folders out
 - Used by `backend.routes.threads` (legacy routes), `backend.routes.workbench`, `lib.thread_imports` and
   `lib.usage_report` (the walker only)
@@ -19,12 +22,15 @@
 
 import base64
 import binascii
-from collections.abc import Collection, Iterable, Iterator
+from collections import OrderedDict
+from collections.abc import Collection, Hashable, Iterable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 import json
 import os
 from pathlib import Path
+import pickle
+import threading
 from typing import Literal
 from urllib.parse import quote
 
@@ -44,6 +50,8 @@ _MAX_HEADER_LINE_BYTES = 64 * 1024
 _HEADER_LINE_COUNT = 2
 # How much of a file's end is read first; each further step back doubles, so a very long line stays cheap to join.
 FIRST_READ_STEP_BYTES = 64 * 1024
+_MAX_REMEMBERED_SESSION_FILES = 1024
+_MAX_CACHED_TRANSCRIPT_BYTES = 64 * 1024 * 1024
 
 ThreadItem = dict[str, JsonValue]
 SessionSource = Literal["pi", "omp"]
@@ -104,6 +112,51 @@ class StoredImage:
     mime_type: str
 
 
+@dataclass(frozen=True)
+class _FileVersion:
+    """What changes when a file is appended to, rewritten or replaced."""
+
+    inode: int
+    size: int
+    modified_ns: int
+
+
+@dataclass(frozen=True)
+class _PickledTranscript:
+    version: _FileVersion
+    data: bytes
+
+
+class _RecentCache[Value]:
+    """Thread-safe cache that drops the least recently used values once their weights exceed `max_weight`."""
+
+    def __init__(self, max_weight: int) -> None:
+        self._max_weight = max_weight
+        self._total_weight = 0
+        self._weighted_values: OrderedDict[Hashable, tuple[Value, int]] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def get(self, key: Hashable) -> Value | None:
+        with self._lock:
+            if key not in self._weighted_values:
+                return None
+            self._weighted_values.move_to_end(key)
+            return self._weighted_values[key][0]
+
+    def put(self, key: Hashable, value: Value, weight: int = 1) -> None:
+        with self._lock:
+            _, replaced_weight = self._weighted_values.pop(key, (None, 0))
+            self._weighted_values[key] = (value, weight)
+            self._total_weight += weight - replaced_weight
+            while self._total_weight > self._max_weight:
+                _, (_, dropped_weight) = self._weighted_values.popitem(last=False)
+                self._total_weight -= dropped_weight
+
+
+_found_session_files = _RecentCache[Path](_MAX_REMEMBERED_SESSION_FILES)
+_transcripts = _RecentCache[_PickledTranscript](_MAX_CACHED_TRANSCRIPT_BYTES)
+
+
 def interactive_session_roots() -> tuple[Path, ...]:
     """The live and the archived Pi sessions."""
     return (pi_agent_dir() / "sessions", pi_agent_dir() / ARCHIVE_DIRECTORY_NAME)
@@ -142,6 +195,17 @@ def find_session_file(session_id: str, roots: Iterable[Path]) -> Path | None:
 
     The file name usually ends in the id, so those files are checked first; every other header is the fallback.
     """
+    roots = tuple(roots)
+    found_before = _found_session_files.get((session_id, roots))
+    if found_before is not None and _has_session_id(found_before, session_id):
+        return found_before
+    path = _search_session_file(session_id, roots)
+    if path is not None:
+        _found_session_files.put((session_id, roots), path)
+    return path
+
+
+def _search_session_file(session_id: str, roots: Iterable[Path]) -> Path | None:
     unnamed_files: list[Path] = []
     for path in session_files(roots):
         if not _is_named_for(path, session_id):
@@ -189,6 +253,19 @@ def _listing(path: Path) -> SessionListing | None:
 
 def read_transcript(path: Path, session_id: str) -> SessionTranscript:
     """The items of the file's active branch, oldest first; *session_id* builds the image URLs."""
+    # Taken before the read: what is appended meanwhile makes the next call parse again.
+    stat = path.stat()
+    version = _FileVersion(inode=stat.st_ino, size=stat.st_size, modified_ns=stat.st_mtime_ns)
+    cached = _transcripts.get((path, session_id))
+    if cached is not None and cached.version == version:
+        return pickle.loads(cached.data)
+    transcript = _parse_transcript(path, session_id)
+    data = pickle.dumps(transcript)
+    _transcripts.put((path, session_id), _PickledTranscript(version, data), weight=len(data))
+    return transcript
+
+
+def _parse_transcript(path: Path, session_id: str) -> SessionTranscript:
     entries, is_complete = _read_entries(path)
     items = _BranchMapper(session_id).map(_active_branch(entries))
     return SessionTranscript(items=items, is_complete=is_complete)
@@ -473,8 +550,11 @@ class _BranchMapper:
             "images": self._image_urls(entry_id, content),
         }
         details = message.get("details")
-        if isinstance(details, dict) and isinstance(details.get("patch"), str):
-            tool_call["result"]["diff"] = details["patch"]
+        if isinstance(details, dict):
+            if isinstance(details.get("patch"), str):
+                tool_call["result"]["diff"] = details["patch"]
+            if isinstance(details.get("card"), dict):
+                tool_call["result"]["card"] = details["card"]
         if isinstance(message.get("durationMs"), int | float):
             tool_call["result"]["durationMs"] = message["durationMs"]
 

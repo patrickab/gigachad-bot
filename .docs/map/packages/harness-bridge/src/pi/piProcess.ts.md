@@ -45,6 +45,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](service/liveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/models.ts`](service/models.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](service/runUsage.ts.md)
+- [`packages/harness-bridge/src/pi/service/sessions.ts`](service/sessions.ts.md)
 - [`packages/harness-bridge/src/pi/service/toolHooks.ts`](service/toolHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/turnControl.ts`](service/turnControl.ts.md)
 
@@ -52,12 +53,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiRecord`](#interface-PiRecord) | type | ×8 | ×22 | A record Pi writes on stdout: an event, or a response to a command. | `packages/harness-bridge/src/pi/piProcess.ts:26` |
+| [`PiRecord`](#interface-PiRecord) | type | ×9 | ×24 | A record Pi writes on stdout: an event, or a response to a command. | `packages/harness-bridge/src/pi/piProcess.ts:26` |
 | [`PiProcess`](#interface-PiProcess) | class | ×2 | ×3 |  | `packages/harness-bridge/src/pi/piProcess.ts:34-163` |
 
 <a id="interface-PiRecord"></a>
 
-**`PiRecord`** · `packages/harness-bridge/src/pi/piProcess.ts:26` · type · ×8 files · ×22 uses
+**`PiRecord`** · `packages/harness-bridge/src/pi/piProcess.ts:26` · type · ×9 files · ×24 uses
 
 ```ts
 export type PiRecord

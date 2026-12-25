@@ -35,14 +35,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createPiBridge`](#interface-createPiBridge) | function | ×0 | ×0 | The bridge over Pi's runtime; both options are test seams (pi-ai's faux provider, a fake quota endpoint). | `packages/completion-bridge/src/pi/index.ts:12-22` |
+| [`createPiBridge`](#interface-createPiBridge) | function | ×0 | ×0 | The bridge over Pi's runtime; both options are test seams (pi-ai's faux provider, a fake quota endpoint). | `packages/completion-bridge/src/pi/index.ts:14-24` |
+| [`renewLogin`](runtime.ts.md#interface-renewLogin) | re-export | ×0 | ×0 | from packages/completion-bridge/src/pi/runtime.ts | `packages/completion-bridge/src/pi/index.ts:10` |
 
 <a id="interface-createPiBridge"></a>
 
-**`createPiBridge`** · `packages/completion-bridge/src/pi/index.ts:12-22` · function · ×0 files · ×0 uses
+**`createPiBridge`** · `packages/completion-bridge/src/pi/index.ts:14-24` · function · ×0 files · ×0 uses
 
 ```ts
 export function createPiBridge(options: { models?: () => Promise<Models>; fetchJson?: FetchJson } = {}): CompletionBridge
 ```
 
 The bridge over Pi's runtime; both options are test seams (pi-ai's faux provider, a fake quota endpoint).
+
+<a id="interface-renewLogin"></a>
+
+**`renewLogin`** · `packages/completion-bridge/src/pi/index.ts:10` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/completion-bridge/src/pi/runtime.ts`](runtime.ts.md#interface-renewLogin)

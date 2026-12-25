@@ -4,13 +4,14 @@
 // How a factory event (a `factory-notice`, a `factory` tool result) shows in a Pi tab: its card (contract `cards`),
 // or the agent's text instead. Readable is the default; Alt+V switches the whole tab (remembered per tab in
 // sessionStorage), a card's own switch flips just that card.
+// An answer to an orchestrator sent from a card reads the shown `waves.list` again at once (`refreshShownFactoryReads`).
 
 import { createContext, useContext, useState, useSyncExternalStore } from "react"
 import { CornerUpLeft, Factory, FileText, LayoutList, Reply } from "lucide-react"
 import { Disclosure } from "@/components/ui/Disclosure"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
-import { callFactory } from "@/lib/client"
+import { callFactory, refreshShownFactoryReads } from "@/lib/client"
 import type { FactoryWaveMessage } from "@/lib/domain/factory"
 import { useEventListener } from "@/hooks/useEventListener"
 import { isAltOnly, isTerminalKeyEvent, describeError } from "@/lib/utils"
@@ -148,6 +149,7 @@ function OrchestratorAnswer({ wave, open, onClose }: { wave: string; open: boole
     setError(null)
     try {
       await callFactory<FactoryWaveMessage>("waves.message", { id: wave, text })
+      refreshShownFactoryReads("waves.list")
       setAnswered(text)
       setDraft("")
       onClose()

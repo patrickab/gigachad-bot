@@ -1,6 +1,6 @@
 // Tests of a task's screen with the factory calls and the task list stubbed: the commands offered, what is read again, the diff review and the panes.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { FactoryPreview, FactoryTask, FactoryTaskAction, FactoryTaskState, FactoryTimeline, FactoryTimelineEntry } from "@/lib/domain/factory"
 import { factoryTask } from "./factoryTask"
 
@@ -34,6 +34,7 @@ const api = vi.hoisted(() => ({
 const store = vi.hoisted(() => ({
   task: undefined as FactoryTask | undefined,
   listedRepos: [] as string[],
+  refresh: vi.fn(async () => {}),
 }))
 
 vi.mock("@/lib/client/api", () => api)
@@ -41,7 +42,7 @@ vi.mock("@/features/factory/useFactoryTasks", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/features/factory/useFactoryTasks")>(),
   useFactoryTasks: (repo: string) => {
     store.listedRepos.push(repo)
-    return { tasks: [], error: null, refresh: async () => {} }
+    return { tasks: [], error: null, refresh: store.refresh }
   },
   useFactoryTask: () => store.task,
 }))
@@ -52,6 +53,7 @@ vi.mock("@/features/factory/AgentPanel", () => ({
 }))
 
 import { TaskView } from "@/features/factory/TaskView"
+import { TIMELINE_POLL_MS } from "@/features/factory/useTaskTimeline"
 import { shownState } from "@/features/factory/states"
 
 /** What the core lists as `actions` for a task in each state, as the fixture's server answers. */
@@ -96,6 +98,7 @@ const buttons = () => screen.queryAllByRole("button").map((button) => button.tex
 beforeEach(() => {
   store.task = undefined
   store.listedRepos = []
+  store.refresh.mockClear()
   core.lastMessage = null
   api.callFactory.mockClear()
   core.command.mockReset().mockResolvedValue({})
@@ -112,6 +115,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   window.getSelection()?.removeAllRanges()
   delete (Range.prototype as Partial<Range>).getBoundingClientRect
   vi.unstubAllGlobals()
@@ -308,6 +312,24 @@ describe("TaskView review", () => {
     await waitFor(() => expect(sendReview()).toBeNull())
     expect(core.message).toHaveBeenCalledWith("t1", reviewMessage("`a.txt:1`", "Use a constant"))
     expect(screen.queryByText("Use a constant")).toBeNull()
+    expect(store.refresh).toHaveBeenCalled()
+  })
+
+  it("does not send stored comments before the diff was read when the task arrives after the mount", async () => {
+    store.task = task("blocked")
+    const first = renderView()
+    await comment("new", "Wait for the diff")
+    first.unmount()
+
+    store.task = undefined
+    core.diff.mockReturnValue(new Promise(() => {}))
+    const reopened = renderView()
+    store.task = task("blocked")
+    reopened.rerender(view())
+    fireEvent.click(screen.getByRole("tab", { name: "Changes" }))
+
+    expect(sendReview()).toBeDisabled()
+    expect(screen.queryByText("No changes")).toBeNull()
   })
 
   it("keeps the comments and shows the error when the send fails", async () => {
@@ -344,6 +366,55 @@ describe("TaskView review", () => {
     await waitFor(() => expect(core.message).toHaveBeenCalledWith("t1", reviewMessage("`a.txt:1` (outdated, original location)", "Keep this")))
   })
 
+  it("reads the diff only while Changes is open or comments are pending, and sends a comment after it was left", async () => {
+    store.task = task("blocked")
+    const shown = render(view())
+    const growTimeline = async (at: string, entryCount: number) => {
+      core.timeline.mockResolvedValueOnce({ entries: [GATE], next: entryCount })
+      store.task = { ...store.task!, at }
+      shown.rerender(view())
+      await waitFor(() => expect(screen.getByTestId("agent-panel").textContent).toBe(`${entryCount} entries`))
+    }
+    const openPane = (name: string) => fireEvent.click(screen.getByRole("tab", { name }))
+
+    await growTimeline("2025-01-01T00:02:00Z", 1)
+    expect(core.diff).not.toHaveBeenCalled()
+
+    openPane("Changes")
+    await comment("new", "Still here")
+    expect(core.diff).toHaveBeenCalledTimes(1)
+    await growTimeline("2025-01-01T00:03:00Z", 2)
+    expect(core.diff).toHaveBeenCalledTimes(2)
+
+    openPane("Session")
+    openPane("Changes")
+    openPane("Session")
+    expect(core.diff).toHaveBeenCalledTimes(2)
+    await growTimeline("2025-01-01T00:04:00Z", 3)
+    expect(core.diff).toHaveBeenCalledTimes(3)
+
+    fireEvent.click(sendReview()!)
+    await waitFor(() => expect(core.message).toHaveBeenCalledWith("t1", reviewMessage("`a.txt:1`", "Still here")))
+  })
+
+  it("reads the diff for a stored comment on the session pane and sends it at its location", async () => {
+    store.task = task("blocked")
+    const first = renderView()
+    await comment("new", "From before")
+    first.unmount()
+
+    const read = Promise.withResolvers<string>()
+    core.diff.mockClear().mockReturnValue(read.promise)
+    render(view())
+    expect(sendReview()).toBeDisabled()
+    read.resolve(DIFF("a.txt"))
+    await waitFor(() => expect(sendReview()).not.toBeDisabled())
+    expect(core.diff).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(sendReview()!)
+    await waitFor(() => expect(core.message).toHaveBeenCalledWith("t1", reviewMessage("`a.txt:1`", "From before")))
+  })
+
   it("discards the comments when the shown task finishes", async () => {
     store.task = task("blocked")
     const shown = renderView()
@@ -355,6 +426,20 @@ describe("TaskView review", () => {
 })
 
 describe("TaskView panes", () => {
+  it("polls a running task's session only while its pane is shown and reads it when the pane opens", async () => {
+    vi.useFakeTimers()
+    store.task = task("running", { sessionId: "s1" })
+    renderView()
+    await act(async () => {})
+    api.fetchLegacySessionItems.mockClear()
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(3 * TIMELINE_POLL_MS) })
+    expect(api.fetchLegacySessionItems).not.toHaveBeenCalled()
+
+    await act(async () => { fireEvent.click(screen.getByRole("tab", { name: "Session" })) })
+    expect(api.fetchLegacySessionItems).toHaveBeenCalledTimes(1)
+  })
+
   it("opens on the session and offers the task's last message as the handoff once the coder rests, not the commit message after it", async () => {
     const said = (text: string): FactoryTimelineEntry => ({ at: "t", kind: "coder", data: { text } })
     store.task = task("running")

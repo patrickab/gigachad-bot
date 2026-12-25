@@ -156,6 +156,26 @@ export interface paths {
         patch: operations["update_settings_api_settings_patch"];
         trace?: never;
     };
+    "/api/settings/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Settings
+         * @description Take over what another host of the user has newer and answer what this one has newer.
+         */
+        post: operations["sync_settings_api_settings_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/theme.css": {
         parameters: {
             query?: never;
@@ -283,8 +303,9 @@ export interface paths {
         put?: never;
         /**
          * Write Binary Document
-         * @description Write a binary file (e.g. PDF) to the project's documents/ directory.
+         * @description Store a new binary file (e.g. PDF) in the project's documents/ directory.
          *
+         *     - A taken name answers 409 and nothing of the file is stored
          *     - PDFs are also synced into the shared library and queued for extraction, as on add-to-project,
          *       and their Markdown joins the project's files once done
          */
@@ -1403,6 +1424,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/machines/logins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Logins
+         * @description Answer another host of the owner with the logins this one has newer (`lib.login_sync`). Holds secrets.
+         */
+        post: operations["post_logins_api_machines_logins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fileroots/files": {
         parameters: {
             query?: never;
@@ -1684,7 +1725,10 @@ export interface paths {
         };
         /**
          * List Worktrees
-         * @description Worktrees of the clone mounted at *root*, each with its uncommitted files and commits ahead/behind the base.
+         * @description Worktrees of the clone mounted at *root*.
+         *
+         *     Uncommitted files and commits ahead/behind the base are read only for the worktrees the sidebar shows:
+         *     the clone, the default branch's checkout, file mounts and *checkout*, the one the page has selected.
          */
         get: operations["list_worktrees_api_fileroots_worktrees_get"];
         put?: never;
@@ -1957,23 +2001,6 @@ export interface paths {
         put?: never;
         /** Submit Mutations */
         post: operations["submit_mutations_api_canvases__canvas_key__mutations_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/canvases/{canvas_key}/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Stream Canvas */
-        get: operations["stream_canvas_api_canvases__canvas_key__stream_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2258,6 +2285,8 @@ export interface paths {
         /**
          * Get Explorations
          * @description The explorations of the repository at folder *repo*, a worktree's under the repository it belongs to.
+         *
+         *     With *session* ids only those holding a finding one of these agent sessions recorded.
          */
         get: operations["get_explorations_api_pi_findings_get"];
         put?: never;
@@ -2277,7 +2306,7 @@ export interface paths {
         };
         /**
          * Get Findings Overview
-         * @description The findings of the exploration at *path* as Markdown.
+         * @description The findings of the exploration at *path* as Markdown, with *session* ids only those these recorded.
          */
         get: operations["get_findings_overview_api_pi_findings_overview_get"];
         put?: never;
@@ -2479,11 +2508,31 @@ export interface paths {
         };
         /**
          * Get Usage Report
-         * @description Tokens and cost of every harness's sessions on this machine, for the usage dashboard (`lib.usage_report`).
+         * @description Tokens and cost of every harness's sessions on every host of the network, for the usage dashboard (`lib.usage_report`).
          *
-         *     The backend refreshes the data every few minutes; `refresh` reads changed session files first.
+         *     The backend refreshes the data every few minutes; `refresh` reads this host's changed session files first.
          */
         get: operations["get_usage_report_api_threads_usage_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/usage/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Usage Changes
+         * @description This host's usage records that another host of the user does not hold yet (`lib.usage_sync`).
+         */
+        get: operations["get_usage_changes_api_threads_usage_changes_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4858,6 +4907,24 @@ export interface components {
             meters: components["schemas"]["UsageMeter"][];
         };
         /**
+         * HeldLogin
+         * @description What a host holds of one provider: the digest of its login, None once removed, and when that changed.
+         */
+        HeldLogin: {
+            /** Digest */
+            digest: string | null;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /**
+             * Keeps Own
+             * @default false
+             */
+            keeps_own: boolean;
+        };
+        /**
          * HiddenItems
          * @description What a thread hides of its resolved definition.
          */
@@ -4946,6 +5013,16 @@ export interface components {
             default: string;
             /** Specs */
             specs: components["schemas"]["KernelSpecInfo"][];
+        };
+        /** KeyLogin */
+        KeyLogin: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "api_key";
+            /** Key */
+            key: string;
         };
         /**
          * LatexBuild
@@ -5363,6 +5440,16 @@ export interface components {
             /** Modelplace */
             modelPlace: ("global" | "role" | "project" | "thread") | null;
         };
+        /** NewerLogin */
+        NewerLogin: {
+            /** Login */
+            login: (components["schemas"]["OAuthLogin"] | components["schemas"]["KeyLogin"]) | null;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+        };
         /** NoticeItem */
         NoticeItem: {
             /**
@@ -5380,6 +5467,20 @@ export interface components {
             text: string;
             /** Action */
             action?: (components["schemas"]["CommandAction"] | components["schemas"]["UrlAction"]) | null;
+        };
+        /** OAuthLogin */
+        OAuthLogin: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "oauth";
+            /** Access */
+            access: string;
+            /** Refresh */
+            refresh: string;
+            /** Expires */
+            expires: number;
         };
         /** OCRRequest */
         OCRRequest: {
@@ -6002,7 +6103,7 @@ export interface components {
         };
         /**
          * Runner
-         * @description A reserved place on a machine: the `screen` session to run the job in.
+         * @description A reserved place on a machine: the session to run the job in.
          */
         Runner: {
             /** Machine */
@@ -6180,6 +6281,19 @@ export interface components {
              * @enum {string}
              */
             mode: "prompt" | "steer" | "followUp";
+        };
+        /**
+         * SettingChange
+         * @description A value and when it was chosen; `value` is None once it was removed, a document's value is its text.
+         */
+        SettingChange: {
+            /** Value */
+            value?: unknown;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
         };
         /**
          * ShareAccessState
@@ -6846,6 +6960,51 @@ export interface components {
             url: string;
         };
         /**
+         * UsageChanges
+         * @description The files changed after change `after` up to `change`. `after` is 0 instead of the one asked for when the asking
+         *     host's copy does not continue this feed: it then drops the copy and starts over.
+         */
+        UsageChanges: {
+            /**
+             * Feed
+             * Format: uuid
+             */
+            feed: string;
+            /** After */
+            after: number;
+            /** Change */
+            change: number;
+            /** Is Last */
+            is_last: boolean;
+            /** Files */
+            files: components["schemas"]["UsageFile"][];
+        };
+        /**
+         * UsageFile
+         * @description One session file's records, as rows of `usage_report.RECORD_COLUMNS`; none for a file that is gone.
+         */
+        UsageFile: {
+            /** Path */
+            path: string;
+            /** Records */
+            records: [
+                string,
+                string,
+                string,
+                string,
+                string,
+                string,
+                number,
+                number,
+                number,
+                number,
+                number,
+                number,
+                string,
+                number
+            ][];
+        };
+        /**
          * UsageMeter
          * @description harness-bridge's `UsageMeter`: how much of a subscription window is used, and when it resets (ISO).
          */
@@ -7030,6 +7189,8 @@ export interface components {
         /** WorkspaceResponse */
         WorkspaceResponse: {
             model: components["schemas"]["C4Model"];
+            /** Folder */
+            folder: string | null;
             /** Created */
             created?: (string | null)[];
         };
@@ -7080,7 +7241,10 @@ export interface components {
             /** Branches */
             branches: string[];
         };
-        /** WorktreeEntry */
+        /**
+         * WorktreeEntry
+         * @description The counts are null for a worktree the sidebar does not show, whose status is not read.
+         */
         WorktreeEntry: {
             /** Path */
             path: string;
@@ -7089,11 +7253,11 @@ export interface components {
             /** Is Main */
             is_main: boolean;
             /** Changed Files */
-            changed_files: number;
+            changed_files?: number | null;
             /** Ahead */
-            ahead: number;
+            ahead?: number | null;
             /** Behind */
-            behind: number;
+            behind?: number | null;
         };
         /** WorktreeListResponse */
         WorktreeListResponse: {
@@ -7511,6 +7675,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_settings_api_settings_sync_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: components["schemas"]["SettingChange"];
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["SettingChange"];
+                    };
                 };
             };
             /** @description Validation Error */
@@ -9979,6 +10184,47 @@ export interface operations {
             };
         };
     };
+    post_logins_api_machines_logins_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: components["schemas"]["HeldLogin"];
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["NewerLogin"];
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_files_api_fileroots_files_get: {
         parameters: {
             query?: never;
@@ -10513,6 +10759,7 @@ export interface operations {
         parameters: {
             query: {
                 root: string;
+                checkout?: string | null;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;
@@ -11284,43 +11531,6 @@ export interface operations {
             };
         };
     };
-    stream_canvas_api_canvases__canvas_key__stream_get: {
-        parameters: {
-            query?: {
-                sinceRevision?: number;
-            };
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path: {
-                canvas_key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     read_canvas_snapshot_api_canvases__canvas_key__get: {
         parameters: {
             query?: never;
@@ -11880,6 +12090,7 @@ export interface operations {
         parameters: {
             query: {
                 repo: string;
+                session?: string[] | null;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;
@@ -11915,6 +12126,7 @@ export interface operations {
         parameters: {
             query: {
                 path: string;
+                session?: string[] | null;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;
@@ -12322,6 +12534,42 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_usage_changes_api_threads_usage_changes_get: {
+        parameters: {
+            query?: {
+                after?: number;
+                feed?: string | null;
+            };
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageChanges"];
                 };
             };
             /** @description Validation Error */

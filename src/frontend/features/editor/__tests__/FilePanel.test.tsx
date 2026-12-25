@@ -1,7 +1,8 @@
 import { useState } from "react"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { ListChecks } from "lucide-react"
 import { afterEach, expect, it, vi } from "vitest"
-import { FilePanel, FilePanelProvider, FilePanelSlot, FilePanelToggle, useOpenFile } from "../FilePanel"
+import { FilePanel, FilePanelProvider, FilePanelSlot, FilePanelToggle, PanelLauncher, PinnedPanel, useOpenFile } from "../FilePanel"
 
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1", useTabActive: () => true }))
@@ -77,4 +78,48 @@ it("opens an .ipynb link in the notebook view and other files in the editor", as
   fireEvent.click(screen.getByRole("button", { name: "open python" }))
   expect(screen.queryByText(/notebook view/)).toBeNull()
   expect(screen.getByText(/editor \/repo\/x\.py/)).toBeInTheDocument()
+})
+
+/** A panel launched from the bar, beside a file link. */
+function LaunchedTab() {
+  const [isOpen, setOpen] = useState(false)
+  const openFile = useOpenFile()
+  return (
+    <>
+      <PanelLauncher id="findings" label="Findings" icon={ListChecks} order={0} onOpen={() => setOpen(true)} />
+      {isOpen && <PinnedPanel id="findings" label="Findings" icon={ListChecks} order={0} onClose={() => setOpen(false)}>findings body</PinnedPanel>}
+      <button onClick={() => openFile("/repo/plot.png")}>open file</button>
+      <FilePanelToggle />
+      <FilePanelSlot />
+    </>
+  )
+}
+
+it("keeps a launched panel's tab in the empty side panel, and the panel open once it is closed again", () => {
+  render(<FilePanelProvider><LaunchedTab /></FilePanelProvider>)
+  expect(screen.queryByRole("tab")).toBeNull()
+
+  fireEvent.click(screen.getByRole("button", { name: "Open file panel" }))
+  fireEvent.click(screen.getByRole("tab", { name: "Findings" }))
+  expect(screen.getByText("findings body")).toBeVisible()
+  expect(screen.getAllByRole("tab")).toHaveLength(1)
+  expect(screen.getByRole("tab", { name: "Findings" })).toHaveAttribute("aria-selected", "true")
+
+  fireEvent.click(screen.getByRole("button", { name: "Close Findings" }))
+  expect(screen.getByRole("tab", { name: "Findings" })).toHaveAttribute("aria-selected", "false")
+  fireEvent.click(screen.getByRole("button", { name: "Close file panel" }))
+  expect(screen.queryByRole("tab")).toBeNull()
+})
+
+it("switches between a launched panel and an opened file", async () => {
+  render(<FilePanelProvider><LaunchedTab /></FilePanelProvider>)
+  fireEvent.click(screen.getByRole("button", { name: "Open file panel" }))
+  fireEvent.click(screen.getByRole("tab", { name: "Findings" }))
+  fireEvent.click(screen.getByRole("button", { name: "open file" }))
+  expect(await screen.findByRole("tab", { name: "/repo/plot.png" })).toHaveAttribute("aria-selected", "true")
+  expect(screen.getByText("findings body")).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole("tab", { name: "Findings" }))
+  expect(screen.getByRole("tab", { name: "Findings" })).toHaveAttribute("aria-selected", "true")
+  expect(screen.getByRole("tab", { name: "/repo/plot.png" })).toHaveAttribute("aria-selected", "false")
 })

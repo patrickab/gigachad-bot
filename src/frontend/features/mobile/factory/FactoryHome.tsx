@@ -3,28 +3,29 @@
 // - The repository is the user's last pick on this device; without one that of the newest session
 // - A task of a wave shows inside its wave only; it surfaces here while it waits
 // - Finished work grows without end: `FINISHED_PAGE` entries at a time
-// - Reads the whole task history (`all`): the finished count and the supervisor sessions span all of it
+// - Reads the current tasks (`useFactoryTasks`); the whole history only once more finished tasks are asked for than they hold
+//   (`useOlderTasks`). The finished count and the supervisor sessions span the tasks read
 "use client"
 
 import Link from "next/link"
 import { useEffect, useState } from "react"
-import { ChevronDown, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { FINISHED_STATES, shownState, WAITING_STATES } from "@/features/factory/states"
-import { useFactoryTasks } from "@/features/factory/useFactoryTasks"
+import { useFactoryTasks, useOlderTasks } from "@/features/factory/useFactoryTasks"
 import { piSessionRepository, usePiRepositoriesRead } from "@/features/pi/usePiSidebar"
 import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
-import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { useNowMs } from "@/hooks/useNowMs"
 import { callFactory } from "@/lib/client"
+import type { FactoryTask } from "@/lib/domain/factory"
 import { baseName, shortPath } from "@/lib/paths"
 import { readStorage, writeStorage } from "@/lib/storage"
 import { describeError } from "@/lib/utils"
 import { MobileScreen } from "../MobileScreen"
 import { newSessionHref, threadHref } from "../routes"
-import { BottomSheet, EmptyNote, LinkRow, QUIET_BUTTON, SectionHeading, SheetRow } from "../ui"
+import { EmptyNote, HeaderPicker, LinkRow, QUIET_BUTTON, SectionHeading } from "../ui"
 import { isWaveFinal, TaskRow, WaveRow } from "./FactoryRows"
 
 const REPO_KEY = "mobile-factory-repo"
@@ -62,27 +63,22 @@ export function useFactoryRepo() {
 }
 
 export function FactoryHome() {
-  const { repos, repo, error, pick: pickRepo } = useFactoryRepo()
-  const [isPicking, setPicking] = useState(false)
-  const pick = (path: string) => { pickRepo(path); setPicking(false) }
+  const { repos, repo, error, pick } = useFactoryRepo()
+  const choiceOf = (path: string) => ({ value: path, label: baseName(path), detail: shortPath(path) })
   return (
-    <MobileScreen title="Factory" actions={repo && (
-      <button type="button" aria-label={`Repository: ${baseName(repo)}`} onClick={() => setPicking(true)} className="flex min-h-11 max-w-[50vw] items-center gap-1 rounded-full px-3 text-sm text-ink-subtle active:bg-hover">
-        <span className="truncate">{baseName(repo)}</span><ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
-      </button>
-    )}>
+    <MobileScreen title="Factory" actions={repo && <HeaderPicker label="Repository" choices={(repos ?? []).map(choiceOf)} current={choiceOf(repo)} onChange={pick} />}>
       <ErrorText className="px-4 py-2">{error}</ErrorText>
       {repo ? <RepoFactory key={repo} repo={repo} /> : !error && (repos?.length === 0 ? <EmptyNote>The factory has no repository yet</EmptyNote> : <LoadingPlaceholder />)}
-      <BottomSheet title="Repository" isOpen={isPicking} onClose={() => setPicking(false)}>
-        {repos?.map((path) => <SheetRow key={path} label={baseName(path)} detail={shortPath(path)} selected={path === repo} onClick={() => pick(path)} />)}
-      </BottomSheet>
     </MobileScreen>
   )
 }
 
 function RepoFactory({ repo }: { repo: string }) {
-  const { tasks, waves, error, isRead } = useFactoryTasks(repo, { all: true })
+  const { tasks: currentTasks, waves, error, isRead } = useFactoryTasks(repo)
   const [finishedShown, setFinishedShown] = useState(FINISHED_PAGE)
+  const [isHistoryWanted, setHistoryWanted] = useState(false)
+  const { olderTasks, isLoading: isLoadingOlder, error: olderError, refresh: refreshOlder } = useOlderTasks(repo, currentTasks, isHistoryWanted)
+  const tasks = [...currentTasks, ...olderTasks]
 
   const needsYou = tasks.filter((task) => WAITING_STATES.includes(shownState(task)))
   const working = tasks.filter((task) => task.wave === null && !needsYou.includes(task) && !FINISHED_STATES.includes(shownState(task)))
@@ -96,6 +92,14 @@ function RepoFactory({ repo }: { repo: string }) {
   if (!isRead && !error) return <LoadingPlaceholder />
   const waitingCount = waitingWaves.length + needsYou.length
   const workingCount = workingWaves.length + working.length
+  // Only the history read tells whether there is older finished work
+  const hasMoreFinished = finished.length > finishedShown || !isHistoryWanted || isLoadingOlder || olderError !== null
+  const showMoreFinished = () => {
+    const nextShown = finishedShown + FINISHED_PAGE
+    setFinishedShown(nextShown)
+    if (nextShown > finished.length) setHistoryWanted(true)
+    if (olderError !== null) void refreshOlder()
+  }
   return (
     <div className="pb-6">
       <ErrorText className="px-4 py-2">{error}</ErrorText>
@@ -115,14 +119,15 @@ function RepoFactory({ repo }: { repo: string }) {
       <div className="flex justify-center px-4 py-2">
         <LinkButton href={newSessionHref({ kind: "task", repo })} />
       </div>
-      <Supervisors repo={repo} />
-      {finished.length > 0 && <>
-        <SectionHeading count={finished.length}>Finished</SectionHeading>
-        {finished.slice(0, finishedShown).map(({ key, row }) => <div key={key}>{row}</div>)}
-        {finished.length > finishedShown && (
-          <button type="button" onClick={() => setFinishedShown((count) => count + FINISHED_PAGE)} className="min-h-11 w-full text-sm text-ink-subtle active:bg-hover">Show more</button>
-        )}
-      </>}
+      <Supervisors tasks={tasks} />
+      {finished.length > 0 && <SectionHeading count={finished.length}>Finished</SectionHeading>}
+      {finished.slice(0, finishedShown).map(({ key, row }) => <div key={key}>{row}</div>)}
+      <ErrorText className="px-4 py-2">{olderError}</ErrorText>
+      {hasMoreFinished && (
+        <button type="button" disabled={isLoadingOlder} onClick={showMoreFinished} className="min-h-11 w-full text-sm text-ink-subtle active:bg-hover">
+          {isLoadingOlder ? "Loading…" : finished.length > 0 ? "Show more" : "Show finished tasks"}
+        </button>
+      )}
     </div>
   )
 }
@@ -131,13 +136,12 @@ function LinkButton({ href }: { href: string }) {
   return <Link href={href} className={QUIET_BUTTON}><Plus className="h-4 w-4" aria-hidden="true" />New task</Link>
 }
 
-/** The agent sessions that started factory work in `repo`, newest first. */
-function Supervisors({ repo }: { repo: string }) {
-  const { answer } = useFactoryRead("tasks.list", { repo, all: true })
+/** The agent sessions that started any of `tasks`, newest first. */
+function Supervisors({ tasks }: { tasks: FactoryTask[] }) {
   const { rows } = useSessionRows()
   const statuses = useSessionStatuses(rows)
   const nowMs = useNowMs()
-  const origins = new Set(answer?.tasks.flatMap((task) => (task as { origin?: string | null }).origin ?? []))
+  const origins = new Set(tasks.flatMap((task) => (task as { origin?: string | null }).origin ?? []))
   const supervisors = rows.filter(({ thread }) => origins.has(thread.threadId) || (thread.harnessSessionId != null && origins.has(thread.harnessSessionId)))
   if (supervisors.length === 0) return null
   return <>

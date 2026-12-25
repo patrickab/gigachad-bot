@@ -16,7 +16,8 @@ Provides:
 Invariants:
 - Nothing is drawn until the user's settings are known, from this browser's cache or the server; with an outdated cache, a user who turned it off on another device can still see it start
 - The color effect runs before the ocean effect, so the first frame has the theme's colors
-- The ocean stands still while the document has no focus; focus inside an embedded frame counts as focus, so `blur` events cannot replace the per-frame check
+- The ocean stands still and the grain's timer skips its repaint while the document has no focus; focus inside an embedded frame counts as focus, so `blur` events cannot replace the check
+- The grain draws on mount and on every resize even without focus, since resizing the canvas clears it
 - Only reduced motion makes the scene jump to a moved anchor; a sea paused for lack of focus still glides there
 
 Facts:
@@ -25,7 +26,6 @@ Facts:
 - The active tab registers a fallback anchor while its content is mounted (not after a render error), so every drawn frame then reads the layout; the comment in the frame function about frames without an anchor does not apply
 - A graphics context that stays lost for three seconds is replaced by a fresh canvas; a refused context is retried with growing waits up to a minute
 - Reduced motion gets a still picture
-- The grain ignores the window's focus
 - The light theme draws nothing when animation is off
 
 ## Directory

@@ -9,13 +9,15 @@
 // own; the drop routes all.
 //
 // useFrameRoutes is the other way in, for a read-only diagram that knows every
-// card's size and joins only cards of the same frame: it routes each frame by
-// itself and only when something inside that frame changed.
+// card's size and joins only cards of the same frame, from left to right: it
+// routes each frame by itself and only when something inside that frame changed.
+// Connections to the same card share their last stretch, also before the first
+// route arrives, when they step around the cards.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import type { Node } from "@xyflow/react"
 import {
-  edgeAttachments, loadRouter, orthogonalRoute, requestRoutes, stretchedRoute,
-  type EdgeAttachment, type Point, type Rect, type RouteCard, type RouteEnds, type RouteInput, type RouterName, type Routes, type RoutingStyle,
+  RIGHTWARD_ROUTING, edgeAttachments, isClearOfCards, loadRouter, requestRoutes, steppedRoute, stretchedRoute,
+  type EdgeAttachment, type Point, type Rect, type RouteCard, type RouteEnds, type RouteInput, type RouterName, type Routes,
 } from "@/lib/domain/edgeRouting"
 import { routeCards, type NestableCard, type RoutableNode } from "./nestedNodes"
 
@@ -247,9 +249,6 @@ export function useConnectionRoutes(nodes: readonly RoutableNode[], connections:
   return { cards, attachments, routes }
 }
 
-// Tighter than the default, for the narrow gaps between the columns of a layered layout.
-const FRAME_ROUTING: RoutingStyle = { sides: "rightward", clearance: 10, nudgeGap: 6 }
-
 // Longer than any route would go to get around a wall.
 const WALL_OVERHANG = 100_000
 
@@ -302,16 +301,17 @@ function connectedFrames(cards: readonly NestableCard[], connections: readonly D
 /** A frame's last routes; `key` stands for the content they were computed for. */
 interface RoutedFrame { key: string, routes: ReadonlyMap<string, DrawnRoute> }
 
-/** A frame's routes as far as they arrived, the rest as unrouted elbows. */
+/** A frame's routes as far as they arrived and still pass its cards, the rest stepped around them. */
 function frameRoutes({ cards, connections }: Frame, routed: RoutedFrame | undefined): Array<[string, Point[]]> {
   const cardById = new Map(cards.map((card) => [card.id, card]))
-  const routes = new Map(connections.flatMap((connection) => {
-    const points = currentRoute(routed?.routes.get(connection.id), connection, cardById)
-    return points ? [[connection.id, points] as const] : []
-  }))
-  if (routes.size === connections.length) return [...routes]
-  const unrouted = [...edgeAttachments(cards, connections)].map(([id, { source, target }]) => [id, orthogonalRoute(source, target, 0).points] as const)
-  return [...new Map([...unrouted, ...routes])]
+  return connections.flatMap((connection) => {
+    const source = cardById.get(connection.source)
+    const target = cardById.get(connection.target)
+    if (!source || !target) return []
+    const arrived = currentRoute(routed?.routes.get(connection.id), connection, cardById)
+    const points = arrived && isClearOfCards(arrived, cards) ? arrived : steppedRoute(source, target, cards)
+    return [[connection.id, points]]
+  })
 }
 
 /**
@@ -320,7 +320,8 @@ function frameRoutes({ cards, connections }: Frame, routed: RoutedFrame | undefi
  * - An open frame is an obstacle like any card for its siblings; its contents are routed apart
  * - Routes are kept relative to their frame, so a frame that moves as a whole is not routed again
  * - `framePadding`: the free space above and below a frame's contents, which its routes may use but not leave
- * - Until its first route arrives, a connection runs straight to its cards
+ * - Connections to one card end in a shared trunk that branches to their sources
+ * - Until a route past the cards arrives, a connection steps around them
  */
 export function useFrameRoutes(cards: readonly NestableCard[], connections: readonly DiagramConnection[], framePadding: number): Routes {
   const isRouterReady = useRouterReady()
@@ -339,7 +340,7 @@ export function useFrameRoutes(cards: readonly NestableCard[], connections: read
       const walls = frameWalls(frameCards, frameConnections, id === null ? null : framePadding)
       return {
         key,
-        input: { cards: [...frameCards, ...walls], edges: frameConnections, style: FRAME_ROUTING },
+        input: { cards: [...frameCards, ...walls], edges: frameConnections, style: RIGHTWARD_ROUTING },
         onRoutes: (routes) => {
           if (!frameKeysRef.current.has(key)) return
           // A failed routing counts as done too, else it is tried again forever

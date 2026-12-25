@@ -64,11 +64,11 @@ class FakeSocket {
   }
 }
 
-const neovim = vi.hoisted(() => ({ enabled: false, setContent: vi.fn(), save: async (_text: string): Promise<unknown> => undefined }))
+const neovim = vi.hoisted(() => ({ enabled: false, setContent: vi.fn(), save: async (_text: string, _path: string, _base: string): Promise<unknown> => undefined }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: true, enabled: neovim.enabled, setPreferred: () => {} }) }))
 vi.mock("../NeovimEditor", () => ({
   NeovimEditor: () => <div>neovim</div>,
-  useNeovimTerminal: (_document: unknown, save: (text: string) => Promise<unknown>) => {
+  useNeovimTerminal: (_document: unknown, save: (text: string, path: string, base: string) => Promise<unknown>) => {
     neovim.save = save
     return { terminal: null, status: { state: "running" }, restart: () => {}, send: (command: { type: string; content?: string; path?: string }) => command.type === "set_content" && neovim.setContent(command.content, command.path) }
   },
@@ -241,12 +241,20 @@ it("a save refused over a file changed on disk keeps the text and says so, a fur
   expect(textbox).toHaveValue("mine")
 })
 
-it("Neovim's text is saved without a base, its session merged the file already", async () => {
+it("Neovim's text is saved over the base Neovim names, for a mounted file and a stored document", async () => {
   neovim.enabled = true
-  render(<TextDocumentEditor path={PATH} slug="" onClose={vi.fn()} />)
+  api.writeRootFile.mockResolvedValueOnce("merged file")
+  api.writeDocument.mockResolvedValueOnce({ content: "merged document" })
+  const file = render(<TextDocumentEditor path={PATH} slug="" onClose={vi.fn()} />)
   await screen.findByText("neovim")
-  await act(async () => { await neovim.save("merged by Neovim") })
-  expect(api.writeRootFile).toHaveBeenLastCalledWith(PATH, "merged by Neovim", undefined)
+  await act(async () => expect(await neovim.save("typed", PATH, "older")).toBe("merged file"))
+  expect(api.writeRootFile).toHaveBeenLastCalledWith(PATH, "typed", "older")
+  file.unmount()
+
+  render(<TextDocumentEditor path="project/thesis/document/notes.md" slug="thesis" onClose={vi.fn()} />)
+  await screen.findByText("neovim")
+  await act(async () => expect(await neovim.save("typed", "notes.md", "older")).toBe("merged document"))
+  expect(api.writeDocument).toHaveBeenLastCalledWith("thesis", "notes.md", "typed", "older")
 })
 
 it("a preview edit beside Neovim is saved over the text it was made from, and Neovim takes the merged text", async () => {

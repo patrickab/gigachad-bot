@@ -27,6 +27,7 @@ Invariants:
 - Each exit is reported at most once: the reported mark is written before the report, so a report that fails is logged and not repeated
 - After its first pass, which visits every run on disk, the watcher reads only runs whose exit is not both recorded and reported; with none it reads no run file and starts no process
 - A watcher pass visits only runs that were open before it listed the windows and still hold their name: one started during a slow exit report is missing from that listing and would be written off as lost
+- A watcher pass handles sessions side by side and one session's runs in turn; a session's status line is set after its own reports
 - The agent never receives output with an exit report; people get the masked last lines as a UI-only part
 - A deleted session's process family is listed before the hangup: a child whose parent the hangup ended can no longer be traced to the window
 - A deleted session's secrets are forgotten only after the watcher pass under way, which still masks with them
@@ -38,6 +39,7 @@ State:
 - In memory: the ids of sessions deleted since the start, which the watcher skips
 
 Facts:
+- A slow report delays no other session's report within the same pass, but the next pass waits for it, as `poll` joins a running pass
 - A deleted session's process that left both the window's kernel session and its parent (a daemon) lives on, as other threads may use it; so does a background process that outlived its already finished run
 - A tool call under way when its session is deleted cleans up again once it returns, as a start could leave a process behind the cleanup
 - Run files are loaded once at start: a run another genai-host starts later in the same state directory is not watched here
@@ -76,19 +78,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`toolsStateDir`](#interface-toolsStateDir) | constant | ×2 | ×2 | The tool server's state (`terminal/`, `tool-server.json`): one per genai-host, so production sets its own. | `genai-host/src/tools/process.ts:74` |
-| [`endSessionTerminals`](#interface-endSessionTerminals) | function | ×1 | ×1 | `ProcessTools.endSession` of the production `terminal` tool. | `genai-host/src/tools/process.ts:120-122` |
-| [`endTerminals`](#interface-endTerminals) | function | ×1 | ×1 | End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. | `genai-host/src/tools/process.ts:125-127` |
-| [`processTools`](#interface-processTools) | constant | ×1 | ×1 | The `terminal` tool with the production state directory and tmux socket; its watcher runs for genai-host's lifetime. | `genai-host/src/tools/process.ts:114-117` |
-| [`runningTerminal`](#interface-runningTerminal) | function | ×1 | ×1 | Where the running processes of `session` can be attached to, null when none runs. | `genai-host/src/tools/process.ts:137-144` |
-| [`ProcessTools`](#interface-ProcessTools) | type | ×0 | ×0 |  | `genai-host/src/tools/process.ts:63-71` |
-| [`ProcessToolsOptions`](#interface-ProcessToolsOptions) | type | ×0 | ×0 |  | `genai-host/src/tools/process.ts:53-61` |
-| [`RunningTerminal`](#interface-RunningTerminal) | type | ×0 | ×0 | What `tmux -S &lt;socketPath> attach -t &lt;session>` needs. | `genai-host/src/tools/process.ts:130` |
-| [`createProcessTools`](#interface-createProcessTools) | function | ×0 | ×0 | The `terminal` tool over `options`, and its watcher, already running. | `genai-host/src/tools/process.ts:193-589` |
+| [`toolsStateDir`](#interface-toolsStateDir) | constant | ×2 | ×2 | The tool server's state (`terminal/`, `tool-server.json`): one per genai-host, so production sets its own. | `genai-host/src/tools/process.ts:77` |
+| [`endSessionTerminals`](#interface-endSessionTerminals) | function | ×1 | ×1 | `ProcessTools.endSession` of the production `terminal` tool. | `genai-host/src/tools/process.ts:123-125` |
+| [`endTerminals`](#interface-endTerminals) | function | ×1 | ×1 | End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. | `genai-host/src/tools/process.ts:128-130` |
+| [`processTools`](#interface-processTools) | constant | ×1 | ×1 | The `terminal` tool with the production state directory and tmux socket; its watcher runs for genai-host's lifetime. | `genai-host/src/tools/process.ts:117-120` |
+| [`runningTerminal`](#interface-runningTerminal) | function | ×1 | ×1 | Where the running processes of `session` can be attached to, null when none runs. | `genai-host/src/tools/process.ts:140-147` |
+| [`ProcessTools`](#interface-ProcessTools) | type | ×0 | ×0 |  | `genai-host/src/tools/process.ts:66-74` |
+| [`ProcessToolsOptions`](#interface-ProcessToolsOptions) | type | ×0 | ×0 |  | `genai-host/src/tools/process.ts:56-64` |
+| [`RunningTerminal`](#interface-RunningTerminal) | type | ×0 | ×0 | What `tmux -S &lt;socketPath> attach -t &lt;session>` needs. | `genai-host/src/tools/process.ts:133` |
+| [`createProcessTools`](#interface-createProcessTools) | function | ×0 | ×0 | The `terminal` tool over `options`, and its watcher, already running. | `genai-host/src/tools/process.ts:196-596` |
 
 <a id="interface-toolsStateDir"></a>
 
-**`toolsStateDir`** · `genai-host/src/tools/process.ts:74` · constant · ×2 files · ×2 uses
+**`toolsStateDir`** · `genai-host/src/tools/process.ts:77` · constant · ×2 files · ×2 uses
 
 ```ts
 export const toolsStateDir
@@ -98,7 +100,7 @@ The tool server's state (`terminal/`, `tool-server.json`): one per genai-host, s
 
 <a id="interface-endSessionTerminals"></a>
 
-**`endSessionTerminals`** · `genai-host/src/tools/process.ts:120-122` · function · ×1 files · ×1 uses
+**`endSessionTerminals`** · `genai-host/src/tools/process.ts:123-125` · function · ×1 files · ×1 uses
 
 ```ts
 export async function endSessionTerminals(session: SessionId): Promise<void>
@@ -108,7 +110,7 @@ export async function endSessionTerminals(session: SessionId): Promise<void>
 
 <a id="interface-endTerminals"></a>
 
-**`endTerminals`** · `genai-host/src/tools/process.ts:125-127` · function · ×1 files · ×1 uses
+**`endTerminals`** · `genai-host/src/tools/process.ts:128-130` · function · ×1 files · ×1 uses
 
 ```ts
 export async function endTerminals(tmuxSocketPath = DEFAULT_OPTIONS.tmuxSocketPath): Promise<void>
@@ -118,7 +120,7 @@ End the tmux server at `tmuxSocketPath` and every process in it; no server runni
 
 <a id="interface-processTools"></a>
 
-**`processTools`** · `genai-host/src/tools/process.ts:114-117` · constant · ×1 files · ×1 uses
+**`processTools`** · `genai-host/src/tools/process.ts:117-120` · constant · ×1 files · ×1 uses
 
 ```ts
 export const processTools: ToolFactory
@@ -128,7 +130,7 @@ The `terminal` tool with the production state directory and tmux socket; its wat
 
 <a id="interface-runningTerminal"></a>
 
-**`runningTerminal`** · `genai-host/src/tools/process.ts:137-144` · function · ×1 files · ×1 uses
+**`runningTerminal`** · `genai-host/src/tools/process.ts:140-147` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runningTerminal(session: SessionId, socketPath = DEFAULT_OPTIONS.tmuxSocketPath): Promise<RunningTerminal | null>
@@ -138,7 +140,7 @@ Where the running processes of `session` can be attached to, null when none runs
 
 <a id="interface-ProcessTools"></a>
 
-**`ProcessTools`** · `genai-host/src/tools/process.ts:63-71` · type · ×0 files · ×0 uses
+**`ProcessTools`** · `genai-host/src/tools/process.ts:66-74` · type · ×0 files · ×0 uses
 
 ```ts
 export type ProcessTools
@@ -146,7 +148,7 @@ export type ProcessTools
 
 <a id="interface-ProcessToolsOptions"></a>
 
-**`ProcessToolsOptions`** · `genai-host/src/tools/process.ts:53-61` · type · ×0 files · ×0 uses
+**`ProcessToolsOptions`** · `genai-host/src/tools/process.ts:56-64` · type · ×0 files · ×0 uses
 
 ```ts
 export type ProcessToolsOptions
@@ -154,7 +156,7 @@ export type ProcessToolsOptions
 
 <a id="interface-RunningTerminal"></a>
 
-**`RunningTerminal`** · `genai-host/src/tools/process.ts:130` · type · ×0 files · ×0 uses
+**`RunningTerminal`** · `genai-host/src/tools/process.ts:133` · type · ×0 files · ×0 uses
 
 ```ts
 export type RunningTerminal
@@ -164,7 +166,7 @@ What `tmux -S <socketPath> attach -t <session>` needs.
 
 <a id="interface-createProcessTools"></a>
 
-**`createProcessTools`** · `genai-host/src/tools/process.ts:193-589` · function · ×0 files · ×0 uses
+**`createProcessTools`** · `genai-host/src/tools/process.ts:196-596` · function · ×0 files · ×0 uses
 
 ```ts
 export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions): ProcessTools

@@ -2,17 +2,15 @@
 
 Supplies the message composer's `/` commands and `@` file suggestions, including the user's skill library.
 
-Skills are reusable instructions a user can call by name. The backend expands a skill call when the message is sent, so the commands are offered even in an empty chat whose first message will start a session.
+Skills are reusable instructions a user can call by name. The backend expands a skill call when the message is sent, so the commands are offered also before the session's own commands are known.
 
 Consumes:
 - The user's skill library from the backend
-- The running session's own commands, null before a session exists
+- The running session's own commands, and whether they are still loading
 
 Provides:
 - Completions for `/` and `@`, and the list of known command names
-
-Invariants:
-- Without a session (null commands) no builtin commands are offered; an empty command list still counts as a session
+- The note under `/` suggestions that the session's commands are loading
 
 Facts:
 - While the library is unread, or when reading it fails, the composer works without skills and shows no error
@@ -37,22 +35,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSkillCommands`](#interface-useSkillCommands) | function | ×1 | ×1 | What `/` and `@` offer in a composer: `sessionCommands` with the skill library, and `files`. Without a library until it… | `src/frontend/features/pi/useSkillCommands.ts:20-26` |
-| [`ComposerCommands`](#interface-ComposerCommands) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useSkillCommands.ts:14-17` |
+| [`useSkillCommands`](#interface-useSkillCommands) | function | ×1 | ×1 | What `/` and `@` offer in a composer: `sessionCommands` with the skill library, and `files`. Without a library until it… | `src/frontend/features/pi/useSkillCommands.ts:24-34` |
+| [`ComposerCommands`](#interface-ComposerCommands) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useSkillCommands.ts:16-21` |
 
 <a id="interface-useSkillCommands"></a>
 
-**`useSkillCommands`** · `src/frontend/features/pi/useSkillCommands.ts:20-26` · function · ×1 files · ×1 uses
+**`useSkillCommands`** · `src/frontend/features/pi/useSkillCommands.ts:24-34` · function · ×1 files · ×1 uses
 
 ```ts
-export function useSkillCommands(sessionCommands: readonly PiCommand[], files: readonly string[]): ComposerCommands
+export function useSkillCommands(sessionCommands: readonly PiCommand[], files: readonly string[], areSessionCommandsLoading: boolean): ComposerCommands
 ```
 
 What `/` and `@` offer in a composer: `sessionCommands` with the skill library, and `files`. Without a library until it is read, or when that fails.
 
 <a id="interface-ComposerCommands"></a>
 
-**`ComposerCommands`** · `src/frontend/features/pi/useSkillCommands.ts:14-17` · interface · ×0 files · ×0 uses
+**`ComposerCommands`** · `src/frontend/features/pi/useSkillCommands.ts:16-21` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ComposerCommands

@@ -7,8 +7,8 @@
   (`lib.thread_configs`: its role, a chosen model as deviations) before it is linked or answered; a linked id the user
   does not own is treated like a thread the engine lost
 - Pi session ids linked before chats were threads are carried over: each becomes the user's continuable thread recorded
-  as imported from its session file (`lib.thread_imports`, the file found through `lib.pi_session_files`); nothing is
-  imported, an id without such a record stays linked by its session id
+  as imported from the session file named after that id (`lib.thread_imports`); nothing is imported, an id without
+  such a record stays linked by its session id
 - Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down); no link changes before the engine answered
 """
 
@@ -37,7 +37,7 @@ from backend.routes.deps import (
     resolve_allowed,
 )
 import config
-from lib import document_service, engine, extract_queue, latex, latex_templates, pi_session_files
+from lib import document_service, engine, extract_queue, latex, latex_templates
 from lib.asset_store import AssetStore
 from lib.async_utils import KeyedLocks
 from lib.attachment_materialize import sync_library_pdf
@@ -437,21 +437,17 @@ def _prepare_chat(path: str, docs: DataStore, roots: FileRoots, assets: AssetSto
 
 async def _carried_over(key: str, link: Link, links: SessionLinks, owners: ThreadOwners, imports: ThreadImports) -> Link:
     """*link* with every Pi session id stored before chats were threads replaced by the thread recorded as imported
-    from that session's file, stored so. An id that is no Pi session file, or has no such thread of the user's, stays."""
+    from that session, stored so. An id with no such thread of the user's stays."""
     owned = set(await asyncio.to_thread(owners.owned))
     unowned = [linked_id for linked_id in link.sessions if linked_id not in owned]
     if not unowned:
         return link
-    renamed: dict[str, str] = {}
-    session_roots = pi_session_files.interactive_session_roots()
-    for session_id in unowned:
-        session_file = await asyncio.to_thread(pi_session_files.find_session_file, session_id, session_roots)
-        if session_file is None:
-            continue
-        imported = await asyncio.to_thread(imports.by_path, session_file)
-        is_users_continuable_import = imported is not None and imported.continuable and imported.thread_id in owned
-        if is_users_continuable_import:
-            renamed[session_id] = imported.thread_id
+    originals = await asyncio.to_thread(imports.of_originals, unowned)
+    renamed = {
+        session_id: imported.thread_id
+        for session_id, imported in originals
+        if imported.continuable and imported.thread_id in owned
+    }
     if not renamed:
         return link
     return await asyncio.to_thread(links.rename, key, renamed)

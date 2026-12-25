@@ -1,11 +1,13 @@
 /**
  * The viewer page's pure helpers shared by several browser modules: escaping, state order/colours/labels, the URL
- * fragment codec, the document title, the start page's entries and the parse error notice.
+ * fragment codec, the document title, the start page's summaries and entries and the parse error notice.
  *
  * - Fragment: `#/<encodeURIComponent(repository)>` is that repository without selection, `#/` (or any fragment without
  *   the `#/` prefix) the start view, no fragment the static copy's `openRepository`. A selection follows after one more
  *   "/": the node id with each "/"-separated segment through encodeURIComponent, so its slashes stay readable
  *   (`#/repo/ts/a.ts`, `#/repo/ts/`, the root `#/repo//`). `fragmentOf` and `parseFragment` are each other's inverse
+ * - `summarizeGraph` is the one derivation of a repository's summary: graph.ts for the server, client/data.ts for the
+ *   static copy
  * - A pure function used by one module only lives in that module's `client/*-lib.ts`, not here
  * - No DOM access; imports only types (types.ts, ts/index.ts), so nothing of Node or Bun reaches the browser bundle
  * - Adapted from OpenWiki's src/visualize/client-lib.ts (MIT; licence text in ts/visualize/vendor/LICENSE.openwiki.txt)
@@ -126,7 +128,7 @@ export function documentTitle(target: FragmentTarget): string {
 
 // --- Start page ------------------------------------------------------------------
 
-/** What the start page shows of an available repository, derived from its graph. */
+/** What the start page shows of an available repository, derived from its graph; `/api/summary` answers it. */
 export interface RepositorySummary {
   /** The summary of the root directory node: the first line of the root overview, null without one. */
   overviewLine: string | null;
@@ -134,7 +136,7 @@ export interface RepositorySummary {
   fileCountByState: Record<FileState, number>;
 }
 
-/** Where the load of one repository's graph stands on the start page. */
+/** Where the load of one repository's summary stands on the start page. */
 export type GraphLoad =
   | { status: "loading" }
   | { status: "loaded"; summary: RepositorySummary }

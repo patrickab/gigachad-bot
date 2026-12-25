@@ -29,6 +29,8 @@ function withFirstItem(record: keyof Logs, change: (item: LogItem) => object) {
 }
 const ideaWithoutParked = withFirstItem("idea", (item) => withoutFields(item, ["parked"]))
 const ideaParkedNumber = withFirstItem("idea", (item) => ({ ...item, parked: 5 }))
+const planParked = withFirstItem("plan", (item) => ({ ...item, parked: "yes" }))
+const planParkedNumber = withFirstItem("plan", (item) => ({ ...item, parked: 5 }))
 const ideaWithoutId = withFirstItem("idea", (item) => withoutFields(item, ["id"]))
 const planWithoutFactoryPlans = withFirstItem("plan", (item) => withoutFields(item, ["factory_plans"]))
 const specificationWithoutConstraints = withFirstItem("specification", (item) => withoutFields(item, ["constraints"]))
@@ -104,6 +106,8 @@ const CASES: Case[] = [
   ["a row's rows not an array", "waves.list", rowsNotArray, "tree.now[0].rows"],
   ["an idea without parked", "brainstorm.get", ideaWithoutParked, null],
   ["a nested brainstorm's idea without parked", "waves.list", { ...LIST, brainstorm: ideaWithoutParked }, null],
+  ["a parked plan", "brainstorm.get", planParked, null],
+  ["a plan's parked a number", "brainstorm.get", planParkedNumber, "logs.plan.items[0].parked is number"],
   ["a plan without factory_plans", "brainstorm.get", planWithoutFactoryPlans, null],
   ["a specification without constraints", "brainstorm.get", specificationWithoutConstraints, null],
   ["items of only meta, title and text", "brainstorm.get", oldBrainstorm, null],

@@ -26,11 +26,11 @@ The host button (a computer icon) of a new session's composer: every host of the
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HostPicker`](#interface-HostPicker) | function | ×2 | ×2 |  | `src/frontend/features/pi/HostPicker.tsx:21-23` |
+| [`HostPicker`](#interface-HostPicker) | function | ×2 | ×2 |  | `src/frontend/features/pi/HostPicker.tsx:17-19` |
 
 <a id="interface-HostPicker"></a>
 
-**`HostPicker`** · `src/frontend/features/pi/HostPicker.tsx:21-23` · function · ×2 files · ×2 uses
+**`HostPicker`** · `src/frontend/features/pi/HostPicker.tsx:17-19` · function · ×2 files · ×2 uses
 
 ```tsx
 export function HostPicker(props: HostPickerProps)

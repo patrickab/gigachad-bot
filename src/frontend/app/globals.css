@@ -486,12 +486,6 @@ code {
   background-color: var(--shiki-dark-bg);
 }
 
-.light .shiki,
-.light .shiki span {
-  color: var(--shiki-light);
-  background-color: var(--shiki-light-bg);
-}
-
 /* ConsoleEditor: the highlighted Shiki <pre> sits under a transparent <textarea>.
    The <pre> UA default is `white-space: pre` (no wrap), so without this it would
    not wrap like the textarea and the layers drift apart line by line. Force the

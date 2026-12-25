@@ -12,7 +12,7 @@ import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { TEXT_CODEC, useRootFileDocument, type FileLoadFailure } from "@/hooks/useRootFileDocument"
 import { ApiError, writeRootFile } from "@/lib/client"
-import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
+import { readUnsavedEdit, storeUnsavedEdit, type UnsavedEdit } from "@/lib/storage"
 import { describeError } from "@/lib/utils"
 import { EmptyNote, PRIMARY_BUTTON, QUIET_BUTTON } from "../ui"
 
@@ -23,19 +23,8 @@ const LOAD_MESSAGES: Record<FileLoadFailure, string> = {
   missing: "This file no longer exists",
 }
 
-/** An unsaved edit and the file's text it began from. */
-interface UnsavedEdit { base: string; text: string }
-
-const editKey = (path: string) => `mobile-source:${path}`
-
-function readEdit(path: string): UnsavedEdit | null {
-  const stored = readStorageOrMemory(editKey(path))
-  return stored === null ? null : JSON.parse(stored) as UnsavedEdit
-}
-
-function storeEdit(path: string, edit: UnsavedEdit | null) {
-  writeStorageOrMemory(editKey(path), edit && JSON.stringify(edit))
-}
+const readEdit = (path: string) => readUnsavedEdit("mobile-source", path)
+const storeEdit = (path: string, edit: UnsavedEdit | null) => storeUnsavedEdit("mobile-source", path, edit)
 
 export function SourceEditor({ path }: { path: string }) {
   const [isEdited, setEdited] = useState(false)

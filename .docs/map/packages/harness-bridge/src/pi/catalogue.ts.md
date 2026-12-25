@@ -7,7 +7,7 @@ The Pi service lists and looks up sessions through this index, including session
 Consumes:
 - Pi's JSONL session files below `<agentDir>/sessions`, whose first line is a session header
 - Pi's key order in a line (type, id, parent id, timestamp, then the message role first): lines are classified by their first 256 bytes, others are parsed whole
-- The engine's turn marker and turn-handled records, and the output request text it strips from titles
+- The engine's turn marker, turn-handled and step-stop records, and the output request text it strips from titles
 
 Provides:
 - The one mapping from a session id to its session file
@@ -34,7 +34,7 @@ Facts:
 - `usage` entries, which Pi's cache warmer appends after a run, never move a session's updated time
 - A file whose entries name no parent at all is read in file order, a fallback of this catalogue and not Pi's behaviour
 - Running status and marks are not known here; the service adds them
-- A last assistant message that stopped for a tool use leaves the turn without an end
+- A last assistant message that stopped for a tool use leaves the turn without an end, unless a turn-handled or step-stop record follows it
 
 ## Directory
 
@@ -64,7 +64,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CatalogueEntry`](#interface-CatalogueEntry) | type | ×7 | ×20 | What one session file alone tells. | `packages/harness-bridge/src/pi/catalogue.ts:56-76` |
+| [`CatalogueEntry`](#interface-CatalogueEntry) | type | ×7 | ×19 | What one session file alone tells. | `packages/harness-bridge/src/pi/catalogue.ts:56-76` |
 | [`SessionCatalogue`](#interface-SessionCatalogue) | class | ×2 | ×2 |  | `packages/harness-bridge/src/pi/catalogue.ts:540-723` |
 | [`CatalogueReadCounts`](#interface-CatalogueReadCounts) | type | ×0 | ×0 | Reads of session files since the catalogue opened: a file counts once per read, its bytes as read. | `packages/harness-bridge/src/pi/catalogue.ts:79` |
 | [`INDEX_WRITE_INTERVAL_MS`](#interface-INDEX_WRITE_INTERVAL_MS) | constant | ×0 | ×0 | How long a change waits for the index write that takes it in, with every other change until then. | `packages/harness-bridge/src/pi/catalogue.ts:115` |
@@ -72,7 +72,7 @@ Facts:
 
 <a id="interface-CatalogueEntry"></a>
 
-**`CatalogueEntry`** · `packages/harness-bridge/src/pi/catalogue.ts:56-76` · type · ×7 files · ×20 uses
+**`CatalogueEntry`** · `packages/harness-bridge/src/pi/catalogue.ts:56-76` · type · ×7 files · ×19 uses
 
 ```ts
 export type CatalogueEntry

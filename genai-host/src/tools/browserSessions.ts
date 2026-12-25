@@ -3,6 +3,8 @@
 // knows its CLI, its sessions and its stream port.
 // - A thread's agent-browser session is named from a hash of its id, so a restarted genai-host finds a running daemon
 //   again; its persistent Chrome profile lives under `$GIGACHAD_TOOLS_STATE_DIR/browser/<session name>`
+// - Screenshots without a path of their own land inside that profile, so `close` removes them; agent-browser's default
+//   folder is shared and never emptied
 // - Every CLI call runs in its own systemd scope (as process.ts's tmux server): the daemon and Chrome it may start
 //   outlive a restart of genai-host's service. The scope is limited to 2 cores and lies in the slice that limits all
 //   browsers together. Where no scope can be had (a preview), `releaseAll` ends them at shutdown
@@ -165,7 +167,10 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
   const sessionName = (session: SessionId) =>
     `${SESSION_NAME_PREFIX}${createHash("sha256").update(session).digest("hex").slice(0, SESSION_HASH_LENGTH)}`;
   const profileDirectory = (session: SessionId) => join(options.profileRoot, sessionName(session));
-  const namedSessionArgs = (name: string) => ["--session", name, "--profile", join(options.profileRoot, name)];
+  const namedSessionArgs = (name: string) => {
+    const profile = join(options.profileRoot, name);
+    return ["--session", name, "--profile", profile, "--screenshot-dir", join(profile, "screenshots")];
+  };
   const sessionArgs = (session: SessionId) => namedSessionArgs(sessionName(session));
 
   function controlState(session: SessionId): ControlState {

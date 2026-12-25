@@ -63,9 +63,9 @@ async function landablePlanStore(repo: string): Promise<PlanState> {
 }
 
 describe("waves", () => {
-  test("waves.list's text shows the plans that go on or are stuck with their why, counts the final ones and leaves out drafts", () => {
+  test("waves.list's text shows the plans that go on or are stuck with their why, counts the final ones and leaves out drafts and parked ones", () => {
     const plan = (title: string, state: WorkState, why: string | null = null): WorkNode => ({ kind: "plan", id: `plan-of-${title}`, title, state, why, progress: null, parent: null, after: [], actions: [] });
-    const nodes = [plan("drafted", "draft"), plan("behind", "waiting", "WAITS-FOR"), plan("due", "ready"), plan("building", "running"), plan("refused", "stuck", "REFUSED-FOR"), plan("shipped", "done"), plan("dropped", "cancelled")];
+    const nodes = [plan("drafted", "draft"), plan("shelved", "parked"), plan("behind", "waiting", "WAITS-FOR"), plan("due", "ready"), plan("building", "running"), plan("refused", "stuck", "REFUSED-FOR"), plan("shipped", "done"), plan("dropped", "cancelled")];
     const sample = ANSWER_SAMPLES["waves.list"];
     const listing: WavesListAnswer = { ...sample, brainstorm: { ...sample.brainstorm!, work: { nodes } } };
 

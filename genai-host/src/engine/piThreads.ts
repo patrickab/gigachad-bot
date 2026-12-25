@@ -8,7 +8,7 @@
  * - Provides: `PiThreadsEngine`, the bridge's default connection (`index.ts`)
  *
  * Thread directory, read from the store on first use and kept once it was read whole, so a later change to the store shows
- * after a reconnect or restart (the bridge builds a new engine when it reconnects):
+ * after a restart of genai-host (the bridge keeps the engine it connected):
  * - A moved thread is served by its Pi session under its old id everywhere a session id appears, with the stored
  *   title until it is renamed; its summary keeps Pi's `harnessSessionId`, which is the Pi session id (how a caller learns it). The Pi
  *   session is never listed under its own id as well; once Pi no longer has it, calls answer Pi's `not_found`

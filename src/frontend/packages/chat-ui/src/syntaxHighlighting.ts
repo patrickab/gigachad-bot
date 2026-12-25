@@ -60,11 +60,12 @@ async function getShikiFor(lang: string): Promise<Shiki & { language: string }> 
 }
 
 const SHIKI_OPTIONS = {
-  themes: { dark: SCHEME_THEME, light: SCHEME_THEME },
+  // One theme for both app schemes, its colours are the scheme's variables. A second theme would repeat every token's colour
+  themes: { dark: SCHEME_THEME },
   defaultColor: false,
 } as const
 
-/** HTML in the color scheme's syntax colors, for both schemes. Unknown languages fall back to plain text. Returns "" if highlighting fails. */
+/** HTML in the color scheme's syntax colors. Unknown languages fall back to plain text. Returns "" if highlighting fails. */
 export async function highlightCode(code: string, lang: string): Promise<string> {
   const { highlighter: hl, language } = await getShikiFor(lang)
   try {

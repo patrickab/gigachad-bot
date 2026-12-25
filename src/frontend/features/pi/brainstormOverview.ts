@@ -7,13 +7,15 @@
 // - A card or line needs both its log item and its graph node; an unknown node kind or a dangling id is skipped, never thrown on
 // - A specification line carries its wave nodes (graph order) with their stage, dot and the task nodes whose `from` names the wave
 // - A cancelled plan (graph status "cancelled") is parked whatever waits on it: grey dot, its specifications' stage "cancelled"
+// - A plan the owner parked (parked "yes") is parked like a parked idea; Park and Unpark are offered for a plan only where its
+//   node of `work` names them (contract plan-graph-work-state)
 // - An item's record fields may be absent (items older than the field): no factory plans, priority the factory's default 0, empty title
 // - Agent nodes become agent rows (contract agent-window) with the graph's values unchanged: a task line carries its own agents; a card
 //   every agent below it, graph order: a plan's below it and its specifications through waves and tasks, an idea's below its fast-lane tasks
 // - Every plan card carries its tree (contract plan-tree-model, built by planTree.ts): its agents, waves and tasks grouped by
 //   specification branch and minors wave from graph `from`, with statuses, spans, summaries and commits; a plan not started has empty branches
 import {
-  type AgentType, type BrainstormRecordName, type GraphNodeKind, type Tier,
+  type AgentType, type BrainstormRecordName, type GraphNodeKind, type Tier, type WorkAction, type WorkGraph,
 } from "agent-factory/answers"
 import {
   type Brainstorm, type BrainstormDecision, type BrainstormGraphNode, type BrainstormGraphTokens, type BrainstormIdea, type BrainstormItem, type BrainstormPlan,
@@ -79,6 +81,8 @@ interface CardBase {
   /** Every agent below the card, graph order: a plan's through its waves and tasks, an idea's through its fast-lane tasks. */
   agents: AgentEntry[]
 }
+export type ParkAction = Extract<WorkAction, "park" | "unpark">
+
 export interface IdeaCard extends CardBase {
   kind: "idea"
   idea: BrainstormIdea
@@ -93,6 +97,10 @@ export interface PlanCard extends CardBase {
   plan: BrainstormPlan
   /** approved === "yes". */
   isApproved: boolean
+  /** parked === "yes". */
+  isParked: boolean
+  /** What the plan's node of `work` offers; null for neither. */
+  parkAction: ParkAction | null
   /** factory_plans non-empty. */
   hasStarted: boolean
   /** Every wave of its factory plans cancelled, none landed: set aside, no live work. */
@@ -264,7 +272,7 @@ const CANCELLED = "cancelled"
 const isCancelled = (node: BrainstormGraphNode) => node.status === CANCELLED
 
 function planSection({ item, node }: RecordEntry<"plan">, questions: QuestionSplit): OverviewSectionKey {
-  if (isCancelled(node)) return "parked"
+  if (isCancelled(node) || item.parked === "yes") return "parked"
   const isWaitingOnApproval = item.approved !== "yes" || !hasStarted(item)
   if (questions.openQuestions.length > 0 || isWaitingOnApproval) return "needsYou"
   return node.status === "landed" ? "landed" : "building"
@@ -333,6 +341,11 @@ function planDot(node: BrainstormGraphNode, specifications: readonly Specificati
   if (dots.includes("blocked")) return "blocked"
   return dots.includes("working") ? "working" : "notYet"
 }
+
+const isParkAction = (action: WorkAction): action is ParkAction => action === "park" || action === "unpark"
+
+const parkActionOf = (planId: string, work: WorkGraph | undefined): ParkAction | null =>
+  work?.nodes.find((node) => node.id === planId)?.actions.find(isParkAction) ?? null
 
 function ideaDot(node: BrainstormGraphNode): OverviewDot {
   if (node.status === "landed") return "done"
@@ -549,6 +562,8 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
       openQuestions: draft.openQuestions, answeredQuestions: draft.answeredQuestions,
       agents: agentsBelow([node, ...specificationsOf(draft.entry).map((spec) => spec.node)], index),
       isApproved: item.approved === "yes",
+      isParked: item.parked === "yes",
+      parkAction: parkActionOf(item.id, brainstorm.work),
       hasStarted: hasStarted(item),
       isCancelled: isCancelled(node),
       ideas: (ideaIdsOfPlan.get(item.id) ?? []).map(referenceTo),

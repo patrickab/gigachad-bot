@@ -15,7 +15,7 @@ Invariants:
 
 Facts:
 - No sandbox service means the sandbox is not configured; tools that need it must answer so instead of failing
-- An empty small or vision model means none is set, and the tools fall back to the chat's model
+- An empty vision model means none is set, and text extraction from an image falls back to the chat's model
 
 ## Directory
 
@@ -35,12 +35,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolContext`](#interface-ToolContext) | class | ×3 | ×15 | Provide one tool call with request-owned dependencies. | `src/lib/tool_context.py:31-44` |
+| [`ToolContext`](#interface-ToolContext) | class | ×3 | ×15 | Provide one tool call with request-owned dependencies. | `src/lib/tool_context.py:31-43` |
 | [`ToolOptions`](#interface-ToolOptions) | class | ×1 | ×2 | Hold the per-request settings the browser already owns. | `src/lib/tool_context.py:16-27` |
 
 <a id="interface-ToolContext"></a>
 
-**`ToolContext`** · `src/lib/tool_context.py:31-44` · class · ×3 files · ×15 uses
+**`ToolContext`** · `src/lib/tool_context.py:31-43` · class · ×3 files · ×15 uses
 
 ```python
 class ToolContext

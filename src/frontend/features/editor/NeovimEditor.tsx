@@ -75,7 +75,7 @@ function pastedImage(clipboard: DataTransfer | null): Blob | null {
 
 /** Run one backend Neovim session for `document`, which is its first buffer.
  *
- * - `:w` of any buffer calls `save(text, path)`, whose resolved text replaces that buffer if it differs
+ * - `:w` of any buffer calls `save(text, path, base)`, whose resolved text replaces that buffer if it differs. `base` is the stored text `text` was made from, to save over
  * - Yanks (`y`) and deletes (`x`, `d`, `c`) are copied to the browser clipboard
  * - Esc in normal mode gives focus back to the app (`leave`): the closest focusable element around the terminal, else the page
  * - `:q` with exit code 0 calls `onQuit`
@@ -92,7 +92,7 @@ function pastedImage(clipboard: DataTransfer | null): Blob | null {
  * - A `notebook` document's buffer is virtual (never read from or written to disk), `:w` still calls `save`. Shift+Enter and Ctrl+Enter are sent as `<S-CR>` and `<C-CR>`, the cell they ran arrives as `run_cell`
  * - App events (`NeovimEvent`) go to their handler in `options.on`
  */
-export function useNeovimTerminal(document: NeovimDocument | null, save: (text: string, path: string) => Promise<string>, onQuit: () => void, options: NeovimOptions = {}) {
+export function useNeovimTerminal(document: NeovimDocument | null, save: (text: string, path: string, base: string) => Promise<string>, onQuit: () => void, options: NeovimOptions = {}) {
   const [terminal, setTerminal] = useState<NeovimTerminal | null>(null)
   const [status, setStatus] = useState<NeovimStatus>({ state: "running" })
   const [generation, setGeneration] = useState(0)
@@ -232,7 +232,7 @@ export function useNeovimTerminal(document: NeovimDocument | null, save: (text: 
         }
         if (message.type !== "save") return
         try {
-          sendSessionFrame({ type: "saved", id: message.id, content: await saveText(message.content, message.path) })
+          sendSessionFrame({ type: "saved", id: message.id, content: await saveText(message.content, message.path, message.base) })
         } catch (error) {
           sendSessionFrame({ type: "saved", id: message.id, error: errorMessage(error, "Save failed") })
         }

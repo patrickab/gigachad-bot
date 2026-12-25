@@ -22,35 +22,51 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
+- [`src/frontend/features/pi/usePiSidebar.tsx`](../../pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../threads/threadSessions.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 
 ## Imported by
 
-- [`src/frontend/features/mobile/sessions/SessionList.tsx`](SessionList.tsx.md)
+- [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](SessionsScreen.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionEntry`](#interface-SessionEntry) | type | ×1 | ×5 |  | `src/frontend/features/mobile/sessions/sessionEntries.ts:22-24` |
-| [`matchedEntries`](#interface-matchedEntries) | function | ×1 | ×1 | The agent sessions `query` names or whose content a search found, with the chats it found, newest first. | `src/frontend/features/mobile/sessions/sessionEntries.ts:46-51` |
-| [`searchSessions`](#interface-searchSessions) | function | ×1 | ×1 | Threads and chats whose content holds `query`, asked of both server searches at once. | `src/frontend/features/mobile/sessions/sessionEntries.ts:54-60` |
-| [`sessionEntries`](#interface-sessionEntries) | function | ×1 | ×1 | Agent sessions and chats as one list, newest first. | `src/frontend/features/mobile/sessions/sessionEntries.ts:41-43` |
-| [`SessionMatch`](#interface-SessionMatch) | type | ×0 | ×0 | What a search found: a thread by its id, a chat with its listing. | `src/frontend/features/mobile/sessions/sessionEntries.ts:27` |
+| [`SessionEntry`](#interface-SessionEntry) | type | ×1 | ×5 |  | `src/frontend/features/mobile/sessions/sessionEntries.ts:24-26` |
+| [`entryProject`](#interface-entryProject) | function | ×1 | ×2 | The project of an entry, null for a chat outside every project. | `src/frontend/features/mobile/sessions/sessionEntries.ts:64-71` |
+| [`matchedEntries`](#interface-matchedEntries) | function | ×1 | ×1 | The agent sessions `query` names or whose content a search found, with the chats it found, newest first. | `src/frontend/features/mobile/sessions/sessionEntries.ts:48-53` |
+| [`searchSessions`](#interface-searchSessions) | function | ×1 | ×1 | Threads and chats whose content holds `query`, asked of both server searches at once. | `src/frontend/features/mobile/sessions/sessionEntries.ts:74-80` |
+| [`sessionEntries`](#interface-sessionEntries) | function | ×1 | ×1 | Agent sessions and chats as one list, newest first. | `src/frontend/features/mobile/sessions/sessionEntries.ts:43-45` |
+| [`SessionMatch`](#interface-SessionMatch) | type | ×0 | ×0 | What a search found: a thread by its id, a chat with its listing. | `src/frontend/features/mobile/sessions/sessionEntries.ts:29` |
 
 <a id="interface-SessionEntry"></a>
 
-**`SessionEntry`** · `src/frontend/features/mobile/sessions/sessionEntries.ts:22-24` · type · ×1 files · ×5 uses
+**`SessionEntry`** · `src/frontend/features/mobile/sessions/sessionEntries.ts:24-26` · type · ×1 files · ×5 uses
 
 ```ts
 export type SessionEntry
 ```
 
+<a id="interface-entryProject"></a>
+
+**`entryProject`** · `src/frontend/features/mobile/sessions/sessionEntries.ts:64-71` · function · ×1 files · ×2 uses
+
+```ts
+export function entryProject(entry: SessionEntry, repositories: readonly PiRepository[]): Choice | null
+```
+
+The project of an entry, null for a chat outside every project.
+
+- An agent session's is its checkout, worktrees under their main checkout; outside every checkout the folder it ran in
+- A chat's is the checkout named like its project, so a project's chats and agent sessions stand together; else the project itself
+
 <a id="interface-matchedEntries"></a>
 
-**`matchedEntries`** · `src/frontend/features/mobile/sessions/sessionEntries.ts:46-51` · function · ×1 files · ×1 uses
+**`matchedEntries`** · `src/frontend/features/mobile/sessions/sessionEntries.ts:48-53` · function · ×1 files · ×1 uses
 
 ```ts
 export function matchedEntries(rows: readonly SessionRow[], query: string, matches: readonly SessionMatch[]): SessionEntry[]
@@ -60,7 +76,7 @@ The agent sessions `query` names or whose content a search found, with the chats
 
 <a id="interface-searchSessions"></a>
 
-**`searchSessions`** · `src/frontend/features/mobile/sessions/sessionEntries.ts:54-60` · function · ×1 files · ×1 uses
+**`searchSessions`** · `src/frontend/features/mobile/sessions/sessionEntries.ts:74-80` · function · ×1 files · ×1 uses
 
 ```ts
 export async function searchSessions(query: string, signal: AbortSignal): Promise<SessionMatch[]>
@@ -70,7 +86,7 @@ Threads and chats whose content holds `query`, asked of both server searches at 
 
 <a id="interface-sessionEntries"></a>
 
-**`sessionEntries`** · `src/frontend/features/mobile/sessions/sessionEntries.ts:41-43` · function · ×1 files · ×1 uses
+**`sessionEntries`** · `src/frontend/features/mobile/sessions/sessionEntries.ts:43-45` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionEntries(rows: readonly SessionRow[], chats: readonly ChatListing[]): SessionEntry[]
@@ -80,7 +96,7 @@ Agent sessions and chats as one list, newest first.
 
 <a id="interface-SessionMatch"></a>
 
-**`SessionMatch`** · `src/frontend/features/mobile/sessions/sessionEntries.ts:27` · type · ×0 files · ×0 uses
+**`SessionMatch`** · `src/frontend/features/mobile/sessions/sessionEntries.ts:29` · type · ×0 files · ×0 uses
 
 ```ts
 export type SessionMatch

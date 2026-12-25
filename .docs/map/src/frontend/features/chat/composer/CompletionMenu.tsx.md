@@ -5,20 +5,23 @@ The menu above the message box: suggestions while typing, or a choice the typed 
 Suggestions are for example an agent's commands and files. A choice is a question such as an agent extension's selection, answered through the message box.
 
 Consumes:
-- The owner's suggestion function or list of choices, and the editor's key events
+- The owner's suggestion function or list of choices, an optional note per draft, and the editor's key events
 
 Provides:
 - The menu and its keyboard control for both uses
+- A status line under the suggestions that stays visible however far they scroll, and keeps the menu open without any
 - The contract a suggestion source has to meet
 
 Invariants:
 - Only the answer to the latest text shows; a new edit drops one still on its way
 - While a choice is open, plain Enter never sends the draft, which is only its filter
+- With a note but no suggestions the menu takes no keys, so Enter still sends
+- The status line stays outside the scrolling list, else a long list hides it below the fold
 
 Facts:
 - Pressing the mouse on a row must not take focus from the draft, whose blur closes the menu
 - Applying a suggestion counts as typing, so choosing a directory asks again for its contents
-- A suggestion source that loaded more answers the open query again
+- A new suggestion or note function answers the open query again, so both must be stable between renders
 
 ## Directory
 
@@ -44,13 +47,13 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CompleteDraft`](#interface-CompleteDraft) | type | ×3 | ×3 | Suggestions for `text` with the caret at `caret`, empty for none. | `src/frontend/features/chat/composer/CompletionMenu.tsx:29` |
-| [`DraftPicker`](#interface-DraftPicker) | interface | ×2 | ×2 | A choice the draft filters, shown in the menu instead of suggestions, e.g. a Pi extension's `select`. | `src/frontend/features/chat/composer/CompletionMenu.tsx:115-120` |
-| [`CompletionMenu`](#interface-CompletionMenu) | function | ×1 | ×2 | List above the composer, keyboard state from `useCompletions` or `useDraftPicker`. `emptyText` keeps it open without… | `src/frontend/features/chat/composer/CompletionMenu.tsx:163-201` |
+| [`DraftPicker`](#interface-DraftPicker) | interface | ×2 | ×2 | A choice the draft filters, shown in the menu instead of suggestions, e.g. a Pi extension's `select`. | `src/frontend/features/chat/composer/CompletionMenu.tsx:116-121` |
+| [`CompletionMenu`](#interface-CompletionMenu) | function | ×1 | ×2 | List above the composer, keyboard state from `useCompletions` or `useDraftPicker`. `emptyText` or `note` keep it open… | `src/frontend/features/chat/composer/CompletionMenu.tsx:164-205` |
 | [`ComposerCompletion`](#interface-ComposerCompletion) | interface | ×1 | ×3 | One suggestion for the draft. Applying it replaces `text.slice(from, to)` with `insert`, caret at `from + caretOffset`. | `src/frontend/features/chat/composer/CompletionMenu.tsx:21-26` |
-| [`useCompletions`](#interface-useCompletions) | function | ×1 | ×1 | Suggestion state for a composer's draft editor. | `src/frontend/features/chat/composer/CompletionMenu.tsx:42-98` |
-| [`useDraftPicker`](#interface-useDraftPicker) | function | ×1 | ×1 | Keyboard state of a `DraftPicker` over the draft `text`: arrows move, Enter picks, Escape cancels, `onSettled` follows… | `src/frontend/features/chat/composer/CompletionMenu.tsx:128-160` |
+| [`useCompletions`](#interface-useCompletions) | function | ×1 | ×1 | Suggestion state for a composer's draft editor. | `src/frontend/features/chat/composer/CompletionMenu.tsx:43-99` |
+| [`useDraftPicker`](#interface-useDraftPicker) | function | ×1 | ×1 | Keyboard state of a `DraftPicker` over the draft `text`: arrows move, Enter picks, Escape cancels, `onSettled` follows… | `src/frontend/features/chat/composer/CompletionMenu.tsx:129-161` |
 | [`MenuItem`](#interface-MenuItem) | interface | ×0 | ×0 | One row of the menu above the composer. | `src/frontend/features/chat/composer/CompletionMenu.tsx:12-18` |
-| [`PickerItem`](#interface-PickerItem) | interface | ×0 | ×0 | A row of a `DraftPicker`, `key` identifies the pick. | `src/frontend/features/chat/composer/CompletionMenu.tsx:101-103` |
+| [`PickerItem`](#interface-PickerItem) | interface | ×0 | ×0 | A row of a `DraftPicker`, `key` identifies the pick. | `src/frontend/features/chat/composer/CompletionMenu.tsx:102-104` |
 
 <a id="interface-CompleteDraft"></a>
 
@@ -64,7 +67,7 @@ Suggestions for `text` with the caret at `caret`, empty for none.
 
 <a id="interface-DraftPicker"></a>
 
-**`DraftPicker`** · `src/frontend/features/chat/composer/CompletionMenu.tsx:115-120` · interface · ×2 files · ×2 uses
+**`DraftPicker`** · `src/frontend/features/chat/composer/CompletionMenu.tsx:116-121` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface DraftPicker
@@ -81,20 +84,22 @@ items : (query: string) => PickerItem[]
 
 <a id="interface-CompletionMenu"></a>
 
-**`CompletionMenu`** · `src/frontend/features/chat/composer/CompletionMenu.tsx:163-201` · function · ×1 files · ×2 uses
+**`CompletionMenu`** · `src/frontend/features/chat/composer/CompletionMenu.tsx:164-205` · function · ×1 files · ×2 uses
 
 ```tsx
-export function CompletionMenu<Item extends MenuItem>({ items, activeIndex, onHover, onApply, label = "Suggestions", emptyText }: {
+export function CompletionMenu<Item extends MenuItem>({ items, activeIndex, onHover, onApply, label = "Suggestions", emptyText, note }: {
   items: Item[]
   activeIndex: number
   onHover: (index: number) => void
   onApply: (item: Item) => void
   label?: string
   emptyText?: string
+  /** A status line under the rows, visible however far they scroll. */
+  note?: string
 })
 ```
 
-List above the composer, keyboard state from `useCompletions` or `useDraftPicker`. `emptyText` keeps it open without rows.
+List above the composer, keyboard state from `useCompletions` or `useDraftPicker`. `emptyText` or `note` keep it open without rows.
 
 <a id="interface-ComposerCompletion"></a>
 
@@ -108,10 +113,10 @@ One suggestion for the draft. Applying it replaces `text.slice(from, to)` with `
 
 <a id="interface-useCompletions"></a>
 
-**`useCompletions`** · `src/frontend/features/chat/composer/CompletionMenu.tsx:42-98` · function · ×1 files · ×1 uses
+**`useCompletions`** · `src/frontend/features/chat/composer/CompletionMenu.tsx:43-99` · function · ×1 files · ×1 uses
 
 ```tsx
-export function useCompletions(complete: CompleteDraft | undefined, editorRef: RefObject<ComposerEditorHandle | null>)
+export function useCompletions(complete: CompleteDraft | undefined, editorRef: RefObject<ComposerEditorHandle | null>, noteFor?: (text: string) => string | undefined)
 ```
 
 Suggestion state for a composer's draft editor.
@@ -119,11 +124,12 @@ Suggestion state for a composer's draft editor.
 - `request` after every edit, debounced, only the latest answer shows
 - `handleKey` drives the open menu (arrows, Enter/Tab apply) and reports whether it took the key; Escape closes it through an escape layer
 - Applying edits the draft like typing, so the owner's `onChange` asks again: a directory keeps the menu open for its contents
-- A new `complete` (its source loaded more) answers the open query again; without one no menu shows
+- A new `complete` or `noteFor` (its source loaded more) answers the open query again; without a `complete` no menu shows
+- `noteFor` gives a line shown under the suggestions for a draft, also when there are none
 
 <a id="interface-useDraftPicker"></a>
 
-**`useDraftPicker`** · `src/frontend/features/chat/composer/CompletionMenu.tsx:128-160` · function · ×1 files · ×1 uses
+**`useDraftPicker`** · `src/frontend/features/chat/composer/CompletionMenu.tsx:129-161` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useDraftPicker(picker: DraftPicker | undefined, text: string, focusDraft: () => void, onSettled: () => void)
@@ -146,7 +152,7 @@ One row of the menu above the composer.
 
 <a id="interface-PickerItem"></a>
 
-**`PickerItem`** · `src/frontend/features/chat/composer/CompletionMenu.tsx:101-103` · interface · ×0 files · ×0 uses
+**`PickerItem`** · `src/frontend/features/chat/composer/CompletionMenu.tsx:102-104` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PickerItem extends MenuItem

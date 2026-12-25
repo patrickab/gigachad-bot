@@ -13,6 +13,7 @@ import {
 import { BranchProvider, useBranchActions, useBranches } from "@/features/navigation/BranchContext"
 import type { BranchMeta } from "@/lib/domain/histories"
 import type { ThreadSummary } from "@/lib/domain/threads"
+import { platform } from "@/lib/platform"
 
 const render = (element: ReactElement) => testingRender(
   <TabContext.Provider value={{ tab: nextTab(), isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
@@ -67,6 +68,7 @@ const api = vi.hoisted(() => ({
   callFactory: vi.fn<(action: string, params?: Record<string, unknown>) => Promise<unknown>>(async () => ({ repos: [] })),
   createTexProjectFile: vi.fn<typeof import("@/lib/client/api").createTexProjectFile>(),
   promoteToTexProject: vi.fn<typeof import("@/lib/client/api").promoteToTexProject>(),
+  writeBinaryDocument: vi.fn<typeof import("@/lib/client/api").writeBinaryDocument>(),
 }))
 const login = vi.hoisted(() => ({ hostAccess: false }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
@@ -587,6 +589,37 @@ describe("Project navigation", () => {
     }
   })
 
+  it("asks for a newly selected worktree's status at once and shows its counts", async () => {
+    const listWorktrees = api.fetchWorktrees.getMockImplementation()
+    const listTree = api.fileRootTree.getMockImplementation()
+    api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [
+      { path: "/source", name: "source", type: "root", children: [] },
+      { path: "/wt/feature", name: "feature-mount", type: "root", children: [] },
+    ] }))
+    // Counts only for the clone, the default branch and the named checkout
+    api.fetchWorktrees.mockImplementation(async (mount, checkout) => mount !== "/source" ? { is_clone: false, default_base: null, branches: [], worktrees: [] } : { is_clone: true, default_base: "dev", default_branch: "dev", branches: ["dev", "feature", "main"], worktrees: [
+      { path: "/source", branch: "main", is_main: true, changed_files: 1, ahead: 0, behind: 0 },
+      { path: "/wt/dev", branch: "dev", is_main: false, changed_files: 0, ahead: 0, behind: 3 },
+      { path: "/wt/feature", branch: "feature", is_main: false, ...(checkout === "/wt/feature" ? { changed_files: 2, ahead: 1, behind: 0 } : {}) },
+    ] })
+    try {
+      const view = render(<Sidebar />)
+      const fileMounts = within(view.getByLabelText("Projects"))
+      fireEvent.click(await fileMounts.findByRole("button", { name: "source" }))
+      fireEvent.click(await fileMounts.findByRole("button", { name: /^Worktrees/ }))
+
+      fireEvent.click(fileMounts.getByRole("button", { name: "feature" }))
+
+      expect(await fileMounts.findByRole("button", { name: "feature 2 changed ↑1" })).toHaveAttribute("aria-current", "page")
+      expect(api.fetchWorktrees).toHaveBeenCalledWith("/source", "/wt/feature")
+      expect(fileMounts.getByRole("button", { name: "main 1 changed" })).toBeInTheDocument()
+      expect(fileMounts.getByRole("button", { name: "dev ↓3" })).toBeInTheDocument()
+    } finally {
+      api.fetchWorktrees.mockImplementation(listWorktrees!)
+      api.fileRootTree.mockImplementation(listTree!)
+    }
+  })
+
   it("lists a renamed project file under its display name while it keeps its key", async () => {
     api.listProjectDocuments.mockImplementation(async (slug) => slug === "proj"
       ? [{ path: "project/proj/document/plan.md", name: "Roadmap.md", mime: "text/markdown" }]
@@ -663,6 +696,25 @@ describe("Project navigation", () => {
     fireEvent.keyDown(project.getByLabelText("File name"), { key: "Enter" })
     await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "workbench", path: "project/proj/document/draft.md", projectSlug: "proj" }))
     expect(api.createDocument).toHaveBeenCalledWith("proj", "draft.md")
+  })
+
+  it("uploads the free name of two picked files and names the refused one", async () => {
+    vi.spyOn(platform, "pickFiles").mockResolvedValue([new File(["a"], "notes.md"), new File(["b"], "fresh.md")])
+    api.writeBinaryDocument.mockImplementation(async (slug, name) => {
+      if (name === "notes.md") throw new Error("A document with that name already exists there")
+      const uploaded = { path: `project/${slug}/document/${name}`, name, mime: "text/markdown" }
+      api.listProjectDocuments.mockImplementation(async (read) => read === "proj" ? [...fixtures.documents, uploaded] : [])
+      return uploaded
+    })
+    const view = render(<Sidebar />)
+    const project = openedProject(view)
+    await project.findByRole("button", { name: "notes.md" })
+
+    fireEvent.click(project.getByRole("button", { name: "Upload files to Proj" }))
+
+    expect(await project.findByRole("button", { name: "fresh.md" })).toBeInTheDocument()
+    expect(view.getByRole("alert")).toHaveTextContent("notes.md: A document with that name already exists there")
+    expect(view.getByRole("alert")).not.toHaveTextContent("fresh.md")
   })
 
   it("merges a project with its linked mount: the mount's Pi sessions (worktrees included) sit under the project's Sessions", async () => {

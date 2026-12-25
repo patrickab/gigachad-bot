@@ -11,6 +11,7 @@ Consumes:
 
 Provides:
 - A snapshot of all sources and layouts with the revisions a commit must still match
+- The absolute folder of a workspace on disk, none for one in the database
 - The error types for a refused architecture request and for a project without architecture
 
 Invariants:
@@ -53,11 +54,11 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ArchitectureError`](#interface-ArchitectureError) | class | ×5 | ×5 | A request the workspace cannot honour. | `src/lib/architecture_workspace.py:49-50` |
-| [`ArchitectureStore`](#interface-ArchitectureStore) | class | ×5 | ×10 | Reads and commits the workspace rooted at one location of *files*. | `src/lib/architecture_workspace.py:159-248` |
+| [`ArchitectureStore`](#interface-ArchitectureStore) | class | ×5 | ×12 | Reads and commits the workspace rooted at one location of *files*. | `src/lib/architecture_workspace.py:163-257` |
 | [`ArchitectureNotFound`](#interface-ArchitectureNotFound) | class | ×3 | ×3 | The project has no architecture workspace yet. | `src/lib/architecture_workspace.py:53-54` |
 | [`Snapshot`](#interface-Snapshot) | class | ×2 | ×2 | Workspace contents plus the revisions a commit must still match. | `src/lib/architecture_workspace.py:65-73` |
 | [`split_source_path`](#interface-split_source_path) | function | ×1 | ×1 | ``("shop", "backend/api.c4")`` for the logical path ``graph/shop/backend/api.c4``, else None. | `src/lib/architecture_workspace.py:57-61` |
-| [`DirectoryFiles`](#interface-DirectoryFiles) | class | ×0 | ×0 | A directory on disk as workspace storage, e.g. a checked-out repository. | `src/lib/architecture_workspace.py:76-156` |
+| [`DirectoryFiles`](#interface-DirectoryFiles) | class | ×0 | ×0 | A directory on disk as workspace storage, e.g. a checked-out repository. | `src/lib/architecture_workspace.py:76-160` |
 | [`SNAPSHOT_DIR`](#interface-SNAPSHOT_DIR) | constant | ×0 | ×0 |  | `src/lib/architecture_workspace.py:45` |
 | [`SNAPSHOT_SUFFIX`](#interface-SNAPSHOT_SUFFIX) | constant | ×0 | ×0 |  | `src/lib/architecture_workspace.py:46` |
 | [`SOURCE_SUFFIX`](#interface-SOURCE_SUFFIX) | constant | ×0 | ×0 |  | `src/lib/architecture_workspace.py:41` |
@@ -75,7 +76,7 @@ A request the workspace cannot honour.
 
 <a id="interface-ArchitectureStore"></a>
 
-**`ArchitectureStore`** · `src/lib/architecture_workspace.py:159-248` · class · ×5 files · ×10 uses
+**`ArchitectureStore`** · `src/lib/architecture_workspace.py:163-257` · class · ×5 files · ×12 uses
 
 ```python
 class ArchitectureStore
@@ -115,7 +116,7 @@ def split_source_path(path: str) -> tuple[str, str] | None
 
 <a id="interface-DirectoryFiles"></a>
 
-**`DirectoryFiles`** · `src/lib/architecture_workspace.py:76-156` · class · ×0 files · ×0 uses
+**`DirectoryFiles`** · `src/lib/architecture_workspace.py:76-160` · class · ×0 files · ×0 uses
 
 ```python
 class DirectoryFiles

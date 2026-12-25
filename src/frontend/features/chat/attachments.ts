@@ -138,12 +138,17 @@ export function collectActiveImagePaths(messages: Message[]): string[] {
 
 type ParseAttachments = (chatId: string, names: string[], slug: string | null) => Promise<{ name: string; parsedMd: string | null; extractionFailed: boolean }[]>
 
-/** Parse the uploaded non-image attachments that carry no text yet (PDFs, unless declined) and merge the markdown in. Rejects when an extraction failed. */
+/**
+ * Parse the uploaded non-image attachments that carry no text yet (PDFs, unless declined) and merge the markdown in.
+ *
+ * - Rejects when an extraction failed, of an upload or of an active reference, which its read reports and is never parsed here
+ */
 export async function withParsedAttachments(attachments: Attachment[], chatId: string, slug: string | null, parse: ParseAttachments): Promise<Attachment[]> {
-  const needsParsing = attachments.filter((a) => !isImageAttachment(a) && !a.vaultPath && !a.content && !a.parsedMd && !a.noExtract)
-  if (needsParsing.length === 0) return attachments
-  const parsed = await parse(chatId, needsParsing.map((a) => a.name), slug)
-  const failed = parsed.filter((result) => result.extractionFailed)
+  const lackingText = attachments.filter((a) => !isImageAttachment(a) && !a.content && !a.parsedMd && !a.noExtract)
+  const needsParsing = lackingText.filter((a) => !a.vaultPath)
+  const failedReferences = lackingText.filter((a) => a.vaultPath && a.active && a.extractionFailed)
+  const parsed = needsParsing.length > 0 ? await parse(chatId, needsParsing.map((a) => a.name), slug) : []
+  const failed = [...failedReferences, ...parsed.filter((result) => result.extractionFailed)]
   if (failed.length > 0) throw new Error(`Text extraction failed: ${failed.map((result) => result.name).join(", ")}`)
   return attachments.map((a) => {
     if (!needsParsing.includes(a)) return a
@@ -177,6 +182,7 @@ export async function readReferences(paths: string[], attachReference: AttachRef
  * - Follows a moved file: the fresh `vaultPath` and `url` replace the old ones
  * - A missing source keeps the last known content and is marked `missing`. A PDF then shows its PDF-library copy
  * - A PDF whose extraction is still running keeps its previous extraction
+ * - `extractionFailed` is the read's: an extraction can fail after the attach, or succeed on a later try
  */
 export function withReferenceRead(attachment: Attachment, reads: ReferenceReads): Attachment {
   const read = attachment.vaultPath ? reads.get(attachment.vaultPath) : null
@@ -185,7 +191,7 @@ export function withReferenceRead(attachment: Attachment, reads: ReferenceReads)
     const url = attachment.mime === "application/pdf" ? fileViewerRawUrl(`PDFs/${attachment.name}`) : attachment.url
     return { ...attachment, url, missing: true }
   }
-  return { ...attachment, content: read.content, parsedMd: read.parsedMd ?? attachment.parsedMd, vaultPath: read.vaultPath, url: read.url, missing: undefined }
+  return { ...attachment, content: read.content, parsedMd: read.parsedMd ?? attachment.parsedMd, vaultPath: read.vaultPath, url: read.url, extractionFailed: read.extractionFailed, missing: undefined }
 }
 
 /** `messages` with every reference in `reads` updated and the text the model reads rebuilt. Untouched messages keep their identity. */
@@ -201,9 +207,9 @@ export function attachmentText(attachment: Attachment): string | undefined {
   return attachment.parsedMd ?? attachment.content
 }
 
-async function saveToSource(attachment: Attachment, path: string, text: string): Promise<string> {
+async function saveToSource(attachment: Attachment, path: string, text: string, base: string | undefined): Promise<string> {
   try {
-    return await writeReference(path, text, attachmentText(attachment))
+    return await writeReference(path, text, base)
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 409)) throw error
     // The route's own message may offer saving again, which here would be refused again
@@ -214,11 +220,12 @@ async function saveToSource(attachment: Attachment, path: string, text: string):
 /**
  * `attachment` with `text` as its edited text, saved to its source first when it is a reference, then holding what was stored.
  *
+ * - `base` is the text the edit was made from, given by an editor whose text can be older than the attachment's
  * - A missing reference is a read-only snapshot: saving it would recreate the deleted file
  */
-export async function saveAttachmentEdit(attachment: Attachment, text: string): Promise<Attachment> {
+export async function saveAttachmentEdit(attachment: Attachment, text: string, base = attachmentText(attachment)): Promise<Attachment> {
   if (attachment.missing) throw new Error(`${attachment.name} no longer exists`)
-  const stored = attachment.vaultPath ? await saveToSource(attachment, attachment.vaultPath, text) : text
+  const stored = attachment.vaultPath ? await saveToSource(attachment, attachment.vaultPath, text, base) : text
   return attachment.parsedMd != null ? { ...attachment, parsedMd: stored } : { ...attachment, content: stored }
 }
 

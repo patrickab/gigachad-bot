@@ -53,6 +53,33 @@ it("leaves a card too small for its text alone until the user edits the text, th
   expect(onChange).toHaveBeenCalledExactlyOnceWith("shop", { title: "A title that needs even more lines", bullets: data.bullets, width: 152, height: 216 })
 })
 
+it("changes the model not once while a title outgrows its card letter by letter, and once with title and size on leaving", async () => {
+  const LETTER_WIDTH = 8
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
+    return (this.querySelector(".architecture-card-title")?.textContent?.length ?? 0) * LETTER_WIDTH
+  })
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(40)
+  const onChange = vi.fn<(id: string, patch: NodePatch) => void>()
+  // 24 letters fill the card's width
+  const data: GraphFlowNode["data"] = {
+    id: "shop", title: "a".repeat(24), bullets: [], kind: "system", kinds: [],
+    parent: null, compound: false, position: { x: 0, y: 0 }, width: 200, height: 64, onChange,
+  }
+  render(<ArchitectureNodeCard {...{ id: "shop", data, selected: true } as NodeProps<GraphFlowNode>} />)
+  fireEvent.click(screen.getByRole("button", { name: "Edit node title" }))
+  const title = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Node title" })
+
+  for (let letterCount = 25; letterCount <= 44; letterCount++) {
+    fireEvent.change(title, { target: { value: "a".repeat(letterCount) } })
+    await nextFrames()
+  }
+  expect(onChange).not.toHaveBeenCalled()
+  expect(flowState.triggerNodeChanges).toHaveBeenLastCalledWith([expect.objectContaining({ dimensions: { width: 360, height: 64 } })])
+
+  act(() => title.blur())
+  expect(onChange).toHaveBeenCalledExactlyOnceWith("shop", { title: "a".repeat(44), bullets: [], width: 360, height: 64 })
+})
+
 it("saves the height of the text that remains when Enter on an empty bullet ends the edit", () => {
   const LINE_HEIGHT = 16
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {

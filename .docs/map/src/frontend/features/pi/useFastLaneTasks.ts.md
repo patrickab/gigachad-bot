@@ -34,12 +34,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFastLaneTasks`](#interface-useFastLaneTasks) | function | ×1 | ×1 | The tasks of `repo` in the default window of `tasks.list`, which holds all `fastLaneSections` shows, as of the last… | `src/frontend/features/pi/useFastLaneTasks.ts:13-16` |
+| [`useFastLaneTasks`](#interface-useFastLaneTasks) | function | ×1 | ×1 | The tasks of `repo` in the default window of `tasks.list`, which holds all `fastLaneSections` shows, as of the last… | `src/frontend/features/pi/useFastLaneTasks.ts:13-17` |
 | [`ReadTasks`](#interface-ReadTasks) | interface | ×0 | ×0 | The tasks of a repo and when they were read (ms), the clock the 7-day window counts from. | `src/frontend/features/pi/useFastLaneTasks.ts:8` |
 
 <a id="interface-useFastLaneTasks"></a>
 
-**`useFastLaneTasks`** · `src/frontend/features/pi/useFastLaneTasks.ts:13-16` · function · ×1 files · ×1 uses
+**`useFastLaneTasks`** · `src/frontend/features/pi/useFastLaneTasks.ts:13-17` · function · ×1 files · ×1 uses
 
 ```ts
 export function useFastLaneTasks(repo: string, isShown = true): ReadTasks

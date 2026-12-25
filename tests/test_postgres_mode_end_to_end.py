@@ -460,6 +460,7 @@ def test_stored_pdfs_revalidate_serve_ranges_and_hash_without_changing_keys(
     assert opened.json()["key"] == pdf_annotations(hashlib.sha256(pdf).hexdigest())
 
     if store == "documents":
+        assert client.delete("/api/documents", params={"slug": slug, "path": key}, headers=alice).status_code == 200
         _upload_project_pdf(client, alice, slug, pdf + b"v2")
         changed = raw(**{"If-None-Match": etag})
         assert (changed.status_code, changed.content) == (200, pdf + b"v2")
@@ -480,8 +481,8 @@ def test_an_uploaded_pdf_joins_the_library_and_queues_its_extraction(client, doc
 
 def test_a_stored_project_file_moves_into_a_mounted_folder_for_every_project(client, tmp_path, documents_root, no_enqueue):
     alice = headers("alice@example.test", str(uuid4()), host=True)
-    first, second = (f"mv-{uuid4().hex[:8]}" for _ in range(2))
-    for slug in (first, second):
+    first, second, third = (f"mv-{uuid4().hex[:8]}" for _ in range(3))
+    for slug in (first, second, third):
         assert client.post("/api/projects", json={"name": slug}, headers=alice).status_code == 200
     mount = tmp_path / "mount"
     (mount / "docs").mkdir(parents=True)
@@ -504,7 +505,7 @@ def test_a_stored_project_file_moves_into_a_mounted_folder_for_every_project(cli
         assert [document["path"] for document in listed] == [str(target)]
     assert client.get("/api/fileviewer/raw", params={"path": key}, headers=alice).status_code == 404
 
-    again = _upload_project_pdf(client, alice, first, b"%PDF-1.7 other")
+    again = _upload_project_pdf(client, alice, third, b"%PDF-1.7 other")
     conflict = client.post("/api/documents/move-to-folder", json={"path": again, "folder": str(mount / "docs")}, headers=alice)
     assert conflict.status_code == 409
     assert target.read_bytes() == b"%PDF-1.7 moved"

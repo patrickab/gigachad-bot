@@ -31,6 +31,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/editor/RawFileView.tsx`](../features/editor/RawFileView.tsx.md)
+- [`src/frontend/features/editor/architecture/useArchitectureView.ts`](../features/editor/architecture/useArchitectureView.ts.md)
 - [`src/frontend/features/editor/diff/useDiffNeovim.ts`](../features/editor/diff/useDiffNeovim.ts.md)
 - [`src/frontend/features/editor/useWorkbenchEditor.ts`](../features/editor/useWorkbenchEditor.ts.md)
 - [`src/frontend/features/mobile/files/MarkdownFileView.tsx`](../features/mobile/files/MarkdownFileView.tsx.md)
@@ -41,11 +42,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFollowFiles`](#interface-useFollowFiles) | function | ×6 | ×6 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:17-35` |
+| [`useFollowFiles`](#interface-useFollowFiles) | function | ×7 | ×7 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:17-35` |
 
 <a id="interface-useFollowFiles"></a>
 
-**`useFollowFiles`** · `src/frontend/hooks/useFollowFiles.ts:17-35` · function · ×6 files · ×6 uses
+**`useFollowFiles`** · `src/frontend/hooks/useFollowFiles.ts:17-35` · function · ×7 files · ×7 uses
 
 ```ts
 export function useFollowFiles(files: readonly string[], onChange: (path: string) => void, folders: readonly string[] = []): void

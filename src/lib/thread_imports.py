@@ -70,10 +70,9 @@ class ThreadImports:
         self._pool = pool
 
     def by_thread(self, thread_id: str) -> ImportedThread | None:
-        return self._one("thread_id = %s", thread_id)
-
-    def by_path(self, path: Path) -> ImportedThread | None:
-        return self._one("path = %s", str(path))
+        with self._pool.connection() as connection:
+            row = connection.execute(f"SELECT {_COLUMNS} FROM imported_threads WHERE thread_id = %s", (thread_id,)).fetchone()
+        return None if row is None else _imported_thread(row)
 
     def by_threads(self, thread_ids: Iterable[str]) -> dict[str, ImportedThread]:
         with self._pool.connection() as connection:
@@ -103,11 +102,6 @@ class ThreadImports:
         with self._pool.connection() as connection, connection.transaction():
             connection.execute("UPDATE imported_threads SET archived = %s WHERE thread_id = %s", (archived, thread_id))
             announce_change(connection, thread_id)
-
-    def _one(self, condition: str, value: str) -> ImportedThread | None:
-        with self._pool.connection() as connection:
-            row = connection.execute(f"SELECT {_COLUMNS} FROM imported_threads WHERE {condition}", (value,)).fetchone()
-        return None if row is None else _imported_thread(row)
 
 
 def _imported_thread(row: Sequence) -> ImportedThread:

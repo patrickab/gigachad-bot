@@ -38,6 +38,8 @@
 //   step, so no client sees the end of a turn that still counts as running
 // - A run Pi started by itself opens with a marker the engine's extension wrote (`piExtension.ts`): with no turn active,
 //   `takeOwnTurn` asks the owner for a listener and the run is a turn like any other
+// - With no turn active, an event `isEntryAppend` accepts means Pi appended to the file by itself (an extension's quiet
+//   message or entry); `sessions.ts` records it as an own write
 // - Operation groups: `observe` hands them every Pi event after this session took it, `inEventOrder` runs a step of
 //   theirs between two events (a steer is sent there, so it never races the settle check), `request` sends Pi a
 //   command, `activeTurnKey` names the running turn, `abortTurn` stops it (also one whose prompt is still on its way)
@@ -142,6 +144,13 @@ type PiAssistantMessageEvent =
 /** What an operation group hears of Pi's events; taken in order, the next event waits for it. */
 export type PiEventObserver = (event: PiRecord) => void | Promise<void>;
 
+/** Whether the event tells of an entry Pi appended to the session file: every way it does so outside a prompt. */
+export function isEntryAppend(event: PiRecord): boolean {
+  if (event.type === "entry_appended") return true;
+  if (event.type === "compaction_end") return event.result !== undefined;
+  return event.type === "message_end" && (event.message as PiMessage).role === "custom";
+}
+
 export class LiveSession {
   private activeTurn: ActiveTurn | null = null;
   /** Pi's events in stdout order, each taken once the one before is done. */
@@ -176,7 +185,7 @@ export class LiveSession {
     private lastEntryId: string | null,
     /** The file's bytes looked at so far: whole lines only. */
     private fileBytesTaken: number,
-    /** The newest entry this Pi holds as of the last look, in Pi's order; `null` for none. */
+    /** The newest entry, in Pi's order, that this Pi holds and a look has read from the file; `null` for none. */
     private newestPiEntryId: string | null,
     /** Takes over the turn of a run Pi started by itself; `null` when the session's owner already runs a turn. */
     private readonly takeOwnTurn: (live: LiveSession, key: string) => TurnListener | null,
@@ -255,7 +264,7 @@ export class LiveSession {
 
   /**
    * The entries appended to the file since the last look that this Pi does not hold: another writer's. Call it while
-   * Pi writes nothing (no turn running, or one that is over and about to end) and the process runs.
+   * the process runs; Pi may append meanwhile.
    */
   async takeOutsideEntries(): Promise<PiEntry[]> {
     const { size } = await stat(this.file);
@@ -270,9 +279,12 @@ export class LiveSession {
     const since = this.newestPiEntryId === null ? {} : { since: this.newestPiEntryId };
     const { entries: piEntries } = await this.request<{ entries: PiEntry[] }>({ type: "get_entries", ...since });
     this.fileBytesTaken += wholeLineBytes;
-    this.newestPiEntryId = piEntries.at(-1)?.id ?? this.newestPiEntryId;
+    const appendedEntries = parseEntries(appended.subarray(0, wholeLineBytes));
+    // Not past what was read: a later look reads what Pi appended since, and must get those entries from Pi again.
+    const appendedIds = new Set(appendedEntries.map((entry) => entry.id));
+    this.newestPiEntryId = piEntries.findLast((entry) => appendedIds.has(entry.id))?.id ?? this.newestPiEntryId;
     const piEntryIds = new Set(piEntries.map((entry) => entry.id));
-    const outsideEntries = parseEntries(appended.subarray(0, wholeLineBytes)).filter((entry) => !piEntryIds.has(entry.id));
+    const outsideEntries = appendedEntries.filter((entry) => !piEntryIds.has(entry.id));
     if (outsideEntries.length > 0) this.hasOutsideEntries = true;
     return outsideEntries;
   }

@@ -67,9 +67,9 @@ A small keeper process (`piService.ts`), separate from genai-host, starts the en
 | [`ThreadRecords`](engine/threadSetup.ts.md#interface-ThreadRecords) | type | ×1 | ×1 | The backend's thread records (contract thread-config, internal routes). | `genai-host/src/engine/threadSetup.ts:46-53` |
 | [`callFactoryCli`](engine/factoryGrants.ts.md#interface-callFactoryCli) | function | ×1 | ×1 | Run `factory &lt;action> '&lt;params>' --call` and answer its `result`. | `genai-host/src/engine/factoryGrants.ts:167-192` |
 | [`configVersionStore`](engine/threadSetup.ts.md#interface-configVersionStore) | function | ×1 | ×1 | Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. | `genai-host/src/engine/threadSetup.ts:237-253` |
-| [`createEngineBridge`](engine/index.ts.md#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:194-485` |
+| [`createEngineBridge`](engine/index.ts.md#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:194-478` |
 | [`createFactoryGrants`](engine/factoryGrants.ts.md#interface-createFactoryGrants) | function | ×1 | ×1 | Factory grants over `runCli`, recording each bound grant in `statePath` (in memory without one). | `genai-host/src/engine/factoryGrants.ts:83-129` |
-| [`warnWhenSlow`](engine/index.ts.md#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:488-491` |
+| [`warnWhenSlow`](engine/index.ts.md#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:481-484` |
 
 **`CALL_PATH`** · `genai-host/src/engine/index.ts:113` · constant · ×1 files · ×1 uses
 
@@ -146,7 +146,7 @@ export function configVersionStore(statePath?: string): ConfigVersions
 
 Versions kept in `statePath`, read on first use and written whole after each change; in memory without one.
 
-**`createEngineBridge`** · `genai-host/src/engine/index.ts:194-485` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `genai-host/src/engine/index.ts:194-478` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge({
@@ -169,7 +169,7 @@ export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePa
 
 Factory grants over `runCli`, recording each bound grant in `statePath` (in memory without one).
 
-**`warnWhenSlow`** · `genai-host/src/engine/index.ts:488-491` · function · ×1 files · ×1 uses
+**`warnWhenSlow`** · `genai-host/src/engine/index.ts:481-484` · function · ×1 files · ×1 uses
 
 ```ts
 export function warnWhenSlow(label: string, started: number, outcome: string | number): void

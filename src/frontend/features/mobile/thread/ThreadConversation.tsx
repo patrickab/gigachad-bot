@@ -8,6 +8,8 @@
 // - Sends while idle start a turn; while a turn is in progress, also one waiting for an answer, the user steers or queues a
 //   follow-up, both held by the engine and changeable until the agent reads them (`PendingMessages`); Stop interrupts and
 //   puts their texts back into the draft
+// - The thread's live notices (e.g. why a queued follow-up could not start) stand above the composer for as long as the
+//   data layer holds them, errors as alerts; their actions are not offered here
 // - Images of a message taken back, from the engine's queue or held here, come back into the draft with its text
 // - `beforeSend` rewrites sent and held texts alike; `onSent` follows either, so a one-time lead is used once
 "use client"
@@ -15,6 +17,7 @@
 import { GitBranch } from "lucide-react"
 import { useState } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { cn, describeError } from "@/lib/utils"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
@@ -30,7 +33,7 @@ import { EmptyNote } from "../ui"
 import { ThreadModelPicker } from "./ThreadModelPicker"
 import { ThreadRequests } from "./ThreadRequests"
 import { TranscriptList } from "./TranscriptList"
-import { describeError } from "@/lib/utils"
+import { NOTICE_TONE } from "./transcriptParts"
 
 interface ThreadConversationProps {
   threadId: string
@@ -53,6 +56,7 @@ const selectIsLoaded = (state: LiveThreadState) => state.isLoaded
 const selectIsEmpty = ({ isLoaded, thread }: LiveThreadState) => isLoaded && thread.transcript.items.length === 0 && !thread.transcript.streaming
 const selectConnection = (state: LiveThreadState) => state.connection
 const selectError = (state: LiveThreadState) => state.error
+const selectNotices = (state: LiveThreadState) => state.notices
 
 /** The thread's own connection while it is not open. */
 function ThreadConnection({ connection }: { connection: ConnectionState }) {
@@ -62,6 +66,21 @@ function ThreadConnection({ connection }: { connection: ConnectionState }) {
       <StatusDot tone={connection === "offline" ? "error" : "active"} />
       {CONNECTION_LABEL[connection]}
     </p>
+  )
+}
+
+/** The thread's live notices, errors announced at once. */
+function ThreadNotices({ threadId }: { threadId: string }) {
+  const notices = useThreadSelector(threadId, selectNotices)
+  if (notices.length === 0) return null
+  return (
+    <div className="max-h-32 shrink-0 overflow-y-auto px-3 py-1">
+      {notices.map(({ id, level, text }) => (
+        <p key={id} role={level === "error" ? "alert" : "status"} className={cn("whitespace-pre-wrap break-words text-xs", NOTICE_TONE[level])}>
+          {text}
+        </p>
+      ))}
+    </div>
   )
 }
 
@@ -131,6 +150,7 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
       {isEmpty && !isRunning && <EmptyNote>No messages yet</EmptyNote>}
       <TranscriptList threadId={threadId} />
       <ThreadRequests threadId={threadId} />
+      <ThreadNotices threadId={threadId} />
       <MobileComposer
         isRunning={isRunning}
         disabled={!isLoaded}

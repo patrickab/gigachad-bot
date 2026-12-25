@@ -1,3 +1,5 @@
+// Tests of `useCollaborativeCanvas`: sending, retrying, resyncing and closing a canvas's collaboration.
+// - The API and the mutation stream are faked; the fake timers drive the send debounce and the retry backoff
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { CanvasAcceptedBatch, CanvasDocument, CanvasMutation } from "@/lib/domain/canvasDocument"
@@ -34,6 +36,7 @@ async function flush() {
 describe("useCollaborativeCanvas", () => {
   let deliver: (batch: CanvasAcceptedBatch) => void
   let streamState: (state: ConnectionState) => void
+  let resync: () => void
 
   const sent = (call: number) => api.submitCanvasMutations.mock.calls[call]![1] as CanvasMutation[]
   const batch = (revision: number, mutations: CanvasMutation[]) => act(() => deliver({ canvasKey: KEY, revision, mutations }))
@@ -50,9 +53,10 @@ describe("useCollaborativeCanvas", () => {
     api.loadCanvasSnapshot.mockReset().mockResolvedValue({ revision: 0, document: EMPTY })
     api.submitCanvasMutations.mockReset().mockReturnValue(Promise.withResolvers().promise)
     stream.subscribeToCanvasMutationBatches.mockReset().mockImplementation(
-      (_source: CanvasEndpoint, _since: number, onBatch: typeof deliver, onState: typeof streamState) => {
+      (_source: CanvasEndpoint, _since: number, onBatch: typeof deliver, onState: typeof streamState, onResync: typeof resync) => {
         deliver = onBatch
         streamState = onState
+        resync = onResync
         return vi.fn()
       },
     )
@@ -124,6 +128,37 @@ describe("useCollaborativeCanvas", () => {
       expect(sent(1).map((change) => change.id)).toEqual(["first", "second"])
       expect(sent(1)[0]!.mutationId).toBe(sent(0)[0]!.mutationId)
     })
+  })
+
+  it("reloads the snapshot on a resync, follows from its revision and sends the queued edit", async () => {
+    api.submitCanvasMutations.mockResolvedValueOnce({ revision: 1 })
+    const { result } = renderHook(() => useCollaborativeCanvas(SOURCE))
+    await flush()
+    await edit(result, [page("first")])
+    await edit(result, [page("first"), page("second")])
+
+    api.loadCanvasSnapshot.mockResolvedValue({ revision: 7, document: { ...EMPTY, frames: [page("first"), page("remote")] } })
+    act(() => resync())
+    await flush()
+
+    expect(stream.subscribeToCanvasMutationBatches.mock.lastCall![1]).toBe(7)
+    expect(sent(1).map((change) => change.id)).toEqual(["second"])
+    expect(result.current.document!.frames.map((frame) => frame.id)).toEqual(["first", "remote", "second"])
+  })
+
+  it("closes the stream of the earlier of two overlapping reloads", async () => {
+    renderHook(() => useCollaborativeCanvas(SOURCE))
+    await flush()
+
+    act(() => {
+      resync()
+      window.dispatchEvent(new Event("online"))
+    })
+    await flush()
+
+    const [, earlierClose, laterClose] = stream.subscribeToCanvasMutationBatches.mock.results.map((result) => result.value)
+    expect(earlierClose).toHaveBeenCalled()
+    expect(laterClose).not.toHaveBeenCalled()
   })
 
   it("rebases pending local edits over remote batches", async () => {

@@ -17,13 +17,11 @@ import {
   selectLabels,
   topologySignature,
 } from "./canvas-lib.ts";
-import { baseGraph, directoryNode, fileNode, note, withEdges, withNodes } from "./test-fixtures.ts";
+import { baseGraph, directoryNode, fileNode, withEdges, withNodes } from "./test-fixtures.ts";
 
 test.each([
   ["same when states change", withNodes([directoryNode(""), fileNode("a.ts", { state: "stale" }), fileNode("b.ts", { state: "current" })]), true],
-  ["same when summaries and notes change", withNodes([directoryNode(""), fileNode("a.ts", { summary: "A." }), fileNode("b.ts")].map(
-    (node) => (node.kind === "file" ? { ...node, file: { ...node.file, note } } : node),
-  )), true],
+  ["same when summaries change", withNodes([directoryNode(""), fileNode("a.ts", { summary: "A." }), fileNode("b.ts")]), true],
   ["same when the edges come in another order", withEdges([...baseGraph.edges].reverse()), true],
   ["differs when a node is added", withNodes([...baseGraph.nodes, fileNode("c.ts")]), false],
   ["differs when a node is removed", withNodes(baseGraph.nodes.slice(0, 2)), false],
@@ -78,7 +76,7 @@ function treeGraph(): MapGraph {
     ["src/ui/panel.ts", "src/lib/c.ts"],
     ["src/lib/a.ts", "src/lib/b.ts"],
   ].map(([source, target]) => ({ kind: "imports", source: source!, target: target! }));
-  return { repository: "repo", nodes, edges: [...contains, ...imports], parseErrorFileCount: 0 };
+  return { repository: "repo", nodes, edges: [...contains, ...imports], parseErrorFileCount: 0, viewsHash: "" };
 }
 
 /** A fixed permutation, so a failure reproduces. */

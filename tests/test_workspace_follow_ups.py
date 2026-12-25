@@ -439,6 +439,7 @@ def test_the_agent_is_told_what_a_hold_or_its_lifting_decided_last(client, pool,
     if is_lifted:
         asyncio.run(thread_workspaces.hold_merge(pool, THREAD))
     change = thread_workspaces.lift_hold if is_lifted else thread_workspaces.hold_merge
+    factory.view_of(f"ws-{THREAD}")["behind"] = 1
     factory.during_sync = lambda: change(pool, THREAD)
     factory.finish_review("approve", [])
     _advance(pool)
@@ -1153,6 +1154,7 @@ def test_a_merge_goes_on_as_scheduled_after_a_message_the_engine_refused(client,
 def test_a_conflict_is_merged_into_the_worktree_before_its_fix_is_asked_for(client, pool, factory, fake_engine):
     _click_merge(client)
     factory.fail_landing("conflict", "a.py conflicts")
+    factory.view_of(f"ws-{THREAD}")["behind"] = 1
     _advance(pool)
 
     assert factory.calls.count("workspaces.sync") == 1

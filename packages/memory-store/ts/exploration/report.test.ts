@@ -26,6 +26,7 @@ function finding(id: string, fields: Partial<Finding> = {}): Finding {
     gain: null,
     complexity: null,
     duplicate_of: "",
+    session: "",
     resolution: null,
     resolved_commit: "",
     resolved_on: "",
@@ -226,6 +227,18 @@ test("the overview lists what waits for a judge, also a duplicate whose original
   ]);
   expect(overview).toContain("5 found, 2 wait for a judge");
   expect(overview.match(/^- finding-\d+/gm)).toEqual(["- finding-2", "- finding-3"]);
+});
+
+test("the overview of a session lists only its findings and reads a duplicate against another session's original", () => {
+  const findings = [
+    finding("finding-1", { session: "other", status: "rejected" }),
+    finding("finding-2", { session: "own", status: "duplicate", duplicate_of: "finding-1" }),
+    finding("finding-3", { session: "own" }),
+    finding("finding-4"),
+  ];
+  const overview = overviewMarkdown(exploration, findings, { sessions: ["own"] });
+  expect(overview).toContain("2 found, 1 wait for a judge");
+  expect(overview.match(/title of finding-\d+/g)).toEqual(["title of finding-3", "title of finding-2"]);
 });
 
 test("dollar signs outside code open no formula", () => {

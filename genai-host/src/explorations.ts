@@ -3,6 +3,7 @@
  * `exploration` plugin, which owns the store and the Markdown.
  * - `GET /explorations?repository=<name>` -> `{explorations: [path]}`, the last changed first
  * - `GET /explorations/overview?path=<path>` -> `{markdown}`
+ * - `session=<id>` on either, repeatable, narrows to the findings these agent sessions recorded
  * - Read only: findings are settled and closed through `memory-store exploration`
  * - Served behind the full token by `server.ts`
  */
@@ -10,9 +11,15 @@ import { listExplorations, renderOverview } from "memory-store/exploration";
 
 type Options = { root?: string };
 
+/** The `session` parameters, undefined without one: no narrowing. */
+function sessionsOf(url: URL): string[] | undefined {
+  const sessions = url.searchParams.getAll("session");
+  return sessions.length === 0 ? undefined : sessions;
+}
+
 const ROUTES: Record<string, (url: URL, options: Options) => Promise<unknown>> = {
-  "/explorations": async (url, options) => ({ explorations: await listExplorations(url.searchParams.get("repository") ?? "", options) }),
-  "/explorations/overview": async (url, options) => ({ markdown: await renderOverview(url.searchParams.get("path") ?? "", options) }),
+  "/explorations": async (url, options) => ({ explorations: await listExplorations(url.searchParams.get("repository") ?? "", { ...options, sessions: sessionsOf(url) }) }),
+  "/explorations/overview": async (url, options) => ({ markdown: await renderOverview(url.searchParams.get("path") ?? "", { ...options, sessions: sessionsOf(url) }) }),
 };
 
 const ERROR_STATUS: Record<string, number> = { invalid: 400, invalid_path: 400, not_found: 404 };

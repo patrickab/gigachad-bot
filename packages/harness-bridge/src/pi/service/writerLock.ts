@@ -5,7 +5,8 @@
 // - Given the session on disk, a writer first checks, once it holds the lock, that no Pi process outside the service
 //   holds the session (contract `pi-open-elsewhere`, decided in `outsideWriters.ts`) and rejects `conflict` /
 //   `open_elsewhere` naming that process's pid and cwd; the check reads `/proc` anew each time, nothing is cached
-// - Given a run under way (`RunUnderWay`: Pi started it by itself and is already writing), a writer runs without the check
+// - Given a run under way (`RunUnderWay`: Pi writes by itself, in a run it started or idle), a writer runs without the
+//   check; its write is not recorded when its `hasOutsideWrite` finds that another writer wrote the file too
 // - Given a bare session id (a session whose file is not written yet), a writer runs without the check and the record
 // - Own writes: after each writer that names the session's file, the file's mtime is recorded; a later mtime means
 //   another writer wrote it. The record is kept in a JSON file in `stateDir` (written whole, by rename), so a restarted
@@ -23,8 +24,12 @@ import { listProcesses, outsideWriterOf, PROCESS_DIRECTORY, type SessionFacts } 
 /** A session whose file exists, as the catalogue lists it: its id, file, header `cwd` and header timestamp. */
 export type SessionOnDisk = Pick<CatalogueEntry, "id" | "file" | "workspace" | "createdAt">;
 
-/** A session whose Pi is already writing its file: too late to refuse, but the writes are the service's own. */
-export type RunUnderWay = Pick<SessionOnDisk, "id" | "file"> & { isUnderWay: true };
+/** A session whose Pi writes its file by itself: too late to refuse, but the writes are the service's own. */
+export type RunUnderWay = Pick<SessionOnDisk, "id" | "file"> & {
+  isUnderWay: true;
+  /** Asked before the own write is recorded: recording would pass another writer's write off as the service's. */
+  hasOutsideWrite?(): Promise<boolean>;
+};
 
 /** What a writer names: only a `SessionOnDisk` is checked for an outside Pi, only a bare id leaves no own-write record. */
 export type WriterTarget = SessionId | SessionOnDisk | RunUnderWay;
@@ -69,7 +74,8 @@ export class SessionWriterLocks {
       try {
         return await write();
       } finally {
-        await this.recordOwnWrite(session.file);
+        const isMixedWithOutsideWrite = "isUnderWay" in session && (await session.hasOutsideWrite?.());
+        if (!isMixedWithOutsideWrite) await this.recordOwnWrite(session.file);
       }
     } finally {
       release();

@@ -60,11 +60,11 @@ export interface RefusedVerdict {
 }
 
 const FINDING_FIELDS = Object.values(FINDING_RECORD.fields);
-const { status, status_reason, rank, gain, complexity, duplicate_of } = FINDING_RECORD.fields;
+const { status, status_reason, rank, gain, complexity, duplicate_of, session } = FINDING_RECORD.fields;
 const RESOLUTION_FIELD_NAMES = Object.keys(OPEN_RESOLUTION);
 /** What a finder never writes; every other field belongs to the proposal, the optional `boundary` too. */
 const NON_PROPOSAL_FIELDS: readonly (typeof FINDING_FIELDS)[number][] = [
-  status, status_reason, gain, complexity, duplicate_of,
+  status, status_reason, gain, complexity, duplicate_of, session,
   ...FINDING_FIELDS.filter((field) => RESOLUTION_FIELD_NAMES.includes(field.name)),
 ];
 const PROPOSAL_FIELDS = FINDING_FIELDS.filter((field) => !NON_PROPOSAL_FIELDS.includes(field));
@@ -86,7 +86,7 @@ type ExplorationLog = Log<typeof EXPLORATION_RECORD.fields>;
 type StartedExploration = { exploration: Exploration; explorationLog: ExplorationLog; findingLog: FindingLog };
 
 /**
- * The findings of one exploration; one stored before `boundary`, an assessment or a resolution existed reads as without
+ * The findings of one exploration; one stored before `boundary`, an assessment, a resolution or `session` existed reads as without
  * them, also in a role's tool.
  */
 class FindingLog extends Log<typeof FINDING_RECORD.fields> {
@@ -96,7 +96,7 @@ class FindingLog extends Log<typeof FINDING_RECORD.fields> {
 
   override async state(): Promise<Finding[]> {
     const findings = await super.state();
-    return findings.map((finding) => ({ ...OPEN_RESOLUTION, ...UNASSESSED, ...finding, boundary: finding.boundary ?? [] }));
+    return findings.map((finding) => ({ ...OPEN_RESOLUTION, ...UNASSESSED, ...finding, boundary: finding.boundary ?? [], session: finding.session ?? "" }));
   }
 
   protected override listIndex(schemaName: string, findings: Finding[], { all = false, ...filters }: Record<string, unknown>): string {
@@ -137,8 +137,11 @@ async function changedAt(file: string): Promise<number | null> {
   }
 }
 
-/** The paths of the explorations kept for `repository`, a memory_store's name, the last changed first. */
-export async function listExplorations(repository: string, options: StoreOptions = {}): Promise<string[]> {
+/** `sessions` narrows to the findings these agent sessions recorded. */
+type SessionScope = { sessions?: readonly string[] };
+
+/** The paths of the explorations kept for `repository`, a memory_store's name, the last changed first; with `sessions` only those holding a finding of one, an unreadable one left out. */
+export async function listExplorations(repository: string, { sessions, ...options }: StoreOptions & SessionScope = {}): Promise<string[]> {
   const parent = `${repository}/explorations`;
   const folder = await explorationFolder(parent, options).catch((error: unknown) => {
     // A folder name such as `.os` cannot be a memory_store, so nothing is kept for it.
@@ -156,7 +159,14 @@ export async function listExplorations(repository: string, options: StoreOptions
     // One without findings yet counts from its start; a folder never started is no exploration.
     return started === null ? [] : [{ path: `${parent}/${name}`, changed: (await changedAt(join(folder, name, "findings.jsonl"))) ?? started }];
   }));
-  return dated.flat().toSorted((left, right) => right.changed - left.changed).map(({ path }) => path);
+  const paths = dated.flat().toSorted((left, right) => right.changed - left.changed).map(({ path }) => path);
+  if (sessions === undefined) return paths;
+  const holdsOwn = await Promise.all(paths.map(async (path) => {
+    // One broken exploration must not hide the others; the unscoped list still names it, and reading it there tells why.
+    const findings = await readFindings(path, options).catch(() => []);
+    return findings.some(({ session }) => sessions.includes(session));
+  }));
+  return paths.filter((_, index) => holdsOwn[index]);
 }
 
 /** Starts the exploration at the memory_store path `exploration`; throws `refused` when it exists already. */
@@ -314,8 +324,8 @@ export async function renderReport(exploration: string, options: StoreOptions & 
   return reportMarkdown(started.exploration, await started.findingLog.state(), { all: options.all });
 }
 
-/** The short form of a started exploration as Markdown: open findings by priority, then what waits, was closed or settled. */
-export async function renderOverview(exploration: string, options: StoreOptions = {}): Promise<string> {
+/** The short form of a started exploration as Markdown: open findings by priority, then what waits, was closed or settled; with `sessions` only theirs. */
+export async function renderOverview(exploration: string, { sessions, ...options }: StoreOptions & SessionScope = {}): Promise<string> {
   const started = await openExploration(exploration, options);
-  return overviewMarkdown(started.exploration, await started.findingLog.state());
+  return overviewMarkdown(started.exploration, await started.findingLog.state(), { sessions });
 }

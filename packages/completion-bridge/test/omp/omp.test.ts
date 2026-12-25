@@ -306,6 +306,30 @@ test("a bridge whose services ended with the bridge that started them starts the
   await untilEnded(guestPids);
 });
 
+async function killService(home: OmpHome, service: string): Promise<number> {
+  const pid = pidOf(home, service);
+  process.kill(pid, "SIGKILL");
+  await untilEnded([pid]);
+  return pid;
+}
+
+test.each([
+  { lost: "auth-broker", kept: "auth-gateway" },
+  { lost: "auth-gateway", kept: "auth-broker" },
+])("the next completion starts a lost $lost again and keeps the $kept", async ({ lost, kept }) => {
+  const { completer, home } = bridgeStartingOmp();
+  await completer.complete(REQUEST, NO_ABORT);
+  const keptPid = pidOf(home, kept);
+  const lostPid = await killService(home, lost);
+
+  expect(await completer.complete(REQUEST, NO_ABORT)).toEqual(OWN_ANSWER);
+  const restartedPid = pidOf(home, lost);
+  expect(startedPids(home, lost)).toEqual([lostPid, restartedPid]);
+  expect(startedPids(home, kept)).toEqual([keptPid]);
+  completer.close();
+  await untilEnded([keptPid, restartedPid]);
+});
+
 test("a broker that ends while the gateway starts is started again", async () => {
   const { completer, home } = bridgeStartingOmp();
   writeFileSync(join(home.directory, "auth-broker.leaves"), "");

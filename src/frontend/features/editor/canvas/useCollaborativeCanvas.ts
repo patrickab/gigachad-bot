@@ -2,6 +2,7 @@
 // - A new endpoint gets a new session; failed sends retry with backoff, only the latest pending mutation per entity is kept
 // - The stream (`@/lib/client`) dedupes replayed batches and reconnects itself; its connection state drives the sync
 //   status: a drop reads `error` (`offline` without network), the reopen publishes, and a reopen after `offline` resends
+// - A stream that asks for a resync is replaced: the snapshot is loaded again, unsent edits stay on top of it
 // - A remote batch renders before the next event runs: an editor diffing an older document would delete or revert it
 // - A closed session keeps sending what is queued, batch after batch: without its stream the POST's answer confirms a batch,
 //   and a failing server is retried up to the attempt limit. A page that goes away takes the rest with it
@@ -45,7 +46,10 @@ type Session = {
   /** Sent mutations; kept as an overlay until the stream delivers `ackRevision`. */
   inFlight: { mutations: CanvasMutation[]; ackRevision?: number } | null
   attempts: number
-  timer?: NodeJS.Timeout | number
+  sendTimer?: NodeJS.Timeout | number
+  /** Apart from `sendTimer`, so an edit made while the snapshot is being reloaded keeps the reload's retry. */
+  loadTimer?: NodeJS.Timeout | number
+  /** Set while a stream follows the canvas. */
   closeStream?: () => void
   connection: ConnectionState
 }
@@ -94,17 +98,17 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
     patch(session.endpoint, { document: documentRef.current, status: session.inFlight || session.pending.length > 0 ? "saving" : "synced" })
   }, [patch])
 
-  const run = useCallback((session: Session, action: () => void, delay: number) => {
-    clearTimeout(session.timer)
-    session.timer = setTimeout(action, delay)
+  const run = useCallback((session: Session, timer: "sendTimer" | "loadTimer", action: () => void, delay: number) => {
+    clearTimeout(session[timer])
+    session[timer] = setTimeout(action, delay)
   }, [])
 
-  const fail = useCallback((session: Session, error: unknown, action: () => void) => {
+  const fail = useCallback((session: Session, error: unknown, timer: "sendTimer" | "loadTimer", action: () => void) => {
     if (sessionRef.current === session) patch(session.endpoint, { status: failureStatus() })
     const transient = !(error instanceof ApiError) || error.status === 408 || error.status === 429 || error.status >= 500
     // Retry network and 408/429/5xx errors with capped exponential backoff, give up on other API errors
     if (!transient || session.attempts >= RETRY_MAX_ATTEMPTS) return
-    run(session, action, Math.min(RETRY_INITIAL_MS * 2 ** session.attempts, RETRY_MAX_MS))
+    run(session, timer, action, Math.min(RETRY_INITIAL_MS * 2 ** session.attempts, RETRY_MAX_MS))
     session.attempts += 1
   }, [patch, run])
 
@@ -130,13 +134,13 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
       session.inFlight = null
       session.pending = compact([...inFlight.mutations, ...session.pending])
       publish(session)
-      fail(session, error, () => sendSession(session))
+      fail(session, error, "sendTimer", () => sendSession(session))
     })
   }, [fail, publish])
 
   const resend = useCallback((session: Session) => {
     session.attempts = 0
-    clearTimeout(session.timer)
+    clearTimeout(session.sendTimer)
     send(session)
     publish(session)
   }, [publish, send])
@@ -169,16 +173,26 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
       session.server = snapshot
       session.revision = revision
       session.viewport ??= snapshot.viewport
+      // A reloaded snapshot already holds what was acknowledged up to its revision: the stream will not repeat it
+      const ack = session.inFlight?.ackRevision
+      if (ack !== undefined && ack <= revision) session.inFlight = null
+      // A retry or the network's return during a reload loads twice: the later load takes over the stream
+      session.closeStream?.()
       session.closeStream = subscribeToCanvasMutationBatches(
         session.endpoint,
         revision,
         (batch) => receiveBatch(session, batch),
         (state) => receiveConnectionState(session, state),
+        () => {
+          session.closeStream = undefined
+          loadSession(session)
+        },
       )
-      publish(session)
+      // Rendered at once like a remote batch: a reload brings other people's changes
+      flushSync(() => publish(session))
       send(session)
     }).catch((error: unknown) => {
-      if (sessionRef.current === session) fail(session, error, () => loadSession(session))
+      if (sessionRef.current === session) fail(session, error, "loadTimer", () => loadSession(session))
     })
   }, [fail, publish, receiveBatch, receiveConnectionState, send])
 
@@ -191,14 +205,15 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
     load(session)
     // Before the stream exists nothing reports the network's return: reload a failed snapshot at once
     const stopOnline = onOnline(() => {
-      if (session.server || sessionRef.current !== session) return
+      if (session.closeStream || sessionRef.current !== session) return
       session.attempts = 0
-      clearTimeout(session.timer)
+      clearTimeout(session.loadTimer)
       load(session)
     })
     return () => {
       stopOnline()
-      clearTimeout(session.timer)
+      clearTimeout(session.sendTimer)
+      clearTimeout(session.loadTimer)
       sessionRef.current = null
       session.closeStream?.()
       // The server holds an acknowledged batch, only the stream just closed would have cleared it
@@ -210,9 +225,9 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
   const retry = useCallback(() => {
     const session = sessionRef.current
     if (!session) return
-    if (session.server) return resend(session)
+    if (session.closeStream) return resend(session)
     session.attempts = 0
-    clearTimeout(session.timer)
+    clearTimeout(session.loadTimer)
     patch(session.endpoint, { status: "loading" })
     load(session)
   }, [load, patch, resend])
@@ -228,7 +243,7 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
     if (changes.length === 0) return
     session.pending = compact([...session.pending, ...changes])
     patch(session.endpoint, { status: "saving" })
-    run(session, () => send(session), SEND_DEBOUNCE_MS)
+    run(session, "sendTimer", () => send(session), SEND_DEBOUNCE_MS)
   }, [patch, run, send])
 
   return { document: published.document, replace, status: published.status, retry }

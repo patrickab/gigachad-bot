@@ -34,10 +34,10 @@ class PostgresDataStore:
     def _entry(self, key: str, is_dir: bool, size: int, version: int, modified: datetime | None = None) -> Entry:
         if is_dir:
             return Entry(key, is_dir=True)
-        return Entry(key, is_dir=False, size=size, revision=self._revision(version), modified=modified)
+        return Entry(key, is_dir=False, size=size, revision=self.revision(version), modified=modified)
 
     @staticmethod
-    def _revision(version: int) -> Revision:
+    def revision(version: int) -> Revision:
         return Revision(str(version))
 
     def read_bytes(self, key: str) -> tuple[bytes, Revision]:
@@ -51,7 +51,7 @@ class PostgresDataStore:
             ).fetchone()
         if row is None:
             raise StorageNotFoundError(key)
-        return bytes(row[0]), self._revision(row[1])
+        return bytes(row[0]), self.revision(row[1])
 
     def read_many(self, keys: Iterable[str]) -> dict[str, tuple[bytes, Revision]]:
         """Content and revision of every file among *keys* in one query. Missing keys and directories are left out."""
@@ -64,7 +64,7 @@ class PostgresDataStore:
                 (self._scope.user_id, keys),
                 binary=True,
             ).fetchall()
-        return {key: (bytes(content), self._revision(version)) for key, content, version in rows}
+        return {key: (bytes(content), self.revision(version)) for key, content, version in rows}
 
     def list_meta(self, prefix: str) -> dict[str, Meta | None]:
         """Meta of every file under *prefix* in listing order, None when none was stored with its current content."""
@@ -155,7 +155,7 @@ class PostgresDataStore:
                 raise StorageConflictError(f"{key} changed on another device; reload before saving")
         version = row[0]
         self._scope.record(connection, kind="document", key=key, operation="write", version=version)
-        return self._revision(version)
+        return self.revision(version)
 
     def _delete(self, connection: Connection, key: str, recursive: bool, expected: Revision | None = None) -> None:
         """Delete *key*, only in the version *expected* names when given, else raise StorageConflictError."""
@@ -197,7 +197,7 @@ class PostgresDataStore:
             if row is None:
                 raise FileExistsError(key)
             self._scope.record(connection, kind="document", key=key, operation="write", version=row[0])
-            return self._revision(row[0])
+            return self.revision(row[0])
 
     def apply(
         self, writes: list[tuple[str, bytes, Revision | None]], deletes: list[str], *,
@@ -294,7 +294,7 @@ class PostgresDataStore:
         exact, is_dir, size, version, modified = row
         if not exact or is_dir:
             return Entry(key, is_dir=True)
-        return Entry(key, is_dir=False, size=size, revision=self._revision(version), modified=modified)
+        return Entry(key, is_dir=False, size=size, revision=self.revision(version), modified=modified)
 
     def read_range(self, key: str, start: int, length: int) -> bytes:
         """Up to *length* bytes from offset *start*, sliced in the database: uncompressed TOAST fetches only the chunks it covers."""

@@ -3,23 +3,23 @@
 The settings menu in the sidebar: system prompt, Deep Research and web search options, display switches, host actions.
 
 Consumes:
-- The current tab's configuration, changed through the owner's callback
+- The current tab's configuration (system prompt, research and search options, image downscaling), changed through the owner's callback
 - Which of Deep Research and web search the front tab's chat has enabled, from the owner
 - Per-user settings for the glass look and the animated background
 - What the backend reports about host access and Neovim, through the settings context
 
 Provides:
-- Starting a redeploy of the app, for users with host access
-- The ways into the prompt editor and the Pi package gallery
+- Starting a redeploy of the app, for logins with host access
+- The ways into the prompt editor, the Pi package gallery and the gigachad network window
 
 Invariants:
 - The Neovim and host-access rows appear only once the backend has reported them; server address and dev mode appear only in the desktop app
 - The Deep Research and Web Search sections each show only while their own tool is enabled
 
 Facts:
+- Prompt choice, research and search options and image downscaling belong to the tab's config, not to the stored user settings; glass, animated background and Neovim are user settings
 - The domain filter and system instructions belong to web search: the backend's Deep Research tool does not read them
 - Once started, the redeploy button stays disabled for as long as the component lives
-- The entrance animation comes from the popover, framer-motion animates only the exit
 
 ## Directory
 

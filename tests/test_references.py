@@ -473,6 +473,28 @@ def test_an_annotation_opened_from_the_file_tree_lives_while_a_recorded_host_fil
     assert not world.has(annotation)
 
 
+def test_an_unchanged_host_file_is_hashed_once_across_instances(world: World, tmp_path, monkeypatch) -> None:
+    host = tmp_path / "paper.pdf"
+    host.write_bytes(PDF)
+    annotation = annotation_canvas(world.docs, hashlib.sha256(PDF).hexdigest(), str(host))
+    hashed: list[str] = []
+    file_digest = hashlib.file_digest
+
+    def counting_file_digest(file, digest: str):
+        hashed.append(file.name)
+        return file_digest(file, digest)
+
+    monkeypatch.setattr(hashlib, "file_digest", counting_file_digest)
+
+    for _ in range(2):
+        References(world.docs, world.assets).release(Released(refs={annotation}))
+    assert hashed == [str(host)] and world.has(annotation)
+
+    host.write_bytes(PDF + b" edited")
+    References(world.docs, world.assets).release(Released(refs={annotation}))
+    assert hashed == [str(host)] * 2 and not world.has(annotation)
+
+
 def test_chat_meta_lists_attachment_references(world: World) -> None:
     world.chat("one.json", "c1", [pdf_attachment("paper.pdf"), {"name": "n.md", "mime": "text/markdown", "vaultPath": "/x/n.md"}])
 

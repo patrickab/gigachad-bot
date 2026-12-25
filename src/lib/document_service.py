@@ -18,7 +18,6 @@ from lib.data_store import (
     InvalidStorageKey,
     StorageConflictError,
     StorageNotFoundError,
-    create_text,
     read_text,
     validate_key,
     write_text,
@@ -148,8 +147,8 @@ def is_stored(docs: DataStore, assets: AssetStore, key: str) -> bool:
     return docs.is_file(key) or bool(assets.list(key))
 
 
-def create(store: ProjectStore, docs: DataStore, scope: DocumentScope, name: str, content: str) -> str:
-    """Store the new text document *name* in *scope*, returning its key.
+def create(store: ProjectStore, docs: DataStore, scope: DocumentScope, name: str, content: bytes) -> str:
+    """Store the new document *name* in *scope*, returning its key.
 
     - A stored document of that name, listed or not, or another project file shown under it raises DocumentNameConflict
     - A document its project cannot list is removed again, so a retry does not meet a name taken by an invisible file
@@ -159,7 +158,7 @@ def create(store: ProjectStore, docs: DataStore, scope: DocumentScope, name: str
     if is_name_taken(store, scope, key, name):
         raise DocumentNameConflict(key)
     try:
-        create_text(docs, key, content)
+        docs.create_bytes(key, content)
     except FileExistsError as exc:
         raise DocumentNameConflict(key) from exc
     try:

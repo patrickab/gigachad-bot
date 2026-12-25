@@ -15,7 +15,7 @@ import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { orchestratorDetail, planDetail, reviewerDetail, scoutDetail, type FactoryScout } from "@/features/pi/factoryDetail"
-import { callFactory, factoryRead } from "@/lib/client"
+import { callFactory, factoryRead, FACTORY_VIEWS } from "@/lib/client"
 import type { FactoryPlan, FactoryTask, FactoryWave, FactoryWaveDetail, FactoryWaveList } from "@/lib/domain/factory"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { errorMessage } from "@/lib/utils"
@@ -62,7 +62,7 @@ function useRead<T>(key: string, read: () => Promise<T>): Read<T> {
 
 /** A fresh `waves.list` answer for `scope`, the whole history, through the shared read; a failed read throws its failure. */
 async function readWaveList(scope: Record<string, string>): Promise<FactoryWaveList> {
-  const read = factoryRead("waves.list", { ...scope, all: true })
+  const read = factoryRead(FACTORY_VIEWS.agentWindow.waves(scope))
   await read.refresh()
   const failure = read.failure()
   if (failure !== null) throw failure

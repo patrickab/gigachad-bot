@@ -13,6 +13,7 @@ retried when another edit committed first.
 """
 
 import asyncio
+from collections.abc import Callable
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
@@ -23,7 +24,7 @@ from backend.routes.deps import get_architecture_store, get_project_store
 from lib import architecture_service, c4_service
 from lib.architecture_service import Change, require_project
 from lib.architecture_workspace import ArchitectureError, ArchitectureNotFound, ArchitectureStore, Snapshot
-from lib.c4_service import ApplyResult, C4Model
+from lib.c4_service import C4Model
 from lib.project_store import ProjectStore
 from lib.text_merge import TextMergeConflict, TextMergeError, text_over
 
@@ -34,6 +35,8 @@ _CHANGED_MEANWHILE = "The source changed meanwhile in the same lines, so your te
 
 class WorkspaceResponse(BaseModel):
     model: C4Model
+    # Absolute directory of the sources on disk, which clients watch; null for a workspace in the database.
+    folder: str | None
     # Per operation, what it created: an element id or a new file's path.
     created: list[str | None] = Field(default_factory=list)
 
@@ -57,8 +60,14 @@ class NewSourceFile(BaseModel):
     content: str = ""
 
 
-def _response(result: ApplyResult) -> WorkspaceResponse:
-    return WorkspaceResponse(model=result.model, created=result.created)
+def _response(store: ArchitectureStore, model: C4Model, created: list[str | None] | None = None) -> WorkspaceResponse:
+    folder = None if store.folder is None else str(store.folder)
+    return WorkspaceResponse(model=model, folder=folder, created=created or [])
+
+
+async def _apply(store: ArchitectureStore, change: Change, check_project: Callable[[], None] | None = None) -> WorkspaceResponse:
+    result = await architecture_service.apply(store, change, check_project=check_project)
+    return _response(store, result.model, result.created)
 
 
 @router.get("/{slug}", response_model=WorkspaceResponse)
@@ -75,7 +84,7 @@ async def read_workspace(
 
     # The project check and source reads block on Postgres or the mount, so they run off the event loop.
     snapshot = await asyncio.to_thread(read)
-    return WorkspaceResponse(model=(await c4_service.render(snapshot.sources, snapshot.snapshots)).model)
+    return _response(store, (await c4_service.render(snapshot.sources, snapshot.snapshots)).model)
 
 
 @router.post("/{slug}/ops", response_model=WorkspaceResponse)
@@ -90,7 +99,7 @@ async def apply_operations(
     element kinds), ``createModule`` (beside its system, extending it with one container) and
     ``createView`` (an empty ``views/<id>.c4``); ``created`` holds their paths."""
     change = Change(req.ops, file=req.file)
-    return _response(await architecture_service.apply(store, change, check_project=lambda: require_project(projects, slug)))
+    return await _apply(store, change, check_project=lambda: require_project(projects, slug))
 
 
 @router.put("/{slug}/source", response_model=WorkspaceResponse)
@@ -106,7 +115,7 @@ async def write_source(file: SourceFile, store: ArchitectureStore = Depends(get_
 
     change = Change([], edit=save, strict=True, prune=True)
     with http_errors((TextMergeConflict, 409, _CHANGED_MEANWHILE), (TextMergeError, 500, None)):
-        return _response(await architecture_service.apply(store, change))
+        return await _apply(store, change)
 
 
 @router.post("/{slug}/source", response_model=WorkspaceResponse)
@@ -124,7 +133,7 @@ async def create_source(
         return {**sources, file.path: file.content}
 
     change = Change([], edit=add, strict=True)
-    return _response(await architecture_service.apply(store, change, check_project=lambda: require_project(projects, slug)))
+    return await _apply(store, change, check_project=lambda: require_project(projects, slug))
 
 
 @router.delete("/{slug}/source", response_model=WorkspaceResponse)
@@ -145,4 +154,4 @@ async def delete_source(
         return {name: text for name, text in sources.items() if name not in path}
 
     change = Change([], edit=drop, strict=True, prune=True)
-    return _response(await architecture_service.apply(store, change))
+    return await _apply(store, change)

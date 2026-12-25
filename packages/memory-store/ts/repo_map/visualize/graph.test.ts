@@ -50,8 +50,6 @@ test("graphOf gives one node per file and per directory with the contract's ids,
     { id: "src/lib/b.ts", kind: "file", path: "src/lib/b.ts", state: "unexplored", summary: null },
     { id: "src/lib/c.ts", kind: "file", path: "src/lib/c.ts", state: "unexplored", summary: null },
   ]);
-  const libNode = graph.nodes.find((node) => node.id === "src/lib/");
-  expect(libNode?.kind === "directory" && libNode.directory).toEqual(snapshot.directories[2]);
 });
 
 test("graphOf links every node but the root to its parent and draws one imports edge per import, sorted", () => {
@@ -132,6 +130,28 @@ test("searchIndexOf gives one entry per graph node with the note, list lines and
     { id: "src/lib/c.ts", summary: null, text: "c" },
   ]);
   expect(index.entries.map((entry) => entry.id)).toEqual(graphOf(notedSnapshot, "repo").nodes.map((node) => node.id));
+});
+
+test("the graph's nodes hold no file or directory view, and the search index still finds a file by a word of its note", () => {
+  const notedSnapshot: RepositorySnapshot = {
+    ...snapshot,
+    files: snapshot.files.map((file) => (file.path === "src/lib/b.ts" ? { ...file, summary: NOTE.summary, note: NOTE } : file)),
+  };
+
+  const graph = graphOf(notedSnapshot, "repo");
+  const found = searchIndexOf(notedSnapshot, "repo").entries.filter((entry) => entry.text.includes("stays"));
+
+  for (const node of graph.nodes) {
+    expect(node).not.toHaveProperty("file");
+    expect(node).not.toHaveProperty("directory");
+  }
+  expect(found.map((entry) => entry.id)).toEqual(["src/lib/b.ts"]);
+});
+
+test("graphOf gives another document when only a note's text changes", () => {
+  const withNote = (note: FileNote): RepositorySnapshot => ({ ...snapshot, files: [{ ...snapshot.files[0]!, note }] });
+
+  expect(graphOf(withNote(NOTE), "repo").viewsHash).not.toBe(graphOf(withNote({ ...NOTE, description: "Holds c." }), "repo").viewsHash);
 });
 
 test("viewRequestOf asks for the full view of a file, a directory and the root by node id", () => {

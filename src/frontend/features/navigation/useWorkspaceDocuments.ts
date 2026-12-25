@@ -124,16 +124,16 @@ export function useWorkspaceDocuments({
     await refreshProjectDocuments(scope)
   }
 
-  /** Pick files from this device and store them as documents of project `scope`. */
+  /** Pick files from this device and store them as new documents of project `scope`, naming the ones refused. */
   const uploadFiles = async (scope: string) => {
     const files = await platform.pickFiles({ multiple: true })
     if (files.length === 0) return
     setFileError("")
-    try {
-      await Promise.all(files.map((file) => writeBinaryDocument(scope, file.name, file)))
-    } catch (cause) {
-      setFileError(errorMessage(cause, "Could not upload files"))
-    }
+    const uploads = await Promise.allSettled(files.map((file) => writeBinaryDocument(scope, file.name, file)))
+    const refusals = uploads.flatMap((upload, index) => upload.status === "rejected"
+      ? [`${files[index].name}: ${errorMessage(upload.reason, "Could not upload")}`]
+      : [])
+    setFileError(refusals.join("; "))
     await refreshProjectDocuments(scope)
   }
 

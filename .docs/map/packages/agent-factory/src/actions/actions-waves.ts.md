@@ -23,7 +23,7 @@ Facts:
 - Adding tasks counts as a decision only when it answers a rejection or a block
 - Changed requirements go through the update action with a new goal, not through a message
 - The full overview is slow on a long session because of the brainstorm; the brief flag leaves its content out
-- The list card shows finished waves and plans only as counts and leaves draft plans out, so a long history does not fill an agent's context
+- The list card shows finished waves and plans only as counts and leaves draft and parked plans out, so a long history does not fill an agent's context
 - The list card has plan rows only when the answer carries a brainstorm; of an answer without `waves` it names the parts instead of a wave count
 
 ## Directory

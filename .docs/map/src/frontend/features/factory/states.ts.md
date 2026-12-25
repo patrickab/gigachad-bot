@@ -58,7 +58,7 @@ Facts:
 | [`WAITING_STATES`](#interface-WAITING_STATES) | constant | ×2 | ×2 | States that wait on the supervisor or the user: the Waiting block at the top of Working. | `src/frontend/features/factory/states.ts:50` |
 | [`knownState`](#interface-knownState) | function | ×2 | ×3 | `state` itself when this frontend knows it, else `unknown`. | `src/frontend/features/factory/states.ts:24-26` |
 | [`BOARD_COLUMNS`](#interface-BOARD_COLUMNS) | constant | ×1 | ×1 | Board columns in display order, every shown state belongs to exactly one. Working holds the waiting states too, in its… | `src/frontend/features/factory/states.ts:53-57` |
-| [`FactoryShownState`](#interface-FactoryShownState) | type | ×1 | ×1 | A task's state as shown: one of the factory's, or `starting` (none yet), `interrupted` or `unknown`. | `src/frontend/features/factory/states.ts:10` |
+| [`FactoryShownState`](#interface-FactoryShownState) | type | ×0 | ×0 | A task's state as shown: one of the factory's, or `starting` (none yet), `interrupted` or `unknown`. | `src/frontend/features/factory/states.ts:10` |
 
 <a id="interface-shownState"></a>
 
@@ -163,7 +163,7 @@ Board columns in display order, every shown state belongs to exactly one. Workin
 
 <a id="interface-FactoryShownState"></a>
 
-**`FactoryShownState`** · `src/frontend/features/factory/states.ts:10` · type · ×1 files · ×1 uses
+**`FactoryShownState`** · `src/frontend/features/factory/states.ts:10` · type · ×0 files · ×0 uses
 
 ```ts
 export type FactoryShownState

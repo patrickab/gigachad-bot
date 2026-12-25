@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
-import { fireEvent, render, waitFor, within } from "@testing-library/react"
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest"
+import { act, fireEvent, render, waitFor, within } from "@testing-library/react"
 import type { FactoryRepoSettings, FactoryTask, FactoryTaskState } from "@/lib/domain/factory"
 
 type Handler = (params: Record<string, unknown>) => Promise<unknown>
@@ -83,6 +83,10 @@ beforeEach(() => {
     "config.write": async () => ({ path: `${REPO}/factory.yaml` }),
   } satisfies Record<string, Handler>)
   api.fetchModels.mockReset().mockReturnValue(new Promise(() => {}))
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe("FactoryBoard", () => {
@@ -334,6 +338,16 @@ describe("FactoryBoard", () => {
     const MIN = 60_000
     expect([0, 59 * MIN, 60 * MIN, 23 * 60 * MIN, 24 * 60 * MIN, 6 * 24 * 60 * MIN, 7 * 24 * 60 * MIN, 15 * 24 * 60 * MIN].map(ago))
       .toEqual(["0min", "59min", "1h", "23h", "1d", "6d", "1w", "2w"])
+  })
+
+  it("moves a card's age on with the clock, without any factory read", () => {
+    vi.useFakeTimers({ now: Date.parse("2026-01-01T00:01:30Z") })
+    const { card } = renderBoard([task("Task running", "running")])
+    const age = () => within(card("Task running")).getByLabelText("Age").textContent
+    expect(age()).toBe("0min")
+
+    act(() => { vi.advanceTimersByTime(60_000) })
+    expect(age()).toBe("1min")
   })
 
   it("shows a card's title, state and round, and the reason of a blocked task only", () => {

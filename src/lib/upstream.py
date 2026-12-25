@@ -131,12 +131,15 @@ class UpstreamClient:
         timeout: float | httpx.Timeout | None = None,
         json: object = None,
         params: dict[str, str | int] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> httpx.Response:
         """Send one request and return the answer, raising a refusal."""
         url = self.url
         with unreachable(f"{self._label} at {url}"):
             timeout = self._timeout if timeout is None else timeout
-            response = await self.http().request(method, f"{url}{path}", timeout=timeout, json=json, params=params)
+            response = await self.http().request(
+                method, f"{url}{path}", timeout=timeout, json=json, params=params, headers=headers
+            )
         if response.is_error:
             raise UpstreamRequestFailed(response.status_code, error_message(response))
         return response

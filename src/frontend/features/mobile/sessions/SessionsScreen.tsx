@@ -2,6 +2,8 @@
 // what runs first, then newest first, filtered by a search of
 // both while a query is entered (`sessionEntries.ts`).
 // - Archived sessions show in search results only, where their menu restores them
+// - The header's picker narrows the list to one project. The pick outlives opening a session and coming back, not a reload:
+//   the list starts with every project
 // - Agent rows stay live through the data layer's pushed thread list (`useSessionRows`); chats have no push, so they are
 //   re-read whenever the app returns to the foreground
 // - Decisions that agents ask for stand above the list (`OpenAsks`); a row's menu holds the session's actions
@@ -12,16 +14,18 @@ import { Fragment, useEffect, useState } from "react"
 import { Bot, MessageCircle, MoreVertical, Search } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
+import { usePiRepositoriesRead } from "@/features/pi/usePiSidebar"
 import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
 import { useNowMs } from "@/hooks/useNowMs"
 import { listAllChats, onForeground, type ChatListing, type SessionStatus } from "@/lib/client"
 import { cn, compactElapsed, errorMessage } from "@/lib/utils"
+import { MobileScreen } from "../MobileScreen"
 import { chatHref, threadHref } from "../routes"
-import { BottomSheet, EmptyNote, ICON_BUTTON, SectionHeading, Segments } from "../ui"
+import { BottomSheet, EmptyNote, HeaderPicker, ICON_BUTTON, SectionHeading, Segments, type Choice } from "../ui"
 import { OpenAsks } from "./OpenAsks"
 import { ChatActions, SessionActions } from "./SessionActions"
-import { matchedEntries, searchSessions, sessionEntries, type SessionEntry } from "./sessionEntries"
+import { entryProject, matchedEntries, searchSessions, sessionEntries, type SessionEntry } from "./sessionEntries"
 
 const ROW_CLASS = "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left active:bg-hover"
 
@@ -104,29 +108,46 @@ function SearchField({ query, onChange }: { query: string; onChange: (query: str
   </label>
 }
 
-/** Agent sessions and chats under their groups, newest first in each, searchable across both. */
-export function SessionList() {
+const ALL_PROJECTS: Choice = { value: "", label: "All projects" }
+let lastProject = ALL_PROJECTS
+
+/** Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and project. */
+export function SessionsScreen() {
   const { rows, loading, error: rowsError } = useSessionRows()
   const statuses = useSessionStatuses(rows)
   const { chats, error: chatsError, dropChat } = useAllChats()
+  const { repositories, isSettled: areRepositoriesSettled } = usePiRepositoriesRead()
   const nowMs = useNowMs()
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<EntryFilter>("all")
+  const [picked, setPicked] = useState(lastProject)
   const [shownCount, setShownCount] = useState(PAGE_SIZE)
   const [menuEntry, setMenuEntry] = useState<SessionEntry | null>(null)
   const search = useDebouncedSearch(query.trim(), searchSessions)
 
   const isSearching = query.trim() !== ""
-  const unarchivedRows = rows.filter((row) => !row.thread.archived)
-  const found = isSearching ? matchedEntries(rows, query.trim(), search.hits ?? []) : sessionEntries(unarchivedRows, chats ?? [])
-  const entries = found.filter((entry) => filter === "all" || entry.kind === filter)
+  const listed = sessionEntries(rows.filter((row) => !row.thread.archived), chats ?? [])
+  // Newest session first, as the list
+  const projects = new Map(listed.flatMap((entry) => entryProject(entry, repositories) ?? []).map((choice) => [choice.value, choice]))
+  const choices = [ALL_PROJECTS, ...projects.values()]
+  const isListRead = !loading && chats !== null && areRepositoriesSettled
+  // A project whose last session is gone leaves the choices, and the list shows every project again
+  const project = choices.find((choice) => choice.value === picked.value) ?? (isListRead ? ALL_PROJECTS : picked)
+  const pickProject = (value: string) => {
+    lastProject = choices.find((choice) => choice.value === value) ?? ALL_PROJECTS
+    setPicked(lastProject)
+  }
+  const found = isSearching ? matchedEntries(rows, query.trim(), search.hits ?? []) : listed
+  const isNarrowed = filter !== "all" || project !== ALL_PROJECTS
+  const entries = found.filter((entry) => (filter === "all" || entry.kind === filter)
+    && (project === ALL_PROJECTS || entryProject(entry, repositories)?.value === project.value))
   const grouped = GROUPS.map((name) => ({ name, entries: entries.filter((entry) => groupOf(entry, statuses.get(entry.key), nowMs) === name) }))
   const ordered = isSearching ? [{ name: "", entries }] : grouped.filter((group) => group.entries.length > 0)
   const shownKeys = new Set(ordered.flatMap((group) => group.entries).slice(0, shownCount).map((entry) => entry.key))
   const isPending = isSearching ? search.hits === null : loading || chats === null
   const error = search.error || rowsError || chatsError
 
-  return <div className="flex flex-col pb-4">
+  return <MobileScreen title="Sessions" actions={<HeaderPicker label="Project" choices={choices} current={project} onChange={pickProject} />}><div className="flex flex-col pb-4">
     <SearchField query={query} onChange={setQuery} />
     <Segments label="Kinds" options={FILTERS} value={filter} onChange={setFilter} />
     <OpenAsks />
@@ -142,10 +163,10 @@ export function SessionList() {
     </ul>
     {entries.length > shownCount && <button type="button" onClick={() => setShownCount((count) => count + PAGE_SIZE)} className="min-h-11 text-sm text-ink-subtle active:bg-hover">Show more</button>}
     {isPending && <p className="px-4 py-3 text-sm text-ink-faint">{isSearching ? "Searching…" : "Loading…"}</p>}
-    {!isPending && entries.length === 0 && <EmptyNote>{isSearching ? "No matches" : "No sessions yet"}</EmptyNote>}
+    {!isPending && entries.length === 0 && <EmptyNote>{isSearching || isNarrowed ? "No matches" : "No sessions yet"}</EmptyNote>}
     <BottomSheet title={menuEntry?.title ?? ""} isOpen={menuEntry !== null} onClose={() => setMenuEntry(null)}>
       {menuEntry?.kind === "agent" && <SessionActions row={menuEntry.row} onDone={() => setMenuEntry(null)} />}
       {menuEntry?.kind === "chat" && <ChatActions historyFile={menuEntry.chat.historyFile} onGone={() => { dropChat(menuEntry.chat.historyFile); setMenuEntry(null) }} />}
     </BottomSheet>
-  </div>
+  </div></MobileScreen>
 }

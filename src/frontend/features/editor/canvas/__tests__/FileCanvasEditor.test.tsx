@@ -31,6 +31,13 @@ vi.mock("@/features/editor/canvas/CanvasEditor", () => ({
 
 import { FileCanvasEditor } from "@/features/editor/canvas/FileCanvasEditor"
 
+const keptCopies = new Map<string, string>()
+vi.stubGlobal("localStorage", {
+  getItem: (key: string) => keptCopies.get(key) ?? null,
+  setItem: (key: string, value: string) => { keptCopies.set(key, value) },
+  removeItem: (key: string) => { keptCopies.delete(key) },
+})
+
 const drawAndAutosave = async () => {
   fireEvent.click(screen.getByText("draw"))
   await act(() => vi.advanceTimersByTimeAsync(1000))
@@ -49,6 +56,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   api.writeRootFile.mockReset()
   api.loadFileViewerText.mockResolvedValue("")
+  keptCopies.clear()
   tab.isActive = true
 })
 afterEach(() => { vi.useRealTimers() })
@@ -109,6 +117,81 @@ it("stores the last stroke when the canvas is closed while a save still runs", a
   await act(async () => { finishFirstWrite() })
 
   expect(JSON.parse(stored).frames).toHaveLength(2)
+})
+
+/** A file that, like the backend, refuses text made from another version than the one it holds. */
+const fileOnDisk = (text: string) => {
+  const file = { text }
+  api.loadFileViewerText.mockImplementation(async () => file.text)
+  api.writeRootFile.mockImplementation(async (_path: string, content: string, base: string) => {
+    if (file.text !== base && file.text !== content) throw new api.ApiError("nothing was saved", 409)
+    file.text = content
+    return content
+  })
+  return file
+}
+const storedFrames = (text: string) => JSON.parse(text).frames
+const close = (view: { unmount: () => void }) => act(async () => { view.unmount() })
+
+it("restores a drawing whose save on closing failed and stores it over the text it was made from", async () => {
+  const file = fileOnDisk(CHANGED_ON_DISK)
+  api.writeRootFile.mockRejectedValueOnce(new Error("disk full"))
+  const view = await openCanvas()
+  fireEvent.click(screen.getByText("draw"))
+  await close(view)
+
+  await openCanvas()
+  expect(screen.getByRole("alert")).toHaveTextContent("had not been saved")
+  await act(() => vi.advanceTimersByTimeAsync(1000))
+
+  expect(storedFrames(file.text)).toHaveLength(1)
+})
+
+it("restores a refused drawing without overwriting the newer file", async () => {
+  const file = fileOnDisk("")
+  const view = await openCanvas()
+  file.text = CHANGED_ON_DISK
+  await drawAndAutosave()
+  fireEvent.click(screen.getByText("draw"))
+  await close(view)
+
+  await openCanvas()
+  await act(() => vi.advanceTimersByTimeAsync(1000))
+
+  expect(file.text).toBe(CHANGED_ON_DISK)
+  expect(screen.getByRole("alert")).toHaveTextContent("nothing was saved")
+  await pressSave()
+  expect(storedFrames(file.text)).toHaveLength(2)
+})
+
+it("restores nothing after a successful save", async () => {
+  const file = fileOnDisk("")
+  api.writeRootFile.mockRejectedValueOnce(new Error("disk full"))
+  const view = await openCanvas()
+  await drawAndAutosave()
+  await drawAndAutosave()
+  await close(view)
+  file.text = CHANGED_ON_DISK
+
+  await openCanvas()
+
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+})
+
+it("keeps the drawing another window kept when this one saves", async () => {
+  api.writeRootFile.mockRejectedValueOnce(new api.ApiError("nothing was saved", 409)).mockResolvedValue(undefined)
+  await openCanvas()
+  await openCanvas()
+  const [refused, saving] = screen.getAllByText("draw")
+  fireEvent.click(refused)
+  await act(() => vi.advanceTimersByTimeAsync(1000))
+  const kept = [...keptCopies.values()]
+
+  fireEvent.click(saving)
+  await act(() => vi.advanceTimersByTimeAsync(1000))
+
+  expect(api.writeRootFile).toHaveBeenCalledTimes(2)
+  expect([...keptCopies.values()]).toEqual(kept)
 })
 
 it("leaves the save shortcut alone while its tab is hidden", async () => {

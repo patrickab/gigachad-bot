@@ -4,7 +4,7 @@ The frontend's live connections to the backend, which report changes and agent a
 
 Open views follow other devices, running agents, files on disk and the agent factory (which runs coding agents in the background) through these connections; a few reads are still polled, such as a running factory task's timeline and a thread's code workspace. Some carry the new data itself, such as canvas edits, thread events or browser images; others only say that something changed, and the listener reads it again.
 
-Except for the agent browser's stream, each one supplies how to open its connection and, where it needs them, the order of its positions, its retry delays and how long it outlives its last subscriber, and `connection.ts` does the rest: it opens on the first subscriber, retries after a drop, closes after the last one leaves and combines all states into the connection state the app shows. After a drop, a stream that knows its last position resumes from there; one without a position tells its subscribers to read their state again. The thread socket keeps a position per thread, because many threads share its one connection. Disk changes are not handed to the views that watch a path but announced as file events in the neighbouring `state` directory.
+Except for the agent browser's stream, each one supplies how to open its connection and, where it needs them, the order of its positions, its retry delays and how long it outlives its last subscriber, and `connection.ts` does the rest: it opens on the first subscriber, retries after a drop, closes after the last one leaves and combines all states into the connection state the app shows. After a drop, a stream that knows its last position resumes from there; one without a position tells its subscribers to read their state again. The thread socket keeps a position per thread, because many threads share its one connection. A signed-in user's canvases share one socket too, but there each canvas subscription is a stream of its own on the shared core. Disk changes are not handed to the views that watch a path but announced as file events in the neighbouring `state` directory.
 
 ## Boundaries
 
@@ -27,7 +27,7 @@ Except for the agent browser's stream, each one supplies how to open its connect
 
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
-| [`canvas.ts`](streams/canvas.ts.md)                 | Streams the accepted edits of one canvas to its editor, without gaps after a reconnect. |
+| [`canvas.ts`](streams/canvas.ts.md)                 | Streams the accepted edits of canvases to their editors, without gaps after a reconnect. |
 | [`changes.ts`](streams/changes.ts.md)               | Streams changes to the user's documents, assets and mounts, so open views follow other devices. |
 | [`connection.ts`](streams/connection.ts.md)         | The shared reconnect logic of the frontend's live streams, and the app-wide connection state. |
 | [`factoryChanges.ts`](streams/factoryChanges.ts.md) | Tells factory views over one WebSocket when the factory's state changed, so they re-read instead of polling. |
@@ -60,7 +60,7 @@ Except for the agent browser's stream, each one supplies how to open its connect
 | [`BrowserPage`](streams/threadBrowser.ts.md#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:37-42` |
 | [`BrowserStatus`](streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as genai-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:16-26` |
 | [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×2 | ×2 | Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the… | `src/frontend/lib/client/streams/threadSocket.ts:224-234` |
-| [`subscribeToCanvasMutationBatches`](streams/canvas.ts.md#interface-subscribeToCanvasMutationBatches) | function | ×2 | ×2 | Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision). `onConnectionState`… | `src/frontend/lib/client/streams/canvas.ts:32-53` |
+| [`subscribeToCanvasMutationBatches`](streams/canvas.ts.md#interface-subscribeToCanvasMutationBatches) | function | ×2 | ×2 | Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision). `onConnectionState`… | `src/frontend/lib/client/streams/canvas.ts:119-148` |
 | [`BrowserConnection`](streams/threadBrowser.ts.md#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:57-61` |
 | [`BrowserFrame`](streams/threadBrowser.ts.md#interface-BrowserFrame) | interface | ×1 | ×1 | One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. | `src/frontend/lib/client/streams/threadBrowser.ts:29-34` |
 | [`BrowserInput`](streams/threadBrowser.ts.md#interface-BrowserInput) | type | ×1 | ×2 | Owner input in page coordinates, the shapes agent-browser's stream takes. | `src/frontend/lib/client/streams/threadBrowser.ts:47-52` |
@@ -124,7 +124,7 @@ export function observeThreadSocket(observer: SocketObserver, { hold = false }: 
 
 Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the unobserve.
 
-**`subscribeToCanvasMutationBatches`** · `src/frontend/lib/client/streams/canvas.ts:32-53` · function · ×2 files · ×2 uses
+**`subscribeToCanvasMutationBatches`** · `src/frontend/lib/client/streams/canvas.ts:119-148` · function · ×2 files · ×2 uses
 
 ```ts
 export function subscribeToCanvasMutationBatches(
@@ -132,11 +132,13 @@ export function subscribeToCanvasMutationBatches(
   sinceRevision: number,
   onBatch: (batch: CanvasAcceptedBatch) => void,
   onConnectionState: (state: ConnectionState) => void,
+  onResync: () => void,
 ): () => void
 ```
 
 Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision).
 `onConnectionState` receives every change of this stream's connection state. Returns the unsubscribe.
+`onResync` is called once, after this subscription ended: load the snapshot again and subscribe from its revision.
 
 **`BrowserConnection`** · `src/frontend/lib/client/streams/threadBrowser.ts:57-61` · interface · ×1 files · ×3 uses
 

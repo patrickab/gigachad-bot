@@ -154,6 +154,7 @@ describe("decisionItems", () => {
       planCard("approved", { isApproved: true }),
       planCard("empty", { specifications: [] }),
       planCard("cancelled", { isCancelled: true }),
+      planCard("parked", { isParked: true, dot: "notYet" }),
     ]
     const items = decisionItems(cards, [ask("a1", "2026-01-05T00:00:00Z")])
     expect(items.map(({ kind, id, title, context }) => ({ kind, id, title, context }))).toEqual([

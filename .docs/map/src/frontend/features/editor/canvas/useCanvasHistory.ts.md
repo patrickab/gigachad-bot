@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - Ways to write: one undoable step, a gesture of many writes counted as one step, a write without an undo step, and an outside change no local gesture made
+- Opening a gesture only if none is open, for writes such as typing that continue one which another edit or an undo may have ended
 - A live reference to the latest document for long-lived event listeners
 - Undo and redo report whether anything was travelled, so the caller can drop a stale selection
 
@@ -46,11 +47,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCanvasHistory`](#interface-useCanvasHistory) | function | ×2 | ×2 | Undo/redo for one canvas, one entry per local gesture: the doc before it and its latest write. Travelling diffs the two… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-124` |
+| [`useCanvasHistory`](#interface-useCanvasHistory) | function | ×2 | ×2 | Undo/redo for one canvas, one entry per local gesture: the doc before it and its latest write. Travelling diffs the two… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-129` |
 
 <a id="interface-useCanvasHistory"></a>
 
-**`useCanvasHistory`** · `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-124` · function · ×2 files · ×2 uses
+**`useCanvasHistory`** · `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-129` · function · ×2 files · ×2 uses
 
 ```ts
 export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocument) => void)

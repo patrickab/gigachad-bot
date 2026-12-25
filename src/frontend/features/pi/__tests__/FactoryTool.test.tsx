@@ -1,3 +1,5 @@
+// Rendering tests of the transcript's `factory` and memory tool rows (`../FactoryTool`, `../MemoryTool`), through the
+// renderer registry; markdown is stubbed.
 import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
@@ -55,6 +57,13 @@ describe("factory row", () => {
     expect(screen.getByText("start task · fix: a bug")).toBeTruthy()
     expect(screen.getByText("refused: no factory models are set").className).toContain("text-danger")
     expect(screen.getByText("failed")).toBeTruthy()
+  })
+
+  it("draws the card of a brainstorm result instead of the row", () => {
+    const details = { card: { v: 1, kind: "brainstorm", tone: "quiet", title: "brainstorm open" } }
+    show("factory", { action: "brainstorm.open" }, { ...done("ok"), result: { content: [{ type: "text", text: "ok" }], details } })
+    expect(screen.getByText("brainstorm open")).toBeTruthy()
+    expect(screen.queryByText("brainstorm.open")).toBeNull()
   })
 
   it("uses the action name for an unknown action and a short id for a known one", () => {

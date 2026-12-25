@@ -6,7 +6,7 @@ A file root is a folder on the host that a user registered, such as a git clone 
 
 Consumes:
 - The user's list of root paths from a file root repository, loaded once when the object is created
-- Git's worktree listing, so a mounted clone also admits files in its linked worktrees
+- The worktrees recorded in a mounted clone's git folder, so the clone also admits files in its linked worktrees
 - The host access rules, which let some logins reach their home directory minus credential stores
 
 Provides:
@@ -25,7 +25,7 @@ Invariants:
 
 State:
 - The root list lives in memory per instance, as loaded plus its own changes; each mount or unmount writes only its own folder, so another request's changes stay stored but are not seen by this object
-- The worktree listing is cached per instance, so worktrees created later are not seen by the same object
+- The worktrees are cached per instance, so worktrees created later are not seen by the same object
 
 Facts:
 - `read` turns CRLF into LF, so `write` restores CRLF when every line ending on disk is CRLF; a file with mixed endings is written as sent and so loses its CRLF when the text came from `read`
@@ -37,8 +37,7 @@ Facts:
 - `create` fails on an existing file, `write` replaces it without any revision check
 - A write replaces the file by a rename: the folder must be writable, hard links to the old file are cut and the file then belongs to the app's user
 - A write checks write protection itself, because a rename would ignore it
-- The path check looks up worktrees only when no registered root holds the path, which keeps git calls rare
-- A clone whose worktrees git cannot list is treated as having none, without an error
+- The path check reads worktrees only when no registered root holds the path, and starts no git process
 
 ## Directory
 
@@ -79,11 +78,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](#interface-FileRoots) | class | ×18 | ×78 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:67-306` |
+| [`FileRoots`](#interface-FileRoots) | class | ×18 | ×78 | All access to the user's file-root roots goes through this class. | `src/lib/file_roots.py:67-298` |
 
 <a id="interface-FileRoots"></a>
 
-**`FileRoots`** · `src/lib/file_roots.py:67-306` · class · ×18 files · ×78 uses
+**`FileRoots`** · `src/lib/file_roots.py:67-298` · class · ×18 files · ×78 uses
 
 ```python
 class FileRoots

@@ -4,16 +4,16 @@
  *
  * - Panels (client/canvas.ts, sidebar.ts, wiki.ts, palette.ts) each own their region of page.ts and react only to the
  *   app's events (client/app.ts, contract explorer-client); this file never reaches into a region
- * - Start view: the list at once, then each available repository's graph loads on its own and fills its entry when it
+ * - Start view: the list at once, then each available repository's summary loads on its own and fills its entry when it
  *   arrives; `startGeneration` drops the answers of a start view that was left
  * - Data: client/data.ts decides between the static copy (`window.REPO_MAP_STATIC`, never fetches) and the server
  * - Esc clears the selection unless an open panel (the palette) already handled it (`defaultPrevented`)
  */
 import type { KnownRepository } from "../index.ts";
-import { type GraphLoad, STATE_COLORS, STATE_ORDER, escapeHtml, parseErrorNotice, repositoryEntryHtml, summarizeGraph } from "./client-lib.ts";
+import { type GraphLoad, STATE_COLORS, STATE_ORDER, escapeHtml, parseErrorNotice, repositoryEntryHtml } from "./client-lib.ts";
 import { type ExplorerApp, type ExplorerEvent, createExplorerApp } from "./client/app.ts";
 import { mountCanvas } from "./client/canvas.ts";
-import { loadGraph, staticDocument } from "./client/data.ts";
+import { loadSummary, staticDocument } from "./client/data.ts";
 import { $, errorMessage, insertHtml } from "./client/dom.ts";
 import { mountPalette } from "./client/palette.ts";
 import { mountShell } from "./client/shell.ts";
@@ -51,7 +51,7 @@ function showView(): void {
   showLoadError();
 }
 
-/** The list at once, then each available repository's entry as soon as its own graph arrived. */
+/** The list at once, then each available repository's entry as soon as its own summary arrived. */
 function showStartList(repositories: readonly KnownRepository[]): void {
   if (app.state.repository !== null) return;
   const startElement = $("#start");
@@ -77,7 +77,7 @@ function showStartList(repositories: readonly KnownRepository[]): void {
 async function fillStartEntry(repository: KnownRepository, itemElement: HTMLElement, generation: number): Promise<void> {
   let load: GraphLoad;
   try {
-    load = { status: "loaded", summary: summarizeGraph(await loadGraph(repository.name)) };
+    load = { status: "loaded", summary: await loadSummary(repository.name) };
   } catch (error) {
     load = { status: "failed", message: errorMessage(error) };
   }

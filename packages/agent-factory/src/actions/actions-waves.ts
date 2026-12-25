@@ -28,9 +28,9 @@ import { retryWave } from "../wave/wave-retry.ts";
 import { updateWave } from "../wave/wave-update.ts";
 import { listWaveAnswer, waveDetail } from "../views/wave-answers.ts";
 
-/** A row per plan of `work` that waits, may start, runs or is stuck; landed and cancelled ones as a count, drafts left out. */
+/** A row per plan of `work` that waits, may start, runs or is stuck; landed and cancelled ones as a count, drafts and parked ones left out. */
 function planRows({ nodes }: WorkGraph): CardRow[] {
-  const plans = nodes.filter((node) => node.kind === "plan" && node.state !== "draft");
+  const plans = nodes.filter((node) => node.kind === "plan" && node.state !== "draft" && node.state !== "parked");
   const ongoing = plans.filter(({ state }) => state !== "done" && state !== "cancelled");
   const finalCount = plans.length - ongoing.length;
   return [

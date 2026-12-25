@@ -8,10 +8,10 @@ The first code of the viewer to run in the page. It creates the shared app state
 Consumes:
 - The page's fixed element ids, which must exist before it runs
 - The app's state and events
-- Map data through the client's data module, which chooses between the embedded static document and the server
+- Repository summaries through the client's data module, which chooses between the embedded static document and the server
 
 Provides:
-- The start page: the list at once, then each available repository's counts as its graph arrives
+- The start page: the list at once, then each available repository's counts as its summary arrives
 - The top bar's heading, live indicator and parse error pill, plus load errors and the update toast
 - The state colours as CSS variables, which the stylesheets rely on
 
@@ -23,7 +23,6 @@ State:
 - The app store and the start page's generation counter, both in module variables for the page's lifetime
 
 Facts:
-- Showing the start page loads the whole graph of every available repository to compute its counts
 - The parse error pill and the load error box are created here, not in the page template
 - Escape clears the selection only when no open panel already handled the key
 - In a repository view the load error text shows only while no graph is loaded; a later failure only turns the live indicator to `Not live`

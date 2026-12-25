@@ -10,8 +10,8 @@
     a failure in either resets the claim, so a later read retries. It also ends the workspace's follow-up, or turns
     it into the one that wakes the agent after the landing
   - the conflict message: adding a file to `told_conflict` under the row's lock wins telling it, fewer files tell
-    nothing; a sync without conflict clears it, so a resolved conflict that recurs is told again; a send the engine
-    refuses untells it
+    nothing; a sync without conflict, or a workspace that needs no sync, clears it, so a resolved conflict that recurs is
+    told again; a send the engine refuses untells it
 - A follow-up (contract workspace-follow-ups) is what the backend still does by itself after a review or merge was asked
   for: at most one per workspace (a unique index), on the row of the thread that asked. This module stores it and moves
   its step by a conditional UPDATE that one caller wins; `lib.workspace_follow_ups` decides and runs the steps
@@ -853,9 +853,14 @@ async def _open_next_workspace(ended: ThreadWorkspace, owner: str) -> OpenedWork
 async def conflict_to_tell(pool: ConnectionPool, thread_id: str, workspace: ThreadWorkspace) -> WorkspaceConflict | None:
     """Sync the workspace with its target; the conflict the thread's agent was not told yet, now marked told.
 
-    A workspace the factory cannot sync now (landing, ended) is left as it is.
+    A workspace the factory cannot sync now (landing, ended) is left as it is. One that is not behind and has no
+    conflict needs no sync, which would cost a factory process: only what was told of an earlier conflict is forgotten.
     """
     if workspace.state not in SYNCABLE_STATES:
+        return None
+    is_up_to_date = workspace.behind == 0 and workspace.conflict is None
+    if is_up_to_date:
+        await untell_conflict(pool, thread_id)
         return None
     sync = await factory_cli.factory_call("workspaces.sync", {"id": workspace.id})
     return await untold_conflict(pool, thread_id, sync.get("conflict"))

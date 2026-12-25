@@ -98,20 +98,15 @@ def add_to_project(
         latex_folders = [folder for path in body.paths if (folder := _latex_folder(roots, path)) is not None]
         files = roots.files_under([path for path in body.paths if Path(path).expanduser().resolve() not in latex_folders])
 
-    added: list[FileMeta] = []
-    for folder in latex_folders:
-        store.add_file(body.slug, str(folder))
-        added.append(folder_meta(folder, folder.name))
+    files = [file for file in files if kind_of(file.name) == "pdf" or read_text_or_none(file) is not None]
+    store.add_files(body.slug, [str(path) for path in [*latex_folders, *files]])
+    # After listing: a cached Markdown is published at once, and marked only for a listed PDF
     for file in files:
-        is_pdf = kind_of(file.name) == "pdf"
-        if not is_pdf and read_text_or_none(file) is None:
-            continue
-        key = str(file)
-        store.add_file(body.slug, key)
-        # After listing: a cached Markdown is published at once, and marked only for a listed PDF
-        if is_pdf:
-            sync_pdf(assets, file.name, file.read_bytes(), partial(publish, body.slug, key))
-        added.append(file_meta(key))
+        if kind_of(file.name) == "pdf":
+            sync_pdf(assets, file.name, file.read_bytes(), partial(publish, body.slug, str(file)))
+
+    added: list[FileMeta] = [folder_meta(folder, folder.name) for folder in latex_folders]
+    added += [file_meta(str(file)) for file in files]
     return FileListResponse(documents=added)
 
 

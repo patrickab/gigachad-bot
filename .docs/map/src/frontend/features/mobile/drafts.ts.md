@@ -24,10 +24,10 @@ The phone composers' drafts, one per conversation: what is typed, the files atta
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DraftMessage`](#interface-DraftMessage) | interface | ×4 | ×6 |  | `src/frontend/features/mobile/drafts.ts:12-15` |
-| [`useDraft`](#interface-useDraft) | function | ×3 | ×3 |  | `src/frontend/features/mobile/drafts.ts:93-96` |
+| [`useDraft`](#interface-useDraft) | function | ×3 | ×4 |  | `src/frontend/features/mobile/drafts.ts:93-96` |
 | [`addToDraft`](#interface-addToDraft) | function | ×2 | ×3 | Join `added` to the draft, in front of it or after it. | `src/frontend/features/mobile/drafts.ts:48-53` |
+| [`readDraft`](#interface-readDraft) | function | ×2 | ×3 |  | `src/frontend/features/mobile/drafts.ts:32-38` |
 | [`submitDraft`](#interface-submitDraft) | function | ×2 | ×2 | Send the draft unless one is on its way. A rejection of `send` puts the message back in front, with the reason. | `src/frontend/features/mobile/drafts.ts:66-78` |
-| [`readDraft`](#interface-readDraft) | function | ×1 | ×2 |  | `src/frontend/features/mobile/drafts.ts:32-38` |
 | [`seedDraft`](#interface-seedDraft) | function | ×1 | ×1 | Put a link's `text` into the draft: after what the user typed there, in place of an earlier link's text left as it was. | `src/frontend/features/mobile/drafts.ts:58-63` |
 | [`updateDraft`](#interface-updateDraft) | function | ×1 | ×2 |  | `src/frontend/features/mobile/drafts.ts:40-45` |
 | [`Draft`](#interface-Draft) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/drafts.ts:17-22` |
@@ -42,7 +42,7 @@ export interface DraftMessage
 
 <a id="interface-useDraft"></a>
 
-**`useDraft`** · `src/frontend/features/mobile/drafts.ts:93-96` · function · ×3 files · ×3 uses
+**`useDraft`** · `src/frontend/features/mobile/drafts.ts:93-96` · function · ×3 files · ×4 uses
 
 ```ts
 export function useDraft(key: string): Draft
@@ -58,6 +58,14 @@ export function addToDraft(key: string, added: DraftMessage, place: "front" | "e
 
 Join `added` to the draft, in front of it or after it.
 
+<a id="interface-readDraft"></a>
+
+**`readDraft`** · `src/frontend/features/mobile/drafts.ts:32-38` · function · ×2 files · ×3 uses
+
+```ts
+export function readDraft(key: string): Draft
+```
+
 <a id="interface-submitDraft"></a>
 
 **`submitDraft`** · `src/frontend/features/mobile/drafts.ts:66-78` · function · ×2 files · ×2 uses
@@ -67,14 +75,6 @@ export async function submitDraft(key: string, send: (message: DraftMessage) => 
 ```
 
 Send the draft unless one is on its way. A rejection of `send` puts the message back in front, with the reason.
-
-<a id="interface-readDraft"></a>
-
-**`readDraft`** · `src/frontend/features/mobile/drafts.ts:32-38` · function · ×1 files · ×2 uses
-
-```ts
-export function readDraft(key: string): Draft
-```
 
 <a id="interface-seedDraft"></a>
 

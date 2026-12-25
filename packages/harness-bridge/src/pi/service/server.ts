@@ -147,6 +147,7 @@ class PiService {
     private readonly sourceFingerprint: string | undefined,
   ) {
     this.eventLog = EventLog.open(paths.events);
+    this.eventLog.removeIdleSessionLogs();
     this.writerLocks = new SessionWriterLocks(settings.piCommand, paths.ownWrites, settings.processDirectory);
     this.ready = new Promise((resolve) => (this.resolveReady = resolve));
     this.stopped = new Promise((resolve) => (this.resolveStopped = resolve));

@@ -2,6 +2,7 @@
 // - Previews take the whole transcript once per row version (`readSessionTranscript`) and draw it with `ThreadTranscript`: a
 //   thread held live and loaded answers from its live state, every other one is requested
 // - Only the highlighted row and its direct neighbours are read, once the highlight rests; leaving them aborts the request
+// - Only the `MAX_CACHED_PREVIEWS` most recently used previews are held, a dropped one is read again
 // - An archived, restored or deleted row is hidden only while its request runs; after it the shared list, which
 //   `archiveSessionRow` and `deleteSessionRow` update, alone decides where a row shows
 // - Content search is the engine's thread search; a picked hit opens the thread at it (`focusThreadSearchHit`)
@@ -39,8 +40,19 @@ interface Entry { row: SessionRow; hit?: ThreadSearchHit; listed?: readonly Thre
 
 const entryKey = ({ row, hit }: Entry) => (hit ? `${row.key}:${hit.itemId}:${hit.ordinal}` : row.key)
 
-/** The last preview transcript read per row key, with the row version it belongs to. */
-const previews = new Map<string, { updatedAt: string; transcript: Transcript }>()
+/** A whole transcript can be large, so only this many previews are held. */
+const MAX_CACHED_PREVIEWS = 10
+
+interface Preview { updatedAt: string; transcript: Transcript }
+
+/** The last preview transcript read per row key, with the row version it belongs to, the least recently used first. */
+const previews = new Map<string, Preview>()
+
+function cachePreview(key: string, preview: Preview) {
+  previews.delete(key)
+  previews.set(key, preview)
+  if (previews.size > MAX_CACHED_PREVIEWS) previews.delete(previews.keys().next().value!)
+}
 
 /** The stop of the project filter that lists archived sessions, which every other stop leaves out. */
 const ARCHIVE_STOP = "Archive"
@@ -70,7 +82,9 @@ function usePreviewReads(wanted: readonly SessionRow[]) {
   useResetOnChange(wantedKeys, () => keepFailures((key) => wanted.some((row) => row.key === key)))
 
   const read = (row: SessionRow) => {
-    const isRead = previews.get(row.key)?.updatedAt === row.updatedAt
+    const cached = previews.get(row.key)
+    if (cached) cachePreview(row.key, cached)
+    const isRead = cached?.updatedAt === row.updatedAt
     if (isRead || reads.current.has(row.key) || failures.has(row.key)) return
     const controller = new AbortController()
     reads.current.set(row.key, controller)
@@ -81,7 +95,7 @@ function usePreviewReads(wanted: readonly SessionRow[]) {
     readSessionTranscript(row, controller.signal).then(
       (transcript) => {
         if (controller.signal.aborted) return
-        previews.set(row.key, { updatedAt: row.updatedAt, transcript })
+        cachePreview(row.key, { updatedAt: row.updatedAt, transcript })
         finish()
       },
       (cause: unknown) => {

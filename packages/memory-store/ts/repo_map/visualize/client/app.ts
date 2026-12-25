@@ -8,8 +8,8 @@
  * - `transition` is the pure core (tested in app.test.ts); `createExplorerApp` is the imperative shell around it
  * - Every repository change bumps `viewGeneration`; a load of an older generation ends without effect, so a `graph`
  *   event always belongs to `state.repository`
- * - Reload loop (served page only): fetch, pause max(10 s, 10 × the fetch's duration), fetch again; an answer equal to the
- *   last one changes nothing, a different one is a `graph` event with `isReload: true`; the selection stays as the
+ * - Reload loop (served page only): fetch, pause max(10 s, 10 × the fetch's duration), fetch again naming the revision
+ *   held; an unchanged answer or a graph equal to the last one changes nothing, a different one is a `graph` event with `isReload: true`; the selection stays as the
  *   fragment names it
  * - Beyond the contract: `state.loadError` with its `loadError` event reports the failed load the current view depends
  *   on (the repository list on the start view, the graph in a repository view) for the live pill and error displays
@@ -20,7 +20,7 @@
 import type { KnownRepository } from "../../index.ts";
 import { type FragmentTarget, documentTitle, fragmentOf, parseFragment } from "../client-lib.ts";
 import type { MapGraph, MapNode } from "../types.ts";
-import { loadGraph, loadRepositories, staticDocument } from "./data.ts";
+import { loadRepositories, pollGraph, staticDocument } from "./data.ts";
 import { errorMessage } from "./dom.ts";
 
 /** Who changed the selection. The canvas keeps its camera for "canvas" and moves it to the node for every other source. */
@@ -178,15 +178,19 @@ export function createExplorerApp(): ExplorerApp {
   /** Load the repository's graph; served, keep fetching it until the view leaves it. */
   async function followRepository(name: string, generation: number): Promise<void> {
     let lastText: string | null = null;
+    let heldRevision: string | null = null;
     while (generation === viewGeneration) {
       const fetchStartMs = performance.now();
       try {
-        const graph = await loadGraph(name);
+        const polled = await pollGraph(name, heldRevision);
         if (generation !== viewGeneration) return;
-        const text = JSON.stringify(graph);
-        if (text !== lastText) {
-          lastText = text;
-          apply({ kind: "graph", graph });
+        if (polled !== null) {
+          heldRevision = polled.revision;
+          const text = JSON.stringify(polled.graph);
+          if (text !== lastText) {
+            lastText = text;
+            apply({ kind: "graph", graph: polled.graph });
+          }
         }
         apply({ kind: "loadError", message: null });
       } catch (error) {

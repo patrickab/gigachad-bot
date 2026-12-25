@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useState } from "react"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { composerEditor, draftText, sendText as sendComposerText, typeInto } from "@/components/ui/__tests__/composerDriver"
+import { composerEditor, draftText, pressKey, sendText as sendComposerText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import {
   ApiError, fetchThreadCommands, keepLocalFile, sendToThread, uploadFile,
   type Harness, type LiveNotice, type PendingMessage, type TakenBackMessage, type ThreadItem, type Transcript,
@@ -199,6 +199,43 @@ describe("ThreadView", () => {
 
       expect(await screen.findByText("Could not fork")).toBeTruthy()
       await expectKept("/btw what is this")
+    })
+  })
+
+  describe("the thread's commands", () => {
+    const DEPLOY = { name: "deploy", description: "", source: "extension" as const }
+
+    it("are not requested by showing the thread, and requested once by typing", () => {
+      render(<ThreadView threadId="t1" cwd="/work/pdf" />)
+      expect(fetchThreadCommands).not.toHaveBeenCalled()
+
+      typeInto(composerEditor(), "h")
+      typeInto(composerEditor(), "hi")
+
+      expect(fetchThreadCommands).toHaveBeenCalledExactlyOnceWith("t1")
+    })
+
+    it("are waited for by a sent /text nobody typed, which then runs as the command it names", async () => {
+      const list = Promise.withResolvers<(typeof DEPLOY)[]>()
+      vi.mocked(fetchThreadCommands).mockReturnValueOnce(list.promise)
+      render(<ThreadView threadId="t1" cwd="/work/pdf" insertion={{ id: 1, text: "/deploy now" }} />)
+      await waitFor(() => expect(draftText(composerEditor())).toBe("/deploy now"))
+
+      pressKey(composerEditor(), "Enter")
+      expect(fake.send).not.toHaveBeenCalled()
+      list.resolve([DEPLOY])
+
+      await waitFor(() => expect(fake.command).toHaveBeenCalledWith("deploy", "now"))
+      expect(fake.send).not.toHaveBeenCalled()
+    })
+
+    it("that cannot be read leave a sent /text a message", async () => {
+      vi.mocked(fetchThreadCommands).mockRejectedValueOnce(new Error("offline"))
+      render(<ThreadView threadId="t1" cwd="/work/pdf" />)
+
+      sendText("/deploy now")
+
+      await waitFor(() => expect(fake.send).toHaveBeenCalledWith("/deploy now", [], "prompt"))
     })
   })
 

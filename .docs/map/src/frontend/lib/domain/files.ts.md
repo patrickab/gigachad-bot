@@ -59,8 +59,8 @@ Facts:
 | [`RootFile`](#interface-RootFile) | type | ×3 | ×5 |  | `src/frontend/lib/domain/files.ts:8` |
 | [`mountOf`](#interface-mountOf) | constant | ×3 | ×7 | Registered path of a file-root node: its mount when set, else its own path. | `src/frontend/lib/domain/files.ts:14` |
 | [`DirectoryListing`](#interface-DirectoryListing) | type | ×2 | ×2 | Subdirectories of `path` on the backend host; `parent` is null at the filesystem root. | `src/frontend/lib/domain/files.ts:39` |
+| [`WorktreeList`](#interface-WorktreeList) | type | ×2 | ×2 | A mount's worktrees; `is_clone`: the mount holds a `.git` folder, only clones have worktrees. | `src/frontend/lib/domain/files.ts:44` |
 | [`Worktree`](#interface-Worktree) | type | ×1 | ×4 |  | `src/frontend/lib/domain/files.ts:41` |
-| [`WorktreeList`](#interface-WorktreeList) | type | ×1 | ×1 | A mount's worktrees; `is_clone`: the mount holds a `.git` folder, only clones have worktrees. | `src/frontend/lib/domain/files.ts:44` |
 | [`isNewFileIn`](#interface-isNewFileIn) | function | ×1 | ×1 | Whether `path` lies below one of `folders` without being in their listed trees yet: a file created since they were… | `src/frontend/lib/domain/files.ts:33-36` |
 
 <a id="interface-FileTreeNode"></a>
@@ -117,6 +117,16 @@ export type DirectoryListing
 
 Subdirectories of `path` on the backend host; `parent` is null at the filesystem root.
 
+<a id="interface-WorktreeList"></a>
+
+**`WorktreeList`** · `src/frontend/lib/domain/files.ts:44` · type · ×2 files · ×2 uses
+
+```ts
+export type WorktreeList
+```
+
+A mount's worktrees; `is_clone`: the mount holds a `.git` folder, only clones have worktrees.
+
 <a id="interface-Worktree"></a>
 
 **`Worktree`** · `src/frontend/lib/domain/files.ts:41` · type · ×1 files · ×4 uses
@@ -124,16 +134,6 @@ Subdirectories of `path` on the backend host; `parent` is null at the filesystem
 ```ts
 export type Worktree
 ```
-
-<a id="interface-WorktreeList"></a>
-
-**`WorktreeList`** · `src/frontend/lib/domain/files.ts:44` · type · ×1 files · ×1 uses
-
-```ts
-export type WorktreeList
-```
-
-A mount's worktrees; `is_clone`: the mount holds a `.git` folder, only clones have worktrees.
 
 <a id="interface-isNewFileIn"></a>
 

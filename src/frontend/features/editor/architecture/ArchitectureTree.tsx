@@ -80,7 +80,7 @@ export function ArchitectureTree({ slug, workspace, current, onOpen, mutate, ope
   const separator = <div role="separator" className="my-4 border-t border-divider/50" />
   return (
     <SidePanel side="left" open={open} width={PANEL_WIDTH_PX} label="Architecture files" className={overlay ? "absolute inset-y-0 left-0 z-10" : undefined}>
-      <SidePanelScroll className={`px-2 py-3 ${TOUCH_ROWS_CLASS}`}>
+      <SidePanelScroll hasTopLine={false} className={`px-2 py-3 ${TOUCH_ROWS_CLASS}`}>
         <FileTree label="Systems" items={systemItems} controller={controller}
           create={{ label: "New system", placeholder: "System name", onSubmit: (title) => create({ op: "createSystem", title }) }} />
         {separator}

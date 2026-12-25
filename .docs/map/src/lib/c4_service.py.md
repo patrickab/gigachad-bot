@@ -38,9 +38,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ApplyResult`](#interface-ApplyResult) | class | ×2 | ×2 |  | `src/lib/c4_service.py:48-51` |
+| [`ApplyResult`](#interface-ApplyResult) | class | ×1 | ×1 |  | `src/lib/c4_service.py:48-51` |
 | [`C4Error`](#interface-C4Error) | class | ×1 | ×1 | A LikeC4 parse error, *line* zero-based. | `src/lib/c4_service.py:27-32` |
-| [`C4Model`](#interface-C4Model) | class | ×1 | ×1 | The model as the UI draws it; only its parse errors are read here, the rest passes through to the browser as is. | `src/lib/c4_service.py:35-40` |
+| [`C4Model`](#interface-C4Model) | class | ×1 | ×2 | The model as the UI draws it; only its parse errors are read here, the rest passes through to the browser as is. | `src/lib/c4_service.py:35-40` |
 | [`C4ServiceUnavailable`](#interface-C4ServiceUnavailable) | class | ×1 | ×1 | The C4 service is not running or failed internally. | `src/lib/c4_service.py:23-24` |
 | [`RenderResult`](#interface-RenderResult) | class | ×0 | ×0 |  | `src/lib/c4_service.py:43-45` |
 | [`apply_operations`](#interface-apply_operations) | function | ×0 | ×0 | Apply *ops* in order, new top-level elements into *home*. | `src/lib/c4_service.py:70-77` |
@@ -48,7 +48,7 @@ Facts:
 
 <a id="interface-ApplyResult"></a>
 
-**`ApplyResult`** · `src/lib/c4_service.py:48-51` · class · ×2 files · ×2 uses
+**`ApplyResult`** · `src/lib/c4_service.py:48-51` · class · ×1 files · ×1 uses
 
 ```python
 class ApplyResult(RenderResult)
@@ -66,7 +66,7 @@ A LikeC4 parse error, *line* zero-based.
 
 <a id="interface-C4Model"></a>
 
-**`C4Model`** · `src/lib/c4_service.py:35-40` · class · ×1 files · ×1 uses
+**`C4Model`** · `src/lib/c4_service.py:35-40` · class · ×1 files · ×2 uses
 
 ```python
 class C4Model(BaseModel)

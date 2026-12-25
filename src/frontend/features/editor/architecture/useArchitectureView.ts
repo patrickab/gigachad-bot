@@ -1,9 +1,11 @@
 // A `.c4` file's view of the project's shared architecture workspace, and the ordered, server-validated writes to it.
+// - A change in a linked folder reads the model again and announces the file, so an open editor of its text follows
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { applyArchitectureOperations, subscribeToChanges, architectureResource } from "@/lib/client"
+import { announceFileChange, applyArchitectureOperations, subscribeToChanges, architectureResource } from "@/lib/client"
 import type { ArchitectureOperation, ArchitectureWorkspace } from "@/lib/domain/architecture"
 import { useResource } from "@/hooks/useResource"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
+import { useFollowFiles } from "@/hooks/useFollowFiles"
 import { errorMessage } from "@/lib/utils"
 import { diffGraph, graphFromView, growFrames, type DiagramGraph, type DiagramNode } from "./diagramGraph"
 
@@ -25,7 +27,7 @@ export function useArchitectureView(slug: string, file: string) {
   const [drafts, setDrafts] = useState<DiagramNode[]>([])
   const [optimistic, setOptimistic] = useState<DiagramGraph | null>(null)
   const inFlightRef = useRef(0)
-  // Another device changed the model during a write, whose answer may predate that change.
+  // The model changed elsewhere during a write, whose answer may predate that change.
   const remoteRef = useRef(false)
 
   // Queues a write; its answer, the whole workspace, replaces the one every window of the project shows.
@@ -63,12 +65,24 @@ export function useArchitectureView(slug: string, file: string) {
   // A window opening on a project another window already shows reads nothing.
   useEffect(() => { if (architectureResource(slug).get() === undefined) read() }, [slug, read])
 
+  const readChange = useCallback(() => {
+    remoteRef.current ||= inFlightRef.current > 0
+    read()
+  }, [read])
+
   // `watchDocumentLists` reads the model again on another device's change; the window joins that read to show its failure.
   useEffect(() => subscribeToChanges((event) => {
     if (event.resource_kind !== "document" || !event.resource_key.startsWith(`graph/${slug}/`)) return
-    remoteRef.current ||= inFlightRef.current > 0
-    read()
-  }), [slug, read])
+    readChange()
+  }), [slug, readChange])
+
+  // A linked folder's sources also change on disk (an agent, git), which no change event reports.
+  const folder = workspace?.folder ?? null
+  useFollowFiles([], () => {
+    architectureResource(slug).invalidate()
+    readChange()
+    if (file) announceFileChange(`graph/${slug}/${file}`)
+  }, folder === null ? [] : [folder])
 
   // How the tree lists `file`, and the view it opens in (a module opens its system's).
   const entry = useMemo(() => workspace?.model.tree.find((candidate) => candidate.path === file) ?? null, [workspace, file])

@@ -580,23 +580,46 @@ test("a call failing unavailable leaves another thread's event stream open and t
   expect({ connects, closes }).toEqual({ connects: 1, closes: 0 });
 });
 
-test("the next call connects anew after an event stream failed unavailable", async () => {
+test("an event stream failing unavailable leaves another thread's stream and pending call on the same connection", async () => {
   let connects = 0;
-  const stream = new FakeEventStream();
+  let closes = 0;
+  const calls: Call[] = [];
+  const failing = new FakeEventStream();
+  const other = new FakeEventStream();
+  const turn = Promise.withResolvers<string>();
+  const engine = fakeEngine(calls, other, {
+    events: (scope: unknown) => {
+      calls.push({ method: "events", args: [scope] });
+      const isFailing = (scope as { session: string }).session === "session-1";
+      return { [Symbol.asyncIterator]: () => (isFailing ? failing : other) };
+    },
+    awaitTurn: () => turn.promise,
+    close: async () => {
+      closes += 1;
+    },
+  });
   const connect = async () => {
     connects += 1;
-    return fakeEngine([], stream);
+    return engine;
   };
   const bridge = createEngineBridge({ connect });
-  const socket = new WebSocket(`ws://${serve(bridge)}${EVENTS_PATH}?all=1`);
-  const { closed } = collectFrames(socket);
-  await opened(socket);
+  const address = serve(bridge);
+  const subscribe = (session: string) => collectFrames(new WebSocket(`ws://${address}${EVENTS_PATH}?session=${session}`));
+  const failed = subscribe("session-1");
+  const kept = subscribe("session-2");
+  const pending = bridge.connection.awaitTurn("turn-1" as Parameters<Engine["awaitTurn"]>[0]);
+  await until(() => eventsCalls(calls).length === 2);
 
-  stream.fail(new EngineError("unavailable", "the connection is lost"));
-  await closed;
+  failing.fail(new EngineError("unavailable", "the store is unreadable"));
+  await failed.closed;
+  other.push(event("cursor-1"));
+  await until(() => kept.frames.length > 0);
+  turn.resolve("done");
   await bridge.connection.harnesses();
 
-  expect(connects).toBe(2);
+  expect(await pending).toBe("done" as never);
+  expect(kept.frames).toEqual([event("cursor-1")]);
+  expect({ connects, closes }).toEqual({ connects: 1, closes: 0 });
 });
 
 test("the next call connects anew after a failed connect", async () => {

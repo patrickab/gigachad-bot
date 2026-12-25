@@ -2,6 +2,7 @@
 // - Settings are registered in `lib/settings/` (per user, per device), not as keys here
 // - `readStorageOrMemory`/`writeStorageOrMemory`: a value `localStorage` refuses (over quota) stays in memory for this
 //   tab and wins over the older stored one, so state the user is editing (composer drafts and chips) never snaps back
+// - An unsaved edit of a file is kept per editor and path until that editor forgets it
 // - `removeStorageUnder`: drops a prefix's keys but the kept ones, to bound caches that would otherwise fill the quota
 
 /** `localStorage.getItem(key)`, null when storage is unavailable. */
@@ -57,4 +58,20 @@ export function writeStorageOrMemory(key: string, value: string | null): void {
   const isStored = readStorage(key) === value
   if (isStored || value === null) unsavedValues.delete(key)
   else unsavedValues.set(key, value)
+}
+
+/** An unsaved edit of a file and the stored text it began from. */
+export interface UnsavedEdit { base: string; text: string }
+
+/** The editors that keep unsaved edits, each under its own keys. */
+export type UnsavedEditor = "mobile-source" | "file-canvas"
+
+export function readUnsavedEdit(editor: UnsavedEditor, path: string): UnsavedEdit | null {
+  const stored = readStorageOrMemory(`${editor}:${path}`)
+  return stored === null ? null : JSON.parse(stored) as UnsavedEdit
+}
+
+/** Keep `edit` as the unsaved one of `path`, null forgets it. */
+export function storeUnsavedEdit(editor: UnsavedEditor, path: string, edit: UnsavedEdit | null): void {
+  writeStorageOrMemory(`${editor}:${path}`, edit && JSON.stringify(edit))
 }

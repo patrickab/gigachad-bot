@@ -38,6 +38,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/mobile/chat/ChatConversation.tsx`](../chat/ChatConversation.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](ThreadConversation.tsx.md)
 - [`src/frontend/features/mobile/thread/TranscriptList.tsx`](TranscriptList.tsx.md)
 
 ## Interfaces
@@ -45,6 +46,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AssistantMessage`](#interface-AssistantMessage) | function | ×1 | ×2 | The agent's reply as markdown; `streaming` while it is still being written. | `src/frontend/features/mobile/thread/transcriptParts.tsx:66-72` |
+| [`NOTICE_TONE`](#interface-NOTICE_TONE) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:231` |
 | [`ReasoningBlock`](#interface-ReasoningBlock) | function | ×1 | ×1 | Reasoning, folded to one "Thinking" row. | `src/frontend/features/mobile/thread/transcriptParts.tsx:105-111` |
 | [`StepGroup`](#interface-StepGroup) | constant | ×1 | ×1 | Consecutive tool calls and thoughts as one row; a single one shows as itself. | `src/frontend/features/mobile/thread/transcriptParts.tsx:292-309` |
 | [`ToolCallRow`](#interface-ToolCallRow) | function | ×1 | ×1 | One tool call as a single row; a tap opens its input (a codemode call's script), output and the calls it made. | `src/frontend/features/mobile/thread/transcriptParts.tsx:170-185` |
@@ -62,6 +64,14 @@ export function AssistantMessage({ text, streaming = false }: { text: string; st
 ```
 
 The agent's reply as markdown; `streaming` while it is still being written.
+
+<a id="interface-NOTICE_TONE"></a>
+
+**`NOTICE_TONE`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:231` · constant · ×1 files · ×1 uses
+
+```tsx
+export const NOTICE_TONE
+```
 
 <a id="interface-ReasoningBlock"></a>
 

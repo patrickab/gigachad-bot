@@ -1,4 +1,4 @@
-// Choosing a canvas in the document picker: it is attached as a picture, or a message says why not.
+// Choosing a canvas in the document picker: it is attached as a picture, with a message on what it leaves out, or a message says why not.
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { act, cleanup, renderHook } from "@testing-library/react"
 import type { ChatInputHandle } from "@/features/chat/composer/ChatInput"
@@ -21,6 +21,14 @@ const WINDOW_ONLY_CANVAS = JSON.stringify({
 const IMAGE_CANVAS = JSON.stringify({
   ...EMPTY_CANVAS,
   frames: [{ id: "image", kind: "image", path: "/repo/image.png", x: 0, y: 0, width: 100, height: 100 }],
+})
+const INK_CANVAS = {
+  ...EMPTY_CANVAS,
+  strokes: [{ id: "stroke", points: [[0, 0, 0.5], [10, 10, 0.5]], color: "#000000", size: 4 }],
+}
+const INK_AND_WINDOW_CANVAS = JSON.stringify({
+  ...INK_CANVAS,
+  attachments: [{ id: "notes", kind: "document", path: "/repo/notes.md", x: 0, y: 0, width: 600, height: 400 }],
 })
 const UPLOADED = { name: "board.jpg" }
 
@@ -53,6 +61,20 @@ it.each([
 
   expect(picker.current.attachError).toContain("board.canvas")
   expect(addAttachment).not.toHaveBeenCalled()
+})
+
+it.each([
+  ["ink and a window", INK_AND_WINDOW_CANVAS, "windows are left out"],
+  ["ink only", JSON.stringify(INK_CANVAS), ""],
+])("attaches a canvas with %s and says what its picture leaves out", async (_case, text, notice) => {
+  loadFileViewerText.mockResolvedValue(text)
+  const picker = renderPicker()
+
+  await act(() => picker.current.handleDocumentSelect("/repo/board.canvas"))
+
+  expect(addAttachment).toHaveBeenCalledWith(UPLOADED)
+  if (notice) expect(picker.current.attachError).toContain(notice)
+  else expect(picker.current.attachError).toBe("")
 })
 
 it("clears the message with the next choice", async () => {

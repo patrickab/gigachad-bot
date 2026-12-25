@@ -39,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadFileViewerText`](#interface-loadFileViewerText) | function | ×10 | ×17 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:69-72` |
-| [`writeRootFile`](#interface-writeRootFile) | function | ×8 | ×8 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:61` |
+| [`loadFileViewerText`](#interface-loadFileViewerText) | function | ×10 | ×17 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:67-70` |
+| [`writeRootFile`](#interface-writeRootFile) | function | ×8 | ×8 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:61-64` |
 | [`listRootFiles`](#interface-listRootFiles) | function | ×4 | ×4 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
 | [`addFileRoot`](#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:30-32` |
-| [`attachRootFile`](#interface-attachRootFile) | function | ×1 | ×1 | Attach a FileRoots file as a live reference: no copy, content is read from the source. | `src/frontend/lib/client/api/fileroots.ts:75-87` |
+| [`attachRootFile`](#interface-attachRootFile) | function | ×1 | ×1 | Attach a FileRoots file as a live reference: no copy, content is read from the source. | `src/frontend/lib/client/api/fileroots.ts:73-85` |
 | [`browseDirectories`](#interface-browseDirectories) | function | ×1 | ×1 | List a backend directory for picking a workspace; `~` is the backend user's home. | `src/frontend/lib/client/api/fileroots.ts:45-47` |
 | [`cloneFileRoot`](#interface-cloneFileRoot) | function | ×1 | ×1 | Clone an https or ssh git link into `~/git/&lt;repository>` on the backend host and mount it. | `src/frontend/lib/client/api/fileroots.ts:35-37` |
 | [`fileRootPaths`](#interface-fileRootPaths) | function | ×1 | ×1 | The absolute paths of the mounts that exist, without listing their files. | `src/frontend/lib/client/api/fileroots.ts:20-23` |
@@ -54,7 +54,7 @@ Facts:
 
 <a id="interface-loadFileViewerText"></a>
 
-**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:69-72` · function · ×10 files · ×17 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:67-70` · function · ×10 files · ×17 uses
 
 ```ts
 export async function loadFileViewerText(path: string): Promise<string>
@@ -64,17 +64,17 @@ Read a file's text content (markdown / unknown-treated-as-text).
 
 <a id="interface-writeRootFile"></a>
 
-**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:61` · function · ×8 files · ×8 uses
+**`writeRootFile`** · `src/frontend/lib/client/api/fileroots.ts:61-64` · function · ×8 files · ×8 uses
 
 ```ts
-export async function writeRootFile(path: string, content: string): Promise<void>
+export async function writeRootFile(path: string, content: string, base: string | undefined): Promise<string | undefined>
 ```
 
 Write a mounted file.
-- Without `base` it is overwritten whatever it holds
 - With `base`, the text `content` was made from, changes the file got since are merged in and the stored text is answered;
   an `ApiError` of status 409 when they cannot be, nothing is written then: they touch the same lines, or the file is a
   `.canvas` or `.ipynb`, which is never merged
+- With `base` undefined, for a caller that does not know that text, the file is overwritten whatever it holds
 
 <a id="interface-listRootFiles"></a>
 
@@ -94,7 +94,7 @@ export async function addFileRoot(path: string): Promise<void>
 
 <a id="interface-attachRootFile"></a>
 
-**`attachRootFile`** · `src/frontend/lib/client/api/fileroots.ts:75-87` · function · ×1 files · ×1 uses
+**`attachRootFile`** · `src/frontend/lib/client/api/fileroots.ts:73-85` · function · ×1 files · ×1 uses
 
 ```ts
 export async function attachRootFile(path: string): Promise<Attachment>

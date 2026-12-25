@@ -48,7 +48,7 @@ Facts:
 | [`ToolFactory`](#interface-ToolFactory) | type | ×13 | ×13 | Every tool module exports one: `processTools`, `webTools`, `intercomTools`, `secretTools`. | `genai-host/src/tools/deps.ts:121` |
 | [`ToolDeps`](#interface-ToolDeps) | type | ×6 | ×14 | What a tool module gets; one instance per genai-host process. | `genai-host/src/tools/deps.ts:12-35` |
 | [`KnownSession`](#interface-KnownSession) | type | ×2 | ×2 |  | `genai-host/src/tools/deps.ts:102-109` |
-| [`Runner`](#interface-Runner) | type | ×2 | ×3 | The reserved `screen` session on a machine; `ssh` is null for the machine gigachad runs on. | `genai-host/src/tools/deps.ts:41-48` |
+| [`Runner`](#interface-Runner) | type | ×2 | ×3 | The reserved session on a machine; `ssh` is null for the machine gigachad runs on. | `genai-host/src/tools/deps.ts:41-48` |
 | [`RunnerRequest`](#interface-RunnerRequest) | type | ×2 | ×3 | What a job needs, as the backend's `lib/machines.py` reads it; `machine` names one instead of the best. | `genai-host/src/tools/deps.ts:38` |
 | [`Widget`](#interface-Widget) | type | ×2 | ×4 | One version of a page `show_widget` shows; `widget` is its id in the thread. | `genai-host/src/tools/deps.ts:90` |
 | [`PluginCall`](#interface-PluginCall) | type | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:59` |
@@ -96,7 +96,7 @@ export type KnownSession
 export type Runner
 ```
 
-The reserved `screen` session on a machine; `ssh` is null for the machine gigachad runs on.
+The reserved session on a machine; `ssh` is null for the machine gigachad runs on.
 
 <a id="interface-RunnerRequest"></a>
 

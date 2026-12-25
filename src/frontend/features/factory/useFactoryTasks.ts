@@ -5,17 +5,14 @@
 // - Trap: `tasks.list` leaves out older finished tasks unless asked with `all`, which costs the host a view of every task ever
 // - Trap: a listed task has no `lastMessage`; only `tasks.get` answers it (`useTaskLastMessage`)
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
-import type { WavesListPart } from "agent-factory/answers"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
-import { callFactory, factoryRead, heldFactoryAnswers, subscribeFactoryReads } from "@/lib/client"
+import { callFactory, factoryRead, FACTORY_VIEWS, heldFactoryAnswers, subscribeFactoryReads } from "@/lib/client"
 import { type FactoryTask, type FactoryTaskDetail, type FactoryTaskStart, type FactoryWave } from "@/lib/domain/factory"
 import { errorMessage } from "@/lib/utils"
 import { FINISHED_STATES, shownState } from "./states"
 
 const NO_TASKS: FactoryTask[] = []
 const NO_WAVES: FactoryWave[] = []
-/** All the board and the task view read of `waves.list`. */
-const WAVE_PARTS = ["waves"] as const satisfies readonly WavesListPart[]
 
 /**
  * Whether the wave list is older than `task`: it lacks the wave of a running task.
@@ -30,16 +27,16 @@ function isAheadOfWaves(task: FactoryTask, waves: FactoryWave[]): boolean {
 /**
  * Tasks of the repo at path `repo`, newest first (started here or from the CLI), and its waves.
  *
- * - The unfinished and the recently finished tasks (the default window of `tasks.list`); with `all` its whole history
+ * - The unfinished and the recently finished tasks (the default window of `tasks.list`), older ones through `useOlderTasks`
  * - Kept current by `useFactoryRead`, for every view of the repo together and only while one is visible
  * - Both lists stay empty until both were read (`isRead`), so no task of a wave shows outside it meanwhile
  * - A running task whose wave is not listed yet is left out until the wave list has it, or failed to be read
  * - `refresh` reads both again, for a change this page made itself
  * - A failed read keeps the last tasks and waves and sets `error`, the next successful one clears it
  */
-export function useFactoryTasks(repo: string, { all = false }: { all?: boolean } = {}): { tasks: FactoryTask[]; waves: FactoryWave[]; error: string | null; isRead: boolean; refresh: () => Promise<void> } {
-  const { answer: taskList, error: tasksError, refresh: refreshTasks } = useFactoryRead("tasks.list", all ? { repo, all } : { repo })
-  const { answer: waveList, error: wavesError, refresh: refreshWaves } = useFactoryRead("waves.list", { repo, parts: WAVE_PARTS })
+export function useFactoryTasks(repo: string): { tasks: FactoryTask[]; waves: FactoryWave[]; error: string | null; isRead: boolean; refresh: () => Promise<void> } {
+  const { answer: taskList, error: tasksError, refresh: refreshTasks } = useFactoryRead(FACTORY_VIEWS.board.tasks(repo))
+  const { answer: waveList, error: wavesError, refresh: refreshWaves } = useFactoryRead(FACTORY_VIEWS.board.waves(repo))
   const waves = waveList?.waves
   const isRead = taskList !== undefined && waves !== undefined
   const hasWavesFailure = wavesError !== null
@@ -55,7 +52,7 @@ export function useFactoryTasks(repo: string, { all = false }: { all?: boolean }
 
 /** The finished tasks of `repo` that `current` (its default list) lacks, read only while `isWanted`; `isLoading` until the first answer. */
 export function useOlderTasks(repo: string, current: FactoryTask[], isWanted: boolean): { olderTasks: FactoryTask[]; isLoading: boolean; error: string | null; refresh: () => Promise<void> } {
-  const { answer, error, refresh } = useFactoryRead("tasks.list", isWanted ? { repo, all: true } : null)
+  const { answer, error, refresh } = useFactoryRead(isWanted ? FACTORY_VIEWS.olderTasks.tasks(repo) : null)
   const olderTasks = useMemo(() => {
     if (answer === undefined) return NO_TASKS
     const currentIds = new Set(current.map((task) => task.id))
@@ -174,7 +171,7 @@ function setLaunches(repo: string, update: (current: FactoryLaunch[]) => Factory
 /** Start a task and wait for the core to accept it; rejects with its refusal. The list holds the task afterwards, if it can be read. */
 export async function startTask(body: FactoryTaskStart): Promise<void> {
   await callFactory<FactoryTask>("tasks.start", { ...body })
-  await factoryRead("tasks.list", { repo: body.repo }).refresh()
+  await factoryRead(FACTORY_VIEWS.board.tasks(body.repo)).refresh()
 }
 
 async function runLaunch(launch: FactoryLaunch): Promise<void> {

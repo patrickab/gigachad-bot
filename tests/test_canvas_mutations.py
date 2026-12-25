@@ -4,19 +4,21 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 import json
 from threading import Barrier
-from uuid import UUID, uuid4
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
+from psycopg import Cursor
 from psycopg_pool import ConnectionPool
 import pytest
 
-from backend.routes.canvases import router, stream_canvas, submit_mutations
+from backend.routes.canvases import follow_canvas, router, stream_batches, submit_mutations
 from backend.routes.deps import get_canvas_store
 from backend.routes.schemas import CanvasMutationBatchRequest
 from backend.sync import ChangeBroker
 from lib.canvas_store import CanvasMutation, CanvasMutationStore, InvalidCanvasSnapshot
 from lib.changes import UserScope
+from lib.db_schema import SCHEMA_DIRECTORY
 from tests.conftest import create_user
 
 pytestmark = pytest.mark.usefixtures("clean_database")
@@ -86,6 +88,72 @@ def test_retried_mutations_are_acknowledged_at_their_original_revision(postgres_
         (2, [second.mutation_id]),
     ]
     assert [text["text"] for text in store.snapshot(key)[0]["texts"]] == ["first", "second"]
+
+
+def test_apply_runs_as_many_statements_for_a_large_batch_as_for_a_small_one(postgres_pool, monkeypatch):
+    user_id = create_user(postgres_pool, "batch@example.test")
+    key = "notes/board.canvas"
+    _canvas(postgres_pool, user_id, key, EMPTY)
+    store = CanvasMutationStore(UserScope(postgres_pool, user_id))
+    statements = []
+    execute = Cursor.execute
+
+    def counting_execute(cursor, query, *args, **kwargs):
+        statements.append(query)
+        return execute(cursor, query, *args, **kwargs)
+
+    monkeypatch.setattr(Cursor, "execute", counting_execute)
+
+    def statement_count(batch_size: int) -> int:
+        statements.clear()
+        store.apply(key, [_text(str(index)) for index in range(batch_size)])
+        return len(statements)
+
+    assert statement_count(1) == statement_count(100)
+
+
+def test_a_batch_ends_like_its_mutations_applied_one_by_one(postgres_pool):
+    user_id = create_user(postgres_pool, "mixed@example.test")
+    store = CanvasMutationStore(UserScope(postgres_pool, user_id))
+
+    def mutation(key: str, label: str, kind: str, entity_id: str, entity: str = "text") -> CanvasMutation:
+        value = {"text": label, "width": 1, "height": 1} if kind == "upsert" else None
+        return CanvasMutation(uuid5(NAMESPACE_URL, f"{key}:{label}"), kind, entity, entity_id, value)
+
+    def run(key: str, one_by_one: bool) -> tuple[dict, int, list]:
+        _canvas(postgres_pool, user_id, key, EMPTY)
+        retried = mutation(key, "retried", "upsert", "a")
+        store.apply(key, [retried, mutation(key, "other", "upsert", "b")])
+        recreated = mutation(key, "recreated", "upsert", "a")
+        batch = [
+            mutation(key, "replaced", "upsert", "a"),
+            retried,
+            mutation(key, "new", "upsert", "c"),
+            mutation(key, "deleted", "delete", "a"),
+            recreated,
+            recreated,
+            mutation(key, "gone", "delete", "c"),
+            mutation(key, "never there", "delete", "d"),
+            mutation(key, "drawn", "upsert", "s", "stroke"),
+            mutation(key, "framed", "upsert", "f", "frame"),
+            mutation(key, "changed", "upsert", "b"),
+        ]
+        for part in [[item] for item in batch] if one_by_one else [batch]:
+            store.apply(key, part)
+        log = [
+            (item.kind, item.entity, item.entity_id, item.value)
+            for replayed in store.replay(key, 0)
+            for item in replayed.mutations
+        ]
+        document, revision = store.snapshot(key)
+        return document, revision, log
+
+    document, revision, log = run("notes/batched.canvas", one_by_one=False)
+    single_document, _, single_log = run("notes/single.canvas", one_by_one=True)
+
+    assert (document, log) == (single_document, single_log)
+    assert revision == 2
+    assert [text["text"] for text in document["texts"]] == ["changed", "recreated"]
 
 
 def test_legacy_canvas_reads_with_the_ids_its_first_write_persists(postgres_pool):
@@ -179,12 +247,52 @@ def test_canvas_access_is_user_scoped(postgres_pool):
 
     for attempt in (
         submit_mutations(key, CanvasMutationBatchRequest(mutations=[]), store),
-        stream_canvas(key, sinceRevision=0, scope=scope),
+        follow_canvas(scope, key, 0),
     ):
         with pytest.raises(HTTPException) as error:
             asyncio.run(attempt)
         assert error.value.status_code == 404
     assert _stored(postgres_pool, alice, key) == json.dumps(EMPTY).encode()
+
+
+def _logged_revisions(pool: ConnectionPool, key: str) -> list[int]:
+    with pool.connection() as connection:
+        rows = connection.execute(
+            "SELECT revision FROM canvas_mutations WHERE canvas_key = %s ORDER BY revision", (key,)
+        ).fetchall()
+    return [revision for revision, in rows]
+
+
+def _age_log(pool: ConnectionPool) -> None:
+    with pool.connection() as connection:
+        connection.execute("UPDATE canvas_mutations SET created_at = created_at - interval '31 days'")
+
+
+async def test_old_log_rows_go_with_the_next_batch_and_a_follower_below_them_is_told_to_resync(postgres_pool):
+    user_id = create_user(postgres_pool, "alice@example.test")
+    key, idle = "notes/board.canvas", "notes/idle.canvas"
+    _canvas(postgres_pool, user_id, key, EMPTY)
+    _canvas(postgres_pool, user_id, idle, EMPTY)
+    scope = UserScope(postgres_pool, user_id)
+    store = CanvasMutationStore(scope)
+    store.apply(key, [_text("from before the change")])
+    # Take the schema back to before the retention, then run its step over the row that exists.
+    with postgres_pool.connection() as connection:
+        connection.execute("ALTER TABLE canvas_mutations DROP COLUMN is_prunable")
+        connection.execute((SCHEMA_DIRECTORY / "0041_canvas_mutation_retention.sql").read_text())
+    store.apply(key, [_text("old")])
+    store.apply(idle, [_text("newest of an idle canvas")])
+    _age_log(postgres_pool)
+
+    store.apply(key, [_text("recent")])
+
+    assert _logged_revisions(postgres_pool, key) == [1, 3]
+    assert _logged_revisions(postgres_pool, idle) == [1]
+    assert store.replay(key, 0) is None
+    assert store.replay(key, 1) is None
+    assert [batch.revision for batch in store.replay(key, 2)] == [3]
+    events = stream_batches(await follow_canvas(scope, key, 1)).body_iterator
+    assert [event["event"] async for event in events] == ["resync"]
 
 
 async def test_canvas_stream_replays_then_delivers_live_batches(postgres_pool, database_url, monkeypatch):
@@ -199,7 +307,7 @@ async def test_canvas_stream_replays_then_delivers_live_batches(postgres_pool, d
     monkeypatch.setattr("backend.routes.canvases.get_change_broker", lambda: broker)
     await broker.start(database_url)
     try:
-        events = (await stream_canvas(key, sinceRevision=0, scope=UserScope(postgres_pool, user_id))).body_iterator
+        events = stream_batches(await follow_canvas(UserScope(postgres_pool, user_id), key, 0)).body_iterator
         first = json.loads((await asyncio.wait_for(anext(events), timeout=5))["data"])
         for _ in range(40):
             with postgres_pool.connection() as connection:

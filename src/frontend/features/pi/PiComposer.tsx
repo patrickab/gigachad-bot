@@ -157,6 +157,10 @@ interface PiComposerProps {
   running: boolean
   disabled: boolean
   commands: PiCommand[]
+  /** Whether `commands` are still on their way: the `/` menu says so. */
+  areCommandsLoading?: boolean
+  /** Each edit the user types, for an owner that loads `commands` only then. */
+  onType?: () => void
   dialog: ExtensionDialog | undefined
   /** The messages the agent has not read yet, nearest above the draft. */
   pending?: ReactNode
@@ -191,7 +195,7 @@ interface PiComposerProps {
 // The `terminal` tool's status line, "<n> running": shown inline next to the repo, it opens the floating terminal on the thread's processes
 const RUNNING_PROCESSES_STATUS = "agent-proc"
 
-export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, dialog, pending, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
+export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, areCommandsLoading = false, onType, dialog, pending, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
   const ownInputRef = useRef<ChatInputHandle>(null)
   const inputRef = ownerInputRef ?? ownInputRef
   const draftKey = piDraftKey(sessionKey)
@@ -200,7 +204,7 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
   const chips = useComposerChips(draftKey)
   const [, setDraft] = useComposerDraft(draftKey)
   const files = useScopeFiles(fileScope)
-  const { complete, commandNames } = useSkillCommands(commands, files)
+  const { complete, commandNames, completionNote } = useSkillCommands(commands, files, areCommandsLoading)
   const picker = useMemo(() => dialogPicker(dialog, onAnswerDialog), [dialog, onAnswerDialog])
   const textDialog = dialog && (dialog.method === "input" || dialog.method === "editor") ? dialog : undefined
   /** Set while an Alt+Enter keydown passes through `ChatInput`, so its send queues a follow-up. */
@@ -331,6 +335,8 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
         toolsMenu={false}
         placeholder={textDialog && textDialog.method === "input" ? textDialog.placeholder ?? "Message" : "Message"}
         complete={textDialog ? undefined : complete}
+        completionNote={completionNote}
+        onType={onType}
         commandNames={commandNames}
         picker={picker}
         storeVideo={storeVideo}

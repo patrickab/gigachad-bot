@@ -16,7 +16,6 @@ One factory task on the phone (`/m/task`): its session, brief, handoff and chang
 - [`src/frontend/features/factory/taskBrief.ts`](../../factory/taskBrief.ts.md)
 - [`src/frontend/features/factory/taskReview.ts`](../../factory/taskReview.ts.md)
 - [`src/frontend/features/factory/useFactoryTasks.ts`](../../factory/useFactoryTasks.ts.md)
-- [`src/frontend/features/factory/useTaskDiff.ts`](../../factory/useTaskDiff.ts.md)
 - [`src/frontend/features/factory/useTaskSession.ts`](../../factory/useTaskSession.ts.md)
 - [`src/frontend/features/factory/useTaskTimeline.ts`](../../factory/useTaskTimeline.ts.md)
 - [`src/frontend/features/mobile/MobileComposer.tsx`](../MobileComposer.tsx.md)
@@ -37,11 +36,11 @@ One factory task on the phone (`/m/task`): its session, brief, handoff and chang
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskScreen`](#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:38-105` |
+| [`TaskScreen`](#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:37-103` |
 
 <a id="interface-TaskScreen"></a>
 
-**`TaskScreen`** · `src/frontend/features/mobile/factory/TaskScreen.tsx:38-105` · function · ×1 files · ×1 uses
+**`TaskScreen`** · `src/frontend/features/mobile/factory/TaskScreen.tsx:37-103` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskScreen({ repo, taskId }: { repo: string; taskId: string })

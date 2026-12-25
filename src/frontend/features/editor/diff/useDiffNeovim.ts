@@ -14,12 +14,12 @@ export function useDiffNeovim(root: string, onReturn: () => void) {
   const [editError, setEditError] = useState("")
   // The file's text as last read or written, so the echo of this editor's own save is not pushed back
   const diskText = useRef<string | null>(null)
-  const session = useNeovimTerminal(editing, async (text) => {
+  const session = useNeovimTerminal(editing, async (text, _path, base) => {
     if (!editing) throw new Error("No file selected")
-    await writeRootFile(editing.path, text)
-    diskText.current = text
-    setEditing((current) => current?.key === editing.key ? { ...current, content: text } : current)
-    return text
+    const stored = await writeRootFile(editing.path, text, base) ?? text
+    diskText.current = stored
+    setEditing((current) => current?.key === editing.key ? { ...current, content: stored } : current)
+    return stored
   }, () => {
     setEditing(null)
     onReturn()

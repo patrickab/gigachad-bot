@@ -113,6 +113,13 @@ test.each([
   ["The limit is 429 requests", 502],
   ["Invalid response: Mistral API error (404): no such model", 502],
   ["Stream ended early (429): retry", 502],
+  ['{"error":{"code":400,"message":"bad request","status":"INVALID_ARGUMENT"}}', 400],
+  ['{"error":{"code":404,"message":"no such model","status":"NOT_FOUND"}}', 404],
+  ['{"error":{"code":429,"message":"quota","status":"RESOURCE_EXHAUSTED"}}', 429],
+  ['{"error":{"message":"no code"}}', 502],
+  ['{"error":{"code":"429"}}', 502],
+  ['{"error":{"code":200}}', 502],
+  ["null", 502],
 ])("the refusal %p has status %p", async (refusal, status) => {
   const refuse = () => {
     throw new Error(refusal);

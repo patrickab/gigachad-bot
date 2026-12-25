@@ -235,7 +235,7 @@ export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDism
     <article aria-label={card.title} className="flex min-w-0 flex-col gap-3 px-2 text-[11px] text-ink-muted">
       <header className="flex min-w-0 flex-col gap-1">
         <RecordRow entry={recordOf(card)} actions={actions}
-          extraButtons={card.kind === "idea" && <ParkToggle idea={card.idea} actions={actions} />}>
+          extraButtons={<ParkToggle card={card} actions={actions} />}>
           <h2 className="min-w-0 flex-1 break-words text-sm font-semibold text-ink">{card.title}</h2>
         </RecordRow>
         <div className={cn(ROW_CLASS, "flex-wrap")}>

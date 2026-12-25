@@ -69,6 +69,9 @@ export type Machine = components["schemas"]["Machine"]
 export type MachineStatus = components["schemas"]["MachineStatus"]
 export type HostChoice = components["schemas"]["HostChoice"]
 
+/** Tells hosts of one name apart. */
+export const hostKey = (host: HostChoice): string => host.address ?? host.name
+
 /** The hosts of the network, each asked now whether its gigachad answers. */
 export async function fetchHosts(signal?: AbortSignal): Promise<HostChoice[]> {
   return dataOf(apiClient.GET("/api/machines/hosts", { signal }))

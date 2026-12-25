@@ -20,7 +20,7 @@ beforeEach(() => {
   api.fetchHosts.mockResolvedValue([])
   api.fetchMachines.mockResolvedValue([HERE, CUBE])
   api.fetchMachineStatuses.mockResolvedValue([
-    { ...STATUS, id: "desk.ts.net", gpus: [], problem: "needs screen" },
+    { ...STATUS, id: "desk.ts.net", gpus: [], problem: "needs tmux" },
     { ...STATUS, id: "me@cube", gpus: [{ index: 0, name: "GTX 1080 Ti", memory_total_mb: 11264, memory_free_mb: 11264, busy_share: 0, reserved: true }] },
   ])
   api.saveMachines.mockImplementation(async (machines: unknown) => machines)
@@ -34,7 +34,7 @@ afterEach(() => {
 describe("MachinesWindow", () => {
   it("shows what each machine has free or why it takes no work", async () => {
     render(<MachinesWindow onClose={() => {}} />)
-    expect(await screen.findByText("needs screen")).toBeTruthy()
+    expect(await screen.findByText("needs tmux")).toBeTruthy()
     for (const text of ["1 reserved", "5/6 free", "64 GB free", "0/1 free"]) expect(screen.getAllByText(text).length).toBeGreaterThan(0)
   })
 

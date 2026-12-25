@@ -49,6 +49,7 @@ Facts:
 - [`src/lib/references.py`](references.py.md)
 - [`src/lib/sandbox_service.py`](sandbox_service.py.md)
 - [`src/lib/sandbox_store.py`](sandbox_store.py.md)
+- [`src/lib/settings_sync.py`](settings_sync.py.md)
 - [`src/lib/workbench/links.py`](workbench/links.py.md)
 
 ## Interfaces
@@ -63,26 +64,25 @@ Facts:
 | [`ATTACHMENT`](#interface-ATTACHMENT) | constant | ×3 | ×6 |  | `src/lib/storage_namespace.py:18` |
 | [`CHAT`](#interface-CHAT) | constant | ×3 | ×15 |  | `src/lib/storage_namespace.py:15` |
 | [`MINERU`](#interface-MINERU) | constant | ×3 | ×5 |  | `src/lib/storage_namespace.py:25` |
+| [`PROMPT`](#interface-PROMPT) | constant | ×3 | ×13 |  | `src/lib/storage_namespace.py:20` |
 | [`SANDBOX`](#interface-SANDBOX) | constant | ×3 | ×6 |  | `src/lib/storage_namespace.py:26` |
 | [`pdf_stem`](#interface-pdf_stem) | function | ×3 | ×6 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage_namespace.py:74-76` |
 | [`upload_id`](#interface-upload_id) | function | ×3 | ×7 | `&lt;chat id>/&lt;name>` of the chat upload at *key*, None for any other key. | `src/lib/storage_namespace.py:111-121` |
 | [`DEFAULT_SANDBOX_SCOPE`](#interface-DEFAULT_SANDBOX_SCOPE) | constant | ×2 | ×3 |  | `src/lib/storage_namespace.py:35` |
+| [`MODEL`](#interface-MODEL) | constant | ×2 | ×7 |  | `src/lib/storage_namespace.py:23` |
 | [`PROJECT`](#interface-PROJECT) | constant | ×2 | ×6 |  | `src/lib/storage_namespace.py:16` |
 | [`PROJECTS_META`](#interface-PROJECTS_META) | constant | ×2 | ×7 |  | `src/lib/storage_namespace.py:34` |
 | [`PROJECT_JSON`](#interface-PROJECT_JSON) | constant | ×2 | ×4 |  | `src/lib/storage_namespace.py:31` |
-| [`PROMPT`](#interface-PROMPT) | constant | ×2 | ×8 |  | `src/lib/storage_namespace.py:20` |
 | [`WORKBENCH_CHATS`](#interface-WORKBENCH_CHATS) | constant | ×2 | ×4 |  | `src/lib/storage_namespace.py:30` |
 | [`architecture_prefix`](#interface-architecture_prefix) | function | ×2 | ×2 | One LikeC4 workspace per project: its `.c4` sources plus `.likec4/` saved layouts. | `src/lib/storage_namespace.py:90-92` |
 | [`chat_upload_prefix`](#interface-chat_upload_prefix) | function | ×2 | ×2 | Attachment prefix for a chat, project-scoped when *slug* is given. | `src/lib/storage_namespace.py:95-100` |
 | [`library_markdown`](#interface-library_markdown) | function | ×2 | ×4 | MinerU markdown extracted from the library PDF with *stem*. | `src/lib/storage_namespace.py:79-81` |
 | [`parse_sandbox_key`](#interface-parse_sandbox_key) | function | ×2 | ×3 | The parts of a sandbox manifest or run key, None for any other key. | `src/lib/storage_namespace.py:162-167` |
-| [`project_document`](#interface-project_document) | function | ×2 | ×4 |  | `src/lib/storage_namespace.py:49-50` |
 | [`project_document_prefix`](#interface-project_document_prefix) | function | ×2 | ×3 |  | `src/lib/storage_namespace.py:53-54` |
 | [`sandbox_asset`](#interface-sandbox_asset) | function | ×2 | ×6 | Content-addressed asset key shared across all chats. | `src/lib/storage_namespace.py:172-174` |
 | [`sandbox_scope`](#interface-sandbox_scope) | function | ×2 | ×2 |  | `src/lib/storage_namespace.py:124-125` |
 | [`MEMORY`](#interface-MEMORY) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:22` |
 | [`META_JSON`](#interface-META_JSON) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:33` |
-| [`MODEL`](#interface-MODEL) | constant | ×1 | ×2 |  | `src/lib/storage_namespace.py:23` |
 | [`PDF_ANNOTATION`](#interface-PDF_ANNOTATION) | constant | ×1 | ×5 |  | `src/lib/storage_namespace.py:27` |
 | [`WORKBENCH`](#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/lib/storage_namespace.py:28` |
 | [`chat_upload`](#interface-chat_upload) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:107-108` |
@@ -90,6 +90,7 @@ Facts:
 | [`pdf_annotations`](#interface-pdf_annotations) | function | ×1 | ×2 | Annotation canvas of a PDF, keyed by the SHA-256 of its bytes. | `src/lib/storage_namespace.py:177-179` |
 | [`project_attachment_prefix`](#interface-project_attachment_prefix) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:103-104` |
 | [`project_dir`](#interface-project_dir) | function | ×1 | ×5 | A project's directory of chats in the chat namespace. Rejects empty slugs and anything with a path separator. | `src/lib/storage_namespace.py:62-66` |
+| [`project_document`](#interface-project_document) | function | ×1 | ×3 |  | `src/lib/storage_namespace.py:49-50` |
 | [`sandbox_active`](#interface-sandbox_active) | function | ×1 | ×2 |  | `src/lib/storage_namespace.py:132-133` |
 | [`sandbox_manifest`](#interface-sandbox_manifest) | function | ×1 | ×3 |  | `src/lib/storage_namespace.py:144-145` |
 | [`sandbox_manifest_prefix`](#interface-sandbox_manifest_prefix) | function | ×1 | ×1 |  | `src/lib/storage_namespace.py:148-149` |
@@ -166,6 +167,14 @@ CHAT
 MINERU
 ```
 
+<a id="interface-PROMPT"></a>
+
+**`PROMPT`** · `src/lib/storage_namespace.py:20` · constant · ×3 files · ×13 uses
+
+```python
+PROMPT
+```
+
 <a id="interface-SANDBOX"></a>
 
 **`SANDBOX`** · `src/lib/storage_namespace.py:26` · constant · ×3 files · ×6 uses
@@ -204,6 +213,14 @@ It leaves out the project slug: a chat's message names the slug of upload time, 
 DEFAULT_SANDBOX_SCOPE
 ```
 
+<a id="interface-MODEL"></a>
+
+**`MODEL`** · `src/lib/storage_namespace.py:23` · constant · ×2 files · ×7 uses
+
+```python
+MODEL
+```
+
 <a id="interface-PROJECT"></a>
 
 **`PROJECT`** · `src/lib/storage_namespace.py:16` · constant · ×2 files · ×6 uses
@@ -226,14 +243,6 @@ PROJECTS_META
 
 ```python
 PROJECT_JSON
-```
-
-<a id="interface-PROMPT"></a>
-
-**`PROMPT`** · `src/lib/storage_namespace.py:20` · constant · ×2 files · ×8 uses
-
-```python
-PROMPT
 ```
 
 <a id="interface-WORKBENCH_CHATS"></a>
@@ -284,14 +293,6 @@ def parse_sandbox_key(key: str) -> SandboxKey | None
 
 The parts of a sandbox manifest or run key, None for any other key.
 
-<a id="interface-project_document"></a>
-
-**`project_document`** · `src/lib/storage_namespace.py:49-50` · function · ×2 files · ×4 uses
-
-```python
-def project_document(slug: str, name: str) -> str
-```
-
 <a id="interface-project_document_prefix"></a>
 
 **`project_document_prefix`** · `src/lib/storage_namespace.py:53-54` · function · ×2 files · ×3 uses
@@ -332,14 +333,6 @@ MEMORY
 
 ```python
 META_JSON
-```
-
-<a id="interface-MODEL"></a>
-
-**`MODEL`** · `src/lib/storage_namespace.py:23` · constant · ×1 files · ×2 uses
-
-```python
-MODEL
 ```
 
 <a id="interface-PDF_ANNOTATION"></a>
@@ -403,6 +396,14 @@ def project_dir(slug: str) -> str
 ```
 
 A project's directory of chats in the chat namespace. Rejects empty slugs and anything with a path separator.
+
+<a id="interface-project_document"></a>
+
+**`project_document`** · `src/lib/storage_namespace.py:49-50` · function · ×1 files · ×3 uses
+
+```python
+def project_document(slug: str, name: str) -> str
+```
 
 <a id="interface-sandbox_active"></a>
 

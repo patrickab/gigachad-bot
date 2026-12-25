@@ -1,6 +1,8 @@
 /**
  * The viewer's document builder: a repository snapshot as the graph of files and directories the page draws.
  *
+ * - The nodes hold no views; `viewsHash` stands for them, since the page drops its kept pages and search index only
+ *   when the graph's JSON text changes
  * - A file node's `bytes` is its working-tree size, stat'ed by readMapGraph next to the snapshot read
  * - graphOf is pure and deterministic: the same snapshot gives the same JSON text (the page's change detection rests on it)
  * - Sorting is by code unit, never locale, so the order is the same on every machine
@@ -8,18 +10,21 @@
  * - A repository is read by its name only as an entry of `listRepositories`, selected by equality: the name is never
  *   joined into a path. An unknown or unavailable name throws `RepositoryNotFoundError`, any other failure is a failed read
  * - A node's page is the view of ts/views at detail full (`readMapViews`, or one read snapshot for the server and the export); a node id that names no directory (resp. file) of the map throws `NodeNotFoundError`
- * - The search index is derived from the graph's nodes, so its ids and summaries are the graph's; its text leaves out
+ * - The search index has the ids and summaries of the graph's nodes; its text comes from the snapshot and leaves out
  *   path and summary, which the client ranks from `id` and `summary`
  * - createRepositoryReader (the server's) keeps one snapshot per repository and answers the graph, pages and the
  *   search index from it while a stat fingerprint, taken before the read, still matches: the git index and .repomapignore (the
  *   tree's file list), every tree file (lstat: inode, size, mtime, ctime) and every store file but the parse cache.
  *   Anything else a snapshot depended on would need adding to the fingerprint, or every answer goes stale
+ *   - A graph's revision hashes that fingerprint; a request holding the current one gets no graph and none is built
  *   - Trap: a write within the file system's timestamp granularity that keeps the size, during a read, goes unseen
+ * - A repository's summary is `summarizeGraph` of client-lib.ts over its graph, without file sizes; it shares the
+ *   graph's revision
  * - Used by server.ts and export.ts; imports repo-map through ts/index.ts, except the projections of ts/views/views.ts
  *   (a directory's state, a directory's view, a file's views and interface rows), their one home, the module tree
  *   read, the missing-file check and the parse cache's directory name; the shapes live in types.ts
  */
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Dirent } from "node:fs";
 import { lstat, readdir, readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -29,7 +34,8 @@ import type { ContentHash, DirectoryView, FileView, KnownRepository, MapViewEntr
 import { isMissingFileError } from "../module-map/module-lines.ts";
 import { readTree } from "../module-map/tree.ts";
 import { directoryMapViewOf, directoryStateOf, fullFileMapViewOf, interfacesOfFile } from "../views/views.ts";
-import type { DirectoryNode, FileNode, MapEdge, MapGraph, MapNode, NodePage, SearchEntry, SearchIndex } from "./types.ts";
+import { type RepositorySummary, summarizeGraph } from "./client-lib.ts";
+import type { DirectoryNode, FileNode, MapEdge, MapGraph, MapNode, NodePage, SearchIndex } from "./types.ts";
 
 const ROOT_DIRECTORY_ID = "/";
 const GIT_ENTRY = ".git";
@@ -71,7 +77,7 @@ function afterFirstLine(text: string): string {
 
 function directoryNode(directory: DirectoryView): DirectoryNode {
   const summary = directory.overview === null ? null : firstLine(directory.overview.text);
-  return { id: directoryId(directory.path), path: directory.path, state: directoryStateOf(directory.overview), summary, kind: "directory", directory };
+  return { id: directoryId(directory.path), path: directory.path, state: directoryStateOf(directory.overview), summary, kind: "directory" };
 }
 
 function compareEdges(left: MapEdge, right: MapEdge): number {
@@ -81,7 +87,7 @@ function compareEdges(left: MapEdge, right: MapEdge): number {
 /** The snapshot as the viewer's document of the repository named `repository`; `bytesByPath` sizes the files it holds. */
 export function graphOf(snapshot: RepositorySnapshot, repository: string, bytesByPath: ReadonlyMap<string, number> = new Map()): MapGraph {
   const fileNodes = snapshot.files.map((file): FileNode => {
-    const node: FileNode = { id: file.path, path: file.path, state: file.status.state, summary: file.summary, kind: "file", file };
+    const node: FileNode = { id: file.path, path: file.path, state: file.status.state, summary: file.summary, kind: "file" };
     const bytes = bytesByPath.get(file.path);
     if (bytes !== undefined) node.bytes = bytes;
     return node;
@@ -96,7 +102,13 @@ export function graphOf(snapshot: RepositorySnapshot, repository: string, bytesB
   );
   const edges = [...containsEdges, ...importsEdges].sort(compareEdges);
 
-  return { repository, nodes, edges, parseErrorFileCount: snapshot.diagnostics.parseErrorFiles.length };
+  return { repository, nodes, edges, parseErrorFileCount: snapshot.diagnostics.parseErrorFiles.length, viewsHash: viewsHashOf(snapshot) };
+}
+
+/** The sha256 of the snapshot's file and directory views, in path order. */
+function viewsHashOf(snapshot: RepositorySnapshot): string {
+  const views = [snapshot.files, snapshot.directories].map((kind) => [...kind].sort((left, right) => compareByCodeUnit(left.path, right.path)));
+  return createHash("sha256").update(JSON.stringify(views)).digest("hex");
 }
 
 /** A file's searchable text: its note's description, entry and list lines, and its interface rows' names and descriptions. */
@@ -110,15 +122,14 @@ function fileSearchText(file: FileView, snapshot: RepositorySnapshot): string {
   return [...noteParts, ...interfaceParts].filter((part) => part !== "").join("\n");
 }
 
-function searchEntryOf(node: MapNode, snapshot: RepositorySnapshot): SearchEntry {
-  const text = node.kind === "file" ? fileSearchText(node.file, snapshot) : afterFirstLine(node.directory.overview?.text ?? "");
-  return { id: node.id, summary: node.summary, text };
-}
-
 /** The search index of the snapshot: one entry per node of its graph, in the graph's order. */
 export function searchIndexOf(snapshot: RepositorySnapshot, repository: string): SearchIndex {
+  const textById = new Map([
+    ...snapshot.files.map((file) => [file.path, fileSearchText(file, snapshot)] as const),
+    ...snapshot.directories.map((directory) => [directoryId(directory.path), afterFirstLine(directory.overview?.text ?? "")] as const),
+  ]);
   const { nodes } = graphOf(snapshot, repository);
-  return { repository, entries: nodes.map((node) => searchEntryOf(node, snapshot)) };
+  return { repository, entries: nodes.map(({ id, summary }) => ({ id, summary, text: textById.get(id)! })) };
 }
 
 /** The name is no known repository, or the repository is not available: nothing to read, unlike a failed read. */
@@ -225,9 +236,25 @@ export async function readRepositorySearchIndex(name: string, root?: string): Pr
   return searchIndexOf(snapshot, repository.name);
 }
 
+/**
+ * A repository's graph and the revision naming it; `graph` is null when the asker already holds that revision.
+ * The revision only decides whether a graph is sent: it may move while the map stays the same.
+ */
+export interface RevisionedGraph {
+  revision: string;
+  graph: MapGraph | null;
+}
+
+/** A repository's summary under the revision of its graph; `summary` is null when the asker already holds that revision. */
+export interface RevisionedSummary {
+  revision: string;
+  summary: RepositorySummary | null;
+}
+
 /** The documents of the repositories listed under one root, each answer equal to a fresh read at its request. */
 export interface RepositoryReader {
-  graph(name: string): Promise<MapGraph>;
+  graph(name: string, heldRevision?: string): Promise<RevisionedGraph>;
+  summary(name: string, heldRevision?: string): Promise<RevisionedSummary>;
   page(name: string, nodeId: string): Promise<NodePage>;
   searchIndex(name: string): Promise<SearchIndex>;
 }
@@ -251,6 +278,8 @@ interface KeptRead {
  */
 export function createRepositoryReader(root?: string): RepositoryReader {
   const keptReads = new Map<string, Promise<KeptRead>>();
+  // Part of every revision: a restarted server may build another graph from the same files
+  const readerId = randomUUID();
 
   async function listedRepository(name: string): Promise<KnownRepository> {
     try {
@@ -281,11 +310,22 @@ export function createRepositoryReader(root?: string): RepositoryReader {
     return readAndKeep(repository);
   }
 
+  async function revisionedRead(name: string, heldRevision: string | undefined) {
+    const repository = await listedRepository(name);
+    const { snapshot, fingerprint } = await currentRead(repository);
+    const revision = createHash("sha256").update(readerId + fingerprint).digest("hex");
+    return { repository, snapshot, revision, isHeld: revision === heldRevision };
+  }
+
   return {
-    async graph(name) {
-      const repository = await listedRepository(name);
-      const { snapshot } = await currentRead(repository);
-      return graphOf(snapshot, repository.name, await fileSizesOf(repository.checkoutDir, snapshot));
+    async graph(name, heldRevision) {
+      const { repository, snapshot, revision, isHeld } = await revisionedRead(name, heldRevision);
+      if (isHeld) return { revision, graph: null };
+      return { revision, graph: graphOf(snapshot, repository.name, await fileSizesOf(repository.checkoutDir, snapshot)) };
+    },
+    async summary(name, heldRevision) {
+      const { repository, snapshot, revision, isHeld } = await revisionedRead(name, heldRevision);
+      return { revision, summary: isHeld ? null : summarizeGraph(graphOf(snapshot, repository.name)) };
     },
     async page(name, nodeId) {
       const repository = await listedRepository(name);

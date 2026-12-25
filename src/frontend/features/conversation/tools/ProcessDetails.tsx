@@ -26,8 +26,8 @@ export function ProcessSummary({ messageCount, toolCallCount }: { messageCount: 
   )
 }
 
-/** Folded "Process details · N messages · M tool calls" toggle; `children` renders only while expanded. `forceOpen` holds it open. */
-export function ProcessDetails({ messageCount, toolCallCount, forceOpen = false, children }: { messageCount: number; toolCallCount: number; forceOpen?: boolean; children: () => ReactNode }): JSX.Element {
+/** Folded "Process details · N messages · M tool calls" toggle; `children` renders only while expanded, `folded` below the toggle only while not. `forceOpen` holds it open. */
+export function ProcessDetails({ messageCount, toolCallCount, forceOpen = false, folded, children }: { messageCount: number; toolCallCount: number; forceOpen?: boolean; folded?: ReactNode; children: () => ReactNode }): JSX.Element {
   const [toggled, setExpanded] = useState(false)
   const expanded = toggled || forceOpen
   const contentId = useId()
@@ -45,6 +45,7 @@ export function ProcessDetails({ messageCount, toolCallCount, forceOpen = false,
         <ChevronDown size={12} strokeWidth={1.8} aria-hidden className="pi-process-details-chevron" data-expanded={expanded || undefined} />
         <span className="pi-process-details-label">Process details · <Counts messageCount={messageCount} toolCallCount={toolCallCount} /></span>
       </button>
+      {!expanded && folded}
       <Collapse open={expanded} id={contentId} className="pi-process-details-content">{expanded ? children() : null}</Collapse>
     </div>
   )

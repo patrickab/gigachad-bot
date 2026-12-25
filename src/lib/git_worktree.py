@@ -4,6 +4,7 @@
 - The clone (a directory holding a `.git` folder) is the integration checkout, worktrees branch off it
 - Worktrees live in `~/git/worktrees/<repository>/<name>`, the same layout as the `worktree` agent skill
 - Listing asks git, so worktrees made by the skill or by hand show up too
+- `linked_worktree_paths` reads git's own records instead, for access checks that must not start a process per clone
 """
 
 from __future__ import annotations
@@ -95,6 +96,25 @@ def list_worktrees(repository: Path) -> list[Worktree]:
         if "prunable" not in entry and path.is_dir():
             worktrees.append(Worktree(path=str(path), branch=entry.get("branch"), is_main=path == main))
     return sorted(worktrees, key=lambda worktree: (not worktree.is_main, worktree.path))
+
+
+def linked_worktree_paths(clone: Path) -> list[Path]:
+    """The folders of the worktrees `list_worktrees` names besides *clone*, read from its git folder without starting git.
+
+    - Each `.git/worktrees/<id>/gitdir` names the worktree's `.git` file, absolute or relative to its own folder
+    - A removed worktree is left out, as is one without its `.git` file unless it is locked
+    """
+    paths = []
+    for record in (clone / ".git" / "worktrees").glob("*/gitdir"):
+        try:
+            content = os.fsdecode(record.read_bytes()).rstrip()
+        except OSError:  # git skips an unreadable record, also one removed meanwhile
+            continue
+        dot_git = (record.parent / content).resolve()
+        is_kept = dot_git.exists() or (record.parent / "locked").exists()
+        if dot_git.name == ".git" and dot_git.parent.is_dir() and is_kept:
+            paths.append(dot_git.parent)
+    return sorted(paths)
 
 
 def _has_origin(repository: Path) -> bool:

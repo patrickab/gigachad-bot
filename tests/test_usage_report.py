@@ -45,7 +45,7 @@ def roots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Path]:
 @pytest.fixture
 def pool(postgres_pool):
     with postgres_pool.connection() as connection, connection.transaction():
-        connection.execute("TRUNCATE usage_files, usage_records, usage_daily")
+        connection.execute("TRUNCATE usage_files, usage_records, usage_daily, usage_hosts")
     return postgres_pool
 
 

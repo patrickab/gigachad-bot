@@ -12,7 +12,7 @@ const api = vi.hoisted(() => {
   class ApiError extends Error {
     constructor(message: string, readonly status: number, readonly code?: string) { super(message) }
   }
-  return { callFactory: vi.fn(), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), listDecided: vi.fn(async () => []), updateUserSettings: vi.fn(async () => ({})), ApiError }
+  return { callFactory: vi.fn(), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), listDecided: vi.fn(async () => []), listOpenAsks: vi.fn(async () => []), updateUserSettings: vi.fn(async () => ({})), ApiError }
 })
 
 const notices = vi.hoisted(() => ({ listeners: new Set<() => unknown>() }))
@@ -438,7 +438,11 @@ describe("FactorySidebar reads", () => {
         </FilePanelProvider>
       </TabContext.Provider>,
     )
-    const readCounts = () => restingReads.map((read) => api.callFactory.mock.calls.filter(([action]) => action === read).length)
+    const readCounts = () => [
+      ...restingReads.map((read) => api.callFactory.mock.calls.filter(([action]) => action === read).length),
+      api.listDecided.mock.calls.length,
+      api.listOpenAsks.mock.calls.length,
+    ]
     showFactoryTab()
     await screen.findByRole("group", { name: "Map idea" })
     await screen.findByRole("group", { name: RUNNING_TASK.title })

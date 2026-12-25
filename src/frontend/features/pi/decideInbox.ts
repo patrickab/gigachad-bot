@@ -5,7 +5,7 @@
 // - Structured asks: each open ask once; its row shows the question and, as its context, the recommended option's label
 // - Brainstorm questions: the open questions of the cards waiting on the owner (dot `needsYou`); a question several cards hold
 //   (an idea and its plan) is one item naming every holder
-// - Plan approvals: plans with specifications, neither approved nor started nor cancelled
+// - Plan approvals: plans with specifications, neither approved nor started nor cancelled nor parked
 // - Order: most blocking kind first (`KIND_ORDER`), then oldest first, so what waited longest is on top
 // - `decisionsByNode` files the same items under the plans, waves and tasks of the factory's `work` graph for the plan graph
 import type { Ask } from "@/lib/domain/decisions"
@@ -57,7 +57,7 @@ function brainstormQuestions(cards: readonly OverviewCard[]): DecisionItem[] {
   }))
 }
 
-const isAwaitingApproval = (card: PlanCard) => !card.isApproved && !card.hasStarted && !card.isCancelled && card.specifications.length > 0
+const isAwaitingApproval = (card: PlanCard) => !card.isApproved && !card.hasStarted && !card.isCancelled && !card.isParked && card.specifications.length > 0
 
 function planApprovals(cards: readonly OverviewCard[]): DecisionItem[] {
   const plans = cards.filter((card): card is PlanCard => card.kind === "plan").filter(isAwaitingApproval)

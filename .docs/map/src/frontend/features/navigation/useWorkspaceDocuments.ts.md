@@ -12,12 +12,13 @@ Consumes:
 
 Provides:
 - File creation: LaTeX on disk (a plain file, or a folder with `main.tex` from a template set), Markdown and unknown kinds stored in the project
+- Uploads that store every picked file the backend accepts and name each refused one with its reason
 - Moves of canvases, stored files and chats into another project, and of stored files into a folder on disk
 - Opening a project's architecture, which creates its first source file when it has none
 - Delete with undo, including attached documents such as a PDF's extracted text
 
 Invariants:
-- Every action refreshes the project lists it changed
+- Every action that succeeds refreshes the project lists it changed; an upload reads the list again only after all its files have settled, refused ones included
 - A document's move is announced before the lists are read again: until then an open editor still saves to the old path and would recreate the file there
 - Architecture sources never move
 - The pending delete key is `document:<scope>:<path>`: the sidebar hides the row by that exact key
@@ -26,8 +27,7 @@ State:
 - The last error of an upload or LaTeX promotion
 
 Facts:
-- Creating a stored file or canvas under a taken name rejects and leaves the existing document alone, also while its deletion waits for undo and its row is hidden
-- An upload replaces a stored document of the same name without asking
+- Creating or uploading a file under a taken name is refused and leaves the existing document alone, also while its deletion waits for undo and its row is hidden
 - Every path the backend reports as removed is announced, so tabs showing it close; a canvas only unlinked from the project stays shown
 - Any dragged path that is no canvas, stored file or architecture source is treated as a chat
 - Without the workbench there is no file type choice and new files are Markdown unless the typed name has its own extension

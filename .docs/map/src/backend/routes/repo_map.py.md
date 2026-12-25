@@ -10,6 +10,7 @@ Consumes:
 
 Provides:
 - The explorer's page, assets and documents under `/api/repo-map/explorer/`
+- Revalidation by the explorer: a request naming the revision it holds gets the explorer's 304, so no document is built for an unchanged map
 
 Invariants:
 - The page's address must end with the `/` after `explorer`: the page requests everything relative to itself
@@ -17,7 +18,9 @@ Invariants:
 
 Facts:
 - An unreachable explorer answers 503, its own refusals keep their status; both come as plain text, which the page shows as it is
-- Of the explorer's response headers only the content type is passed on
+- The explorer's ETag goes to the browser marked weak (`W/`), so `TransferMiddleware` keeps it and still gzips the body
+- The `W/` mark is stripped from `If-None-Match` before forwarding: the explorer compares its own revision without it
+- Of the explorer's response headers only the content type and the ETag are passed on; of the request's headers only `If-None-Match`
 - Only GET is proxied, and the route is left out of the API schema
 
 ## Directory
@@ -38,13 +41,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`explorer`](#interface-explorer) | constant | ×0 | ×0 |  | `src/backend/routes/repo_map.py:16-18` |
-| [`read_explorer`](#interface-read_explorer) | function | ×0 | ×0 | The explorer's page, one of its assets or one of its documents. | `src/backend/routes/repo_map.py:24-32` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/repo_map.py:20` |
+| [`explorer`](#interface-explorer) | constant | ×0 | ×0 |  | `src/backend/routes/repo_map.py:18-20` |
+| [`read_explorer`](#interface-read_explorer) | function | ×0 | ×0 | The explorer's page, one of its assets or one of its documents. | `src/backend/routes/repo_map.py:26-40` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/repo_map.py:22` |
 
 <a id="interface-explorer"></a>
 
-**`explorer`** · `src/backend/routes/repo_map.py:16-18` · constant · ×0 files · ×0 uses
+**`explorer`** · `src/backend/routes/repo_map.py:18-20` · constant · ×0 files · ×0 uses
 
 ```python
 explorer
@@ -52,7 +55,7 @@ explorer
 
 <a id="interface-read_explorer"></a>
 
-**`read_explorer`** · `src/backend/routes/repo_map.py:24-32` · function · ×0 files · ×0 uses
+**`read_explorer`** · `src/backend/routes/repo_map.py:26-40` · function · ×0 files · ×0 uses
 
 ```python
 async def read_explorer(path: str, request: Request) -> Response
@@ -62,7 +65,7 @@ The explorer's page, one of its assets or one of its documents.
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/repo_map.py:20` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/repo_map.py:22` · constant · ×0 files · ×0 uses
 
 ```python
 router

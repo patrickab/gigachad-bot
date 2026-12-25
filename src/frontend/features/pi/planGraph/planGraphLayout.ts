@@ -1,9 +1,12 @@
 // Places the cards of the plan graph (plans, their waves, their tasks): dependencies run left to right, an open card frames its children.
-// Pure, no React and no measuring: every size follows from the constants below, so the first frame is final.
+// Pure, no React and no measuring: every size follows from the constants below and the connections, so the first frame is final.
 // - Siblings joined by connections form a group, drawn in layers; the groups stack, the unconnected siblings follow in a compact block
+// - Columns line up across the groups of a frame; their gap is the same for all and grows with the lines that run in it
 // - Layers and order derive from ids and connections, never from sizes: opening a card pushes its siblings away but does not reorder them
 // - Expects the visible cards only, a parent before its children, and connections between siblings without a loop (contract work-graph);
 //   a connection to an absent card or across parents is ignored
+
+import { RIGHTWARD_ROUTING } from "@/lib/domain/edgeRouting"
 
 export interface LayoutCard { id: string; parent: string | null; isOpen: boolean }
 export interface LayoutConnection { source: string; target: string }
@@ -26,8 +29,9 @@ export const FRAME_HEADER_HEIGHT = 56
 
 /** Free on all four sides of an open card's children, also below its header: connections around the outer cards run here. */
 export const FRAME_PADDING = 24
-const LAYER_GAP = 48
-const SIBLING_GAP = 16
+const MIN_COLUMN_GAP = 48
+/** Wide enough for a connection to pass between two cards. */
+const SIBLING_GAP = 24
 const GROUP_GAP = 32
 /** As tall as a card, so a straight connection past a single card runs through the gap below it instead of behind it. */
 const LANE_HEIGHT = CARD_SIZE.height
@@ -96,9 +100,31 @@ function arrangeSiblings(ids: string[], links: SiblingLinks, sizes: Map<string, 
   const connected = groups.filter((group) => group.length > 1)
   const unconnected = groups.filter((group) => group.length === 1).flat()
 
-  const arrangements = connected.map((group) => arrangeInLayers(group, links, sizes))
-  if (unconnected.length > 0) arrangements.push(arrangeInRows(unconnected, sizes))
+  const layeredGroups = connected.map((group) => buildLayers(group, links))
+  const columnGap = Math.max(MIN_COLUMN_GAP, ...layeredGroups.map(widthOfLines))
+  const columnWidths = sharedColumnWidths(layeredGroups, sizes)
+  const arrangements = layeredGroups.map((layers) => arrangeInLayers(layers, sizes, columnWidths, columnGap))
+  if (unconnected.length > 0) arrangements.push(arrangeInRows(unconnected, sizes, columnGap))
   return stack(arrangements)
+}
+
+/** The gap that holds, side by side, the lines of the busiest gap between two layers: one to each card or lane they enter. */
+function widthOfLines(layers: LayerItem[][]): number {
+  const lineCounts = layers.slice(1).map((layer) => layer.filter((item) => item.before.length > 0).length)
+  const { clearance, nudgeGap } = RIGHTWARD_ROUTING
+  return 2 * clearance + (Math.max(...lineCounts) - 1) * nudgeGap
+}
+
+/** The width of each column, over all groups. */
+function sharedColumnWidths(layeredGroups: LayerItem[][][], sizes: Map<string, Size>): number[] {
+  const widths: number[] = []
+  for (const layers of layeredGroups) {
+    layers.forEach((layer, index) => {
+      const cardWidths = layer.flatMap(({ cardId }) => cardId === null ? [] : [known(sizes, cardId).width])
+      widths[index] = Math.max(widths[index] ?? 0, ...cardWidths)
+    })
+  }
+  return widths
 }
 
 /** The ids split into groups joined by connections, each group in input order. */
@@ -122,7 +148,7 @@ function markConnected(start: string, group: number, links: SiblingLinks, groupO
 }
 
 /** Rows of equally many cards, about as wide as tall while all are closed. */
-function arrangeInRows(ids: string[], sizes: Map<string, Size>): Arrangement {
+function arrangeInRows(ids: string[], sizes: Map<string, Size>, columnGap: number): Arrangement {
   const columnCount = Math.ceil(Math.sqrt(ids.length * CARD_SIZE.height / CARD_SIZE.width))
   const offsets = new Map<string, Position>()
   let width = 0
@@ -133,10 +159,10 @@ function arrangeInRows(ids: string[], sizes: Map<string, Size>): Arrangement {
     for (const id of ids.slice(start, start + columnCount)) {
       const size = known(sizes, id)
       offsets.set(id, { x, y })
-      x += size.width + SIBLING_GAP
+      x += size.width + columnGap
       rowHeight = Math.max(rowHeight, size.height)
     }
-    width = Math.max(width, x - SIBLING_GAP)
+    width = Math.max(width, x - columnGap)
     y += rowHeight + SIBLING_GAP
   }
   return { offsets, width, height: y - SIBLING_GAP }
@@ -155,26 +181,24 @@ function stack(arrangements: Arrangement[]): Arrangement {
 }
 
 /** One column per layer, all centred on the same line. */
-function arrangeInLayers(ids: string[], links: SiblingLinks, sizes: Map<string, Size>): Arrangement {
-  const layers = buildLayers(ids, links)
+function arrangeInLayers(layers: LayerItem[][], sizes: Map<string, Size>, columnWidths: number[], columnGap: number): Arrangement {
   reduceCrossings(layers)
 
   const columns = layers.map((layer) => arrangeColumn(layer, sizes))
   const height = Math.max(...columns.map((column) => column.height))
   const offsets = new Map<string, Position>()
   let x = 0
-  for (const column of columns) {
+  columns.forEach((column, index) => {
     const top = (height - column.height) / 2
     for (const [id, offset] of column.offsets) offsets.set(id, { x, y: top + offset.y })
-    x += column.width + LAYER_GAP
-  }
-  return { offsets, width: x - LAYER_GAP, height }
+    x += columnWidths[index] + columnGap
+  })
+  return { offsets, width: x - columnGap, height }
 }
 
 /** The layer's cards below each other; neighbouring lanes share one lane's height. */
-function arrangeColumn(layer: LayerItem[], sizes: Map<string, Size>): Arrangement {
+function arrangeColumn(layer: LayerItem[], sizes: Map<string, Size>): Omit<Arrangement, "width"> {
   const offsets = new Map<string, Position>()
-  let width = 0
   let y = 0
   layer.forEach(({ cardId }, index) => {
     if (cardId === null) {
@@ -184,13 +208,12 @@ function arrangeColumn(layer: LayerItem[], sizes: Map<string, Size>): Arrangemen
     }
     const size = known(sizes, cardId)
     offsets.set(cardId, { x: 0, y })
-    width = Math.max(width, size.width)
     y += size.height + SIBLING_GAP
   })
-  return { offsets, width, height: y - SIBLING_GAP }
+  return { offsets, height: y - SIBLING_GAP }
 }
 
-/** The cards by layer, with a lane in every layer a connection skips; connections of one source share their lanes. */
+/** The cards by layer, with a lane in every layer a connection skips; connections to one target share their lanes. */
 function buildLayers(ids: string[], links: SiblingLinks): LayerItem[][] {
   const layerOf = layerIndexes(ids, links)
   const layers: LayerItem[][] = Array.from({ length: Math.max(...layerOf.values()) + 1 }, () => [])
@@ -201,21 +224,21 @@ function buildLayers(ids: string[], links: SiblingLinks): LayerItem[][] {
   }
 
   const items = new Map(ids.map((id) => [id, addItem(known(layerOf, id), id)]))
-  for (const id of ids) {
+  for (const target of ids) {
+    const targetLayer = known(layerOf, target)
     const lanes = new Map<number, LayerItem>()
-    for (const target of links.after.get(id) ?? []) {
-      let previous = known(items, id)
-      for (let layer = known(layerOf, id) + 1; layer < known(layerOf, target); layer++) {
-        let lane = lanes.get(layer)
-        if (lane === undefined) {
-          lane = addItem(layer, null)
-          lanes.set(layer, lane)
-          connect(previous, lane)
-        }
-        previous = lane
+    /** What a connection to `target` enters in a layer: the target itself or the lane towards it. */
+    const stopAt = (layer: number): LayerItem => {
+      if (layer === targetLayer) return known(items, target)
+      let lane = lanes.get(layer)
+      if (lane === undefined) {
+        lane = addItem(layer, null)
+        lanes.set(layer, lane)
+        connect(lane, stopAt(layer + 1))
       }
-      connect(previous, known(items, target))
+      return lane
     }
+    for (const source of links.before.get(target) ?? []) connect(known(items, source), stopAt(known(layerOf, source) + 1))
   }
   return layers
 }

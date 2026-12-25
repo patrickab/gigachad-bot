@@ -6,7 +6,7 @@ Consumes:
 - The attachment's text and the caller's function to store an edit
 
 Provides:
-- An editor whose `:w` stores the text in the attachment
+- An editor whose `:w` stores the text in the attachment, handing on the base the session names, since a send can re-read the attachment while the buffer holds older text
 
 Facts:
 - A save answers the stored text, which may hold merged changes: the buffer has to take it, or the next `:w` drops them

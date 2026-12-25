@@ -37,7 +37,6 @@ class ToolContext:
     sandbox_service: SandboxService | None = None
     tool_call_id: str = ""
     prompt_images: tuple[PromptImage, ...] = ()
-    small_model: str = ""
     history: tuple[dict[str, Any], ...] = ()
     user_msg: str = ""
     img: Any = None

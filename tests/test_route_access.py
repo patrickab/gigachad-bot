@@ -45,7 +45,10 @@ HOST_AREAS = (
     "/api/decisions", "/api/deploy", "/api/factory", "/api/jupyter", "/api/latex", "/api/machines", "/api/pi", "/api/plugins",
     "/api/repo-map", "/api/threads", "/api/workbench", "/api/fileroots/browse", "/api/fileroots/clone",
 )
-LOGIN_SOCKETS = {"/api/files/watch": "reports changes of files the login may read, also in the mounts of one without host access"}
+LOGIN_SOCKETS = {
+    "/api/canvases/ws": "follows the login's own canvases, which run nothing on the host",
+    "/api/files/watch": "reports changes of files the login may read, also in the mounts of one without host access",
+}
 # Host routes the app shows as an image, a frame or a link, which carry no `Origin` from the desktop app or a localhost page.
 EMBEDDED_ROUTES = {
     "/api/threads/legacy/{session_id}/images/{entry_id}/{image_index}": "image of an old session",

@@ -1,8 +1,11 @@
 """Tests of creating, overwriting and naming files on disk inside the mounts."""
 
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+import fcntl
 import resource
 import stat
+import threading
 
 import pytest
 
@@ -96,6 +99,38 @@ def test_a_text_file_changed_apart_since_its_base_is_merged(vault):
     stored = DiskFiles(mounted_roots(vault), RecordingScope()).write_over(str(note), "a changed\nb\nc\nd\n", "a\nb\nc\nd\n")
 
     assert stored == note.read_text() == "a changed\nb\nc\nd changed\n"
+
+
+def test_two_saves_of_a_file_and_its_symlink_at_once_are_merged(vault, monkeypatch):
+    note = vault / "note.md"
+    note.write_text("a\nb\nc\n")
+    link = vault / "link.md"
+    link.symlink_to(note)
+    roots = mounted_roots(vault)
+    files = DiskFiles(roots, RecordingScope())
+    second_save_waits_or_ended = threading.Event()
+    lock_file, write_file = fcntl.flock, roots.write
+
+    def announcing_flock(file, operation):
+        if threading.current_thread() is not threading.main_thread():
+            second_save_waits_or_ended.set()
+        lock_file(file, operation)
+
+    with ThreadPoolExecutor(max_workers=1) as other_thread:
+
+        def write_once_the_second_save_began(path, content):
+            """Hold the first save between its read and its write until the second one is under way."""
+            if threading.current_thread() is threading.main_thread():
+                second = other_thread.submit(files.write_over, str(link), "a\nb\nc changed\n", "a\nb\nc\n")
+                second.add_done_callback(lambda _: second_save_waits_or_ended.set())
+                second_save_waits_or_ended.wait()
+            return write_file(path, content)
+
+        monkeypatch.setattr(fcntl, "flock", announcing_flock)
+        monkeypatch.setattr(roots, "write", write_once_the_second_save_began)
+        files.write_over(str(note), "a changed\nb\nc\n", "a\nb\nc\n")
+
+    assert note.read_text() == "a changed\nb\nc changed\n"
 
 
 def test_a_write_protected_file_is_refused(vault):

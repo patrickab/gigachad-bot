@@ -1,7 +1,7 @@
 /* Fenced code and diagrams of @gigachad/chat-ui (`CodeBlock`, `MermaidDiagram`, `MarkmapDiagram`).
 
-   - The color scheme is the components' `theme` prop, set as `data-theme` on `.gc-code`, never a host theme class.
-     Highlighted code takes the scheme's syntax roles (`--nb-syn-*`, schemeTheme.ts), the ones Neovim uses
+   - Highlighted code takes the scheme's syntax roles (`--nb-syn-*`, schemeTheme.ts), the ones Neovim uses. The host
+     redefines them per theme, so one Shiki variable (`--shiki-dark`) serves both and no rule here depends on the theme
    - Code block: header (language, copy) over the code, lines numbered by a CSS counter on Shiki's `.line` spans, so
      numbers are never selected or copied. `--gc-code-gutter` (set by `CodeBlock`) fits the widest number
    - Host contract, the role tokens read here: --ink  --ink-subtle  --surface-elevated  --radius-md
@@ -78,11 +78,6 @@
 .gc-code .shiki,
 .gc-code .shiki span {
   color: var(--shiki-dark);
-}
-
-.gc-code[data-theme="light"] .shiki,
-.gc-code[data-theme="light"] .shiki span {
-  color: var(--shiki-light);
 }
 
 /* The block paints its background once, the hosts' global `.shiki span` rules would repaint it under every token */

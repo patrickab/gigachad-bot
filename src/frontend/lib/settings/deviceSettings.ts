@@ -87,6 +87,7 @@ export const DEVICE_SETTINGS = {
   factoryPlanGroups: ownedBy("factory-plans-groups"),
   /** Whose work the factory's Plans tab lists: this session's or every session's. */
   factoryPlanScope: choice("factory-plans-scope", ["local", "global"] as const, "local"),
+  findingsScope: choice("findings-scope", ["local", "global"] as const, "local"),
   /** How the factory's Plans tab shows the plans, once the factory answers their graph. */
   factoryPlanView: choice("factory-plans-view", ["tree", "graph"] as const, "graph"),
   providerUsageOpen: flag("provider_usage_open", false),

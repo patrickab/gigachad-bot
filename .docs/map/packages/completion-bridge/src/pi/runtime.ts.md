@@ -42,6 +42,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`reloadingPiRuntime`](#interface-reloadingPiRuntime) | function | ×1 | ×1 | Pi's runtime, created on first use (a failed start retries), reloading when either model file changed since the last… | `packages/completion-bridge/src/pi/runtime.ts:68-95` |
+| [`renewLogin`](#interface-renewLogin) | function | ×1 | ×0 | Renews `provider`'s OAuth login under Pi's file lock unless it stays valid for `minValidityMs`; does nothing without… | `packages/completion-bridge/src/pi/runtime.ts:98-101` |
 
 <a id="interface-reloadingPiRuntime"></a>
 
@@ -52,3 +53,13 @@ export function reloadingPiRuntime(): () => Promise<Models>
 ```
 
 Pi's runtime, created on first use (a failed start retries), reloading when either model file changed since the last call.
+
+<a id="interface-renewLogin"></a>
+
+**`renewLogin`** · `packages/completion-bridge/src/pi/runtime.ts:98-101` · function · ×1 files · ×0 uses
+
+```ts
+export async function renewLogin(provider: string, minValidityMs: number): Promise<void>
+```
+
+Renews `provider`'s OAuth login under Pi's file lock unless it stays valid for `minValidityMs`; does nothing without one.

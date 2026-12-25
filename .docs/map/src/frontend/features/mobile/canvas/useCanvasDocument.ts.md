@@ -8,6 +8,7 @@ Consumes:
 
 Provides:
 - The current canvas document, a load error and a retry
+- A fresh snapshot and stream when the stream asks for a resync
 
 Invariants:
 - The edit stream starts at the snapshot's revision, which leaves no gap between the two
@@ -35,12 +36,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCanvasDocument`](#interface-useCanvasDocument) | function | ×1 | ×1 | Canvas `canvasKey` as stored now, null until loaded; mount it once per key. | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:24-62` |
-| [`isDiskCanvas`](#interface-isDiskCanvas) | function | ×0 | ×0 |  | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:19-21` |
+| [`useCanvasDocument`](#interface-useCanvasDocument) | function | ×1 | ×1 | Canvas `canvasKey` as stored now, null until loaded; mount it once per key. | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:25-66` |
+| [`isDiskCanvas`](#interface-isDiskCanvas) | function | ×0 | ×0 |  | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:20-22` |
 
 <a id="interface-useCanvasDocument"></a>
 
-**`useCanvasDocument`** · `src/frontend/features/mobile/canvas/useCanvasDocument.ts:24-62` · function · ×1 files · ×1 uses
+**`useCanvasDocument`** · `src/frontend/features/mobile/canvas/useCanvasDocument.ts:25-66` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasDocument(canvasKey: string): CanvasLoad
@@ -50,7 +51,7 @@ Canvas `canvasKey` as stored now, null until loaded; mount it once per key.
 
 <a id="interface-isDiskCanvas"></a>
 
-**`isDiskCanvas`** · `src/frontend/features/mobile/canvas/useCanvasDocument.ts:19-21` · function · ×0 files · ×0 uses
+**`isDiskCanvas`** · `src/frontend/features/mobile/canvas/useCanvasDocument.ts:20-22` · function · ×0 files · ×0 uses
 
 ```ts
 export function isDiskCanvas(canvasKey: string): boolean

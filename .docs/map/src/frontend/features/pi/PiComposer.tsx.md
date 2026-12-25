@@ -7,10 +7,12 @@ It adapts the chat's general input to a running coding agent. While the agent wo
 Consumes:
 - The chat input component with its draft, chips, completion menu and attachment handling
 - The files of the repository or session folder for `@` completion, and the agent's commands plus the user's skills for `/`
+- Whether the agent's commands are still loading, which the `/` menu then says
 - Upload of pasted videos into the session folder, which returns the path to mention
 
 Provides:
 - One submit per send: the action, its images with the attachments they came from, and how it queues during a run
+- A report of each typed edit, so the owner can load the commands only then
 - Insertion of quoted text, chips, files or stored attachments from outside, each applied once by its id
 - The insertions that put a message back into a composer: one that failed elsewhere, or one taken off the queue to be changed
 - Conversion of an image attachment into the image block the agent expects
@@ -72,7 +74,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`PiInsertion`](#interface-PiInsertion) | interface | ×6 | ×8 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:104-110` |
 | [`Notice`](#interface-Notice) | interface | ×2 | ×7 |  | `src/frontend/features/pi/PiComposer.tsx:24-30` |
-| [`PiComposer`](#interface-PiComposer) | function | ×2 | ×3 |  | `src/frontend/features/pi/PiComposer.tsx:194-346` |
+| [`PiComposer`](#interface-PiComposer) | function | ×2 | ×3 |  | `src/frontend/features/pi/PiComposer.tsx:198-352` |
 | [`PiSubmit`](#interface-PiSubmit) | interface | ×2 | ×9 | One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter… | `src/frontend/features/pi/PiComposer.tsx:49-53` |
 | [`imageRefusal`](#interface-imageRefusal) | function | ×1 | ×1 | Why a send with images was refused; `what` names the command that has no place for them. | `src/frontend/features/pi/PiComposer.tsx:74-76` |
 | [`imagesAmong`](#interface-imagesAmong) | function | ×1 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:69-71` |
@@ -106,10 +108,10 @@ export interface Notice
 
 <a id="interface-PiComposer"></a>
 
-**`PiComposer`** · `src/frontend/features/pi/PiComposer.tsx:194-346` · function · ×2 files · ×3 uses
+**`PiComposer`** · `src/frontend/features/pi/PiComposer.tsx:198-352` · function · ×2 files · ×3 uses
 
 ```tsx
-export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, dialog, pending, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps)
+export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, areCommandsLoading = false, onType, dialog, pending, notices, statusLines, editorText, roster, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps)
 ```
 
 <a id="interface-PiSubmit"></a>

@@ -2,17 +2,19 @@
 
 Every write through the app records one ``document`` change keyed by the resolved path, every removal one ``delete``
 change. Disk files carry no version, so the change row's version is None: `write_over` compares texts instead.
+It holds a cross-process lock of the resolved path while doing so; writers outside the app are not locked out.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
+from lib.file_lock import file_lock
 from lib.text_merge import text_over
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
-    from pathlib import Path
 
     from lib.changes import UserScope
     from lib.file_roots import FileRoots
@@ -42,13 +44,16 @@ class DiskFiles:
 
         - See `text_over`: TextMergeConflict, and nothing written, when the changes since *base* cannot be merged
         - A file that is gone is written anew, it holds nothing to lose
+        - Blocks while another `write_over` of the same file runs, so never call it on the event loop
         """
-        try:
-            on_disk = self._roots.read(path)
-        except FileNotFoundError:
-            on_disk = None
-        stored = text_over(path, content, base, on_disk)
-        self.write(path, stored)
+        with file_lock(f"disk-file:{Path(path).expanduser().resolve()}"):
+            try:
+                on_disk = self._roots.read(path)
+            except FileNotFoundError:
+                on_disk = None
+            stored = text_over(path, content, base, on_disk)
+            written = self._roots.write(path, stored)
+        self.record(written)
         return stored
 
     def record(self, path: Path) -> None:

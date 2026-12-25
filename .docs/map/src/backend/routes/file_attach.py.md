@@ -53,7 +53,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AddToProjectBody`](#interface-AddToProjectBody) | class | ×0 | ×0 |  | `src/backend/routes/file_attach.py:44-46` |
-| [`add_to_project`](#interface-add_to_project) | function | ×0 | ×0 | Reference file-root files and LaTeX project folders from a project. | `src/backend/routes/file_attach.py:80-115` |
+| [`add_to_project`](#interface-add_to_project) | function | ×0 | ×0 | Reference file-root files and LaTeX project folders from a project. | `src/backend/routes/file_attach.py:80-110` |
 | [`attach_file`](#interface-attach_file) | function | ×0 | ×0 | Attach a file as a live reference: validate the path, return current content. | `src/backend/routes/file_attach.py:50-76` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/file_attach.py:41` |
 
@@ -67,7 +67,7 @@ class AddToProjectBody(BaseModel)
 
 <a id="interface-add_to_project"></a>
 
-**`add_to_project`** · `src/backend/routes/file_attach.py:80-115` · function · ×0 files · ×0 uses
+**`add_to_project`** · `src/backend/routes/file_attach.py:80-110` · function · ×0 files · ×0 uses
 
 ```python
 def add_to_project(

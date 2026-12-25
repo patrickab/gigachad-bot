@@ -50,6 +50,7 @@ Facts:
 
 - [`src/backend/identity.py`](identity.py.md)
 - [`src/backend/preview_gate.py`](preview_gate.py.md)
+- [`src/backend/routes/canvases.py`](routes/canvases.py.md)
 - [`src/backend/routes/factory.py`](routes/factory.py.md)
 - [`src/backend/routes/file_watch.py`](routes/file_watch.py.md)
 - [`src/backend/routes/jupyter.py`](routes/jupyter.py.md)
@@ -63,8 +64,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`POLICY_VIOLATION`](#interface-POLICY_VIOLATION) | constant | ×7 | ×12 |  | `src/backend/websocket_origin.py:43` |
-| [`is_allowed_websocket`](#interface-is_allowed_websocket) | function | ×7 | ×8 | Whether *websocket* may be accepted: its `Origin` is trusted and, when given, the *identity* holds host access. | `src/backend/websocket_origin.py:147-149` |
+| [`POLICY_VIOLATION`](#interface-POLICY_VIOLATION) | constant | ×8 | ×13 |  | `src/backend/websocket_origin.py:43` |
+| [`is_allowed_websocket`](#interface-is_allowed_websocket) | function | ×8 | ×9 | Whether *websocket* may be accepted: its `Origin` is trusted and, when given, the *identity* holds host access. | `src/backend/websocket_origin.py:147-149` |
 | [`KnownHostMiddleware`](#interface-KnownHostMiddleware) | class | ×2 | ×2 | Refuse every HTTP request (403) and WebSocket whose `Host` is not known, before anything reads its headers. | `src/backend/websocket_origin.py:90-114` |
 | [`require_trusted_request`](#interface-require_trusted_request) | function | ×2 | ×2 | Dependency answering 403 to a request that is not `is_trusted_request`. | `src/backend/websocket_origin.py:180-183` |
 | [`CROSS_SITE_REFUSED`](#interface-CROSS_SITE_REFUSED) | constant | ×1 | ×1 |  | `src/backend/websocket_origin.py:44` |
@@ -78,7 +79,7 @@ Facts:
 
 <a id="interface-POLICY_VIOLATION"></a>
 
-**`POLICY_VIOLATION`** · `src/backend/websocket_origin.py:43` · constant · ×7 files · ×12 uses
+**`POLICY_VIOLATION`** · `src/backend/websocket_origin.py:43` · constant · ×8 files · ×13 uses
 
 ```python
 POLICY_VIOLATION
@@ -86,7 +87,7 @@ POLICY_VIOLATION
 
 <a id="interface-is_allowed_websocket"></a>
 
-**`is_allowed_websocket`** · `src/backend/websocket_origin.py:147-149` · function · ×7 files · ×8 uses
+**`is_allowed_websocket`** · `src/backend/websocket_origin.py:147-149` · function · ×8 files · ×9 uses
 
 ```python
 def is_allowed_websocket(websocket: WebSocket, identity: RequestIdentity | None = None) -> bool

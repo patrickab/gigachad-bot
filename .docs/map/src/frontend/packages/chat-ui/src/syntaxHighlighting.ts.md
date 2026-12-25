@@ -8,7 +8,7 @@ Consumes:
 - The Shiki bundle, loaded on first use, and from it the grammar of each language asked for
 
 Provides:
-- HTML with colors for both schemes; unknown languages come out as plain text
+- HTML whose tokens carry one color each, in the `--shiki-dark` variable, which the host's stylesheet must apply; unknown languages come out as plain text
 - Incremental results split into settled lines and the last line, equal to the one-shot markup
 - Results of one incremental highlighter in the order of its calls
 
@@ -22,6 +22,7 @@ State:
 - Settled text, markup, grammar and grammar state per incremental highlighter
 
 Facts:
+- Only one theme is passed, for both app schemes: a second one would repeat every token's color in the markup
 - The JavaScript regex engine is used to avoid shipping WASM
 - A failed load of the bundle or of a grammar is forgotten, so the next call tries again
 - A failed bundle load rejects, a failed grammar load gives plain text; after another highlighting error the code is tried as plain text, and only if that fails too the result is an empty string or null
@@ -45,14 +46,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HighlightedLines`](#interface-HighlightedLines) | interface | ×1 | ×2 | Highlighted code as `CodeBlock` mounts it: Shiki's `&lt;pre>` attributes, the markup of the settled lines and of the last… | `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:84-91` |
-| [`createIncrementalHighlighter`](#interface-createIncrementalHighlighter) | function | ×1 | ×1 | A highlighter for code that grows at its end, a streamed fence: each line is tokenized once, when the line after it… | `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:118-170` |
-| [`highlightCode`](#interface-highlightCode) | function | ×1 | ×1 | HTML in the color scheme's syntax colors, for both schemes. Unknown languages fall back to plain text. Returns "" if… | `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:68-79` |
-| [`IncrementalHighlighter`](#interface-IncrementalHighlighter) | interface | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:93-96` |
+| [`HighlightedLines`](#interface-HighlightedLines) | interface | ×1 | ×2 | Highlighted code as `CodeBlock` mounts it: Shiki's `&lt;pre>` attributes, the markup of the settled lines and of the last… | `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:85-92` |
+| [`createIncrementalHighlighter`](#interface-createIncrementalHighlighter) | function | ×1 | ×1 | A highlighter for code that grows at its end, a streamed fence: each line is tokenized once, when the line after it… | `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:119-171` |
+| [`highlightCode`](#interface-highlightCode) | function | ×1 | ×1 | HTML in the color scheme's syntax colors. Unknown languages fall back to plain text. Returns "" if highlighting fails. | `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:69-80` |
+| [`IncrementalHighlighter`](#interface-IncrementalHighlighter) | interface | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:94-97` |
 
 <a id="interface-HighlightedLines"></a>
 
-**`HighlightedLines`** · `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:84-91` · interface · ×1 files · ×2 uses
+**`HighlightedLines`** · `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:85-92` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface HighlightedLines
@@ -62,7 +63,7 @@ Highlighted code as `CodeBlock` mounts it: Shiki's `<pre>` attributes, the marku
 
 <a id="interface-createIncrementalHighlighter"></a>
 
-**`createIncrementalHighlighter`** · `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:118-170` · function · ×1 files · ×1 uses
+**`createIncrementalHighlighter`** · `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:119-171` · function · ×1 files · ×1 uses
 
 ```ts
 export function createIncrementalHighlighter(lang: string): IncrementalHighlighter
@@ -77,17 +78,17 @@ and only the last line again per call. The markup equals `highlightCode`'s, spli
 
 <a id="interface-highlightCode"></a>
 
-**`highlightCode`** · `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:68-79` · function · ×1 files · ×1 uses
+**`highlightCode`** · `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:69-80` · function · ×1 files · ×1 uses
 
 ```ts
 export async function highlightCode(code: string, lang: string): Promise<string>
 ```
 
-HTML in the color scheme's syntax colors, for both schemes. Unknown languages fall back to plain text. Returns "" if highlighting fails.
+HTML in the color scheme's syntax colors. Unknown languages fall back to plain text. Returns "" if highlighting fails.
 
 <a id="interface-IncrementalHighlighter"></a>
 
-**`IncrementalHighlighter`** · `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:93-96` · interface · ×0 files · ×0 uses
+**`IncrementalHighlighter`** · `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:94-97` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface IncrementalHighlighter

@@ -1,4 +1,5 @@
-"""The preview cleanup drops the previews of ended workspaces, removed tasks and long gone reviews, and nothing else.
+"""The preview cleanup drops the previews of ended workspaces and removed tasks, overaged task and review previews, and
+nothing else.
 
 - The factory's answer is fake, the databases are real ones on the test server (`POSTGRES_TEST_DATABASE_URL`)
 - That server may hold the real previews of open workspaces: every test looks only at databases under a prefix of its
@@ -91,7 +92,7 @@ def _fake_factory(
     monkeypatch: pytest.MonkeyPatch, answer: Callable[[], Any], task_answer: Callable[[], Any] = _task_answer,
 ) -> None:
     async def factory_call(action: str, params: dict[str, Any]) -> Any:  # noqa: ANN401 - the core's JSON
-        assert params == {}
+        assert params == ({"all": True} if action == "tasks.list" else {})  # without `all`, only recent tasks
         return {"workspaces.list": answer, "tasks.list": task_answer}[action]()
 
     monkeypatch.setattr(factory_cli, "factory_call", factory_call)
@@ -146,25 +147,26 @@ def _start(state_root: Path, tmp_path: Path, key: str) -> factory_preview.Previe
 
 
 def _make_overaged(directory: Path) -> None:
-    started_at = time.time() - preview_cleanup.REVIEW_MAX_AGE_SECONDS - 60
+    started_at = time.time() - preview_cleanup.PREVIEW_MAX_AGE_SECONDS - 60
     os.utime(directory, (started_at, started_at))
 
 
 @requires_proc
-def test_previews_of_removed_tasks_and_overaged_reviews_end_and_the_others_run_on(server, state_root, tmp_path, monkeypatch):
+def test_previews_of_removed_tasks_and_overaged_previews_end_and_the_others_run_on(server, state_root, tmp_path, monkeypatch):
     first_port = _free_port()
     monkeypatch.setattr(factory_preview, "PREVIEW_PORTS", range(first_port, first_port + 20))
-    removed_task, listed_task = str(uuid4()), str(uuid4())
+    removed_task, listed_task, overaged_task = str(uuid4()), str(uuid4()), str(uuid4())
     overaged_review, fresh_review = f"review-{uuid4()}", f"review-{uuid4()}"
-    _fake_factory(monkeypatch, _answer, lambda: _task_answer(listed_task))
-    keys = (removed_task, listed_task, overaged_review, fresh_review)
+    _fake_factory(monkeypatch, _answer, lambda: _task_answer(listed_task, overaged_task))
+    keys = (removed_task, listed_task, overaged_task, overaged_review, fresh_review)
     try:
         states = {key: _start(state_root, tmp_path, key) for key in keys}
+        _make_overaged(state_root / overaged_task)
         _make_overaged(state_root / overaged_review)
 
-        assert asyncio.run(preview_cleanup.sweep()) == 2
+        assert asyncio.run(preview_cleanup.sweep()) == 3
 
-        for key in (removed_task, overaged_review):
+        for key in (removed_task, overaged_task, overaged_review):
             assert still_running([process.pid for process in states[key].processes], 5) == []
             assert not (state_root / key).exists()
             assert not server.has(states[key].database)

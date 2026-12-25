@@ -12,7 +12,7 @@
 //   blur keeps the draft. Not InlineText, which saves on blur and would record a decision when focus merely leaves.
 //   `AnswerField` itself only sends
 // - A plan not yet started shows its approval controls on the title row, never behind hover (contract brainstorm-owner-actions):
-//   the architect switch (fixed once approved) and Approve / Withdraw approval
+//   the architect switch (fixed once approved) and Approve / Withdraw approval; a parked plan shows neither
 // - `actions.run` is bound to the card by the caller, so every action of a card or its document reports a refusal to that card id;
 //   `RefusalNotice` draws it with a Dismiss
 // - A text field an old item lacks edits as empty (`TextEditor`, `LinesField`)
@@ -330,19 +330,24 @@ export function CardFacts({ card }: { card: OverviewCard }) {
   return facts ? <span className={cn(FAINT_CLASS, "tabular-nums")}>{facts}</span> : null
 }
 
-export function ParkToggle({ idea, actions }: { idea: BrainstormIdea; actions: OverviewActions }) {
-  const isParked = idea.parked === "yes"
-  const toggle = () => edit({ record: "idea", item: idea }, { parked: isParked ? "no" : "yes" }, actions)
-  return <TreeActionButton icon={isParked ? ArchiveRestore : Archive} label={isParked ? "Unpark" : "Park"} onClick={() => void toggle()} />
+/** Park or Unpark: an idea has one of them always, a plan where the factory offers it. */
+export function ParkToggle({ card, actions }: { card: OverviewCard; actions: OverviewActions }) {
+  const ideaAction = card.kind === "idea" && card.idea.parked === "yes" ? "unpark" : "park"
+  const parkAction = card.kind === "idea" ? ideaAction : card.parkAction
+  if (parkAction === null) return null
+  const isUnpark = parkAction === "unpark"
+  const toggle = () => edit(recordOf(card), { parked: isUnpark ? "no" : "yes" }, actions)
+  return <TreeActionButton icon={isUnpark ? ArchiveRestore : Archive} label={isUnpark ? "Unpark" : "Park"} onClick={() => void toggle()} />
 }
 
 /** A not yet started plan's architect switch and approval button; the architect is read at the start, so approval fixes it. */
 export function ApprovalControls({ card, actions }: { card: PlanCard; actions: OverviewActions }) {
-  const { plan, isApproved } = card
+  const { plan, isApproved, isParked } = card
   const entry: RecordEntry = { record: "plan", item: plan }
   const isArchitectAsked = plan.architect === "yes"
   const toggleArchitect = () => edit(entry, { architect: isArchitectAsked ? "no" : "yes" }, actions)
   const toggleApproval = () => edit(entry, { approved: isApproved ? "no" : "yes" }, actions)
+  if (isParked) return null
   return (
     <>
       <span aria-hidden className={FAINT_CLASS}>architect</span>
@@ -410,7 +415,7 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
   const hasOpenQuestions = card.dot === "needsYou" && card.openQuestions.length > 0
   const titleRow = (
     <RecordRow entry={recordOf(card)} actions={actions} className="items-baseline"
-      extraButtons={card.kind === "idea" && <ParkToggle idea={card.idea} actions={actions} />}>
+      extraButtons={<ParkToggle card={card} actions={actions} />}>
       {/* A plan's dot sits in a mark-wide box, so the tree's guide runs down from its middle. */}
       <Dot dot={card.dot} className={cn(card.kind === "plan" && "w-3 justify-center")} />
       {card.kind === "plan" && <TreeViewSwitch />}

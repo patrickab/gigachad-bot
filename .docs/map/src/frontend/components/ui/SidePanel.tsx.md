@@ -55,18 +55,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SidePanelScroll`](#interface-SidePanelScroll) | function | ×8 | ×16 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:204-283` |
+| [`SidePanelScroll`](#interface-SidePanelScroll) | function | ×8 | ×16 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:203-282` |
 | [`SidePanel`](#interface-SidePanel) | function | ×5 | ×10 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:132-183` |
 | [`SIDEBAR_CARD_CLASS`](#interface-SIDEBAR_CARD_CLASS) | constant | ×2 | ×2 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the… | `src/frontend/components/ui/SidePanel.tsx:31` |
 | [`PanelSheet`](#interface-PanelSheet) | interface | ×0 | ×0 | The panel as a bottom sheet of a flex column: `height` in px, `onDismiss` runs when its top edge was pulled down. | `src/frontend/components/ui/SidePanel.tsx:28` |
+| [`SIDEBAR_LINE_CLASS`](#interface-SIDEBAR_LINE_CLASS) | constant | ×0 | ×0 | The thin line between a sidebar's sections. | `src/frontend/components/ui/SidePanel.tsx:192` |
 
 <a id="interface-SidePanelScroll"></a>
 
-**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:204-283` · function · ×8 files · ×16 uses
+**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:203-282` · function · ×8 files · ×16 uses
 
 ```tsx
-export function SidePanelScroll({ className, scrollerRef: outerScrollerRef, children }: {
+export function SidePanelScroll({ className, hasTopLine = true, scrollerRef: outerScrollerRef, children }: {
   className?: string
+  hasTopLine?: boolean
   scrollerRef?: Ref<HTMLDivElement>
   children: ReactNode
 })
@@ -74,7 +76,8 @@ export function SidePanelScroll({ className, scrollerRef: outerScrollerRef, chil
 
 The vertical scroll area of a sidebar, without the native scrollbar.
 
-- Content clipped at an edge fades out there, deeper the more is clipped, up to `EDGE_FADE_PX`
+- Content is cut at its edges: at the top by a thin line, unless `hasTopLine` is false (nothing above it in the card), at the bottom by
+  the card or the line of the section below
 - A thin overlay thumb shows while hovered or scrolling and can be dragged, it takes no width from the content
 - `className` styles the scrolling element (padding, gaps)
 - `scrollerRef` receives the scrolling element, e.g. to save and restore `scrollTop`
@@ -132,3 +135,13 @@ export interface PanelSheet
 ```
 
 The panel as a bottom sheet of a flex column: `height` in px, `onDismiss` runs when its top edge was pulled down.
+
+<a id="interface-SIDEBAR_LINE_CLASS"></a>
+
+**`SIDEBAR_LINE_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:192` · constant · ×0 files · ×0 uses
+
+```tsx
+export const SIDEBAR_LINE_CLASS
+```
+
+The thin line between a sidebar's sections.

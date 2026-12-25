@@ -36,7 +36,7 @@ Facts:
 - A failed read of a followed disk change is ignored, as a half-done write reports again; one of a stored document counts like a failed load unless there is an unsaved edit, because it is reported once
 - A failed load forgets the last stored text, so the next followed change is applied even with the same text and clears the error
 - A followed text the codec refuses sets the load error, except for editors that merge changes themselves
-- The save that Neovim triggers returns the text as stored, since a store may normalize it, and shows it unless an edit was made meanwhile
+- The save that Neovim triggers is made over the base Neovim names, returns the text as stored, since a store may merge or normalize it, and shows it unless an edit was made meanwhile
 - When a store answers other text while the user typed on, the shown text stays and its base is the text that was sent, so the next save merges again
 - `persist` takes the base when the save is queued, as the caller's text was made from that, and moves it only when an earlier save of this hook writes over that same text, else a save queued behind a running one is refused as a foreign change
 - A followed or refusing text does not move a queued `persist` base; `persistFrom` takes the base when the save runs, as it produces the text then
@@ -65,7 +65,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useRootFileDocument`](#interface-useRootFileDocument) | function | ×5 | ×5 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:65-235` |
+| [`useRootFileDocument`](#interface-useRootFileDocument) | function | ×5 | ×5 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:65-236` |
 | [`FileLoadFailure`](#interface-FileLoadFailure) | type | ×4 | ×5 |  | `src/frontend/hooks/useRootFileDocument.ts:13` |
 | [`TEXT_CODEC`](#interface-TEXT_CODEC) | constant | ×3 | ×3 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:22` |
 | [`isRefusedOverStored`](#interface-isRefusedOverStored) | function | ×3 | ×3 | Whether a write failed because the store holds text it cannot merge with the written one. | `src/frontend/hooks/useRootFileDocument.ts:43-45` |
@@ -74,7 +74,7 @@ Facts:
 
 <a id="interface-useRootFileDocument"></a>
 
-**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:65-235` · function · ×5 files · ×5 uses
+**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:65-236` · function · ×5 files · ×5 uses
 
 ```ts
 export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, readBackAfterSave = false, onSaved, onFollowed }: RootFileDocumentOptions<T>)

@@ -8,7 +8,7 @@ Consumes:
 - `details.card` of a factory notice or `factory` tool result, card contract version 1
 
 Provides:
-- A typed card, or null when there is none of version 1, its kind is not listed here (the factory's `brainstorm` is not) or it has no title
+- A typed card, or null when there is none of version 1, its kind is not listed in `CARD_KINDS` or it has no title
 - A card's rows split into contract changes and remaining rows
 - The wave whose orchestrator a card asks to be answered
 - The keys of all notices in a transcript that carry a card
@@ -18,6 +18,7 @@ Invariants:
 - Rows whose counts are shown as points are removed from the row list, so no count shows twice
 
 Facts:
+- A card kind the factory sends but `CARD_KINDS` lacks is refused whole
 - The card's `cost` is in cents, a specification's `cost` in dollars
 - Several meanings are read from row labels and texts (`next` with `waves.message`, `open points`, `minors`): a wording change in the factory silently disables them
 - A change's `old` and `new` rows must directly follow its change row

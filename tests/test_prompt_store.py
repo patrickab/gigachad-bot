@@ -27,6 +27,25 @@ def test_prompt_seed_preserves_edits_and_deletions(data_store):
     assert not data_store.exists(prompt_key)
 
 
+def test_prompts_are_seeded_in_one_step(data_store, monkeypatch):
+    def refuse(*_, **__):
+        raise AssertionError("a look in between takes the missing prompts for deleted ones")
+
+    monkeypatch.setattr(data_store, "write_bytes", refuse)
+    seed_prompts(data_store)
+
+    assert PromptStore(data_store).get_raw("tutor")
+
+
+def test_seeding_leaves_prompts_that_arrived_meanwhile(data_store, monkeypatch):
+    data_store.write_bytes("prompt/tutor.md", b"from another host")
+    monkeypatch.setattr(data_store, "exists", lambda _: False)
+
+    seed_prompts(data_store)
+
+    assert data_store.read_bytes("prompt/tutor.md")[0] == b"from another host"
+
+
 def test_a_new_prompt_under_a_taken_slug_is_refused_while_a_save_overwrites(data_store):
     prompts = PromptStore(data_store)
     save_prompt("tutor", PromptSave(content="Teach", create=True), prompts)

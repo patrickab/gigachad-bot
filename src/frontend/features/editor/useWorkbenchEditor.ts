@@ -20,7 +20,7 @@ interface WorkbenchEditorOptions {
   enabled: boolean
   /** Neovim shows another buffer (`:bnext`), or a file that could not be opened goes back to the one it shows. */
   onPathChange: (path: string) => void
-  /** A `:w` stored `text` as the file at `path`. */
+  /** A `:w` left the file at `path` holding `text`. */
   onSaved?: (text: string, path: string) => void
   /** `:q` in Neovim. */
   onClose: () => void
@@ -56,9 +56,10 @@ interface WorkbenchEditor {
  * One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers.
  *
  * - The session starts with the first `path` and learns later ones through `open_file`, loading each from disk once
+ * - While the session is stopped no newly shown file is read or opened, a restart does it
  * - `reveal` of a file that is not shown keeps its line and column until the owner's `path` reaches that file and Neovim took it
  * - A `:bnext` in Neovim reports the new buffer to `onPathChange`, the owner's `path` follows
- * - Saves go to the path Neovim names, one write at a time
+ * - Saves go to the path Neovim names, over the base it names, one write at a time. The stored text, which may hold a merged change, becomes the synced one
  * - A file this device renames (`onFileMove`) or any device does (a change event with `moved_to`) is renamed in Neovim, unsaved edits stay
  * - A restart keeps the first file and the shown one, the other buffers are gone
  * - Every change of an open file from outside Neovim (the agent, a terminal, another device) is read and, when it differs from its synced text, becomes that text and is pushed into Neovim, the backend merges it into unsaved edits
@@ -100,13 +101,14 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
   }, [sessionKey, updateSynced])
 
   const saveChain = useRef<Promise<unknown>>(Promise.resolve())
-  const save = (text: string, savedPath: string) => {
-    const run = saveChain.current.then(() => writeRootFile(savedPath, text))
+  const save = (text: string, savedPath: string, base: string) => {
+    const run = saveChain.current.then(() => writeRootFile(savedPath, text, base))
     saveChain.current = run.catch(() => {})
-    return run.then(() => {
-      updateSynced((next) => { if (next.has(savedPath)) next.set(savedPath, text) })
-      onSaved?.(text, savedPath)
-      return text
+    return run.then((answered) => {
+      const stored = answered ?? text
+      updateSynced((next) => { if (next.has(savedPath)) next.set(savedPath, stored) })
+      onSaved?.(stored, savedPath)
+      return stored
     })
   }
 
@@ -172,16 +174,19 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
   const openInEditor = useEffectEvent((target: string, spot: { line: number; column: number } | undefined) => sendCommand(spot === undefined ? { type: "open_file", path: target } : { type: "open_file", path: target, line: spot.line, column: spot.column }))
   const showShownAgain = useEffectEvent(() => onPathChange(shown.current))
   const reportOpen = useEffectEvent(onNotice)
+  const isSessionStopped = editor.status.state === "stopped"
   // The owner's path moved on: load the file when Neovim has not got it yet, then show it.
-  // Neovim answers `false` while its session is not yet there, the next try follows
+  // Neovim answers `false` while its session is not yet there, the next try follows.
+  // A stopped session takes nothing until a restart, so there is nothing to try
   useEffect(() => {
     if (pendingLine.current?.path !== path) pendingLine.current = null
-    if (!enabled || path === shown.current) return
+    if (!enabled || isSessionStopped || path === shown.current) return
     let cancelled = false
     let timer: number | undefined
+    // Kept across the tries, so the file is read once
+    let loaded: string | undefined
     const attempt = async () => {
-      let loaded: string | undefined
-      if (!syncedRef.current.has(path)) {
+      if (loaded === undefined && !syncedRef.current.has(path)) {
         try {
           loaded = await loadFileViewerText(path)
         } catch (cause) {
@@ -210,7 +215,7 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [path, enabled, restarts, updateSynced])
+  }, [path, enabled, isSessionStopped, restarts, updateSynced])
 
   const renameBuffer = useEffectEvent((from: string, to: string) => {
     const text = syncedRef.current.get(from)

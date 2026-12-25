@@ -14,7 +14,7 @@ from lib.sandbox_plot import create_sandbox_plot
 from lib.sandbox_service import PROMPT_MAX_LEN, WORKSPACE_AGENT_SCOPE
 from lib.tool_context import ToolContext
 from lib.toolcalling import Stage, ToolCatalog, ToolDefinition, ToolOutcome, sandbox_unavailable, stream_tool_turn
-from lib.web_search import brave_sources, evidence_prompt, plan_query, source_label
+from lib.web_search import SEARCH_PROFILES, brave_sources, evidence_prompt, source_label
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
@@ -41,17 +41,38 @@ def _single_text_parameter(name: str, description: str, *, max_length: int | Non
 
 _NO_ARGUMENTS: dict[str, Any] = {"type": "object", "additionalProperties": False, "properties": {}}
 
+_WEB_SEARCH_PARAMETERS: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["query"],
+    "properties": {
+        "query": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One precise, concise, self-contained search-engine query. Keep every domain filter, date, "
+            "language and recency constraint of the user's request.",
+        },
+        "complexity": {
+            "type": "string",
+            "enum": list(SEARCH_PROFILES),
+            "description": "How deep to search. easy: one stable fact or a narrow definition. medium (default): an "
+            "explanation, comparison or current claim requiring several sources. complex: multi-part, contested, "
+            "technical or time-sensitive research.",
+        },
+    },
+}
+# Longer queries are cut off before they reach Brave.
+_SEARCH_QUERY_MAX_LENGTH = 600
+
 
 async def _web_search(args: dict[str, Any], context: ToolContext, stage: Stage) -> ToolOutcome:
-    stage("Planning search")
-    planner_model = context.small_model or context.model
-    search_query, profile = await asyncio.to_thread(plan_query, args["query"], planner_model)
-    # Domain scoping is a plain keyword prefix on the planned query.
+    search_query = args["query"][:_SEARCH_QUERY_MAX_LENGTH]
+    # Domain scoping is a plain keyword prefix on the query.
     domain = context.opts.search_domain.strip()
     if domain:
         search_query = f"{domain} {search_query}"
     stage("Searching sources")
-    sources = await brave_sources(search_query, profile)
+    sources = await brave_sources(search_query, args.get("complexity", "medium"))
     if not sources:
         return ToolOutcome(
             content="The web search returned no usable source content. Say so instead of guessing.",
@@ -172,7 +193,7 @@ BUILTIN_TOOLS: ToolCatalog[ToolContext] = ToolCatalog(
             "facts, specific documentation, and any claim that should be cited. Do not use this to guess "
             "at the meaning of a short, vague, or one-word message like a greeting or test message — only "
             "search when the user's request clearly needs outside information.",
-            _single_text_parameter("query", "What to look up, phrased as a self-contained search request."),
+            _WEB_SEARCH_PARAMETERS,
             _web_search,
         ),
         ToolDefinition(

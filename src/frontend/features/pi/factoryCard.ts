@@ -3,7 +3,7 @@
 
 import { isRecord } from "@/lib/utils"
 
-export const CARD_KINDS = ["wave", "task", "scout", "proof", "contract", "decision", "action", "plan"] as const
+export const CARD_KINDS = ["wave", "task", "scout", "proof", "contract", "decision", "action", "plan", "brainstorm"] as const
 export const SEVERITIES = ["blocker", "major", "minor"] as const
 
 export type FactoryCardKind = (typeof CARD_KINDS)[number]

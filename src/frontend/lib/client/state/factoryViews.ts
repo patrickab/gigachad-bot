@@ -1,0 +1,57 @@
+// What each view reads of the factory (contract factory-read-client): per read the action, the params built from the
+// view's scope and the rest. A view that reads something else or something new declares it here.
+// - `factoryRead` (`./factoryReads.ts`) and `hooks/useFactoryRead.ts` take a read of this table only: the type refuses others
+// - Views of equal action and params share one read; its rest is then the least one of the visible views
+import type { WavesListPart } from "agent-factory/answers"
+import type { FactoryReadAction } from "./factoryReads"
+
+/** The least time between the end of a read a factory notice caused and the next one: a running factory notices all the time. */
+const LEAST_REST_MS = 10_000
+/** A release status changes rarely. */
+const RELEASE_REST_MS = 30_000
+
+/** All the board and the task view read of `waves.list`. */
+const BOARD_WAVE_PARTS = ["waves"] as const satisfies readonly WavesListPart[]
+/** The parts of `waves.list` a session's readers show. */
+export const SESSION_WAVE_PARTS = ["waveRows", "activeAgents", "cost", "brainstormRef"] as const satisfies readonly WavesListPart[]
+
+declare const IS_DECLARED: unique symbol
+
+/** One read a view declares in `FACTORY_VIEWS`. */
+export interface FactoryViewRead<A extends FactoryReadAction = FactoryReadAction> {
+  readonly action: A
+  readonly params: Readonly<Record<string, unknown>>
+  readonly restMs: number
+  readonly [IS_DECLARED]: true
+}
+
+function declareRead<A extends FactoryReadAction>(action: A, params: Record<string, unknown>, restMs = LEAST_REST_MS): FactoryViewRead<A> {
+  return { action, params, restMs } as FactoryViewRead<A>
+}
+
+export const FACTORY_VIEWS = {
+  /** The board, the task view and the phone's factory, wave and task screens, task starts included. */
+  board: {
+    tasks: (repo: string) => declareRead("tasks.list", { repo }),
+    waves: (repo: string) => declareRead("waves.list", { repo, parts: BOARD_WAVE_PARTS }),
+  },
+  /** The older finished tasks, once the user asked for them. */
+  olderTasks: {
+    tasks: (repo: string) => declareRead("tasks.list", { repo, all: true }),
+  },
+  plansPanel: {
+    brainstorm: (repo: string) => declareRead("brainstorm.get", { repo }),
+    fastLaneTasks: (repo: string) => declareRead("tasks.list", { repo }),
+  },
+  /** A session's factory work: its top bar, panel and phone view. */
+  sessionWork: {
+    waves: (sessionId: string) => declareRead("waves.list", { origin: sessionId, parts: SESSION_WAVE_PARTS }),
+  },
+  releaseIndicator: {
+    status: (repo: string) => declareRead("release.status", { repo }, RELEASE_REST_MS),
+  },
+  /** An agent's window, read on opening: the whole history of its `scope`, e.g. `{ id: waveId }`. */
+  agentWindow: {
+    waves: (scope: Record<string, string>) => declareRead("waves.list", { ...scope, all: true }),
+  },
+}

@@ -10,8 +10,9 @@ Consumes:
 
 Provides:
 - For editable diagrams: routes, the points where connections meet their cards, and the cards in absolute coordinates
-- For read-only diagrams: left-to-right routes per connection in absolute coordinates
-- A connection whose cards or bend changed keeps its last route, stretched so its ends stay on its cards, until the next arrives
+- For read-only diagrams: left-to-right routes per connection in absolute coordinates, connections to one card ending in a shared trunk
+- For editable diagrams, a connection whose cards or bend changed keeps its last route, stretched so its ends stay on its cards, until the next arrives
+- For read-only diagrams, the last route is kept that way only while it passes all cards of the frame; else, and before the first, the connection steps around the cards
 
 Invariants:
 - Children must come after their parents in the node list, else a dragged frame's contents are not recognised as moving
@@ -25,7 +26,7 @@ Facts:
 - A late route of a running drag is shown although the card moved on, else the line would never update while the pointer moves; it is dropped once the drag has ended
 - A drag routes only the connections it moves, in the second router; the full routing runs once when a card drag ends, and in the background for each step of a bend drag
 - A connection the quick routing finds no way for loses its last route, and the editor draws an elbow
-- Each queue runs one job at a time and newer jobs replace those still waiting
+- Each queue runs one job at a time and newer jobs replace those still waiting, so a slow frame delays the frames queued after it
 - A bend change of several connections at once is taken for a change of the connection style and gets no quick routing
 - Inputs are compared by their JSON content, because React Flow hands over new node objects even for a selection click
 - Invisible walls behind the last target and above and below a frame's cards keep routes inside the frame and off its header; the outermost cards get only the wall behind the targets
@@ -48,14 +49,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useConnectionRoutes`](#interface-useConnectionRoutes) | function | ×1 | ×1 | Where the connections between the live flow nodes run. The arguments may be new objects on every render. | `src/frontend/components/diagram/useConnectionRoutes.ts:224-248` |
-| [`useFrameRoutes`](#interface-useFrameRoutes) | function | ×1 | ×1 | Routes for connections from left to right between cards of the same frame, by connection id in absolute coordinates. | `src/frontend/components/diagram/useConnectionRoutes.ts:325-358` |
-| [`ConnectionRoutes`](#interface-ConnectionRoutes) | interface | ×0 | ×0 |  | `src/frontend/components/diagram/useConnectionRoutes.ts:34-41` |
-| [`DiagramConnection`](#interface-DiagramConnection) | interface | ×0 | ×0 |  | `src/frontend/components/diagram/useConnectionRoutes.ts:22-28` |
+| [`useConnectionRoutes`](#interface-useConnectionRoutes) | function | ×1 | ×1 | Where the connections between the live flow nodes run. The arguments may be new objects on every render. | `src/frontend/components/diagram/useConnectionRoutes.ts:226-250` |
+| [`useFrameRoutes`](#interface-useFrameRoutes) | function | ×1 | ×1 | Routes for connections from left to right between cards of the same frame, by connection id in absolute coordinates. | `src/frontend/components/diagram/useConnectionRoutes.ts:326-359` |
+| [`ConnectionRoutes`](#interface-ConnectionRoutes) | interface | ×0 | ×0 |  | `src/frontend/components/diagram/useConnectionRoutes.ts:36-43` |
+| [`DiagramConnection`](#interface-DiagramConnection) | interface | ×0 | ×0 |  | `src/frontend/components/diagram/useConnectionRoutes.ts:24-30` |
 
 <a id="interface-useConnectionRoutes"></a>
 
-**`useConnectionRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:224-248` · function · ×1 files · ×1 uses
+**`useConnectionRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:226-250` · function · ×1 files · ×1 uses
 
 ```ts
 export function useConnectionRoutes(nodes: readonly RoutableNode[], connections: readonly DiagramConnection[]): ConnectionRoutes
@@ -67,7 +68,7 @@ A connection whose bend just changed keeps its last route until one through the 
 
 <a id="interface-useFrameRoutes"></a>
 
-**`useFrameRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:325-358` · function · ×1 files · ×1 uses
+**`useFrameRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:326-359` · function · ×1 files · ×1 uses
 
 ```ts
 export function useFrameRoutes(cards: readonly NestableCard[], connections: readonly DiagramConnection[], framePadding: number): Routes
@@ -78,11 +79,12 @@ Routes for connections from left to right between cards of the same frame, by co
 - An open frame is an obstacle like any card for its siblings; its contents are routed apart
 - Routes are kept relative to their frame, so a frame that moves as a whole is not routed again
 - `framePadding`: the free space above and below a frame's contents, which its routes may use but not leave
-- Until its first route arrives, a connection runs straight to its cards
+- Connections to one card end in a shared trunk that branches to their sources
+- Until a route past the cards arrives, a connection steps around them
 
 <a id="interface-ConnectionRoutes"></a>
 
-**`ConnectionRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:34-41` · interface · ×0 files · ×0 uses
+**`ConnectionRoutes`** · `src/frontend/components/diagram/useConnectionRoutes.ts:36-43` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ConnectionRoutes
@@ -90,7 +92,7 @@ export interface ConnectionRoutes
 
 <a id="interface-DiagramConnection"></a>
 
-**`DiagramConnection`** · `src/frontend/components/diagram/useConnectionRoutes.ts:22-28` · interface · ×0 files · ×0 uses
+**`DiagramConnection`** · `src/frontend/components/diagram/useConnectionRoutes.ts:24-30` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface DiagramConnection

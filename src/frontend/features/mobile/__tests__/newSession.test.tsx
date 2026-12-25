@@ -16,6 +16,8 @@ const HARNESSES = vi.hoisted(() => [{
   models: [{ id: "anthropic/opus", label: "Opus", thinkingLevels: [], contextWindow: null }, { id: "openai/gpt", label: "GPT", thinkingLevels: [], contextWindow: null }],
 }] satisfies Harness[])
 
+const fetchHosts = vi.hoisted(() => vi.fn())
+vi.mock("@/lib/client/api/system", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/client/api/system")>()), fetchHosts }))
 vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/m/new" }))
 vi.mock("@/lib/client", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/client")>()), ...backend, harnessesResource: { load: catalog.load } }))
 vi.mock("@/features/pi/usePiSidebar", () => ({
@@ -41,6 +43,7 @@ const LAST_MODEL = "openai/gpt"
 async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   const path = new URL(input instanceof Request ? input.url : String(input), "http://localhost").pathname
   const body = path === "/api/models" ? CATALOG : path === "/api/settings" ? { last_model: LAST_MODEL }
+    : path === "/api/projects" ? { projects: [{ slug: "physics", name: "Physics", archived: false }] }
     : path === "/api/factory/call" ? { repos: ["/w/repo"] } : []
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
 }
@@ -66,12 +69,16 @@ async function open(address?: string) {
   return view
 }
 
+const HERE = { name: "desk", address: "desk.ts.net", is_current: true, origin: null }
+const LAB = { name: "lab", address: "lab.ts.net", is_current: false, origin: "https://lab.ts.net" }
+
 describe("NewSession", () => {
   beforeEach(async () => {
     // Attached files outlive the screen
     updateDraft("new", { text: "", files: [], outgoing: null, error: null })
     stored.clear()
     vi.clearAllMocks()
+    fetchHosts.mockResolvedValue([HERE])
     catalog.isRead = true
     backend.createThread.mockResolvedValue({ threadId: "t1" })
     backend.sendToThread.mockResolvedValue(undefined)
@@ -240,5 +247,52 @@ describe("NewSession", () => {
     await screen.findByText(/settings are away/)
     expect(field().value).toBe("build it")
     expect(backend.createThread).not.toHaveBeenCalled()
+  })
+
+  it("goes on at the picked host with the kind, the project and the text", async () => {
+    fetchHosts.mockResolvedValue([HERE, LAB, { ...LAB, name: "attic", address: "attic.ts.net", origin: null }])
+    const assign = vi.fn()
+    const realLocation = window.location
+    await open("/m/new")
+    type("fix a & b")
+    await screen.findByRole("button", { name: "Host: desk" })
+    vi.stubGlobal("location", { ...window.location, assign })
+    press("Host: desk")
+    expect(screen.getByRole("button", { name: /attic/ })).toBeDisabled()
+    fireEvent.click(screen.getByRole("button", { name: /lab/ }))
+    expect(assign).toHaveBeenCalledWith("https://lab.ts.net/m/new?kind=agent#handoff=1&repo=repo&text=fix+a+%26+b")
+    vi.stubGlobal("location", realLocation)
+  })
+
+  it("opens a hand-over in the project of that name, and asks for one where this host lacks it", async () => {
+    stored.set("mobile-new-folder", "/w/other")
+    window.history.replaceState(null, "", "/m/new?kind=agent#handoff=1&repo=repo&text=from+afar")
+    const view = render(<NewSession kind="agent" repo={null} text="" />)
+    await screen.findByRole("button", { name: "Project: repo" })
+    expect(field().value).toBe("from afar")
+    expect(window.location.hash).toBe("")
+    view.unmount()
+    window.history.replaceState(null, "", "/m/new?kind=agent#handoff=1&repo=missing&text=from+afar")
+    render(<NewSession kind="agent" repo={null} text="" />)
+    await screen.findByRole("button", { name: "Project: none" })
+    press("Send")
+    await screen.findByText(/Pick a project first/)
+    expect(backend.createThread).not.toHaveBeenCalled()
+  })
+
+  it("hands a chat's project over and opens it in the project of that name", async () => {
+    fetchHosts.mockResolvedValue([HERE, LAB])
+    const assign = vi.fn()
+    const realLocation = window.location
+    window.history.replaceState(null, "", "/m/new?kind=chat#handoff=1&repo=physics&text=why")
+    render(<NewSession kind="chat" repo={null} text="" />)
+    await screen.findByRole("button", { name: "Project: Physics" })
+    expect(field().value).toBe("why")
+    await screen.findByRole("button", { name: "Host: desk" })
+    vi.stubGlobal("location", { ...window.location, assign })
+    press("Host: desk")
+    fireEvent.click(screen.getByRole("button", { name: /lab/ }))
+    expect(assign).toHaveBeenCalledWith("https://lab.ts.net/m/new?kind=chat#handoff=1&repo=physics&text=why")
+    vi.stubGlobal("location", realLocation)
   })
 })

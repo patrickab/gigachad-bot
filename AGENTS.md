@@ -41,6 +41,7 @@
 | `.docs/module-map.md` | Which file owns what |
 | `.docs/ui.md` | Any change the user sees: UI style and hints |
 | `.docs/deployment.md` | Production: deploy, identity, services, verification, rollback |
+| `.docs/gigachad-network.md` | The user's machines as one network: switching hosts, host access, jobs on other machines; keep it current when these change |
 | `.docs/remote-inference.md` | Remote OCR and Ollama: SSH tunnels, environment |
 | `.docs/desktop.md` | The Linux desktop app (`src/desktop/`, Tauri): build, run, hand checks, WebKitGTK issues |
 | `.docs/agent-factory.md` | Factory tasks, `src/lib/factory*.py`, `src/frontend/features/factory/`, `factory.yaml` |

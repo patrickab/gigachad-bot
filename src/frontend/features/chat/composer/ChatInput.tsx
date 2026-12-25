@@ -41,6 +41,10 @@ interface ChatInputProps {
   placeholder?: string
   /** Suggestions while typing (Pi commands and files), none without. */
   complete?: CompleteDraft
+  /** A line under the suggestions for a draft, e.g. that some still load. Pass a stable function. */
+  completionNote?: (text: string) => string | undefined
+  /** Each edit the user types into the draft. */
+  onType?: () => void
   /** Names a typed `/<name>` is highlighted as a command for (Pi's `/` commands), none without. */
   commandNames?: readonly string[]
   /** A choice the draft filters (a Pi extension's `select`), shown instead of suggestions. Enter picks, never sends, while set. */
@@ -102,6 +106,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   toolsMenu = true,
   placeholder = "Message",
   complete,
+  completionNote,
+  onType,
   commandNames,
   picker,
   hint,
@@ -123,7 +129,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   const editorRef = useRef<ComposerEditorHandle>(null)
   const isBackendDown = useIsBackendDown()
 
-  const completions = useCompletions(complete, editorRef)
+  const completions = useCompletions(complete, editorRef, completionNote)
   const focusDraft = useCallback(() => editorRef.current?.focus(), [])
   const clearDraft = useCallback(() => setText(""), [setText])
   const draftPicker = useDraftPicker(picker, text, focusDraft, clearDraft)
@@ -292,6 +298,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
           ) : (
             <CompletionMenu
               items={completions.items}
+              note={completions.note}
               activeIndex={completions.activeIndex}
               onHover={completions.setActiveIndex}
               onApply={completions.apply}
@@ -306,7 +313,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
           <ComposerEditor
             ref={editorRef}
             value={text}
-            onChange={(typed, caret) => { setText(typed); if (!picker) completions.request(typed, caret) }}
+            onChange={(typed, caret) => { onType?.(); setText(typed); if (!picker) completions.request(typed, caret) }}
             onSubmit={submitByKey}
             onKeyDown={handleKeyDown}
             onBlur={completions.close}

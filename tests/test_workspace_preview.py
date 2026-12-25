@@ -506,6 +506,10 @@ def _make_idle(workspace_id: str) -> None:
     factory_preview._write_state(state)
 
 
+def test_a_host_that_never_had_a_preview_has_no_idle_one():
+    assert workspace_preview.stop_idle() == 0
+
+
 def test_an_idle_preview_stops_and_the_next_selection_starts_it_again(tmp_path):
     worktree = _workspace(tmp_path, "ws1", _section(SERVER))
     select("ws1", tmp_path, worktree)
@@ -558,6 +562,49 @@ def test_the_agent_learns_why_the_preview_does_not_start(tmp_path):
     worktree = _workspace(tmp_path, "ws1", _section("echo broken >&2; exit 3"))
     url = workspace_preview.prepare("ws1", tmp_path, worktree).agent_url
     assert "broken" in workspace_preview.open_for_agent("ws1", tmp_path, worktree, url)
+
+
+@pytest.fixture
+def probed_urls(monkeypatch) -> list[str]:
+    """The URLs of the HTTP probes made from now on."""
+    urls: list[str] = []
+    responds = factory_preview._responds
+    monkeypatch.setattr(factory_preview, "_responds", lambda url: urls.append(url) or responds(url))
+    return urls
+
+
+def test_a_ready_preview_is_probed_no_more_and_not_ready_once_a_process_ended(tmp_path, probed_urls):
+    served_once = f"[ -e served ] && exec sleep 30; touch served; {SERVER}"
+    select("ws1", tmp_path, _workspace(tmp_path, "ws1", _section(served_once, review_gate=GATE)))
+    _wait_for("ws1", "ready")
+    assert probed_urls
+    probed_urls.clear()
+
+    assert status("ws1").state == "ready"
+    assert probed_urls == []
+
+    pid = _pids("ws1")[0]
+    os.killpg(pid, signal.SIGKILL)
+    assert still_running([pid], 5) == []
+
+    assert status("ws1").state == "starting"
+    assert probed_urls
+
+
+def test_the_agent_waits_for_a_ready_preview_that_no_longer_answers(tmp_path, monkeypatch):
+    worktree = _workspace(tmp_path, "ws1", _section(SERVER))
+    url = select("ws1", tmp_path, worktree).agent_url
+    _wait_for("ws1", "ready")
+    monkeypatch.setattr(factory_preview, "READY_REQUEST_TIMEOUT_SECONDS", 0.2)
+    monkeypatch.setattr(workspace_preview, "OPEN_WAIT_SECONDS", 0.0)
+    [pid] = _pids("ws1")
+
+    os.killpg(pid, signal.SIGSTOP)
+    try:
+        assert status("ws1").state == "ready"
+        assert "still starting" in workspace_preview.open_for_agent("ws1", tmp_path, worktree, url)
+    finally:
+        os.killpg(pid, signal.SIGCONT)
 
 
 def test_an_idle_preview_an_agents_browser_has_open_keeps_running(tmp_path):

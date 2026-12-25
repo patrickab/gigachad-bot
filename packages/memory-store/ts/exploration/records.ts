@@ -8,6 +8,7 @@
  * - A resolution says what became of a finding afterwards. It stands beside the verdict and never changes it; its
  *   fields are set together and emptied together, only a dropped finding needs no commit. A finding stored before they
  *   existed lacks them
+ * - `session` is filled in on every add from the environment, never by the finder; a finding stored before it existed has none
  * - The reason of a verdict is named `status_reason`: a log's tool keeps `reason` for the why of any write and never
  *   passes it on as a field
  * - Rules that hold on every write path live in `validate`, not in a role's schema: a direct write to the log passes no
@@ -42,6 +43,12 @@ const EXPLORATION_FIELDS = {
   yardstick: text({ required: true, describe: "what a finding is measured against: when it is worth recording" }),
   repository: line({ required: true, describe: "the repository explored" }),
 };
+
+/**
+ * The agent session this process runs for, "" when unknown: `MEMORY_STORE_SESSION`, which gigachad's terminals set, else
+ * `PI_SESSION_ID` of an agent's own shell.
+ */
+const CALLING_SESSION = process.env.MEMORY_STORE_SESSION ?? process.env.PI_SESSION_ID ?? "";
 
 const FINDING_FIELDS = {
   title: line({ required: true, describe: "the problem in one line" }),
@@ -82,6 +89,7 @@ const FINDING_FIELDS = {
   resolved_commit: line({ describe: "the commit the resolution was checked at; may be empty for dropped" }),
   resolved_on: line({ describe: "the date of the resolution" }),
   resolution_reason: line({ describe: "why the finding has its resolution" }),
+  session: line({ initial: CALLING_SESSION, describe: "the agent session whose search recorded it, set by the store; empty when unknown" }),
 };
 
 function refuse(field: string, rule: string): never {

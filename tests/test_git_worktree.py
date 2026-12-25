@@ -1,6 +1,7 @@
 """Worktrees branch off a mounted clone, update their base first, and only lose work on explicit force."""
 
 from pathlib import Path
+import shutil
 from types import SimpleNamespace
 
 import pytest
@@ -41,6 +42,24 @@ def test_default_branch_falls_back_to_main_checkout_not_an_arbitrary_branch(clon
     assert git_worktree.default_branch(clone.repository) is None
     with pytest.raises(git_worktree.WorktreeError, match="Cannot infer"):
         git_worktree.default_worktree(clone.repository)
+
+
+def _listed_by_git(repository):
+    return [Path(worktree.path) for worktree in git_worktree.list_worktrees(repository) if not worktree.is_main]
+
+
+@pytest.mark.parametrize("path_style", ["--no-relative-paths", "--relative-paths"])
+def test_worktrees_read_from_the_git_folder_equal_those_git_lists(clone, tmp_path, path_style):
+    assert git_worktree.linked_worktree_paths(clone.repository) == _listed_by_git(clone.repository) == []
+    kept, removed, unlinked, locked = (tmp_path / name for name in ("kept", "removed", "unlinked", "locked"))
+    for path in (kept, removed, unlinked, locked):
+        git(clone.repository, "worktree", "add", path_style, "-b", path.name, str(path))
+    shutil.rmtree(removed)
+    (unlinked / ".git").unlink()
+    git(clone.repository, "worktree", "lock", str(locked))
+    (locked / ".git").unlink()
+
+    assert git_worktree.linked_worktree_paths(clone.repository) == _listed_by_git(clone.repository) == [kept, locked]
 
 
 @pytest.mark.parametrize("local_branch", [False, True])
@@ -197,7 +216,7 @@ def test_worktree_routes_refuse_unmounted_roots_and_report_conflicts(clone):
 
     created = client.post("/api/fileroots/worktrees", json={"root": str(clone.repository), "name": "feature", "base": "dev"}).json()
     (Path(created["path"]) / "draft.md").write_text("wip\n")
-    listing = client.get("/api/fileroots/worktrees", params={"root": str(clone.repository)}).json()
+    listing = client.get("/api/fileroots/worktrees", params={"root": str(clone.repository), "checkout": created["path"]}).json()
     dirty = client.delete("/api/fileroots/worktrees", params={"root": str(clone.repository), "path": created["path"]})
     unmounted = client.get("/api/fileroots/worktrees", params={"root": str(clone.upstream)})
 

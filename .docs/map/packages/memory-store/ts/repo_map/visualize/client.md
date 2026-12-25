@@ -61,16 +61,16 @@ The page runs in two forms: served live by repo-map, or exported as a static cop
 | [`$`](client/dom.ts.md#interface-$) | function | ×1 | ×17 | The element `selector` names; the page template guarantees it exists. | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:9-11` |
 | [`ExplorerApp`](client/app.ts.md#interface-ExplorerApp) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:60-74` |
 | [`ExplorerEvent`](client/app.ts.md#interface-ExplorerEvent) | type | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:45-58` |
-| [`createExplorerApp`](client/app.ts.md#interface-createExplorerApp) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:126-246` |
+| [`createExplorerApp`](client/app.ts.md#interface-createExplorerApp) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:126-250` |
 | [`errorMessage`](client/dom.ts.md#interface-errorMessage) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:18-20` |
 | [`insertHtml`](client/dom.ts.md#interface-insertHtml) | function | ×1 | ×6 |  | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:13-16` |
-| [`loadGraph`](client/data.ts.md#interface-loadGraph) | function | ×1 | ×1 | A repository's graph document; rejects for a repository the source holds no graph of. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:34-39` |
+| [`loadSummary`](client/data.ts.md#interface-loadSummary) | function | ×1 | ×1 | What the start page shows of a repository: the server's summary, in a static copy that of the embedded graph. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:61-70` |
 | [`mountCanvas`](client/canvas.ts.md#interface-mountCanvas) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas.ts:229-260` |
 | [`mountPalette`](client/palette.ts.md#interface-mountPalette) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/palette.ts:47-54` |
 | [`mountShell`](client/shell.ts.md#interface-mountShell) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/shell.ts:23-30` |
 | [`mountSidebar`](client/sidebar.ts.md#interface-mountSidebar) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:45-62` |
 | [`mountWiki`](client/wiki.ts.md#interface-mountWiki) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/wiki.ts:44-55` |
-| [`staticDocument`](client/data.ts.md#interface-staticDocument) | constant | ×1 | ×3 | The static copy's document; undefined on the served page. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:13` |
+| [`staticDocument`](client/data.ts.md#interface-staticDocument) | constant | ×1 | ×3 | The static copy's document; undefined on the served page. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:14` |
 
 **`$`** · `packages/memory-store/ts/repo_map/visualize/client/dom.ts:9-11` · function · ×1 files · ×17 uses
 
@@ -92,7 +92,7 @@ export interface ExplorerApp
 export type ExplorerEvent
 ```
 
-**`createExplorerApp`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:126-246` · function · ×1 files · ×1 uses
+**`createExplorerApp`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:126-250` · function · ×1 files · ×1 uses
 
 ```ts
 export function createExplorerApp(): ExplorerApp
@@ -110,13 +110,13 @@ export function errorMessage(error: unknown): string
 export function insertHtml(element: HTMLElement, html: string): void
 ```
 
-**`loadGraph`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:34-39` · function · ×1 files · ×1 uses
+**`loadSummary`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:61-70` · function · ×1 files · ×1 uses
 
 ```ts
-export async function loadGraph(repository: string): Promise<MapGraph>
+export async function loadSummary(repository: string): Promise<RepositorySummary>
 ```
 
-A repository's graph document; rejects for a repository the source holds no graph of.
+What the start page shows of a repository: the server's summary, in a static copy that of the embedded graph.
 
 **`mountCanvas`** · `packages/memory-store/ts/repo_map/visualize/client/canvas.ts:229-260` · function · ×1 files · ×1 uses
 
@@ -148,7 +148,7 @@ export function mountSidebar(sidebarRegion: HTMLElement, explorerApp: ExplorerAp
 export function mountWiki(wikiRegion: HTMLElement, explorerApp: ExplorerApp): void
 ```
 
-**`staticDocument`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:13` · constant · ×1 files · ×3 uses
+**`staticDocument`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:14` · constant · ×1 files · ×3 uses
 
 ```ts
 export const staticDocument: StaticDocument | undefined

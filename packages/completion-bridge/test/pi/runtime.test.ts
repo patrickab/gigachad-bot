@@ -1,12 +1,12 @@
 // Pi's runtime over a scratch agent dir: a `models.json` custom provider (Ollama) is listed, served and reloaded on change,
 // a malformed one keeps the models loaded before, and the Vibe plan's model list there limits Mistral's models.
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Server } from "bun";
 import type { CompletionBridge, CompletionResult } from "../../src/index";
-import { createPiBridge } from "../../src/pi/index";
+import { createPiBridge, renewLogin } from "../../src/pi/index";
 
 type HttpServer = Server<undefined>;
 
@@ -158,5 +158,32 @@ describe("Pi's catalog store", () => {
     } finally {
       delete process.env.ANTHROPIC_API_KEY;
     }
+  });
+});
+
+describe("renewLogin", () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  test("renews a login that ends within the asked validity, keeps the new refresh token, and leaves a longer one alone", async () => {
+    const authPath = join(agentDir, "auth.json");
+    const endsIn = (minutes: number) => Date.now() + minutes * 60_000;
+    const other = { type: "api_key", key: "stays" };
+    const login = { type: "oauth", access: "sk-ant-oat-old", refresh: "refresh-old", expires: endsIn(40) };
+    await writeFile(authPath, JSON.stringify({ anthropic: login, mistral: other }));
+    let requests = 0;
+    globalThis.fetch = (async () => {
+      requests++;
+      return Response.json({ access_token: "sk-ant-oat-new", refresh_token: "refresh-new", expires_in: 28_800 });
+    }) as unknown as typeof fetch;
+
+    await renewLogin("anthropic", 60 * 60_000);
+    await renewLogin("anthropic", 60 * 60_000);
+
+    expect(requests).toBe(1);
+    const stored = await Bun.file(authPath).json();
+    expect(stored).toMatchObject({ anthropic: { access: "sk-ant-oat-new", refresh: "refresh-new" }, mistral: other });
   });
 });

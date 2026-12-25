@@ -6,6 +6,8 @@
 //   ported: OpenAI (Responses API web_search, API key only), Exa (search API, key only), Brave
 // - Keys come from that file (`openaiApiKey`, `exaApiKey`, `braveApiKey`) or the environment (`OPENAI_API_KEY`,
 //   `EXA_API_KEY`, `BRAVE_API_KEY`), both read on every call; a key never reaches a result, a log or an error text
+// - Fetch reads at most `MAX_RESPONSE_BYTES` of a page: one declaring more is refused unread, one without a
+//   content-length is cancelled once past the limit, so its error names the size read, not the page's full size
 // - Fetch turns HTML into Markdown (Readability, then Turndown); output longer than `maxInlineContentChars`
 //   (default 30000) is cut like pi-web-access cuts it, and `offset` reads the next slice by fetching again
 // - Not ported: Pi-login auth for OpenAI, Exa's keyless MCP endpoint, PDF and image extraction, fetch fallbacks,
@@ -533,12 +535,32 @@ async function readPage(url: string, signal: AbortSignal): Promise<Page> {
   const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
   const binaryType = BINARY_CONTENT_TYPES.find((type) => contentType.includes(type));
   if (binaryType) throw new Error(`Unsupported content type: ${contentType.split(";")[0]}`);
-  const body = await response.arrayBuffer();
-  if (body.byteLength > MAX_RESPONSE_BYTES) throw new Error(`Response too large (${Math.round(body.byteLength / 1024 / 1024)}MB)`);
-  const text = new TextDecoder().decode(body);
+  const text = await readLimitedText(response);
   const isHtml = contentType.includes("text/html") || contentType.includes("application/xhtml+xml");
   if (!isHtml) return { title: textTitle(text, parsed), content: text };
   return htmlToMarkdown(text);
+}
+
+/** The body as text, holding no more than `MAX_RESPONSE_BYTES` of it. */
+async function readLimitedText(response: Response): Promise<string> {
+  const declaredBytes = Number(response.headers.get("content-length"));
+  if (declaredBytes > MAX_RESPONSE_BYTES) {
+    await response.body?.cancel();
+    throw tooLargeError(declaredBytes);
+  }
+  const chunks: Uint8Array[] = [];
+  let receivedBytes = 0;
+  // Throwing out of the loop cancels the stream
+  for await (const chunk of response.body ?? []) {
+    receivedBytes += chunk.byteLength;
+    if (receivedBytes > MAX_RESPONSE_BYTES) throw tooLargeError(receivedBytes);
+    chunks.push(chunk);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
+}
+
+function tooLargeError(bytes: number): Error {
+  return new Error(`Response too large (${Math.round(bytes / 1024 / 1024)}MB)`);
 }
 
 function htmlToMarkdown(html: string): Page {

@@ -75,7 +75,7 @@ class Library:
             get_extraction_publisher: None,
         })
         response = client.post("/api/documents/write-binary", params={"slug": "thesis"}, files={"file": (name, content)})
-        assert response.status_code == 200
+        return response.status_code
 
     def add_mounted(self, file):
         self.roots.add_root(str(file.parent))
@@ -165,12 +165,12 @@ def test_a_markdown_file_that_existed_before_the_extraction_is_not_one(library):
     assert library.extractions() == {}
 
 
-def test_a_file_uploaded_over_an_extraction_is_the_users_own(library):
+def test_an_upload_named_like_an_extraction_is_refused_and_it_stays_marked(library):
     add_extraction(library.projects, library.docs, "thesis", PDF, EXTRACTED)
 
-    library.upload("paper.md", b"# My notes\n")
+    assert library.upload("paper.md", b"# My notes\n") == 409
 
-    assert library.extractions() == {}
+    assert library.extractions() == {MARKDOWN: PDF}
 
 
 @pytest.mark.parametrize("is_opened", [False, True], ids=["stored", "on disk"])

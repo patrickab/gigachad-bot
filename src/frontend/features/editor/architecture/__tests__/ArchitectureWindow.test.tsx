@@ -1,8 +1,9 @@
+// The architecture window over its real hook and resources; the API, both change feeds and the surface are faked.
 import { useState } from "react"
 import { act, fireEvent, render, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { ArchitectureWorkspace } from "@/lib/domain/architecture"
-import { type ChangeEvent, resetResources, watchDocumentLists } from "@/lib/client"
+import { announceFileChange, type ChangeEvent, onFileChange, resetResources, watchDocumentLists } from "@/lib/client"
 import { type DiagramGraph, type DiagramNode, nextDraftId } from "@/features/editor/architecture/diagramGraph"
 
 const drawnNode = (id: string): DiagramNode =>
@@ -34,6 +35,11 @@ vi.mock("@/lib/client/streams/changes", () => ({
     return () => { feed.delete(listener) }
   },
 }))
+const watchFiles = vi.hoisted(() => vi.fn((_targets: { files: string[], folders: string[] }) => () => {}))
+vi.mock("@/lib/client/streams/fileWatch", async (importOriginal) => ({ ...await importOriginal<object>(), watchFiles }))
+/** The folders any window asked the file watch for. */
+const watchedFolders = () => watchFiles.mock.calls.flatMap(([targets]) => targets.folders)
+
 /** Another device edited one of the project's architecture files. */
 const remoteChange = () => act(() => feed.forEach((listener) => listener({ seq: 1, resource_kind: "document", resource_key: "graph/proj/backend/backend.c4", version: 2, operation: "write", device_id: "other-device" })))
 
@@ -45,6 +51,7 @@ function deferred<T>() {
 
 const workspace: ArchitectureWorkspace = {
   created: [],
+  folder: null,
   model: {
     errors: [], kinds: ["system", "container"],
     elements: [
@@ -346,6 +353,26 @@ describe("ArchitectureWindow", () => {
     expect(api.writeArchitectureSource).toHaveBeenCalledWith("proj", "backend/backend.c4", "model {}", "model")
     await findByText("Saved as text")
     expect(api.readArchitecture).toHaveBeenCalledTimes(1)
+  })
+
+  it("shows what changed in the workspace's folder, and watches nothing without one", async () => {
+    const { unmount } = await open()
+    expect(watchedFolders()).toEqual([])
+    unmount()
+
+    resetResources()
+    const folder = "/home/me/proj/docs/architecture"
+    const { findByText } = await open({ ...workspace, folder })
+    expect(watchedFolders()).toEqual([folder])
+
+    api.readArchitecture.mockResolvedValue({ ...retitled("Changed on disk"), folder })
+    const followText = vi.fn()
+    const stopFollowing = onFileChange("graph/proj/backend/backend.c4", followText)
+    act(() => announceFileChange(`${folder}/backend/backend.c4`))
+    expect(await findByText("Changed on disk")).toBeTruthy()
+    // The source text open in the window is stored under its logical key, which no disk change reports
+    expect(followText).toHaveBeenCalled()
+    stopFollowing()
   })
 
   it("lists LikeC4's complaints with 1-based lines, even with no view to draw", async () => {

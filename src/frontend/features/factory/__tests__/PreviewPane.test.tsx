@@ -22,6 +22,12 @@ async function advance(ms: number) {
   await act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 }
 
+function setPageVisibility(state: DocumentVisibilityState) {
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue(state)
+  vi.spyOn(document, "hidden", "get").mockReturnValue(state === "hidden")
+  act(() => { document.dispatchEvent(new Event("visibilitychange")) })
+}
+
 beforeEach(() => {
   vi.useFakeTimers()
   api.getFactoryPreview.mockReset().mockResolvedValue(null)
@@ -31,6 +37,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
 describe("PreviewPane", () => {
@@ -81,6 +88,22 @@ describe("PreviewPane", () => {
     await advance(PREVIEW_POLL_MS)
     expect(screen.getByTitle("Task preview")).toBeTruthy()
     expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it("does not read a starting preview while the page is hidden, and reads it when the page shows", async () => {
+    api.getFactoryPreview.mockResolvedValue(STARTING)
+    render(<PreviewPane taskId="t1" />)
+    await advance(0)
+
+    setPageVisibility("hidden")
+    await advance(PREVIEW_POLL_MS * 3)
+    expect(api.getFactoryPreview).toHaveBeenCalledTimes(1)
+
+    api.getFactoryPreview.mockResolvedValue(READY)
+    setPageVisibility("visible")
+    await advance(0)
+    expect(api.getFactoryPreview).toHaveBeenCalledTimes(2)
+    expect(screen.getByTitle("Task preview")).toBeTruthy()
   })
 
   it("stops a ready preview and offers to start it again", async () => {

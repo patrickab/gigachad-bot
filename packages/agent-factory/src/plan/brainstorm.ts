@@ -120,8 +120,9 @@ const isStartedPlan = (plan: Record<string, unknown> | undefined): boolean => ((
 /**
  * Refuses wrong links, and new links, a withdrawn approval or a new name of a plan that has started: its stores and waves are found by its name.
  * For the same reason no plan is renamed to the name of a started one, whose specifications it would join.
+ * A parked plan is a draft set aside: a plan is never both parked and approved, nor parked once started.
  */
-function validatePlanWrite({ id, changes, items }: Pick<RecordWrite, "id" | "changes" | "items">): void {
+function validatePlanWrite({ id, values, changes, items }: Pick<RecordWrite, "id" | "values" | "changes" | "items">): void {
   const after = changes.after as string[] | undefined;
   const current = items.find((plan) => plan.id === id);
   const isStarted = isStartedPlan(current);
@@ -131,6 +132,11 @@ function validatePlanWrite({ id, changes, items }: Pick<RecordWrite, "id" | "cha
   if (isStarted && isRename) throw new FactoryError("refused", `${id} has started: its name ${current?.plan_name} can no longer change, its stores and waves are found by it`);
   const isNameOfStartedPlan = items.some((plan) => plan.plan_name === changes.plan_name && isStartedPlan(plan));
   if (current && isRename && isNameOfStartedPlan) throw new FactoryError("refused", `${id} can not be renamed to ${changes.plan_name}: a started plan has that name`);
+  const isParking = changes.parked === "yes";
+  if (isStarted && isParking) throw new FactoryError("refused", `${id} has started: it can no longer be parked; cancel its waves to stop it`);
+  const isParkedAndApproved = values.parked === "yes" && values.approved === "yes";
+  if (isParkedAndApproved && isParking) throw new FactoryError("refused", `${id} is approved: withdraw its approval (approved no) before parking it`);
+  if (isParkedAndApproved) throw new FactoryError("refused", `${id} is parked: unpark it (parked no) before approving it`);
   if (after !== undefined) requirePlanLinks(id, after, items);
 }
 
@@ -144,6 +150,7 @@ const planRecord = formattedRecord("plan", {
     architect: choice(["yes", "no"], { describe: "yes: the architect writes the contracts between the specifications before their waves start", initial: "no" }),
     factory_plans: lines({ describe: "factory plan stores the approval created for this plan; only the approval writes it", editable: false }),
     priority: priority({ describe: "ordering, higher first" }),
+    parked: choice(["yes", "no"], { describe: "yes while the owner has set the unapproved plan aside", initial: "no" }),
     from: fromField(),
     sessions: sessionsField(),
   },

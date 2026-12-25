@@ -7,6 +7,7 @@ import pytest
 from lib.architecture_workspace import ArchitectureError, ArchitectureNotFound, ArchitectureStore, DirectoryFiles
 from lib.data_store import StorageConflictError
 from tests.conftest import git
+from tests.fakes import MemoryDataStore
 
 
 def _write(root: Path, relative: str, text: str) -> None:
@@ -74,6 +75,15 @@ def test_a_stale_snapshot_cannot_overwrite_a_file_changed_on_disk(tmp_path):
     # A layout the C4 service no longer returns belongs to a view that is gone.
     store.commit(store.read(), store.read().sources, {})
     assert not (tmp_path / ".likec4/index.likec4.snap").exists()
+
+
+def test_only_a_workspace_on_disk_names_its_folder(tmp_path):
+    _write(tmp_path, "shop/docs/architecture/model.c4", "model {\n}\n")
+
+    linked = ArchitectureStore.for_project(MemoryDataStore(), "shop", [str(tmp_path / "shop")])
+
+    assert linked.folder == tmp_path.resolve() / "shop/docs/architecture"
+    assert ArchitectureStore.for_project(MemoryDataStore(), "shop").folder is None
 
 
 def test_paths_cannot_leave_the_workspace(tmp_path):

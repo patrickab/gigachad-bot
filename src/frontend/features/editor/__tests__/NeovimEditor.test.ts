@@ -71,7 +71,7 @@ interface FakeItem {
   getAsFile: () => File | null
 }
 
-async function connect(options: Parameters<typeof useNeovimTerminal>[3] = {}, save = vi.fn<(text: string, path: string) => Promise<string>>(async (text) => text), document = firstDocument) {
+async function connect(options: Parameters<typeof useNeovimTerminal>[3] = {}, save = vi.fn<(text: string, path: string, base: string) => Promise<string>>(async (text) => text), document = firstDocument) {
   const view = renderHook(
     ({ document }: { document: NeovimDocument }) => useNeovimTerminal(document, save, vi.fn(), options),
     { initialProps: { document } },
@@ -152,14 +152,14 @@ describe("useNeovimTerminal frames", () => {
     expect(socket.frames.at(-1)).toEqual({ type: "open_file", path: "/p/chapter.tex" })
   })
 
-  it("saves with the path the save frame names", async () => {
+  it("saves with the content, path and base the save frame names", async () => {
     const { save, socket } = await connect()
     socket.open()
 
-    socket.receive({ type: "save", id: 7, path: "/p/chapter.tex", content: "body" })
+    socket.receive({ type: "save", id: 7, path: "/p/chapter.tex", content: "body", base: "stored body" })
 
     await waitFor(() => expect(socket.frames.at(-1)).toEqual({ type: "saved", id: 7, content: "body" }))
-    expect(save).toHaveBeenCalledWith("body", "/p/chapter.tex")
+    expect(save).toHaveBeenCalledWith("body", "/p/chapter.tex", "stored body")
   })
 
   it("hands forward_search frames to the forward_search handler", async () => {

@@ -3,6 +3,8 @@
 Saving a project chat writes `project.json` only when its tab is new or relabelled.
 """
 
+import json
+
 import pytest
 
 from lib.chat_store import ChatStore
@@ -57,6 +59,29 @@ def test_a_new_or_relabelled_tab_is_written(projects, data_store, filename, labe
     assert project_revision(data_store) != before
     tabs = projects.get_project(SLUG)["tabs"]
     assert [(tab["filename"], tab["name"], tab["title"]) for tab in tabs] == expected_tabs
+
+
+def test_adding_several_files_writes_once_and_lists_them_as_adding_one_by_one_did(projects, data_store, monkeypatch) -> None:
+    paths = ["b.md", "listed.md", "a.md", "b.md"]
+    projects.create_project("One by one")
+    for slug in (SLUG, "one-by-one"):
+        projects.add_file(slug, "listed.md", extraction_of="listed.pdf")
+    for path in paths:
+        projects.add_file("one-by-one", path)
+    apply = data_store.apply
+    written_keys = []
+
+    def count_then_write(writes, *args, **kwargs):
+        written_keys.extend(key for key, *_ in writes)
+        return apply(writes, *args, **kwargs)
+
+    monkeypatch.setattr(data_store, "apply", count_then_write)
+
+    projects.add_files(SLUG, paths)
+
+    assert written_keys == [project_json(SLUG)]
+    stored = [json.loads(data_store.read_bytes(project_json(slug))[0])["files"] for slug in (SLUG, "one-by-one")]
+    assert stored[0] == stored[1]
 
 
 def write_between_read_and_write(data_store, monkeypatch, competing_write, *, key: str = project_json(SLUG)) -> None:

@@ -42,17 +42,18 @@ Facts:
 
 - [`src/backend/routes/deps.py`](../backend/routes/deps.py.md)
 - [`src/lib/references.py`](references.py.md)
+- [`src/lib/settings_sync.py`](settings_sync.py.md)
 - [`src/lib/share_links.py`](share_links.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PostgresDataStore`](#interface-PostgresDataStore) | class | ×3 | ×4 | A document store permanently scoped to one authenticated user. | `src/lib/postgres_data_store.py:28-349` |
+| [`PostgresDataStore`](#interface-PostgresDataStore) | class | ×4 | ×7 | A document store permanently scoped to one authenticated user. | `src/lib/postgres_data_store.py:28-349` |
 
 <a id="interface-PostgresDataStore"></a>
 
-**`PostgresDataStore`** · `src/lib/postgres_data_store.py:28-349` · class · ×3 files · ×4 uses
+**`PostgresDataStore`** · `src/lib/postgres_data_store.py:28-349` · class · ×4 files · ×7 uses
 
 ```python
 class PostgresDataStore

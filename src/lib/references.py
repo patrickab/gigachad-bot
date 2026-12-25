@@ -27,7 +27,7 @@ from __future__ import annotations
 import argparse
 from contextlib import suppress
 from dataclasses import dataclass, field
-from functools import cached_property
+from functools import cached_property, lru_cache
 import hashlib
 import logging
 from pathlib import Path, PurePosixPath
@@ -73,6 +73,14 @@ _CANVAS = ".canvas"
 # Current canvases keep `frames` and `attachments`, older ones `pages`, `imageEmbeds` and `pdfEmbeds`.
 _CANVAS_COLLECTIONS = ("frames", "attachments", "pages", "imageEmbeds", "pdfEmbeds")
 _PDF_MIME = "application/pdf"
+_REMEMBERED_HOST_HASHES = 4096
+
+
+@lru_cache(maxsize=_REMEMBERED_HOST_HASHES)
+def _file_sha256(path: str, modified_ns: int, size_bytes: int) -> str:  # noqa: ARG001 (the cache key)
+    """SHA-256 of the file at *path*, read again only for another modification time or size. A failed read is not remembered."""
+    with Path(path).open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
 
 
 def canvas_refs(document: object) -> list[str]:
@@ -296,7 +304,6 @@ class References:
         self._json = JsonDocs(docs)
         self._chats = ChatStore(data_store=docs)
         self._assets = assets
-        self._host_hashes: dict[str, tuple[tuple[int, int], str | None]] = {}
 
     def release(self, released: Released) -> list[str]:
         """Delete the owned keys, the deleted chats' uploads, then each released key nothing uses any more, returning the deleted keys.
@@ -481,19 +488,9 @@ class References:
         """SHA-256 of the host file at *path*, None when it is missing or unreadable, hashed again only after its stat changed."""
         try:
             stat = Path(path).stat()
+            return _file_sha256(path, stat.st_mtime_ns, stat.st_size)
         except OSError:
             return None
-        signature = (stat.st_mtime_ns, stat.st_size)
-        cached = self._host_hashes.get(path)
-        if cached is not None and cached[0] == signature:
-            return cached[1]
-        try:
-            with Path(path).open("rb") as file:
-                digest: str | None = hashlib.file_digest(file, "sha256").hexdigest()
-        except OSError:
-            digest = None
-        self._host_hashes[path] = (signature, digest)
-        return digest
 
     def _remove(self, key: str, gone: set[str], *, dry_run: bool) -> None:
         """Delete the stored data of *key* and add it to *gone*."""

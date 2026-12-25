@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "mkdir -p public/ambient && curl -fsSL -o public/ambient/night-ocean.webm https://github.com/patrickab/deepfocus-ambient/releases/latest/download/night-ocean.webm && next build",
+    "build": "mkdir -p public/ambient && ([ -s public/ambient/night-ocean.webm ] || (curl -fsSL -o public/ambient/night-ocean.part https://github.com/patrickab/deepfocus-ambient/releases/latest/download/night-ocean.webm && mv public/ambient/night-ocean.part public/ambient/night-ocean.webm)) && next build",
     "lint": "eslint .",
     "ambient:fetch": "gh release download --repo patrickab/deepfocus-ambient --pattern night-ocean.webm --dir public/ambient --clobber",
     "openapi:generate": "cd ../.. && PYTHONHASHSEED=0 ${PYTHON:-.venv/bin/python} -c 'from src.backend.server import app; import json; print(json.dumps(app.openapi()))' | src/frontend/node_modules/.bin/openapi-typescript -o src/frontend/lib/client/generated/openapi.ts",

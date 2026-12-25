@@ -1,6 +1,7 @@
 // The thread's browser as a pinned tab of the tab's file panel (`PinnedPanel`, a portal), contract session-browser.
 // - Pure view over `useThreadBrowser.tsx`'s `BrowserView`: the canvas it draws frames into, control status, take/release
-// - Reports whether it is shown from its own size (a hidden pinned tab is `display: none`, so 0x0): the stream runs only then
+// - Reports whether it has a size (a hidden pinned tab or app tab is `display: none`, so 0x0); a collapsed file panel keeps it,
+//   so `useThreadBrowser.tsx` also asks the panel: the stream runs only while both say shown
 // - The page's viewport follows the panel's aspect (debounced), so the canvas fills it; a frame of another size is fitted
 // - The stream pauses on the last image while the agent is quiet (genai-host); the tab's dot shows it acting, also while hidden
 // - Without a running browser it says so and offers to start one: watching starts none
@@ -18,6 +19,7 @@ import { useEventListener } from "@/hooks/useEventListener"
 import type { BrowserPage, BrowserStatus, MouseButton } from "@/lib/client"
 import type { BrowserView, DeviceSize } from "./useThreadBrowser"
 
+export const BROWSER_TAB_ID = "browser"
 /** The file panel's pinned tab after the factory (0) and /btw (1). */
 const BROWSER_TAB_ORDER = 2
 const MIN_PAGE_WIDTH = 960
@@ -210,7 +212,7 @@ export function BrowserPanel({ browser, onShownChange }: BrowserProps) {
 /** The browser as a tab of the file panel. */
 export function BrowserTab({ isActing, onClose, revealKey, ...props }: BrowserProps & { isActing: boolean; onClose: () => void; revealKey: string | null }) {
   return (
-    <PinnedPanel id="browser" label="Agent" icon={Globe} order={BROWSER_TAB_ORDER} isActive={isActing} onClose={onClose} revealKey={revealKey}>
+    <PinnedPanel id={BROWSER_TAB_ID} label="Agent" icon={Globe} order={BROWSER_TAB_ORDER} isActive={isActing} onClose={onClose} revealKey={revealKey}>
       <BrowserPanel {...props} />
     </PinnedPanel>
   )

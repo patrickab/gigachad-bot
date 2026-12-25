@@ -2,7 +2,7 @@
 
 Builds the HTML of a file's or directory's page in the explorer: state, note or overview, imports and interfaces.
 
-The explorer's right panel shows the map's page of the selected node. This file turns that page into HTML, and also builds the shorter stand-in shown from the graph while the page loads or after its load failed. It has no access to the browser, so it is tested alone.
+The explorer's right panel shows the map's page of the selected node. This file turns that page into HTML, and also builds the short stand-in (kind, place, state, summary) shown from the graph node while the page loads or after its load failed. It has no access to the browser, so it is tested alone.
 
 Consumes:
 - A node's page read at detail full, or its graph node for the stand-in
@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - Links as buttons with `data-id`, which the panel turns into selections
-- Page and stand-in from the same section functions, so both show content alike
+- A stand-in without note, overview or imports, since the graph holds none of their texts
 
 Invariants:
 - Text reaches the HTML either escaped or through the caller's sanitising markdown renderer, never raw
@@ -46,7 +46,7 @@ Facts:
 | [`EMPTY_PAGE_HTML`](#interface-EMPTY_PAGE_HTML) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:30` |
 | [`PageContext`](#interface-PageContext) | interface | ×1 | ×1 | What the page HTML needs besides the page: the markdown renderer and the graph's nodes, which decide the links. | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:22-25` |
 | [`pageHtml`](#interface-pageHtml) | function | ×1 | ×2 | The page HTML of a node as the store answered it at detail full. | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:38-40` |
-| [`pendingPageHtml`](#interface-pendingPageHtml) | function | ×1 | ×3 | The stand-in for a node's page from what its graph node holds, with a line saying the page loads or why it failed. | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:43-49` |
+| [`pendingPageHtml`](#interface-pendingPageHtml) | function | ×1 | ×3 | The stand-in for a node's page from what its graph node holds, with a line saying the page loads or why it failed. | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:43-53` |
 | [`MarkdownRenderer`](#interface-MarkdownRenderer) | type | ×0 | ×0 | Markdown to HTML that is safe to insert: the page passes marked followed by DOMPurify.sanitize. | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:19` |
 | [`PagePending`](#interface-PagePending) | type | ×0 | ×0 | Why the stand-in shows instead of the page: its load still runs, or it failed with this message. | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:28` |
 
@@ -80,7 +80,7 @@ The page HTML of a node as the store answered it at detail full.
 
 <a id="interface-pendingPageHtml"></a>
 
-**`pendingPageHtml`** · `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:43-49` · function · ×1 files · ×3 uses
+**`pendingPageHtml`** · `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:43-53` · function · ×1 files · ×3 uses
 
 ```ts
 export function pendingPageHtml(node: MapNode, pending: PagePending, context: PageContext): string
