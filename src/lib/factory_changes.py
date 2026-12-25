@@ -10,10 +10,15 @@ The factory board, the task view and the Pi tab's factory panel re-read their li
   millions of folders)
 - Reading the factory writes temporary files, locks and folds. They are no notice (`_is_silent`): every page answers a
   notice with reads, which would cause the next one. A runner's lock is one: only it tells that a runner died or ended
-- Every folder is watched on its own (non-recursive): a recursive watch follows every symlink below it. A folder
-  created in the watched set rescans and restarts the watch
-- What changes between a scan and the moment its watch stands causes no event. So every started watch first catches up:
-  it notifies once and scans again, and starts anew when that scan finds a folder it does not watch
+- Every folder is watched on its own (non-recursive): a recursive watch follows every symlink below it. For a folder
+  created in the watched set only its subtree is scanned (`scan_below`), and a watch of the widened set replaces the
+  running one. A full scan is made only at the start and after an `OSError`
+- A watch takes no further paths and collects events until it is closed. So the replaced one is closed only once its
+  successor stands, and the folders it saw appear meanwhile are scanned too
+- What changes where no watch stands yet causes no event. So every started watch first catches up: it notifies once
+  and scans again what it newly watches (the first one: everything), and is replaced when that finds more
+- `watch` fails on a missing path, so each watch gets only the folders that still exist, and later scans are compared
+  with that set: a folder left out counts as unwatched
 - Notices are throttled: the first change opens a window of `WINDOW_SECONDS`, its end notifies every listener once.
   Agents' session transcripts grow all the time: their writes alone cause at most one notice per
   `TRANSCRIPT_INTERVAL_SECONDS`, and one that waits for it never holds back the notice of another change
@@ -40,7 +45,7 @@ from watchfiles import Change, watch
 from config import memory_store_root, pi_agent_dir
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Generator, Iterable, Iterator
     from pathlib import Path
 
 log = logging.getLogger(__name__)
@@ -55,6 +60,8 @@ BATCH_MS = 50
 IDLE_ANSWER_MS = 200
 
 _SKIPPED_FACTORY_FOLDERS = ("releases", "cache", "run-facts")
+# A memory store's brainstorm log folder is watched without what is below it.
+_BRAINSTORM_LOGS = os.path.join(os.sep + "brainstorm", "run")
 
 # What the factory's log and lock writers leave beside a record; a fold is only a cache of its log, the sizes one of
 # the recorded commands, the indexes ones of the task and wave records. A core booking
@@ -84,12 +91,23 @@ class WatchSet:
     - `structure`: watched only to see a brainstorm log folder appear, their own changes are no notice
     """
 
-    reported: frozenset[str]
-    structure: frozenset[str]
+    reported: frozenset[str] = frozenset()
+    structure: frozenset[str] = frozenset()
 
     @property
     def folders(self) -> frozenset[str]:
         return self.reported | self.structure
+
+    def existing(self) -> WatchSet:
+        """The folders that still exist."""
+        return WatchSet(
+            reported=frozenset(filter(os.path.isdir, self.reported)),
+            structure=frozenset(filter(os.path.isdir, self.structure)),
+        )
+
+    def __or__(self, other: WatchSet) -> WatchSet:
+        reported = self.reported | other.reported
+        return WatchSet(reported=reported, structure=(self.structure | other.structure) - reported)
 
 
 def factory_home() -> Path:
@@ -121,11 +139,11 @@ def _subfolders(folder: str) -> Iterator[os.DirEntry[str]]:
         return
 
 
-def _factory_folders(factory_root: str, allowed_roots: tuple[str, ...]) -> set[str]:
-    """Every folder below *factory_root* but the skipped ones, following symlinks only into *allowed_roots*."""
+def _factory_folders(starts: Iterable[str], factory_root: str, allowed_roots: tuple[str, ...]) -> set[str]:
+    """Every folder from *starts* down but the skipped ones, following symlinks only into *allowed_roots*."""
     skipped = {os.path.join(factory_root, name) for name in _SKIPPED_FACTORY_FOLDERS}
     found: set[str] = set()
-    pending = [factory_root]
+    pending = list(starts)
     while pending:
         folder = pending.pop()
         if folder in found or folder in skipped:
@@ -138,12 +156,9 @@ def _factory_folders(factory_root: str, allowed_roots: tuple[str, ...]) -> set[s
     return found
 
 
-def scan(factory_root: Path, store_root: Path) -> WatchSet:
-    """The folders to watch now, as real paths; a missing root contributes none."""
-    real_factory = os.path.realpath(factory_root)
-    real_store = os.path.realpath(store_root)
-    allowed_roots = (real_factory, real_store)
-    reported = _factory_folders(real_factory, allowed_roots) if os.path.isdir(real_factory) else set()
+def _store_folders(real_store: str) -> WatchSet:
+    """The memory store's own folders to watch: its brainstorm logs and where one can appear."""
+    reported: set[str] = set()
     structure: set[str] = set()
     if os.path.isdir(real_store):
         structure.add(real_store)
@@ -155,7 +170,50 @@ def scan(factory_root: Path, store_root: Path) -> WatchSet:
                 log_folder = os.path.join(brainstorm, "run")
                 if os.path.isdir(log_folder):
                     reported.add(log_folder)
-    return WatchSet(reported=frozenset(reported), structure=frozenset(structure - reported))
+    return WatchSet(reported=frozenset(reported), structure=frozenset(structure))
+
+
+def scan_below(starts: Iterable[str], factory_root: Path, store_root: Path) -> WatchSet:
+    """The folders to watch at and below the real paths *starts*, and the memory store's own, which are few."""
+    real_factory = os.path.realpath(factory_root)
+    real_store = os.path.realpath(store_root)
+    allowed_roots = (real_factory, real_store)
+    walked = [start for start in starts if _is_inside(start, allowed_roots) and os.path.isdir(start)]
+    reported = _factory_folders(walked, real_factory, allowed_roots)
+    return WatchSet(reported=frozenset(reported)) | _store_folders(real_store)
+
+
+def scan(factory_root: Path, store_root: Path) -> WatchSet:
+    """The folders to watch now, as real paths; a missing root contributes none."""
+    return scan_below([os.path.realpath(factory_root)], factory_root, store_root)
+
+
+def _added_folders(batch: set[tuple[Change, str]]) -> set[str]:
+    return {path for change, path in batch if change is Change.added and os.path.isdir(path)}
+
+
+def _walk_starts(added: set[str], watch_set: WatchSet) -> set[str]:
+    """The real paths of the *added* folders whose subtree a full scan would walk."""
+    return {
+        os.path.realpath(path) for path in added
+        if (parent := os.path.dirname(path)) in watch_set.reported and not parent.endswith(_BRAINSTORM_LOGS)
+    }
+
+
+def _unwatched(watch_set: WatchSet, found: WatchSet, added: set[str]) -> frozenset[str]:
+    """The folders in *found* a watch of *watch_set* misses: new ones, and *added* ones created again under their path."""
+    if not found.folders:
+        return frozenset()
+    added_again = {os.path.realpath(path) for path in added}
+    return (found.folders - watch_set.folders) | (found.folders & added_again)
+
+
+def _start_watch(watch_set: WatchSet, stop: threading.Event) -> Generator[set[tuple[Change, str]]]:
+    """A watch of the folders of *watch_set*, which must exist; it stands once it gave its first batch."""
+    return watch(
+        *sorted(watch_set.folders), watch_filter=None, debounce=BATCH_MS, stop_event=stop, recursive=False,
+        rust_timeout=IDLE_ANSWER_MS, yield_on_timeout=True,
+    )
 
 
 class FactoryChanges:
@@ -179,7 +237,10 @@ class FactoryChanges:
 
     def watch_set(self) -> WatchSet:
         """The folders to watch now: below the given roots, else below the machine's."""
-        return scan(self._factory_root or factory_home(), self._store_root or memory_store_root())
+        return scan(*self._roots())
+
+    def _roots(self) -> tuple[Path, Path]:
+        return self._factory_root or factory_home(), self._store_root or memory_store_root()
 
     def listen(self, listener: Callable[[], None]) -> Callable[[], None]:
         """Run *listener* on every notice until the returned function is called; call from the event loop."""
@@ -206,40 +267,59 @@ class FactoryChanges:
         threading.Thread(target=self._watch, args=(self._loop, self._stop), name="factory-changes", daemon=True).start()
 
     def _watch(self, loop: asyncio.AbstractEventLoop, stop: threading.Event) -> None:
-        """Body of the watch thread: watch the scanned folders, rescan when one is added, until *stop* is set."""
+        """Body of the watch thread: watch the scanned folders and those added to them, until *stop* is set."""
         while not stop.is_set():
             watch_set = self.watch_set()
             if not watch_set.folders:
                 stop.wait(RETRY_SECONDS)
                 continue
             try:
-                self._watch_until_added(watch_set, loop, stop)
+                self._follow(watch_set, loop, stop)
             except OSError:
                 log.warning("Watching the factory's state failed, scanning again in %s s", RETRY_SECONDS, exc_info=True)
                 stop.wait(RETRY_SECONDS)
 
-    def _watch_until_added(self, watch_set: WatchSet, loop: asyncio.AbstractEventLoop, stop: threading.Event) -> None:
-        """Catch up, then notify of each batch with a change a view shows; return once a folder is missing in the watch."""
-        batches = watch(
-            *sorted(watch_set.folders), watch_filter=None, debounce=BATCH_MS, stop_event=stop, recursive=False,
-            rust_timeout=IDLE_ANSWER_MS, yield_on_timeout=True,
-        )
-        is_caught_up = False
-        for batch in batches:
-            if not is_caught_up:
-                is_caught_up = True
-                self._post(loop, partial(self._changed, loop, has_transcript_write=False, has_other_change=True))
-                is_folder_missed = not self.watch_set().folders <= watch_set.folders
-                if is_folder_missed:
-                    return
-            reported = [path for _change, path in batch if os.path.dirname(path) in watch_set.reported and not _is_silent(path)]
-            has_transcript_write = any(_is_transcript(path) for path in reported)
-            has_other_change = not all(_is_transcript(path) for path in reported)
-            if reported:
-                self._post(loop, partial(self._changed, loop, has_transcript_write, has_other_change))
-            is_folder_added = any(change is Change.added and os.path.isdir(path) for change, path in batch)
-            if is_folder_added:
-                return
+    def _follow(self, watch_set: WatchSet, loop: asyncio.AbstractEventLoop, stop: threading.Event) -> None:
+        """Watch the fully scanned *watch_set*, replacing the watch whenever it misses a folder, until *stop* is set."""
+        watch_set = watch_set.existing()
+        batches = _start_watch(watch_set, stop)
+        batch = next(batches, None)
+        self._post_catch_up(loop)
+        # Any folder may have appeared before the first watch stood.
+        found = self.watch_set()
+        added: set[str] = set()
+        while batch is not None:
+            self._post_changes(loop, watch_set, batch)
+            added |= _added_folders(batch)
+            if added:
+                found |= scan_below(_walk_starts(added, watch_set), *self._roots())
+            unwatched = _unwatched(watch_set, found, added)
+            if not unwatched:
+                found, added = WatchSet(), set()
+                batch = next(batches, None)
+                continue
+            watch_set = (watch_set | found).existing()
+            replaced, batches = batches, _start_watch(watch_set, stop)
+            batch = next(batches, None)
+            added = _added_folders(next(replaced, set()))
+            replaced.close()
+            self._post_catch_up(loop)
+            # What was created in the unwatched folders before the new watch stood caused no event.
+            found = scan_below(unwatched & found.reported, *self._roots())
+
+    def _post_catch_up(self, loop: asyncio.AbstractEventLoop) -> None:
+        self._post(loop, partial(self._changed, loop, has_transcript_write=False, has_other_change=True))
+
+    def _post_changes(
+        self, loop: asyncio.AbstractEventLoop, watch_set: WatchSet, batch: set[tuple[Change, str]],
+    ) -> None:
+        """Post the notice of *batch*, if it holds a change a view shows."""
+        reported = [path for _change, path in batch if os.path.dirname(path) in watch_set.reported and not _is_silent(path)]
+        if not reported:
+            return
+        has_transcript_write = any(_is_transcript(path) for path in reported)
+        has_other_change = not all(_is_transcript(path) for path in reported)
+        self._post(loop, partial(self._changed, loop, has_transcript_write, has_other_change))
 
     @staticmethod
     def _post(loop: asyncio.AbstractEventLoop, call: Callable[[], None]) -> None:

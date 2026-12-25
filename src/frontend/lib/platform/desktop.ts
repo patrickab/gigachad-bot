@@ -11,7 +11,8 @@
 // - Migration, once: a page with no injected server origin but the old `localStorage` key passes it to
 //   `desktop_settings_set` and drops the key; nothing else reads that key
 // - Creating it applies the stored page zoom (`core:webview:allow-set-webview-zoom`) and installs Ctrl+= / Ctrl+- /
-//   Ctrl+0 to change it; the zoom lives in `localStorage` too
+//   Ctrl+0 to change it; the zoom lives in `localStorage` too. Ctrl+wheel changes it as well, except over an element
+//   that marks itself with `OWN_WHEEL_ATTRIBUTE`
 // - Creating it with a stored server origin runs the one update check of this page load (`desktop_update_check`, no arguments), and
 //   on `available` shows an app-wide "Updating…" pill and calls `desktop_update_install`, which relaunches the app on
 //   success; failures only `console.warn` and remove the pill. Never later in a session: a running turn stays untouched
@@ -44,6 +45,11 @@ export const ZOOM_STORAGE_KEY = "page-zoom"
 export const DEFAULT_ZOOM = 1.25
 const ZOOM_STEP = 0.1
 const ZOOM_RANGE = [0.5, 3] as const
+/**
+ * Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the app's zoom alone.
+ * Set by `useWheelGestures` and chat-ui's `MarkmapDiagram`, read by this platform's wheel handler.
+ */
+export const OWN_WHEEL_ATTRIBUTE = "data-own-wheel"
 
 const WEB_PROTOCOLS = ["http:", "https:"]
 const HAS_SCHEME = /^[a-z][a-z\d+.-]*:\/\//i
@@ -189,6 +195,9 @@ function installZoom(page: Window, internals: TauriInternals): void {
   const onWheel = (event: WheelEvent) => {
     if (!event.ctrlKey || event.deltaY === 0) return
     event.preventDefault()
+    // This handler runs before the surface's own (capture on the window), so the surface cannot claim the event itself
+    const isOverOwnZoom = event.target instanceof Element && event.target.closest(`[${OWN_WHEEL_ATTRIBUTE}]`) !== null
+    if (isOverOwnZoom) return
     const next = zoom + (event.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP)
     set(Math.round(Math.min(ZOOM_RANGE[1], Math.max(ZOOM_RANGE[0], next)) * 100) / 100)
   }

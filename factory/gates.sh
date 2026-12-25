@@ -86,9 +86,10 @@
 #   copy is still running) are waited for, an empty submodule is copied from the main checkout. A worktree whose
 #   lockfile (bun.lock at the root, src/frontend/package-lock.json) differs from the one its node_modules came from installs
 #   its own (frozen, the lockfile untouched; HOME holds bun's cache and the ssh key of git packages); a failed install is 75
-# - c4 runs the diagram service's own tests (src/c4). Its node_modules, which only a started app installs, are copied from the
-#   main checkout when missing (`need_c4_packages`), for the python step too: tests/test_postgres_mode_end_to_end.py starts
-#   the service. Without them there the c4 step is 75, the Python tests skip
+# - c4 runs the diagram service's own tests (src/c4), whose types node strips unchecked: `types` checks them. Its
+#   node_modules, which only a started app installs, are copied from the main checkout when missing (`need_c4_packages`),
+#   for the python step too: tests/test_postgres_mode_end_to_end.py starts the service. Without them there the c4 and types
+#   steps are 75, the Python tests skip
 # - lint checks Python files changed against the merge base with origin/master (the tree predates ruff's rules) and
 #   the frontend with eslint
 # - Python of src/lib and src/backend, configured in pyproject.toml: `types` checks it with ty against the known errors in
@@ -314,7 +315,7 @@ set_reached_steps() {
         packages/machine-settings/*) reached_steps="packages types genai-host python" ;;
         packages/*) reached_steps="packages types genai-host" ;;
         # tests/test_postgres_mode_end_to_end.py starts the service.
-        src/c4/*) reached_steps="c4 python" ;;
+        src/c4/*) reached_steps="types c4 python" ;;
         src/*.py) reached_steps="lint types python openapi" ;;
         tests/*.py) reached_steps="lint python" ;;
         db/*) reached_steps="python" ;;
@@ -379,7 +380,7 @@ reaches_more_than_baseline() {
 base=""
 frontend_all=1
 # What `types` checks and `lint` hands eslint: everything, unless --changed narrows it below.
-type_projects=(frontend genai-host pi-extensions)
+type_projects=(frontend genai-host pi-extensions c4)
 type_package_dirs=(packages/*/)
 eslint_files=(.)
 checks_python_types=1 checks_python_imports=1
@@ -418,6 +419,7 @@ if [[ $changed_mode -eq 1 ]]; then
             grep -qE '^(genai-host|packages)/' <<<"$paths" && type_projects+=(genai-host)
             # The extensions compile against genai-host's packages and types.
             grep -qE '^(genai-host|pi-extensions|packages)/' <<<"$paths" && type_projects+=(pi-extensions)
+            grep -q '^src/c4/' <<<"$paths" && type_projects+=(c4)
             if [[ $frontend_all -eq 0 ]]; then
                 eslint_files=()
                 while IFS= read -r path; do
@@ -810,6 +812,9 @@ step_types() {
                 (cd genai-host && run ../node_modules/typescript-7/bin/tsc --noEmit) || status=1 ;;
             pi-extensions) need_node_modules . || return
                 (cd genai-host && run ../node_modules/typescript-7/bin/tsc --noEmit -p ../pi-extensions) || status=1 ;;
+            # The compiler is the root's, the types it reads are the service's own.
+            c4) need_node_modules . && need_c4_packages || return
+                run node_modules/typescript-7/bin/tsc --noEmit -p src/c4 || status=1 ;;
         esac
     done
     for dir in "${type_package_dirs[@]%/}"; do

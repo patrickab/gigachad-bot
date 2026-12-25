@@ -3,6 +3,8 @@
  *
  * - A source that changed is drawn once it rested (`useDrawDelayMs` of `MermaidDiagram.tsx`), the previous map stays meanwhile
  * - Only new content is fitted to the frame: a canvas resize or theme switch keeps the user's pan and zoom
+ * - `data-own-wheel` on the frame keeps the desktop app from zooming along (`OWN_WHEEL_ATTRIBUTE` of the app's
+ *   `lib/platform/desktop.ts`, which this package cannot import)
  * - `CodeBlock.tsx` shows the source when drawing fails, for as long as the component is mounted
  */
 "use client"
@@ -173,5 +175,5 @@ export function MarkmapDiagram({ code, theme, viewportRef }: { code: string; the
   }, [code, theme, canvasViewportHeight, drawDelayMs])
 
   if (failed) return <CodeBlock codeString={code} language="markdown" theme={theme} />
-  return <div ref={containerRef} data-markdown-source={fenceCode("markmap", code)} className="gc-markmap" style={{ height: canvasViewportHeight === null ? "var(--markmap-height, 400px)" : `${canvasViewportHeight}px` }} />
+  return <div ref={containerRef} data-own-wheel="" data-markdown-source={fenceCode("markmap", code)} className="gc-markmap" style={{ height: canvasViewportHeight === null ? "var(--markmap-height, 400px)" : `${canvasViewportHeight}px` }} />
 }

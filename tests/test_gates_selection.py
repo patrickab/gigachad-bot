@@ -269,9 +269,12 @@ def test_a_package_runs_the_test_files_on_disk(repository_copy, selected_steps) 
 
 
 @pytest.mark.parametrize("mode", ["--changed", "--affected"])
-def test_a_change_to_the_diagram_service_runs_its_tests_and_the_python_tests_that_start_it(selected_steps, mode) -> None:
+def test_a_change_to_the_diagram_service_checks_its_types_and_runs_its_tests_and_the_python_tests_that_start_it(
+    selected_steps, mode
+) -> None:
     steps = selected_steps("src/c4/workspace.ts", mode)
 
+    assert "tsc --noEmit -p src/c4" in steps["types"]
     assert "node --test" in steps["c4"]
     assert "-m pytest" in steps["python"]
     assert not {"frontend", "genai-host"} & set(steps)

@@ -1,7 +1,9 @@
 // The wheel of every surface that pans and zooms: diagrams and the drawing canvas.
 // - A mouse wheel zooms, a trackpad pans; browsers name neither, `isMouseWheelNotch` tells them apart
+// - While enabled the surface is marked with `OWN_WHEEL_ATTRIBUTE`, so the desktop app does not zoom along
 import { useEffect, type RefObject } from "react"
 import type { Point } from "@/lib/domain/edgeRouting"
+import { OWN_WHEEL_ATTRIBUTE } from "@/lib/platform/desktop"
 
 /** Wheel pixels that zoom by a factor of e, the scale browsers report a trackpad pinch in. */
 const PIXELS_PER_ZOOM_E_FOLD = 100
@@ -70,6 +72,10 @@ export function useWheelGestures(boxRef: RefObject<HTMLElement | null>, { isEnab
     }
     // Not through React, whose wheel listeners are passive and cannot keep the page from zooming
     box.addEventListener("wheel", handleWheel, { capture: true, passive: false })
-    return () => box.removeEventListener("wheel", handleWheel, { capture: true })
+    box.setAttribute(OWN_WHEEL_ATTRIBUTE, "")
+    return () => {
+      box.removeEventListener("wheel", handleWheel, { capture: true })
+      box.removeAttribute(OWN_WHEEL_ATTRIBUTE)
+    }
   }, [boxRef, isEnabled, ignoreTarget, onPan, onZoom])
 }
