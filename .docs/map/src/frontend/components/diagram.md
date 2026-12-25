@@ -30,8 +30,8 @@ A diagram feature brings its own content; what every such diagram needs beneath 
 | Name                                                          | Description |
 | ------------------------------------------------------------- | --- |
 | [`nestedNodes.ts`](diagram/nestedNodes.ts.md)                 | Converts a diagram's nested cards between absolute positions and the parent-relative ones React Flow needs. |
-| [`useConnectionRoutes.ts`](diagram/useConnectionRoutes.ts.md) | Decides when a diagram's connections are routed around its cards, and what is drawn until the routes arrive |
-| [`useSurfaceCamera.ts`](diagram/useSurfaceCamera.ts.md)       | The camera of every diagram surface: first view, zoom, pan, and holding or revealing a card. |
+| [`useConnectionRoutes.ts`](diagram/useConnectionRoutes.ts.md) | Routes a diagram's connections around its cards, skipping the work while nothing moved, as it can take seconds. |
+| [`useSurfaceCamera.ts`](diagram/useSurfaceCamera.ts.md)       | Controls the view of a React Flow diagram: when it refits, how it zooms, and what stays centred on resize. |
 
 ## Imports from
 

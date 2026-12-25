@@ -5,7 +5,7 @@ AI help while editing: a chat sidebar that rewrites the whole document and a pan
 Holds both ways a model edits text in the browser editors, with their system prompts. Neither changes the text by itself: the user applies a reply.
 
 Consumes:
-- The shared assistant chat and one-shot model stream, which say when a reply failed
+- The shared assistant chat and one-shot model stream
 
 Provides:
 - The sidebar's apply hands the full reply over as the new document
@@ -13,7 +13,6 @@ Provides:
 
 Invariants:
 - The prompts must keep asking for raw text only: a reply is applied unfiltered, so fences or explanations would land in the document
-- A failed reply offers no apply, since its text is partial
 
 State:
 - The sidebar's conversation, kept while the sidebar is closed
@@ -21,7 +20,7 @@ State:
 Facts:
 - The sidebar's system prompt carries the current document text and always calls it Markdown, also for the OCR panel's LaTeX
 - Closing the inline panel by Esc or its button aborts a running stream
-- The inline panel shows a failure as an alert beside the partial text, the sidebar as the reply's last line
+- The inline panel's stream leaves errors out of its text
 
 ## Directory
 

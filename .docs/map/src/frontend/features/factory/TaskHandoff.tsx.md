@@ -5,11 +5,10 @@ Pane with a coder's closing message on its task and the list of files it changed
 What a user can read about a task once no runner holds it: what the agent said last, then the changed files, each leading to the diff.
 
 Consumes:
-- The message text its owner passes, which the task screen takes from the factory's `lastMessage`
-- The task's parsed diff files
+- The task's timeline entries and its parsed diff files
 
 Provides:
-- The closing message as markdown, with the changed files and their line totals below
+- The rule for what counts as a coder's handoff, its last non-empty message, which the task brief uses too
 
 Facts:
 - Clicking a file opens the diff as a whole, not at that file

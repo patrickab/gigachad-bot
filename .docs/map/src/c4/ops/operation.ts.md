@@ -15,7 +15,6 @@ Invariants:
 Facts:
 - The types describe requests but do not check them: operations arrive as unchecked JSON
 - A null pin or bend in a layout operation removes the saved one
-- The cleanup after a hand edit carries the sources from before that edit; the backend's architecture service sends it, not the diagram editor
 
 ## Directory
 

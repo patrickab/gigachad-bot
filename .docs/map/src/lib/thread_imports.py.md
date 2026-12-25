@@ -9,7 +9,6 @@ Consumes:
 - The original session files, only ever read, through the session file parser `lib.pi_session_files`
 
 Provides:
-- A notification to every worker, through `lib.thread_owners`, when a read-only import's archived state is written
 - Summary and transcript of a read-only import, for the thread routes
 - Which of the listed session ids thread lists leave out because their import already shows them
 - The session files under given roots that lie where terminal sessions do; copies of imports and files flat in a root are left out, but threads the Pi engine created are among them, which the caller must filter out

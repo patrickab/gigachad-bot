@@ -1,29 +1,25 @@
 # `src/backend/routes/file_attach.py`
 
-Attaches files from mounted host folders to chats and projects, and stored project PDFs to chats, as live references.
+Attaches files from mounted host folders to chats and projects as live references, without copying them.
 
-A project then shows the file as it is on disk, and a chat reads it again when a message is sent. The text of a PDF is the exception: it is extracted in the shared PDF library, so the attached PDF is first synced there. Removing an attached file there leaves it alone on disk, except in a workbench document folder, which is deleted once nothing references it.
+A project then shows the file as it is on disk, and a chat reads it again when a message is sent. PDFs are the exception: they are also synced into the shared library, where their text is extracted. Removing an attached file there leaves it alone on disk, except in a workbench document folder, which is deleted once nothing references it.
 
 Consumes:
 - File roots: which host files may be reached, and where a moved file is now.
-- The user's document store, for the bytes of a stored project PDF.
 - The asset store holding the PDF library.
 - The project store, for a project's file list.
 
 Provides:
 - Attaching answers the file's current content and can be called again at send time to refresh it.
-- The text of an attached mounted or project PDF is that PDF's own, not that of another PDF of the same name.
 - Adding to a project accepts files and folders and answers the entries it added.
 
 Invariants:
 - Project entries added here are stored as absolute paths.
-- Attaching a stored project PDF answers its project key as the path, never the library key.
 
 Facts:
-- The library holds one PDF per name: attaching two namesakes in turn drops the extraction each time and extracts again.
 - A folder holding a root `.tex` document stays one entry; any other folder expands to the files the file tree lists below it, without git-ignored ones and LaTeX build output.
 - Files that are neither PDF nor UTF-8 text are skipped without an error.
-- A relative PDF path that is no project document is taken for a library key from older chats and reads the library copy of that name.
+- A relative PDF path is a library key from older chats and still reads the library copy.
 - The answered path can differ from the one sent, because a file that moved inside its mount is followed.
 
 ## Directory

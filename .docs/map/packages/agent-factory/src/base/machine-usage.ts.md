@@ -9,21 +9,19 @@ Consumes:
 - The calling process's `PI_SESSION_ID`, to find the agent the cost belongs to when no subject is given
 
 Provides:
-- The command's result with its usage and whether the core limit held, and one `command` fact, also when running it threw
+- The command's result with its usage, and one `command` fact, also when running it threw
 - The name commands are grouped by and the average cores a recorded one used
 
 Invariants:
-- Exit code, signals and process group are those of a plain run: `env`, `systemd-run` and the wrapper shell all exec
+- Exit code, signals and process group are those of a plain run: `systemd-run` and the wrapper shell both exec
 - A holder process keeps the group alive until its figures are read; it is counted out of the process peak
 - Callers do not use it inside a command that is measured already
 
 Facts:
-- `systemd-run` fails without `XDG_RUNTIME_DIR`: where the command's environment lacks it, it is set for `systemd-run` and the wrapper removes it again before the command
-- systemd sets `INVOCATION_ID` for a command in a scope
 - What the command left running gets 5 s to end, then the kernel kills it; without a scope it stays
 - That grace delays the answer but is in neither the figures nor the recorded end
 - A scope that did not start is told by the missing mark of the wrapper: only then does the command run again plainly
-- A core limit holds only where the group has the kernel's CPU controller; `limited` of the result and the fact tells
+- A core limit holds only where the group has the kernel's CPU controller; the fact's `limited` tells
 - A custom `exec` that ignores `spawnAs` leaves the command unmeasured
 - Work handed to a service manager or container daemon runs outside the group, unseen
 
