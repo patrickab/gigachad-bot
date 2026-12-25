@@ -2411,7 +2411,7 @@ export interface paths {
         };
         /**
          * Get Skills
-         * @description The user's skill library: a message opening with `/skill:<name>` hands that skill to the agent.
+         * @description The user's skill library: a message opening with `$<name>` hands that skill to the agent.
          */
         get: operations["get_skills_api_threads_skills_get"];
         put?: never;
@@ -6353,7 +6353,7 @@ export interface components {
         };
         /**
          * SkillSummary
-         * @description A skill of the user's library, called as `/skill:<name>`.
+         * @description A skill of the user's library, called as `$<name>`.
          */
         SkillSummary: {
             /** Name */

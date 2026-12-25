@@ -15,7 +15,7 @@ export function useSidebarView(): OpenView | null {
 
 /** `view` filling the left sidebar under its bar. `onCollapse` shuts the sidebar, whose own button it hides. */
 export function SidebarView({ view, onCollapse }: { view: OpenView; onCollapse: () => void }) {
-  const drag = useDetachDrag({ subject: view.id, id: view.id, from: "sidebar" }, (rect) => floatView(view.id, rect))
+  const drag = useDetachDrag({ subject: view.id, id: view.id }, (rect) => floatView(view.id, rect))
   const kind = snapViewKind(view.kind)
   if (!kind) return null
   return (

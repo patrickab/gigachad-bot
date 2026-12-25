@@ -12,6 +12,7 @@ import { MenuPopover } from "@/components/ui/MenuPopover"
 import { FilePanel } from "@/features/editor/FilePanel"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import { PiPanelBar, type PiCatalogProps } from "@/features/pi/PiTopBar"
+import type { OutgoingText } from "@/hooks/useOutgoing"
 import { ThreadView, type ThreadHeaderProps } from "@/features/pi/ThreadView"
 import { archiveThread, fetchWorkbenchChats } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
@@ -119,13 +120,14 @@ export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: (
  * - `insertion` (a quote, a canvas screenshot) goes into the composer once the thread is ready
  * - A PDF whose text is still extracted shows that instead of the thread until it is ready (`pending`); one whose extraction failed says so above the thread
  */
-export function DocumentChat({ chat, width, onClose, modelProps, insertion, onInserted }: {
+export function DocumentChat({ chat, width, onClose, modelProps, insertion, onInserted, outgoing }: {
   chat: DocumentChatState
   width: number
   onClose: () => void
   modelProps: PiCatalogProps
   insertion?: PiInsertion | null
   onInserted?: () => void
+  outgoing?: OutgoingText | null
 }) {
   const [bar, setBar] = useState<HTMLDivElement | null>(null)
   const { opened, error, pending } = chat
@@ -146,6 +148,7 @@ export function DocumentChat({ chat, width, onClose, modelProps, insertion, onIn
           renderHeader={inBar}
           insertion={insertion}
           onInserted={onInserted}
+          outgoing={outgoing}
           lead={chat.lead}
           onLeadSent={chat.onLeadSent}
         />

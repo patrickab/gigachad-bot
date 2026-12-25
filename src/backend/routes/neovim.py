@@ -4,7 +4,7 @@
 directory. Binary frames carry terminal bytes both ways, text frames carry JSON control messages, `type` names each:
 
 - client -> server: `open` first (`OpenMessage`), then `resize`, `saved` and `clipboard` (answers by `id`), `set_content`,
-  `edit_content`, `write`, `open_file`, `renamed`, `insert_lines`, `insert_frame`, `insert_image`, `background` and
+  `edit_content`, `write`, `open_file`, `show_passage`, `renamed`, `insert_lines`, `insert_frame`, `insert_image`, `background` and
   `message` (the `_Control` models
   below). A frame that fits none of them is ignored
 - server -> client: `save {id, path, content, base}` on `:w` (`base`: the stored text `content` was made from),
@@ -153,6 +153,16 @@ class OpenFileMessage(_Control):
         return column if type(column) is int and column > 0 else 0
 
 
+class ShowPassageMessage(_Control):
+    """Show the text of *path* between two places like a visual selection, without moving the cursor; none given ends it."""
+
+    type: Literal["show_passage"]
+    path: str
+    # 0-based row and 0-based byte column, `last` exclusive
+    first: tuple[int, int] | None = None
+    last: tuple[int, int] | None = None
+
+
 class RenamedMessage(_Control):
     """The file of buffer `from` is now *path*, the buffer keeps its unsaved edits. A notebook's text needs a notebook text *path*."""
 
@@ -205,6 +215,7 @@ _CONTROL_MESSAGES: TypeAdapter[_Control] = TypeAdapter(
         | EditContentMessage
         | WriteMessage
         | OpenFileMessage
+        | ShowPassageMessage
         | RenamedMessage
         | InsertLinesMessage
         | InsertFrameMessage
@@ -344,6 +355,28 @@ async def _relay_input(websocket: WebSocket, session: NeovimSession, saves: _Bro
         updates.add(update)
         update.add_done_callback(updates.discard)
 
+    # Neovim answers nothing while it waits for a key (after `r`), so a passage never holds back the input. Only the
+    # latest one counts: one worker shows them in order and skips those overtaken meanwhile
+    latest_passage: ShowPassageMessage | None = None
+    is_showing_passages = False
+
+    async def show_passages() -> None:
+        nonlocal latest_passage, is_showing_passages
+        try:
+            while (message := latest_passage) is not None:
+                latest_passage = None
+                passage = (message.first, message.last) if message.first and message.last else None
+                await _guarded("show the passage", session.show_passage(message.path, passage))
+        finally:
+            is_showing_passages = False
+
+    def show_passage(message: ShowPassageMessage) -> None:
+        nonlocal latest_passage, is_showing_passages
+        latest_passage = message
+        if not is_showing_passages:
+            is_showing_passages = True
+            beside_relay(show_passages())
+
     async def open_file(message: OpenFileMessage) -> None:
         disk_path = await asyncio.to_thread(disk_file, roots, message.path)
         beside_relay(_open_file(session, saves, message, disk_path))
@@ -362,6 +395,7 @@ async def _relay_input(websocket: WebSocket, session: NeovimSession, saves: _Bro
         WriteMessage: lambda message: _write(session, saves, message.path),
         OpenFileMessage: open_file,
         RenamedMessage: rename,
+        ShowPassageMessage: show_passage,
         InsertLinesMessage: lambda message: _guarded("take the inserted lines", session.insert_lines(message.text)),
         InsertFrameMessage: lambda message: _guarded("take the inserted slide", session.insert_frame(message.text)),
         InsertImageMessage: lambda message: _guarded("take the image", session.insert_image(message.path, message.reference)),

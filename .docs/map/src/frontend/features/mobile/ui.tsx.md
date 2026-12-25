@@ -1,6 +1,13 @@
 # `src/frontend/features/mobile/ui.tsx`
 
-The phone UI's shared parts (contract mobile-ui): bottom sheet, sheet rows, choice sheet and header picker, section…
+The phone screens' shared building blocks: sheets, list rows, segmented choices and button styles.
+
+Consumes:
+- The shared Escape-key layering
+
+Provides:
+- Touch-sized parts every phone screen uses
+- A wrapper that renders its children in the browser only, for screens that read device storage
 
 ## Directory
 

@@ -1,6 +1,12 @@
 # `src/frontend/features/mobile/sessions/OpenAsks.tsx`
 
-The decisions agents wait for (contract decision-asks-api), above the phone's sessions: each question opens a sheet…
+Shows the questions agents wait on at the top of the phone's session list, each answered in a bottom sheet.
+
+Consumes:
+- The shared, polled list of open decision asks and the answer call
+
+Provides:
+- Answering with a listed option or typed text; nothing shows without open asks
 
 ## Directory
 

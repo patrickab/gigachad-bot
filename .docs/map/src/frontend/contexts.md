@@ -49,6 +49,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 - [`src/frontend/app/_components/`](app/_components.md)
 - [`src/frontend/app/share/`](app/share.md)
 - [`src/frontend/components/content/`](components/content.md)
+- [`src/frontend/components/content/passages/`](components/content/passages.md)
 - [`src/frontend/components/diagram/`](components/diagram.md)
 - [`src/frontend/components/ui/`](components/ui.md)
 - [`src/frontend/components/ui/snap-view/`](components/ui/snap-view.md)

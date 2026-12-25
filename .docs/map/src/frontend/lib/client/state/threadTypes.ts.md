@@ -42,7 +42,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Transcript`](#interface-Transcript) | interface | ×8 | ×13 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
+| [`Transcript`](#interface-Transcript) | interface | ×9 | ×14 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
 | [`ThreadState`](#interface-ThreadState) | interface | ×2 | ×22 | The transcript plus the call bookkeeping that merges tool calls with their results. | `src/frontend/lib/client/state/threadTypes.ts:27-50` |
 | [`ThreadSummary`](../../domain/threads.ts.md#interface-ThreadSummary) | re-export | ×2 | ×13 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:11` |
 | [`CheckpointId`](../../domain/threads.ts.md#interface-CheckpointId) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/state/threadTypes.ts:9` |
@@ -85,7 +85,7 @@ Facts:
 
 <a id="interface-Transcript"></a>
 
-**`Transcript`** · `src/frontend/lib/client/state/threadTypes.ts:17-24` · interface · ×8 files · ×13 uses
+**`Transcript`** · `src/frontend/lib/client/state/threadTypes.ts:17-24` · interface · ×9 files · ×14 uses
 
 ```ts
 export interface Transcript

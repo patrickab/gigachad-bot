@@ -231,7 +231,7 @@ def test_a_read_only_import_refuses_a_run(fake, user):
 
 def test_a_skill_call_sends_the_skill_first_then_the_output_and_the_request(fake, user, monkeypatch):
     async def library_skill(name: str) -> engine.Skill | None:
-        if name != "review":
+        if name not in {"review", "3d.review"}:
             return None
         return engine.Skill(name=name, description=None, path="/lib/review/SKILL.md", directory="/lib/review", content="Read it.")
 
@@ -239,14 +239,20 @@ def test_a_skill_call_sends_the_skill_first_then_the_output_and_the_request(fake
     block = '<skill name="review" location="/lib/review/SKILL.md">\nReferences are relative to /lib/review.\n\nRead it.\n</skill>'
     _shell(user, "echo out", context=True)
 
-    _send(user, "/skill:review the last\ncommit")
+    _send(user, "$review the last\ncommit")
     _send(user, "/skill:review")
+    _send(user, "$3d.review")
+    _send(user, "$x^2$ grows")
+    _send(user, "$unknown now")
     _send(user, "/skill:unknown now")
     _send(user, "see /skill:review")
 
     assert fake.sent_texts == [
         f"{block}\n\nRan `echo out`\n```\nout\n\n```\n\nthe last\ncommit",
         block,
+        block.replace('name="review"', 'name="3d.review"'),
+        "$x^2$ grows",
+        "$unknown now",
         "/skill:unknown now",
         "see /skill:review",
     ]

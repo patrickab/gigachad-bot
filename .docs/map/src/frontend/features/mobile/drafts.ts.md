@@ -1,6 +1,17 @@
 # `src/frontend/features/mobile/drafts.ts`
 
-The phone composers' drafts, one per conversation: what is typed, the files attached and the message on its way.
+Keeps the unsent message of each phone conversation, with its attached files and the one being sent.
+
+Drafts live outside the screens, so leaving a screen or a late failing send loses nothing.
+
+Consumes:
+- Browser storage for the text
+
+Provides:
+- One send at a time per draft; a rejected message returns in front of what was typed since
+
+State:
+- Drafts in module memory; only their text is also stored on the device, files are lost with the page
 
 ## Directory
 

@@ -1,5 +1,5 @@
-// What a Pi composer send means (prompt, `!` command, `/compact`) and the composer's `/` and `@` suggestions,
-// plus the command names the draft highlights (what `/` offers, and `reload`). Used by `PiComposer` through `ChatInput`.
+// What a Pi composer send means (prompt, `!` command, `/compact`) and the composer's `/`, `$` and `@` suggestions,
+// plus the command names the draft highlights (what `/` and `$` offer, and `reload`). Used by `PiComposer` through `ChatInput`.
 // Also names the key a session's unsent draft is kept under.
 import { MessageSquareText, Puzzle, Shrink, Sparkles, type LucideIcon } from "lucide-react"
 import type { CompleteDraft, ComposerCompletion } from "@/features/conversation/composer/CompletionMenu"
@@ -8,7 +8,7 @@ import type { SkillSummary } from "@/lib/domain/threads"
 import type { PiCommand } from "./types"
 
 /**
- * What a Pi composer send means, and the composer's `/` and `@` suggestions.
+ * What a Pi composer send means, and the composer's `/` (commands), `$` (skills) and `@` (files) suggestions.
  *
  * - `!cmd` runs in the session's shell, `!!cmd` keeps its output out of the model's context (F7). Composer chips never join a command
  * - `/compact [instructions]` compacts the context, steered by the instructions (F8)
@@ -40,7 +40,7 @@ export function withSkills(commands: readonly PiCommand[], skills: readonly Skil
   return [...commands, ...called.filter((skill) => !offered.has(skill.name))]
 }
 
-/** The names a `/` command token is highlighted for: what `/` offers (builtins, Pi's commands, `skill:<name>`), plus `reload`. */
+/** The names a `/` or `$` token is highlighted for: builtins, Pi's commands, skills as `skill:<name>`, plus `reload`. */
 export function commandNames(commands: readonly PiCommand[]): string[] {
   return [...BUILTIN_COMMANDS.map((command) => command.name), ...commands.map((command) => command.name), ...HIGHLIGHT_ONLY_COMMANDS]
 }
@@ -66,18 +66,19 @@ export function composerAction(sent: string, chipTexts: readonly string[]): Comp
   return { kind: "prompt", text: sent }
 }
 
-function commandCompletion(name: string, detail: string | undefined, icon: LucideIcon, text: string): ComposerCompletion {
-  const insert = `/${name} `
-  return { label: `/${name}`, detail, icon, from: 0, to: text.length, insert, caretOffset: insert.length }
+function callCompletion(call: string, detail: string | undefined, icon: LucideIcon, text: string): ComposerCompletion {
+  const insert = `${call} `
+  return { label: call, detail, icon, from: 0, to: text.length, insert, caretOffset: insert.length }
 }
 
-/** `/` suggestions while the draft is one word starting with `/`, ranked by fuzzy score. */
-function slashCompletions(text: string, commands: readonly PiCommand[]): ComposerCompletion[] {
+/** Suggestions while the draft is one word starting with `/` (commands) or `$` (skills), ranked by fuzzy score. */
+function callCompletions(text: string, commands: readonly PiCommand[]): ComposerCompletion[] {
   const query = text.slice(1).toLowerCase()
-  const entries = [
-    ...BUILTIN_COMMANDS.map((command) => ({ name: command.name, completion: commandCompletion(command.name, command.description, command.icon, text) })),
-    ...commands.map((command) => ({ name: command.name, completion: commandCompletion(command.name, command.description, COMMAND_ICONS[command.source], text) })),
-  ]
+  const isSkillQuery = text.startsWith("$")
+  const offered = commands.filter((command) => (command.source === "skill") === isSkillQuery)
+    .map(({ name, description, source }) => ({ name: isSkillQuery ? name.replace(/^skill:/, "") : name, description, icon: COMMAND_ICONS[source] }))
+  const entries = [...(isSkillQuery ? [] : BUILTIN_COMMANDS), ...offered]
+    .map(({ name, description, icon }) => ({ name, completion: callCompletion(`${text[0]}${name}`, description, icon, text) }))
   return entries
     .map((entry) => ({ entry, score: query ? fuzzyScore(entry.name, query) : 0 }))
     .filter((ranked): ranked is { entry: (typeof entries)[number]; score: number } => ranked.score !== null)
@@ -98,15 +99,15 @@ export function fileCompletions(text: string, caret: number, files: readonly str
   })
 }
 
-/** Whether `text` is a `/word` still being typed, which `/` suggestions complete. */
+/** Whether `text` is a `/word` or `$word` still being typed, which commands or skills complete. */
 export function isCommandQuery(text: string): boolean {
-  return text.startsWith("/") && !/\s/.test(text)
+  return /^[/$]\S*$/.test(text)
 }
 
-/** The composer's suggestions: Pi's commands for a lone `/word`, else the repo's files after `@`. */
+/** The composer's suggestions: Pi's commands for a lone `/word`, skills for a lone `$word`, else the repo's files after `@`. */
 export function piCompletions(commands: readonly PiCommand[], files: readonly string[]): CompleteDraft {
   return async (text, caret) => {
-    if (isCommandQuery(text)) return slashCompletions(text, commands)
+    if (isCommandQuery(text)) return callCompletions(text, commands)
     return fileCompletions(text, caret, files)
   }
 }

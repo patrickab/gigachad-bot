@@ -26,12 +26,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FloatViewButton`](#interface-FloatViewButton) | function | ×1 | ×4 | Take what the tab shows, as the view `kind`, out of it into a floating window, by a click or by dragging the button out. | `src/frontend/app/_components/FloatViewButton.tsx:22-55` |
-| [`FloatWorkbenchButton`](#interface-FloatWorkbenchButton) | function | ×1 | ×1 | Take the document of the tab's workbench out into a window, by a click or by dragging the button out; its chat then… | `src/frontend/app/_components/FloatViewButton.tsx:58-63` |
+| [`FloatViewButton`](#interface-FloatViewButton) | function | ×1 | ×4 | Take what the tab shows, as the view `kind`, out of it into a floating window, by a click or by dragging the button out. | `src/frontend/app/_components/FloatViewButton.tsx:22-56` |
+| [`FloatWorkbenchButton`](#interface-FloatWorkbenchButton) | function | ×1 | ×1 | Take the document of the tab's workbench out into a window, by a click or by dragging the button out; its chat then… | `src/frontend/app/_components/FloatViewButton.tsx:59-64` |
 
 <a id="interface-FloatViewButton"></a>
 
-**`FloatViewButton`** · `src/frontend/app/_components/FloatViewButton.tsx:22-55` · function · ×1 files · ×4 uses
+**`FloatViewButton`** · `src/frontend/app/_components/FloatViewButton.tsx:22-56` · function · ×1 files · ×4 uses
 
 ```tsx
 export function FloatViewButton({ kind, path, title, className }: { kind: SnapViewKind; path: string; title?: string; className?: string })
@@ -45,7 +45,7 @@ Take what the tab shows, as the view `kind`, out of it into a floating window, b
 
 <a id="interface-FloatWorkbenchButton"></a>
 
-**`FloatWorkbenchButton`** · `src/frontend/app/_components/FloatViewButton.tsx:58-63` · function · ×1 files · ×1 uses
+**`FloatWorkbenchButton`** · `src/frontend/app/_components/FloatViewButton.tsx:59-64` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FloatWorkbenchButton({ path, projectSlug }: { path: string; projectSlug: string | null })

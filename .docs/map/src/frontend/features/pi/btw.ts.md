@@ -34,6 +34,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/pi/BtwPanel.tsx`](BtwPanel.tsx.md)
+- [`src/frontend/features/pi/ThreadAsk.tsx`](ThreadAsk.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](ThreadView.tsx.md)
 - [`src/frontend/features/pi/useThreadSideQuestion.tsx`](useThreadSideQuestion.tsx.md)
 
@@ -43,9 +44,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`BtwThread`](#interface-BtwThread) | interface | ×2 | ×3 |  | `src/frontend/features/pi/btw.ts:16-24` |
 | [`parseSideQuestion`](#interface-parseSideQuestion) | function | ×2 | ×2 | The question of a `/btw &lt;question>` command; null for any other text, also the extension's `/btw-*` commands. | `src/frontend/features/pi/btw.ts:39-41` |
+| [`sideQuestionText`](#interface-sideQuestionText) | function | ×2 | ×3 |  | `src/frontend/features/pi/btw.ts:43-45` |
+| [`sideQuestionThread`](#interface-sideQuestionThread) | function | ×2 | ×2 | A side-question fork as the panel shows it; null while it has nothing to show. | `src/frontend/features/pi/btw.ts:81-104` |
 | [`isBtwCommand`](#interface-isBtwCommand) | function | ×1 | ×1 |  | `src/frontend/features/pi/btw.ts:29-31` |
-| [`sideQuestionText`](#interface-sideQuestionText) | function | ×1 | ×2 |  | `src/frontend/features/pi/btw.ts:43-45` |
-| [`sideQuestionThread`](#interface-sideQuestionThread) | function | ×1 | ×1 | A side-question fork as the panel shows it; null while it has nothing to show. | `src/frontend/features/pi/btw.ts:81-104` |
 | [`BtwFollowUp`](#interface-BtwFollowUp) | interface | ×0 | ×0 |  | `src/frontend/features/pi/btw.ts:14` |
 | [`BtwStatus`](#interface-BtwStatus) | type | ×0 | ×0 |  | `src/frontend/features/pi/btw.ts:12` |
 | [`SIDE_QUESTION_PREFIX`](#interface-SIDE_QUESTION_PREFIX) | constant | ×0 | ×0 | Opens every side question and follow-up sent to a fork: marks it as one and keeps the fork from acting. | `src/frontend/features/pi/btw.ts:34` |
@@ -68,17 +69,9 @@ export function parseSideQuestion(text: string): string | null
 
 The question of a `/btw <question>` command; null for any other text, also the extension's `/btw-*` commands.
 
-<a id="interface-isBtwCommand"></a>
-
-**`isBtwCommand`** · `src/frontend/features/pi/btw.ts:29-31` · function · ×1 files · ×1 uses
-
-```ts
-export function isBtwCommand(text: string): boolean
-```
-
 <a id="interface-sideQuestionText"></a>
 
-**`sideQuestionText`** · `src/frontend/features/pi/btw.ts:43-45` · function · ×1 files · ×2 uses
+**`sideQuestionText`** · `src/frontend/features/pi/btw.ts:43-45` · function · ×2 files · ×3 uses
 
 ```ts
 export function sideQuestionText(question: string): string
@@ -86,7 +79,7 @@ export function sideQuestionText(question: string): string
 
 <a id="interface-sideQuestionThread"></a>
 
-**`sideQuestionThread`** · `src/frontend/features/pi/btw.ts:81-104` · function · ×1 files · ×1 uses
+**`sideQuestionThread`** · `src/frontend/features/pi/btw.ts:81-104` · function · ×2 files · ×2 uses
 
 ```ts
 export function sideQuestionThread(
@@ -98,6 +91,14 @@ A side-question fork as the panel shows it; null while it has nothing to show.
 
 - `askedQuestion` stands in while the transcript holds no exchange yet (just asked, not read yet)
 - `failure` (the ask or a follow-up was refused) marks the newest exchange as failed
+
+<a id="interface-isBtwCommand"></a>
+
+**`isBtwCommand`** · `src/frontend/features/pi/btw.ts:29-31` · function · ×1 files · ×1 uses
+
+```ts
+export function isBtwCommand(text: string): boolean
+```
 
 <a id="interface-BtwFollowUp"></a>
 

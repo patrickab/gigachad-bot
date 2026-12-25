@@ -56,9 +56,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AssistantChat`](#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer of an assistant chat. `renderActions` adds controls under finished replies, not under failed… | `src/frontend/components/content/AssistantChat.tsx:147-205` |
-| [`SendStopButton`](#interface-SendStopButton) | function | ×2 | ×2 | Stop button while streaming, otherwise the send button. | `src/frontend/components/content/AssistantChat.tsx:126-144` |
 | [`useAssistantChat`](#interface-useAssistantChat) | function | ×2 | ×2 | Stateless-backend chat: the whole history and `systemPrompt` go with every turn. | `src/frontend/components/content/AssistantChat.tsx:75-102` |
 | [`useOneShotStream`](#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question. A failed stream's message is the last line of `text` with `appendErrors`,… | `src/frontend/components/content/AssistantChat.tsx:105-123` |
+| [`SendStopButton`](#interface-SendStopButton) | function | ×1 | ×1 | Stop button while streaming, otherwise the send button. | `src/frontend/components/content/AssistantChat.tsx:126-144` |
 | [`AssistantChatState`](#interface-AssistantChatState) | interface | ×0 | ×0 |  | `src/frontend/components/content/AssistantChat.tsx:67-72` |
 | [`AssistantMessage`](#interface-AssistantMessage) | interface | ×0 | ×0 |  | `src/frontend/components/content/AssistantChat.tsx:16-21` |
 
@@ -79,24 +79,6 @@ export function AssistantChat({ chat, inputLabel, placeholder = "Message", disab
 
 Message list and composer of an assistant chat. `renderActions` adds controls under finished replies, not under failed ones. `surfaceClassName` lifts user messages off their host.
 
-<a id="interface-SendStopButton"></a>
-
-**`SendStopButton`** · `src/frontend/components/content/AssistantChat.tsx:126-144` · function · ×2 files · ×2 uses
-
-```tsx
-export function SendStopButton({ isStreaming, onStop, onSend, disabled, sendLabel = "Send to assistant", className, iconClassName }: {
-  isStreaming: boolean
-  onStop: () => void
-  onSend: () => void
-  disabled: boolean
-  sendLabel?: string
-  className: string
-  iconClassName: string
-})
-```
-
-Stop button while streaming, otherwise the send button.
-
 <a id="interface-useAssistantChat"></a>
 
 **`useAssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:75-102` · function · ×2 files · ×2 uses
@@ -116,6 +98,24 @@ export function useOneShotStream(model: string, { appendErrors }: { appendErrors
 ```
 
 One streamed reply to a single question. A failed stream's message is the last line of `text` with `appendErrors`, otherwise `error`.
+
+<a id="interface-SendStopButton"></a>
+
+**`SendStopButton`** · `src/frontend/components/content/AssistantChat.tsx:126-144` · function · ×1 files · ×1 uses
+
+```tsx
+export function SendStopButton({ isStreaming, onStop, onSend, disabled, sendLabel = "Send to assistant", className, iconClassName }: {
+  isStreaming: boolean
+  onStop: () => void
+  onSend: () => void
+  disabled: boolean
+  sendLabel?: string
+  className: string
+  iconClassName: string
+})
+```
+
+Stop button while streaming, otherwise the send button.
 
 <a id="interface-AssistantChatState"></a>
 

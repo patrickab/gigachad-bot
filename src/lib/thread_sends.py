@@ -14,7 +14,7 @@
   - After a landing it takes the place of the turn that would wake the agent for its planned work or report
 - A harness command can start a turn, so it runs in the same place; after a release it is refused
 - The output of every `!` run since the last send (`lib.thread_shell`) goes before the text, once
-- A text opening with `/skill:<name>` of the user's skill library gets the skill itself, before everything else: the
+- A text opening with `$<name>` (or `/skill:<name>`) of the user's skill library gets the skill itself, before everything else: the
   transcript folds a skill only at a message's start. A name the library lacks goes out as typed, the harness may know it
 - When the engine refuses the send, conflict and `!` output count as not told and go with the next one; so does the `!`
   output of a message taken back before the agent read it
@@ -51,8 +51,8 @@ MERGE_FOLLOWS = (
     "objects to it or asks to change the work, call `hold_merge` first. Otherwise only answer: it goes on without you."
 )
 
-# A skill call and the request after it.
-_SKILL_CALL = re.compile(r"/skill:(\S+)\s*(.*)", re.DOTALL)
+# A skill call and the request after it. `$x^2$` and other formulas are none.
+_SKILL_CALL = re.compile(r"(?:/skill:(?=\S)|\$(?=(?=\S*[A-Za-z])\w(?:[\w.-]*\w)?(?:\s|\Z)))(\S+)\s*(.*)", re.DOTALL)
 
 _SKILL_END = re.compile(r"</skill>\n\n")
 

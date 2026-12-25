@@ -47,6 +47,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useModeLabel.ts`](hooks/useModeLabel.ts.md)               | React hook with which an embedded view announces its current mode label to its host |
 | [`useNowMs.ts`](hooks/useNowMs.ts.md)                       | React hook that returns the current time and renews it at an interval so shown ages stay right |
 | [`useOpenAsks.ts`](hooks/useOpenAsks.ts.md)                 | Shares the list of agents' open questions between views and polls it while one of them is visible. |
+| [`useOutgoing.ts`](hooks/useOutgoing.ts.md)                 | A message a document sends to its chat, whose panel opens for it: held until the thread is read, given back when it… |
 | [`useOutsidePress.ts`](hooks/useOutsidePress.ts.md)         | React hook that calls back when the user presses outside an element, for closing menus and popovers |
 | [`usePolling.ts`](hooks/usePolling.ts.md)                   | React hooks that repeat a load at an interval, pausing while the page is hidden, and tell whether the page is visible |
 | [`useRequiredContext.ts`](hooks/useRequiredContext.ts.md)   | React hook that reads a context and throws a clear message when its provider is missing |
@@ -78,6 +79,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 
 - [`src/frontend/app/_components/`](app/_components.md)
 - [`src/frontend/components/content/`](components/content.md)
+- [`src/frontend/components/content/passages/`](components/content/passages.md)
 - [`src/frontend/components/content/pdf/`](components/content/pdf.md)
 - [`src/frontend/components/diagram/`](components/diagram.md)
 - [`src/frontend/components/ui/`](components/ui.md)
@@ -129,7 +131,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×37 | ×39 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:62-64` |
-| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×33 | ×53 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
+| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×34 | ×57 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×23 | ×27 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×18 | ×21 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×15 | ×15 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
@@ -137,12 +139,13 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×14 | ×18 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
 | [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×12 | ×23 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
 | [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×11 | ×11 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
-| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×11 | ×15 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
+| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×11 | ×16 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
 | [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×9 | ×10 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×9 | ×12 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×8 | ×11 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×7 | ×8 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
 | [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×6 | ×8 | The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app… | `src/frontend/hooks/useFactoryRead.ts:25-42` |
+| [`OutgoingText`](hooks/useOutgoing.ts.md#interface-OutgoingText) | interface | ×5 | ×6 | A message a document sends in its chat's thread, once that is read (`ThreadView`). | `src/frontend/hooks/useOutgoing.ts:7-13` |
 | [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×5 | ×5 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:17-35` |
 | [`useResetOnOpen`](hooks/useResetOnChange.ts.md#interface-useResetOnOpen) | function | ×5 | ×5 | Call `reset()` during render each time `open` turns true. | `src/frontend/hooks/useResetOnChange.ts:15-17` |
 | [`useRootFileDocument`](hooks/useRootFileDocument.ts.md#interface-useRootFileDocument) | function | ×5 | ×5 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:65-236` |
@@ -154,24 +157,25 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×3 | ×3 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:22` |
 | [`isRefusedOverStored`](hooks/useRootFileDocument.ts.md#interface-isRefusedOverStored) | function | ×3 | ×3 | Whether a write failed because the store holds text it cannot merge with the written one. | `src/frontend/hooks/useRootFileDocument.ts:43-45` |
 | [`useDebouncedSearch`](hooks/useDebouncedSearch.ts.md#interface-useDebouncedSearch) | function | ×3 | ×3 | Hits of `query` (used as given), asked once typing pauses `delayMs`; a blank query asks nothing. `hits` is null until… | `src/frontend/hooks/useDebouncedSearch.ts:10-24` |
-| [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:73-150` |
+| [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:73-152` |
 | [`useEscapeWithin`](hooks/useEscapeLayer.ts.md#interface-useEscapeWithin) | function | ×3 | ×4 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:72-74` |
 | [`useLatestRequest`](hooks/useLatestRequest.ts.md#interface-useLatestRequest) | function | ×3 | ×5 | Only the latest of a series of requests may act: `run(request, onResult, onFailure?)` drops the answer of a request a… | `src/frontend/hooks/useLatestRequest.ts:11-32` |
-| [`useSelectionAction`](hooks/useSelectionAction.ts.md#interface-useSelectionAction) | function | ×3 | ×3 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`. | `src/frontend/hooks/useSelectionAction.ts:19-57` |
 | [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×3 | ×4 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
 | [`useStoredString`](hooks/useStoredString.ts.md#interface-useStoredString) | function | ×3 | ×4 | The `localStorage` string under `key` (null when missing or `key` is null), kept in sync across components and tabs.… | `src/frontend/hooks/useStoredString.ts:26-32` |
 | [`useViewportReframe`](hooks/useViewportReframe.ts.md#interface-useViewportReframe) | function | ×3 | ×3 | Keep the world point at the center of a top-left pinned viewport centered while its frame resizes, and magnify it with… | `src/frontend/hooks/useViewportReframe.ts:28-61` |
 | [`DocumentChat`](hooks/useDocumentChat.ts.md#interface-DocumentChat) | interface | ×2 | ×3 | What `DocumentChat` and the chat's owner share about one file's chat thread. | `src/frontend/hooks/useDocumentChat.ts:27-42` |
 | [`DocumentCodec`](hooks/useRootFileDocument.ts.md#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:16-19` |
-| [`lastLineBounds`](hooks/useSelectionAction.ts.md#interface-lastLineBounds) | function | ×2 | ×2 | Bounds of the last line `range` selects, where a floating action goes. | `src/frontend/hooks/useSelectionAction.ts:7-9` |
 | [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×2 | ×2 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:6-13` |
 | [`useLatexBuild`](hooks/useLatexBuild.ts.md#interface-useLatexBuild) | function | ×2 | ×2 | Build the project's `root` `.tex` on demand, and again whenever a file in its `folder` changes. | `src/frontend/hooks/useLatexBuild.ts:47-74` |
 | [`useOpenAsks`](hooks/useOpenAsks.ts.md#interface-useOpenAsks) | function | ×2 | ×2 | The open asks, oldest first; call `markAnswered` once an answer was stored. | `src/frontend/hooks/useOpenAsks.ts:61-71` |
+| [`useOutgoing`](hooks/useOutgoing.ts.md#interface-useOutgoing) | function | ×2 | ×2 | `isOpen` is whether the chat shows. One closed before it could send, or that `hasFailed` to open, sends nothing. | `src/frontend/hooks/useOutgoing.ts:27-46` |
 | [`useResourceState`](hooks/useResource.ts.md#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:39-43` |
+| [`useSelectionAction`](hooks/useSelectionAction.ts.md#interface-useSelectionAction) | function | ×2 | ×2 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`. | `src/frontend/hooks/useSelectionAction.ts:19-57` |
 | [`useTopLayer`](hooks/useTopLayer.ts.md#interface-useTopLayer) | function | ×2 | ×2 | Keep the menu, the second child of `wrapper` after its trigger, above everything while `open`. Call it after whatever… | `src/frontend/hooks/useTopLayer.ts:11-49` |
 | [`useUndoRedoKeys`](hooks/useUndoRedoKeys.ts.md#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled` and only for presses whose target… | `src/frontend/hooks/useUndoRedoKeys.ts:10-31` |
 | [`useWheelGestures`](hooks/useWheelGestures.ts.md#interface-useWheelGestures) | function | ×2 | ×2 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks… | `src/frontend/hooks/useWheelGestures.ts:41-81` |
 | [`LatexBuildState`](hooks/useLatexBuild.ts.md#interface-LatexBuildState) | interface | ×1 | ×2 |  | `src/frontend/hooks/useLatexBuild.ts:20-27` |
+| [`lastLineBounds`](hooks/useSelectionAction.ts.md#interface-lastLineBounds) | function | ×1 | ×2 | Bounds of the last line `range` selects, where a floating action goes. | `src/frontend/hooks/useSelectionAction.ts:7-9` |
 | [`loadFailureOf`](hooks/useRootFileDocument.ts.md#interface-loadFailureOf) | function | ×1 | ×1 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:48-54` |
 | [`useBusyCount`](hooks/useBusyCount.ts.md#interface-useBusyCount) | function | ×1 | ×1 | Count of in-flight `track`ed tasks: `busy` while at least one runs, whether it resolves or throws. | `src/frontend/hooks/useBusyCount.ts:6-17` |
 | [`useConnectionState`](hooks/useConnectionState.ts.md#interface-useConnectionState) | function | ×1 | ×1 | The aggregate state of the data layer's streams; `open` on the server and before hydration. | `src/frontend/hooks/useConnectionState.ts:11-13` |
@@ -179,6 +183,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useDebouncedSave`](hooks/useDebouncedSave.ts.md#interface-useDebouncedSave) | function | ×1 | ×1 | Autosave `value` once it has been quiet for `delayMs`, and once more on unmount. | `src/frontend/hooks/useDebouncedSave.ts:45-62` |
 | [`useIsBackendDown`](hooks/useConnectionState.ts.md#interface-useIsBackendDown) | function | ×1 | ×1 | Whether the backend itself is down, not just one stream. | `src/frontend/hooks/useConnectionState.ts:21-46` |
 | [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×1 | ×1 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
+| [`useRefusedOutgoing`](hooks/useOutgoing.ts.md#interface-useRefusedOutgoing) | function | ×1 | ×2 | Gives `outgoing` back when the chat it waits for `hasFailed` to open. | `src/frontend/hooks/useOutgoing.ts:22-24` |
 | [`useSmoothText`](hooks/useSmoothText.ts.md#interface-useSmoothText) | function | ×1 | ×1 | `text` growing steadily while it streams in, instead of jumping with every update; whole as soon as it has caught up. | `src/frontend/hooks/useSmoothText.ts:18-32` |
 | [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictate into `text` through the backend's voxtype. | `src/frontend/hooks/useSpeechInput.ts:133-257` |
 
@@ -192,7 +197,7 @@ Give Escape to `onEscape` while `active` and its tab is the active one: the most
 
 - A modal registers when it opens, an inline form inside it registers when editing starts, so the form closes first
 
-**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×33 files · ×53 uses
+**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×34 files · ×57 uses
 
 ```ts
 export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void
@@ -266,7 +271,7 @@ Run `load` at once and then every `intervalMs` while polling, never twice at the
 - `load` gets a signal that aborts when that polling run stops, so a late result can be dropped
 - The latest `load` is always called, so it may be an inline closure
 
-**`useStore`** · `src/frontend/hooks/useStore.ts:7-10` · function · ×11 files · ×15 uses
+**`useStore`** · `src/frontend/hooks/useStore.ts:7-10` · function · ×11 files · ×16 uses
 
 ```ts
 export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S
@@ -326,6 +331,14 @@ tab in front, `isShown`.
 
 - A failed read keeps the last `answer` and sets `error`, the next good one clears it
 - `refresh` settles once a read begun after the call ended, and never rejects
+
+**`OutgoingText`** · `src/frontend/hooks/useOutgoing.ts:7-13` · interface · ×5 files · ×6 uses
+
+```ts
+export interface OutgoingText
+```
+
+A message a document sends in its chat's thread, once that is read (`ThreadView`).
 
 **`useFollowFiles`** · `src/frontend/hooks/useFollowFiles.ts:17-35` · function · ×5 files · ×5 uses
 
@@ -432,7 +445,7 @@ export function useDebouncedSearch<T>(query: string, search: (query: string, sig
 Hits of `query` (used as given), asked once typing pauses `delayMs`; a blank query asks nothing.
 `hits` is null until the answer for this exact query is in, a superseded request is aborted. `search` must be stable.
 
-**`useDocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:73-150` · function · ×3 files · ×3 uses
+**`useDocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:73-152` · function · ×3 files · ×3 uses
 
 ```ts
 export function useDocumentChat(path: string, lead: (cwd: string) => string, binding?: DocumentChatBinding, enabled = true): DocumentChat
@@ -467,23 +480,6 @@ Only the latest of a series of requests may act: `run(request, onResult, onFailu
 
 - `onResult` gets the answer, `onFailure` the failure of the latest request, neither runs for an overtaken one
 - `run` resolves whether `onResult` ran. Without `onFailure` it rejects with the request's failure, overtaken or not
-
-**`useSelectionAction`** · `src/frontend/hooks/useSelectionAction.ts:19-57` · function · ×3 files · ×3 uses
-
-```ts
-export function useSelectionAction<T>(
-  containerRef: RefObject<HTMLElement | null>,
-  read: (container: HTMLElement) => T | null,
-  { live = false }: { live?: boolean } = {},
-): { selected: T | null; clear: () => void }
-```
-
-The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`.
-
-- Captured on pointer or key release inside the container
-- Default: only a selection changed since the last capture counts, so a click that keeps it (a scrollbar) does not re-read, and a release `read` rejects keeps the previous value
-- `live`: every selection change and every release re-reads, and a rejected read clears
-- Cleared when the selection collapses, and on scroll or resize, which would strand the action
 
 **`useStoredJson`** · `src/frontend/hooks/useStoredJson.ts:24-31` · function · ×3 files · ×4 uses
 
@@ -532,14 +528,6 @@ export interface DocumentCodec<T>
 
 Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it.
 
-**`lastLineBounds`** · `src/frontend/hooks/useSelectionAction.ts:7-9` · function · ×2 files · ×2 uses
-
-```ts
-export function lastLineBounds(range: Range): DOMRect
-```
-
-Bounds of the last line `range` selects, where a floating action goes.
-
 **`useDebouncedValue`** · `src/frontend/hooks/useDebouncedValue.ts:6-13` · function · ×2 files · ×2 uses
 
 ```ts
@@ -573,6 +561,14 @@ export function useOpenAsks({ isShown = true }: { isShown?: boolean } = {}): {
 
 The open asks, oldest first; call `markAnswered` once an answer was stored.
 
+**`useOutgoing`** · `src/frontend/hooks/useOutgoing.ts:27-46` · function · ×2 files · ×2 uses
+
+```ts
+export function useOutgoing({ isOpen, open, hasFailed = false }: { isOpen: boolean; open: () => void; hasFailed?: boolean }): Outgoing
+```
+
+`isOpen` is whether the chat shows. One closed before it could send, or that `hasFailed` to open, sends nothing.
+
 **`useResourceState`** · `src/frontend/hooks/useResource.ts:39-43` · function · ×2 files · ×2 uses
 
 ```ts
@@ -580,6 +576,23 @@ export function useResourceState<T>(label: string | null, resource: Resource<T>,
 ```
 
 `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded.
+
+**`useSelectionAction`** · `src/frontend/hooks/useSelectionAction.ts:19-57` · function · ×2 files · ×2 uses
+
+```ts
+export function useSelectionAction<T>(
+  containerRef: RefObject<HTMLElement | null>,
+  read: (container: HTMLElement) => T | null,
+  { live = false }: { live?: boolean } = {},
+): { selected: T | null; clear: () => void }
+```
+
+The text selection inside `containerRef` as `read` interprets it, for a floating action such as `SelectionBubble`.
+
+- Captured on pointer or key release inside the container
+- Default: only a selection changed since the last capture counts, so a click that keeps it (a scrollbar) does not re-read, and a release `read` rejects keeps the previous value
+- `live`: every selection change and every release re-reads, and a rejected read clears
+- Cleared when the selection collapses, and on scroll or resize, which would strand the action
 
 **`useTopLayer`** · `src/frontend/hooks/useTopLayer.ts:11-49` · function · ×2 files · ×2 uses
 
@@ -621,6 +634,14 @@ Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wh
 ```ts
 export interface LatexBuildState
 ```
+
+**`lastLineBounds`** · `src/frontend/hooks/useSelectionAction.ts:7-9` · function · ×1 files · ×2 uses
+
+```ts
+export function lastLineBounds(range: Range): DOMRect
+```
+
+Bounds of the last line `range` selects, where a floating action goes.
 
 **`loadFailureOf`** · `src/frontend/hooks/useRootFileDocument.ts:48-54` · function · ×1 files · ×1 uses
 
@@ -687,6 +708,14 @@ export function usePageVisible(): boolean
 ```
 
 Whether the page is visible: not in a background browser tab or a minimized window.
+
+**`useRefusedOutgoing`** · `src/frontend/hooks/useOutgoing.ts:22-24` · function · ×1 files · ×2 uses
+
+```ts
+export function useRefusedOutgoing(outgoing: OutgoingText | null, hasFailed: boolean)
+```
+
+Gives `outgoing` back when the chat it waits for `hasFailed` to open.
 
 **`useSmoothText`** · `src/frontend/hooks/useSmoothText.ts:18-32` · function · ×1 files · ×1 uses
 

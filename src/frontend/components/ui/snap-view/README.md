@@ -37,7 +37,7 @@ The workbench's document holds unsaved Neovim text, which ends with its componen
 | `openViews.ts` | Which views are open and where, kept over a reload |
 | `SnapContent.tsx` | The one place that renders content, and the slots it moves between |
 | `SnapWindows.tsx`, `SnapBar.tsx` | Floating windows, landing shapes, the flight into place |
-| `magnet.ts`, `detachDrag.ts` | Snap areas, stretch, resistance, dragging out |
+| `magnet.ts`, `detachDrag.ts` | Snap areas, stretch, resistance, dragging out: the window opens under the pointer and goes on with the same drag |
 | `SidebarView.tsx` | The left sidebar; the side panel's tabs are `features/editor/DockedViews.tsx` |
 
 ## The frame's look

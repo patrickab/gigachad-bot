@@ -161,6 +161,7 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | [`MapUse`](agents/map-use.ts.md#interface-MapUse) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:28-31` |
 | [`MapUseEntry`](agents/map-use.ts.md#interface-MapUseEntry) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:32` |
 | [`NoteOutcome`](agents/map-use.ts.md#interface-NoteOutcome) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:26` |
+| [`PROMPT_CODER_TIERS`](agents/prompts.ts.md#interface-PROMPT_CODER_TIERS) | constant | ×1 | ×1 | Which tier a coder gets: the one wording, for the orchestrator's prompt and for the `model` field of a wave's task. It… | `packages/agent-factory/src/agents/prompts.ts:100-101` |
 | [`PlanScout`](agents/scouts.ts.md#interface-PlanScout) | type | ×1 | ×1 | A scout started for a plan, whoever started it. | `packages/agent-factory/src/agents/scouts.ts:355` |
 | [`PlanTasks`](agents/metrics.ts.md#interface-PlanTasks) | type | ×1 | ×1 | A plan as `perTask` reads it: its done tasks, its whole cost (dollars) and its duration (ms). | `packages/agent-factory/src/agents/metrics.ts:127` |
 | [`RATE_LIMIT_RETRIES`](agents/role-child.ts.md#interface-RATE_LIMIT_RETRIES) | constant | ×1 | ×2 | Runs again after a rate limit; the n-th wait is `firstWaitMs * 2 ** n`: about 31 minutes in all. | `packages/agent-factory/src/agents/role-child.ts:71` |
@@ -168,10 +169,10 @@ A launch starts from the role table in `agent-roles.ts`: `context-launcher.ts` p
 | [`RoleLaunch`](agents/role-child.ts.md#interface-RoleLaunch) | interface | ×1 | ×1 | A read-only role child (`pi/reviewer-tool.ts`) in a reading folder it may read, not change. | `packages/agent-factory/src/agents/role-child.ts:89-125` |
 | [`RoleRow`](agents/agent-roles.ts.md#interface-RoleRow) | interface | ×1 | ×3 | - `fastSystem`: the system prompt of a fast-lane task, for the roles a task runs as | `packages/agent-factory/src/agents/agent-roles.ts:50-57` |
 | [`SCOUT_LENGTHS`](agents/scouts.ts.md#interface-SCOUT_LENGTHS) | constant | ×1 | ×1 | How long a scout's report may be; each has its budget text (`SCOUT_REPORT_BUDGETS`). | `packages/agent-factory/src/agents/scouts.ts:68` |
-| [`SCOUT_MEMORY_SECTION`](agents/prompts.ts.md#interface-SCOUT_MEMORY_SECTION) | constant | ×1 | ×1 | The report's last section, appended by the scout runner from its written log, never asked of the model. | `packages/agent-factory/src/agents/prompts.ts:135` |
+| [`SCOUT_MEMORY_SECTION`](agents/prompts.ts.md#interface-SCOUT_MEMORY_SECTION) | constant | ×1 | ×1 | The report's last section, appended by the scout runner from its written log, never asked of the model. | `packages/agent-factory/src/agents/prompts.ts:146` |
 | [`SCOUT_PLAN_ENV`](agents/scouts.ts.md#interface-SCOUT_PLAN_ENV) | constant | ×1 | ×1 | The store of the plan the scout was sent for; unset without a plan. | `packages/agent-factory/src/agents/scouts.ts:56` |
-| [`SCOUT_REPORT_HEAD_COUNT`](agents/prompts.ts.md#interface-SCOUT_REPORT_HEAD_COUNT) | constant | ×1 | ×2 |  | `packages/agent-factory/src/agents/prompts.ts:133` |
-| [`SCOUT_REPORT_SECTIONS`](agents/prompts.ts.md#interface-SCOUT_REPORT_SECTIONS) | constant | ×1 | ×2 | The scout report's sections in order, as `PROMPT_SCOUT` asks for them. The first `SCOUT_REPORT_HEAD_COUNT` form its… | `packages/agent-factory/src/agents/prompts.ts:130` |
+| [`SCOUT_REPORT_HEAD_COUNT`](agents/prompts.ts.md#interface-SCOUT_REPORT_HEAD_COUNT) | constant | ×1 | ×2 |  | `packages/agent-factory/src/agents/prompts.ts:144` |
+| [`SCOUT_REPORT_SECTIONS`](agents/prompts.ts.md#interface-SCOUT_REPORT_SECTIONS) | constant | ×1 | ×2 | The scout report's sections in order, as `PROMPT_SCOUT` asks for them. The first `SCOUT_REPORT_HEAD_COUNT` form its… | `packages/agent-factory/src/agents/prompts.ts:141` |
 | [`SCOUT_SNAPSHOT_REFS`](agents/scouts.ts.md#interface-SCOUT_SNAPSHOT_REFS) | constant | ×1 | ×1 | Where the refs of the scouts' snapshots are: each is deleted when its scout ends. | `packages/agent-factory/src/agents/scouts.ts:59` |
 | [`SERVER_TOOL_PREFIX`](agents/thread-transcript.ts.md#interface-SERVER_TOOL_PREFIX) | constant | ×1 | ×1 | How a thread's harness names a tool of the factory's tool server; events carry the bare name, as on Pi. | `packages/agent-factory/src/agents/thread-transcript.ts:35` |
 | [`SUPERVISOR_SCOUT_TIERS`](agents/scouts.ts.md#interface-SUPERVISOR_SCOUT_TIERS) | constant | ×1 | ×1 | The tiers the supervisor may pick for its scouts. | `packages/agent-factory/src/agents/scouts.ts:388` |
@@ -849,6 +850,15 @@ export type MapUseEntry
 export type NoteOutcome
 ```
 
+**`PROMPT_CODER_TIERS`** · `packages/agent-factory/src/agents/prompts.ts:100-101` · constant · ×1 files · ×1 uses
+
+```ts
+export const PROMPT_CODER_TIERS
+```
+
+Which tier a coder gets: the one wording, for the orchestrator's prompt and for the `model` field of a wave's task.
+It names the tiers `roles.coder` allows (a repository's `factory.yaml`): change both together.
+
 **`PlanScout`** · `packages/agent-factory/src/agents/scouts.ts:355` · type · ×1 files · ×1 uses
 
 ```ts
@@ -908,7 +918,7 @@ export const SCOUT_LENGTHS
 
 How long a scout's report may be; each has its budget text (`SCOUT_REPORT_BUDGETS`).
 
-**`SCOUT_MEMORY_SECTION`** · `packages/agent-factory/src/agents/prompts.ts:135` · constant · ×1 files · ×1 uses
+**`SCOUT_MEMORY_SECTION`** · `packages/agent-factory/src/agents/prompts.ts:146` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SCOUT_MEMORY_SECTION
@@ -924,13 +934,13 @@ export const SCOUT_PLAN_ENV
 
 The store of the plan the scout was sent for; unset without a plan.
 
-**`SCOUT_REPORT_HEAD_COUNT`** · `packages/agent-factory/src/agents/prompts.ts:133` · constant · ×1 files · ×2 uses
+**`SCOUT_REPORT_HEAD_COUNT`** · `packages/agent-factory/src/agents/prompts.ts:144` · constant · ×1 files · ×2 uses
 
 ```ts
 export const SCOUT_REPORT_HEAD_COUNT
 ```
 
-**`SCOUT_REPORT_SECTIONS`** · `packages/agent-factory/src/agents/prompts.ts:130` · constant · ×1 files · ×2 uses
+**`SCOUT_REPORT_SECTIONS`** · `packages/agent-factory/src/agents/prompts.ts:141` · constant · ×1 files · ×2 uses
 
 ```ts
 export const SCOUT_REPORT_SECTIONS

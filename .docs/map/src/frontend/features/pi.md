@@ -54,6 +54,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`ShellNotices.tsx`](pi/ShellNotices.tsx.md)                         | Shows the end of an agent's background shell session as one line in the transcript, and hides successful ones. |
 | [`ShellOutput.tsx`](pi/ShellOutput.tsx.md)                           | Shows a shell command the user ran from the composer with ! or !! in the transcript, with its output. |
 | [`SubagentMessages.tsx`](pi/SubagentMessages.tsx.md)                 | Shows messages from subagents and other sessions in the transcript as folded one-line cards. |
+| [`ThreadAsk.tsx`](pi/ThreadAsk.tsx.md)                               | A question about a passage, answered at the passage: by a hidden fork of the thread, as `/btw` does, so the thread is… |
 | [`ThreadPreviewPanel.tsx`](pi/ThreadPreviewPanel.tsx.md)             | The Preview tab of the file panel: the running app of a thread's workspace in a frame, or why it is not running. |
 | [`ThreadTranscript.tsx`](pi/ThreadTranscript.tsx.md)                 | Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness. |
 | [`ThreadView.tsx`](pi/ThreadView.tsx.md)                             | The complete view of one agent thread on any harness: header, conversation and composer, in a tab or a side panel. |
@@ -77,17 +78,18 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`useThreadBrowser.tsx`](pi/useThreadBrowser.tsx.md)                 | Shows the web browser an agent is using as a live panel tab that the user can watch and take control of. |
 | [`useThreadContextBreakdown.ts`](pi/useThreadContextBreakdown.ts.md) | Loads what fills an agent thread's context window, for the popover in the top bar. |
 | [`useThreadFactory.tsx`](pi/useThreadFactory.tsx.md)                 | Connects an agent thread to the agent factory: its Factory panel, the top bar's button, active agents and cost. |
-| [`useThreadFindings.tsx`](pi/useThreadFindings.tsx.md)               | The findings of a thread or its whole repository in the Pi tab: the pinned panel and its lasting tab in the file panel. |
+| [`useThreadFindings.tsx`](pi/useThreadFindings.tsx.md)               | Shows the problems recorded by exploration runs for a thread or its repository in a tab of the file panel. |
 | [`useThreadPreview.tsx`](pi/useThreadPreview.tsx.md)                 | Shows the running preview of a thread's code changes in a panel tab or as a whole-window app. |
 | [`useThreadSideQuestion.tsx`](pi/useThreadSideQuestion.tsx.md)       | Handles `/btw` side questions: asks them on a hidden copy of the thread, so the main conversation stays untouched. |
 | [`useThreadTurnActions.ts`](pi/useThreadTurnActions.ts.md)           | Lets the user branch an agent thread at a past turn, or edit an earlier prompt and run it again. |
 | [`useThreadWork.ts`](pi/useThreadWork.ts.md)                         | The factory work of an agent thread, for the Pi tab's factory part (./useThreadFactory) and the phone's thread screen. |
 | [`useThreadWorkspace.tsx`](pi/useThreadWorkspace.tsx.md)             | Adds a thread's workspace controls to the composer and a Diff tab for reviewing the agent's changes. |
-| [`useWorkspacePreview.ts`](pi/useWorkspacePreview.ts.md)             | The preview of a thread's workspace and what keeps it running (contract thread-workspaces), for the desktop's Pi tab… |
+| [`useWorkspacePreview.ts`](pi/useWorkspacePreview.ts.md)             | Starts, stops and keeps alive the preview of a thread's workspace, for the desktop's agent tab and the phone. |
 
 ## Imports from
 
 - [`src/frontend/components/content/`](../components/content.md)
+- [`src/frontend/components/content/passages/`](../components/content/passages.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/components/ui/file-tree/`](../components/ui/file-tree.md)
 - [`src/frontend/components/ui/snap-view/`](../components/ui/snap-view.md)
@@ -123,7 +125,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiInsertion`](pi/PiComposer.tsx.md#interface-PiInsertion) | interface | ×4 | ×5 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:105-111` |
+| [`PiInsertion`](pi/PiComposer.tsx.md#interface-PiInsertion) | interface | ×4 | ×5 | Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from… | `src/frontend/features/pi/PiComposer.tsx:112-118` |
 | [`PiCatalogProps`](pi/PiTopBar.tsx.md#interface-PiCatalogProps) | type | ×3 | ×4 | The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. | `src/frontend/features/pi/PiTopBar.tsx:57` |
 | [`Transcript`](../lib/client/state/threadTypes.ts.md#interface-Transcript) | re-export | ×2 | ×4 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/features/pi/ThreadTranscript.tsx:73` |
 | [`newThreadSessionKey`](pi/PiTab.tsx.md#interface-newThreadSessionKey) | function | ×2 | ×3 | The composer key of the launcher in `repo`. | `src/frontend/features/pi/PiTab.tsx:113-115` |
@@ -141,14 +143,15 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`PiWorkspacePicker`](pi/PiWorkspacePicker.tsx.md#interface-PiWorkspacePicker) | function | ×1 | ×1 | Dropdown that picks the directory a Pi session starts in, `None` is a plain chat. | `src/frontend/features/pi/PiWorkspacePicker.tsx:69-205` |
 | [`PreviewBody`](pi/PreviewBody.tsx.md#interface-PreviewBody) | function | ×1 | ×1 | The preview's state, or its frame once ready; a new `reloadRound` loads the frame again. | `src/frontend/features/pi/PreviewBody.tsx:44-84` |
 | [`SessionInbox`](pi/SessionInbox.tsx.md#interface-SessionInbox) | function | ×1 | ×1 | Lists the sessions waiting for the user, unread, running, under review or merge, or changed within `INBOX_AGE_MS`, none… | `src/frontend/features/pi/SessionInbox.tsx:33-98` |
-| [`ThreadHeaderProps`](pi/ThreadView.tsx.md#interface-ThreadHeaderProps) | type | ×1 | ×1 | What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. | `src/frontend/features/pi/ThreadView.tsx:62` |
+| [`ThreadAsk`](pi/ThreadAsk.tsx.md#interface-ThreadAsk) | function | ×1 | ×1 | `threadId` answers the thread to fork, which a document's chat may have to open first. | `src/frontend/features/pi/ThreadAsk.tsx:20-86` |
+| [`ThreadHeaderProps`](pi/ThreadView.tsx.md#interface-ThreadHeaderProps) | type | ×1 | ×1 | What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. | `src/frontend/features/pi/ThreadView.tsx:63` |
 | [`ThreadTab`](pi/PiTab.tsx.md#interface-ThreadTab) | function | ×1 | ×1 | A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo, its state and its… | `src/frontend/features/pi/PiTab.tsx:193-233` |
 | [`ThreadTranscript`](pi/ThreadTranscript.tsx.md#interface-ThreadTranscript) | function | ×1 | ×1 | A transcript as turn cards; the last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:596-646` |
-| [`ThreadView`](pi/ThreadView.tsx.md#interface-ThreadView) | function | ×1 | ×1 | One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests. | `src/frontend/features/pi/ThreadView.tsx:277-522` |
+| [`ThreadView`](pi/ThreadView.tsx.md#interface-ThreadView) | function | ×1 | ×1 | One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests. | `src/frontend/features/pi/ThreadView.tsx:280-542` |
 | [`ThreadWork`](pi/useThreadWork.ts.md#interface-ThreadWork) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useThreadWork.ts:14-28` |
 | [`UPLOAD_RUNNING`](pi/PiTab.tsx.md#interface-UPLOAD_RUNNING) | constant | ×1 | ×1 | Why a folder is not switched yet: the composer that uploads goes with the old one. | `src/frontend/features/pi/PiTab.tsx:58` |
 | [`WorkspaceAction`](pi/ThreadWorkspaceControls.tsx.md#interface-WorkspaceAction) | type | ×1 | ×2 |  | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:39` |
-| [`imagesAmong`](pi/PiComposer.tsx.md#interface-imagesAmong) | function | ×1 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:70-72` |
+| [`imagesAmong`](pi/PiComposer.tsx.md#interface-imagesAmong) | function | ×1 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:77-79` |
 | [`isFramed`](pi/PreviewBody.tsx.md#interface-isFramed) | function | ×1 | ×1 |  | `src/frontend/features/pi/PreviewBody.tsx:39-41` |
 | [`legacySessionItem`](pi/LegacySessionTab.tsx.md#interface-legacySessionItem) | function | ×1 | ×1 | The Pi tab item naming session `sessionId` of folder `repo`, shown by `LegacySessionTab`. | `src/frontend/features/pi/LegacySessionTab.tsx:27-29` |
 | [`offeredActions`](pi/ThreadWorkspaceControls.tsx.md#interface-offeredActions) | function | ×1 | ×2 | The actions the factory accepts in the workspace's state. | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:111-116` |
@@ -165,7 +168,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`useWorkspacePreview`](pi/useWorkspacePreview.ts.md#interface-useWorkspacePreview) | function | ×1 | ×1 | The thread's preview, kept running while `isInView`; undefined until the workspace is read (`readError` says why that… | `src/frontend/features/pi/useWorkspacePreview.ts:74-83` |
 | [`workspaceStatus`](pi/ThreadWorkspaceControls.tsx.md#interface-workspaceStatus) | function | ×1 | ×1 | The one thing the owner must know first, as the bar's short label. | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:90-100` |
 
-**`PiInsertion`** · `src/frontend/features/pi/PiComposer.tsx:105-111` · interface · ×4 files · ×5 uses
+**`PiInsertion`** · `src/frontend/features/pi/PiComposer.tsx:112-118` · interface · ×4 files · ×5 uses
 
 ```tsx
 export interface PiInsertion
@@ -335,7 +338,15 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
 
 Lists the sessions waiting for the user, unread, running, under review or merge, or changed within `INBOX_AGE_MS`, none archived, newest first in each group; nothing without one.
 
-**`ThreadHeaderProps`** · `src/frontend/features/pi/ThreadView.tsx:62` · type · ×1 files · ×1 uses
+**`ThreadAsk`** · `src/frontend/features/pi/ThreadAsk.tsx:20-86` · function · ×1 files · ×1 uses
+
+```tsx
+export function ThreadAsk({ passage, isHidden, onClose, threadId }: AskProps & { threadId: () => Promise<string> })
+```
+
+`threadId` answers the thread to fork, which a document's chat may have to open first.
+
+**`ThreadHeaderProps`** · `src/frontend/features/pi/ThreadView.tsx:63` · type · ×1 files · ×1 uses
 
 ```tsx
 export type ThreadHeaderProps
@@ -354,7 +365,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
   firstSubmit?: PiSubmit | null
   onFirstSubmitted?: () => void
   openThread: (threadId: string) => void
-} & Pick<ThreadViewProps, "insertion" | "onInserted" | "lead" | "onLeadSent">)
+} & Pick<ThreadViewProps, "insertion" | "onInserted" | "outgoing" | "lead" | "onLeadSent">)
 ```
 
 A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, the repo, its state and its workspace's controls
@@ -378,12 +389,12 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
 
 A transcript as turn cards; the last turn is live while the thread runs or streams.
 
-**`ThreadView`** · `src/frontend/features/pi/ThreadView.tsx:277-522` · function · ×1 files · ×1 uses
+**`ThreadView`** · `src/frontend/features/pi/ThreadView.tsx:280-542` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadView({
   threadId, cwd, files, layout = "docked", renderHeader, composerLeading, composerTrailing, insertion, onInserted, lead, onLeadSent,
-  firstSubmit = null, onFirstSubmitted, onShell, onSideQuestion, turnActions, search,
+  firstSubmit = null, onFirstSubmitted, outgoing = null, onShell, onSideQuestion, turnActions, search,
   contextBreakdown, aside,
 }: ThreadViewProps)
 ```
@@ -414,7 +425,7 @@ Why a folder is not switched yet: the composer that uploads goes with the old on
 export type WorkspaceAction
 ```
 
-**`imagesAmong`** · `src/frontend/features/pi/PiComposer.tsx:70-72` · function · ×1 files · ×2 uses
+**`imagesAmong`** · `src/frontend/features/pi/PiComposer.tsx:77-79` · function · ×1 files · ×2 uses
 
 ```tsx
 export function imagesAmong(attachments: Attachment[]): Attachment[]

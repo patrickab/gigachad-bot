@@ -301,10 +301,10 @@ describe("the phone's thread session", () => {
     await openThread("waiting-skill")
     socket().emit("waiting-skill", { type: "turn.started", turn: "t2" })
     socket().emit("waiting-skill", { type: "pending.updated", pending: [{ id: "p1", delivery: "queue", text: sent, at }] })
-    expect(await screen.findByText("/skill:review the diff")).toBeInTheDocument()
+    expect(await screen.findByText("$review the diff")).toBeInTheDocument()
 
     fireEvent.click(await screen.findByRole("button", { name: "Stop" }))
-    await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("/skill:review the diff"))
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("$review the diff"))
   })
 
   it("puts the images of a waiting message back into the draft with its text", async () => {

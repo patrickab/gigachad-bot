@@ -3,7 +3,7 @@
  *
  * - Requires the markdown language in the editor (`@codemirror/lang-markdown`); nested fence languages get the code colours
  * - Tokens start at the text start or after whitespace and never sit inside inline code or code fences
- *   - `/skill:<name>`: skill token, lucide lightbulb in the accent colour (`--md-link`)
+ *   - `$<name>` opening the draft, with `skill:<name>` in `composerCommandNames`, and `/skill:<name>`: skill token, lucide lightbulb in the accent colour (`--md-link`)
  *   - `/<name>` with `<name>` in `composerCommandNames`: command token
  *   - `@<path>`: mention token, ends before whitespace or the next `@`
  * - `composerCommandNames` changes at runtime (Pi loads its commands after the editor starts): tokens recompute on reconfiguration
@@ -58,16 +58,17 @@ const tokenTheme = EditorView.baseTheme({
 
 type TokenKind = "skill" | "command" | "mention"
 
-/** A whitespace-delimited word (trailing punctuation is not part of the token) that opens with `/` or `@`, at the line start or after whitespace. */
-const CANDIDATE = /(?<=^|\s)[/@]\S+/g
+/** A whitespace-delimited word (trailing punctuation is not part of the token) that opens with `/`, `$` or `@`, at the line start or after whitespace. */
+const CANDIDATE = /(?<=^|\s)[/$@]\S+/g
 const SKILL_PREFIX = "/skill:"
 const TRAILING_PUNCTUATION = /[.,;!?)\]]+$/
 const MENTION = /^@[^\s@]+/
 const CODE_NODES = new Set(["InlineCode", "FencedCode", "CodeBlock"])
 
-function tokenKind(candidate: string, commandNames: readonly string[]): { kind: TokenKind; length: number } | null {
+function tokenKind(candidate: string, isAtStart: boolean, commandNames: readonly string[]): { kind: TokenKind; length: number } | null {
   const word = candidate.replace(TRAILING_PUNCTUATION, "")
   if (word.startsWith(SKILL_PREFIX) && word.length > SKILL_PREFIX.length) return { kind: "skill", length: word.length }
+  if (word.startsWith("$")) return isAtStart && commandNames.includes(`skill:${word.slice(1)}`) ? { kind: "skill", length: word.length } : null
   if (word.startsWith("/")) return commandNames.includes(word.slice(1)) ? { kind: "command", length: word.length } : null
   const mention = MENTION.exec(word)
   return mention ? { kind: "mention", length: mention[0].length } : null
@@ -132,7 +133,7 @@ function buildTokens(state: EditorState): DecorationSet {
   const decorations: Range<Decoration>[] = []
   const text = state.doc.toString()
   for (const match of text.matchAll(CANDIDATE)) {
-    const token = tokenKind(match[0], commandNames)
+    const token = tokenKind(match[0], text.slice(0, match.index).trim() === "", commandNames)
     if (!token) continue
     const from = match.index
     const to = from + token.length

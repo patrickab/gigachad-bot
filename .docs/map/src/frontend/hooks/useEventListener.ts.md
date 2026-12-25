@@ -19,6 +19,7 @@ Facts:
 - [`src/frontend/app/_components/useTabChat.ts`](../app/_components/useTabChat.ts.md)
 - [`src/frontend/components/content/PdfViewer.tsx`](../components/content/PdfViewer.tsx.md)
 - [`src/frontend/components/content/PlotElement.tsx`](../components/content/PlotElement.tsx.md)
+- [`src/frontend/components/content/passages/Passages.tsx`](../components/content/passages/Passages.tsx.md)
 - [`src/frontend/components/content/pdf/PdfZoomControls.tsx`](../components/content/pdf/PdfZoomControls.tsx.md)
 - [`src/frontend/components/content/pdf/usePdfZoom.ts`](../components/content/pdf/usePdfZoom.ts.md)
 - [`src/frontend/components/diagram/DiagramSurface.tsx`](../components/diagram/DiagramSurface.tsx.md)
@@ -55,11 +56,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEventListener`](#interface-useEventListener) | function | ×36 | ×60 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
+| [`useEventListener`](#interface-useEventListener) | function | ×37 | ×64 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
 
 <a id="interface-useEventListener"></a>
 
-**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×36 files · ×60 uses
+**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×37 files · ×64 uses
 
 ```ts
 export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void

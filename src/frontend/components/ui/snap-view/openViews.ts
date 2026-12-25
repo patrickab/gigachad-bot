@@ -92,12 +92,13 @@ export function ownedViewId(kind: string, owner: string): string {
   return `${kind}:${owner}`
 }
 
-/** Take the view tab `owner` renders itself out of it into a window on top. */
-export function floatOwnView(kind: string, owner: string, params: SnapParams, rect?: SnapRect) {
+/** Take the view tab `owner` renders itself out of it into a window on top. Returns its id. */
+export function floatOwnView(kind: string, owner: string, params: SnapParams, rect?: SnapRect): string {
   const id = ownedViewId(kind, owner)
   if (!openViews.get().some((view) => view.id === id)) {
     update([...openViews.get(), { ...params, id, kind, owner, rect: rect ?? floatingRect(undefined), dockedIn: null }])
   } else floatView(id, rect)
+  return id
 }
 
 /** Replace the view `id` by `change` of it and put it on top. */
@@ -107,9 +108,10 @@ function raise(id: string, change: (view: OpenView) => OpenView) {
   if (view) update([...views.filter((open) => open !== view), change(view)])
 }
 
-/** Show the open view as a window on top, at `rect` or its last place. */
-export function floatView(id: string, rect?: SnapRect) {
+/** Show the open view as a window on top, at `rect` or its last place. Returns its id. */
+export function floatView(id: string, rect?: SnapRect): string {
   raise(id, (view) => ({ ...view, rect: rect ?? view.rect, dockedIn: null }))
+  return id
 }
 
 /** Show the open view in front in the side panel of tab `dock`, or in the left sidebar (`SIDEBAR_DOCK`), whose view before it floats again. */

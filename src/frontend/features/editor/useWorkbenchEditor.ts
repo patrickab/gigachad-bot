@@ -32,7 +32,7 @@ interface WorkbenchEditorOptions {
   onNotice: (notice: string | null) => void
 }
 
-interface WorkbenchEditor {
+export interface WorkbenchEditor {
   terminal: NeovimTerminal | null
   status: NeovimStatus
   restart: () => void
@@ -52,6 +52,10 @@ interface WorkbenchEditor {
   refresh: (path: string) => Promise<void>
   /** Hand `command` to Neovim. False while the session is not open, `onNotice` then gets `refusal`. */
   send: (command: NeovimCommand, refusal: string) => boolean
+  /** Show the text between two places of the shown file (0-based row and byte column) like a visual selection, null ends it. The cursor stays. */
+  showPassage: (passage: { first: [number, number]; last: [number, number] } | null) => void
+  /** Save the shown file's unsaved edits like `:w`, rejects with the reason when it could not. */
+  saveUnsaved: () => Promise<void>
   /** Put Neovim's cursor on 1-based `line` and 0-based UTF-8 byte `column` of the file at `path`, switching to its buffer through `onPathChange` when Neovim shows another file. A refusal while the session is not open goes to `onNotice`. */
   reveal: (path: string, line: number, column?: number) => void
 }
@@ -142,7 +146,7 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
       forward_search: onForwardSearch && (({ path: target, line }) => onForwardSearch(target, line)),
     },
   })
-  const { send: sendCommand } = editor
+  const { send: sendCommand, saveUnsaved: saveBuffer } = editor
 
   const pull = useCallback(async (changedPath: string) => {
     let text: string
@@ -253,6 +257,8 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
     shownText: synced.get(path) ?? null,
     unsavedText: editor.unsaved.get(path) ?? null,
     editUnsaved: useCallback((next, base) => sendCommand({ type: "edit_content", content: next, base, path }), [sendCommand, path]),
+    showPassage: useCallback((passage) => { sendCommand({ type: "show_passage", path, ...passage }) }, [sendCommand, path]),
+    saveUnsaved: useCallback(() => saveBuffer(path), [saveBuffer, path]),
     synced: syncedRef,
     refresh: pull,
     send,

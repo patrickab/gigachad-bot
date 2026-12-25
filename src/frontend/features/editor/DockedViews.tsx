@@ -14,7 +14,7 @@ const VIEW_TAB_ORDER = 6
 
 function ViewTab({ view, kind }: { view: OpenView; kind: SnapViewKind }) {
   const title = kind.useTitle(view)
-  const drag = useDetachDrag({ subject: view.id, id: view.id, from: "panel" }, (rect) => floatView(view.id, rect))
+  const drag = useDetachDrag({ subject: view.id, id: view.id }, (rect) => floatView(view.id, rect))
   return (
     <PinnedPanel
       id={`view:${view.id}`} label={title} icon={kind.icon} order={VIEW_TAB_ORDER} isHeld revealKey={String(view.shown)}

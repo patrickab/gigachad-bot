@@ -50,7 +50,7 @@ export const WAVES = namespace({
         tag: { ...TAG, description: "Its tasks carry it" },
         title: str({ description: "Conventional commit form" }),
         request: opt(str({ description: "An extra instruction for the wave's reviewer beside the goal. Needed without a goal" })),
-        tasks: opt(arr(WAVE_TASK_ITEM, { description: "With a goal: the tasks the wave starts with. model: small or big (default big), the coder's tier" })),
+        tasks: opt(arr(WAVE_TASK_ITEM, { description: "With a goal: the tasks the wave starts with" })),
         goal: opt(str({ description: "Instead of or beside tasks; the orchestrator decides the tasks and their order. Needs plan" })),
         specifications: opt(arr(str(), { description: "Ids of the plan's specifications the wave serves, a link only. Needs plan" })),
         thinking: opt(oneOf(THINKING_LEVELS, { description: "The orchestrator's; default medium" })),

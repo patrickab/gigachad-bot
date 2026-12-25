@@ -393,5 +393,5 @@ test("a session opening with a skill is titled by the request after it, else by 
   const listed = byId(await (await openCatalogue()).list());
 
   expect(listed.get("asked")?.title).toBe("the last commit");
-  expect(listed.get("bare")?.title).toBe("/skill:review");
+  expect(listed.get("bare")?.title).toBe("$review");
 });

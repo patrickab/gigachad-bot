@@ -10,6 +10,8 @@ import { Loader2, X } from "lucide-react"
 import { openAgentTerminal } from "@/features/editor/ShellTerminal"
 import { ChatInput, type ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 import type { DraftPicker } from "@/features/conversation/composer/CompletionMenu"
+import { commentsFor, restoreComments } from "@/components/content/passages/commentStore"
+import { commentsMessage, type PassageComment } from "@/components/content/passages/passage"
 import { stageChip, useComposerChips, type ComposerChip } from "@/features/conversation/composer/composerChips"
 import { useComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { piDraftKey } from "./composerInput"
@@ -51,7 +53,12 @@ export interface PiSubmit {
   action: ComposerAction
   images: AttachedImage[]
   mode: QueueMode
+  /** The prompt's text without the waiting comments, set while some wait: what a command or `/btw` runs with. */
+  textWithoutComments?: string
 }
+
+/** Whether a submit went out; `withoutComments`: it did as `textWithoutComments`, so the comments keep waiting. */
+export type PiSubmitResult = boolean | "withoutComments"
 
 /** A `select` or `confirm` dialog as the composer's draft picker, answered with the picked option. */
 function dialogPicker(dialog: ExtensionDialog | undefined, answer: PiComposerProps["onAnswerDialog"]): DraftPicker | undefined {
@@ -177,7 +184,7 @@ interface PiComposerProps {
   /** Readout of the action row before the dictation button, e.g. the session's cost. */
   trailing?: ReactNode
   /** Settles `false` when the send was refused (e.g. its session could not start), the composer then takes the draft back. */
-  onSubmit: (submit: PiSubmit) => void | Promise<boolean>
+  onSubmit: (submit: PiSubmit) => void | Promise<PiSubmitResult>
   onAbort: () => Promise<string[]>
   onAnswerDialog: (id: string, answer: { value: string } | { confirmed: boolean } | { cancelled: true }) => void
 }
@@ -234,11 +241,12 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
     if (textDialog?.method === "editor" && textDialog.prefill) inputRef.current?.updateText(() => textDialog.prefill ?? "")
   }, [textDialog, inputRef])
 
-  /** Send a `!` command: the `staged` chips stay for the next message, `draft` and `attachments` come back when it fails. */
-  const sendShellCommand = async (submit: PiSubmit, staged: readonly ComposerChip[], draft: string, attachments: Attachment[]) => {
-    // `ChatInput` clears its chips and draft right after this send
+  /** Send a `!` command: the `staged` chips and `comments` stay for the next message, `draft` and `attachments` come back when it fails. */
+  const sendShellCommand = async (submit: PiSubmit, staged: readonly ComposerChip[], comments: readonly PassageComment[], draft: string, attachments: Attachment[]) => {
+    // `ChatInput` clears its chips, comments and draft right after this send
     await Promise.resolve()
     staged.forEach((chip) => stageChip(draftKey, chip))
+    restoreComments(draftKey, comments)
     const isSent = await Promise.resolve(onSubmit(submit)).catch(() => false)
     if (isSent !== false) return
     setDraft((current) => (current ? `${draft}\n\n${current}` : draft))
@@ -248,6 +256,15 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
   const handleSend = async (typed: string, attachments: Attachment[]): Promise<boolean | void> => {
     const mentions = attachments.filter(({ url }) => url.startsWith(PASTED_VIDEO_SCHEME)).map(({ url }) => `@${url.slice(PASTED_VIDEO_SCHEME.length)}`)
     const text = [typed, ...mentions].filter(Boolean).join(" ")
+    const comments = commentsFor(draftKey)
+    const commentsText = commentsMessage(comments)
+    // An answer to a dialog and `/compact` are no message to the agent: the comments, which `ChatInput` clears, keep waiting
+    const withoutComments = [draftOf(typed, [commentsText]), ...mentions].filter(Boolean).join(" ")
+    const keepComments = async (result: ReturnType<typeof onSubmit>) => {
+      const isSent = (await result) !== false
+      if (isSent) restoreComments(draftKey, comments)
+      return isSent
+    }
     const mode: QueueMode = followUpRef.current ? "followUp" : "steer"
     const imageAttachments = imagesAmong(attachments)
     const refuseImages = (what: string) => {
@@ -256,17 +273,22 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
     }
     if (textDialog) {
       if (imageAttachments.length > 0) return refuseImages("An answer")
-      return onAnswerDialog(textDialog.id, { value: text })
+      // Enter meant for the waiting comments must not answer the question with nothing
+      if (!withoutComments.trim()) return false
+      return keepComments(onAnswerDialog(textDialog.id, { value: withoutComments }))
     }
     const staged = chips.chips
-    const chipTexts = staged.map((chip) => chip.text)
-    const action = composerAction(text, chipTexts)
+    const chipTexts = [...staged.map((chip) => chip.text), commentsText]
+    // Mentions follow the staged texts: a shell command is told by the typed words, so no staged text ever reaches the shell
+    const typedAction = composerAction([draftOf(typed, chipTexts), ...mentions].filter(Boolean).join(" "), [])
+    const action = typedAction.kind === "bash" ? typedAction : composerAction(text, chipTexts)
     if (action.kind !== "prompt" && imageAttachments.length > 0) return refuseImages(action.kind === "compact" ? "/compact" : "A shell command")
     setRefusal(null)
     if (action.kind === "bash") {
-      void sendShellCommand({ action, images: [], mode }, staged, draftOf(typed, chipTexts), attachments)
+      void sendShellCommand({ action, images: [], mode }, staged, comments, draftOf(typed, chipTexts), attachments)
       return true
     }
+    if (action.kind === "compact") return keepComments(onSubmit({ action: composerAction(withoutComments, []), images: [], mode }))
     let images: AttachedImage[]
     try {
       images = await Promise.all(imageAttachments.map(imageOf))
@@ -274,7 +296,10 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
       setRefusal(`Could not read an attached image: ${describeError(reason)}`)
       return false
     }
-    return (await onSubmit({ action, images, mode })) ?? true
+    const result = await onSubmit({ action, images, mode, ...(comments.length > 0 && { textWithoutComments: withoutComments }) })
+    if (result !== "withoutComments") return result ?? true
+    restoreComments(draftKey, comments)
+    return true
   }
 
   const handleAbort = async () => {

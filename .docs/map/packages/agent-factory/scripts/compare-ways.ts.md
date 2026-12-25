@@ -1,8 +1,8 @@
 # `packages/agent-factory/scripts/compare-ways.ts`
 
-Trial script that runs one plan with agents on Pi and as engine threads with real models, then compares them.
+Trial script that runs one plan with its agents as engine threads on real models and checks how they did.
 
-It shows from the factory's own records whether thread agents behave like Pi agents, before the factory relies on them. Directed probes try single behaviours of thread agents without a whole plan.
+It shows from the factory's own records whether thread agents succeed and what they use, which the scenario tests cannot with their faked model. Directed probes try single behaviours of thread agents without a whole plan.
 
 Consumes:
 - A real Pi, real models and the logins of the owner's agent dir, linked and never copied
@@ -14,7 +14,7 @@ Provides:
 
 Facts:
 - A run costs money and takes long, so it is meant to be started detached
-- Each way and probe has its own root with its own agent dir, engine state and memory stores; an existing root is refused
+- The run and each probe have their own root with their own agent dir, engine state and memory stores; an existing root is refused
 - The factory and harness-bridge must not be edited while a run goes on: its processes run from this checkout
 - The tools probe keeps its second wave queued by leaving the first wave's coder waiting on its question, so no added task ever starts
 - The tools probe's order check reads `not shown` unless the first message with write calls holds all of them in the written order

@@ -34,7 +34,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`composerCommandNames`](#interface-composerCommandNames) | constant | ×1 | ×1 |  | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:19-22` |
-| [`composerHighlighting`](#interface-composerHighlighting) | function | ×1 | ×1 | Markdown syntax colours plus skill, command and mention tokens for the composer. | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:193-195` |
+| [`composerHighlighting`](#interface-composerHighlighting) | function | ×1 | ×1 | Markdown syntax colours plus skill, command and mention tokens for the composer. | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:194-196` |
 
 <a id="interface-composerCommandNames"></a>
 
@@ -46,7 +46,7 @@ export const composerCommandNames
 
 <a id="interface-composerHighlighting"></a>
 
-**`composerHighlighting`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:193-195` · function · ×1 files · ×1 uses
+**`composerHighlighting`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:194-196` · function · ×1 files · ×1 uses
 
 ```ts
 export function composerHighlighting(): Extension

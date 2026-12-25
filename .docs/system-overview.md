@@ -74,9 +74,9 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 
 - While the agent runs you can steer it, queue a follow-up for after the turn, or interrupt. The engine holds both until the agent reads them, so you can still edit or remove them, and several steers reach the agent as one message.
 - Fork a thread at any turn, or edit a turn to rewind there. Rewinding restores the files.
-- `/` lists the session's commands and your own skills (`/skill:<name>`). A skill costs no context until you call it.
+- `/` lists the session's commands, `$` your own skills (`$<name>`, at the start of a message). A skill costs no context until you call it.
 - `/btw` asks a side question without touching the thread. `!` runs a shell command and shows the agent its output, `!!` keeps it to yourself.
-- Select a passage of an answer to comment on it or ask about it. Comments collect on the composer and go out with your next message, a question is a `/btw` side question. Plain chats take comments only.
+- Select a passage of an answer to comment on it or ask about it. Comments stay highlighted, collect above the composer and go out with your next message. A question is answered at the passage, outside the thread. Plain chats take comments only.
 - An agent that needs a secret asks for it. You answer with a password-manager reference or a value, and the agent never sees it.
 - Take over the agent's browser from the Browser panel when it is stuck, for example at a login.
 - Pi sessions started in a terminal appear as threads on their own.
@@ -102,7 +102,9 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 - Mount a folder to browse and edit it in place, or paste a git link to clone and mount it.
 - Text, PDFs, images, notebooks, canvases and diagrams open in a fitting view. All views follow changes on disk live.
 - PDFs can be annotated. Annotations belong to the content: copies share them, a changed file starts fresh.
-- Ask about a PDF or a selected passage in a side chat.
+- Ask about a PDF in a side chat.
+- Select text in a PDF or a workbench document to ask about it or comment on it. Comments collect in a bar below the document, survive a reload and go to its chat together. One whose text changed meanwhile is kept and marked.
+- Pointing at a comment marks its source in Neovim: the exact text for Markdown, whole lines for a built LaTeX PDF.
 - A PDF attached from a mount or added to a project is converted to Markdown in the background, one uploaded into a chat when you send. Two PDFs with the same name replace each other in the library.
 - Notebooks run on a kernel of a nearby `.venv` or the app's own Python.
 - Review a repository's changes as a diff and leave notes for an agent. Notes stay with their code when lines move.

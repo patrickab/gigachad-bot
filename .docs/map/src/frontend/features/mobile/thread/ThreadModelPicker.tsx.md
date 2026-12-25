@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - Keeps the thinking level where the newly picked model offers it
+- Lets the user change the thinking level when the current model is listed with more than one
 
 Facts:
 - Only available harnesses with models are offered; an unlisted current model shows but cannot be picked

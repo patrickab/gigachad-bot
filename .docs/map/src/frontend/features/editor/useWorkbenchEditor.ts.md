@@ -57,11 +57,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:74-261` |
+| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:78-267` |
+| [`WorkbenchEditor`](#interface-WorkbenchEditor) | interface | ×1 | ×2 |  | `src/frontend/features/editor/useWorkbenchEditor.ts:35-61` |
 
 <a id="interface-useWorkbenchEditor"></a>
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:74-261` · function · ×2 files · ×2 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:78-267` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor
@@ -80,3 +81,11 @@ One Neovim session over the files of a workbench: the shown file and every other
 - Without a running session the change still becomes the synced text, which the rendered pane shows and a restart opens
 - A file closed or renamed while it was read is not pushed
 - A failed read is left to the file's next change
+
+<a id="interface-WorkbenchEditor"></a>
+
+**`WorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:35-61` · interface · ×1 files · ×2 uses
+
+```ts
+export interface WorkbenchEditor
+```

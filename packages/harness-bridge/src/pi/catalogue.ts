@@ -172,7 +172,7 @@ const SKILL_BLOCK = /^<skill name="([^"]*)"[^>]*>\n[\s\S]*?\n<\/skill>\s*/;
 /** The first line of what the user wrote; a skill called without a request gives its call. */
 function titleOf(userText: string): string {
   const skill = SKILL_BLOCK.exec(userText);
-  const request = skill === null ? userText : userText.slice(skill[0].length) || `/skill:${skill[1]}`;
+  const request = skill === null ? userText : userText.slice(skill[0].length) || `$${skill[1]}`;
   const firstLine = request.trim().split("\n")[0] ?? "";
   return firstLine.slice(0, TITLE_MAX_LENGTH).trim();
 }

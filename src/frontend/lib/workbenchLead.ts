@@ -4,9 +4,9 @@
 // - A lead is owed while the thread's transcript (an imported history included) holds no user message, or the file moved
 //   away from the thread (the opened chat's link), never by a message count; a moved thread is marked informed
 //   (`markWorkbenchChatInformed`) once the lead went out
-// - A Pi command (`/name`) never carries the lead: the command must stay first
+// - A command (`/name`) or skill call (`$name`) never carries the lead: it must stay first
 import type { OpenedWorkbenchChat, ThreadItem } from "@/lib/client"
-import type { SendMode } from "@/lib/domain/threads"
+import { SKILL_CALL, type SendMode } from "@/lib/domain/threads"
 import { baseName, relativeIn } from "@/lib/paths"
 
 /** The line that names the file at `path` to a new session in `cwd`: relative to `cwd` when inside it, else absolute. */
@@ -53,9 +53,9 @@ export function isLeadOwed(chat: OpenedWorkbenchChat, hasUserMessage: boolean): 
   return !hasUserMessage || hasFileMoved(chat)
 }
 
-/** `text` led by `lead` and a blank line, unless there is no lead or `text` is a Pi command (`/name`), which must stay first. */
+/** `text` led by `lead` and a blank line, unless there is no lead or `text` calls a command (`/name`) or a skill (`$name`), which must stay first. */
 export function withLead(text: string, lead: string | undefined): string {
-  if (!lead || text.trimStart().startsWith("/")) return text
+  if (!lead || text.trimStart().startsWith("/") || SKILL_CALL.test(text)) return text
   return `${lead}\n\n${text}`
 }
 

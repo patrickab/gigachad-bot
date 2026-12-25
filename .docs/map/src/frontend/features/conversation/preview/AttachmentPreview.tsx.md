@@ -1,6 +1,17 @@
 # `src/frontend/features/conversation/preview/AttachmentPreview.tsx`
 
-The full preview of a chat attachment: an image in a floating window, anything else in the tab's file panel.
+Opens the full preview of an attachment: images in a floating window, PDFs and text in the tab's file panel.
+
+Consumes:
+- The attachment's URL, MIME type, text content and PDF extraction
+- The Neovim setting, to decide whether text attachments open in the editor
+
+Provides:
+- An image at its full size from the attachment's own URL, never from `thumbUrl`
+- Text and PDF views, with edits stored through `onContentChange`
+
+Facts:
+- The image window renders into the document body and is hidden when its tab is not active
 
 ## Directory
 

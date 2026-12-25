@@ -43,7 +43,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`onFileMove`](#interface-onFileMove) | function | ×6 | ×6 | Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event).… | `src/frontend/lib/client/state/fileEvents.ts:24-33` |
+| [`onFileMove`](#interface-onFileMove) | function | ×6 | ×7 | Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event).… | `src/frontend/lib/client/state/fileEvents.ts:24-33` |
 | [`announceFileChange`](#interface-announceFileChange) | function | ×5 | ×6 | Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk,… | `src/frontend/lib/client/state/fileEvents.ts:36-38` |
 | [`onFileRemoval`](#interface-onFileRemoval) | function | ×4 | ×4 | Call `listener` with the path (a file or a folder) of everything deleted by this device (`announceFileRemoval`) or by… | `src/frontend/lib/client/state/fileEvents.ts:62-71` |
 | [`onFileChange`](#interface-onFileChange) | function | ×2 | ×2 | Call `listener` with the path of every file the predicate (or the exact path) accepts whose content changed: on another… | `src/frontend/lib/client/state/fileEvents.ts:41-54` |
@@ -55,7 +55,7 @@ Facts:
 
 <a id="interface-onFileMove"></a>
 
-**`onFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:24-33` · function · ×6 files · ×6 uses
+**`onFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:24-33` · function · ×6 files · ×7 uses
 
 ```ts
 export function onFileMove(listener: FileMoveListener): () => void

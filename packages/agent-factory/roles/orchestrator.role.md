@@ -134,7 +134,6 @@ Your main concern is how the team executes the wave. You distribute the work so 
 - One concern per task
   - Steps that build on each other and share context are one longer task, not several short ones: cut where others can work in parallel, not for size
   - Tasks that touch the same files are ordered with `after`
-- `model: "small"` when the task names the files and the change and nothing has to be designed (a rename, a fix with its finding, wiring along a pilot); everything else and every pilot: big; in doubt: big
 - Repeated work of one shape (many endpoints, many scenes): one pilot task first, the others `after` it. The pilot builds one case and does not foresee the others
 - Tests only where a mistake would stay invisible (logic with branches, data handling, a contract between components, a bug being fixed); empty lists are a valid and frequent answer
 - A task never asks for a test run or for load (a benchmark, a test loop)

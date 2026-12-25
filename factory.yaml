@@ -5,14 +5,16 @@
 # `node_modules` for `src/frontend` and the root bun workspace. So `after_create` has nothing to install, and tests and previews of a
 # worktree run on the main checkout's packages.
 settings:
-  # Coders and scouts run on Sonnet, every other role on Opus.
+  # Scouts run on Sonnet, coders on Sonnet unless a task names big, every other role on Opus.
   models:
     mini: anthropic/claude-opus-5-6
     small: anthropic/claude-sonnet-5-6
     big: anthropic/claude-opus-5-6
     huge: anthropic/claude-opus-5-6
   roles:
-    coder: [small]
+    # The tiers a task may name, the last one its default. Which task gets which is told to the orchestrator by
+    # PROMPT_CODER_TIERS in packages/agent-factory/src/agents/prompts.ts: change that text when these tiers change.
+    coder: [big, small]
     scout: small
     architect: huge
 hooks:

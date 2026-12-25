@@ -34,6 +34,7 @@ Facts:
 - [`src/frontend/features/latex/AddSlide.tsx`](AddSlide.tsx.md)
 - [`src/frontend/features/latex/DownloadPdfButton.tsx`](DownloadPdfButton.tsx.md)
 - [`src/frontend/features/latex/LatexBuildStatus.tsx`](LatexBuildStatus.tsx.md)
+- [`src/frontend/features/latex/LatexComments.tsx`](LatexComments.tsx.md)
 - [`src/frontend/features/latex/LatexPdfPane.tsx`](LatexPdfPane.tsx.md)
 - [`src/frontend/features/latex/LatexRootPicker.tsx`](LatexRootPicker.tsx.md)
 - [`src/frontend/features/latex/present/PresentButton.tsx`](present/PresentButton.tsx.md)
@@ -53,11 +54,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LatexWorkbench`](#interface-LatexWorkbench) | function | ×0 | ×0 | The LaTeX project of the shown file in the workbench: Neovim over its files, the built PDF and the Pi chat drawer. | `src/frontend/features/latex/LatexWorkbench.tsx:51-63` |
+| [`LatexWorkbench`](#interface-LatexWorkbench) | function | ×0 | ×0 | The LaTeX project of the shown file in the workbench: Neovim over its files, the built PDF and the Pi chat drawer. | `src/frontend/features/latex/LatexWorkbench.tsx:52-64` |
 
 <a id="interface-LatexWorkbench"></a>
 
-**`LatexWorkbench`** · `src/frontend/features/latex/LatexWorkbench.tsx:51-63` · function · ×0 files · ×0 uses
+**`LatexWorkbench`** · `src/frontend/features/latex/LatexWorkbench.tsx:52-64` · function · ×0 files · ×0 uses
 
 ```tsx
 export function LatexWorkbench({ texFolder, onTexFolder, ...props }: LatexWorkbenchProps)

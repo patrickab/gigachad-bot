@@ -44,13 +44,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FloatingWindow`](#interface-FloatingWindow) | function | ×10 | ×20 | Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:58-81` |
-| [`FloatingPanel`](#interface-FloatingPanel) | function | ×2 | ×4 | A floating window's panel: fades and grows in, instantly under reduced motion. | `src/frontend/components/ui/FloatingWindow.tsx:22-50` |
+| [`FloatingWindow`](#interface-FloatingWindow) | function | ×10 | ×20 | Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:59-82` |
+| [`FloatingPanel`](#interface-FloatingPanel) | function | ×2 | ×4 | A floating window's panel: fades and grows in, instantly under reduced motion or when `isInstant`. | `src/frontend/components/ui/FloatingWindow.tsx:22-51` |
 | [`FLOATING_PANEL_CLASS`](#interface-FLOATING_PANEL_CLASS) | constant | ×1 | ×1 | Look of a floating window's panel, shared by `FloatingWindow` and the picker preview. | `src/frontend/components/ui/FloatingWindow.tsx:19` |
 
 <a id="interface-FloatingWindow"></a>
 
-**`FloatingWindow`** · `src/frontend/components/ui/FloatingWindow.tsx:58-81` · function · ×10 files · ×20 uses
+**`FloatingWindow`** · `src/frontend/components/ui/FloatingWindow.tsx:59-82` · function · ×10 files · ×20 uses
 
 ```tsx
 export function FloatingWindow({ children, onClose, label, overlayClassName, panelClassName }: FloatingWindowProps)
@@ -63,15 +63,16 @@ Modal overlay with a panel centered in the app window. Backdrop click and Escape
 
 <a id="interface-FloatingPanel"></a>
 
-**`FloatingPanel`** · `src/frontend/components/ui/FloatingWindow.tsx:22-50` · function · ×2 files · ×4 uses
+**`FloatingPanel`** · `src/frontend/components/ui/FloatingWindow.tsx:22-51` · function · ×2 files · ×4 uses
 
 ```tsx
-export function FloatingPanel({ children, className, style, ref, onClick, ...aria }: {
+export function FloatingPanel({ children, className, style, ref, onClick, isInstant = false, ...aria }: {
   children?: ReactNode
   className?: string
   style?: MotionStyle
   ref?: Ref<HTMLDivElement>
   onClick?: (event: MouseEvent<HTMLDivElement>) => void
+  isInstant?: boolean
   role?: string
   tabIndex?: number
   "aria-modal"?: boolean
@@ -80,7 +81,7 @@ export function FloatingPanel({ children, className, style, ref, onClick, ...ari
 })
 ```
 
-A floating window's panel: fades and grows in, instantly under reduced motion.
+A floating window's panel: fades and grows in, instantly under reduced motion or when `isInstant`.
 
 <a id="interface-FLOATING_PANEL_CLASS"></a>
 

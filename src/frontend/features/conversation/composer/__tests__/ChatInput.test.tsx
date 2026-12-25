@@ -370,7 +370,7 @@ describe("ChatInput completions", () => {
 
   /** Longer than the completion request's debounce. */
   const SETTLE_MS = 100
-  const COMMANDS = ["compact", "review", "skill:tidy"]
+  const COMMANDS = ["compact", "review", "tidy"]
   const FILES = ["src/app.ts", "src/lib.ts", "README.md"]
 
   const completion = (label: string, from: number, to: number, insert: string): ComposerCompletion => ({ label, from, to, insert, caretOffset: insert.length })
@@ -402,10 +402,10 @@ describe("ChatInput completions", () => {
 
   it("moves through / commands with the arrows, wrapping, and Tab inserts the active one", async () => {
     const draft = await renderTyped("/")
-    expect(optionLabels()).toEqual(["/compact", "/review", "/skill:tidy"])
+    expect(optionLabels()).toEqual(["/compact", "/review", "/tidy"])
 
     pressKey(draft, "ArrowUp")
-    expect(activeOption()).toBe("/skill:tidy")
+    expect(activeOption()).toBe("/tidy")
     pressKey(draft, "ArrowDown")
     pressKey(draft, "ArrowDown")
     expect(activeOption()).toBe("/review")
@@ -441,13 +441,13 @@ describe("ChatInput completions", () => {
     expect(draftCaret(draft)).toBe("see @README.md ".length)
     expect(draft).toHaveFocus()
 
-    typeInto(draft, "/sk")
+    typeInto(draft, "/ti")
     await act(() => vi.advanceTimersByTimeAsync(SETTLE_MS))
-    fireEvent.click(screen.getByRole("option", { name: "/skill:tidy" }))
+    fireEvent.click(screen.getByRole("option", { name: "/tidy" }))
     await act(() => vi.advanceTimersByTimeAsync(SETTLE_MS))
 
-    expect(draftText(draft)).toBe("/skill:tidy ")
-    expect(draftCaret(draft)).toBe("/skill:tidy ".length)
+    expect(draftText(draft)).toBe("/tidy ")
+    expect(draftCaret(draft)).toBe("/tidy ".length)
     expect(draft).toHaveFocus()
   })
 })

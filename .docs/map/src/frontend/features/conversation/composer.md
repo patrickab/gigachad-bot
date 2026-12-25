@@ -24,6 +24,7 @@
 
 ## Imports from
 
+- [`src/frontend/components/content/passages/`](../../components/content/passages.md)
 - [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/contexts/`](../../contexts.md)
 - [`src/frontend/features/conversation/`](../conversation.md)
@@ -44,46 +45,38 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatInputHandle`](composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×7 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:81-92` |
-| [`stageChip`](composer/composerChips.ts.md#interface-stageChip) | function | ×3 | ×4 | Stage `chip` above the composer of `conversationKey`, after the chips already there. Returns the new chip's id. | `src/frontend/features/conversation/composer/composerChips.ts:79-83` |
-| [`AttachMenuItem`](composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:75-79` |
-| [`ChatInput`](composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:94-346` |
+| [`ChatInputHandle`](composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×7 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:84-95` |
+| [`AttachMenuItem`](composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:78-82` |
+| [`ChatInput`](composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:97-356` |
 | [`CompleteDraft`](composer/CompletionMenu.tsx.md#interface-CompleteDraft) | type | ×2 | ×2 | Suggestions for `text` with the caret at `caret`, empty for none. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:29` |
-| [`forgetComposerDraft`](composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the stored draft and chips of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/conversation/composer/useComposerDraft.ts:45-48` |
-| [`moveComposerDraft`](composer/useComposerDraft.ts.md#interface-moveComposerDraft) | function | ×2 | ×2 | Move the unsent text and chips of `from` behind those of `to`, e.g. when a new chat gets its file. | `src/frontend/features/conversation/composer/useComposerDraft.ts:57-63` |
-| [`tabDraftKey`](composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×2 | ×3 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:40-42` |
-| [`useComposerDraft`](composer/useComposerDraft.ts.md#interface-useComposerDraft) | function | ×2 | ×2 | The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading. | `src/frontend/features/conversation/composer/useComposerDraft.ts:76-88` |
+| [`forgetComposerDraft`](composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the stored draft, chips and comments of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/conversation/composer/useComposerDraft.ts:47-51` |
+| [`moveComposerDraft`](composer/useComposerDraft.ts.md#interface-moveComposerDraft) | function | ×2 | ×2 | Move the unsent text, chips and comments of `from` behind those of `to`, e.g. when a new chat gets its file. | `src/frontend/features/conversation/composer/useComposerDraft.ts:60-67` |
+| [`tabDraftKey`](composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×2 | ×3 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:42-44` |
+| [`useComposerDraft`](composer/useComposerDraft.ts.md#interface-useComposerDraft) | function | ×2 | ×2 | The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading. | `src/frontend/features/conversation/composer/useComposerDraft.ts:81-93` |
 | [`COMPOSER_MENU_CLASS`](composer/ComposerControls.tsx.md#interface-COMPOSER_MENU_CLASS) | constant | ×1 | ×1 | The panel of a menu in the composer's action row. | `src/frontend/features/conversation/composer/ComposerControls.tsx:12` |
-| [`ChatContext`](composer/ChatInput.tsx.md#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/conversation/composer/ChatInput.tsx:68-73` |
+| [`ChatContext`](composer/ChatInput.tsx.md#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/conversation/composer/ChatInput.tsx:71-76` |
 | [`ComposerChip`](composer/composerChips.ts.md#interface-ComposerChip) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/composer/composerChips.ts:22-26` |
 | [`ComposerCompletion`](composer/CompletionMenu.tsx.md#interface-ComposerCompletion) | interface | ×1 | ×3 | One suggestion for the draft. Applying it replaces `text.slice(from, to)` with `insert`, caret at `from + caretOffset`. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:21-26` |
 | [`DraftPicker`](composer/CompletionMenu.tsx.md#interface-DraftPicker) | interface | ×1 | ×1 | A choice the draft filters, shown in the menu instead of suggestions, e.g. a Pi extension's `select`. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:116-121` |
-| [`appendComposerDraft`](composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×1 | ×1 | Put `text` behind the draft of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:51-54` |
-| [`composerDraftText`](composer/useComposerDraft.ts.md#interface-composerDraftText) | function | ×1 | ×1 | The message `draftKey`'s composer would send now, without its attachments. | `src/frontend/features/conversation/composer/useComposerDraft.ts:66-68` |
-| [`newChatDraftKey`](composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×1 | ×2 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/conversation/composer/useComposerDraft.ts:35-37` |
+| [`appendComposerDraft`](composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×1 | ×1 | Put `text` behind the draft of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:54-57` |
+| [`composerDraftText`](composer/useComposerDraft.ts.md#interface-composerDraftText) | function | ×1 | ×1 | The message `draftKey`'s composer would send now, without its attachments. | `src/frontend/features/conversation/composer/useComposerDraft.ts:70-73` |
+| [`newChatDraftKey`](composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×1 | ×2 | The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like… | `src/frontend/features/conversation/composer/useComposerDraft.ts:37-39` |
+| [`stageChip`](composer/composerChips.ts.md#interface-stageChip) | function | ×1 | ×2 | Stage `chip` above the composer of `conversationKey`, after the chips already there. Returns the new chip's id. | `src/frontend/features/conversation/composer/composerChips.ts:79-83` |
 | [`useComposerChips`](composer/composerChips.ts.md#interface-useComposerChips) | function | ×1 | ×1 | The chips of `conversationKey` and the key they live under; a null key gets a private in-memory one. | `src/frontend/features/conversation/composer/composerChips.ts:126-143` |
 
-**`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:81-92` · interface · ×7 files · ×9 uses
+**`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:84-95` · interface · ×7 files · ×9 uses
 
 ```tsx
 export interface ChatInputHandle
 ```
 
-**`stageChip`** · `src/frontend/features/conversation/composer/composerChips.ts:79-83` · function · ×3 files · ×4 uses
-
-```ts
-export function stageChip(conversationKey: string, chip: { label: string; text: string }): string
-```
-
-Stage `chip` above the composer of `conversationKey`, after the chips already there. Returns the new chip's id.
-
-**`AttachMenuItem`** · `src/frontend/features/conversation/composer/ChatInput.tsx:75-79` · interface · ×2 files · ×2 uses
+**`AttachMenuItem`** · `src/frontend/features/conversation/composer/ChatInput.tsx:78-82` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface AttachMenuItem
 ```
 
-**`ChatInput`** · `src/frontend/features/conversation/composer/ChatInput.tsx:94-346` · constant · ×2 files · ×2 uses
+**`ChatInput`** · `src/frontend/features/conversation/composer/ChatInput.tsx:97-356` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const ChatInput
@@ -97,23 +90,23 @@ export type CompleteDraft
 
 Suggestions for `text` with the caret at `caret`, empty for none.
 
-**`forgetComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:45-48` · function · ×2 files · ×2 uses
+**`forgetComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:47-51` · function · ×2 files · ×2 uses
 
 ```ts
 export function forgetComposerDraft(draftKey: string): void
 ```
 
-Drop the stored draft and chips of `draftKey`, e.g. a new chat's once its tab is closed.
+Drop the stored draft, chips and comments of `draftKey`, e.g. a new chat's once its tab is closed.
 
-**`moveComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:57-63` · function · ×2 files · ×2 uses
+**`moveComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:60-67` · function · ×2 files · ×2 uses
 
 ```ts
 export function moveComposerDraft(from: string, to: string): void
 ```
 
-Move the unsent text and chips of `from` behind those of `to`, e.g. when a new chat gets its file.
+Move the unsent text, chips and comments of `from` behind those of `to`, e.g. when a new chat gets its file.
 
-**`tabDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:40-42` · function · ×2 files · ×3 uses
+**`tabDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:42-44` · function · ×2 files · ×3 uses
 
 ```ts
 export function tabDraftKey(tabId: string, projectSlug: string | null, historyFile: string | null | undefined): string
@@ -121,7 +114,7 @@ export function tabDraftKey(tabId: string, projectSlug: string | null, historyFi
 
 The draft key of the chat a tab shows: by its history file once it has one.
 
-**`useComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:76-88` · function · ×2 files · ×2 uses
+**`useComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:81-93` · function · ×2 files · ×2 uses
 
 ```ts
 export function useComposerDraft(draftKey: string | null): [string, (update: SetStateAction<string>) => void]
@@ -140,7 +133,7 @@ export const COMPOSER_MENU_CLASS
 
 The panel of a menu in the composer's action row.
 
-**`ChatContext`** · `src/frontend/features/conversation/composer/ChatInput.tsx:68-73` · interface · ×1 files · ×3 uses
+**`ChatContext`** · `src/frontend/features/conversation/composer/ChatInput.tsx:71-76` · interface · ×1 files · ×3 uses
 
 ```tsx
 export interface ChatContext
@@ -177,7 +170,7 @@ label : string
 items : (query: string) => PickerItem[]
     Rows matching the draft, best first.
 
-**`appendComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:51-54` · function · ×1 files · ×1 uses
+**`appendComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:54-57` · function · ×1 files · ×1 uses
 
 ```ts
 export function appendComposerDraft(draftKey: string, text: string): void
@@ -185,7 +178,7 @@ export function appendComposerDraft(draftKey: string, text: string): void
 
 Put `text` behind the draft of `draftKey`.
 
-**`composerDraftText`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:66-68` · function · ×1 files · ×1 uses
+**`composerDraftText`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:70-73` · function · ×1 files · ×1 uses
 
 ```ts
 export function composerDraftText(draftKey: string): string
@@ -193,13 +186,21 @@ export function composerDraftText(draftKey: string): string
 
 The message `draftKey`'s composer would send now, without its attachments.
 
-**`newChatDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:35-37` · function · ×1 files · ×2 uses
+**`newChatDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:37-39` · function · ×1 files · ×2 uses
 
 ```ts
 export function newChatDraftKey(tabId: string): string
 ```
 
 The draft key of a chat that has no history file yet, by its tab: what is typed into a new chat survives a reload like any other draft.
+
+**`stageChip`** · `src/frontend/features/conversation/composer/composerChips.ts:79-83` · function · ×1 files · ×2 uses
+
+```ts
+export function stageChip(conversationKey: string, chip: { label: string; text: string }): string
+```
+
+Stage `chip` above the composer of `conversationKey`, after the chips already there. Returns the new chip's id.
 
 **`useComposerChips`** · `src/frontend/features/conversation/composer/composerChips.ts:126-143` · function · ×1 files · ×1 uses
 

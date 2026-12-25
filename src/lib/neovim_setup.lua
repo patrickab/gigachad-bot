@@ -294,15 +294,69 @@ function _G.gigachad_show_error(text)
   vim.api.nvim_echo({ { text, "ErrorMsg" } }, true, {})
 end
 
+-- The view while a passage out of sight is shown, see `gigachad_show_passage`
+local peek = nil
+local peek_keys = vim.api.nvim_create_namespace("gigachad_passage_keys")
+
 -- Moves the cursor of the shown document to `line` (clamped to the buffer) and 0-based byte `column` (clamped to the line,
 -- 0 without one), centred like `zz`.
 function _G.gigachad_goto_line(line, column)
+  -- A real jump: the view from before a peek must not come back
+  peek = nil
+  vim.on_key(nil, peek_keys)
   local window = work_window()
   local buffer = vim.api.nvim_win_get_buf(window)
   local row = math.max(1, math.min(line, vim.api.nvim_buf_line_count(buffer)))
   local text = vim.api.nvim_buf_get_lines(buffer, row - 1, row, false)[1] or ""
   vim.api.nvim_win_set_cursor(window, { row, math.max(0, math.min(column or 0, #text - 1)) })
   vim.api.nvim_win_call(window, function() vim.cmd("normal! zz") end)
+end
+
+-- Shows a passage of the document like a visual selection, without selecting: the cursor stays where the user has it.
+-- The view moves only in normal mode and only when the passage is out of sight. A window cannot show lines without its
+-- cursor, so the cursor goes along until the passage is cleared or a key is pressed: both put it back first.
+-- `first` and `last` are { 0-based row, 0-based byte column }, `last` exclusive; nil clears. False when the text is not there.
+local passage_namespace = vim.api.nvim_create_namespace("gigachad_passage")
+
+local function end_peek()
+  local shown = peek
+  peek = nil
+  vim.on_key(nil, peek_keys)
+  if shown == nil or not vim.api.nvim_win_is_valid(shown.window) then return end
+  if vim.api.nvim_win_get_buf(shown.window) ~= shown.buffer then return end
+  vim.api.nvim_win_call(shown.window, function()
+    local now = vim.fn.winsaveview()
+    if now.lnum == shown.moved.lnum and now.col == shown.moved.col and now.topline == shown.moved.topline then
+      vim.fn.winrestview(shown.before)
+    end
+  end)
+end
+
+local function peek_at(window, buffer, row)
+  if vim.api.nvim_get_mode().mode ~= "n" then return end
+  vim.api.nvim_win_call(window, function()
+    if row + 1 >= vim.fn.line("w0") and row + 1 <= vim.fn.line("w$") then return end
+    local before = vim.fn.winsaveview()
+    vim.api.nvim_win_set_cursor(window, { row + 1, 0 })
+    vim.cmd("normal! zz")
+    peek = { window = window, buffer = buffer, before = before, moved = vim.fn.winsaveview() }
+    vim.on_key(end_peek, peek_keys)
+  end)
+end
+
+function _G.gigachad_show_passage(id, first, last)
+  for buffer in pairs(ids) do
+    if vim.api.nvim_buf_is_valid(buffer) then vim.api.nvim_buf_clear_namespace(buffer, passage_namespace, 0, -1) end
+  end
+  end_peek()
+  local buffer = tracked[id]
+  if type(first) ~= "table" or buffer == nil or not vim.api.nvim_buf_is_loaded(buffer) then return false end
+  local is_marked = pcall(vim.api.nvim_buf_set_extmark, buffer, passage_namespace, first[1], first[2], {
+    end_row = last[1], end_col = last[2], hl_group = "Visual", priority = 250,
+  })
+  local window = work_window()
+  if is_marked and vim.api.nvim_win_get_buf(window) == buffer then peek_at(window, buffer, first[1]) end
+  return is_marked
 end
 
 -- Set by a `:w` the caller stored, so `<C-CR>` runs a cell only after a save that went through

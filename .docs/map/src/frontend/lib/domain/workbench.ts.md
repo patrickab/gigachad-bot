@@ -29,6 +29,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/app/_components/AppShell.tsx`](../../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/mobile/files/FileBrowser.tsx`](../../features/mobile/files/FileBrowser.tsx.md)
@@ -43,6 +44,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`workbenchKindOf`](#interface-workbenchKindOf) | function | ×6 | ×10 | The workbench kind of the file at `path` by its extension: `.tex .bib .sty .cls` LaTeX, `.md` Markdown, else null. | `src/frontend/lib/domain/workbench.ts:11-16` |
 | [`opensInWorkbench`](#interface-opensInWorkbench) | function | ×3 | ×4 | Whether storage key or disk path `path` opens in the workbench: a `.tex .bib .sty .cls` or `.md` file, except notes… | `src/frontend/lib/domain/workbench.ts:19-21` |
+| [`relocatedProjectPath`](#interface-relocatedProjectPath) | function | ×1 | ×1 | `path`, a file or a workbench folder of project `oldSlug`, as it is named once the project is `newSlug`; any other path… | `src/frontend/lib/domain/workbench.ts:43-48` |
 | [`relocatedWorkbenchPath`](#interface-relocatedWorkbenchPath) | function | ×1 | ×1 | Disk path `path` after project `oldSlug` became `newSlug`, else `path` itself. | `src/frontend/lib/domain/workbench.ts:29-40` |
 | [`WorkbenchKind`](#interface-WorkbenchKind) | type | ×0 | ×0 | The file types the workbench opens. | `src/frontend/lib/domain/workbench.ts:4` |
 
@@ -65,6 +67,16 @@ export function opensInWorkbench(path: string): boolean
 ```
 
 Whether storage key or disk path `path` opens in the workbench: a `.tex .bib .sty .cls` or `.md` file, except notes (`note/<name>`), which stay in the document editor.
+
+<a id="interface-relocatedProjectPath"></a>
+
+**`relocatedProjectPath`** · `src/frontend/lib/domain/workbench.ts:43-48` · function · ×1 files · ×1 uses
+
+```ts
+export function relocatedProjectPath(path: string, oldSlug: string, newSlug: string): string
+```
+
+`path`, a file or a workbench folder of project `oldSlug`, as it is named once the project is `newSlug`; any other path stays.
 
 <a id="interface-relocatedWorkbenchPath"></a>
 

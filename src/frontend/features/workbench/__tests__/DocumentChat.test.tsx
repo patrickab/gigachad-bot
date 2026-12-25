@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { useState, type ReactNode } from "react"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import type { PiCatalogProps } from "@/features/pi/PiTopBar"
@@ -68,6 +68,7 @@ vi.mock("@/features/pi/ThreadView", () => ({
 
 import { useWorkbenchChat, WorkbenchChat } from "../WorkbenchChat"
 import { FileChat } from "../FileChat"
+import { useDocumentChat } from "@/hooks/useDocumentChat"
 import { fileLead, projectLead } from "@/lib/workbenchLead"
 
 const MARKDOWN = "/work/markdown/notes.md"
@@ -291,6 +292,17 @@ describe("PDF chat", () => {
     await act(async () => ready(openedChat({ id: "p1", cwd: PDF_CWD, kind: "pdf", pdfText: { state: "ready", path: "/docs/Mineru/attention.md" } })))
     expect(await screen.findByText(/thread p1/)).toBeTruthy()
     expect(leadShown()).toBe(`File: ${PDF}\nText: /docs/Mineru/attention.md`)
+  })
+
+  it("tries again without the old failure once a chat that failed is opened again", async () => {
+    api.openWorkbenchChat.mockRejectedValueOnce(new Error("backend down"))
+    const { result, rerender } = renderHook(({ isOpen }) => useDocumentChat(MARKDOWN, (cwd) => fileLead(MARKDOWN, cwd), undefined, isOpen), { initialProps: { isOpen: true } })
+    await waitFor(() => expect(result.current.error).toBe("backend down"))
+    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "m1", cwd: MARKDOWN_CWD }))
+    rerender({ isOpen: false })
+    rerender({ isOpen: true })
+    expect(result.current.error).toBeNull()
+    await waitFor(() => expect(result.current.opened?.thread.threadId).toBe("m1"))
   })
 
   it("opens the thread and says so when the text could not be extracted", async () => {

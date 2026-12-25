@@ -2,25 +2,18 @@
 
 Shows the running preview of a thread's code changes in a panel tab or as a whole-window app.
 
-A thread can work in its own workspace, a separate checkout, of which the backend can run a preview. The backend stops previews that were not selected recently, so this hook selects the thread's preview when its tab comes to the front and keeps doing so while the user looks at it.
+A thread can work in its own workspace, a separate checkout, of which the backend can run a preview. This puts its button and panel into the tab's file panel; starting and keeping it alive is done by the preview hooks it uses.
 
 Consumes:
-- The thread's shared workspace state; no polling of its own
-- The backend's preview selection, which runs the two most recently selected per repository and stops one not selected for 15 minutes, unless an agent's browser has a page of it open
+- The preview read and the start and stop controls of `useWorkspacePreview.ts`, which reads the thread's shared workspace state
 
 Provides:
-- The Preview panel for the thread view, empty without an open workspace or a preview
-
-Invariants:
-- The repeat interval (5 minutes) stays well below the backend's idle limit
-- A background tab never selects a preview: it would push out the one in use; a hidden page skips the repeated selection, but not the one when the tab comes to the front or its workspace opens
-- The repeated selection skips a failed preview, since a selection restarts it; the tab coming to the front selects it all the same
-
-State:
-- Every selection's answer is written into the shared workspace state, so all its readers see it
+- A Preview launcher for a thread that has a preview; clicking it starts a preview that is closed
+- The pinned Preview panel while the preview is not stopped, is being started or failed to start; closing it stops the preview
+- The whole-window view while the app tab is active
 
 Facts:
-- The whole-window view closes from sight when the tab goes to the background and returns with it
+- Viewing a thread does not start a preview: only a click here (or elsewhere, the agent) does
 
 ## Directory
 

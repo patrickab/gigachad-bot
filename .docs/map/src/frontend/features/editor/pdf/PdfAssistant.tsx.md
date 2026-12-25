@@ -42,13 +42,17 @@ Facts:
 
 - [`src/frontend/components/content/AssistantChat.tsx`](../../../components/content/AssistantChat.tsx.md)
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../../components/content/LaTeXMarkdown.tsx.md)
-- [`src/frontend/components/ui/SelectionBubble.tsx`](../../../components/ui/SelectionBubble.tsx.md)
-- [`src/frontend/components/ui/SelectionCard.tsx`](../../../components/ui/SelectionCard.tsx.md)
+- [`src/frontend/components/content/passages/CommentTray.tsx`](../../../components/content/passages/CommentTray.tsx.md)
+- [`src/frontend/components/content/passages/PassageCards.tsx`](../../../components/content/passages/PassageCards.tsx.md)
+- [`src/frontend/components/content/passages/Passages.tsx`](../../../components/content/passages/Passages.tsx.md)
+- [`src/frontend/components/content/passages/useSendComments.ts`](../../../components/content/passages/useSendComments.ts.md)
+- [`src/frontend/components/content/pdf/pdfPassages.ts`](../../../components/content/pdf/pdfPassages.ts.md)
+- [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/ViewSwitch.tsx`](../../../components/ui/ViewSwitch.tsx.md)
 - [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../../components/ui/top-bar/TopBarSlots.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../FilePanel.tsx.md)
+- [`src/frontend/hooks/useOutgoing.ts`](../../../hooks/useOutgoing.ts.md)
 - [`src/frontend/hooks/usePolling.ts`](../../../hooks/usePolling.ts.md)
-- [`src/frontend/hooks/useSelectionAction.ts`](../../../hooks/useSelectionAction.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
@@ -62,11 +66,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfAssistant`](#interface-PdfAssistant) | function | ×0 | ×0 | Wrap a PDF viewer with an LLM assistant grounded in the PDF's MinerU Markdown. | `src/frontend/features/editor/pdf/PdfAssistant.tsx:87-143` |
+| [`PdfAssistant`](#interface-PdfAssistant) | function | ×0 | ×0 | Wrap a PDF viewer with an LLM assistant grounded in the PDF's MinerU Markdown. | `src/frontend/features/editor/pdf/PdfAssistant.tsx:91-150` |
 
 <a id="interface-PdfAssistant"></a>
 
-**`PdfAssistant`** · `src/frontend/features/editor/pdf/PdfAssistant.tsx:87-143` · function · ×0 files · ×0 uses
+**`PdfAssistant`** · `src/frontend/features/editor/pdf/PdfAssistant.tsx:91-150` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderChat, children }: {
@@ -74,7 +78,7 @@ export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderCh
   model: string
   chatOpen: boolean
   onChatOpenChange: (open: boolean) => void
-  renderChat?: (panel: { width: number; onClose: () => void }) => ReactNode
+  renderChat?: (panel: { width: number; onClose: () => void; outgoing: OutgoingText | null }) => ReactNode
   children: ReactNode
 })
 ```
@@ -82,5 +86,5 @@ export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderCh
 Wrap a PDF viewer with an LLM assistant grounded in the PDF's MinerU Markdown.
 
 - `chatOpen` shows the chat in the tab's file panel, closing it calls `onChatOpenChange(false)`. Its history lives as long as this component
-- `renderChat` replaces that local chat with the owner's, e.g. the PDF's Pi chat, given the panel width and close action
-- Selecting text opens a one-shot question card, closed by Escape or any click outside it
+- `renderChat` replaces that local chat with the owner's, e.g. the PDF's Pi chat, given the panel width, close action and a message to send
+- Selected text can be asked about (a one-shot call) and, where the owner's chat takes them, commented on: the comments go there together

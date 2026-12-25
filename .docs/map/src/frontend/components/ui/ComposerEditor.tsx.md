@@ -6,8 +6,7 @@ It wraps CodeMirror so a draft behaves like a controlled text field for its owne
 
 Consumes:
 - The owner's draft string as the document's truth
-- The composer's own list editing, highlighting and live math extensions
-- Fence language packages, requested on a fence's first use
+- The shared markdown draft setup, which brings list editing, highlighting, live math, undo and fence languages loaded on first use
 
 Provides:
 - Typed changes and replacements through the handle reach the owner with the caret offset; a draft string the owner sets does not echo back
@@ -22,11 +21,9 @@ State:
 - The editor instance is created once per mount; later props reach it through compartments and effects
 
 Facts:
-- The JavaScript, HTML and CSS parsers are in the bundle of every page with this editor despite their `import()` here: `markdown()` of `@codemirror/lang-markdown` statically imports `lang-html`, which imports the other two
 - An outside draft change replaces the whole document, puts the caret at the end and stays out of undo
 - Enter is taken even when the owner sends nothing, but not during an IME composition
 - Paste is offered to the owner in the capture phase; only preventing it there stops CodeMirror's own paste
-- Grammarly is switched off by attributes because it rewrites the DOM behind the editor's back
 
 ## Directory
 

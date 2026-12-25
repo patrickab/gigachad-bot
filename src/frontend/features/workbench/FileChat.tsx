@@ -3,6 +3,7 @@
 
 import { ErrorText } from "@/components/ui/ErrorText"
 import { FilePanel } from "@/features/editor/FilePanel"
+import { useRefusedOutgoing, type OutgoingText } from "@/hooks/useOutgoing"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import type { PiCatalogProps } from "@/features/pi/PiTopBar"
 import { useLoaded } from "@/hooks/useLoaded"
@@ -22,6 +23,8 @@ interface FileChatProps {
   /** Text and files to put into the composer draft, e.g. a canvas screenshot. */
   insertion?: PiInsertion | null
   onInserted?: () => void
+  /** A message the owner sends in the shown thread, e.g. the comments on a PDF. */
+  outgoing?: OutgoingText | null
 }
 
 /**
@@ -32,6 +35,7 @@ interface FileChatProps {
  */
 export function FileChat({ path, ...props }: FileChatProps & { path: string }) {
   const { value: prepared, error } = useLoaded(path, prepareWorkbench)
+  useRefusedOutgoing(props.outgoing ?? null, !prepared && Boolean(error))
 
   if (!prepared) {
     return (
@@ -45,5 +49,6 @@ export function FileChat({ path, ...props }: FileChatProps & { path: string }) {
 
 function PreparedFileChat({ path, lead, ...props }: FileChatProps & { path: string }) {
   const chat = useDocumentChat(path, lead ?? ((cwd) => fileLead(path, cwd)))
+  useRefusedOutgoing(props.outgoing ?? null, chat.error !== null && chat.opened === null)
   return <DocumentChat chat={chat} {...props} />
 }

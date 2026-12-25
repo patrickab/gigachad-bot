@@ -1,4 +1,4 @@
-// The floating card a `SelectionBubble` opens beside the selected text, shared by the PDF assistant's question and `PassageComments`.
+// The floating card a `SelectionBubble` opens beside the selected text, shared by the PDF assistant's question and the cards of `passages/`.
 "use client"
 
 import { useRef, type CSSProperties, type ReactNode } from "react"
@@ -47,7 +47,9 @@ export function SelectionCard({ bounds, label, quote, onClose, onPressOutside = 
       aria-label={label}
       hidden={isHidden}
       style={{ ...cardPosition(bounds), width: CARD_WIDTH_PX }}
-      className="fixed z-50 flex max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-2xl border border-divider/50 bg-surface shadow-[var(--shadow-lg)] [&[hidden]]:hidden"
+      data-passage-ui
+      // Above floating views (`SnapWindows`)
+      className="fixed z-[85] flex max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-2xl border border-divider/50 bg-surface shadow-[var(--shadow-lg)] [&[hidden]]:hidden"
     >
       <div className="shrink-0 border-b border-divider/50 px-3 py-2 text-[11px] text-ink-subtle">
         <span className="line-clamp-2">{quote}</span>

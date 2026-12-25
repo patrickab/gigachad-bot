@@ -35,6 +35,7 @@ Every page has a box and a known offset before it is drawn (`pdfLayout.ts`): the
 | [`pdfCanvas.ts`](pdf/pdfCanvas.ts.md)               | Canvas helpers of the PDF viewer: sharp pages at any screen scaling, and small stand-in pictures of pages. |
 | [`pdfLayout.ts`](pdf/pdfLayout.ts.md)               | Page geometry of the PDF viewer: page sizes, gaps, and where each page starts in the scroll area. |
 | [`pdfPageRegions.ts`](pdf/pdfPageRegions.ts.md)     | Finds the images and links on a PDF page so theme coloring can spare them. |
+| [`pdfPassages.ts`](pdf/pdfPassages.ts.md)           | Passages of a PDF for `Passages`: kept per page, as only the pages near the shown one have their text in the DOM. |
 | [`pdfText.ts`](pdf/pdfText.ts.md)                   | Translates between spots on a PDF page and its words: which word was double-clicked, and where a word stands. |
 | [`pdfjsWorker.ts`](pdf/pdfjsWorker.ts.md)           | Tells the PDF library where to load its background worker and image decoders from. |
 | [`usePdfPageWindow.ts`](pdf/usePdfPageWindow.ts.md) | Decides which pages of the PDF viewer are drawn in full, which keep a small picture, and which hold nothing. |
@@ -43,6 +44,7 @@ Every page has a box and a known offset before it is drawn (`pdfLayout.ts`): the
 ## Imports from
 
 - [`src/frontend/components/content/`](../content.md)
+- [`src/frontend/components/content/passages/`](passages.md)
 - [`src/frontend/components/ui/`](../ui.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/`](../../lib.md)
@@ -50,6 +52,7 @@ Every page has a box and a known offset before it is drawn (`pdfLayout.ts`): the
 ## Imported by
 
 - [`src/frontend/components/content/`](../content.md)
+- [`src/frontend/features/editor/pdf/`](../../features/editor/pdf.md)
 - [`src/frontend/features/latex/`](../../features/latex.md)
 - [`src/frontend/features/latex/present/`](../../features/latex/present.md)
 - [`src/frontend/features/mobile/files/`](../../features/mobile/files.md)
@@ -65,13 +68,16 @@ Every page has a box and a known offset before it is drawn (`pdfLayout.ts`): the
 | [`PAGE_GAP`](pdf/pdfLayout.ts.md#interface-PAGE_GAP) | constant | ×2 | ×2 |  | `src/frontend/components/content/pdf/pdfLayout.ts:8` |
 | [`PAGE_SIDE_GAP`](pdf/pdfLayout.ts.md#interface-PAGE_SIDE_GAP) | constant | ×2 | ×2 | Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays… | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
 | [`PDF_OPTIONS`](pdf/pdfjsWorker.ts.md#interface-PDF_OPTIONS) | constant | ×2 | ×2 | `options` of every react-pdf `Document`: one object, since a changed identity reloads the document. | `src/frontend/components/content/pdf/pdfjsWorker.ts:8` |
+| [`PDF_SCOPES`](pdf/pdfPassages.ts.md#interface-PDF_SCOPES) | constant | ×2 | ×2 |  | `src/frontend/components/content/pdf/pdfPassages.ts:22-31` |
 | [`readPageAspects`](pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×2 | ×2 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:13-22` |
+| [`readPdfPassage`](pdf/pdfPassages.ts.md#interface-readPdfPassage) | function | ×2 | ×2 | The selected text when it lies on one page. | `src/frontend/components/content/pdf/pdfPassages.ts:34-39` |
 | [`PdfLoadFailure`](pdf/PdfLoadFailure.tsx.md#interface-PdfLoadFailure) | function | ×1 | ×1 | `error` is what react-pdf's `onLoadError` got for `url`. | `src/frontend/components/content/pdf/PdfLoadFailure.tsx:18-21` |
-| [`PdfPageSlot`](pdf/PdfPageSlot.tsx.md#interface-PdfPageSlot) | constant | ×1 | ×1 | One page's box at its final size, its live canvas exists only while `mounted`. | `src/frontend/components/content/pdf/PdfPageSlot.tsx:28-200` |
+| [`PdfPageSlot`](pdf/PdfPageSlot.tsx.md#interface-PdfPageSlot) | constant | ×1 | ×1 | One page's box at its final size, its live canvas exists only while `mounted`. | `src/frontend/components/content/pdf/PdfPageSlot.tsx:28-204` |
 | [`PdfZoomControls`](pdf/PdfZoomControls.tsx.md#interface-PdfZoomControls) | function | ×1 | ×1 | Zoom out / preset menu / zoom in, plus the light-paper toggle, CONTROLS_PADDING px inside the page's top-right corner. | `src/frontend/components/content/pdf/PdfZoomControls.tsx:21-107` |
 | [`clickedWord`](pdf/pdfText.ts.md#interface-clickedWord) | function | ×1 | ×1 | The word at the spot `x`, `y` (PDF points from the top-left corner of *pdfPage*), `selected` or else the page's word… | `src/frontend/components/content/pdf/pdfText.ts:114-143` |
 | [`doubleClickedWord`](pdf/pdfText.ts.md#interface-doubleClickedWord) | function | ×1 | ×1 | The word a double-click at `clientX` in `slot` selected in its text layer, empty for a blank, punctuation, too long or… | `src/frontend/components/content/pdf/pdfText.ts:50-58` |
 | [`pageTop`](pdf/pdfLayout.ts.md#interface-pageTop) | function | ×1 | ×1 | Top offset of 1-based `page` at `pageWidth`, relative to the first page. | `src/frontend/components/content/pdf/pdfLayout.ts:36-38` |
+| [`pdfSpotsOf`](pdf/pdfPassages.ts.md#interface-pdfSpotsOf) | function | ×1 | ×1 | The first and the last word of `range`, where SyncTeX looks up the source. | `src/frontend/components/content/pdf/pdfPassages.ts:53-61` |
 | [`revealedY`](pdf/pdfText.ts.md#interface-revealedY) | function | ×1 | ×1 | PDF points down from the top of *pdfPage* to the middle of its first text item holding one of *words*, tried in order,… | `src/frontend/components/content/pdf/pdfText.ts:37-47` |
 | [`scrollTopAfterWidthChange`](pdf/pdfLayout.ts.md#interface-scrollTopAfterWidthChange) | function | ×1 | ×1 | `scrollTop` re-projected from pages `previousWidth` px wide to `nextWidth`: same page, same fraction within it (the… | `src/frontend/components/content/pdf/pdfLayout.ts:41-48` |
 | [`useDevicePixelRatio`](pdf/pdfCanvas.ts.md#interface-useDevicePixelRatio) | function | ×1 | ×1 | Live `window.devicePixelRatio`, it changes with browser zoom and when moving between monitors. | `src/frontend/components/content/pdf/pdfCanvas.ts:26-28` |
@@ -122,6 +128,12 @@ export const PDF_OPTIONS
 
 `options` of every react-pdf `Document`: one object, since a changed identity reloads the document.
 
+**`PDF_SCOPES`** · `src/frontend/components/content/pdf/pdfPassages.ts:22-31` · constant · ×2 files · ×2 uses
+
+```ts
+export const PDF_SCOPES: PassageScopes
+```
+
 **`readPageAspects`** · `src/frontend/components/content/pdf/pdfLayout.ts:13-22` · function · ×2 files · ×2 uses
 
 ```ts
@@ -129,6 +141,14 @@ export async function readPageAspects(pdf: PdfDocument, fallback: number): Promi
 ```
 
 Every page's height / width, `fallback` for pages that fail to load.
+
+**`readPdfPassage`** · `src/frontend/components/content/pdf/pdfPassages.ts:34-39` · function · ×2 files · ×2 uses
+
+```ts
+export function readPdfPassage(range: Range, document: PassageDocument): ReadPassage | null
+```
+
+The selected text when it lies on one page.
 
 **`PdfLoadFailure`** · `src/frontend/components/content/pdf/PdfLoadFailure.tsx:18-21` · function · ×1 files · ×1 uses
 
@@ -138,7 +158,7 @@ export function PdfLoadFailure({ url, error }: { url: string; error: Error | nul
 
 `error` is what react-pdf's `onLoadError` got for `url`.
 
-**`PdfPageSlot`** · `src/frontend/components/content/pdf/PdfPageSlot.tsx:28-200` · constant · ×1 files · ×1 uses
+**`PdfPageSlot`** · `src/frontend/components/content/pdf/PdfPageSlot.tsx:28-204` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const PdfPageSlot
@@ -192,6 +212,14 @@ export function pageTop(aspects: number[], pageWidth: number, page: number): num
 ```
 
 Top offset of 1-based `page` at `pageWidth`, relative to the first page.
+
+**`pdfSpotsOf`** · `src/frontend/components/content/pdf/pdfPassages.ts:53-61` · function · ×1 files · ×1 uses
+
+```ts
+export function pdfSpotsOf(range: Range): PdfSpot[]
+```
+
+The first and the last word of `range`, where SyncTeX looks up the source.
 
 **`revealedY`** · `src/frontend/components/content/pdf/pdfText.ts:37-47` · function · ×1 files · ×1 uses
 

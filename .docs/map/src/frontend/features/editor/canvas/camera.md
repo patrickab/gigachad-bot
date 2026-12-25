@@ -14,7 +14,7 @@ Everything on a canvas, except a window shown fullscreen, positions itself throu
 | ---------------------------------------------------- | --- |
 | [`CanvasDotGrid.tsx`](camera/CanvasDotGrid.tsx.md)   | The dotted background grid that moves and scales with the canvas. |
 | [`liveCamera.ts`](camera/liveCamera.ts.md)           | The camera as shown in this frame, outside React state: only the few parts that follow every frame subscribe to it. |
-| [`useCanvasCamera.ts`](camera/useCanvasCamera.ts.md) | Pan and zoom of one canvas by wheel, touch and drag, and conversion between screen and canvas points. |
+| [`useCanvasCamera.ts`](camera/useCanvasCamera.ts.md) | Pan and zoom of one desktop canvas by wheel, pointer drag and touch, and conversion from screen to canvas points. |
 
 ## Imports from
 

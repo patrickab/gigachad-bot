@@ -3,8 +3,15 @@
 // - The page is keyed by path: an edit not yet answered belongs to the file it was made in
 "use client"
 
-import { useCallback } from "react"
+import { useCallback, useState } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import { useComments } from "@/components/content/passages/commentStore"
+import { CommentTray } from "@/components/content/passages/CommentTray"
+import { Passages, type ReadPassage } from "@/components/content/passages/Passages"
+import type { LineRange } from "@/components/content/passages/passage"
+import { rowAndColumn, sourcePlaceOf, type SourcePlace } from "@/components/content/passages/sourceLines"
+import { useSendComments } from "@/components/content/passages/useSendComments"
+import { selectionToMarkdown } from "@/components/content/markdown/selectionToMarkdown"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { useDisplayName } from "@/contexts/ProjectContext"
 import { ARTIFACT_FILL, followFileLink, isToolArtifact } from "@/features/editor/useEditorView"
@@ -25,10 +32,14 @@ interface MarkdownWorkbenchProps extends Omit<WorkbenchProps, "renderPane" | "st
   onModeLabel: (label: string) => void
 }
 
+const linesIn = (place: SourcePlace | null): LineRange | null => place && { start: place.start, end: place.end }
+
+/** Lets the last lines scroll clear of the comments' bar. */
+const TRAY_ROOM_PX = 56
 const CENTERED_NOTE = "flex h-full items-center justify-center text-xs text-ink-faint"
 
 /** The rendered Markdown on a page like a PDF page, lined up with the editor. Pages longer than the pane scroll, artifacts fill the page. */
-function MarkdownPage({ path, layout, text, unsaved, editUnsaved, loadError, refresh, onNavigate, onNotice }: WorkbenchPane & {
+function MarkdownPage({ path, layout, text, unsaved, editUnsaved, loadError, refresh, onNavigate, onNotice, showPassage, saveUnsaved, comments }: WorkbenchPane & {
   path: string
   onNavigate: (path: string) => void
   onNotice: ReportNotice
@@ -41,19 +52,57 @@ function MarkdownPage({ path, layout, text, unsaved, editUnsaved, loadError, ref
     refresh: useCallback(() => refresh(path), [path, refresh]),
     report: useCallback((notice) => onNotice("preview", notice), [onNotice]),
   })
+  const hasComments = useComments(comments.recipient).length > 0
+  const [page, setPage] = useState<HTMLElement | null>(null)
+  const { isSending, send } = useSendComments(comments.recipient, {
+    prepare: saveUnsaved,
+    submit: comments.submit,
+    onError: (message) => onNotice("comments", message),
+  })
+  const placeOf = (range: Range) => {
+    const markdown = page?.querySelector<HTMLElement>("[data-markdown-root]")
+    return markdown && shownText !== null ? sourcePlaceOf(markdown, shownText, range) : null
+  }
+  const read = (range: Range): ReadPassage | null => {
+    const place = placeOf(range)
+    const selection = window.getSelection()
+    const text = place && shownText !== null ? shownText.slice(place.from, place.to) : selection && page && selectionToMarkdown(selection, page)
+    return text ? { text, lines: linesIn(place), document: { key: path, name: path, isReadable: true } } : null
+  }
+  const point = (range: Range | null) => {
+    const place = range && placeOf(range)
+    showPassage(place && shownText !== null ? { first: rowAndColumn(shownText, place.from), last: rowAndColumn(shownText, place.to) } : null)
+  }
   if (loadError) return <div className={CENTERED_NOTE}>{loadError}</div>
   if (shownText === null) return <LoadingPlaceholder size="fill" />
   const artifact = isToolArtifact(path, shownText)
   return (
+    <div className="relative h-full">
     <div className="h-full overflow-y-auto" onClick={(event) => followFileLink(event, onNavigate)}>
-      <div style={{ paddingTop: layout.top, paddingBottom: layout.bottom }}>
+      <div style={{ paddingTop: layout.top, paddingBottom: layout.bottom + (hasComments ? TRAY_ROOM_PX : 0) }}>
         <div
+          ref={setPage}
           className={cn("mx-auto", PREVIEW_PAGE, layout.isFramed && FRAMED_PAGE, artifact && ARTIFACT_FILL)}
           style={{ width: layout.width, minHeight: layout.height, height: artifact ? layout.height : undefined }}
         >
           {artifact ? <LaTeXMarkdown content={shownText} /> : <LaTeXMarkdown outline content={shownText} onContentChange={edit} savesWhileTyping />}
         </div>
       </div>
+    </div>
+    {page && !artifact && (
+      <Passages
+        root={page}
+        recipient={comments.recipient}
+        documentKey={path}
+        read={read}
+        linesAt={(range) => linesIn(placeOf(range))}
+        onPoint={point}
+        renderAsk={comments.renderAsk}
+      />
+    )}
+    <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center px-3">
+      <CommentTray recipient={comments.recipient} onSend={send} isSending={isSending} className="w-full max-w-sm" />
+    </div>
     </div>
   )
 }

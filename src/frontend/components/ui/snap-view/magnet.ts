@@ -1,4 +1,4 @@
-// Where a dragged view lands and how it is drawn there: near an edge its frame stretches towards it, let go it springs into place, pulled out it resists and pops free.
+// Where a dragged view lands and how it is drawn there: near an edge its frame stretches towards it, let go it springs into place, pulled out it resists for a moment and pops free.
 // - Pure geometry and spring values; `SnapWindows` and `detachDrag` apply them
 import { SIDE_CARD_INSET_PX } from "@/components/ui/SidePanel"
 import { DEVICE_SETTINGS, readDeviceSetting } from "@/lib/settings/deviceSettings"
@@ -7,8 +7,9 @@ import type { SnapRect } from "./openViews"
 export const DROP_TARGETS = ["tab", "panel", "sidebar"] as const
 export type DropTarget = (typeof DROP_TARGETS)[number]
 
-export const PULL_SPRING = { type: "spring", stiffness: 900, damping: 44 } as const
-export const LAND_SPRING = { type: "spring", stiffness: 760, damping: 36 } as const
+export const PULL_SPRING = { type: "spring", stiffness: 1600, damping: 68 } as const
+/** A little past the place and back. No spring: its tail, too slow to see, would hold the content back from its place. */
+export const LANDING = { duration: 0.18, ease: [0.22, 1.12, 0.36, 1] } as const
 
 /** The top bar's lower edge and the width of the strips at the left and right that take a window whose edge touches them. */
 const TAB_ZONE_PX = 54
@@ -17,7 +18,7 @@ const SIDE_ZONE_PX = 24
 const PULL_BEFORE_PX = 46
 const PULL_LENGTH_PX = 62
 /** A docked view pulled less far than this springs back. */
-const FREE_PX = 64
+const FREE_PX = 28
 
 /** The target `rect` is closest to and how far it reaches into its strip, negative before it. Only an edge dragged outwards (`dx`, `dy`) counts, so a window near an edge can be moved along it and away. */
 function nearestTarget(rect: SnapRect, dx: number, dy: number, hasTab: boolean): { target: DropTarget; depth: number } {
@@ -56,5 +57,5 @@ export function landingPlaces(): Record<DropTarget, SnapRect> {
 
 /** How far a docked card follows a pull by `dx`, `dy`, null once it pops free. */
 export function resistedPull(dx: number, dy: number): { x: number; y: number } | null {
-  return Math.hypot(dx, dy) >= FREE_PX ? null : { x: dx * 0.22, y: dy * 0.16 }
+  return Math.hypot(dx, dy) >= FREE_PX ? null : { x: dx * 0.4, y: dy * 0.3 }
 }

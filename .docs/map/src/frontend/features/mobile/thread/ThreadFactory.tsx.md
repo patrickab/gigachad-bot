@@ -1,6 +1,12 @@
 # `src/frontend/features/mobile/thread/ThreadFactory.tsx`
 
-The Factory view of a phone thread: the waves its agent started as their supervisor, and the agents at work for it.
+The phone thread view of the factory work a session supervises: its waves and the agents at work for it.
+
+Consumes:
+- The thread's factory work, handed in by the thread screen
+
+Provides:
+- Agents at work first, then open waves, then finished ones
 
 ## Directory
 

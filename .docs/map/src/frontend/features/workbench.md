@@ -43,6 +43,8 @@ Markdown files, Jupyter notebooks and LaTeX projects are edited here together wi
 ## Imports from
 
 - [`src/frontend/components/content/`](../components/content.md)
+- [`src/frontend/components/content/markdown/`](../components/content/markdown.md)
+- [`src/frontend/components/content/passages/`](../components/content/passages.md)
 - [`src/frontend/components/content/pdf/`](../components/content/pdf.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/components/ui/snap-view/`](../components/ui/snap-view.md)
@@ -67,15 +69,25 @@ Markdown files, Jupyter notebooks and LaTeX projects are edited here together wi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ReportNotice`](workbench/useWorkbenchNotice.ts.md#interface-ReportNotice) | type | ×2 | ×4 | Report what went wrong in `source`, null once its next attempt worked. | `src/frontend/features/workbench/useWorkbenchNotice.ts:6` |
 | [`workbenchView`](workbench/snapWorkbenchView.tsx.md#interface-workbenchView) | constant | ×2 | ×2 |  | `src/frontend/features/workbench/snapWorkbenchView.tsx:14-23` |
 | [`LazyFileChat`](workbench/LazyWorkbench.ts.md#interface-LazyFileChat) | constant | ×1 | ×2 |  | `src/frontend/features/workbench/LazyWorkbench.ts:16-19` |
 | [`LazyMarkdownWorkbench`](workbench/LazyWorkbench.ts.md#interface-LazyMarkdownWorkbench) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the workbench kinds and the file chat in the start… | `src/frontend/features/workbench/LazyWorkbench.ts:6-9` |
 | [`LazyNotebookWorkbench`](workbench/LazyWorkbench.ts.md#interface-LazyNotebookWorkbench) | constant | ×1 | ×1 |  | `src/frontend/features/workbench/LazyWorkbench.ts:11-14` |
-| [`ReportNotice`](workbench/useWorkbenchNotice.ts.md#interface-ReportNotice) | type | ×1 | ×3 | Report what went wrong in `source`, null once its next attempt worked. | `src/frontend/features/workbench/useWorkbenchNotice.ts:6` |
-| [`Workbench`](workbench/Workbench.tsx.md#interface-Workbench) | function | ×1 | ×1 | One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in… | `src/frontend/features/workbench/Workbench.tsx:98-158` |
-| [`WorkbenchProps`](workbench/Workbench.tsx.md#interface-WorkbenchProps) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:62-84` |
+| [`Workbench`](workbench/Workbench.tsx.md#interface-Workbench) | function | ×1 | ×1 | One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in… | `src/frontend/features/workbench/Workbench.tsx:111-174` |
+| [`WorkbenchComments`](workbench/Workbench.tsx.md#interface-WorkbenchComments) | interface | ×1 | ×1 | Where the comments on the workbench's files go: its chat. | `src/frontend/features/workbench/Workbench.tsx:60-65` |
+| [`WorkbenchPane`](workbench/Workbench.tsx.md#interface-WorkbenchPane) | interface | ×1 | ×1 | What the rendered pane draws from: where it sits, the synced text, why it could not load, and what it may do to Neovim. | `src/frontend/features/workbench/Workbench.tsx:40-57` |
+| [`WorkbenchProps`](workbench/Workbench.tsx.md#interface-WorkbenchProps) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:75-97` |
 | [`usePreparedWorkbench`](workbench/usePreparedWorkbench.ts.md#interface-usePreparedWorkbench) | function | ×1 | ×1 | Get the workbench item at `path` ready before it mounts: a stored document moves to disk, its new path goes to… | `src/frontend/features/workbench/usePreparedWorkbench.ts:39-76` |
 | [`useWorkbenchNotice`](workbench/useWorkbenchNotice.ts.md#interface-useWorkbenchNotice) | function | ×1 | ×1 | The notice channel of one workbench, shown in its top bar's status. | `src/frontend/features/workbench/useWorkbenchNotice.ts:21-27` |
+
+**`ReportNotice`** · `src/frontend/features/workbench/useWorkbenchNotice.ts:6` · type · ×2 files · ×4 uses
+
+```ts
+export type ReportNotice
+```
+
+Report what went wrong in `source`, null once its next attempt worked.
 
 **`workbenchView`** · `src/frontend/features/workbench/snapWorkbenchView.tsx:14-23` · constant · ×2 files · ×2 uses
 
@@ -103,15 +115,7 @@ Own module, like LazyAnnotatedPdfViewer: a static import would put the workbench
 export const LazyNotebookWorkbench
 ```
 
-**`ReportNotice`** · `src/frontend/features/workbench/useWorkbenchNotice.ts:6` · type · ×1 files · ×3 uses
-
-```ts
-export type ReportNotice
-```
-
-Report what went wrong in `source`, null once its next attempt worked.
-
-**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:98-158` · function · ×1 files · ×1 uses
+**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:111-174` · function · ×1 files · ×1 uses
 
 ```tsx
 export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, ...chatProps }: WorkbenchProps)
@@ -128,7 +132,23 @@ One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neov
 - Its document can leave the tab for a window or panel (`snapWorkbenchView`), the chat then fills the tab
 - One notice in the status says why the latest thing beside the editor did not work, the owner's and the editor's alike
 
-**`WorkbenchProps`** · `src/frontend/features/workbench/Workbench.tsx:62-84` · interface · ×1 files · ×1 uses
+**`WorkbenchComments`** · `src/frontend/features/workbench/Workbench.tsx:60-65` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface WorkbenchComments extends Pick<WorkbenchChatState, "submit">
+```
+
+Where the comments on the workbench's files go: its chat.
+
+**`WorkbenchPane`** · `src/frontend/features/workbench/Workbench.tsx:40-57` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface WorkbenchPane
+```
+
+What the rendered pane draws from: where it sits, the synced text, why it could not load, and what it may do to Neovim.
+
+**`WorkbenchProps`** · `src/frontend/features/workbench/Workbench.tsx:75-97` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchProps extends WorkbenchChatProps

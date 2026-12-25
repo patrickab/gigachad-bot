@@ -890,7 +890,7 @@ async def get_branches(cwd: str) -> WorkspaceTargets | None:
 
 @http_router.get("/skills")
 async def get_skills() -> list[engine.SkillSummary]:
-    """The user's skill library: a message opening with `/skill:<name>` hands that skill to the agent."""
+    """The user's skill library: a message opening with `$<name>` hands that skill to the agent."""
     return await engine.skills()
 
 

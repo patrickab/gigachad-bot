@@ -460,6 +460,17 @@ body::after {
   background-color: oklch(45% 0.03 85 / 0.25);
 }
 
+/* Commented passages (components/content/passages), drawn over the text without elements of their own */
+::highlight(gc-comment) {
+  background-color: color-mix(in oklab, var(--md-link) 24%, transparent);
+}
+::highlight(gc-comment-active) {
+  background-color: color-mix(in oklab, var(--md-link) 46%, transparent);
+}
+.gc-comment-pointed {
+  cursor: pointer;
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--divider) transparent;

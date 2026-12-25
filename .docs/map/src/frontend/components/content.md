@@ -26,19 +26,19 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 
 ## Contents
 
-| Name                                                    | Description |
-| ------------------------------------------------------- | --- |
-| [`markdown/`](content/markdown.md)                      | Styles, rendering rules, copying and in-place editing for markdown shown in the app. |
-| [`pdf/`](content/pdf.md)                                | Building blocks of the app's PDF viewer: drawing pages, zooming, theme tinting, finding words, and a small preview. |
-| [`AssistantChat.tsx`](content/AssistantChat.tsx.md)     | Reusable small assistant chat: streams model replies and shows the message list with a composer. |
-| [`HtmlFrame.tsx`](content/HtmlFrame.tsx.md)             | Shows an untrusted HTML document in an isolated frame that cannot reach the app or the network APIs. |
-| [`LaTeXMarkdown.tsx`](content/LaTeXMarkdown.tsx.md)     | The app's markdown component: renders text with math, code and diagrams, and optionally lets the user edit it. |
-| [`LazyPdfViewer.tsx`](content/LazyPdfViewer.tsx.md)     | Loads the PDF viewer and the PDF page preview on demand, in the browser only. |
-| [`MissingFile.tsx`](content/MissingFile.tsx.md)         | The shared "File missing" placeholder, with image and video elements that fall back to it. |
-| [`PassageComments.tsx`](content/PassageComments.tsx.md) | Point and comment: select a passage in any rendered content, then ask about it or comment on it. The one primitive for… |
-| [`PdfViewer.tsx`](content/PdfViewer.tsx.md)             | The scrolling PDF viewer: zoom, page tracking, jump to a spot, and flash-free replacement by a rebuilt PDF. |
-| [`PlotElement.tsx`](content/PlotElement.tsx.md)         | Shows an interactive Plotly chart from an agent, a notebook or a saved figure, with zoom, fullscreen and PNG download. |
-| [`plotTheme.ts`](content/plotTheme.ts.md)               | Decides the colors, height and layout defaults of the app's Plotly charts so they match the app's theme. |
+| Name                                                | Description |
+| --------------------------------------------------- | --- |
+| [`markdown/`](content/markdown.md)                  | Styles, rendering rules, copying and in-place editing for markdown shown in the app. |
+| [`passages/`](content/passages.md)                  | ? |
+| [`pdf/`](content/pdf.md)                            | Building blocks of the app's PDF viewer: drawing pages, zooming, theme tinting, finding words, and a small preview. |
+| [`AssistantChat.tsx`](content/AssistantChat.tsx.md) | Reusable small assistant chat: streams model replies and shows the message list with a composer. |
+| [`HtmlFrame.tsx`](content/HtmlFrame.tsx.md)         | Shows an untrusted HTML document in an isolated frame that cannot reach the app or the network APIs. |
+| [`LaTeXMarkdown.tsx`](content/LaTeXMarkdown.tsx.md) | The app's markdown component: renders text with math, code and diagrams, and optionally lets the user edit it. |
+| [`LazyPdfViewer.tsx`](content/LazyPdfViewer.tsx.md) | Loads the PDF viewer and the PDF page preview on demand, in the browser only. |
+| [`MissingFile.tsx`](content/MissingFile.tsx.md)     | The shared "File missing" placeholder, with image and video elements that fall back to it. |
+| [`PdfViewer.tsx`](content/PdfViewer.tsx.md)         | The scrolling PDF viewer: zoom, page tracking, jump to a spot, and flash-free replacement by a rebuilt PDF. |
+| [`PlotElement.tsx`](content/PlotElement.tsx.md)     | Shows an interactive Plotly chart from an agent, a notebook or a saved figure, with zoom, fullscreen and PNG download. |
+| [`plotTheme.ts`](content/plotTheme.ts.md)           | Decides the colors, height and layout defaults of the app's Plotly charts so they match the app's theme. |
 
 ## Imports from
 
@@ -53,10 +53,12 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 
 ## Imported by
 
+- [`src/frontend/app/_components/`](../app/_components.md)
 - [`src/frontend/components/ui/composerEditor/`](ui/composerEditor.md)
 - [`src/frontend/features/chat/`](../features/chat.md)
 - [`src/frontend/features/chat/messages/`](../features/chat/messages.md)
 - [`src/frontend/features/conversation/`](../features/conversation.md)
+- [`src/frontend/features/conversation/composer/`](../features/conversation/composer.md)
 - [`src/frontend/features/conversation/preview/`](../features/conversation/preview.md)
 - [`src/frontend/features/editor/`](../features/editor.md)
 - [`src/frontend/features/editor/canvas/`](../features/editor/canvas.md)
@@ -79,40 +81,65 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×39 | ×64 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:288` |
+| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×39 | ×63 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:288` |
 | [`FileLinks`](content/LaTeXMarkdown.tsx.md#interface-FileLinks) | interface | ×9 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/LaTeXMarkdown.tsx:98-102` |
 | [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×8 | ×9 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:83-219` |
 | [`FileImage`](content/MissingFile.tsx.md#interface-FileImage) | function | ×5 | ×5 | An `&lt;img>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:52-57` |
+| [`Passages`](content/passages/Passages.tsx.md#interface-Passages) | function | ×5 | ×5 |  | `src/frontend/components/content/passages/Passages.tsx:64-178` |
+| [`CommentTray`](content/passages/CommentTray.tsx.md#interface-CommentTray) | function | ×4 | ×4 |  | `src/frontend/components/content/passages/CommentTray.tsx:15-53` |
 | [`HtmlFrame`](content/HtmlFrame.tsx.md#interface-HtmlFrame) | function | ×4 | ×4 |  | `src/frontend/components/content/HtmlFrame.tsx:95-136` |
 | [`LazyPdfViewer`](content/LazyPdfViewer.tsx.md#interface-LazyPdfViewer) | constant | ×4 | ×4 | The single lazy entry point into PdfViewer and PdfPages. It lives in its own module on purpose: a dynamic import is… | `src/frontend/components/content/LazyPdfViewer.tsx:10-13` |
 | [`PdfDocument`](content/pdf/pdfLayout.ts.md#interface-PdfDocument) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:3` |
+| [`commentsFor`](content/passages/commentStore.ts.md#interface-commentsFor) | function | ×4 | ×5 |  | `src/frontend/components/content/passages/commentStore.ts:32-39` |
+| [`AskProps`](content/passages/Passages.tsx.md#interface-AskProps) | interface | ×3 | ×3 | What an ask surface draws at the passage, `AskCard` with its own way to an answer. | `src/frontend/components/content/passages/Passages.tsx:34` |
 | [`MissingFile`](content/MissingFile.tsx.md#interface-MissingFile) | function | ×3 | ×3 | Says that the file `name` is missing, in place of its content. | `src/frontend/components/content/MissingFile.tsx:16-27` |
+| [`commentsMessage`](content/passages/passage.ts.md#interface-commentsMessage) | function | ×3 | ×3 | `comments` as one message to an agent. | `src/frontend/components/content/passages/passage.ts:162-169` |
 | [`useLoadFailure`](content/MissingFile.tsx.md#interface-useLoadFailure) | function | ×3 | ×3 | Whether loading `source` failed, as reported through `onError`. | `src/frontend/components/content/MissingFile.tsx:35-41` |
+| [`useSendComments`](content/passages/useSendComments.ts.md#interface-useSendComments) | function | ×3 | ×3 | `prepare` runs first, e.g. to save the text the lines count in; `submit` answers whether the agent has the message. | `src/frontend/components/content/passages/useSendComments.ts:10-31` |
+| [`AskCard`](content/passages/PassageCards.tsx.md#interface-AskCard) | function | ×2 | ×2 | Asks and shows the answer in place; another question may follow, the card stays until it is closed. | `src/frontend/components/content/passages/PassageCards.tsx:60-98` |
 | [`AssistantChat`](content/AssistantChat.tsx.md#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer of an assistant chat. `renderActions` adds controls under finished replies, not under failed… | `src/frontend/components/content/AssistantChat.tsx:147-205` |
 | [`FileVideo`](content/MissingFile.tsx.md#interface-FileVideo) | function | ×2 | ×2 | A `&lt;video>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:60-64` |
-| [`PassageComments`](content/PassageComments.tsx.md#interface-PassageComments) | function | ×2 | ×2 | The bubble at a selected passage and the card it opens: Enter comments, Ctrl+Enter asks. Remount it (`key`) for another… | `src/frontend/components/content/PassageComments.tsx:49-56` |
+| [`PDF_SCOPES`](content/pdf/pdfPassages.ts.md#interface-PDF_SCOPES) | constant | ×2 | ×2 |  | `src/frontend/components/content/pdf/pdfPassages.ts:22-31` |
 | [`PdfPageBox`](content/PdfViewer.tsx.md#interface-PdfPageBox) | type | ×2 | ×2 | Page layout set by the parent: page `width`, and the scroller's px above the first page and below the last. | `src/frontend/components/content/PdfViewer.tsx:37` |
 | [`PdfReveal`](content/PdfViewer.tsx.md#interface-PdfReveal) | type | ×2 | ×2 | A spot to bring into view: `y` PDF points down from the top of 1-based `page`, or the middle of the first text line of… | `src/frontend/components/content/PdfViewer.tsx:40` |
 | [`PdfWord`](content/pdf/pdfText.ts.md#interface-PdfWord) | type | ×2 | ×2 | The word at a double-clicked spot: its `text` (empty when none), the 0-based `offset` of the clicked character in it… | `src/frontend/components/content/pdf/pdfText.ts:13` |
 | [`RENDER_WIDTH`](content/pdf/pdfLayout.ts.md#interface-RENDER_WIDTH) | constant | ×2 | ×2 | Max render width in px, and vertical gap between pages in px. | `src/frontend/components/content/pdf/pdfLayout.ts:7` |
-| [`SendStopButton`](content/AssistantChat.tsx.md#interface-SendStopButton) | function | ×2 | ×2 | Stop button while streaming, otherwise the send button. | `src/frontend/components/content/AssistantChat.tsx:126-144` |
+| [`ReadPassage`](content/passages/Passages.tsx.md#interface-ReadPassage) | interface | ×2 | ×2 | What a surface knows about a selected range. | `src/frontend/components/content/passages/Passages.tsx:23-29` |
 | [`frameFontSize`](content/MissingFile.tsx.md#interface-frameFontSize) | function | ×2 | ×2 | `fontSize` for a frame `width` canvas units wide: it scales with the frame, so it reads at any zoom that shows the… | `src/frontend/components/content/MissingFile.tsx:30-32` |
-| [`passageMessage`](content/PassageComments.tsx.md#interface-passageMessage) | function | ×2 | ×3 | `note` with the passage it is about, as sent to an agent. | `src/frontend/components/content/PassageComments.tsx:31-34` |
+| [`readPdfPassage`](content/pdf/pdfPassages.ts.md#interface-readPdfPassage) | function | ×2 | ×2 | The selected text when it lies on one page. | `src/frontend/components/content/pdf/pdfPassages.ts:34-39` |
+| [`selectionToMarkdown`](content/markdown/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | function | ×2 | ×2 | Markdown for the current selection inside `root`, or null when nothing is selected. | `src/frontend/components/content/markdown/selectionToMarkdown.ts:139-148` |
 | [`useAssistantChat`](content/AssistantChat.tsx.md#interface-useAssistantChat) | function | ×2 | ×2 | Stateless-backend chat: the whole history and `systemPrompt` go with every turn. | `src/frontend/components/content/AssistantChat.tsx:75-102` |
+| [`useComments`](content/passages/commentStore.ts.md#interface-useComments) | function | ×2 | ×2 |  | `src/frontend/components/content/passages/commentStore.ts:128-130` |
 | [`useOneShotStream`](content/AssistantChat.tsx.md#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question. A failed stream's message is the last line of `text` with `appendErrors`,… | `src/frontend/components/content/AssistantChat.tsx:105-123` |
 | [`LazyPdfPages`](content/LazyPdfViewer.tsx.md#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:15-18` |
+| [`LineRange`](content/passages/passage.ts.md#interface-LineRange) | interface | ×1 | ×1 | 1-based and inclusive. | `src/frontend/components/content/passages/passage.ts:27` |
 | [`Outline`](content/markdown/Outline.tsx.md#interface-Outline) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/Outline.tsx:30-57` |
 | [`PAGE_GAP`](content/pdf/pdfLayout.ts.md#interface-PAGE_GAP) | constant | ×1 | ×1 |  | `src/frontend/components/content/pdf/pdfLayout.ts:8` |
 | [`PAGE_SIDE_GAP`](content/pdf/pdfLayout.ts.md#interface-PAGE_SIDE_GAP) | constant | ×1 | ×1 | Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays… | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
 | [`PDF_OPTIONS`](content/pdf/pdfjsWorker.ts.md#interface-PDF_OPTIONS) | constant | ×1 | ×1 | `options` of every react-pdf `Document`: one object, since a changed identity reloads the document. | `src/frontend/components/content/pdf/pdfjsWorker.ts:8` |
-| [`Passage`](content/PassageComments.tsx.md#interface-Passage) | interface | ×1 | ×1 |  | `src/frontend/components/content/PassageComments.tsx:16-23` |
+| [`PassageComment`](content/passages/passage.ts.md#interface-PassageComment) | interface | ×1 | ×1 |  | `src/frontend/components/content/passages/passage.ts:29-44` |
 | [`PdfViewer`](content/PdfViewer.tsx.md#interface-PdfViewer) | function | ×1 | ×2 | PDF viewer with zoom and page tracking. | `src/frontend/components/content/PdfViewer.tsx:76-464` |
+| [`SelectedPassage`](content/passages/Passages.tsx.md#interface-SelectedPassage) | interface | ×1 | ×1 |  | `src/frontend/components/content/passages/Passages.tsx:31` |
+| [`SendStopButton`](content/AssistantChat.tsx.md#interface-SendStopButton) | function | ×1 | ×1 | Stop button while streaming, otherwise the send button. | `src/frontend/components/content/AssistantChat.tsx:126-144` |
+| [`SourcePlace`](content/passages/sourceLines.ts.md#interface-SourcePlace) | interface | ×1 | ×1 |  | `src/frontend/components/content/passages/sourceLines.ts:8` |
+| [`anchorOfLines`](content/passages/passage.ts.md#interface-anchorOfLines) | function | ×1 | ×1 | The whole lines `start` to `end` of `text`, null when it has none such or they are blank: nothing would find them again. | `src/frontend/components/content/passages/passage.ts:100-107` |
+| [`clearComments`](content/passages/commentStore.ts.md#interface-clearComments) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/commentStore.ts:81-83` |
 | [`followAnchorLink`](content/markdown/anchors.ts.md#interface-followAnchorLink) | function | ×1 | ×1 | Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the… | `src/frontend/components/content/markdown/anchors.ts:55-63` |
+| [`holdsWordsOf`](content/passages/passage.ts.md#interface-holdsWordsOf) | function | ×1 | ×1 | Whether `source` can be what `shown` was made from: it holds the first, the last and most of the shown words. False… | `src/frontend/components/content/passages/passage.ts:115-120` |
+| [`linesOf`](content/passages/passage.ts.md#interface-linesOf) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/passage.ts:122-126` |
+| [`locate`](content/passages/passage.ts.md#interface-locate) | function | ×1 | ×1 | Where `text` holds the passage now, null when it is gone or no single place fits best. `currentHash`: the text's, for a… | `src/frontend/components/content/passages/passage.ts:81-97` |
+| [`moveComments`](content/passages/commentStore.ts.md#interface-moveComments) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/commentStore.ts:85-90` |
+| [`pdfSpotsOf`](content/pdf/pdfPassages.ts.md#interface-pdfSpotsOf) | function | ×1 | ×1 | The first and the last word of `range`, where SyncTeX looks up the source. | `src/frontend/components/content/pdf/pdfPassages.ts:53-61` |
 | [`readPageAspects`](content/pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×1 | ×1 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:13-22` |
-| [`selectionToMarkdown`](content/markdown/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | function | ×1 | ×1 | Markdown for the current selection inside `root`, or null when nothing is selected. | `src/frontend/components/content/markdown/selectionToMarkdown.ts:139-148` |
+| [`relocateComments`](content/passages/commentStore.ts.md#interface-relocateComments) | function | ×1 | ×2 | Lets waiting comments follow their files: `relocated` answers a path's new one, or the same path. | `src/frontend/components/content/passages/commentStore.ts:109-121` |
+| [`restoreComments`](content/passages/commentStore.ts.md#interface-restoreComments) | function | ×1 | ×3 | Puts `comments` back before those written since; one that is there again already is not doubled. | `src/frontend/components/content/passages/commentStore.ts:75-79` |
+| [`rowAndColumn`](content/passages/sourceLines.ts.md#interface-rowAndColumn) | function | ×1 | ×2 | A place in a text as editors count it: 0-based row and 0-based UTF-8 byte column. | `src/frontend/components/content/passages/sourceLines.ts:11-14` |
 | [`singleDollarEnd`](content/markdown/math.ts.md#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:51-60` |
+| [`sourcePlaceOf`](content/passages/sourceLines.ts.md#interface-sourcePlaceOf) | function | ×1 | ×1 | Where `source` holds the text of `range`, null when the rendered blocks cannot be matched to it. | `src/frontend/components/content/passages/sourceLines.ts:37-55` |
+| [`takeComments`](content/passages/commentStore.ts.md#interface-takeComments) | function | ×1 | ×1 | Takes every comment of `recipient`; `restore` puts them back before those written since. | `src/frontend/components/content/passages/commentStore.ts:68-72` |
+| [`updateComment`](content/passages/commentStore.ts.md#interface-updateComment) | function | ×1 | ×2 |  | `src/frontend/components/content/passages/commentStore.ts:53-55` |
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:288` · constant · ×39 files · ×64 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:288` · constant · ×39 files · ×63 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -146,6 +173,24 @@ export function FileImage({ src, name, missingClassName, alt = name, ...props }:
 
 An `<img>` that shows `MissingFile` once its source fails to load.
 
+**`Passages`** · `src/frontend/components/content/passages/Passages.tsx:64-178` · function · ×5 files · ×5 uses
+
+```tsx
+export function Passages({ root, recipient, read, documentKey, scopes, onAdded, linesAt, canComment = true, renderAsk, onPoint }: PassagesProps)
+```
+
+**`CommentTray`** · `src/frontend/components/content/passages/CommentTray.tsx:15-53` · function · ×4 files · ×4 uses
+
+```tsx
+export function CommentTray({ recipient, onSend, isSending = false, className }: {
+  recipient: string
+  /** Absent above a composer, whose next message takes them along. */
+  onSend?: () => void
+  isSending?: boolean
+  className?: string
+})
+```
+
 **`HtmlFrame`** · `src/frontend/components/content/HtmlFrame.tsx:95-136` · function · ×4 files · ×4 uses
 
 ```tsx
@@ -170,6 +215,20 @@ server bundle.
 export type PdfDocument
 ```
 
+**`commentsFor`** · `src/frontend/components/content/passages/commentStore.ts:32-39` · function · ×4 files · ×5 uses
+
+```ts
+export function commentsFor(recipient: string): readonly PassageComment[]
+```
+
+**`AskProps`** · `src/frontend/components/content/passages/Passages.tsx:34` · interface · ×3 files · ×3 uses
+
+```tsx
+export interface AskProps
+```
+
+What an ask surface draws at the passage, `AskCard` with its own way to an answer.
+
 **`MissingFile`** · `src/frontend/components/content/MissingFile.tsx:16-27` · function · ×3 files · ×3 uses
 
 ```tsx
@@ -181,6 +240,16 @@ Says that the file `name` is missing, in place of its content.
 - Sized in em: `fontSize` (px) scales it as a whole, e.g. in canvas units
 - Phrasing content only, markdown shows it inside a paragraph
 
+**`commentsMessage`** · `src/frontend/components/content/passages/passage.ts:162-169` · function · ×3 files · ×3 uses
+
+```ts
+export function commentsMessage(comments: readonly PassageComment[]): string
+```
+
+`comments` as one message to an agent.
+
+It never starts with a note: one starting with `/` or `!` would run as a command.
+
 **`useLoadFailure`** · `src/frontend/components/content/MissingFile.tsx:35-41` · function · ×3 files · ×3 uses
 
 ```tsx
@@ -188,6 +257,26 @@ export function useLoadFailure(source: string | undefined)
 ```
 
 Whether loading `source` failed, as reported through `onError`.
+
+**`useSendComments`** · `src/frontend/components/content/passages/useSendComments.ts:10-31` · function · ×3 files · ×3 uses
+
+```ts
+export function useSendComments(recipient: string, { prepare, submit, onError }: {
+  prepare?: () => Promise<void>
+  submit: (message: string) => Promise<boolean>
+  onError: (message: string | null) => void
+})
+```
+
+`prepare` runs first, e.g. to save the text the lines count in; `submit` answers whether the agent has the message.
+
+**`AskCard`** · `src/frontend/components/content/passages/PassageCards.tsx:60-98` · function · ×2 files · ×2 uses
+
+```tsx
+export function AskCard({ answer: { answer, isStreaming, error, ask, stop }, onClose, ...card }: CardProps & { answer: PassageAnswer })
+```
+
+Asks and shows the answer in place; another question may follow, the card stays until it is closed.
 
 **`AssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:147-205` · function · ×2 files · ×2 uses
 
@@ -212,13 +301,11 @@ export function FileVideo({ src, name, missingClassName, ...props }: FileMediaPr
 
 A `<video>` that shows `MissingFile` once its source fails to load.
 
-**`PassageComments`** · `src/frontend/components/content/PassageComments.tsx:49-56` · function · ×2 files · ×2 uses
+**`PDF_SCOPES`** · `src/frontend/components/content/pdf/pdfPassages.ts:22-31` · constant · ×2 files · ×2 uses
 
-```tsx
-export function PassageComments({ root, read, onComment, onAsk }: PassageCommentsProps)
+```ts
+export const PDF_SCOPES: PassageScopes
 ```
-
-The bubble at a selected passage and the card it opens: Enter comments, Ctrl+Enter asks. Remount it (`key`) for another content.
 
 **`PdfPageBox`** · `src/frontend/components/content/PdfViewer.tsx:37` · type · ×2 files · ×2 uses
 
@@ -252,21 +339,13 @@ export const RENDER_WIDTH
 
 Max render width in px, and vertical gap between pages in px.
 
-**`SendStopButton`** · `src/frontend/components/content/AssistantChat.tsx:126-144` · function · ×2 files · ×2 uses
+**`ReadPassage`** · `src/frontend/components/content/passages/Passages.tsx:23-29` · interface · ×2 files · ×2 uses
 
 ```tsx
-export function SendStopButton({ isStreaming, onStop, onSend, disabled, sendLabel = "Send to assistant", className, iconClassName }: {
-  isStreaming: boolean
-  onStop: () => void
-  onSend: () => void
-  disabled: boolean
-  sendLabel?: string
-  className: string
-  iconClassName: string
-})
+export interface ReadPassage
 ```
 
-Stop button while streaming, otherwise the send button.
+What a surface knows about a selected range.
 
 **`frameFontSize`** · `src/frontend/components/content/MissingFile.tsx:30-32` · function · ×2 files · ×2 uses
 
@@ -276,16 +355,21 @@ export function frameFontSize(width: number): number
 
 `fontSize` for a frame `width` canvas units wide: it scales with the frame, so it reads at any zoom that shows the frame whole.
 
-**`passageMessage`** · `src/frontend/components/content/PassageComments.tsx:31-34` · function · ×2 files · ×3 uses
+**`readPdfPassage`** · `src/frontend/components/content/pdf/pdfPassages.ts:34-39` · function · ×2 files · ×2 uses
 
-```tsx
-export function passageMessage({ text, source }: Passage, note: string): string
+```ts
+export function readPdfPassage(range: Range, document: PassageDocument): ReadPassage | null
 ```
 
-`note` with the passage it is about, as sent to an agent.
+The selected text when it lies on one page.
 
-- The note leads: lists show a message by its start
-- Except a note that starts with `/` or `!`: leading the message, it would run as a command, `!` once the message is taken back into the draft
+**`selectionToMarkdown`** · `src/frontend/components/content/markdown/selectionToMarkdown.ts:139-148` · function · ×2 files · ×2 uses
+
+```ts
+export function selectionToMarkdown(selection: Selection, root: HTMLElement): string | null
+```
+
+Markdown for the current selection inside `root`, or null when nothing is selected.
 
 **`useAssistantChat`** · `src/frontend/components/content/AssistantChat.tsx:75-102` · function · ×2 files · ×2 uses
 
@@ -294,6 +378,12 @@ export function useAssistantChat(model: string, systemPrompt: string): Assistant
 ```
 
 Stateless-backend chat: the whole history and `systemPrompt` go with every turn.
+
+**`useComments`** · `src/frontend/components/content/passages/commentStore.ts:128-130` · function · ×2 files · ×2 uses
+
+```ts
+export function useComments(recipient: string): readonly PassageComment[]
+```
 
 **`useOneShotStream`** · `src/frontend/components/content/AssistantChat.tsx:105-123` · function · ×2 files · ×2 uses
 
@@ -308,6 +398,14 @@ One streamed reply to a single question. A failed stream's message is the last l
 ```tsx
 export const LazyPdfPages
 ```
+
+**`LineRange`** · `src/frontend/components/content/passages/passage.ts:27` · interface · ×1 files · ×1 uses
+
+```ts
+export interface LineRange
+```
+
+1-based and inclusive.
 
 **`Outline`** · `src/frontend/components/content/markdown/Outline.tsx:30-57` · function · ×1 files · ×1 uses
 
@@ -337,10 +435,10 @@ export const PDF_OPTIONS
 
 `options` of every react-pdf `Document`: one object, since a changed identity reloads the document.
 
-**`Passage`** · `src/frontend/components/content/PassageComments.tsx:16-23` · interface · ×1 files · ×1 uses
+**`PassageComment`** · `src/frontend/components/content/passages/passage.ts:29-44` · interface · ×1 files · ×1 uses
 
-```tsx
-export interface Passage
+```ts
+export interface PassageComment
 ```
 
 **`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:76-464` · function · ×1 files · ×2 uses
@@ -388,6 +486,48 @@ PDF viewer with zoom and page tracking.
 - `reveal` scrolls its spot to a third of the scroller's height once the document has laid out and marks it briefly, a new `key` repeats it
 - Only pages near the viewport hold a canvas, the rest are sized placeholders
 
+**`SelectedPassage`** · `src/frontend/components/content/passages/Passages.tsx:31` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface SelectedPassage extends ReadPassage
+```
+
+**`SendStopButton`** · `src/frontend/components/content/AssistantChat.tsx:126-144` · function · ×1 files · ×1 uses
+
+```tsx
+export function SendStopButton({ isStreaming, onStop, onSend, disabled, sendLabel = "Send to assistant", className, iconClassName }: {
+  isStreaming: boolean
+  onStop: () => void
+  onSend: () => void
+  disabled: boolean
+  sendLabel?: string
+  className: string
+  iconClassName: string
+})
+```
+
+Stop button while streaming, otherwise the send button.
+
+**`SourcePlace`** · `src/frontend/components/content/passages/sourceLines.ts:8` · interface · ×1 files · ×1 uses
+
+```ts
+export interface SourcePlace extends LineRange
+```
+
+**`anchorOfLines`** · `src/frontend/components/content/passages/passage.ts:100-107` · function · ×1 files · ×1 uses
+
+```ts
+export function anchorOfLines(text: string, { start, end }: LineRange): PassageAnchor | null
+```
+
+The whole lines `start` to `end` of `text`, null when it has none such or they are blank: nothing would find them again.
+
+**`clearComments`** · `src/frontend/components/content/passages/commentStore.ts:81-83` · function · ×1 files · ×1 uses
+
+```ts
+export function clearComments(recipient: string)
+```
+
 **`followAnchorLink`** · `src/frontend/components/content/markdown/anchors.ts:55-63` · function · ×1 files · ×1 uses
 
 ```ts
@@ -395,6 +535,42 @@ export function followAnchorLink(event: MouseEvent<Element>): boolean
 ```
 
 Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the root around it.
+
+**`holdsWordsOf`** · `src/frontend/components/content/passages/passage.ts:115-120` · function · ×1 files · ×1 uses
+
+```ts
+export function holdsWordsOf(source: string, shown: string): boolean
+```
+
+Whether `source` can be what `shown` was made from: it holds the first, the last and most of the shown words. False with too few words to tell by.
+
+**`linesOf`** · `src/frontend/components/content/passages/passage.ts:122-126` · function · ×1 files · ×1 uses
+
+```ts
+export function linesOf(text: string, from: number, to: number): LineRange
+```
+
+**`locate`** · `src/frontend/components/content/passages/passage.ts:81-97` · function · ×1 files · ×1 uses
+
+```ts
+export function locate(text: string, { quote, before, after, at, hash }: PassageAnchor, currentHash = textHash(text)): number | null
+```
+
+Where `text` holds the passage now, null when it is gone or no single place fits best. `currentHash`: the text's, for a caller that looks for many.
+
+**`moveComments`** · `src/frontend/components/content/passages/commentStore.ts:85-90` · function · ×1 files · ×1 uses
+
+```ts
+export function moveComments(from: string, to: string)
+```
+
+**`pdfSpotsOf`** · `src/frontend/components/content/pdf/pdfPassages.ts:53-61` · function · ×1 files · ×1 uses
+
+```ts
+export function pdfSpotsOf(range: Range): PdfSpot[]
+```
+
+The first and the last word of `range`, where SyncTeX looks up the source.
 
 **`readPageAspects`** · `src/frontend/components/content/pdf/pdfLayout.ts:13-22` · function · ×1 files · ×1 uses
 
@@ -404,13 +580,29 @@ export async function readPageAspects(pdf: PdfDocument, fallback: number): Promi
 
 Every page's height / width, `fallback` for pages that fail to load.
 
-**`selectionToMarkdown`** · `src/frontend/components/content/markdown/selectionToMarkdown.ts:139-148` · function · ×1 files · ×1 uses
+**`relocateComments`** · `src/frontend/components/content/passages/commentStore.ts:109-121` · function · ×1 files · ×2 uses
 
 ```ts
-export function selectionToMarkdown(selection: Selection, root: HTMLElement): string | null
+export function relocateComments(relocated: (path: string) => string)
 ```
 
-Markdown for the current selection inside `root`, or null when nothing is selected.
+Lets waiting comments follow their files: `relocated` answers a path's new one, or the same path.
+
+**`restoreComments`** · `src/frontend/components/content/passages/commentStore.ts:75-79` · function · ×1 files · ×3 uses
+
+```ts
+export function restoreComments(recipient: string, comments: readonly PassageComment[])
+```
+
+Puts `comments` back before those written since; one that is there again already is not doubled.
+
+**`rowAndColumn`** · `src/frontend/components/content/passages/sourceLines.ts:11-14` · function · ×1 files · ×2 uses
+
+```ts
+export function rowAndColumn(text: string, offset: number): [number, number]
+```
+
+A place in a text as editors count it: 0-based row and 0-based UTF-8 byte column.
 
 **`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:51-60` · function · ×1 files · ×1 uses
 
@@ -419,3 +611,25 @@ export function singleDollarEnd(text: string, open: number): number
 ```
 
 Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar.
+
+**`sourcePlaceOf`** · `src/frontend/components/content/passages/sourceLines.ts:37-55` · function · ×1 files · ×1 uses
+
+```ts
+export function sourcePlaceOf(markdownRoot: HTMLElement, source: string, range: Range): SourcePlace | null
+```
+
+Where `source` holds the text of `range`, null when the rendered blocks cannot be matched to it.
+
+**`takeComments`** · `src/frontend/components/content/passages/commentStore.ts:68-72` · function · ×1 files · ×1 uses
+
+```ts
+export function takeComments(recipient: string): { comments: readonly PassageComment[]; restore: () => void }
+```
+
+Takes every comment of `recipient`; `restore` puts them back before those written since.
+
+**`updateComment`** · `src/frontend/components/content/passages/commentStore.ts:53-55` · function · ×1 files · ×2 uses
+
+```ts
+export function updateComment(recipient: string, id: string, change: Partial<Omit<PassageComment, "id">>)
+```

@@ -10,6 +10,8 @@ export type NeovimCommand =
   | { type: "edit_content"; content: string; base: string; path: string }
   /** Save the buffer of `path` like `:w` when it has unsaved edits. */
   | { type: "write"; path: string }
+  /** Shows the text between two places (0-based row, 0-based UTF-8 byte column, `last` exclusive) like a visual selection, the cursor stays. Without them it ends. */
+  | { type: "show_passage"; path: string; first?: [number, number]; last?: [number, number] }
   /** The file of buffer `from` was renamed to `path`, the buffer keeps its unsaved edits. */
   | { type: "renamed"; from: string; path: string }
   /** Lines below the cursor of the shown buffer. */
@@ -54,6 +56,7 @@ export const QUEUES_WHILE_CONNECTING: Record<NeovimCommand["type"], boolean> = {
   set_content: false,
   edit_content: false,
   write: false,
+  show_passage: false,
   insert_lines: false,
   insert_frame: false,
   insert_image: false,

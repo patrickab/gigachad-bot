@@ -55,21 +55,24 @@ Editing changes the markdown source, not the rendered text, and only where the h
 ## Imported by
 
 - [`src/frontend/components/content/`](../content.md)
+- [`src/frontend/components/content/passages/`](passages.md)
 - [`src/frontend/components/ui/composerEditor/`](../ui/composerEditor.md)
 - [`src/frontend/features/chat/messages/`](../../features/chat/messages.md)
 - [`src/frontend/features/conversation/`](../../features/conversation.md)
+- [`src/frontend/features/workbench/`](../../features/workbench.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`selectionToMarkdown`](markdown/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | function | ×3 | ×3 | Markdown for the current selection inside `root`, or null when nothing is selected. | `src/frontend/components/content/markdown/selectionToMarkdown.ts:139-148` |
 | [`Outline`](markdown/Outline.tsx.md#interface-Outline) | function | ×2 | ×2 |  | `src/frontend/components/content/markdown/Outline.tsx:30-57` |
 | [`followAnchorLink`](markdown/anchors.ts.md#interface-followAnchorLink) | function | ×2 | ×2 | Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the… | `src/frontend/components/content/markdown/anchors.ts:55-63` |
-| [`selectionToMarkdown`](markdown/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | function | ×2 | ×2 | Markdown for the current selection inside `root`, or null when nothing is selected. | `src/frontend/components/content/markdown/selectionToMarkdown.ts:139-148` |
 | [`BlockLayer`](markdown/BlockLayer.tsx.md#interface-BlockLayer) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/BlockLayer.tsx:100-184` |
 | [`EDITABLE_TABLE_COMPONENTS`](markdown/components.tsx.md#interface-EDITABLE_TABLE_COMPONENTS) | constant | ×1 | ×1 | Table elements of an editable document: focusable cells and the strips that add a row or a column (TableCellEditor.tsx… | `src/frontend/components/content/markdown/components.tsx:31-44` |
 | [`FORMULA_COMPONENTS`](markdown/formulas.tsx.md#interface-FORMULA_COMPONENTS) | constant | ×1 | ×1 |  | `src/frontend/components/content/markdown/formulas.tsx:78` |
 | [`TASK_CHECKBOX`](markdown/boxGlyphs.ts.md#interface-TASK_CHECKBOX) | constant | ×1 | ×1 | Selects task checkboxes, which have a `[ ]` in the source. | `src/frontend/components/content/markdown/boxGlyphs.ts:20` |
+| [`blocksShownBy`](markdown/sourceBlocks.ts.md#interface-blocksShownBy) | function | ×1 | ×1 | The blocks of `source`, or null when they are not one to one what `elements` show. | `src/frontend/components/content/markdown/sourceBlocks.ts:50-55` |
 | [`copyAcrossTexts`](markdown/selectionToMarkdown.ts.md#interface-copyAcrossTexts) | function | ×1 | ×1 | Document-level `copy` handler for a selection no single text contains: across messages, or begun beside one. Leaves… | `src/frontend/components/content/markdown/selectionToMarkdown.ts:154-165` |
 | [`escapeCurrencyDollars`](markdown/math.ts.md#interface-escapeCurrencyDollars) | function | ×1 | ×1 | Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is preceded by a… | `src/frontend/components/content/markdown/math.ts:103-114` |
 | [`normalizeMathDelimiters`](markdown/math.ts.md#interface-normalizeMathDelimiters) | function | ×1 | ×1 | Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code. | `src/frontend/components/content/markdown/math.ts:117-120` |
@@ -84,6 +87,14 @@ Editing changes the markdown source, not the rendered text, and only where the h
 | [`useTableEditing`](markdown/TableCellEditor.tsx.md#interface-useTableEditing) | function | ×1 | ×1 | Table editing of one markdown root: its event handlers, and the open cell editor as `editor`. | `src/frontend/components/content/markdown/TableCellEditor.tsx:44-167` |
 | [`withTask`](markdown/sourceBlocks.ts.md#interface-withTask) | function | ×1 | ×1 | `source` with task `index` checked or unchecked, or null when it does not hold the `count` tasks shown. | `src/frontend/components/content/markdown/sourceBlocks.ts:77-82` |
 
+**`selectionToMarkdown`** · `src/frontend/components/content/markdown/selectionToMarkdown.ts:139-148` · function · ×3 files · ×3 uses
+
+```ts
+export function selectionToMarkdown(selection: Selection, root: HTMLElement): string | null
+```
+
+Markdown for the current selection inside `root`, or null when nothing is selected.
+
 **`Outline`** · `src/frontend/components/content/markdown/Outline.tsx:30-57` · function · ×2 files · ×2 uses
 
 ```tsx
@@ -97,14 +108,6 @@ export function followAnchorLink(event: MouseEvent<Element>): boolean
 ```
 
 Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the root around it.
-
-**`selectionToMarkdown`** · `src/frontend/components/content/markdown/selectionToMarkdown.ts:139-148` · function · ×2 files · ×2 uses
-
-```ts
-export function selectionToMarkdown(selection: Selection, root: HTMLElement): string | null
-```
-
-Markdown for the current selection inside `root`, or null when nothing is selected.
 
 **`BlockLayer`** · `src/frontend/components/content/markdown/BlockLayer.tsx:100-184` · function · ×1 files · ×1 uses
 
@@ -139,6 +142,14 @@ export const TASK_CHECKBOX
 ```
 
 Selects task checkboxes, which have a `[ ]` in the source.
+
+**`blocksShownBy`** · `src/frontend/components/content/markdown/sourceBlocks.ts:50-55` · function · ×1 files · ×1 uses
+
+```ts
+export function blocksShownBy(elements: readonly Element[], source: string): SourceBlock[] | null
+```
+
+The blocks of `source`, or null when they are not one to one what `elements` show.
 
 **`copyAcrossTexts`** · `src/frontend/components/content/markdown/selectionToMarkdown.ts:154-165` · function · ×1 files · ×1 uses
 

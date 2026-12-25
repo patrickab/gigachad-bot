@@ -497,6 +497,15 @@ class NeovimSession:
                 return
         raise RuntimeError("Neovim buffer kept changing, the image was not inserted")
 
+    async def show_passage(self, path: str, passage: tuple[tuple[int, int], tuple[int, int]] | None) -> None:
+        """Show the text of document *path* between two places like a visual selection, None ends it.
+
+        A place is a 0-based row and a 0-based byte column.
+        A passage out of sight is only peeked at: the next key acts where the user left the cursor.
+        """
+        first, last = passage or (None, None)
+        await self._lua("return _G.gigachad_show_passage(...)", path, first and list(first), last and list(last))
+
     async def show_error(self, text: str) -> None:
         """Show *text* in Neovim's message area as an error."""
         await self._lua("return _G.gigachad_show_error(...)", text)

@@ -15,7 +15,7 @@ vi.mock("@/features/workbench/Workbench", () => ({
   Workbench: function FakeWorkbench({ renderPane, notices }: { renderPane: (pane: WorkbenchPane) => ReactNode; notices: WorkbenchNoticeChannel }) {
     const [text, setText] = useState(mocks.disk)
     mocks.follow = () => setText(mocks.disk)
-    const pane = { layout: { top: 0, bottom: 0, width: 1, height: 1 }, text, unsaved: null, editUnsaved: () => false, loadError: null, refresh: async () => mocks.refresh() }
+    const pane = { layout: { top: 0, bottom: 0, width: 1, height: 1 }, text, unsaved: null, editUnsaved: () => false, loadError: null, refresh: async () => mocks.refresh(), showPassage: () => {}, saveUnsaved: async () => {}, comments: { recipient: "document:/a.md", submit: async () => true, renderAsk: () => null } }
     return <>{renderPane(pane as unknown as WorkbenchPane)}<div role="status">{notices.notice}</div></>
   },
 }))

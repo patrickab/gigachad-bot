@@ -207,7 +207,16 @@ export type ThreadSearchResult = Omit<Schemas["ThreadSearchResult"], "hits"> & {
 /** Narrowed: the schema allows a null `description`, the command menu expects text. */
 export type ThreadCommand = Schemas["HarnessCommand"] & { description: string }
 
-/** A skill of the user's library, called as `/skill:<name>`. */
+/** A text opening with a skill call, `$<name>`; whether a skill has that name is for the library or the session to say. */
+export const SKILL_CALL = /^\s*\$((?=\S*[a-z])\w(?:[\w.-]*\w)?)(?=\s|$)/i
+
+/** `text` with a `$<name>` call of a skill only the session itself offers as `/skill:<name>`, how the harness expands it. */
+export function sessionSkillText(text: string, commands: readonly Pick<ThreadCommand, "name">[]): string {
+  const name = SKILL_CALL.exec(text)?.[1]
+  return name && commands.some((command) => command.name === `skill:${name}`) ? text.replace("$", "/skill:").trimStart() : text
+}
+
+/** A skill of the user's library, called as `$<name>`. */
 export type SkillSummary = Schemas["SkillSummary"]
 
 /** `prompt` starts a turn, `steer` lands in the running one, `followUp` waits for it to end. */

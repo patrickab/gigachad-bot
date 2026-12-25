@@ -1,0 +1,84 @@
+# `src/frontend/components/content/passages/Passages.tsx`
+
+Ask about or comment on text selected in rendered content: the one primitive for it.
+
+## Directory
+
+- [`src/frontend/components/content/passages/`](../passages.md)
+
+## Imports
+
+- [`src/frontend/components/content/passages/CommentTray.tsx`](CommentTray.tsx.md)
+- [`src/frontend/components/content/passages/PassageActions.tsx`](PassageActions.tsx.md)
+- [`src/frontend/components/content/passages/PassageCards.tsx`](PassageCards.tsx.md)
+- [`src/frontend/components/content/passages/commentStore.ts`](commentStore.ts.md)
+- [`src/frontend/components/content/passages/passage.ts`](passage.ts.md)
+- [`src/frontend/components/content/passages/shownText.ts`](shownText.ts.md)
+- [`src/frontend/components/content/passages/usePassageMarks.ts`](usePassageMarks.ts.md)
+- [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
+- [`src/frontend/hooks/useEventListener.ts`](../../../hooks/useEventListener.ts.md)
+- [`src/frontend/hooks/useSelectionAction.ts`](../../../hooks/useSelectionAction.ts.md)
+
+## Imported by
+
+- [`src/frontend/components/content/pdf/pdfPassages.ts`](../pdf/pdfPassages.ts.md)
+- [`src/frontend/features/chat/ChatContainer.tsx`](../../../features/chat/ChatContainer.tsx.md)
+- [`src/frontend/features/conversation/answerPassage.ts`](../../../features/conversation/answerPassage.ts.md)
+- [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../../../features/editor/pdf/PdfAssistant.tsx.md)
+- [`src/frontend/features/latex/LatexComments.tsx`](../../../features/latex/LatexComments.tsx.md)
+- [`src/frontend/features/pi/ThreadAsk.tsx`](../../../features/pi/ThreadAsk.tsx.md)
+- [`src/frontend/features/pi/ThreadView.tsx`](../../../features/pi/ThreadView.tsx.md)
+- [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../../../features/workbench/MarkdownWorkbench.tsx.md)
+- [`src/frontend/features/workbench/Workbench.tsx`](../../../features/workbench/Workbench.tsx.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`Passages`](#interface-Passages) | function | ×5 | ×5 |  | `src/frontend/components/content/passages/Passages.tsx:64-178` |
+| [`AskProps`](#interface-AskProps) | interface | ×3 | ×3 | What an ask surface draws at the passage, `AskCard` with its own way to an answer. | `src/frontend/components/content/passages/Passages.tsx:34` |
+| [`ReadPassage`](#interface-ReadPassage) | interface | ×3 | ×3 | What a surface knows about a selected range. | `src/frontend/components/content/passages/Passages.tsx:23-29` |
+| [`PassageScopes`](usePassageMarks.ts.md#interface-PassageScopes) | re-export | ×1 | ×1 | from src/frontend/components/content/passages/usePassageMarks.ts | `src/frontend/components/content/passages/Passages.tsx:20` |
+| [`SelectedPassage`](#interface-SelectedPassage) | interface | ×1 | ×1 |  | `src/frontend/components/content/passages/Passages.tsx:31` |
+
+<a id="interface-Passages"></a>
+
+**`Passages`** · `src/frontend/components/content/passages/Passages.tsx:64-178` · function · ×5 files · ×5 uses
+
+```tsx
+export function Passages({ root, recipient, read, documentKey, scopes, onAdded, linesAt, canComment = true, renderAsk, onPoint }: PassagesProps)
+```
+
+<a id="interface-AskProps"></a>
+
+**`AskProps`** · `src/frontend/components/content/passages/Passages.tsx:34` · interface · ×3 files · ×3 uses
+
+```tsx
+export interface AskProps
+```
+
+What an ask surface draws at the passage, `AskCard` with its own way to an answer.
+
+<a id="interface-ReadPassage"></a>
+
+**`ReadPassage`** · `src/frontend/components/content/passages/Passages.tsx:23-29` · interface · ×3 files · ×3 uses
+
+```tsx
+export interface ReadPassage
+```
+
+What a surface knows about a selected range.
+
+<a id="interface-PassageScopes"></a>
+
+**`PassageScopes`** · `src/frontend/components/content/passages/Passages.tsx:20` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/components/content/passages/usePassageMarks.ts`](usePassageMarks.ts.md#interface-PassageScopes)
+
+<a id="interface-SelectedPassage"></a>
+
+**`SelectedPassage`** · `src/frontend/components/content/passages/Passages.tsx:31` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface SelectedPassage extends ReadPassage
+```

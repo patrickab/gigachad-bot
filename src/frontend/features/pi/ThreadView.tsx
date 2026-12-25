@@ -13,7 +13,7 @@
 // - Later parts plug into optional props, each absent until built: `onShell` (`!`/`!!`; absent: refused with a notice),
 //   `onSideQuestion` (/btw), `turnActions` (fork, edit), `search`, `contextBreakdown`, `aside` (factory and btw panels)
 // - A message goes through `useThreadFollowUps`, which holds it when it must wait
-// - A passage selected in an answer can be asked about (`/btw`) or commented on (a composer chip), through `PassageComments`
+// - A passage selected in an answer can be asked about (`ThreadAsk`) or commented on (sent with the next message), through `Passages`
 // - A Pi `/files` pick arriving live opens in the tab's file panel (`openFile.tsx`)
 // - The composer shows the thread's live state on every harness: its status lines (`agent-proc` stays `PiComposer`'s inline
 //   running control), its live notices after the view's own (an action runs a harness command or opens a link), and the
@@ -23,7 +23,8 @@
 
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
-import { PassageComments, passageMessage } from "@/components/content/PassageComments"
+import type { OutgoingText } from "@/hooks/useOutgoing"
+import { Passages } from "@/components/content/passages/Passages"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useMarkTabActivity, useTabShown } from "@/contexts/TabContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
@@ -31,15 +32,15 @@ import { useLoaded } from "@/hooks/useLoaded"
 import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
 import { useComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { piDraftKey } from "./composerInput"
-import { stageChip } from "@/features/conversation/composer/composerChips"
-import { commentLabel, readAnswerPassage } from "@/features/conversation/answerPassage"
+import { ThreadAsk } from "./ThreadAsk"
+import { readAnswerPassage } from "@/features/conversation/answerPassage"
 import { useOpenFile } from "@/features/editor/FilePanel"
 import {
   type LiveThreadState, type LiveNotice, type ContextUsage, type Dialog, type Harness, type ModelRef,
   type NoticeAction, type OutgoingImage, type TakenBackMessage, type ThreadCommand, type ThreadSummary, fetchThreadCommands, liveThread,
   type PiFileScope,
 } from "@/lib/client"
-import { firstNamedModel, INHERITED_MODEL, isTurnInProgress, modelRefFor, selectableHarnesses } from "@/lib/domain/threads"
+import { firstNamedModel, INHERITED_MODEL, isTurnInProgress, modelRefFor, selectableHarnesses, SKILL_CALL } from "@/lib/domain/threads"
 import { sendModeOf, withLead } from "@/lib/workbenchLead"
 import { typedPrompt } from "@/features/threads/skillText"
 import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
@@ -51,7 +52,7 @@ import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
 import { isBtwCommand, parseSideQuestion } from "./btw"
 import type { ContextBreakdown } from "./contextUsage"
 import { useLiveOpenFileRequests } from "./openFile"
-import { imageRefusal, PiComposer, returnedMessage, takenBackMessage, type Notice, type PiInsertion, type PiSubmit } from "./PiComposer"
+import { imageRefusal, PiComposer, returnedMessage, takenBackMessage, type Notice, type PiInsertion, type PiSubmit, type PiSubmitResult } from "./PiComposer"
 import { piModelOf } from "./piModels"
 import type { HarnessChoice, PiModelControls, PiPanelHeader, PiUsageStats } from "./PiTopBar"
 import { ThreadTranscript, type ThreadTranscriptSearch, type ThreadTurnActions } from "./ThreadTranscript"
@@ -180,12 +181,13 @@ function useThreadCommands(threadId: string) {
   return { commands: value ?? NO_COMMANDS, isLoading, requestCommands, awaitCommands }
 }
 
-/** `/name args` naming a listed command, as that command's call; null for any other text. */
+/** `/name args` naming a listed command, or `$name args` naming a skill the session itself offers, as that command's call; null for any other text. */
 function commandCallOf(text: string, commands: PiCommand[]): { name: string; args: string; source: PiCommand["source"] } | null {
-  const match = /^\/(\S+)\s*([\s\S]*)$/.exec(text.trim())
-  const command = match && commands.find(({ name }) => name === match[1])
-  if (!command) return null
-  return { name: command.name, args: match[2], source: command.source }
+  const match = /^([/$])(\S+)\s*([\s\S]*)$/.exec(text.trim())
+  const called = match && (match[1] === "$" ? `skill:${match[2]}` : match[2])
+  const command = commands.find(({ name }) => name === called)
+  if (!match || !command) return null
+  return { name: command.name, args: match[3], source: command.source }
 }
 
 /** A live notice as a composer notice; its action runs `runCommand` (a `command` action) or opens its link in a new tab. */
@@ -255,6 +257,7 @@ export interface ThreadViewProps {
   /** Submitted once the thread is read (a new thread's first message) and reported through `onFirstSubmitted`; a failed one goes into the composer. */
   firstSubmit?: PiSubmit | null
   onFirstSubmitted?: () => void
+  outgoing?: OutgoingText | null
   /** Runs a `!` (`context` true: the next message's context) or `!!` command; absent, shell commands are refused. */
   onShell?: (command: string, context: boolean) => Promise<void>
   /** Takes a `/btw` side question and its images instead of the thread; rejects when it was not delivered. */
@@ -276,7 +279,7 @@ export interface ThreadViewProps {
  */
 export function ThreadView({
   threadId, cwd, files, layout = "docked", renderHeader, composerLeading, composerTrailing, insertion, onInserted, lead, onLeadSent,
-  firstSubmit = null, onFirstSubmitted, onShell, onSideQuestion, turnActions, search,
+  firstSubmit = null, onFirstSubmitted, outgoing = null, onShell, onSideQuestion, turnActions, search,
   contextBreakdown, aside,
 }: ThreadViewProps) {
   const openFile = useOpenFile()
@@ -371,33 +374,40 @@ export function ThreadView({
     return false
   }
 
-  /** Send `text` as the command or message it is; false when it was refused. */
-  const sendPrompt = async (text: string, images: OutgoingImage[], mode: PiSubmit["mode"]): Promise<boolean> => {
+  /** Send `fullText` as the message it is, or as the command it is without the waiting comments; false when it was refused. */
+  const sendPrompt = async (fullText: string, images: OutgoingImage[], mode: PiSubmit["mode"], textWithoutComments = fullText): Promise<PiSubmitResult> => {
     const hasImages = images.length > 0
-    const isSlashText = text.trim().startsWith("/")
+    const isCall = fullText.trim().startsWith("/") || SKILL_CALL.test(fullText)
     // Without images an unreadable list leaves the text a message; with them it could name an extension command, which takes none
-    const listed = !isSlashText ? NO_COMMANDS : await awaitCommands().catch((reason: unknown) => {
+    const listed = !isCall ? NO_COMMANDS : await awaitCommands().catch((reason: unknown) => {
       if (hasImages) throw reason
       return NO_COMMANDS
     })
-    const commandCall = commandCallOf(text, listed)
+    const called = commandCallOf(fullText, listed)
+    // A command is no message to the agent, a skill's call is
+    const isCommand = called !== null && called.source !== "skill"
+    const text = isCommand ? textWithoutComments : fullText
+    const commandCall = isCommand ? commandCallOf(text, listed) : called
+    const sent: PiSubmitResult = text === fullText ? true : "withoutComments"
     if (commandCall && !hasImages) {
       await actions.command(commandCall.name, commandCall.args)
-      return true
+      return sent
     }
     if (commandCall?.source === "extension") return refuseImages(`/${commandCall.name}`)
     // A led command would no longer open the message, and so not be expanded
     const isLeadOwed = !commandCall && lead !== sentLead.current
     const ledText = withLead(text, isLeadOwed ? lead : undefined)
-    await followUps.send(ledText, images, sendModeOf(mode, isRunning))
+    // The session's own skill is unknown to the library: Pi expands it by its full name
+    const sentText = commandCall?.source === "skill" ? `/${commandCall.name} ${commandCall.args}`.trimEnd() : ledText
+    await followUps.send(sentText, images, sendModeOf(mode, isRunning))
     if (ledText !== text) {
       sentLead.current = lead ?? null
       onLeadSent?.()
     }
-    return true
+    return sent
   }
 
-  const submit = async ({ action, images, mode }: PiSubmit): Promise<boolean> => {
+  const submit = async ({ action, images, mode, textWithoutComments }: PiSubmit): Promise<PiSubmitResult> => {
     setNotice(null)
     markActivity()
     try {
@@ -409,11 +419,12 @@ export function ThreadView({
       }
       const outgoing = images.map(({ mimeType, data }) => ({ mimeType, data }))
       if (onSideQuestion && isBtwCommand(action.text)) {
-        if (outgoing.length > 0 && parseSideQuestion(action.text) === null) return refuseImages("/btw without a question")
-        await onSideQuestion(action.text, outgoing)
-        return true
+        const question = textWithoutComments ?? action.text
+        if (outgoing.length > 0 && parseSideQuestion(question) === null) return refuseImages("/btw without a question")
+        await onSideQuestion(question, outgoing)
+        return question === action.text ? true : "withoutComments"
       }
-      return await sendPrompt(action.text, outgoing, mode)
+      return await sendPrompt(action.text, outgoing, mode, textWithoutComments)
     } catch (reason) {
       showError(reason)
       return false
@@ -433,6 +444,15 @@ export function ThreadView({
     isFirstSent.current = true
     void submitFirst(firstSubmit)
   }, [firstSubmit, isLoaded])
+
+  const submitOutgoing = useEffectEvent(async ({ text, claim, onSettled }: OutgoingText) => {
+    if (claim()) onSettled(await submit({ action: { kind: "prompt", text }, images: [], mode: "steer" }) !== false)
+  })
+  useEffect(() => {
+    if (!outgoing || !isLoaded) return
+    const soon = window.setTimeout(() => void submitOutgoing(outgoing))
+    return () => window.clearTimeout(soon)
+  }, [outgoing, isLoaded])
 
   /** Put `messages` into the composer as one insertion: it holds one at a time, a second would replace the first. */
   const editTakenBack = (messages: TakenBackMessage[]) => {
@@ -483,12 +503,12 @@ export function ThreadView({
           interactive
         />
         {column && (
-          <PassageComments
+          <Passages
             key={threadId}
             root={column}
+            recipient={piDraftKey(threadId)}
             read={readAnswerPassage}
-            onComment={(passage, note) => stageChip(piDraftKey(threadId), { label: commentLabel(note), text: passageMessage(passage, note) })}
-            onAsk={onSideQuestion && ((passage, question) => onSideQuestion(`/btw ${passageMessage(passage, question)}`, []))}
+            renderAsk={(ask) => <ThreadAsk {...ask} threadId={() => Promise.resolve(threadId)} />}
           />
         )}
         <ComposerDock dock={dock}>

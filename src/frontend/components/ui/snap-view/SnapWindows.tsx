@@ -3,9 +3,10 @@
 // - Dropped with its top edge on the top bar a view becomes a tab, with its right edge at the window's a tab of the side panel, with its left edge there it fills the sidebar; each also has a button
 // - While it is dragged, the shape of where it would land shows over a target, and near one the frame stretches towards it. The content is stretched as a picture and laid out once, for where it lands
 // - Let go over a target, a frame with the content springs from the window to its new place
+// - A view pulled out of a dock or tab opens as a window in the middle of its drag (`freeDrag`), which the window carries on
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import { animate, motion, useMotionValue, useReducedMotion, type MotionStyle } from "framer-motion"
 import { Maximize2, PanelLeft, PanelRight } from "lucide-react"
 import { FloatingPanel } from "@/components/ui/FloatingWindow"
@@ -13,9 +14,9 @@ import { useStore } from "@/hooks/useStore"
 import { capturePointerDrag } from "@/lib/pointer"
 import { cn } from "@/lib/utils"
 import { snapViewKind, type SnapViewKind } from "./defineSnapView"
-import { detachOutline } from "./detachDrag"
-import { BAR_PX, CARD_RADIUS_PX, FRAME_RESIZE_TICKS, VIEW_CARD_CLASS } from "./frame"
-import { DROP_TARGETS, LAND_SPRING, landingPlaces, magnetAt, PULL_SPRING, type DropTarget } from "./magnet"
+import { freeDrag } from "./detachDrag"
+import { BAR_PX, FRAME_RESIZE_TICKS, VIEW_CARD_CLASS } from "./frame"
+import { DROP_TARGETS, LANDING, landingPlaces, magnetAt, PULL_SPRING, type DropTarget } from "./magnet"
 import { dockView, MIN_VIEW_SIZE, openViews, placeView, type OpenView, type SnapRect } from "./openViews"
 import { BarButton, SnapBar } from "./SnapBar"
 import { SnapSlot } from "./SnapContent"
@@ -28,6 +29,7 @@ const KEPT_IN_VIEW_PX = 120
 /** The faint shape of where a view would land. */
 const LANDING_CLASS = "absolute rounded-2xl border border-ink/10 bg-ink/5"
 
+const movedBy = (start: SnapRect, dx: number, dy: number): SnapRect => ({ ...start, x: start.x + dx, y: start.y + dy })
 const boxOf = ({ x, y, width, height }: SnapRect) => ({ left: x, top: y, width, height })
 
 function SnapWindow({ view, kind, level, onLand, onDragOver }: {
@@ -61,13 +63,18 @@ function SnapWindow({ view, kind, level, onLand, onDragOver }: {
     return box ? { x: box.left, y: box.top, width: box.width, height: box.height } : view.rect
   }
 
-  /** Follow the pointer with the rect `rectAt` gives for its travel; one that `snaps` is taken by the edges. */
-  const drag = (event: ReactPointerEvent<HTMLElement>, cursor: string, rectAt: (start: SnapRect, dx: number, dy: number) => SnapRect, snaps: boolean) => {
-    if (event.button !== 0) return
-    event.preventDefault()
-    const start = currentRect()
-    const from = { x: event.clientX, y: event.clientY }
-    let last: SnapRect | null = null
+  /** Follow the pointer, which was at `from` with the window at `start`, with the rect `rectAt` gives for its travel; one that `snaps` is taken by the edges, one that `isMoving` is no click any more. */
+  const follow = ({ handle, pointerId, from, start, cursor, rectAt, snaps, isMoving = false }: {
+    handle: HTMLElement
+    pointerId: number
+    from: { x: number; y: number }
+    start: SnapRect
+    cursor: string
+    rectAt: (start: SnapRect, dx: number, dy: number) => SnapRect
+    snaps: boolean
+    isMoving?: boolean
+  }) => {
+    let last: SnapRect | null = isMoving ? start : null
     let target: DropTarget | null = null
     let goal = 0
     const pullTo = (next: number) => {
@@ -77,7 +84,7 @@ function SnapWindow({ view, kind, level, onLand, onDragOver }: {
     }
     // A drag whose release never arrived ends here
     stopDrag.current?.()
-    stopDrag.current = capturePointerDrag(event.currentTarget, event.pointerId, {
+    stopDrag.current = capturePointerDrag(handle, pointerId, {
       pageCursor: cursor,
       onMove: (move) => {
         const dx = move.clientX - from.x
@@ -106,12 +113,29 @@ function SnapWindow({ view, kind, level, onLand, onDragOver }: {
     })
   }
 
+  const drag = (event: ReactPointerEvent<HTMLElement>, cursor: string, rectAt: (start: SnapRect, dx: number, dy: number) => SnapRect, snaps: boolean) => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    follow({ handle: event.currentTarget, pointerId: event.pointerId, from: { x: event.clientX, y: event.clientY }, start: currentRect(), cursor, rectAt, snaps })
+  }
+
+  const held = useStore(freeDrag, (free) => free?.id === view.id ? free : null)
+  const [isOpenedByDrag] = useState(() => freeDrag.get() !== null)
+  const carryOn = useEffectEvent(({ pointerId, from, rect: start, stop }: NonNullable<typeof held>) => {
+    stop()
+    follow({ handle: document.documentElement, pointerId, from, start, cursor: "grabbing", rectAt: movedBy, snaps: true, isMoving: true })
+  })
+  // Before the paint, and again when strict mode ended the drag with its first unmount
+  useLayoutEffect(() => { if (held) carryOn(held) }, [held])
+
+  const contentSize = heldSize ?? held?.rect
   const isPulledUp = side === "tab"
   const stretch = (px: number) => `calc(var(--pull) * ${px}px)`
   return (
     <FloatingPanel
       ref={panelRef}
       role="dialog"
+      isInstant={isOpenedByDrag}
       aria-label={`${kind.noun} ${title}`}
       className={cn("pointer-events-auto absolute max-h-[calc(100vh-1rem)] max-w-[calc(100vw-1rem)] shadow-none", VIEW_CARD_CLASS)}
       style={{
@@ -124,15 +148,15 @@ function SnapWindow({ view, kind, level, onLand, onDragOver }: {
       } as MotionStyle}
     >
       <div className="group/window relative flex min-h-0 flex-1 flex-col" onPointerDownCapture={() => placeView(view.id)}>
-        <SnapBar view={view} kind={kind} onPress={(event) => drag(event, "grabbing", (start, dx, dy) => ({ ...start, x: start.x + dx, y: start.y + dy }), true)}>
+        <SnapBar view={view} kind={kind} onPress={(event) => drag(event, "grabbing", movedBy, true)}>
           {kind.tabItem && <BarButton icon={Maximize2} label="Open as tab" onClick={() => onLand("tab", currentRect())} />}
           <BarButton icon={PanelLeft} label="Move to sidebar" onClick={() => onLand("sidebar", currentRect())} />
           <BarButton icon={PanelRight} label="Move to side panel" onClick={() => onLand("panel", currentRect())} />
         </SnapBar>
         <div className="relative flex min-h-0 flex-1 items-center justify-center">
-          <div className="relative size-full shrink-0" style={heldSize ? {
-            width: heldSize.width - 2, height: heldSize.height - BAR_PX - 2,
-            transform: isPulledUp ? `scaleX(calc(1 + var(--pull) * ${28 / heldSize.width}))` : `scaleY(calc(1 + var(--pull) * ${24 / (heldSize.height - BAR_PX)}))`,
+          <div className="relative size-full shrink-0" style={contentSize ? {
+            width: contentSize.width - 2, height: contentSize.height - BAR_PX - 2,
+            transform: isPulledUp ? `scaleX(calc(1 + var(--pull) * ${28 / contentSize.width}))` : `scaleY(calc(1 + var(--pull) * ${24 / (contentSize.height - BAR_PX)}))`,
           } : undefined}>
             <SnapSlot id={view.id} className="absolute inset-0" />
           </div>
@@ -165,7 +189,7 @@ function FlyingView({ flight, onLanded }: { flight: Flight; onLanded: () => void
       style={{ zIndex: 1000 }}
       initial={{ ...boxOf(from), opacity: 1 }}
       animate={{ ...boxOf(to), opacity: hasContent ? 1 : 0 }}
-      transition={LAND_SPRING}
+      transition={LANDING}
       onAnimationComplete={onLanded}
     >
       <div className="absolute inset-x-0 top-0 border-b border-divider bg-surface" style={{ height: BAR_PX }} />
@@ -188,7 +212,8 @@ export function SnapWindows({ activeTabId, onOpenAsTab, onDockInSidebar }: { act
   const showLanding = useCallback((over: DropTarget | null | undefined) => {
     setLanding((shown) => over === undefined ? null : shown?.over === over ? shown : { over, places: shown?.places ?? landingPlaces() })
   }, [])
-  const outline = useStore(detachOutline)
+  /** Where a view that popped free would be while its window is not open yet. */
+  const outline = useStore(freeDrag, (free) => free && free.id === null ? free.rect : null)
   // Drawn in a fixed order, stacked by level: moving a window's element would end its drag and its focus
   const floating = views.map((view, level) => ({ view, level, kind: snapViewKind(view.kind) })).filter(({ view }) => view.dockedIn === null)
     .sort((first, second) => first.view.id < second.view.id ? -1 : 1)
@@ -206,19 +231,12 @@ export function SnapWindows({ activeTabId, onOpenAsTab, onDockInSidebar }: { act
       {landing && (
         <div className="absolute inset-0" style={{ zIndex: views.length - 1 }} data-snap-drop={landing.over ?? "none"}>
           {DROP_TARGETS.map((target) => (
-            <div key={target} className={cn(LANDING_CLASS, "transition-opacity duration-150 motion-reduce:transition-none", landing.over === target ? "opacity-100" : "opacity-0")} style={boxOf(landing.places[target])} />
+            <div key={target} className={cn(LANDING_CLASS, "transition-opacity duration-75 motion-reduce:transition-none", landing.over === target ? "opacity-100" : "opacity-0")} style={boxOf(landing.places[target])} />
           ))}
         </div>
       )}
       {outline && (
-        <motion.div
-          data-snap-outline
-          className={LANDING_CLASS}
-          initial={boxOf(outline.docked)}
-          animate={boxOf(outline.rect)}
-          transition={reduceMotion ? { duration: 0 } : PULL_SPRING}
-          style={{ zIndex: views.length, borderRadius: CARD_RADIUS_PX }}
-        />
+        <div data-snap-outline className={LANDING_CLASS} style={{ ...boxOf(outline), zIndex: views.length }} />
       )}
       {floating.map(({ view, level, kind }) => kind && (
         <SnapWindow key={view.id} view={view} kind={kind} level={level} onLand={(target, from) => land(view, target, from)} onDragOver={showLanding} />

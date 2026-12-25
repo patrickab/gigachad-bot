@@ -20,7 +20,7 @@ The text editor of the message box, one level up, loads these three independent 
 | ---------------------------------------------------------------------- | --- |
 | [`composerHighlighting.ts`](composerEditor/composerHighlighting.ts.md) | Colours the message draft as markdown while typing and marks skills, commands and file mentions in it. |
 | [`liveMath.ts`](composerEditor/liveMath.ts.md)                         | Shows dollar-delimited formulas in the message draft rendered, and as source while the cursor touches them. |
-| [`markdownDraft.ts`](composerEditor/markdownDraft.ts.md)               | The markdown editing every CodeMirror markdown field shares: a composer's draft (ComposerEditor.tsx) and an open block… |
+| [`markdownDraft.ts`](composerEditor/markdownDraft.ts.md)               | The markdown editing setup shared by the message box and the in-place editing of rendered text. |
 | [`markdownEditing.ts`](composerEditor/markdownEditing.ts.md)           | Typing aids for the message draft: list continuation and indenting, bracket pairs, wrapping and code fences. |
 
 ## Imports from

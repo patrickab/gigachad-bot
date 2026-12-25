@@ -935,6 +935,63 @@ async def test_edit_frames_reach_the_shown_file_and_frames_that_fit_no_message_a
 
 
 @requires_nvim
+async def test_show_passage_marks_text_and_peeks_without_moving_the_cursor(neovim_home, tmp_path):
+    file = tmp_path / "a.md"
+    file.write_text("first\n" + "x\n" * 90 + "the passage\n")
+    async with _editing(file, neovim_home, _store) as session:
+        marks = "luaeval('#vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_create_namespace(\"gigachad_passage\"), 0, -1, {})')"
+        view = "[line('w0'), line('.')]"
+
+        await session.show_passage(str(file), ((91, 4), (91, 11)))
+        assert await session._rpc.request("nvim_eval", marks) == 1
+        assert (await session._rpc.request("nvim_eval", "line('w$')")) >= 92
+
+        await session.show_passage(str(file), None)
+        assert await session._rpc.request("nvim_eval", marks) == 0
+        assert await session._rpc.request("nvim_eval", view) == [1, 1]
+
+        # The user moved on while a passage showed: the view stays with them
+        await session.show_passage(str(file), ((91, 4), (91, 11)))
+        session.write_input(b"50G")
+        await _evaluates_to(session, "line('.')", 50)
+        await session.show_passage(str(file), None)
+        assert await session._rpc.request("nvim_eval", "line('.')") == 50
+
+        # Typing while a passage shows lands at the cursor, not at the passage
+        await session.show_passage(str(file), ((91, 4), (91, 11)))
+        assert await session._rpc.request("nvim_eval", "line('.')") == 92
+        session.write_input(b"iTYPED\x1b")
+        await _evaluates_to(session, "getline(50)", "TYPEDx")
+        assert await session._rpc.request("nvim_eval", "getline(92)") == "the passage"
+        await session.show_passage(str(file), None)
+        assert await session._rpc.request("nvim_eval", "line('.')") == 50
+
+        # Text that is not there any more is left alone
+        await session.show_passage(str(file), ((400, 0), (400, 3)))
+        assert await session._rpc.request("nvim_eval", marks) == 0
+
+        # A jump to the very place that is peeked at is a real one
+        await session.show_passage(str(file), ((91, 0), (91, 3)))
+        await session._rpc.request("nvim_exec_lua", "gigachad_goto_line(92, 0)", [])
+        await session.show_passage(str(file), None)
+        assert await session._rpc.request("nvim_eval", "line('.')") == 92
+
+
+@requires_nvim
+async def test_show_passage_frames_hold_back_no_key_neovim_waits_for(neovim_home, tmp_path, monkeypatch):
+    file = _notes(tmp_path)
+    async with _browsing(monkeypatch, file) as browser:
+        browser.type(b"r")
+        for _ in range(3):
+            browser.send({"type": "show_passage", "path": str(file), "first": [0, 0], "last": [0, 1]})
+        browser.type(b"Z:w\r")
+        # Far below the seconds a request to a waiting Neovim takes to give up
+        save = await asyncio.wait_for(browser.next_frame("save"), 5)
+        assert save["content"] == "Zbc\n"
+        browser.send({"type": "saved", "id": save["id"], "content": save["content"]})
+
+
+@requires_nvim
 async def test_open_file_frame_scrolls_to_its_line_and_leader_v_answers_a_forward_search_frame(neovim_home, tmp_path, monkeypatch):
     file = tmp_path / "main.tex"
     file.write_text("x\n" * 79 + "SYNCTARGET\n" + "x\n" * 20)

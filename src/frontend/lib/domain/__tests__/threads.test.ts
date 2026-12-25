@@ -1,7 +1,7 @@
 // The harness catalog's pure model rules of `lib/domain/threads.ts`: selectable harnesses, a stored Claude choice on Pi, first named model.
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { choiceOnServedHarness, firstNamedModel, selectableHarnesses } from "../threads"
+import { choiceOnServedHarness, firstNamedModel, selectableHarnesses, sessionSkillText } from "../threads"
 import type { Harness } from "../threads"
 
 const model = (id: string) => ({ id, label: id, contextWindow: null, thinkingLevels: [] })
@@ -48,5 +48,17 @@ describe("firstNamedModel", () => {
 
   it("answers the inherited default when it is the only model", () => {
     expect(firstNamedModel(harness("pi-bare", ["default"]))?.id).toBe("default")
+  })
+})
+
+describe("sessionSkillText", () => {
+  it("names a skill of the session as its harness does, and leaves every other text", () => {
+    const commands = [{ name: "skill:deploy" }]
+    expect(sessionSkillText("$deploy now", commands)).toBe("/skill:deploy now")
+    expect(sessionSkillText("$repomix now", commands)).toBe("$repomix now")
+    expect(sessionSkillText("$3d-print now", [{ name: "skill:3d-print" }])).toBe("/skill:3d-print now")
+    expect(sessionSkillText("$foo.bar", [{ name: "skill:foo.bar" }])).toBe("/skill:foo.bar")
+    expect(sessionSkillText("$100 now", [{ name: "skill:100" }])).toBe("$100 now")
+    expect(sessionSkillText("costs $deploy", commands)).toBe("costs $deploy")
   })
 })

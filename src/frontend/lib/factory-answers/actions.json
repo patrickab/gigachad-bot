@@ -800,7 +800,7 @@
                   "big",
                   "huge"
                 ],
-                "description": "The tier its coder runs on, one of the wave's roles.coder (default its last): small for easy tasks"
+                "description": "The tier its coder runs on, one of the wave's roles.coder (default its last). For coders use small tier by default for straight-forward tasks. Big tier only makes sense when subagents themselves face heavy ambiguity, cross-file tradeoffs or difficult/complicated tasks. For UI/UX always use big tier"
               },
               "role": {
                 "enum": [
@@ -890,7 +890,7 @@
             ],
             "additionalProperties": false
           },
-          "description": "With a goal: the tasks the wave starts with. model: small or big (default big), the coder's tier"
+          "description": "With a goal: the tasks the wave starts with"
         },
         "goal": {
           "type": "string",
@@ -1057,7 +1057,7 @@
                   "big",
                   "huge"
                 ],
-                "description": "The tier its coder runs on, one of the wave's roles.coder (default its last): small for easy tasks"
+                "description": "The tier its coder runs on, one of the wave's roles.coder (default its last). For coders use small tier by default for straight-forward tasks. Big tier only makes sense when subagents themselves face heavy ambiguity, cross-file tradeoffs or difficult/complicated tasks. For UI/UX always use big tier"
               },
               "role": {
                 "enum": [

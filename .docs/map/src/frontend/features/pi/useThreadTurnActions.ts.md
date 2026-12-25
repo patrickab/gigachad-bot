@@ -7,6 +7,7 @@ These are the actions on a finished turn in the transcript. Forking opens a new 
 Consumes:
 - The thread's fork, remove-turn and send actions
 - The harness capabilities `checkpoints` and `fileRestore`
+- The image URLs the transcript shows, fetched again as the data an edit sends
 
 Provides:
 - Fork always, edit only with `checkpoints`
@@ -16,6 +17,7 @@ Invariants:
 - What is offered depends on capabilities, never on the harness's name
 - A prompt's images are read before its turn is removed: the removal drops them
 - File restore is requested only with `fileRestore`: the Pi engine rejects it
+- A thread image's URL must answer the original bytes of its stated MIME type: an edit sends them to the model
 
 Facts:
 - Without `fileRestore` an edit rewinds the conversation but leaves the workspace files as they are

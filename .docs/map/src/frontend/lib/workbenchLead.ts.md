@@ -50,7 +50,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`fileLead`](#interface-fileLead) | function | ×4 | ×4 | The line that names the file at `path` to a new session in `cwd`: relative to `cwd` when inside it, else absolute. | `src/frontend/lib/workbenchLead.ts:13-15` |
 | [`projectLead`](#interface-projectLead) | function | ×2 | ×2 | The line that names a LaTeX project to a new session in `cwd`: its folder (relative to `cwd` when inside it, else… | `src/frontend/lib/workbenchLead.ts:18-21` |
-| [`withLead`](#interface-withLead) | function | ×2 | ×2 | `text` led by `lead` and a blank line, unless there is no lead or `text` is a Pi command (`/name`), which must stay… | `src/frontend/lib/workbenchLead.ts:57-60` |
+| [`withLead`](#interface-withLead) | function | ×2 | ×2 | `text` led by `lead` and a blank line, unless there is no lead or `text` calls a command (`/name`) or a skill… | `src/frontend/lib/workbenchLead.ts:57-60` |
 | [`canvasLead`](#interface-canvasLead) | function | ×1 | ×1 | The line that names canvas `key` to a new session: its file name. The session sees the canvas through screenshots only. | `src/frontend/lib/workbenchLead.ts:24-26` |
 | [`hasFileMoved`](#interface-hasFileMoved) | function | ×1 | ×1 | Whether the file moved away from the shown thread since it was last told the file's path. | `src/frontend/lib/workbenchLead.ts:42-44` |
 | [`holdsUserMessage`](#interface-holdsUserMessage) | function | ×1 | ×1 | Whether the transcript `items` hold a user message, so their thread already got the lead naming the file. | `src/frontend/lib/workbenchLead.ts:47-49` |
@@ -87,7 +87,7 @@ The line that names a LaTeX project to a new session in `cwd`: its folder (relat
 export function withLead(text: string, lead: string | undefined): string
 ```
 
-`text` led by `lead` and a blank line, unless there is no lead or `text` is a Pi command (`/name`), which must stay first.
+`text` led by `lead` and a blank line, unless there is no lead or `text` calls a command (`/name`) or a skill (`$name`), which must stay first.
 
 <a id="interface-canvasLead"></a>
 
