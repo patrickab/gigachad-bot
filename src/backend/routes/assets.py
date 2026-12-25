@@ -1,6 +1,7 @@
 """Authenticated byte serving for stored assets, always scoped to the requesting user's store.
 
-``fileviewer.StoredAsset`` answers revalidations and byte ranges without reading the whole content.
+``fileviewer.StoredAsset`` answers revalidations and byte ranges without reading the whole content, and sandboxes
+everything but PDFs through ``http_plumbing.content_policy``.
 """
 
 from fastapi import APIRouter, Depends, Request, Response

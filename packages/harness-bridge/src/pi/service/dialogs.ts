@@ -2,7 +2,7 @@
 // (capability `dialogs`), and the status lines and notices it emits as `status` / `notice` items (`statusItems`).
 // - Pi asks and shows these over `extension_ui_request` events (contract `pi-facts`), observed on every live session
 //   (`LiveSession.observe`). None of them is an entry of the session file: everything here lives in the service's
-//   memory, so a service restart forgets open dialogs, status lines and notices
+//   memory (notices in `sessions.ts`), so a service restart forgets open dialogs, status lines and notices
 // - Dialogs: Pi's `select`, `confirm`, `input` and `editor` (an `input` with `multiline`), announced as
 //   `dialog.requested`; `requestId` = JSON `[session, Pi's request id]`. Answered with Pi's `extension_ui_response`
 //   (Pi sends no response record). Each ends with exactly one `dialog.ended`: `answered` / `cancelled` by
@@ -14,12 +14,12 @@
 //   Pi process that set a line ends, its lines are cleared the same way (its extensions are gone; a new process sets
 //   its own), so a session whose process closed shows no status item until a new process sets one. A cleared key
 //   keeps its item, so setting it again updates the same id
-// - Notices: Pi's `notify`, one `notice` item each, kept for the service's life
-// - Transcript (`Sessions.addTranscriptItems`): after the conversation's items, the notices in order, then the status
-//   lines set now (cleared ones left out)
+// - Notices: Pi's `notify`, one `notice` item each, handed to `Sessions.addNotice`: the one list that keeps them in
+//   the order raised among the service's own notices
+// - Transcript (`Sessions.addTranscriptItems`): the status lines set now (cleared ones left out), after the notices
 // - `turn` of an item: the turn running when it arrived, else the empty key (a line set between turns names no turn)
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `DIALOG_METHODS`. Works with `sessions.ts`
-// (live sessions, turn ends, transcript) and `liveSession.ts` (Pi events, `send`, `onExit`).
+// (live sessions, turn ends, notices, transcript) and `liveSession.ts` (Pi events, `send`, `onExit`).
 import {
   EngineError,
   type DialogAnswer,
@@ -50,7 +50,6 @@ const NO_TURN_KEY = "";
 const NOTICE_LEVELS = ["info", "warning", "error"] as const;
 
 type StatusItem = Extract<TranscriptItem, { type: "status" }>;
-type NoticeItem = Extract<TranscriptItem, { type: "notice" }>;
 type DialogOutcome = Extract<EngineEvent, { type: "dialog.ended" }>["outcome"];
 type PiDialogResponse = { value: string } | { confirmed: boolean } | { cancelled: true };
 
@@ -86,7 +85,6 @@ class ExtensionUi {
   /** By `requestId`, in the order Pi asked them. */
   private readonly openDialogs = new Map<string, OpenDialog>();
   private readonly statusLinesBySession = new Map<SessionId, Map<string, StatusLine>>();
-  private readonly noticesBySession = new Map<SessionId, NoticeItem[]>();
 
   constructor(
     private readonly api: ServiceApi,
@@ -98,10 +96,9 @@ class ExtensionUi {
       live.onExit(() => this.processEnded(live));
     });
     sessions.onTurnEnded((id) => this.cancelDialogsOfEndedTurns(id));
-    sessions.addTranscriptItems((id) => this.transcriptItemsOf(id));
+    sessions.addTranscriptItems((id) => this.shownStatusItemsOf(id));
     sessions.onSessionDeleted((id) => {
       this.statusLinesBySession.delete(id);
-      this.noticesBySession.delete(id);
     });
   }
 
@@ -198,25 +195,12 @@ class ExtensionUi {
 
   private raiseNotice(live: LiveSession, event: PiRecord): void {
     const level = NOTICE_LEVELS.find((candidate) => candidate === event.notifyType) ?? "info";
-    const item: NoticeItem = {
-      id: `notice:${crypto.randomUUID()}`,
-      turn: turnOf(live),
-      at: new Date().toISOString(),
-      type: "notice",
-      origin: { kind: "harness" },
-      level,
-      text: String(event.message ?? ""),
-    };
-    const notices = this.noticesBySession.get(live.id) ?? [];
-    notices.push(item);
-    this.noticesBySession.set(live.id, notices);
-    this.appendEvent(live.id, { type: "item.added", item });
+    this.sessions.addNotice(live.id, turnOf(live), level, String(event.message ?? ""));
   }
 
-  private transcriptItemsOf(id: SessionId): TranscriptItem[] {
-    const notices = this.noticesBySession.get(id) ?? [];
+  private shownStatusItemsOf(id: SessionId): StatusItem[] {
     const statusItems = [...(this.statusLinesBySession.get(id)?.values() ?? [])].map((line) => line.item);
-    return [...notices, ...statusItems.filter((item) => item.text !== null)];
+    return statusItems.filter((item) => item.text !== null);
   }
 
   private appendEvent(
@@ -224,7 +208,7 @@ class ExtensionUi {
     event:
       | { type: "dialog.requested"; request: DialogRequest }
       | { type: "dialog.ended"; requestId: string; outcome: DialogOutcome }
-      | { type: "item.added" | "item.updated"; item: TranscriptItem },
+      | { type: "item.added" | "item.updated"; item: StatusItem },
   ): void {
     this.api.appendEvent({ ...event, session, at: new Date().toISOString() });
   }

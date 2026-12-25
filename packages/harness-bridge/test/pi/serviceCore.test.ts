@@ -1,11 +1,12 @@
 // The Pi service core on throwaway directories: one detached service per state dir, the request protocol with
-// `EngineError` carried whole, the protocol version's replacement rule and the durable event log with scoped cursors.
+// `EngineError` carried whole, the replacement rules (protocol version, sources) and the durable event log with scoped
+// cursors.
 // Methods and events come from `serviceCoreModule.ts`, loaded into the service as an extra module; the turns that keep
 // a service from being replaced run on the fake Pi.
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -27,7 +28,7 @@ import { connectService, stopService, type RunningServiceOnly, type ServiceClien
 import type { EventScope, LoggedEvent } from "../../src/pi/service/eventLog";
 import { servicePaths } from "../../src/pi/service/paths";
 import { PROTOCOL_VERSION, SESSION_METHODS } from "../../src/pi/service/protocol";
-import type { ServiceLaunch } from "../../src/pi/service/server";
+import { runService, type ServiceLaunch } from "../../src/pi/service/server";
 import type { CreateSessionInput } from "../../src/pi/service/sessions";
 import { TURN_CONTROL_METHODS, type Delivery, type SendInput } from "../../src/pi/service/turnControl";
 import { SessionWriterLocks } from "../../src/pi/service/writerLock";
@@ -70,12 +71,36 @@ function connect(launch: ServiceLaunch, runningServiceOnly?: RunningServiceOnly)
   return connection;
 }
 
+function connectReplacingOutdatedSources(launch: ServiceLaunch): Promise<ServiceClient> {
+  const connection = connectService(launch, undefined, true);
+  openConnections.push(connection);
+  return connection;
+}
+
+/** The launch with one more source, which gives its service another fingerprint; rewriting `source` changes it again. */
+async function withExtraSource(launch: ServiceLaunch): Promise<{ launch: ServiceLaunch; source: string }> {
+  const source = join(launch.agentDir, "extraSource.ts");
+  await writeFile(source, "export default () => {};\n");
+  return { launch: { ...launch, extraModules: [TEST_MODULE, source] }, source };
+}
+
 async function serviceProcessesOf(directory: string): Promise<string[]> {
   const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
     if (error.code === 1) return { stdout: "" };
     throw error;
   });
   return stdout.split("\n").filter((line) => line !== "");
+}
+
+/** Leaves the socket file of a process that was killed while it listened. */
+async function leaveStaleSocket(socketPath: string): Promise<void> {
+  const listenAndDie = `require("node:net").createServer().listen(process.argv[1], () => process.kill(process.pid, "SIGKILL"))`;
+  await execFileAsync(process.execPath, ["-e", listenAndDie, socketPath]).catch(() => {});
+  if (!existsSync(socketPath)) throw new Error(`No stale socket was left at ${socketPath}`);
+}
+
+async function waitUntil(isReached: () => boolean): Promise<void> {
+  while (!isReached()) await Bun.sleep(10);
 }
 
 function isProcessAlive(pid: number): boolean {
@@ -206,6 +231,44 @@ describe("Pi service core", () => {
     expect(await serviceProcessesOf(launch.stateDir)).toEqual([String(first.service.pid)]);
     await stopService(launch.stateDir);
     expect(await serviceProcessesOf(launch.stateDir)).toEqual([]);
+  });
+
+  test("concurrent starts over a stale socket file give exactly one serving service", async () => {
+    const { agentDir, stateDir, piCommand } = await newLaunch();
+    await mkdir(stateDir);
+    await leaveStaleSocket(servicePaths(stateDir).socket);
+    const start = () => runService({ agentDir, stateDir, piCommand }, [], PROTOCOL_VERSION);
+
+    const outcomes = await Promise.all([start(), start(), start(), start()]);
+    const serving = outcomes.filter((outcome) => outcome !== "already_running");
+    await Promise.all(serving.map((service) => service.stop()));
+
+    expect(serving.length).toBe(1);
+  });
+
+  test("a client that starts a service while the previous one shuts down gets the new one, whose socket stays", async () => {
+    const launch = await throwawayLaunch();
+    const { socket, log } = servicePaths(launch.stateDir);
+    const mayFinishStop = join(launch.agentDir, "may-finish-stop");
+    const previous = await connect(launch);
+    await previous.call("test.holdStop", { untilFileExists: mayFinishStop });
+    const previousStopped = stopService(launch.stateDir);
+    await waitUntil(() => !existsSync(socket));
+    const logSizeAtStart = statSync(log).size;
+
+    const starting = connect(launch);
+    const hasStartedServiceReported = () => statSync(log).size > logSizeAtStart;
+    await waitUntil(hasStartedServiceReported);
+    const isServedDuringShutdown = existsSync(socket);
+    await writeFile(mayFinishStop, "");
+    await previousStopped;
+    const next = await starting;
+
+    expect(isServedDuringShutdown).toBe(false);
+    expect(next.service.pid).not.toBe(previous.service.pid);
+    expect(existsSync(socket)).toBe(true);
+    expect(await next.call("test.echo", "served")).toBe("served");
+    expect(await serviceProcessesOf(launch.stateDir)).toEqual([String(next.service.pid)]);
   });
 
   test("a method's EngineError arrives with every field", async () => {
@@ -350,6 +413,55 @@ describe("Pi service core", () => {
     expect(newer.service.protocolVersion).toBe(PROTOCOL_VERSION);
     expect(isProcessAlive(older.service.pid)).toBe(false);
     expect((await openIterationEnd).code).toBe("unavailable");
+  });
+
+  test("an idle service started from other sources is replaced only with the option, one from the same sources stays", async () => {
+    const launch = await throwawayLaunch();
+    const { launch: otherSourcesLaunch } = await withExtraSource(launch);
+    const first = await connect(otherSourcesLaunch);
+
+    const withoutOption = await connect(launch);
+    const withOption = await connectReplacingOutdatedSources(launch);
+    const again = await connectReplacingOutdatedSources(launch);
+
+    expect(withoutOption.service.pid).toBe(first.service.pid);
+    expect(withOption.service.pid).not.toBe(first.service.pid);
+    expect(isProcessAlive(first.service.pid)).toBe(false);
+    expect(again.service.pid).toBe(withOption.service.pid);
+  });
+
+  test("a service started from other sources is kept while its turn runs and replaced by a connect after it", async () => {
+    const launch = { ...(await throwawayLaunch()), piCommand: fakePiNativeCommand() };
+    const { launch: otherSourcesLaunch } = await withExtraSource(launch);
+    const first = await connect(otherSourcesLaunch);
+    const session = await createFakePiSession(first, launch.agentDir);
+    const turn = await sendTurn(first, session, revealSteer(), "send");
+
+    const duringTurn = await connectReplacingOutdatedSources(launch);
+    await sendTurn(first, session, "finish the turn", "steer");
+    const turnResult = await first.call<TurnResult>(TURN_CONTROL_METHODS.awaitTurn, { turn });
+    const afterTurn = await connectReplacingOutdatedSources(launch);
+
+    expect(duringTurn.service.pid).toBe(first.service.pid);
+    expect(turnResult.status).toBe("completed");
+    expect(afterTurn.service.pid).not.toBe(first.service.pid);
+  });
+
+  test("a client whose own sources are no longer those on disk keeps an idle service with another fingerprint", async () => {
+    const { launch, source } = await withExtraSource(await throwawayLaunch());
+    const beforeChange = await connectReplacingOutdatedSources(launch);
+    await writeFile(source, "export default () => {}; // changed\n");
+    await stopService(launch.stateDir);
+
+    const startedByOutdatedClient = await connectReplacingOutdatedSources(launch);
+    const again = await connectReplacingOutdatedSources(launch);
+    await stopService(launch.stateDir);
+    const olderProtocol = await connect({ ...launch, protocolVersion: PROTOCOL_VERSION - 1 });
+    const onOlderProtocol = await connectReplacingOutdatedSources(launch);
+
+    expect(startedByOutdatedClient.service.sourceFingerprint).not.toBe(beforeChange.service.sourceFingerprint);
+    expect(again.service.pid).toBe(startedByOutdatedClient.service.pid);
+    expect(onOlderProtocol.service.pid).toBe(olderProtocol.service.pid);
   });
 
   test("A running turn and a held message each keep the service from being replaced", async () => {

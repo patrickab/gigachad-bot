@@ -3,6 +3,8 @@
 // - Forwards the request and reads the answer as they are; no field is validated, added or dropped.
 // - The gateway answers 200 to a stream before it asks the provider, so a provider's refusal of a streamed request
 //   arrives as a role-only chunk and a `StreamFailure`, not as a rejection.
+// - A gateway that refuses the connection never saw the request, so the services are started again and it is sent once more.
+//   A connection lost later is not repeated: the provider may already have answered it.
 // - Works with `services.ts` (finding, starting and stopping OMP) and `chunks.ts` (the SSE answer).
 import { type Completer, CompletionError, type CompletionResult } from "../contract";
 import { readChunks } from "./chunks";
@@ -37,6 +39,10 @@ function parseJson(text: string): unknown {
   }
 }
 
+function isConnectionRefused(error: unknown): boolean {
+  return error instanceof Error && "code" in error && error.code === "ECONNREFUSED";
+}
+
 /** The gateway's non-2xx answer: its status, and its body whole when that is JSON. */
 async function upstreamError(response: Response): Promise<CompletionError> {
   const text = await response.text();
@@ -55,12 +61,19 @@ export function createOmpBridge({ addresses, environment = process.env }: OmpBri
   return {
     async complete(request, signal): Promise<CompletionResult> {
       signal.throwIfAborted();
-      const token = await untilAborted(services.start(), signal);
-      const response = await fetch(`http://${omp.gatewayBind}/v1/chat/completions`, {
-        method: "POST",
-        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-        body: JSON.stringify(request),
-        signal,
+      const send = async (start: Promise<string>) => {
+        const token = await untilAborted(start, signal);
+        return fetch(`http://${omp.gatewayBind}/v1/chat/completions`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+          body: JSON.stringify(request),
+          signal,
+        });
+      };
+      const start = services.start();
+      const response = await send(start).catch((error: unknown) => {
+        if (signal.aborted || !isConnectionRefused(error)) throw error;
+        return send(services.restart(start));
       });
       if (!response.ok) throw await upstreamError(response);
       if (!request.stream) return { type: "completion", completion: await response.json() };

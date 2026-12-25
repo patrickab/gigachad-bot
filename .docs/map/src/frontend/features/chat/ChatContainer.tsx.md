@@ -2,7 +2,7 @@
 
 The chat view: the conversation's question and answer pairs, the floating composer and attachment previews.
 
-Turns a tab's message list into the turns of the shared conversation column and places the composer over it. It also scrolls to and highlights a search hit when the chat was opened from one. Sending, editing and saving are the caller's; this file only reports them.
+Turns a tab's message list into the turns of the shared conversation column and places the composer over it. It also scrolls to and highlights a search hit when the chat was opened from one, and lets the reader comment on a selected answer passage. Sending, editing and saving are the caller's; this file only reports them.
 
 Consumes:
 - The chat's messages, streaming state and callbacks from the tab
@@ -12,6 +12,7 @@ Consumes:
 Provides:
 - The complete chat surface of a tab
 - A failed history load told in the column, with a retry
+- Comments on selected answer passages, staged as chips on the chat's draft
 - The contract for revealing a pair or a search hit in a chat
 
 Invariants:
@@ -21,7 +22,7 @@ Invariants:
 - The search highlight must match like the backend's chat search: the query verbatim, case-insensitive, counted by ordinal
 
 State:
-- Open preview, wide mode and the settled reveal in component state; wide mode is held here because the column remounts per chat
+- Open preview, wide mode, the column element and the settled reveal in component state; wide mode is held here because the column remounts per chat
 
 Facts:
 - While the history is missing the composer is disabled and refuses a send
@@ -32,6 +33,7 @@ Facts:
 - A send the caller refuses with `false` leaves the text in the composer and does not scroll
 - A loading history keeps the composer at the bottom, since its empty message list must not show the empty state
 - A text attachment's preview waits for the fresh file, because Neovim starts from the text it is given; PDFs and images open at once
+- Passages can be commented only when the caller gives a draft key, which holds the comments
 
 ## Directory
 

@@ -1,9 +1,12 @@
 """Trusted Tailnet identity and browser-device registration.
 
 - Tailscale Serve injects `Tailscale-User-Login` and, for granted users, `Tailscale-App-Capabilities` (`--accept-app-caps`)
-- Serve strips client-sent copies of both, and the backend listens on loopback only, so neither can be forged from the tailnet
-- The identity comes from the network, not a cookie: any page the user opens carries it, so `host_access_only` also refuses
-  requests of other sites (`backend.websocket_origin`)
+- Serve strips client-sent copies of both, and the backend listens on loopback only, so neither can be forged from the tailnet.
+  A web page that reaches the loopback port under a name of its own could forge them: `backend.websocket_origin` refuses its
+  requests by their `Host` before they get here
+- Development has no Serve: a request without a login acts as `GIGACHAD_DEV_USER`, but only when its `Host` names localhost
+- The identity comes from the network, not a cookie: any page the user opens carries it. The app refuses untrusted origins for
+  every route (`backend.websocket_origin`), `host_access_only` also requests without `Origin` that another site sent
 """
 
 from __future__ import annotations
@@ -11,13 +14,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 import os
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends, Header, HTTPException
 from fastapi.params import Depends as DependsMarker
 from starlette.requests import HTTPConnection
 
-from backend.websocket_origin import CROSS_SITE_REFUSED, is_sent_by_another_site
+from backend.websocket_origin import CROSS_SITE_REFUSED, is_loopback_url, is_sent_by_another_site
 from config import is_development
 from lib.identity_store import resolve_user
 from lib.postgres_pool import get_postgres_pool
@@ -36,8 +40,18 @@ class RequestIdentity:
 
 
 def development_login() -> str | None:
-    """The login every local request acts as, None outside a development checkout."""
+    """The login of local requests (`request_login`), None outside a development checkout."""
     return os.environ.get("GIGACHAD_DEV_USER") if is_development() else None
+
+
+def request_login(tailscale_login: str | None, host: str | None) -> str | None:
+    """The Tailscale login, else the development login when the `Host` header names localhost.
+
+    The development login needs no proof, so a foreign name that resolves to loopback (DNS rebinding) must not get it.
+    """
+    if tailscale_login:
+        return tailscale_login
+    return development_login() if is_loopback_url(f"//{host}") else None
 
 
 def is_host_capability_granted(capabilities_header: str | None) -> bool:
@@ -60,9 +74,10 @@ def get_request_identity(
     tailscale_login: str | None = Header(default=None, alias="Tailscale-User-Login"),
     capabilities_header: str | None = Header(default=None, alias=CAPABILITIES_HEADER),
     device_id: str | None = Header(default=None, alias="X-Device-Id"),
+    host: Annotated[str | None, Header(include_in_schema=False)] = None,
 ) -> RequestIdentity:
-    """Resolve a proxy-injected Tailscale login to one database user."""
-    login = tailscale_login or development_login()
+    """Resolve the request's login (`request_login`) to one database user."""
+    login = request_login(tailscale_login, host)
     if not login:
         raise HTTPException(status_code=401, detail="Tailscale identity is required")
     # EventSource cannot send headers, so a device id is optional: it only labels
@@ -85,7 +100,7 @@ def host_denied(feature: str) -> str:
 
 def host_access_only(feature: str) -> DependsMarker:
     """Router dependency for features that act on the machine owner's host: refuses logins without the host capability and
-    requests a page of another site sent."""
+    requests without `Origin` that a page of another site sent (the app itself refuses untrusted origins)."""
 
     def require_host_access(connection: HTTPConnection, identity: RequestIdentity = Depends(get_request_identity)) -> None:
         if not identity.has_host_access:

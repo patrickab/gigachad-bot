@@ -9,8 +9,11 @@
  *
  * Calls pass through unreshaped apart from the contract's JSON
  * forms: base64 image data in and out, `ReadonlySet` out as an array, `undefined` out as `null`. The engine connects on first
- * use and again after it failed `unavailable`. It never starts or replaces the engine service, whose turns would end with
- * genai-host's next restart: the keeper (`piService.ts`) does, and a call made while no service runs waits for it.
+ * use; all threads share that connection. A failed call keeps it, whatever its code: closing it would fail the other threads'
+ * calls and streams. It is forgotten, and the next use connects anew, when connecting failed or an event stream failed
+ * `unavailable`: the engine's client reopens a lost socket for calls only. It never starts or replaces the
+ * engine service, whose turns would end with genai-host's next restart: the keeper (`piService.ts`) does, and a call made
+ * while no service runs waits for it.
  * Every method passes through: a harness lacking a capability is refused `unsupported` by the engine itself. An error
  * body carries `capability`, `field` and `harness` when the `EngineError` has them.
  *
@@ -145,7 +148,7 @@ export type EngineBridge = {
   upgrade(request: Request, url: URL, server: SocketUpgrader): Response | undefined;
   websocket: Pick<WebSocketHandler<EngineSocketData>, "open" | "message" | "close">;
   /**
-   * The bridge's connection as an `Engine`: each call connects on first use and reconnects after `unavailable`.
+   * The bridge's connection as an `Engine`: each call connects on first use, and again after connecting failed.
    * Only the methods of `POST /engine/call` and `image`; `events`, `capabilities` and `close` are absent.
    */
   connection: Engine;
@@ -169,8 +172,8 @@ async function connectPiThreads(): Promise<Engine> {
 }
 
 /**
- * A bridge over `connect`, called lazily on first use and again after the engine failed `unavailable`; roles are read
- * from `rolesDirectory`; `globalPlaceFile` is the global place file (undefined: harness-bridge's default, null: none);
+ * A bridge over `connect`, called lazily on first use and again after it failed or an event stream failed `unavailable`;
+ * roles are read from `rolesDirectory`; `globalPlaceFile` is the global place file (undefined: harness-bridge's default, null: none);
  * `pinnedModel` replaces the model of every thread start and model change, with a thinking level it has;
  * `factoryGrants` holds agent-factory's grants; `configVersions` each thread's last applied config version
  * (default: in memory); `ownThreadsFile` lists the only threads that may be changed (unset or empty: every thread may);
@@ -205,14 +208,16 @@ export function createEngineBridge({
   let sessionDeleted: ((session: SessionId) => void) | undefined;
 
   function engine(): Promise<Engine> {
-    connection ??= connect();
-    return connection;
+    if (connection) return connection;
+    const opening = connect();
+    connection = opening;
+    opening.catch(() => forgetConnection(opening));
+    return opening;
   }
 
-  /** Forget the connection after an `unavailable`, so the next use reconnects. */
-  function noteFailure(error: unknown): void {
-    if (!(error instanceof EngineError) || error.code !== "unavailable" || !connection) return;
-    const failed = connection;
+  /** Close `failed` and let the next use reconnect; a newer connection stays. */
+  function forgetConnection(failed: Promise<Engine>): void {
+    if (connection !== failed) return;
     connection = undefined;
     void failed.then((stale) => stale.close()).catch(() => undefined);
   }
@@ -221,7 +226,6 @@ export function createEngineBridge({
     try {
       return await produce();
     } catch (error) {
-      noteFailure(error);
       if (!(error instanceof EngineError)) throw error;
       return errorResponse(error);
     }
@@ -360,14 +364,7 @@ export function createEngineBridge({
     get(_target, method) {
       const isServed = typeof method === "string" && CONNECTION_METHODS.has(method);
       if (!isServed) return undefined;
-      return async (...args: unknown[]) => {
-        try {
-          return await loggedWhenSlow(method, () => reachEngine(method, args));
-        } catch (error) {
-          noteFailure(error);
-          throw error;
-        }
-      };
+      return (...args: unknown[]) => loggedWhenSlow(method, () => reachEngine(method, args));
     },
   });
 
@@ -379,8 +376,9 @@ export function createEngineBridge({
 
   async function relayEvents(ws: ServerWebSocket<EngineSocketData>, from: EventCursor | undefined): Promise<void> {
     const stream = ws.data.engineEvents;
+    const streamConnection = engine();
     try {
-      const iterator = (await engine()).events(stream.scope, from)[Symbol.asyncIterator]();
+      const iterator = (await streamConnection).events(stream.scope, from)[Symbol.asyncIterator]();
       stream.stop = () => void iterator.return?.();
       if (stream.isClosed) stream.stop();
       while (!stream.isClosed) {
@@ -389,7 +387,7 @@ export function createEngineBridge({
         ws.send(encodeJson(next.value));
       }
     } catch (error) {
-      noteFailure(error);
+      if (error instanceof EngineError && error.code === "unavailable") forgetConnection(streamConnection);
       const engineError = error instanceof EngineError ? error : new EngineError("unavailable", String(error));
       if (!stream.isClosed) sendError(ws, engineError);
     }

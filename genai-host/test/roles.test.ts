@@ -1,26 +1,28 @@
 /**
  * gigachad's role files (`roles/*.role.md`, harness-bridge's place format, contract places), read through harness-bridge
- * only: `coding` reaches genai-host's gateway and alone remembers; `supervisor` and every `workbench-<kind>`
- * include `coding` and differ from it exactly by their stated differences (so inherit its Pi codemode switch), resolved
- * over a fixture global place file (never the user's) that lists agent-factory's Pi extension, as the real one does.
+ * only: the base role `thread` reaches genai-host's gateway; `coding`, `supervisor` and every `workbench-<kind>` include
+ * it and differ from it exactly by what they add (`coding` alone works in a workspace and remembers), resolved over a
+ * fixture global place file (never the user's) that lists agent-factory's Pi extension, as the real one does.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import { access, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { loadRole, resolvePlace, type HarnessId, type Json, type ResolvedPlace } from "harness-bridge";
 import { GATEWAY_EXTENSION } from "../src/gateway/extension.ts";
 
 const ROLES_DIR = resolve(import.meta.dir, "../../roles");
+const BASE_ROLE = join(ROLES_DIR, "thread.role.md");
 const CODING_ROLE = join(ROLES_DIR, "coding.role.md");
 const PI_HARNESS = "pi-bare";
 const WORKBENCH_PROMPTS_DIR = resolve(import.meta.dir, "../../templates/workbench");
 const WORKBENCH_KINDS = ["latex", "markdown", "notebook", "pdf", "canvas"];
-// Only coding remembers: the roles including coding hide these.
+// Only coding remembers.
 const USER_MEMORY_TOOLS = ["memory_tree", "memory_read", "memory_remember", "memory_edit"];
 // Only coding works in a workspace of its own, which these review, merge and open again.
 const WORKSPACE_TOOLS = ["review_fix_merge", "merge_now", "hold_merge", "resume_merge", "request_worktree"];
 const USER_MEMORY_EXTENSION = resolve(import.meta.dir, "../extensions/user-memory.ts");
+const CODING_ONLY_TOOLS = [...WORKSPACE_TOOLS, ...USER_MEMORY_TOOLS];
 const FACTORY_TOOLS = ["factory", "brainstorm"];
 const FACTORY_EXTENSION = "~/.pi/agent/factory/releases/current/src/pi/index.ts";
 const GLOBAL_PLACE_FILE = `---\nharness:\n  ${PI_HARNESS}:\n    extensions:\n      - ${FACTORY_EXTENSION}\n---\n`;
@@ -42,6 +44,7 @@ async function piExtensionsOfRole(roleFile: string): Promise<string[]> {
 }
 
 const roleFiles = (await readdir(ROLES_DIR)).filter((name) => name.endsWith(".role.md"));
+const threadRoleFiles = roleFiles.filter((fileName) => join(ROLES_DIR, fileName) !== BASE_ROLE);
 
 const temporaryDirectories: string[] = [];
 afterAll(() => Promise.all(temporaryDirectories.map((path) => rm(path, { recursive: true, force: true }))));
@@ -64,28 +67,15 @@ async function resolveRole(roleName: string): Promise<ResolvedPlace> {
 
 /** What a resolved role amounts to, without its provenance, layers and version. */
 function setupOf(place: ResolvedPlace) {
-  const { harness, model, thinking, definition, serverTools } = place;
-  return { harness, model, thinking, definition, serverTools };
-}
-
-/** Coding's setup without the workspace tools, the user memory tools and prompt extension, as every role including coding hides them. */
-function withoutCodingOnly(coding: ResolvedPlace) {
-  const setup = setupOf(coding);
-  const piExtras = setup.definition.extras as PiExtras;
-  const extensions = piExtras.extensions.filter((entry) => extensionPath(entry) !== USER_MEMORY_EXTENSION);
-  const gigachadTools = setup.serverTools.gigachad!.filter((tool) => ![...USER_MEMORY_TOOLS, ...WORKSPACE_TOOLS].includes(tool));
-  return {
-    ...setup,
-    definition: { ...setup.definition, extras: { ...piExtras, extensions } },
-    serverTools: { ...setup.serverTools, gigachad: gigachadTools },
-  };
+  const { harness, model, thinking, worktree, definition, serverTools } = place;
+  return { harness, model, thinking, worktree, definition, serverTools };
 }
 
 describe("role files", () => {
-  test.each(roleFiles.filter((fileName) => fileName !== "coding.role.md"))("%s includes coding", async (fileName) => {
+  test.each(threadRoleFiles)("%s includes the base role", async (fileName) => {
     const { layers } = await resolveRole(fileName.replace(".role.md", ""));
     const roleFilesRead = layers.filter((layer) => layer.place === "role").map((layer) => layer.path);
-    expect(roleFilesRead).toEqual([CODING_ROLE, join(ROLES_DIR, fileName)]);
+    expect(roleFilesRead).toEqual([BASE_ROLE, join(ROLES_DIR, fileName)]);
   });
 
   test("coding loads genai-host's gateway-provider extension on its Pi harness", async () => {
@@ -111,32 +101,55 @@ describe("role files", () => {
     expect(await piExtensionsOfRole(CODING_ROLE)).toContain(USER_MEMORY_EXTENSION);
   });
 
-  test.each(roleFiles)("%s lists request_worktree only when it is coding", async (fileName) => {
-    const { serverTools } = await resolveRole(fileName.replace(".role.md", ""));
-    expect(serverTools.gigachad!.includes("request_worktree")).toBe(fileName === "coding.role.md");
+  test("Supervisor and the workbench roles lack the workspace and memory tools and the user memory extension without a hide list for them, and coding has them", async () => {
+    const rolesWithCodingOnlyItems: string[] = [];
+    for (const fileName of threadRoleFiles) {
+      const { serverTools, definition, provenance } = await resolveRole(fileName.replace(".role.md", ""));
+      const extensions = piExtensionPaths(definition.extras);
+      const tools = serverTools.gigachad!.filter((tool) => CODING_ONLY_TOOLS.includes(tool));
+      const hasCodingOnlyItem = tools.length > 0 || extensions.includes(USER_MEMORY_EXTENSION);
+      if (hasCodingOnlyItem) rolesWithCodingOnlyItems.push(fileName);
+
+      const itemsHiddenFromRoles = provenance.filter((entry) => entry.hiddenBy !== undefined && entry.from.place === "role");
+      expect(itemsHiddenFromRoles).toEqual([]);
+    }
+    expect(rolesWithCodingOnlyItems).toEqual(["coding.role.md"]);
   });
 
-  test("supervisor is coding with the factory MCP tools, without coding's own tools and agent-factory's Pi extension", async () => {
-    const coding = withoutCodingOnly(await resolveRole("coding"));
-    const codingExtras = coding.definition.extras as PiExtras;
-    expect(codingExtras.extensions).toContain(FACTORY_EXTENSION);
-
-    const extensions = codingExtras.extensions.filter((entry) => entry !== FACTORY_EXTENSION);
+  test("coding is the base role plus its workspace, the workspace and memory tools and the user memory extension", async () => {
+    const base = setupOf(await resolveRole("thread"));
+    const baseExtras = base.definition.extras as PiExtras;
+    const extensions = [...baseExtras.extensions, relative(ROLES_DIR, USER_MEMORY_EXTENSION)];
     const expected = {
-      ...coding,
-      definition: { ...coding.definition, extras: { ...codingExtras, extensions } },
-      serverTools: { ...coding.serverTools, factory: FACTORY_TOOLS },
+      ...base,
+      worktree: true,
+      definition: { ...base.definition, extras: { ...baseExtras, extensions } },
+      serverTools: { ...base.serverTools, gigachad: [...base.serverTools.gigachad!, ...CODING_ONLY_TOOLS] },
+    };
+    expect(setupOf(await resolveRole("coding"))).toEqual(expected);
+  });
+
+  test("supervisor is the base role with the factory MCP tools, without agent-factory's Pi extension", async () => {
+    const base = setupOf(await resolveRole("thread"));
+    const baseExtras = base.definition.extras as PiExtras;
+    expect(baseExtras.extensions).toContain(FACTORY_EXTENSION);
+
+    const extensions = baseExtras.extensions.filter((entry) => entry !== FACTORY_EXTENSION);
+    const expected = {
+      ...base,
+      definition: { ...base.definition, extras: { ...baseExtras, extensions } },
+      serverTools: { ...base.serverTools, factory: FACTORY_TOOLS },
     };
     expect(setupOf(await resolveRole("supervisor"))).toEqual(expected);
   });
 
-  test.each(WORKBENCH_KINDS)("workbench-%s is coding plus its kind's prompt, without coding's own tools", async (kind) => {
-    const coding = withoutCodingOnly(await resolveRole("coding"));
+  test.each(WORKBENCH_KINDS)("workbench-%s is the base role plus its kind's prompt", async (kind) => {
+    const base = setupOf(await resolveRole("thread"));
     const kindPrompt = join(WORKBENCH_PROMPTS_DIR, `${kind}.md`);
     await access(kindPrompt);
 
-    const contextFiles = [...coding.definition.contextFiles, { path: kindPrompt }];
-    const expected = { ...coding, definition: { ...coding.definition, contextFiles } };
+    const contextFiles = [...base.definition.contextFiles, { path: kindPrompt }];
+    const expected = { ...base, definition: { ...base.definition, contextFiles } };
     expect(setupOf(await resolveRole(`workbench-${kind}`))).toEqual(expected);
   });
 

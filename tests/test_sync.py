@@ -28,15 +28,16 @@ def listener(database_url):
 
 
 def _change(pool, user_id, resource_key, *, kind="document", version=1, device_id=None) -> int:
+    """Commit one change without pruning and return its final number."""
     with pool.connection() as connection:
-        return connection.execute(
+        connection.execute(
             """
             INSERT INTO changes (user_id, resource_kind, resource_key, version, operation, device_id)
             VALUES (%s, %s, %s, %s, 'write', %s)
-            RETURNING seq
             """,
             (user_id, kind, resource_key, version, device_id),
-        ).fetchone()[0]
+        )
+    return head_cursor(pool, user_id)
 
 
 async def _collect(events) -> list[dict]:
@@ -95,6 +96,57 @@ def test_insert_notifies_once_with_metadata_only(postgres_pool, listener):
     }
     # Notices keep the order of the commits: a second one for the first change would come before this one
     assert json.loads(received[1].payload)["seq"] == next_seq
+
+
+def test_a_change_committed_late_is_numbered_after_what_was_read_before(postgres_pool, database_url, listener):
+    user_id = create_user(postgres_pool, "alice@example.test")
+    scope = UserScope(postgres_pool, user_id)
+    with psycopg.connect(database_url) as slow:
+        scope.record(slow, kind="document", key="slow.md", operation="write", version=1)
+        with postgres_pool.connection() as quick:
+            scope.record(quick, kind="document", key="quick.md", operation="write", version=1)
+        read_between = latest_changes(postgres_pool, user_id, 0)
+        slow.commit()
+    read_after = latest_changes(postgres_pool, user_id, read_between[-1]["seq"])
+
+    assert [row["resource_key"] for row in read_between] == ["quick.md"]
+    assert [row["resource_key"] for row in read_after] == ["slow.md"]
+    notified = [json.loads(notify.payload) for notify in listener.notifies(timeout=5, stop_after=2)]
+    assert [(event["seq"], event["resource_key"]) for event in notified] == [
+        (row["seq"], row["resource_key"]) for row in read_between + read_after
+    ]
+
+
+def test_a_change_superseded_in_its_own_transaction_is_not_announced(postgres_pool, listener):
+    user_id = create_user(postgres_pool, "alice@example.test")
+    scope = UserScope(postgres_pool, user_id)
+    with postgres_pool.connection() as connection:
+        for version in (1, 2):
+            scope.record(connection, kind="document", key="a.md", operation="write", version=version)
+    _change(postgres_pool, user_id, "b.md")
+
+    notified = [json.loads(notify.payload) for notify in listener.notifies(timeout=5, stop_after=2)]
+    assert [(event["resource_key"], event["version"]) for event in notified] == [("a.md", 2), ("b.md", 1)]
+
+
+def test_only_commits_of_the_same_user_wait_for_each_other(postgres_pool, database_url):
+    alice = UserScope(postgres_pool, create_user(postgres_pool, "alice@example.test"))
+    bob = UserScope(postgres_pool, create_user(postgres_pool, "bob@example.test"))
+
+    def record_without_waiting(scope: UserScope) -> None:
+        with postgres_pool.connection() as connection:
+            connection.execute("SET LOCAL lock_timeout = '500ms'")
+            scope.record(connection, kind="document", key="b.md", operation="write", version=1)
+
+    with psycopg.connect(database_url) as committing:
+        alice.record(committing, kind="document", key="a.md", operation="write", version=1)
+        # Runs the numbering now, so the transaction stands where a commit in progress does
+        committing.execute("SET CONSTRAINTS ALL IMMEDIATE")
+        record_without_waiting(bob)
+        with pytest.raises(psycopg.errors.LockNotAvailable):
+            record_without_waiting(alice)
+
+    assert [row["resource_key"] for row in latest_changes(postgres_pool, bob.user_id, 0)] == ["b.md"]
 
 
 def test_a_rename_records_where_the_resource_went_and_replays_it(postgres_pool):

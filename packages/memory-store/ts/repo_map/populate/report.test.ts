@@ -7,6 +7,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import type { Correction, ErrorKind } from "../checks/types.ts";
+import type { ScoutRun } from "../scouting/types.ts";
 import type { OverviewGroupOutcome } from "./overview-pass.ts";
 import {
   dryRunListing,
@@ -16,7 +17,6 @@ import {
   type FileCounts,
   type RunSummary,
 } from "./report.ts";
-import type { ScoutRun } from "./types.ts";
 
 const NO_FILES: FileCounts = { states: { unexplored: 0, stale: 0, check: 0, current: 0 }, withNote: 0, withoutNote: 0 };
 const VIEW_TOKENS = 10;

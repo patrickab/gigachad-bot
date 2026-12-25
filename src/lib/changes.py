@@ -1,4 +1,8 @@
-"""Per-user change log: `UserScope` (pool, user, device) writes rows, `latest_changes` and `head_cursor` read them for sync."""
+"""Per-user change log: `UserScope` (pool, user, device) writes rows, `latest_changes` and `head_cursor` read them for sync.
+
+A row gets its final `seq` at commit (trigger `publish_change`, migration 0039), so a user's changes are numbered in the
+order they become visible. Inside the writing transaction `seq` is provisional: never hand it out.
+"""
 
 from __future__ import annotations
 
@@ -37,6 +41,7 @@ class UserScope:
     ) -> None:
         """Insert one change row and prune the rows it supersedes. ``version`` is None for deletes, vacated sources and vault roots.
 
+        A transaction records changes of one user only: its commit locks that user's numbering, and two would deadlock.
         ``moved_to`` is the key a renamed resource now lives under, so devices showing it can follow.
         """
         # Replay sends only the latest row per resource, so older rows of it carry nothing.

@@ -16,10 +16,10 @@
 import { join } from "node:path";
 import { addFindings } from "memory-store/exploration";
 import { trackedFiles } from "../git.ts";
-import { isInScope } from "../populate/measure.ts";
-import { lastJsonBlock, listAt, objectAt, REPORT_SHAPE_RULES, textAt } from "../populate/report-block.ts";
-import type { ScoutJob } from "../populate/scout-rounds.ts";
-import type { ScoutRun } from "../populate/types.ts";
+import { isInScope } from "../scouting/measure.ts";
+import { lastJsonBlock, listAt, objectAt, REPORT_SHAPE_RULES, textAt } from "../scouting/report-block.ts";
+import type { ScoutJob } from "../scouting/scout-rounds.ts";
+import type { ScoutRun } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { FINDING_RULES, FINDINGS_FORM, findingsAt, MAP_RULES } from "./findings.ts";
 import { collectOpenJobs, pathsOfJob, runRecordedJobs, WORKFLOW_LIST_LABEL } from "./recorded-jobs.ts";

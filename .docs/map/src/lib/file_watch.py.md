@@ -49,13 +49,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileWatcher`](#interface-FileWatcher) | class | ×2 | ×4 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/file_watch.py:53-120` |
-| [`DEBOUNCE_MS`](#interface-DEBOUNCE_MS) | constant | ×0 | ×0 |  | `src/lib/file_watch.py:27` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/file_watch.py:25` |
+| [`FileWatcher`](#interface-FileWatcher) | class | ×2 | ×4 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/file_watch.py:56-158` |
+| [`DEBOUNCE_MS`](#interface-DEBOUNCE_MS) | constant | ×0 | ×0 |  | `src/lib/file_watch.py:28` |
+| [`QUIET_BATCH_MS`](#interface-QUIET_BATCH_MS) | constant | ×0 | ×0 |  | `src/lib/file_watch.py:30` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/file_watch.py:26` |
 
 <a id="interface-FileWatcher"></a>
 
-**`FileWatcher`** · `src/lib/file_watch.py:53-120` · class · ×2 files · ×4 uses
+**`FileWatcher`** · `src/lib/file_watch.py:56-158` · class · ×2 files · ×4 uses
 
 ```python
 class FileWatcher
@@ -68,15 +69,23 @@ pool, which sync routes depend on. A watch ends within a polling step of its set
 
 <a id="interface-DEBOUNCE_MS"></a>
 
-**`DEBOUNCE_MS`** · `src/lib/file_watch.py:27` · constant · ×0 files · ×0 uses
+**`DEBOUNCE_MS`** · `src/lib/file_watch.py:28` · constant · ×0 files · ×0 uses
 
 ```python
 DEBOUNCE_MS
 ```
 
+<a id="interface-QUIET_BATCH_MS"></a>
+
+**`QUIET_BATCH_MS`** · `src/lib/file_watch.py:30` · constant · ×0 files · ×0 uses
+
+```python
+QUIET_BATCH_MS
+```
+
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/file_watch.py:25` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/file_watch.py:26` · constant · ×0 files · ×0 uses
 
 ```python
 log

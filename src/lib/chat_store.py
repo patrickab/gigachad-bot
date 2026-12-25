@@ -599,7 +599,7 @@ _UPLOAD_URL = re.compile(r"/api/assets/(attachment/[^?#]+)")
 
 
 def _shown_uploads(messages: object) -> list[str]:
-    """The `upload_id` of every upload *messages* show, and of a PDF's parsed-markdown sidecar beside it.
+    """The `upload_id` of every upload *messages* show.
 
     An attachment whose URL names no upload, and that is no live reference, counts by its bare file name: it could be
     any chat's upload of that name.
@@ -612,12 +612,8 @@ def _shown_uploads(messages: object) -> list[str]:
         name = attachment.get("name")
         if upload is None and not attachment.get("vaultPath") and isinstance(name, str):
             upload = name
-        if not upload:
-            continue
-        shown.add(upload)
-        if _is_pdf(attachment):
-            path = PurePosixPath(upload)
-            shown.add(str(path.parent / f"{path.stem}.md"))
+        if upload:
+            shown.add(upload)
     return sorted(shown)
 
 

@@ -104,11 +104,12 @@ def list_changed_files(
     files = git_diff.changed_files(directory)
     if files is None:
         return DiffStatusResponse(is_git_repository=False, files=[])
-    line_counts = git_diff.line_counts(directory, files) if counts else {}
+    head = git_diff.head_commit(directory) if counts else ""
+    line_counts = git_diff.line_counts(directory, files, head) if counts else {}
     changed: list[DiffFile] = []
     for file in files:
         added, removed = line_counts.get(file.path, (None, None))
-        stamp = git_diff.file_stamp(directory, file.path) if counts else ""
+        stamp = git_diff.file_stamp(directory, file.path, head) if counts else ""
         changed.append(DiffFile(path=file.path, status=file.status, stamp=stamp, added=added, removed=removed))
     return DiffStatusResponse(is_git_repository=True, files=changed)
 

@@ -135,9 +135,10 @@ def _file_counts(repo: Path, base: str, head: str) -> list[FileCounts]:
 
 
 def _patch(repo: Path, base: str, head: str, pathspecs: list[str]) -> str:
+    # Git quotes non-ASCII paths by default, which would not match the plain paths of `_file_counts`
     return git_text(
-        repo, "diff", "--no-color", "--no-ext-diff", "--no-renames", "--src-prefix=a/", "--dst-prefix=b/",
-        base, head, "--", *pathspecs, timeout=None,
+        repo, "-c", "core.quotePath=false", "diff", "--no-color", "--no-ext-diff", "--no-renames",
+        "--src-prefix=a/", "--dst-prefix=b/", base, head, "--", *pathspecs, timeout=None,
     )
 
 

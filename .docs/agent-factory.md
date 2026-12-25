@@ -696,8 +696,8 @@ thread-workspaces).
 - **Needs a factory release with the `workspaces.*` actions**; an older one fails every affected thread start
   - The brief and the agreed commit message need one whose `workspaces.review` takes `brief` and that has
     `workspaces.commitMessage`: before it, a review with a brief does not start and a message cannot be stored
-- **Switch: on for coding threads**: `roles/coding.role.md` sets `worktree: true`, the supervisor role and every
-  workbench role `worktree: false`
+- **Switch: on for coding threads**: `roles/coding.role.md` sets `worktree: true`, the base role `thread`
+  `worktree: false` for the supervisor and every workbench role
   - Not in the project's `.agents/place.md`: a project place file beats a role and would move supervisor threads out of
     the main checkout
 

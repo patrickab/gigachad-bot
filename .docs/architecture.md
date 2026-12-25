@@ -102,13 +102,15 @@ A new setting goes into exactly one registry:
 ## Identity and access
 
 - Production listens on loopback behind Tailscale Serve, which strips client-sent identity headers and injects its own. Exposing the backend directly breaks the whole model.
-- `Tailscale-User-Login` names the user. Development uses `GIGACHAD_ENV=development` with `GIGACHAD_DEV_USER`, which has host access.
+- The backend and the preview gate refuse every HTTP request (403) and WebSocket whose `Host` they do not know, before an identity header is read (`KnownHostMiddleware` in `backend/websocket_origin.py`). A foreign name that resolves to loopback (DNS rebinding) makes its page same-origin, and Serve never strips the identity headers it forges. Known are loopback, the hosts of `GIGACHAD_CORS_ORIGINS` and this machine's own Tailscale name, never `*.ts.net`.
+- `Tailscale-User-Login` names the user. Development uses `GIGACHAD_ENV=development` with `GIGACHAD_DEV_USER`, which has host access. A request gets it only without a Tailscale login and with a `Host` that names localhost, any other known host answers 401 (`request_login` in `backend/identity.py`).
 - **Host access** is the capability `gigachad.local/cap/host`. It guards everything that runs code or reaches the host: agent threads, factory, decisions, plugins, Neovim, shell, notebooks, workbench, LaTeX builds, mounting, redeploy.
 - `X-Device-Id` attributes writes and suppresses echoes. It is never authorization.
 - Agent threads need host access (403) and ownership (`lib/thread_owners.py`). Unknown and foreign threads answer the same 404, so existence never leaks.
-- Every host route also refuses a request another site sent: an untrusted `Origin`, or `Sec-Fetch-Site` naming another site (`host_access_only`). Without both headers it is a script or service and passes. The app's images, frames and links carry no `Origin` and may be cross-site, so their few GET addresses are exempt (`_EMBEDDED_PATHS` in `backend/websocket_origin.py`); a new one belongs there.
+- The app refuses every HTTP request, reads included, whose `Origin` is present and untrusted: 403 before its route runs, a new route is covered by itself (`ForeignOriginMiddleware`). CORS alone only keeps a foreign page from reading the answer.
+- Every host route also refuses a request without `Origin` whose `Sec-Fetch-Site` names another site (`host_access_only`). Without both headers it is a script or service and passes. The app's images, frames and links carry no `Origin` and may be cross-site, so their few GET addresses are exempt (`_EMBEDDED_PATHS` in `backend/websocket_origin.py`); a new one belongs there.
 - Every route demands a right or stands in the written-out list of `tests/test_route_access.py`.
-- CORS does not protect WebSockets: every browser socket of the backend checks its origin itself (`backend/websocket_origin.py`). The preview gate takes sockets and requests only from its own origin, lets other sites do no more than navigate to a preview, and then replaces the origin with the preview's own. Production `GIGACHAD_CORS_ORIGINS` must be explicit.
+- CORS does not protect WebSockets: only their `Host` is checked app-wide, every browser socket of the backend checks its origin itself (`backend/websocket_origin.py`). The preview gate takes sockets and requests only from its own origin, lets other sites do no more than navigate to a preview, and then replaces the origin with the preview's own. Production `GIGACHAD_CORS_ORIGINS` must be explicit.
 - `/api/internal/tools` is authenticated only by genai-host's full token and has no user identity.
 
 | File access | Policy |
@@ -165,6 +167,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 ```
 
 - Events carry metadata, never content.
+- A change gets its sequence number at commit, under a lock per user, so a user's changes are numbered in the order they become visible. The number an insert returns is provisional.
 - The stream resumes from the last applied sequence and replays the latest change per resource. A lagging subscriber is closed and recovers through replay.
 - Readers wait for the stream's cursor (`syncCursorReady`) before their first read, so a write racing the read still arrives as an event.
 - Superseded rows are deleted on write, so the log keeps about one row per resource.
@@ -254,7 +257,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/engine.py
 
 - A thread stores only its role and what the user changed (`lib/thread_configs.py`). Its harness, model, tools, extensions and context files are resolved from these layers, the later one winning:
   1. Global place file `~/.config/agents/place.md`
-  2. Role file `roles/<role>.role.md`: `coding`, `supervisor`, `workbench-<kind>`
+  2. Role file `roles/<role>.role.md`: `coding`, `supervisor`, `workbench-<kind>`. Each includes `thread.role.md`, the base with what every thread gets, and lists only what it adds: a tool added to `coding` reaches no other role
   3. The repository's `.agents/place.md`, as committed on the default branch: an edit counts once it is merged
   4. The thread's deviations
 - genai-host alone resolves; the backend asks it. It resolves again before every turn, so an edited file reaches existing threads. A running turn is never changed.
@@ -338,7 +341,7 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 - **Own behaviour**: deleting a merged task reverts its commit in the checkout, after a dry run that refuses another checked-out branch, an open revert, merge or rebase, and conflicts with later commits or uncommitted changes. The revert comes last because it rewrites files a dev server watches.
 - **Task diffs** are computed in the backend (`lib/factory_task_code.py`). The task's folder counts only while git shows it on the task's branch, because the factory reuses folders; else the branch or the merged commit does.
 - **Answer types** in `src/frontend/lib/factory-answers/` are committed copies from the installed release, so builds without a release pass. `scripts/sync-factory-answers.sh` writes them; never edit them.
-- **Decisions** (`lib/decision_asks.py`): an answer is stored first, then delivered to the asking task, else its wave. An ask of a plain session has no channel and stays pending. A failed delivery keeps the answer.
+- **Decisions** (`lib/decision_asks.py`): an answer is stored first, then delivered to the asking task, else its wave, else the thread of its session. A session that is no thread of the app stays pending, and nothing sends it later. A failed delivery keeps the answer.
 
 ### Previews
 

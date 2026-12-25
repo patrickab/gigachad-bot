@@ -102,7 +102,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Attachment`](#interface-Attachment) | interface | ×24 | ×87 |  | `src/frontend/lib/domain/types.ts:19-36` |
+| [`Attachment`](#interface-Attachment) | interface | ×24 | ×91 |  | `src/frontend/lib/domain/types.ts:19-36` |
 | [`Message`](#interface-Message) | type | ×14 | ×69 |  | `src/frontend/lib/domain/types.ts:168-175` |
 | [`ModelsResponse`](#interface-ModelsResponse) | type | ×9 | ×23 |  | `src/frontend/lib/domain/types.ts:188` |
 | [`Usage`](#interface-Usage) | type | ×9 | ×21 | `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat | `src/frontend/lib/domain/types.ts:13-17` |
@@ -129,7 +129,7 @@ Facts:
 
 <a id="interface-Attachment"></a>
 
-**`Attachment`** · `src/frontend/lib/domain/types.ts:19-36` · interface · ×24 files · ×87 uses
+**`Attachment`** · `src/frontend/lib/domain/types.ts:19-36` · interface · ×24 files · ×91 uses
 
 ```ts
 export interface Attachment

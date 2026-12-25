@@ -1,10 +1,15 @@
 /**
  * The keeper of the Pi engine service (`piService.ts`) over a fake service and a pause the test ends: it brings a
- * crashed service back, repeats a failed connect and reports ready once. No service and no waiting is involved.
+ * crashed service back, repeats a failed connect and reports ready once. Only the replacement of outdated sources runs
+ * on a real service, in a throwaway agent dir and without Pi.
  */
 import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { EngineError } from "harness-bridge";
-import { keepServiceUp } from "./piService.ts";
+import { connectService, stopService } from "../../../packages/harness-bridge/src/pi/client.ts";
+import { connectToCurrentService, keepServiceUp, type KeeperOptions } from "./piService.ts";
 
 const LAST_ROUND = new Error("the test's last round is over");
 
@@ -39,7 +44,7 @@ class FakeService {
 }
 
 /** Runs the keeper for one round per entry of `afterRounds`, each called in the pause after its round; answers how often it reported ready. */
-async function runKeeper(service: FakeService, afterRounds: ((readyReports: number) => void)[]): Promise<number> {
+async function runKeeper(service: Pick<KeeperOptions, "connect">, afterRounds: ((readyReports: number) => void)[]): Promise<number> {
   let readyReports = 0;
   const remaining = [...afterRounds];
   const pause = async () => {
@@ -82,4 +87,30 @@ test("the keeper repeats a failed connect and reports ready only once the servic
 
   expect(service.isRunning).toBe(true);
   expect(readyReports).toBe(1);
+});
+
+test("the keeper replaces an idle service that runs outdated sources", async () => {
+  const agentDir = await mkdtemp(join(tmpdir(), "pi-service-keeper-"));
+  const launch = { agentDir, stateDir: join(agentDir, "harness-bridge"), piCommand: ["true"] };
+  const otherSource = join(agentDir, "otherSource.ts");
+  const servicePid = async () => {
+    const client = await connectService(launch);
+    await client.close();
+    return client.service.pid;
+  };
+  try {
+    await writeFile(otherSource, "export default () => {};\n");
+    const outdated = await connectService({ ...launch, extraModules: [otherSource] });
+    await outdated.close();
+
+    await runKeeper({ connect: () => connectToCurrentService(launch) }, [() => undefined]);
+    const pidAfterFirstRound = await servicePid();
+    await runKeeper({ connect: () => connectToCurrentService(launch) }, [() => undefined]);
+
+    expect(pidAfterFirstRound).not.toBe(outdated.service.pid);
+    expect(await servicePid()).toBe(pidAfterFirstRound);
+  } finally {
+    await stopService(launch.stateDir);
+    await rm(agentDir, { recursive: true, force: true });
+  }
 });

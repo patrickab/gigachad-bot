@@ -7,9 +7,16 @@ import { resolveModel } from "./models";
 import { streamOptions, toContext } from "./request";
 import { toChunks, toCompletion } from "./response";
 
-// pi-ai reports upstream HTTP failures only as "<status> <body>" in errorMessage (onResponse does not fire for them).
-const upstreamError = (message: AssistantMessage) =>
-  new CompletionError(Number(/^(\d{3}) /.exec(message.errorMessage ?? "")?.[1] ?? 502), message.errorMessage ?? message.stopReason);
+// pi-ai reports upstream HTTP failures only in errorMessage (onResponse does not fire for them), worded as
+// "<status> <text>", "<status>: <body>" or "<provider> API error (<status>): <text>".
+// Anchored at the start: a number later in the text is not the status.
+const LEADING_STATUS = /^(?:(?<bare>[45]\d{2}):? |[^():]+ API error \((?<prefixed>[45]\d{2})\): )/;
+
+function upstreamError(message: AssistantMessage): CompletionError {
+  const text = message.errorMessage ?? message.stopReason;
+  const { bare, prefixed } = LEADING_STATUS.exec(text)?.groups ?? {};
+  return new CompletionError(Number(bare ?? prefixed ?? 502), text);
+}
 
 /** The stream's events, once its first one shows that the upstream accepted the request; rejects when it refused. */
 async function acceptedEvents(stream: AsyncIterable<AssistantMessageEvent>): Promise<AsyncIterable<AssistantMessageEvent>> {

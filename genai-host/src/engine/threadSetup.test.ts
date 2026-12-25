@@ -3,6 +3,7 @@
  * engine recording each `setAgent`, a fake tool server, factory CLI and record store, role files, token state and
  * factory grant record in a temp folder, no global place file. The definition must reach the engine through
  * `setAgent` alone, its grants taken from what genai-host holds; under a model pin the level is one that model has.
+ * The copied files and skills come from an agent dir in a temp folder (`PI_CODING_AGENT_DIR`).
  * Versions, adoption and models: `test/threadConfig.test.ts`.
  */
 import { afterEach, expect, test } from "bun:test";
@@ -22,14 +23,20 @@ const OLD_TOKEN = "old-token";
 const TOOL_SERVER_URL = "http://127.0.0.1:9";
 
 const folders: string[] = [];
+const savedAgentDir = process.env.PI_CODING_AGENT_DIR;
 
 afterEach(() => {
+  if (savedAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+  else process.env.PI_CODING_AGENT_DIR = savedAgentDir;
   for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
 });
 
-type RoleOptions = { extensions?: string[]; gigachadTools?: string[]; factoryTools?: string[]; thinking?: string };
+type RoleOptions = { extensions?: string[]; gigachadTools?: string[]; factoryTools?: string[]; thinking?: string; skills?: string[]; agentDirCopies?: string[] };
 
-function roleFile({ extensions = ["/extensions/one.ts"], gigachadTools = ["terminal"], factoryTools, thinking }: RoleOptions = {}): string {
+function roleFile(options: RoleOptions = {}): string {
+  const { extensions = ["/extensions/one.ts"], gigachadTools = ["terminal"], factoryTools, thinking } = options;
+  const { skills = [], agentDirCopies } = options;
+  const copiesLine = agentDirCopies ? `\n    agentDirCopies: [${agentDirCopies.join(", ")}]` : "";
   const factoryLine = factoryTools ? `\n  factory: [${factoryTools.join(", ")}]` : "";
   return `---
 name: worker
@@ -39,11 +46,12 @@ defaults:
 tools: [read, browser]
 serverTools:
   gigachad: [${gigachadTools.join(", ")}]${factoryLine}
+skills: [${skills.join(", ")}]
 contextFiles:
   - role:guide.md
 harness:
   pi-bare:
-    extensions: [${extensions.join(", ")}]
+    extensions: [${extensions.join(", ")}]${copiesLine}
 ---
 You work.`;
 }
@@ -187,6 +195,63 @@ test("an unchanged config version calls nothing but the send", async () => {
   expect(thread.engineCalls).toEqual(["getSession", "send"]);
   expect(thread.issues).toEqual([]);
   expect(thread.notices).toEqual([]);
+});
+
+/** A user's agent dir with two copied files and one skill, and a thread whose role takes both, its setup applied. */
+async function threadWithAgentDir() {
+  const agentDir = mkdtempSync(join(tmpdir(), "thread-setup-agent-"));
+  folders.push(agentDir);
+  process.env.PI_CODING_AGENT_DIR = agentDir;
+  const copiedDirectory = join(agentDir, "prune");
+  const writeCopies = (names: string[], content: string) => {
+    rmSync(copiedDirectory, { recursive: true, force: true });
+    mkdirSync(copiedDirectory);
+    for (const name of names) writeFileSync(join(copiedDirectory, name), content);
+  };
+  const skillsDirectory = join(agentDir, "skills");
+  const removeSkill = (name: string) => rmSync(join(skillsDirectory, name), { recursive: true });
+  const addSkill = (name: string) => {
+    mkdirSync(join(skillsDirectory, name), { recursive: true });
+    writeFileSync(join(skillsDirectory, name, "SKILL.md"), name);
+  };
+  writeCopies(["a.json", "b.json"], "old");
+  addSkill("one");
+  const thread = world({ role: roleFile({ skills: [skillsDirectory], agentDirCopies: ["prune"] }) });
+  await thread.markApplied();
+  return { ...thread, writeCopies, addSkill, removeSkill };
+}
+
+test("a changed copied file reaches the thread before its next turn, once", async () => {
+  const thread = await threadWithAgentDir();
+  thread.writeCopies(["a.json", "b.json"], "new");
+
+  await thread.send();
+  await thread.send();
+
+  const copiedFiles = thread.agents.map((agent) => (agent.extras as Record<string, unknown>).agentDirFiles);
+  expect(copiedFiles).toEqual([{ "prune/a.json": "new", "prune/b.json": "new" }]);
+});
+
+test("an added and a removed personal skill each reach the thread before its next turn", async () => {
+  const thread = await threadWithAgentDir();
+
+  thread.addSkill("two");
+  await thread.send();
+  thread.removeSkill("one");
+  await thread.send();
+
+  const skillNames = thread.agents.map((agent) => agent.skills.map((skill) => skill.name).toSorted());
+  expect(skillNames).toEqual([["one", "two"], ["two"]]);
+});
+
+test("the same copied files and skills refresh nothing, also when rewritten in another order", async () => {
+  const thread = await threadWithAgentDir();
+
+  await thread.send();
+  thread.writeCopies(["b.json", "a.json"], "old");
+  await thread.send();
+
+  expect(thread.agents).toEqual([]);
 });
 
 test("a changed version applies the resolved definition through setAgent, keeping the bound gigachad and factory grants", async () => {

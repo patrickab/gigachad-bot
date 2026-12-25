@@ -1,8 +1,8 @@
 /**
  * Formats what `repo-map populate` prints on stdout: the dry-run listing and the report of a run (pure).
  *
- * - Consumes the shapes of ./types.ts (notes groups from split, outcomes from fan-out), the overviews pass's groups
- *   and outcomes (./overview-views.ts, ./overview-pass.ts), the check's plan and outcome (../checks/types.ts), those of
+ * - Consumes the shapes of ./types.ts (outcomes from fan-out) and ../scouting/types.ts (notes groups, scout runs), the
+ *   overviews pass's groups and outcomes (./overview-pass.ts), the check's plan and outcome (../checks/types.ts), those of
  *   the workflow, decoupling and judge passes (../explore/types.ts) and repo-map's FileState and RenderResult
  * - Provides `dryRunListing` and `runReport`, used by ./populate.ts
  * - A pass that did not run (`--only`) is null and has no section; each section that ran shows its groups, scouts
@@ -37,9 +37,9 @@ import type {
   WorkflowPlan,
 } from "../explore/types.ts";
 import type { FileState, RenderResult } from "../index.ts";
-import type { OverviewGroupOutcome } from "./overview-pass.ts";
-import type { OverviewGroup } from "./overview-views.ts";
-import type { Group, GroupOutcome, PassName, ScoutRun, SizedFile } from "./types.ts";
+import type { Group, ScoutRun, SizedFile } from "../scouting/types.ts";
+import type { OverviewGroup, OverviewGroupOutcome } from "./overview-pass.ts";
+import type { GroupOutcome, PassName } from "./types.ts";
 
 export type StateCounts = Record<FileState, number>;
 

@@ -46,12 +46,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×10 | ×42 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
+| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×10 | ×44 | Return the process-wide connection pool for Postgres storage. | `src/lib/postgres_pool.py:14-26` |
 | [`close_postgres_pool`](#interface-close_postgres_pool) | function | ×1 | ×1 | Release database connections during backend shutdown. | `src/lib/postgres_pool.py:29-34` |
 
 <a id="interface-get_postgres_pool"></a>
 
-**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×10 files · ×42 uses
+**`get_postgres_pool`** · `src/lib/postgres_pool.py:14-26` · function · ×10 files · ×44 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool

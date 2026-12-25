@@ -8,11 +8,12 @@ import type { TabConfig } from "@/contexts/SettingsContext"
 import { useEnabledTools } from "@/features/chat/EnabledToolsContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { messagesBefore, type ChatStore, type ChatStreamCompletion } from "@/features/chat/chatStore"
-import { deleteAttachment, parseFiles, writeDocument, attachReference } from "@/lib/client"
+import { parseFiles, writeDocument, attachReference } from "@/lib/client"
 import {
   applyReferenceReads,
   buildAttachedSend,
   collectActiveImagePaths,
+  deleteOwnUpload,
   findAttachment,
   liveReferencePaths,
   readReferences,
@@ -212,10 +213,7 @@ export function useChatTurns({
     scheduleDelete(
       `attachment:${chatId}:${messageIndex}:${attachmentName}`,
       attachmentName,
-      async () => {
-        // File root refs have no upload copy and the source file must never be deleted.
-        if (!att.vaultPath) await deleteAttachment(chatId, attachmentName, projectSlug)
-      },
+      () => deleteOwnUpload(att, chatId, projectSlug),
       restore,
     )
   }, [chat, chatId, projectSlug, scheduleDelete])

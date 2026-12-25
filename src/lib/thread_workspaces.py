@@ -892,6 +892,20 @@ async def mark_continuation_told(pool: ConnectionPool, thread_id: str, workspace
     await asyncio.to_thread(_mark_continuation_told, pool, thread_id, workspace.id)
 
 
+async def folder_note(pool: ConnectionPool, thread_id: str, place: TurnPlace | None) -> str | None:
+    """What the agent must be told of the folder its turn runs in: that it reads, or that its worktree is new or back.
+
+    Once a text with it reached the agent in its worktree, `mark_continuation_told`.
+    """
+    if place is None:
+        return None
+    if place.is_reading:
+        return reading_message(place)
+    if await is_continuation_untold(pool, thread_id, place.workspace):
+        return continuation_message(place.workspace)
+    return returned_message(place.workspace) if place.is_moved_back else None
+
+
 def continuation_message(workspace: ThreadWorkspace) -> str:
     """The note that tells the agent it works in a fresh worktree now, put before the user's message.
 

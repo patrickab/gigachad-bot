@@ -59,7 +59,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`pi_agent_dir`](#interface-pi_agent_dir) | function | ×6 | ×8 | Pi's agent folder, `PI_CODING_AGENT_DIR` or `~/.pi/agent`, resolved on every call. | `src/config.py:27-29` |
 | [`state_dir`](#interface-state_dir) | function | ×5 | ×6 | Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call. | `src/config.py:22-24` |
-| [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×2 | ×5 |  | `src/config.py:19` |
+| [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×2 | ×6 |  | `src/config.py:19` |
 | [`DESKTOP_APP_ORIGIN`](#interface-DESKTOP_APP_ORIGIN) | constant | ×2 | ×2 |  | `src/config.py:70` |
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×3 |  | `src/config.py:12` |
 | [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:87` |
@@ -100,7 +100,7 @@ Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call.
 
 <a id="interface-CORS_ORIGINS"></a>
 
-**`CORS_ORIGINS`** · `src/config.py:19` · constant · ×2 files · ×5 uses
+**`CORS_ORIGINS`** · `src/config.py:19` · constant · ×2 files · ×6 uses
 
 ```python
 CORS_ORIGINS

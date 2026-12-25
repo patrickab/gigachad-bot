@@ -1,14 +1,17 @@
 """The repository's systemd units: their literal addresses, what the installer installs, how they restart, the exit status
-of the backend's launcher that decides about a restart, and the explorer's allowed host.
+of the backend's launcher that decides about a restart, what the preview gate's launcher hands the gate, and the explorer's
+allowed host.
 
 systemctl, the explorer's server and everything the launcher starts are fakes: no test touches the user's services.
 """
 
 from configparser import ConfigParser
+import json
 import os
 from pathlib import Path
 import re
 import shutil
+import socket
 
 import pytest
 
@@ -125,6 +128,30 @@ def test_backend_launcher_fails_unless_it_was_stopped(tmp_path: Path, backend: s
 
     assert "Starting production backend" in launcher.stdout
     assert launcher.returncode == status, launcher.stderr
+
+
+def test_preview_gate_launcher_gives_the_gate_what_its_known_hosts_need(tmp_path: Path):
+    checkout, home = tmp_path / "checkout", tmp_path / "home"
+    shutil.copytree(DEPLOY, checkout / "deploy")
+    shutil.copy(REPOSITORY / "run-preview-gate.sh", checkout)
+    # A free port: on the real one the launcher would find the user's running gate
+    addresses_file = checkout / "deploy/addresses.json"
+    addresses = json.loads(addresses_file.read_text(encoding="utf-8"))
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        addresses["shared"]["previewGate"]["port"] = probe.getsockname()[1]
+    addresses_file.write_text(json.dumps(addresses), encoding="utf-8")
+    shims, venv, config = home / ".local/share/mise/shims", checkout / ".venv/bin", home / ".config/gigachad-bot"
+    for directory in (shims, venv, config):
+        directory.mkdir(parents=True)
+    fake_command(shims, "bun", "")
+    fake_command(venv, "uvicorn", 'command -v bun; echo "$GIGACHAD_CORS_ORIGINS $GIGACHAD_ENV"\n')
+    (config / "env").write_text("GIGACHAD_CORS_ORIGINS=https://app.example\nGIGACHAD_ENV=development\n")
+
+    # As under systemd: a bare PATH and no variable of the app
+    launcher = run_script(checkout / "run-preview-gate.sh", {"HOME": str(home), "PATH": "/usr/local/bin:/usr/bin:/bin"}, "--prod")
+
+    assert launcher.stdout.splitlines() == [f"{shims}/bun", "https://app.example production"], launcher.stderr
 
 
 @pytest.fixture

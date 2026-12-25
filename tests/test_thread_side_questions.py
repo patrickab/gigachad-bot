@@ -1,6 +1,6 @@
 """/btw side questions (contract thread-tab-parts): hidden forks owned by the user, left out of every thread list.
 
-Their items leave out what the fork inherited from its parent.
+Their items leave out what the fork inherited from its parent. Deleting the parent deletes them.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -12,7 +12,7 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads
-from lib import engine
+from lib import engine, thread_workspaces
 from lib.thread_owners import ThreadOwners
 from tests.conftest import create_user
 from tests.support.routes import route_client
@@ -21,6 +21,7 @@ pytestmark = pytest.mark.usefixtures("clean_database")
 
 PARENT = "parent"
 SIDE_QUESTION = "side-question"
+LOST_SIDE_QUESTION = "lost-side-question"
 FACTORY_SESSION = "factory-session"
 
 
@@ -46,10 +47,11 @@ def _item(kind: str, text: str, at: datetime) -> engine.Item:
 
 
 class FakeEngine:
-    """Forks into `SIDE_QUESTION`; `search` hits every thread it is asked about."""
+    """Forks into `SIDE_QUESTION`; `search` hits every thread it is asked about; `LOST_SIDE_QUESTION` is unknown to it."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, tuple[Any, ...]]] = []
+        self.deleted: set[str] = set()
 
     async def checkpoints(self, thread_id: str) -> list[engine.Checkpoint]:
         return [
@@ -70,11 +72,16 @@ class FakeEngine:
     async def search_threads(self, thread_ids, query: str) -> list[engine.ThreadSearchResult]:
         return [engine.ThreadSearchResult(thread_id=thread_id, hits=[]) for thread_id in thread_ids]
 
+    async def delete_thread(self, thread_id: str) -> None:
+        if thread_id == LOST_SIDE_QUESTION:
+            raise engine.ThreadNotFound(thread_id)
+        self.deleted.add(thread_id)
+
 
 @pytest.fixture
 def fake(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in ("checkpoints", "fork", "get_thread", "list_threads", "search_threads"):
+    for name in ("checkpoints", "fork", "get_thread", "list_threads", "search_threads", "delete_thread"):
         monkeypatch.setattr(engine, name, getattr(fake, name))
     return fake
 
@@ -151,6 +158,38 @@ def test_only_a_side_questions_items_leave_out_what_its_fork_inherited(fake, cli
 
     assert client.get(f"/api/threads/{SIDE_QUESTION}/items").json() == {"items": own}
     assert client.get(f"/api/threads/{PARENT}/items").json() == {"items": inherited + own}
+
+
+def test_deleting_a_thread_deletes_its_side_questions_also_one_the_engine_lost(fake, client, postgres_pool, user):
+    owners = ThreadOwners(postgres_pool, user)
+    owners.register("other")
+    owners.register_side_question(LOST_SIDE_QUESTION, PARENT)
+    owners.register_side_question(SIDE_QUESTION, PARENT)
+    owners.register_side_question("others-side-question", "other")
+
+    response = client.delete(f"/api/threads/{PARENT}")
+
+    assert response.status_code == 204
+    assert fake.deleted == {PARENT, SIDE_QUESTION}
+    assert set(owners.owned()) == {"other", "others-side-question"}
+
+
+def test_a_refused_workspace_release_deletes_neither_the_thread_nor_its_side_questions(
+    fake, client, postgres_pool, user, monkeypatch
+):
+    owners = ThreadOwners(postgres_pool, user)
+    owners.register_side_question(SIDE_QUESTION, PARENT)
+
+    async def refuse_release(pool, thread_id: str) -> None:
+        raise thread_workspaces.WorkspaceEnded("in use")
+
+    monkeypatch.setattr(thread_workspaces, "release_opened", refuse_release)
+
+    response = client.delete(f"/api/threads/{PARENT}")
+
+    assert response.status_code == 409
+    assert fake.deleted == set()
+    assert set(owners.owned()) == {PARENT, SIDE_QUESTION}
 
 
 def test_only_an_ordinary_thread_is_listed(postgres_pool, user):

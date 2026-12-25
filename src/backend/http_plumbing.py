@@ -1,4 +1,4 @@
-"""HTTP plumbing shared by the routes: exception-to-status mapping, SSE responses, inline image decoding and response transfer."""
+"""HTTP plumbing shared by the routes: error mapping, SSE responses, image decoding, content policy and response transfer."""
 
 import asyncio
 import base64
@@ -120,6 +120,14 @@ def not_modified(request: Request, etag: str, cache_control: str = REVALIDATE) -
     if not etag_matches(request.headers.get("if-none-match"), etag):
         return None
     return Response(status_code=304, headers={"ETag": etag, "Cache-Control": cache_control})
+
+
+def content_policy(mime: str) -> dict[str, str]:
+    """User bytes render on the API origin, so they are sandboxed: HTML or SVG among them cannot run script there.
+
+    PDFs stay unsandboxed: browsers refuse to show them in a sandboxed document, and their viewer runs apart from the page.
+    """
+    return {} if mime == "application/pdf" else {"Content-Security-Policy": "sandbox"}
 
 
 def _is_transfer_optimizable(status: int, headers: Headers) -> bool:

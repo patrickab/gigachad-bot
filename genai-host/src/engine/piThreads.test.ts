@@ -309,6 +309,29 @@ test("a renamed moved thread shows its new name, also after a restart; a refused
   expect(afterRestart).toMatchObject({ id: "old-planning", title: "Roadmap", harnessSessionId: "pi-planning" });
 });
 
+test("an open event stream shows a moved thread's new name while the frozen index cannot be read", async () => {
+  const pi = fakePi();
+  const updated = (title: string): EngineEvent => ({
+    cursor: title as Cursor,
+    session: id("pi-planning"),
+    at: AT,
+    type: "session.updated",
+    summary: summary("pi-planning", { title }),
+  });
+  pi.events.push(updated("first prompt"), updated("Roadmap"));
+  const store = await populatedStore();
+  store.frozenIndex = () => Promise.reject(new EngineError("unavailable", "no frozen index"));
+  const engine = new PiThreadsEngine({ pi: pi.engine, store });
+  const stream = engine.events({ all: true })[Symbol.asyncIterator]();
+
+  const beforeRename = await stream.next();
+  await engine.rename(id("old-planning"), "Roadmap");
+  const afterRename = await stream.next();
+
+  expect(beforeRename.value).toMatchObject({ session: "old-planning", summary: { title: "Planning" } });
+  expect(afterRename.value).toMatchObject({ session: "old-planning", summary: { title: "Roadmap" } });
+});
+
 test("a rename the store could not record fails, and a retry records it", async () => {
   const pi = fakePi();
   const directory = storeDirectory();
@@ -360,6 +383,18 @@ test("without a frozen index Pi's threads are served and an id Pi does not know 
   expect(harnesses).toEqual(["pi-bare"]);
   expect(known.id).toBe(id("pi-terminal"));
   expect(unknownCode).toBe("unavailable");
+});
+
+test("a thread directory that failed to read is read again on the next use", async () => {
+  const directory = storeDirectory();
+  const engine = new PiThreadsEngine({ pi: fakePi().engine, store: openThreadsStore(directory) });
+
+  const codeWhileMissing = await rejectionCode(engine.getSession(id("claude-work")));
+  await populatedStore(directory);
+  const readAgain = await engine.getSession(id("claude-work"));
+
+  expect(codeWhileMissing).toBe("unavailable");
+  expect(readAgain.title).toBe("Claude work");
 });
 
 test("a broken moved threads file makes every call unavailable", async () => {

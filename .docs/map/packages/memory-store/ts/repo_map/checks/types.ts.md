@@ -24,7 +24,7 @@ Facts:
 
 ## Imports
 
-- [`packages/memory-store/ts/repo_map/populate/types.ts`](../populate/types.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/types.ts`](../scouting/types.ts.md)
 
 ## Imported by
 

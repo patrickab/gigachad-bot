@@ -47,8 +47,8 @@ Facts:
 | [`FactoryTaskRef`](#interface-FactoryTaskRef) | class | ×3 | ×8 | What locates a task's code. `target` is the branch it merges into, None until the task started. | `src/lib/factory_task_code.py:31-38` |
 | [`TaskCodeUnavailable`](#interface-TaskCodeUnavailable) | class | ×3 | ×3 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_task_code.py:41-42` |
 | [`TaskDiff`](#interface-TaskDiff) | class | ×2 | ×2 |  | `src/lib/factory_task_code.py:53-58` |
-| [`task_diff`](#interface-task_diff) | function | ×2 | ×2 | The task's code against where it branched off its target, lockfiles last. | `src/lib/factory_task_code.py:144-152` |
-| [`export_task_code`](#interface-export_task_code) | function | ×1 | ×1 | Write the files of the task's head into *destination*, which must not exist yet. | `src/lib/factory_task_code.py:155-165` |
+| [`task_diff`](#interface-task_diff) | function | ×2 | ×2 | The task's code against where it branched off its target, lockfiles last. | `src/lib/factory_task_code.py:145-153` |
+| [`export_task_code`](#interface-export_task_code) | function | ×1 | ×1 | Write the files of the task's head into *destination*, which must not exist yet. | `src/lib/factory_task_code.py:156-166` |
 | [`FileCounts`](#interface-FileCounts) | class | ×0 | ×0 |  | `src/lib/factory_task_code.py:45-50` |
 | [`LOCKFILE_NAMES`](#interface-LOCKFILE_NAMES) | constant | ×0 | ×0 |  | `src/lib/factory_task_code.py:26` |
 | [`MAX_PATCH_CHARS`](#interface-MAX_PATCH_CHARS) | constant | ×0 | ×0 |  | `src/lib/factory_task_code.py:25` |
@@ -85,7 +85,7 @@ class TaskDiff(BaseModel)
 
 <a id="interface-task_diff"></a>
 
-**`task_diff`** · `src/lib/factory_task_code.py:144-152` · function · ×2 files · ×2 uses
+**`task_diff`** · `src/lib/factory_task_code.py:145-153` · function · ×2 files · ×2 uses
 
 ```python
 def task_diff(task: FactoryTaskRef) -> TaskDiff
@@ -95,7 +95,7 @@ The task's code against where it branched off its target, lockfiles last.
 
 <a id="interface-export_task_code"></a>
 
-**`export_task_code`** · `src/lib/factory_task_code.py:155-165` · function · ×1 files · ×1 uses
+**`export_task_code`** · `src/lib/factory_task_code.py:156-166` · function · ×1 files · ×1 uses
 
 ```python
 def export_task_code(task: FactoryTaskRef, destination: Path) -> None
