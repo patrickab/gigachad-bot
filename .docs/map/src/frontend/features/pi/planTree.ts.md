@@ -45,16 +45,16 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PlanTree`](#interface-PlanTree) | interface | ×3 | ×4 |  | `src/frontend/features/pi/planTree.ts:74-83` |
-| [`TreeStatus`](#interface-TreeStatus) | type | ×2 | ×4 | running: started, not ended; waiting: not started; done: ended (merged, done, landed). | `src/frontend/features/pi/planTree.ts:19` |
-| [`tierOf`](#interface-tierOf) | constant | ×2 | ×2 |  | `src/frontend/features/pi/planTree.ts:110` |
+| [`TreeStatus`](#interface-TreeStatus) | type | ×2 | ×5 | running: started, not ended; landing: reviewed or merged right now; waiting: not started; done: ended (merged, done,… | `src/frontend/features/pi/planTree.ts:19` |
+| [`tierOf`](#interface-tierOf) | constant | ×2 | ×2 |  | `src/frontend/features/pi/planTree.ts:111` |
 | [`PlanTreeAgent`](#interface-PlanTreeAgent) | interface | ×1 | ×1 |  | `src/frontend/features/pi/planTree.ts:25-39` |
 | [`PlanTreeBranch`](#interface-PlanTreeBranch) | interface | ×1 | ×4 |  | `src/frontend/features/pi/planTree.ts:59-73` |
 | [`PlanTreeSummary`](#interface-PlanTreeSummary) | interface | ×1 | ×3 | The figures of a plan or branch row; tokens and cost sum the agents below, each once. | `src/frontend/features/pi/planTree.ts:50-58` |
 | [`PlanTreeTask`](#interface-PlanTreeTask) | interface | ×1 | ×1 |  | `src/frontend/features/pi/planTree.ts:40-48` |
 | [`TreeSpan`](#interface-TreeSpan) | interface | ×1 | ×2 | Epoch milliseconds of a graph `span`; endedMs null while running (the view draws it to now). | `src/frontend/features/pi/planTree.ts:21` |
 | [`TreeTokens`](#interface-TreeTokens) | interface | ×1 | ×2 | input = uncached input; cacheRead/cacheWrite null when the factory did not report them (older answer). | `src/frontend/features/pi/planTree.ts:23` |
-| [`nodesInGraphOrder`](#interface-nodesInGraphOrder) | function | ×1 | ×1 | The nodes of `ids` in graph order; never walks the whole graph, which every row of every plan would repeat. | `src/frontend/features/pi/planTree.ts:166-169` |
-| [`planTree`](#interface-planTree) | function | ×1 | ×1 | A plan card's tree: its specification and minors branches in merge order, with the plan's own agents and figures. | `src/frontend/features/pi/planTree.ts:264-297` |
+| [`nodesInGraphOrder`](#interface-nodesInGraphOrder) | function | ×1 | ×1 | The nodes of `ids` in graph order; never walks the whole graph, which every row of every plan would repeat. | `src/frontend/features/pi/planTree.ts:167-170` |
+| [`planTree`](#interface-planTree) | function | ×1 | ×1 | A plan card's tree: its specification and minors branches in merge order, with the plan's own agents and figures. | `src/frontend/features/pi/planTree.ts:268-301` |
 | [`PlanTreeGraph`](#interface-PlanTreeGraph) | interface | ×0 | ×0 | The indexed brainstorm graph; every map in graph order. | `src/frontend/features/pi/planTree.ts:86-92` |
 | [`PlanTreeSource`](#interface-PlanTreeSource) | interface | ×0 | ×0 | What a plan's tree is built from. | `src/frontend/features/pi/planTree.ts:94-102` |
 
@@ -68,17 +68,17 @@ export interface PlanTree
 
 <a id="interface-TreeStatus"></a>
 
-**`TreeStatus`** · `src/frontend/features/pi/planTree.ts:19` · type · ×2 files · ×4 uses
+**`TreeStatus`** · `src/frontend/features/pi/planTree.ts:19` · type · ×2 files · ×5 uses
 
 ```ts
 export type TreeStatus
 ```
 
-running: started, not ended; waiting: not started; done: ended (merged, done, landed).
+running: started, not ended; landing: reviewed or merged right now; waiting: not started; done: ended (merged, done, landed).
 
 <a id="interface-tierOf"></a>
 
-**`tierOf`** · `src/frontend/features/pi/planTree.ts:110` · constant · ×2 files · ×2 uses
+**`tierOf`** · `src/frontend/features/pi/planTree.ts:111` · constant · ×2 files · ×2 uses
 
 ```ts
 export const tierOf
@@ -140,7 +140,7 @@ input = uncached input; cacheRead/cacheWrite null when the factory did not repor
 
 <a id="interface-nodesInGraphOrder"></a>
 
-**`nodesInGraphOrder`** · `src/frontend/features/pi/planTree.ts:166-169` · function · ×1 files · ×1 uses
+**`nodesInGraphOrder`** · `src/frontend/features/pi/planTree.ts:167-170` · function · ×1 files · ×1 uses
 
 ```ts
 export function nodesInGraphOrder(ids: ReadonlySet<string>, graph: Pick<PlanTreeGraph, "nodeById" | "positionById">): BrainstormGraphNode[]
@@ -150,7 +150,7 @@ The nodes of `ids` in graph order; never walks the whole graph, which every row 
 
 <a id="interface-planTree"></a>
 
-**`planTree`** · `src/frontend/features/pi/planTree.ts:264-297` · function · ×1 files · ×1 uses
+**`planTree`** · `src/frontend/features/pi/planTree.ts:268-301` · function · ×1 files · ×1 uses
 
 ```ts
 export function planTree({ plan, specifications, planPoints, points }: PlanTreeSource, graph: PlanTreeGraph): PlanTree

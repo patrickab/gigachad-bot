@@ -2,8 +2,12 @@
  * The operations of a factory task (start, retry, cancel, init) and the run bookkeeping they share with the
  * event handlers in `index.ts`, over an explicit `OpsDeps`. An operation reports an expected failure (no task, wrong
  * state, invalid payload, not a worktree) as `{ ok: false }` and never throws for it; showing it is the caller's job.
- * - A task outside a wave whose merge lands (also found landed on resume) pushes its target and starts
- *   `hooks.after_land` (`land-hook.ts`, once per landing); a wave's task does neither. A hook that does not start leaves the task `done`, its reason says why
+ * - A task's merge goes through `mergeTask` (`merge.ts`). Outside a wave it then tells the target's dependents
+ *   (`targetMoved` of `central/`)
+ * - A task outside a wave whose merge landed (also found landed on resume) is published through `publishLanding` of
+ *   `central/` (push, then `hooks.after_land`), and the push's line is recorded as `factory-push`; a wave's task is not.
+ *   A hook that does not start leaves the task `done`, its reason says why. So does an unreadable task record: the
+ *   landing is still published, naming no session
  * - Its merge renders the module map into the landing commit (`MergeInput.renderFailed`); a failed render lands without it, the reason says why
  * - The start records the main checkout's `git status`: a round without a change compares against it, so work a coder
  *   left in the main checkout blocks the task instead of ending it done
@@ -14,7 +18,7 @@
  *   runner (`thread-task.ts`); a run's end is `endRound`, then `settleRun`
  */
 import { existsSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { repoStoreName } from "memory-store/repo-map";
 import { changelogText, commitMessageFallback, isConventionalTitle, parseCommitMessage } from "./commitmsg.ts";
 import { loadTaskFiles, type TaskFiles } from "../base/config.ts";
@@ -29,7 +33,6 @@ import {
   abortLeftoverRebase,
   git,
   isAncestor,
-  LOCKFILES,
   nulList,
   primaryCheckout,
   rebaseInProgress,
@@ -40,11 +43,12 @@ import {
   taskGit,
   treeDiff,
 } from "../base/git.ts";
-import { targetMoved } from "../central/central.ts";
-import { pushLanded, startLandHook } from "./land-hook.ts";
+import { publishLanding, targetMoved } from "../central/central.ts";
 import { refreshTarget } from "./upstream.ts";
 import { confirmCarriedNotes, mapGaps } from "./map-gaps.ts";
-import { mergeTask, prepareTaskBranch, rebaseWorktree, type MergeRecord } from "./merge.ts";
+import { needsAfterMerge } from "./after-merge.ts";
+import { mergeTask, type MergeRecord } from "./merge.ts";
+import { prepareTaskBranch, rebaseWorktree } from "./prepare-branch.ts";
 import { commitAnswerDrafts, messageRoundDrafts, reviewedDrafts, runMerge, runRound, type PipelineSteps, type RoundResult } from "./pipeline.ts";
 import { CommandRunner, runCommand, type Exec } from "../base/run.ts";
 import type { DecisionAsk, MergeData, State } from "../answers.ts";
@@ -283,12 +287,12 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
       // lands on its target, so it keeps them. A fast-lane task's rounds ran no gates, so none of them is skipped.
       const isGatesAtMerge = wave === null || config.gates_at_task_merge;
       const mergeGates = isGatesAtMerge ? [...config.gates, ...config.task_gates] : config.task_gates;
-      const roundGates = task.settings.lane === "fast" ? { roundGates: [] } : {};
-      const gates = { gates: mergeGates, baseEnv: true, ownTests: wave !== null, ...roundGates };
+      const roundGates = task.settings.lane === "fast" ? [] : config.gates;
+      const gates = { kind: "change" as const, list: mergeGates, ownTests: wave !== null, roundGates };
       const recordAs: MergeRecord = { ...(await scope()), kind: "merge" };
       const changelog = [{ title: message.title, text: changelogText(message), origin: "Factory task" }];
       const render = wave === null && renderFailed ? { renderFailed, changelog, refreshTarget: refreshTarget(root, task.mainBranch, config) } : {};
-      const outcome = await mergeTask({ recordAs, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, intent, status: mergeStatus, message, stop: () => runner.cancelled, ...gates, ...render });
+      const outcome = await mergeTask({ recordAs, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, lands: { kind: "committed-worktree", message, refusesStaleNotes: true }, gates, intent, status: mergeStatus, stop: () => runner.cancelled, ...render });
       // No worktree but the wave's own lands on a wave's central branch.
       if (wave === null && outcome.result.kind === "merged") await targetMoved(root, task.mainBranch);
       return outcome;
@@ -429,7 +433,7 @@ async function landedMerge(deps: OpsDeps, current: Snapshot): Promise<Draft[] | 
   const target = `refs/heads/${current.task.mainBranch}`;
   if (!(await isAncestor(exec, primary, intent.commit, target))) return undefined;
   const changed = nulList(await git(exec, primary, ["diff", "--no-renames", "--name-only", "-z", intent.before, intent.commit]));
-  const error = changed.some((path) => LOCKFILES.includes(basename(path))) ? "after_merge did not run: the session ended during the merge" : null;
+  const error = needsAfterMerge(changed) ? "after_merge did not run: the session ended during the merge" : null;
   const merge: MergeData = { ok: true, commit: intent.commit, error, depsSynced: false };
   return [customDraft("factory-merge", merge), stateDraft("done", current.round, error ? "merged, after_merge failed" : "merged")];
 }
@@ -443,8 +447,8 @@ function landedCommit(drafts: Draft[]): string | null {
 }
 
 /**
- * Pushes the target and starts `hooks.after_land` once the merge entries `drafts` of a task outside a wave landed it
- * on its target (contract after-land-hook); the push's outcome follows the merge entry (`factory-push`). A failed
+ * Publishes the landing once the merge entries `drafts` of a task outside a wave landed it on its target
+ * (contract after-land-hook); the push's outcome follows the merge entry (`factory-push`). A failed
  * render of the module map (`renderFailure`) or a hook that does not start never undoes the merge: the task ends
  * `done` all the same, its reason naming the cause.
  */
@@ -458,11 +462,15 @@ async function withLandHook(deps: OpsDeps, current: Snapshot, drafts: Draft[], r
     const { primary } = await primaryCheckout(deps.session.runner.cleanup, deps.cwd);
     const branch = current.task.mainBranch;
     if (renderFailure !== null) landedDrafts = withDoneFailure(landedDrafts, renderFailure);
-    const push = await pushLanded(primary, branch, commit, config);
-    if (push?.isTargetMoved) await targetMoved(primary, branch);
+    // An unreadable record costs the hook its session, never the push.
+    const record = await deps.taskRecord().catch((error) => {
+      landedDrafts = withDoneFailure(landedDrafts, `the landing names no session, the task's record cannot be read: ${errorText(error)}`);
+      return undefined;
+    });
+    const origin = record?.origin ?? null;
+    const { push, hookError } = await publishLanding(primary, branch, commit, { config, env: process.env, origin });
     if (push !== null) landedDrafts = landedDrafts.flatMap((draft): Draft[] => (isMergeDraft(draft) ? [draft, customDraft("factory-push", { line: push.line })] : [draft]));
-    const origin = (await deps.taskRecord())?.origin ?? null;
-    await startLandHook({ repo: primary, branch, commit, plan: null, origin, commands: config.hooks.after_land, pushError: push?.error ?? null }, process.env);
+    if (hookError !== null) throw new Error(hookError);
     return landedDrafts;
   } catch (error) {
     return withDoneFailure(landedDrafts, `hooks.after_land did not start for the landed commit ${commit}: ${errorText(error)}`);

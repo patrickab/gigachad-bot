@@ -27,7 +27,7 @@ import { AGENT_ROLE_ENV } from "./agents/agent-roles.ts";
 import { ORCHESTRATOR_WAVE_ENV } from "./wave/orchestrator.ts";
 import { SCOUT_ID_ENV } from "./agents/scouts.ts";
 import { agentValues, borrowOwner } from "./pi/agent-values.ts";
-import { saveDeadTaskWork } from "./task/merge.ts";
+import { saveDeadTaskWork } from "./task/prepare-branch.ts";
 import { runInBorrowedFolder } from "./pool/borrowed-folder.ts";
 import { runBookedAttached, type CoreRequest } from "./pool/core-budget.ts";
 import { errorText } from "./base/util.ts";

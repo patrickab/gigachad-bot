@@ -4,14 +4,14 @@ The web frontend's shared code below its screens: backend access, data types, se
 
 Desktop, phone and share pages all build on this code, so that a file path, a pen stroke, a saved setting or a backend error does not need its own handling in each feature. The data layer in `client` is the way to the backend, except that the notebook editor, Neovim and the terminal open their own connections at addresses it gives them; `domain` names most of what it returns and the rules views agree on, and `platform` hides whether the app runs in a browser or in the Linux desktop app. The files directly in this directory are helpers that several screens need, such as running a chat turn, exporting a canvas as an image or parsing a diff.
 
-Every page that uses the data layer installs the adapter from `clientSetup.ts` before its first request through it; the root layout's inline script asks the backend for the theme stylesheet before that, with its own copy of the address rules. The adapter gives the data layer the backend address, browser storage and page signals, and takes the address chosen in the desktop app from `platform`. Screens then call or subscribe through `client`, which types most of its answers with `domain`. It keeps one shared copy of values that several views show, such as the project and document lists, and, while a view subscribes to one, keeps its old value when reading it again fails; other calls, such as loading a saved chat, ask the backend each time. Two flows shared by desktop and phone sit on top: `chatTurn.ts` streams a model's reply into a message and writes a streaming failure into that message instead of throwing, and saves a chat behind turns another device stored meanwhile, or refuses when that would change them; `workbenchLead.ts` writes the lines that tell a document chat's agent which file it is about.
+Every page that uses the data layer installs the adapter from `clientSetup.ts` before its first request through it; the root layout's inline script asks the backend for the theme stylesheet before that, with its own copy of the address rules. The adapter gives the data layer the backend address, browser storage and page signals, and takes the address chosen in the desktop app from `platform`. Screens then call or subscribe through `client`, which types most of its answers with `domain`. It keeps one shared copy of values that several views show, such as the project and document lists, and, while a view subscribes to one, keeps its old value when reading it again fails; other calls, such as loading a saved chat, ask the backend each time. Two flows shared by several screens sit on top: `chatTurn.ts` streams a model's reply into a message, writing a streaming failure into that message instead of throwing unless the caller takes the failure over, and saves a chat behind turns another device stored meanwhile, or refuses when that would change them; `workbenchLead.ts` writes the lines that tell a document chat's agent which file it is about.
 
 ## Boundaries
 
 - Pages, features, components, contexts and hooks of the frontend may all import from here, but `client` only through its entry `@/lib/client`
 - The data layer in `client` must not import `utils.ts`; outside tests the linter refuses the path `@/lib/utils` there, but it does not catch a relative path
 - `client` does not use window, document, localStorage or the desktop app itself: it reaches them through the adapter from `clientSetup.ts`
-- `factory-answers` is a copy of the agent factory's types and samples, so that the frontend does not depend on the factory package; a script run by hand refreshes it from an installed factory release, so it can differ from `packages/agent-factory`
+- `factory-answers` is a copy of what the agent factory package publishes, written from the same checkout by `scripts/sync-factory-answers.sh`, so that the frontend does not depend on the package
 
 ## Where to change
 
@@ -127,7 +127,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](lib/utils.ts.md#interface-cn) | function | ×124 | ×359 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`cn`](lib/utils.ts.md#interface-cn) | function | ×124 | ×360 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×59 | ×82 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
 | [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×43 | ×68 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
 | [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×42 | ×56 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
@@ -136,8 +136,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | re-export | ×20 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×19 | ×46 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:24` |
 | [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×19 | ×46 |  | `src/frontend/lib/client/state/liveThread.ts:55-66` |
-| [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | interface | ×18 | ×64 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
-| [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | re-export | ×17 | ×60 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
+| [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | interface | ×19 | ×67 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
+| [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | re-export | ×18 | ×63 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`CanvasDocument`](lib/domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×16 | ×63 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
 | [`isModKey`](lib/utils.ts.md#interface-isModKey) | function | ×16 | ×16 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:35-37` |
 | [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | class | ×15 | ×23 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
@@ -686,6 +686,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`NestedToolCall`](lib/domain/threads.ts.md#interface-NestedToolCall) | re-export | ×1 | ×2 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
 | [`NoticeAction`](lib/domain/threads.ts.md#interface-NoticeAction) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
 | [`NoticeAction`](lib/domain/threads.ts.md#interface-NoticeAction) | type | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:109-113` |
+| [`OWN_WHEEL_ATTRIBUTE`](lib/platform/desktop.ts.md#interface-OWN_WHEEL_ATTRIBUTE) | constant | ×1 | ×2 | Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the app's zoom alone. Set by… | `src/frontend/lib/platform/desktop.ts:52` |
 | [`OpenedWorkbenchChat`](lib/client/api/workbench.ts.md#interface-OpenedWorkbenchChat) | interface | ×1 | ×5 | An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute… | `src/frontend/lib/client/api/workbench.ts:55-62` |
 | [`OpenedWorkbenchChat`](lib/client/api/workbench.ts.md#interface-OpenedWorkbenchChat) | re-export | ×1 | ×5 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`OrchestrationOverhead`](lib/factory-answers/answers.ts.md#interface-OrchestrationOverhead) | type | ×1 | ×2 | Rows of roles orchestrator, architect and scout against all rows of the scope; `firstTask`: ms from a wave's start to… | `src/frontend/lib/factory-answers/answers.ts:642-645` |
@@ -1193,7 +1194,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`writeReference`](lib/client/api/references.ts.md#interface-writeReference) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/references.ts | `src/frontend/lib/client/index.ts:12` |
 | [`zoomCamera`](lib/domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×124 files · ×359 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×124 files · ×360 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -1258,13 +1259,13 @@ Defined in [`src/frontend/lib/client/state/liveThread.ts`](lib/client/state/live
 export interface LiveThreadState
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×18 files · ×64 uses
+**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×19 files · ×67 uses
 
 ```ts
 export interface Point
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×17 files · ×60 uses
+**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×18 files · ×63 uses
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](lib/domain/edgeBend.ts.md#interface-Point)
 
@@ -5059,6 +5060,15 @@ Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#inter
 ```ts
 export type NoticeAction
 ```
+
+**`OWN_WHEEL_ATTRIBUTE`** · `src/frontend/lib/platform/desktop.ts:52` · constant · ×1 files · ×2 uses
+
+```ts
+export const OWN_WHEEL_ATTRIBUTE
+```
+
+Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the app's zoom alone.
+Set by `useWheelGestures` and chat-ui's `MarkmapDiagram`, read by this platform's wheel handler.
 
 **`OpenedWorkbenchChat`** · `src/frontend/lib/client/api/workbench.ts:55-62` · interface · ×1 files · ×5 uses
 

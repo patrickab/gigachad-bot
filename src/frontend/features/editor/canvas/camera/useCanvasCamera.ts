@@ -1,17 +1,23 @@
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react"
-import { useDebouncedValue } from "@/hooks/useDebouncedValue"
+import { flushSync } from "react-dom"
 import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
 import { useViewportReframe } from "@/hooks/useViewportReframe"
+import { useWheelGestures } from "@/hooks/useWheelGestures"
 import { inOwnAttachment } from "@/features/editor/canvas/attachments/canvasTransfer"
 import { cameraToOffset, offsetToCamera, zoomCamera, type ZoomAnchor } from "@/lib/domain/viewport"
 import type { Point } from "@/lib/domain/edgeRouting"
+import { createLiveCamera } from "./liveCamera"
 
 const MIN_SCALE = 0.15
 const MAX_SCALE = 3
-const ZOOM_SETTLE_MS = 250 // attachments re-rasterize at full resolution this long after the zoom stops changing
-const WHEEL_ZOOM_STEP = 1.08
+const SETTLE_MS = 250 // the canvas is laid out anew this long after the camera stopped moving
+// Stretched further than this, what was drawn at the last layout gets blurry, or its far side too large
+const MIN_STRETCH = 0.5
+const MAX_STRETCH = 2
+/** How far the ink is drawn beyond each edge of the view, in screen px at the last layout. */
+export const INK_MARGIN = 1000
 const ZOOM_GLIDE_MS = 60 // time constant of the glide to a wheel zoom's target
 const COAST_MS = 260 // time constant of a released pan slowing down
 const COAST_MIN_SPEED = 0.03 // px per ms, a slower pan stops
@@ -31,27 +37,88 @@ interface CanvasCameraOptions {
 
 /**
  * Pan/zoom state of one canvas. `scale` is the effective on-screen scale: the canvas's own zoom
- * times its host's. Every camera write goes through one setter that keeps refs and state in step.
+ * times its host's.
  *
+ * - While the camera moves nothing renders: the layers of `inkLayerRef` and `windowLayerRef` are moved and stretched as
+ *   finished pictures. `scale` and `offset` are what they were last laid out for, and follow once the camera has settled
+ * - `scaleRef`, `offsetRef` and `liveCamera` always hold the camera as shown: read those in a gesture
+ * - A press first settles the camera, since a nested canvas measures itself on screen
  * - A wheel zoom glides to its target and a flicked pan coasts to a stop, both instant with reduced motion
  * - Any new gesture takes over from a glide or coast still running
  */
 export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, { viewport, hostScale, depth }: CanvasCameraOptions) {
   const zoomAnchor: ZoomAnchor = depth > 0 ? "viewport-center" : "cursor"
-  const [scale, setScale] = useState((viewport?.scale ?? 0.5) * hostScale)
   // offset is derived once the container mounts; fall back to a reasonable default
-  const [offset, setOffset] = useState({ x: 40, y: 40 })
-  const scaleRef = useRef(scale)
-  const offsetRef = useRef(offset)
+  const [laidOut, setLaidOut] = useState(() => ({ offset: { x: 40, y: 40 }, scale: (viewport?.scale ?? 0.5) * hostScale }))
+  const [liveCamera] = useState(() => createLiveCamera({ ...laidOut, isMoving: false }))
+  const laidOutRef = useRef(laidOut)
+  const scaleRef = useRef(laidOut.scale)
+  const offsetRef = useRef(laidOut.offset)
   const hostScaleRef = useRef(hostScale)
   useLayoutEffect(() => { hostScaleRef.current = hostScale }, [hostScale])
 
-  const setCamera = useCallback((nextOffset: Point, nextScale = scaleRef.current) => {
+  const inkLayerRef = useRef<SVGSVGElement>(null)
+  const windowLayerRef = useRef<HTMLDivElement>(null)
+  /** Moves the layers from where they are laid out to where the camera is. */
+  const moveLayers = useCallback(() => {
+    const { offset, scale } = laidOutRef.current
+    const stretch = scaleRef.current / scale
+    const x = offsetRef.current.x - offset.x * stretch
+    const y = offsetRef.current.y - offset.y * stretch
+    const isInPlace = stretch === 1 && x === 0 && y === 0
+    for (const layer of [inkLayerRef.current, windowLayerRef.current]) {
+      if (!layer) continue
+      // Only while moving: either makes the layer a stacking context
+      layer.style.transform = isInPlace ? "" : `translate(${x}px, ${y}px) scale(${stretch})`
+      layer.style.willChange = isInPlace ? "" : "transform"
+    }
+  }, [])
+  // With the new layout, in the same frame
+  useLayoutEffect(() => {
+    laidOutRef.current = laidOut
+    moveLayers()
+  }, [laidOut, moveLayers])
+
+  const settleTimer = useRef<number | undefined>(undefined)
+  const layOut = useCallback(() => setLaidOut({ offset: offsetRef.current, scale: scaleRef.current }), [])
+  const settle = useCallback(() => {
+    window.clearTimeout(settleTimer.current)
+    layOut()
+    liveCamera.set({ offset: offsetRef.current, scale: scaleRef.current, isMoving: false })
+  }, [layOut, liveCamera])
+  useEffect(() => () => window.clearTimeout(settleTimer.current), [])
+
+  /** One step of a gesture or glide. */
+  const moveCamera = useCallback((nextOffset: Point, nextScale = scaleRef.current) => {
     scaleRef.current = nextScale
     offsetRef.current = nextOffset
-    setScale(nextScale)
-    setOffset(nextOffset)
-  }, [])
+    liveCamera.set({ offset: nextOffset, scale: nextScale, isMoving: true })
+    const el = containerRef.current
+    const { offset, scale } = laidOutRef.current
+    const stretch = nextScale / scale
+    // Whether the drawn ink, margin included, still covers the view along one axis
+    const isCovered = (length: number, from: number, to: number) => {
+      const start = to - from * stretch
+      return start <= INK_MARGIN * stretch && start + (length + INK_MARGIN) * stretch >= length
+    }
+    const isDrawn = !el || (isCovered(el.clientWidth, offset.x, nextOffset.x) && isCovered(el.clientHeight, offset.y, nextOffset.y))
+    if (stretch < MIN_STRETCH || stretch > MAX_STRETCH || !isDrawn) layOut()
+    moveLayers()
+    window.clearTimeout(settleTimer.current)
+    settleTimer.current = window.setTimeout(settle, SETTLE_MS)
+  }, [containerRef, liveCamera, layOut, moveLayers, settle])
+
+  // Camera motion that outlives its gesture: a wheel zoom gliding to `zoom.target` around the point `zoom.at`, a released pan coasting at `coast` px per ms
+  const motion = useRef<{ frame: number; last: number; zoom: { target: number; at: Point } | null; coast: Point | null }>({ frame: 0, last: 0, zoom: null, coast: null })
+
+  /** A camera that belongs to a new layout anyway: the first view, a resize, the host's zoom. */
+  const setCamera = useCallback((nextOffset: Point, nextScale: number) => {
+    // A zoom still gliding ends at the same zoom of the canvas's own
+    if (motion.current.zoom) motion.current.zoom.target *= nextScale / scaleRef.current
+    scaleRef.current = nextScale
+    offsetRef.current = nextOffset
+    settle()
+  }, [settle])
 
   // The canvas's own zoom is clamped; its host's zoom rides on top of it.
   const clampScale = (next: number) => Math.min(MAX_SCALE * hostScaleRef.current, Math.max(MIN_SCALE * hostScaleRef.current, next))
@@ -76,9 +143,6 @@ export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, 
     write: (nextOffset, nextScale) => setCamera(nextOffset, nextScale),
   })
 
-  // Camera motion that outlives its gesture: a wheel zoom gliding to `zoom.target` around the point `zoom.at`, a released pan coasting at `coast` px per ms
-  const motion = useRef<{ frame: number; last: number; zoom: { target: number; at: Point } | null; coast: Point | null }>({ frame: 0, last: 0, zoom: null, coast: null })
-
   const stopMotion = useCallback(() => {
     cancelAnimationFrame(motion.current.frame)
     motion.current = { frame: 0, last: 0, zoom: null, coast: null }
@@ -95,16 +159,16 @@ export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, 
       const remaining = state.zoom.target / current.scale
       const factor = Math.abs(Math.log(remaining)) < 0.004 ? remaining : remaining ** (1 - Math.exp(-elapsedMs / ZOOM_GLIDE_MS))
       const camera = zoomCamera(current, factor, size, zoomAnchor, state.zoom.at)
-      setCamera(cameraToOffset(camera, size), camera.scale)
+      moveCamera(cameraToOffset(camera, size), camera.scale)
       if (factor === remaining) state.zoom = null
     }
     if (state.coast) {
-      setCamera({ x: offsetRef.current.x + state.coast.x * elapsedMs, y: offsetRef.current.y + state.coast.y * elapsedMs })
+      moveCamera({ x: offsetRef.current.x + state.coast.x * elapsedMs, y: offsetRef.current.y + state.coast.y * elapsedMs })
       const slowed = Math.exp(-elapsedMs / COAST_MS)
       state.coast = { x: state.coast.x * slowed, y: state.coast.y * slowed }
       if (Math.hypot(state.coast.x, state.coast.y) < COAST_MIN_SPEED) state.coast = null
     }
-  }, [containerRef, zoomAnchor, setCamera])
+  }, [containerRef, zoomAnchor, moveCamera])
 
   const runMotion = useCallback(() => {
     const state = motion.current
@@ -119,34 +183,42 @@ export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, 
     state.frame = requestAnimationFrame(frame)
   }, [stepMotion])
 
-  // Wheel zoom
+  const isNested = useCallback((target: Element) => !!containerRef.current && inOwnAttachment(target, containerRef.current), [containerRef])
+  const wheelPan = useCallback((delta: Point) => {
+    stopMotion()
+    moveCamera({ x: offsetRef.current.x - delta.x, y: offsetRef.current.y - delta.y })
+  }, [stopMotion, moveCamera])
+  const wheelZoom = useCallback((factor: number, at: Point) => {
+    // Steps of one spin add up on the target, the camera glides after it
+    motion.current.coast = null
+    motion.current.zoom = { target: clampScale((motion.current.zoom?.target ?? scaleRef.current) * factor), at }
+    if (prefersReducedMotion()) {
+      stepMotion(Infinity)
+      return
+    }
+    // The first step lands with the event, so the zoom answers at once
+    if (!motion.current.frame) stepMotion(FRAME_MS)
+    runMotion()
+  }, [stepMotion, runMotion])
+  useWheelGestures(containerRef, { ignoreTarget: isNested, onPan: wheelPan, onZoom: wheelZoom })
+
+  // Before anything below hears of the press
   useEffect(() => {
     const el = containerRef.current
     if (!el) return
-    const onWheel = (e: WheelEvent) => {
-      if (inOwnAttachment(e.target, el)) return
-      e.preventDefault()
-      const rect = el.getBoundingClientRect()
-      const step = e.deltaY < 0 ? WHEEL_ZOOM_STEP : 1 / WHEEL_ZOOM_STEP
-      // Steps of one spin add up on the target, the camera glides after it
-      motion.current.coast = null
-      motion.current.zoom = { target: clampScale((motion.current.zoom?.target ?? scaleRef.current) * step), at: { x: e.clientX - rect.left, y: e.clientY - rect.top } }
-      if (prefersReducedMotion()) {
-        stepMotion(Infinity)
-        return
-      }
-      // The first step lands with the event, so the zoom answers at once
-      if (!motion.current.frame) stepMotion(FRAME_MS)
-      runMotion()
+    const settleNow = () => {
+      if (!liveCamera.get().isMoving) return
+      stopMotion()
+      flushSync(settle)
     }
-    el.addEventListener("wheel", onWheel, { passive: false })
-    return () => el.removeEventListener("wheel", onWheel)
-  }, [containerRef, stepMotion, runMotion])
+    el.addEventListener("pointerdown", settleNow, true)
+    return () => el.removeEventListener("pointerdown", settleNow, true)
+  }, [containerRef, liveCamera, stopMotion, settle])
 
   // Two-finger touch: pinch-zoom + pan. Fingers that land in a nested window belong to
   // that window's pinch/pan, not ours.
   useTwoFingerGesture(containerRef, {
-    ignoreTarget: (target) => !!containerRef.current && inOwnAttachment(target, containerRef.current),
+    ignoreTarget: (target) => target instanceof Element && isNested(target),
     begin: () => {
       stopMotion()
       return { scale: scaleRef.current, ox: offsetRef.current.x, oy: offsetRef.current.y }
@@ -159,16 +231,9 @@ export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, 
       const current = offsetToCamera({ x: t.ox, y: t.oy }, t.scale, size)
       const camera = zoomCamera(current, nextScale / t.scale, size, zoomAnchor, { x: cx, y: cy })
       const zoomed = cameraToOffset(camera, size)
-      setCamera({ x: zoomed.x + mx - cx, y: zoomed.y + my - cy }, camera.scale)
+      moveCamera({ x: zoomed.x + mx - cx, y: zoomed.y + my - cy }, camera.scale)
     },
   })
-
-  // Attachments scale with canvas zoom, but re-rendering the PDF at every zoom
-  // frame re-rasterizes all pages (flicker). Instead the gesture scales them as
-  // bitmaps via CSS transform, and once the zoom settles the layout width snaps
-  // to the true screen size for one sharp re-render — PdfViewer preserves the
-  // reading position across that width change.
-  const settledScale = useDebouncedValue(scale, ZOOM_SETTLE_MS)
 
   // Client px to canvas units, inverting the current pan/zoom.
   const screenToCanvas = useCallback((clientX: number, clientY: number): [number, number] => {
@@ -207,8 +272,8 @@ export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, 
     const elapsed = Math.max(now - pace.at, 1)
     const speed = { x: 0.6 * (e.clientX - pace.x) / elapsed + 0.4 * pace.speed.x, y: 0.6 * (e.clientY - pace.y) / elapsed + 0.4 * pace.speed.y }
     panPace.current = { x: e.clientX, y: e.clientY, at: now, speed }
-    setCamera({ x: panStart.current.ox + e.clientX - panStart.current.x, y: panStart.current.oy + e.clientY - panStart.current.y })
-  }, [isPanning, setCamera])
+    moveCamera({ x: panStart.current.ox + e.clientX - panStart.current.x, y: panStart.current.oy + e.clientY - panStart.current.y })
+  }, [isPanning, moveCamera])
 
   const endPan = useCallback(() => {
     setIsPanning((wasPanning) => {
@@ -221,5 +286,5 @@ export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, 
     })
   }, [runMotion])
 
-  return { scale, offset, settledScale, scaleRef, offsetRef, screenToCanvas, pointAtCenter, isPanning, startPan, movePan, endPan }
+  return { scale: laidOut.scale, offset: laidOut.offset, liveCamera, inkLayerRef, windowLayerRef, scaleRef, offsetRef, screenToCanvas, pointAtCenter, isPanning, startPan, movePan, endPan }
 }

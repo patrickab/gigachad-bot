@@ -106,7 +106,7 @@ Then `import { ... } from "memory-store"`.
 - `syncPages`, `SyncOptions` (`owned?`), `SyncResult` (`files`, `written`, `removed`): make a folder hold exactly a map of relative path -> text; writes only pages whose bytes differ, removes owned files that are no page and then the owned folders left empty, never `dir` itself; `owned` (entries ending in `/` are folders) limits what it may touch, default all of `dir`; `invalid` before any write for a page path that is empty, absolute, holds `..` or an empty segment, or lies outside `owned`
 
 **Locks and files**
-- `withLock`, `lockFile`, `unlockFile`, `lockHeld`, `procStart`: pid lock files (`<pid> <start time>`, Linux `/proc`); a stale lock is taken over, a live one is `busy`
+- `withLock`, `lockFile`, `unlockFile`, `lockHeld`, `procStart`, `procAlive`: pid lock files (`<pid> <start time>`, Linux `/proc`); a stale lock is taken over, a live one is `busy`
 - `writeAtomic`: write through a temp file and a rename, optional file mode
 - `jsonLines`, `ifMissing`: tolerant JSON-lines parsing, a fallback for ENOENT
 
@@ -117,6 +117,14 @@ const options = { root: "/tmp/mem" };
 await applyMemoryOps("my-project", [{ op: "add", path: "map/auth", text: "Auth: JWT" }], options);
 console.log(await readMemories("my-project", ["map/auth"], { ...options, ids: false }));
 ```
+
+## Slot pool
+
+A queue for a limited number of slots, shared by processes through files and pid locks: `import { ... } from "memory-store/slot-pool"` (`ts/slot-pool.ts`), nothing of it is exported from `memory-store`. The agent factory's work folders and the merge queues are built on it.
+
+- `pool` (`Pool`, `Waiter`, `TakeOptions`): first in first out, `priority` takers first; a slot or queue place of a dead process is freed
+- `tryHold`: take a pid lock only if no live process holds it
+- Its folder layout is shared by releases running at the same time: change it compatibly
 
 ## Repo map
 

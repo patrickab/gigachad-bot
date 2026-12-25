@@ -115,19 +115,28 @@ function formatClock(ms: number): string {
   return new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
 }
 
-const STATUS_MARKS: Record<Exclude<TreeStatus, "running">, { glyph: string; className: string; label: string }> = {
+/** Statuses of work under way, drawn as a turning ring. */
+type LiveStatus = "running" | "landing"
+const LIVE_MARKS: Record<LiveStatus, { className: string; label: string }> = {
+  running: { className: "border-t-working", label: "Running" },
+  landing: { className: "border-t-warning", label: "In review or merging" },
+}
+const isLive = (status: TreeStatus): status is LiveStatus => status in LIVE_MARKS
+
+const STATUS_MARKS: Record<Exclude<TreeStatus, LiveStatus>, { glyph: string; className: string; label: string }> = {
   done: { glyph: "✓", className: "text-diff-added", label: "Done" },
   cancelled: { glyph: "✗", className: "text-ink-faint", label: "Cancelled" },
   blocked: { glyph: "!", className: "text-warning", label: "Blocked" },
   waiting: { glyph: "○", className: "text-ink-faint", label: "Waiting" },
 }
 
-/** A row's status mark, centred on its line: a turning ring while running, else its glyph. */
+/** A row's status mark, centred on its line: a turning ring while live, else its glyph. */
 function StatusMark({ status, depth, lineHeight }: { status: TreeStatus; depth: number; lineHeight: number }) {
-  if (status === "running") {
+  if (isLive(status)) {
+    const { className, label } = LIVE_MARKS[status]
     return (
-      <TreeMark depth={depth} lineHeight={lineHeight} label="Running">
-        <span className="h-2 w-2 animate-spin rounded-full border border-ink-faint border-t-ink-muted motion-reduce:animate-none" />
+      <TreeMark depth={depth} lineHeight={lineHeight} label={label}>
+        <span className={cn("h-2 w-2 animate-spin rounded-full border border-ink-faint motion-reduce:animate-none", className)} />
       </TreeMark>
     )
   }
@@ -236,7 +245,7 @@ function TimelineBar({ span, axis, nowMs, height = LINE_HEIGHT_PX, gridRow }: {
           className={cn("absolute top-1/2 h-0.5 -translate-y-1/2 rounded-full", isRunning ? "bg-ink-muted" : "bg-ink-faint")}
           style={{ left: `${startPercent}%`, width: `${endPercent - startPercent}%`, minWidth: 1 }}
         >
-          {isRunning && <span role="img" aria-label="Live" className="absolute -right-0.5 top-1/2 h-1.5 w-1.5 -translate-y-1/2 animate-pulse rounded-full bg-ink motion-reduce:animate-none" />}
+          {isRunning && <span role="img" aria-label="Live" className="absolute -right-0.5 top-1/2 h-1.5 w-1.5 -translate-y-1/2 animate-pulse rounded-full bg-working motion-reduce:animate-none" />}
         </span>
       )}
     </span>
@@ -313,7 +322,7 @@ function TaskRows({ task, placement, axis, nowMs }: { task: PlanTreeTask; placem
         <Lead placement={placement} status={task.status} hasChildrenShown={task.agents.length > 0} />
         <WideText placement={placement}>
           {task.commit && <span className={cn(MONO, "shrink-0 text-[9px] text-ink-faint")}>{task.commit.hash}</span>}
-          <span className={cn(TREE_LABEL_TEXT, task.status === "running" ? "text-ink" : "text-ink-muted")}>{task.title}</span>
+          <span className={cn(TREE_LABEL_TEXT, isLive(task.status) ? "text-ink" : "text-ink-muted")}>{task.title}</span>
         </WideText>
       </RowFrame>
       {task.agents.map((agent, index) => (
@@ -504,7 +513,7 @@ export function PlanTree({ tree, planTitle, planHeader, belowPlanRow, onOpenSpec
   /** Makes a specification branch's title open that specification; minors branches stay inert. */
   onOpenSpecification?: (specification: BrainstormSpecification) => void
 }) {
-  const isPlanRunning = tree.status === "running"
+  const isPlanRunning = isLive(tree.status)
   const hasRunningAgent = tree.summary.span?.endedMs === null
   const nowMs = useNowMs(NOW_TICK_MS, isPlanRunning || hasRunningAgent)
   const axis = axisOf(tree.summary.span, isPlanRunning, nowMs)

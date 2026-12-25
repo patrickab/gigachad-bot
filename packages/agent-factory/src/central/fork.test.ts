@@ -7,7 +7,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { acquireSlot } from "../pool/pi-slots.ts";
 import { expectError, git, makeRepo, setMachine, useCoreFixture } from "../task/core-test-kit.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
+import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { branchExists, commitOnCentral, expectNothingLeft, FORK_BRANCH, forkOf, isCheckedOut, makeCentral } from "./central-test-kit.ts";
 import type { CentralBranch } from "./central.ts";
 import { cleanUpCentral, forkCentral, removeLeftover } from "./fork.ts";

@@ -15,8 +15,8 @@ import type {
   BrainstormGraphNode, BrainstormGraphTokens, BrainstormPoint, BrainstormSpecification,
 } from "@/lib/domain/brainstorm"
 
-/** running: started, not ended; waiting: not started; done: ended (merged, done, landed). */
-export type TreeStatus = "running" | "waiting" | "done" | "cancelled" | "blocked"
+/** running: started, not ended; landing: reviewed or merged right now; waiting: not started; done: ended (merged, done, landed). */
+export type TreeStatus = "running" | "landing" | "waiting" | "done" | "cancelled" | "blocked"
 /** Epoch milliseconds of a graph `span`; endedMs null while running (the view draws it to now). */
 export interface TreeSpan { startedMs: number; endedMs: number | null }
 /** input = uncached input; cacheRead/cacheWrite null when the factory did not report them (older answer). */
@@ -103,6 +103,7 @@ export interface PlanTreeSource {
 
 const STATUS_BY_STATE: Record<string, TreeStatus> = {
   merged: "done", done: "done", landed: "done", cancelled: "cancelled", blocked: "blocked", queued: "waiting", pending: "waiting",
+  reviewing: "landing", merging: "landing",
 }
 /** Roles whose live status stays in `state`: their rows carry no name. */
 const UNNAMED_ROLES: ReadonlySet<AgentType> = new Set(["orchestrator", "reviewer"])
@@ -251,12 +252,15 @@ function agentBranchId(agent: BrainstormGraphNode, branchIdOfWave: ReadonlyMap<s
   return branchIds.size === 1 ? [...branchIds][0] : null
 }
 
-/** A plan with branches is blocked when any is, running when any branch or plan agent runs or has finished, else waiting. */
+/** A plan with branches is blocked when any is, landing when only reviews and merges are left under way, running when anything else runs or has finished, else waiting. */
 function planStatus(plan: BrainstormGraphNode, branches: readonly PlanTreeBranch[], agents: readonly PlanTreeAgent[]): TreeStatus {
   if (plan.status === "landed") return "done"
   if (plan.status === "cancelled") return "cancelled"
   const statuses = [...branches, ...agents].map((row) => row.status)
   if (statuses.includes("blocked")) return "blocked"
+  // Agents run in a review too: only the branches tell it from building
+  const branchStatuses = branches.map((branch) => branch.status)
+  if (branchStatuses.includes("landing") && !branchStatuses.includes("running")) return "landing"
   return statuses.some((status) => status === "running" || status === "done") ? "running" : "waiting"
 }
 

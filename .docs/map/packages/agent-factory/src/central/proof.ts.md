@@ -33,8 +33,8 @@ The gate proof of a central branch or a target: `merge_gates` of the branch's `f
 | --- | --- | --- | --- | --- | --- |
 | [`ProofView`](#interface-ProofView) | interface | ×7 | ×9 |  | `packages/agent-factory/src/central/proof.ts:62-72` |
 | [`proofView`](#interface-proofView) | function | ×7 | ×7 |  | `packages/agent-factory/src/central/proof.ts:139-141` |
+| [`LandedCommits`](#interface-LandedCommits) | interface | ×6 | ×7 | Which commits the factory's own landings produced, read from records of higher areas. | `packages/agent-factory/src/central/proof.ts:75-80` |
 | [`proveCentral`](#interface-proveCentral) | function | ×5 | ×4 | The id of the proof of `branch`'s tip `commit`; null when it is green without one (`needsProof`). | `packages/agent-factory/src/central/proof.ts:230-235` |
-| [`LandedCommits`](#interface-LandedCommits) | interface | ×4 | ×5 | Which commits the factory's own landings produced, read from records of higher areas. | `packages/agent-factory/src/central/proof.ts:75-80` |
 | [`proofRests`](#interface-proofRests) | function | ×4 | ×3 | It ends no more by itself: ended, or interrupted. | `packages/agent-factory/src/central/proof.ts:176-178` |
 | [`proofKind`](#interface-proofKind) | constant | ×3 | ×2 | A proof as a detached job. | `packages/agent-factory/src/central/proof.ts:129-137` |
 | [`proofNeedsAttention`](#interface-proofNeedsAttention) | function | ×3 | ×3 | It waits for the supervisor: `failing` or interrupted. | `packages/agent-factory/src/central/proof.ts:181-183` |
@@ -73,6 +73,16 @@ export interface ProofView extends ProofDeclaration
 export async function proofView(id: string): Promise<ProofView>
 ```
 
+<a id="interface-LandedCommits"></a>
+
+**`LandedCommits`** · `packages/agent-factory/src/central/proof.ts:75-80` · interface · ×6 files · ×7 uses
+
+```ts
+export interface LandedCommits
+```
+
+Which commits the factory's own landings produced, read from records of higher areas.
+
 <a id="interface-proveCentral"></a>
 
 **`proveCentral`** · `packages/agent-factory/src/central/proof.ts:230-235` · function · ×5 files · ×4 uses
@@ -84,16 +94,6 @@ export async function proveCentral(repo: string, branch: string, commit: string,
 The id of the proof of `branch`'s tip `commit`; null when it is green without one (`needsProof`).
 - A passed, flaky or running proof of the commit is reused, else a new one starts, its end told to session `origin`
 - One lock per commit, so callers at the same moment share the proof
-
-<a id="interface-LandedCommits"></a>
-
-**`LandedCommits`** · `packages/agent-factory/src/central/proof.ts:75-80` · interface · ×4 files · ×5 uses
-
-```ts
-export interface LandedCommits
-```
-
-Which commits the factory's own landings produced, read from records of higher areas.
 
 <a id="interface-proofRests"></a>
 

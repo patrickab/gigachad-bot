@@ -10,14 +10,16 @@
  * - A host that catches up does it through `upstream-runner.ts`. Whoever moved the target tells its dependents
  */
 import { readFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { join } from "node:path";
+import { moveBranch } from "merge-queue";
 import { hookTimeoutMs, type FactoryConfig } from "../base/config.ts";
-import { git, isAncestor, LOCKFILES, mergeCommit, nulList, primaryCheckout } from "../base/git.ts";
-import { runCommand } from "../base/run.ts";
+import { git, isAncestor, mergeCommit, nulList, primaryCheckout } from "../base/git.ts";
+import { runCommand, timedOut } from "../base/run.ts";
 import { ifMissing, short, writeAtomic } from "../base/util.ts";
 import { withBorrowedFolder } from "../pool/borrowed-folder.ts";
 import { blockingGates, runGates } from "./gates.ts";
-import { isAfterMergeOwed, moveBranch, runAfterMerge, saveDeadTaskWork } from "./merge.ts";
+import { isAfterMergeOwed, needsAfterMerge, runAfterMerge } from "./after-merge.ts";
+import { saveDeadTaskWork } from "./prepare-branch.ts";
 
 /** In the git common dir, the last merge whose gates failed: its files, the gates and what they said. */
 const REFUSED_MERGE = "factory-upstream-refused.json";
@@ -100,12 +102,12 @@ export async function bringUpstreamIn(repo: string, branch: string, config: Fact
     const refusal = await check(commit, theirs);
     if (refusal !== null) return unmoved(refusal);
   }
-  const moved = await moveBranch({ exec: runCommand, cleanup: runCommand, cwd: repo, branch, commit, before, name: `${upstream.remote}/${branch}` });
-  if (moved.exitCode !== 0) return unmoved(`${branch} was not moved to ${upstream.remote}/${branch}: ${moved.output.replaceAll("\0", " ").trim()}`);
+  const moved = await moveBranch({ exec: runCommand, cleanup: runCommand, timedOut, cwd: repo, branch, commit, before, name: `${upstream.remote}/${branch}` });
+  if (moved.kind !== "moved") return unmoved(`${branch} was not moved to ${upstream.remote}/${branch}: ${moved.output.trim()}`);
 
-  if (moved.stdout.trim().endsWith(" primary")) {
+  if (moved.checkedOutIn === "primary") {
     const changed = nulList(await git(runCommand, repo, ["diff", "--name-only", "-z", before, commit]));
-    return { tip: commit, isMoved: true, holdsUpstream: true, problem: await finishInstall(repo, config, changed.some((path) => LOCKFILES.includes(basename(path)))) };
+    return { tip: commit, isMoved: true, holdsUpstream: true, problem: await finishInstall(repo, config, needsAfterMerge(changed)) };
   }
   return { tip: commit, isMoved: true, holdsUpstream: true, problem: null };
 }

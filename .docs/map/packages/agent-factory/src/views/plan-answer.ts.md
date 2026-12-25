@@ -20,6 +20,7 @@ Invariants:
 - A wave serves only specifications the plan still has: an id removed from the brainstorm is dropped
 
 Facts:
+- The open waves are listed once for all the looks of a plan's waves, and not at all for a plan without waves; an unreadable open wave fails the answer
 - The stage is this store's alone, the standing covers the plan's stores in every repository, so the two can differ
 - A plan without a store is found by its name alone, so one name approved in two brainstorms is reported for both
 - A wave's cost counts whole in every specification it serves, so specification costs need not add up to the plan's total
@@ -60,7 +61,7 @@ Facts:
 | [`servedSpecifications`](#interface-servedSpecifications) | function | ×2 | ×2 | The ids of `served` that are specifications of the plan: an id removed from the brainstorm since serves none. | `packages/agent-factory/src/views/plan-answer.ts:67-70` |
 | [`specificationState`](#interface-specificationState) | function | ×2 | ×2 | A wave counts whole in every specification it serves, so their costs need not add up to the plan's total. | `packages/agent-factory/src/views/plan-answer.ts:73-76` |
 | [`standingText`](#interface-standingText) | function | ×2 | ×2 | A plan's state and its reason in one line, alike in the cards of `plans.get` and `waves.list`. | `packages/agent-factory/src/views/plan-answer.ts:19-21` |
-| [`planAnswer`](#interface-planAnswer) | function | ×1 | ×1 | The plan's standing, its specifications with their state and every wave of the plan with its tasks, computed from the… | `packages/agent-factory/src/views/plan-answer.ts:85-103` |
+| [`planAnswer`](#interface-planAnswer) | function | ×1 | ×1 | The plan's standing, its specifications with their state and every wave of the plan with its tasks, computed from the… | `packages/agent-factory/src/views/plan-answer.ts:85-104` |
 | [`planWaves`](#interface-planWaves) | function | ×1 | ×1 | The plan of the store `store` and its waves, oldest first; `not_found` when the store is no plan, saying what an… | `packages/agent-factory/src/views/plan-answer.ts:43-53` |
 
 <a id="interface-planStageFields"></a>
@@ -113,7 +114,7 @@ A plan's state and its reason in one line, alike in the cards of `plans.get` and
 
 <a id="interface-planAnswer"></a>
 
-**`planAnswer`** · `packages/agent-factory/src/views/plan-answer.ts:85-103` · function · ×1 files · ×1 uses
+**`planAnswer`** · `packages/agent-factory/src/views/plan-answer.ts:85-104` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planAnswer(store: string): Promise<PlanAnswer>

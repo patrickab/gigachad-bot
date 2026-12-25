@@ -211,8 +211,9 @@ const WAVE_FOLD: Fold<WaveState> = {
  * - `scope`: `open` the index's open waves, `recent` (default) those and the final ones last written within `RECENT_WAVES_MS`,
  *   `all` every wave linked from `wavesDir()`
  * - `plan`, `ids`: those waves whatever `scope` says; `repo`, `tag` (and `plan`, `ids` when both are given) narrow
+ * - `skipIds`: waves not read at all
  */
-export type WaveFilter = { repo?: string; plan?: string; ids?: string[]; tag?: string; scope?: "open" | "recent" | "all" };
+export type WaveFilter = { repo?: string; plan?: string; ids?: string[]; tag?: string; scope?: "open" | "recent" | "all"; skipIds?: ReadonlySet<string> };
 
 type WaveLog = Log<Record<string, never>, WaveState>;
 
@@ -362,7 +363,8 @@ export async function listReadableWaves(filter: WaveFilter = {}): Promise<{ wave
 }
 
 async function readChosenWaves(filter: WaveFilter): Promise<{ waves: WaveFile[]; unreadable: UnreadableWave[] }> {
-  const { read, unreadable } = await readLinked(await chosenWaveIds(filter), readWave);
+  const ids = (await chosenWaveIds(filter)).filter((id) => !filter.skipIds?.has(id));
+  const { read, unreadable } = await readLinked(ids, readWave);
   const isWanted = ({ declaration }: WaveFile): boolean =>
     (filter.repo === undefined || declaration.repo === filter.repo) &&
     (filter.tag === undefined || tagInGroup(declaration.tag, filter.tag)) &&

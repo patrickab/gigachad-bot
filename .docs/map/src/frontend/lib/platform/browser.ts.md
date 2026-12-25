@@ -2,7 +2,7 @@
 
 The web-browser version of the platform layer, plus the notification and file-picker helpers the desktop app reuses.
 
-The frontend reaches things that differ between browser and Linux desktop app (notifications, external links, server address) through one platform object. This is the object used in a normal browser and during the static prerender.
+The platform object used in a normal browser and during the static prerender, for things that differ from the Linux desktop app. Code outside `lib/platform` asks the platform object for its kind, feature support, server address, desktop mode and file picking, but not for notifications or external links. Agent-run notifications call the Notification API directly, and links are plain anchors and `window.open` calls, which the desktop version intercepts for http(s) URLs of another origin.
 
 Consumes:
 - Web Notification API; in the desktop app the notification plugin's shim backs the same API

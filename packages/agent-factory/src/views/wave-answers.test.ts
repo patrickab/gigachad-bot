@@ -3,7 +3,7 @@ import { describe, expect } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { callAction } from "../core.ts";
-import { caseDir, caseSerial, caseTests, expectError, fakeRecord, makeRepo, registeredRepo, RUN, runnerHolding, taskEntry, taskId, TASK_ENTRY, useCoreFixture, waveId, type Listing, writeSession } from "../task/core-test-kit.ts";
+import { approvedPlanStore, caseDir, caseSerial, caseTests, expectError, fakeRecord, makeRepo, registeredRepo, RUN, runnerHolding, taskEntry, taskId, TASK_ENTRY, useCoreFixture, waveId, type Listing, writeSession } from "../task/core-test-kit.ts";
 import { ORCHESTRATOR_TURN_LOCK, orchestratorHome } from "../wave/orchestrator.ts";
 import { lockFile } from "../base/lock.ts";
 import { WAVES_LIST_FULL_PARTS, type OrchestratorView, type TreeRow, type WavesListAnswer, type WavesListPart, type WaveView } from "../answers.ts";
@@ -14,7 +14,7 @@ import { EMPTY_TABLE } from "./view-fixtures.ts";
 import { writeMapReport } from "../agents/map-use.ts";
 import { taskLockPath, writeTask } from "../task/tasks.ts";
 import { appendWaveEvent, createWave, RECENT_WAVES_MS } from "../wave/wave-store.ts";
-import { endedScout, seedOrchestratorRecord, sessionCall } from "../wave/wave-test-kit.ts";
+import { countWaveReads, declaration, endedScout, seedOrchestratorRecord, sessionCall } from "../wave/wave-test-kit.ts";
 
 useCoreFixture();
 
@@ -168,6 +168,27 @@ describe("waves", () => {
     expect(await list({ open: true, repo })).toEqual(["o/w2", "p/w4"]);
     await expectError(list({ origin: "" }), "invalid");
     await expectError(list({ open: "yes" }), "invalid");
+  });
+
+  test("plans.get of a plan with several waves, and waves.get, list the open waves once and read no unrelated ended wave", async () => {
+    const repo = await registeredRepo();
+    const { plan } = await approvedPlanStore(repo);
+    const [first, second, open, ended] = [waveId(5, 1), waveId(5, 2), waveId(5, 3), waveId(5, 4)];
+    for (const [id, tag] of [[first, "r/first"], [second, "r/second"]] as const) await createWave(declaration(id, { repo, tag, plan: plan.plan }));
+    await createWave(declaration(open, { repo, tag: "r/open", plan: null }));
+    await createWave(declaration(ended, { repo, tag: "r/ended", plan: null }));
+    await appendWaveEvent(ended, { kind: "stage", stage: "merged", reason: null });
+
+    for (const [action, params] of [["plans.get", { plan: plan.plan }], ["waves.get", { id: first }]] as const) {
+      const reads = countWaveReads();
+      try {
+        await callAction(action, params, { cwd: repo });
+        // Each listing of the open waves reads the unrelated one once.
+        expect([reads.of(open), reads.of(ended)]).toEqual([1, 0]);
+      } finally {
+        reads.restore();
+      }
+    }
   });
 
   test("waves.list {origin}: an ended wave outside the listing window stands in history from its fold, its plan row with the map of map-report.json", async () => {

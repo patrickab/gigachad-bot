@@ -17,7 +17,7 @@ import type { KernelSpecInfo, KernelSpecs } from "@/lib/domain/jupyter"
 function statusOf(starting: boolean, failed: boolean, status: string | undefined): { label: string; tone: StatusTone } {
   if (failed) return { label: "failed", tone: "error" }
   if (starting || !status || status === "unknown" || status === "starting" || status === "restarting") return { label: "starting", tone: "idle" }
-  if (status === "busy") return { label: "busy", tone: "attention" }
+  if (status === "busy") return { label: "busy", tone: "active" }
   if (status === "idle") return { label: "idle", tone: "ready" }
   return { label: status, tone: "error" }
 }

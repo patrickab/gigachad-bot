@@ -2,7 +2,7 @@
  * The wave runner's stages reviewing and merging: the wave review, its gates and suites, the merge as one commit.
  * The runner entry hands down the plan's steps (plan/ lies above wave): the recording of a merged wave's points in its
  * plan (`RecordPoints`) and the closing minors task of a plan's last wave (`ClosingMinorsTask`, contract minors-carry).
- * - The review and the merge bring the target into the wave's central branch by the one rule of `integrateTarget` (`merge.ts`):
+ * - The review and the merge bring the target into the wave's central branch by the one rule of `integrateTarget` (`prepare-branch.ts`):
  *   a branch with merge commits of its own is never rebased, so a conflict solved there does not come back
  * - The final review (fit pass) runs for a wave given two or more tasks, with a task no reviewer judged (the default,
  *   without `review: true`), or whose UI check is due (`isUiCheckDue`: the
@@ -22,9 +22,16 @@ import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
 import { isUiCheckDue } from "./review-preview.ts";
 import { git, taskBase, treeDiff, worktreeChanges } from "../base/git.ts";
 import { cleanUpCentral, followLanding, landCentral } from "../central/central.ts";
+<<<<<<< a78f869bfc1300f391ea0ab0c6d1d15a2562f6d5
 import { failingTests, innerReruns, runGates } from "../task/gates.ts";
 import type { GateData, GateStep } from "../answers.ts";
 import { integrateTarget, squashSubjects, type FailedGateRun, type MergedTask, type SquashLanding } from "../task/merge.ts";
+=======
+import { failingTests, innerReruns, runGates, type GateStep } from "../task/gates.ts";
+import { squashSubjects, type SquashLanding } from "../task/landing-commit.ts";
+import type { FailedGateRun } from "../task/merge.ts";
+import { integrateTarget, type MergedTask } from "../task/prepare-branch.ts";
+>>>>>>> 27d2c682e3d861ae23020f5e07f8787354e93dd8
 import { lookWave, waveTaskViews } from "./wave-views.ts";
 import { conflictTask, ProtectedConflictError, REVIEWER_FIX_CAP, reviewerFixEvents } from "./wave-fixes.ts";
 import { fitFix, reviewFit } from "./review-each.ts";

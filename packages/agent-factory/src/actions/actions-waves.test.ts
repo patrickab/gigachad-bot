@@ -833,7 +833,7 @@ describe("waiting on waves and the wave actions", () => {
     writeFileSync(
       script,
       `import { acquireSlot } from ${JSON.stringify(join(import.meta.dir, "..", "pool", "pi-slots.ts"))};\n` +
-        `import { saveDeadTaskWork } from ${JSON.stringify(join(import.meta.dir, "..", "task", "merge.ts"))};\n` +
+        `import { saveDeadTaskWork } from ${JSON.stringify(join(import.meta.dir, "..", "task", "prepare-branch.ts"))};\n` +
         `const lease = await acquireSlot({ repo: ${JSON.stringify(repo)}, checkout: { branch: "main-factory-w1" }, owner: { kind: "wave", id: ${JSON.stringify(WAVE())} }, stop: () => false, saveDeadHolderWork: saveDeadTaskWork });\n` +
         `console.log(lease!.slot.dir);\n`,
     );

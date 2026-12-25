@@ -56,10 +56,10 @@ Facts:
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
 - [`packages/agent-factory/src/pi/agent-tools.ts`](../pi/agent-tools.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
-- [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
 - [`packages/agent-factory/src/stats/insights-runtime.ts`](../stats/insights-runtime.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
+- [`packages/agent-factory/src/task/after-merge.ts`](after-merge.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](commit-writer.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/gates.ts`](gates.ts.md)
@@ -67,6 +67,7 @@ Facts:
 - [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](ops.ts.md)
 - [`packages/agent-factory/src/task/pipeline.ts`](pipeline.ts.md)
+- [`packages/agent-factory/src/task/prepare-branch.ts`](prepare-branch.ts.md)
 - [`packages/agent-factory/src/task/reviewer.ts`](reviewer.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](runner.ts.md)
 - [`packages/agent-factory/src/task/session-inbox.ts`](session-inbox.ts.md)
@@ -107,13 +108,13 @@ Facts:
 | [`Spent`](#interface-Spent) | type | ×4 | ×5 | Wall time by key of the closed spans (ms); `since`: when the open span began. Computed while folding, never stored. A… | `packages/agent-factory/src/task/state.ts:122` |
 | [`StateData`](#interface-StateData) | interface | ×4 | ×6 |  | `packages/agent-factory/src/task/state.ts:112-116` |
 | [`TaskAgents`](#interface-TaskAgents) | interface | ×4 | ×4 | A task's launches, written once by `launchTask`: they do not change between rounds. | `packages/agent-factory/src/task/state.ts:36-38` |
-| [`passed`](#interface-passed) | function | ×4 | ×11 |  | `packages/agent-factory/src/task/state.ts:397-399` |
 | [`COMMIT_ASK_TYPE`](#interface-COMMIT_ASK_TYPE) | constant | ×3 | ×3 | The `custom_message` that asks the coder for the commit message once the last round passed. | `packages/agent-factory/src/task/state.ts:196` |
 | [`CONFLICT_TASKS`](#interface-CONFLICT_TASKS) | constant | ×3 | ×4 | How many conflict rounds in a row a task gets, and conflict tasks (`conflict-&lt;n>`) a wave; the next conflict blocks it. | `packages/agent-factory/src/task/state.ts:387` |
 | [`Draft`](#interface-Draft) | type | ×3 | ×23 |  | `packages/agent-factory/src/task/state.ts:247` |
 | [`INFRA_EXIT`](#interface-INFRA_EXIT) | constant | ×3 | ×4 | Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix. | `packages/agent-factory/src/task/state.ts:393` |
 | [`ReviewData`](#interface-ReviewData) | interface | ×3 | ×3 |  | `packages/agent-factory/src/task/state.ts:80-93` |
 | [`Trigger`](#interface-Trigger) | type | ×3 | ×5 |  | `packages/agent-factory/src/task/state.ts:32` |
+| [`passed`](#interface-passed) | function | ×3 | ×7 |  | `packages/agent-factory/src/task/state.ts:397-399` |
 | [`EntryData`](#interface-EntryData) | interface | ×2 | ×3 | The data of each `custom` entry the extension writes, by its `customType`. | `packages/agent-factory/src/task/state.ts:203-219` |
 | [`EntryType`](#interface-EntryType) | type | ×2 | ×3 |  | `packages/agent-factory/src/task/state.ts:221` |
 | [`KILLED_EXIT`](#interface-KILLED_EXIT) | constant | ×2 | ×3 | The exit a gate fact holds for a step a signal ended. | `packages/agent-factory/src/task/state.ts:395` |
@@ -259,14 +260,6 @@ export interface TaskAgents
 
 A task's launches, written once by `launchTask`: they do not change between rounds.
 
-<a id="interface-passed"></a>
-
-**`passed`** · `packages/agent-factory/src/task/state.ts:397-399` · function · ×4 files · ×11 uses
-
-```ts
-export function passed(result: CommandResult): boolean
-```
-
 <a id="interface-COMMIT_ASK_TYPE"></a>
 
 **`COMMIT_ASK_TYPE`** · `packages/agent-factory/src/task/state.ts:196` · constant · ×3 files · ×3 uses
@@ -319,6 +312,14 @@ export interface ReviewData
 
 ```ts
 export type Trigger
+```
+
+<a id="interface-passed"></a>
+
+**`passed`** · `packages/agent-factory/src/task/state.ts:397-399` · function · ×3 files · ×7 uses
+
+```ts
+export function passed(result: CommandResult): boolean
 ```
 
 <a id="interface-EntryData"></a>

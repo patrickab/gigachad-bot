@@ -55,15 +55,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConventionalTitle`](#interface-ConventionalTitle) | function | ×1 | ×1 | A title in a card's header like a specification's row: its conventional prefix as a tag, the rest truncated, whole on… | `src/frontend/features/pi/PlanTree.tsx:358-366` |
-| [`PlanTree`](#interface-PlanTree) | function | ×1 | ×2 | One plan's tree: the plan row (the card's only title), what waits below it, its agents and branches, then its landing… | `src/frontend/features/pi/PlanTree.tsx:496-586` |
-| [`TreeViewSwitch`](#interface-TreeViewSwitch) | function | ×1 | ×2 | Two icon buttons choosing the view of every plan card; the caller places it in the card's title row, after the status… | `src/frontend/features/pi/PlanTree.tsx:180-194` |
+| [`ConventionalTitle`](#interface-ConventionalTitle) | function | ×1 | ×1 | A title in a card's header like a specification's row: its conventional prefix as a tag, the rest truncated, whole on… | `src/frontend/features/pi/PlanTree.tsx:367-375` |
+| [`PlanTree`](#interface-PlanTree) | function | ×1 | ×2 | One plan's tree: the plan row (the card's only title), what waits below it, its agents and branches, then its landing… | `src/frontend/features/pi/PlanTree.tsx:505-595` |
+| [`TreeViewSwitch`](#interface-TreeViewSwitch) | function | ×1 | ×2 | Two icon buttons choosing the view of every plan card; the caller places it in the card's title row, after the status… | `src/frontend/features/pi/PlanTree.tsx:189-203` |
 | [`TreeView`](#interface-TreeView) | type | ×0 | ×0 | Figures: the tree with its figure columns and no bars. Timeline: the bars take the figure columns' width. | `src/frontend/features/pi/PlanTree.tsx:78` |
 | [`useTreeView`](#interface-useTreeView) | function | ×0 | ×0 | The one view every plan card shows: the per-user `plan_tree_view` setting. | `src/frontend/features/pi/PlanTree.tsx:80-82` |
 
 <a id="interface-ConventionalTitle"></a>
 
-**`ConventionalTitle`** · `src/frontend/features/pi/PlanTree.tsx:358-366` · function · ×1 files · ×1 uses
+**`ConventionalTitle`** · `src/frontend/features/pi/PlanTree.tsx:367-375` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ConventionalTitle({ title, className }: { title: string; className?: string })
@@ -73,7 +73,7 @@ A title in a card's header like a specification's row: its conventional prefix a
 
 <a id="interface-PlanTree"></a>
 
-**`PlanTree`** · `src/frontend/features/pi/PlanTree.tsx:496-586` · function · ×1 files · ×2 uses
+**`PlanTree`** · `src/frontend/features/pi/PlanTree.tsx:505-595` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PlanTree({ tree, planTitle, planHeader, belowPlanRow, onOpenSpecification }: {
@@ -93,7 +93,7 @@ One plan's tree: the plan row (the card's only title), what waits below it, its 
 
 <a id="interface-TreeViewSwitch"></a>
 
-**`TreeViewSwitch`** · `src/frontend/features/pi/PlanTree.tsx:180-194` · function · ×1 files · ×2 uses
+**`TreeViewSwitch`** · `src/frontend/features/pi/PlanTree.tsx:189-203` · function · ×1 files · ×2 uses
 
 ```tsx
 export function TreeViewSwitch()

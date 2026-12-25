@@ -31,7 +31,7 @@ import { followWaveLanding, suiteRulingDetail, review, merge } from "./wave-revi
 import { landFinishedPlan, wavePlanDocument } from "../plan/plan-stage.ts";
 import { closingMinorsTask, recordWavePoints } from "../plan/plan-points.ts";
 import { readPlanState } from "../plan/plan-state.ts";
-import { waveRetryBase } from "../plan/plan-store.ts";
+import { WAVE_RETRY_STEPS } from "../plan/plan-store.ts";
 import { retryOnGreenTarget } from "./wave-retry.ts";
 import { syncedState } from "./wave-sync.ts";
 import { writePlanReport } from "../stats/plan-report.ts";
@@ -178,7 +178,7 @@ async function reportMovedTarget(fold: WaveFold, reported: ReportedSync): Promis
 async function retriedOnGreenTarget(fold: WaveFold): Promise<boolean> {
   try {
     const branches = [...new Set([await repositoryTarget(fold), fold.target])];
-    return await retryOnGreenTarget(fold, branches, process.env, waveRetryBase);
+    return await retryOnGreenTarget(fold, branches, process.env, WAVE_RETRY_STEPS);
   } catch (error) {
     log(fold.id, `retrying on a green target: ${errorText(error)}`);
     return false;

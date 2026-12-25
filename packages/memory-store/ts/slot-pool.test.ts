@@ -2,9 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { procAlive, procStart } from "../base/lock.ts";
-import { until } from "../task/core-test-kit.ts";
-import { pool, poolSize, type Pool } from "./pool.ts";
+import { procAlive, procStart } from "./lock.ts";
+import { pool, type Pool } from "./slot-pool.ts";
 
 const POLL_MS = 10;
 const never = (): boolean => false;
@@ -15,12 +14,17 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
+/** Waits until `check` holds; the test's timeout ends a wait that never does. */
+async function until(check: () => Promise<boolean>): Promise<void> {
+  while (!(await check())) await Bun.sleep(POLL_MS);
+}
+
 const onePool = (): Pool<string> => pool<string>({ dir: join(dir, "pool"), size: 1, pollMs: POLL_MS });
 
 /** Runs `body` in a bun process of its own, with `slots` the one-slot pool of this test. */
 function spawnWithPool(body: string): ReturnType<typeof Bun.spawn> {
   const script = join(dir, `${crypto.randomUUID()}.ts`);
-  writeFileSync(script, `import { pool } from ${JSON.stringify(join(import.meta.dir, "pool.ts"))};\nconst slots = pool({ dir: ${JSON.stringify(join(dir, "pool"))}, size: 1, pollMs: ${POLL_MS} });\n${body}\n`);
+  writeFileSync(script, `import { pool } from ${JSON.stringify(join(import.meta.dir, "slot-pool.ts"))};\nconst slots = pool({ dir: ${JSON.stringify(join(dir, "pool"))}, size: 1, pollMs: ${POLL_MS} });\n${body}\n`);
   return Bun.spawn(["bun", script], { stdout: "ignore", stderr: "inherit" });
 }
 
@@ -113,12 +117,5 @@ describe("the queue", () => {
     expect(await slots.take("child", { choose: async () => "above the size", stop: never, child: true })).toBe("above the size");
     await slots.release(1);
     expect(await waiting).toBe(1);
-  });
-});
-
-// The memory ladder is covered by its one user: `reading-folders.test.ts`.
-describe("the size rule", () => {
-  test("an override is taken only as a positive integer", () => {
-    expect([poolSize("5", 1), poolSize("-2", 1), poolSize("1.5", 1), poolSize(undefined, 1)]).toEqual([5, 1, 1, 1]);
   });
 });

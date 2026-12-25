@@ -14,7 +14,7 @@ Creates and removes central branches (contract central-branch): `forkCentral` an
 - [`packages/agent-factory/src/central/central.ts`](central.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
-- [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
+- [`packages/agent-factory/src/task/prepare-branch.ts`](../task/prepare-branch.ts.md)
 
 ## Imported by
 

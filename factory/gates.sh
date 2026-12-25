@@ -52,7 +52,8 @@
 # - --changed: the change is the diff from the merge base with the target branch (the repo's default branch, origin's
 #   HEAD, else local `main`, else `master`) to the working tree, untracked files included. Paths map to steps
 #   (`set_reached_steps`); any path no rule knows, and a missing merge base, run every step but desktop. Within a step only what the
-#   change reaches: `types` the TypeScript projects and packages it touches (none for Python alone), `lint` eslint on the changed
+#   change reaches: `types` the TypeScript projects and packages it touches (none for Python alone) and the packages that
+#   depend on those (`with_dependent_packages`), `lint` eslint on the changed
 #   frontend files (all of them when eslint's config or the packages changed), both ty and the import rules for a Python file of src/ (see below), vitest the
 #   tests the changed files import (`vitest --changed`, all when a package or config file changed)
 # - --affected: the change as for --changed; the tests come from the import graph of packages/memory-store/ts/repo_map
@@ -85,9 +86,10 @@
 #   copy is still running) are waited for, an empty submodule is copied from the main checkout. A worktree whose
 #   lockfile (bun.lock at the root, src/frontend/package-lock.json) differs from the one its node_modules came from installs
 #   its own (frozen, the lockfile untouched; HOME holds bun's cache and the ssh key of git packages); a failed install is 75
-# - c4 runs the diagram service's own tests (src/c4). Its node_modules, which only a started app installs, are copied from the
-#   main checkout when missing (`need_c4_packages`), for the python step too: tests/test_postgres_mode_end_to_end.py starts
-#   the service. Without them there the c4 step is 75, the Python tests skip
+# - c4 runs the diagram service's own tests (src/c4), whose types node strips unchecked: `types` checks them. Its
+#   node_modules, which only a started app installs, are copied from the main checkout when missing (`need_c4_packages`),
+#   for the python step too: tests/test_postgres_mode_end_to_end.py starts the service. Without them there the c4 and types
+#   steps are 75, the Python tests skip
 # - lint checks Python files changed against the merge base with origin/master (the tree predates ruff's rules) and
 #   the frontend with eslint
 # - Python of src/lib and src/backend, configured in pyproject.toml: `types` checks it with ty against the known errors in
@@ -318,7 +320,7 @@ set_reached_steps() {
         packages/agent-factory/*) reached_steps="packages types genai-host openapi" ;;
         packages/*) reached_steps="packages types genai-host" ;;
         # tests/test_postgres_mode_end_to_end.py starts the service.
-        src/c4/*) reached_steps="c4 python" ;;
+        src/c4/*) reached_steps="types c4 python" ;;
         src/*.py) reached_steps="lint types python openapi" ;;
         tests/*.py) reached_steps="lint python" ;;
         db/*) reached_steps="python" ;;
@@ -350,6 +352,21 @@ reached_package_dirs() {
     done < <(grep -oE '^packages/[^/]+' <<<"$paths" | sort -u)
 }
 
+# The package folders $@ and every package that depends on one of them (`workspace:` in its package.json), through others too.
+with_dependent_packages() {
+    local dirs=("$@") index name manifest dependent
+    for ((index = 0; index < ${#dirs[@]}; index++)); do
+        [[ -f ${dirs[index]}package.json ]] || continue
+        name="$(sed -n '/"name"/{s/.*"name": *"\([^"]*\)".*/\1/p;q}' "${dirs[index]}package.json")"
+        for manifest in packages/*/package.json; do
+            dependent="${manifest%package.json}"
+            grep -qF "\"$name\": \"workspace:" "$manifest" || continue
+            [[ " ${dirs[*]} " == *" $dependent "* ]] || dirs+=("$dependent")
+        done
+    done
+    [[ ${#dirs[@]} -eq 0 ]] || printf '%s\n' "${dirs[@]}"
+}
+
 has_path_of_no_part() {
     [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|src/c4/|genai-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|db/|\.docs/|docs/|README\.md$|CONTEXT\.md$|LICENSE$|ty-baseline\.json$)' <<<"$1"
 }
@@ -368,7 +385,7 @@ reaches_more_than_baseline() {
 base=""
 frontend_all=1
 # What `types` checks and `lint` hands eslint: everything, unless --changed narrows it below.
-type_projects=(frontend genai-host pi-extensions)
+type_projects=(frontend genai-host pi-extensions c4)
 type_package_dirs=(packages/*/)
 eslint_files=(.)
 checks_python_types=1 checks_python_imports=1
@@ -399,7 +416,7 @@ if [[ $changed_mode -eq 1 ]]; then
         # vitest follows imports, not packages or config: a change to those runs every frontend test.
         grep -qE '^src/frontend/([^/]+\.(json|ts|mjs|js)|packages/)' <<<"$paths" || frontend_all=0
         mapfile -t package_dirs < <(reached_package_dirs <<<"$paths")
-        type_package_dirs=("${package_dirs[@]}")
+        mapfile -t type_package_dirs < <(with_dependent_packages "${package_dirs[@]}")
         # A path of no known part (a step's "every step" rule) keeps every project and every file.
         if ! has_path_of_no_part "$paths"; then
             type_projects=()
@@ -408,6 +425,7 @@ if [[ $changed_mode -eq 1 ]]; then
             grep -qE '^(genai-host|packages)/' <<<"$paths" && type_projects+=(genai-host)
             # The extensions compile against genai-host's packages and types.
             grep -qE '^(genai-host|pi-extensions|packages)/' <<<"$paths" && type_projects+=(pi-extensions)
+            grep -q '^src/c4/' <<<"$paths" && type_projects+=(c4)
             if [[ $frontend_all -eq 0 ]]; then
                 eslint_files=()
                 while IFS= read -r path; do
@@ -800,6 +818,9 @@ step_types() {
                 (cd genai-host && run ../node_modules/typescript-7/bin/tsc --noEmit) || status=1 ;;
             pi-extensions) need_node_modules . || return
                 (cd genai-host && run ../node_modules/typescript-7/bin/tsc --noEmit -p ../pi-extensions) || status=1 ;;
+            # The compiler is the root's, the types it reads are the service's own.
+            c4) need_node_modules . && need_c4_packages || return
+                run node_modules/typescript-7/bin/tsc --noEmit -p src/c4 || status=1 ;;
         esac
     done
     for dir in "${type_package_dirs[@]%/}"; do

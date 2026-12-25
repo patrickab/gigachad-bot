@@ -245,12 +245,13 @@ describe("the merge step", () => {
 
 describe("hooks.after_land at a task's merge", () => {
   /** A task with work in a repo whose `factory.yaml` has an after_land hook, merged in or outside `wave`; the declarations of its repo's hooks. */
-  async function mergeWithLandHook(wave: string | null) {
+  async function mergeWithLandHook(wave: string | null, taskRecord?: OpsDeps["taskRecord"]) {
     writeFileSync(join(repo, "factory.yaml"), 'hooks:\n  after_land:\n    - ["true"]\n');
     gitIn(repo, "commit", "--quiet", "-am", "land hook");
     const worktree = addTaskWorktree();
     const pi = fake(worktree);
     pi.holdTask("merging");
+    if (taskRecord) pi.deps.taskRecord = taskRecord;
     pi.deps.wave = async () => (wave === null ? null : { id: wave, mergeRefusal: null, testFiles: [], key: null, plan: null });
     pi.deps.session.files = loadTaskFiles(new CommandRunner().run, worktree, gitIn(repo, "rev-parse", "main"));
     writeFileSync(join(worktree, "task.txt"), "work\n");
@@ -262,7 +263,8 @@ describe("hooks.after_land at a task's merge", () => {
       .filter(({ hook }) => hook.repo === repo);
     // The hook's runner leaves no process behind once it wrote its exit code.
     for (const { id } of hooks) await until(() => existsSync(join(landHooksDir(), `${id}.exit`)));
-    return { state: pi.deps.session.snapshot?.state, hooks: hooks.map(({ hook }) => hook) };
+    const { state, reason } = pi.deps.session.snapshot!;
+    return { state, reason, hooks: hooks.map(({ hook }) => hook) };
   }
 
   test("a lone task whose merge lands starts one hook with its branch and commit and no plan", async () => {
@@ -272,10 +274,51 @@ describe("hooks.after_land at a task's merge", () => {
     expect(hooks[0]).toMatchObject({ branch: "main", commit: gitIn(repo, "rev-parse", "main"), plan: null });
   });
 
+  test("a lone task whose record cannot be read is still published, naming no session, and says why", async () => {
+    // Read for the merge's run facts too: only the read after the landing fails.
+    const { state, reason, hooks } = await mergeWithLandHook(null, async () => {
+      if (gitIn(repo, "ls-tree", "main", "task.txt") === "") return undefined;
+      throw new Error("damaged record");
+    });
+    expect(state).toBe("done");
+    expect(reason).toContain("damaged record");
+    expect(hooks).toMatchObject([{ origin: null }]);
+  });
+
   test("a wave's task merge starts none", async () => {
     const { state, hooks } = await mergeWithLandHook("30000000-0000-4000-8000-000000000002");
     expect(state).toBe("done");
     expect(hooks).toEqual([]);
+  });
+
+  test("a lone task that was pushed but whose hook cannot start ends done, saying why, its push recorded", async () => {
+    const remote = join(scratch, `remote-${counter}.git`);
+    gitIn(repo, "init", "--quiet", "--bare", "--initial-branch", "main", remote);
+    gitIn(repo, "remote", "add", "origin", remote);
+    gitIn(repo, "push", "--quiet", "--set-upstream", "origin", "main");
+    // A file where the hooks' directory belongs, in an agent dir of this test's own.
+    const agentDir = process.env.PI_CODING_AGENT_DIR;
+    process.env.PI_CODING_AGENT_DIR = join(dir, "agent");
+    try {
+      mkdirSync(join(dir, "agent", "factory"), { recursive: true });
+      writeFileSync(landHooksDir(), "");
+      writeFileSync(join(repo, "factory.yaml"), 'hooks:\n  after_land:\n    - ["true"]\n');
+      gitIn(repo, "commit", "--quiet", "-am", "land hook");
+      const worktree = addTaskWorktree();
+      const pi = fake(worktree);
+      pi.holdTask("merging");
+      pi.deps.session.files = loadTaskFiles(new CommandRunner().run, worktree, gitIn(repo, "rev-parse", "main"));
+      writeFileSync(join(worktree, "task.txt"), "work\n");
+
+      await finishMerge(pi.deps, pi.deps.session.snapshot!);
+
+      expect(pi.deps.session.snapshot?.state).toBe("done");
+      expect(pi.deps.session.snapshot?.reason).toContain("hooks.after_land did not start");
+      expect(pi.entries.filter((entry) => entry.customType === "factory-push")).toHaveLength(1);
+      expect(gitIn(remote, "rev-parse", "main")).toBe(gitIn(repo, "rev-parse", "main"));
+    } finally {
+      process.env.PI_CODING_AGENT_DIR = agentDir;
+    }
   });
 });
 

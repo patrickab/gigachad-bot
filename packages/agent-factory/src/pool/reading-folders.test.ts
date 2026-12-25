@@ -169,6 +169,8 @@ test.each([
   { memoryBytes: 48 * GIB, env: {}, expected: 60 },
   { memoryBytes: 48 * GIB, env: { FACTORY_READING_FOLDERS: "3" }, expected: 3 },
   { memoryBytes: 48 * GIB, env: { FACTORY_READING_FOLDERS: "0" }, expected: 60 },
+  { memoryBytes: 48 * GIB, env: { FACTORY_READING_FOLDERS: "-2" }, expected: 60 },
+  { memoryBytes: 48 * GIB, env: { FACTORY_READING_FOLDERS: "1.5" }, expected: 60 },
 ])("readingFolderCap with $memoryBytes bytes and $env is $expected", ({ memoryBytes, env, expected }) => {
   expect(readingFolderCap(env, memoryBytes)).toBe(expected);
 });

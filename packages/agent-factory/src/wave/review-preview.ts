@@ -28,7 +28,7 @@ import { withBorrowedFolder } from "../pool/borrowed-folder.ts";
 import { refreshSlotPackages, type SlotDependencies } from "../pool/pi-slots-folder.ts";
 import type { SlotOwner } from "../pool/pi-slots.ts";
 import { closeBrowser } from "../pool/app-claims.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
+import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { REVIEW_BROWSER_SESSION_VALUE, REVIEW_PREVIEW_URL_VALUE, REVIEW_SCREENSHOTS_VALUE } from "../task/review-browser.ts";
 
 const READY_REQUEST_TIMEOUT_MS = 30_000;

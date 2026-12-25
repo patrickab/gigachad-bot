@@ -43,7 +43,7 @@ Facts:
 - [`packages/agent-factory/src/pool/borrowed-folder.ts`](../pool/borrowed-folder.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
-- [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
+- [`packages/agent-factory/src/task/prepare-branch.ts`](../task/prepare-branch.ts.md)
 - [`packages/agent-factory/src/task/review-browser.ts`](../task/review-browser.ts.md)
 
 ## Imported by

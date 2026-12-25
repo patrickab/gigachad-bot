@@ -82,8 +82,47 @@ export async function factoryPackageDir(exec: Exec, repo: string, commit: string
   return "";
 }
 
-/** The pathspec that narrows a log to the factory's package: none when it is the repository's root. */
-export const packagePathspec = (packageDir: string): string[] => (packageDir === "" ? [] : ["--", packageDir]);
+interface Manifest {
+  name?: string;
+  workspaces?: string[];
+  dependencies?: Record<string, string>;
+}
+
+async function manifestAt(exec: Exec, repo: string, commit: string, dir: string): Promise<Manifest> {
+  const path = dir === "" ? "package.json" : `${dir}/package.json`;
+  return JSON.parse(await git(exec, repo, ["show", `${commit}:${path}`])) as Manifest;
+}
+
+/** The folder of every workspace member of `commit`, by package name. A pattern is a folder or `<folder>/*`. */
+async function workspaceMemberDirs(exec: Exec, repo: string, commit: string): Promise<Map<string, string>> {
+  const patterns = (await manifestAt(exec, repo, commit, "")).workspaces ?? [];
+  const isMember = (dir: string) => patterns.some((pattern) => (pattern.endsWith("/*") ? dirname(dir) === pattern.slice(0, -2) : dir === pattern));
+  const files = nulList(await git(exec, repo, ["ls-tree", "-r", "-z", "--name-only", commit]));
+  const dirs = files.filter((path) => basename(path) === "package.json").map((path) => dirname(path)).filter(isMember);
+  const named = await Promise.all(dirs.map(async (dir) => [(await manifestAt(exec, repo, commit, dir)).name, dir] as const));
+  return new Map(named.flatMap(([name, dir]) => (name === undefined ? [] : [[name, dir]])));
+}
+
+/**
+ * The pathspec that narrows a log to what the factory in `packageDir` runs on, as `commit` declares it: its folder and
+ * those of its `workspace:*` dependencies, and theirs in turn. None when the factory is the repository's root.
+ */
+export async function releasedPathspec(exec: Exec, repo: string, commit: string, packageDir: string): Promise<string[]> {
+  if (packageDir === "") return [];
+  const memberDirs = await workspaceMemberDirs(exec, repo, commit);
+  const dirs = new Set([packageDir]);
+  // A set's iteration also visits what is added during it
+  for (const dir of dirs) {
+    const { dependencies = {} } = await manifestAt(exec, repo, commit, dir);
+    for (const [name, version] of Object.entries(dependencies)) {
+      if (!version.startsWith("workspace:")) continue;
+      const dependencyDir = memberDirs.get(name);
+      if (dependencyDir === undefined) throw new Error(`${commit}: ${dir} depends on ${name}, which is no workspace member`);
+      dirs.add(dependencyDir);
+    }
+  }
+  return ["--", ...dirs];
+}
 
 /**
  * `git merge-tree --write-tree` of `theirs` onto `ours` from `base` (commits or trees): the tree and the conflicting
@@ -109,22 +148,29 @@ export async function mergeCommit(exec: Exec, cwd: string, ours: string, theirs:
 }
 
 /**
- * `tree` with the file `path` as `source` (a commit or tree) holds it, without the file when `source` has none. Built
- * in a scratch index: no worktree, index or branch is touched.
+ * The tree of `source` (a commit or tree) with `change` made to it in a scratch index: no worktree, index or branch is
+ * touched. `change` runs git with `env`; `scratchDir` is removed afterwards.
  */
-export async function treeWithFileOf(exec: Exec, repo: string, tree: string, source: string, path: string): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "factory-index-"));
+export async function changedTree(exec: Exec, repo: string, source: string, change: (env: Record<string, string>, scratchDir: string) => Promise<unknown>): Promise<string> {
+  const scratchDir = await mkdtemp(join(tmpdir(), "factory-index-"));
   try {
-    const env = { GIT_INDEX_FILE: join(dir, "index") };
-    await git(exec, repo, ["read-tree", tree], env);
+    const env = { GIT_INDEX_FILE: join(scratchDir, "index") };
+    await git(exec, repo, ["read-tree", source], env);
+    await change(env, scratchDir);
+    return await git(exec, repo, ["write-tree"], env);
+  } finally {
+    await rm(scratchDir, { recursive: true, force: true });
+  }
+}
+
+/** `tree` with the file `path` as `source` (a commit or tree) holds it, without the file when `source` has none. */
+export async function treeWithFileOf(exec: Exec, repo: string, tree: string, source: string, path: string): Promise<string> {
+  return changedTree(exec, repo, tree, async (env) => {
     const entry = await git(exec, repo, ["ls-tree", source, "--", path]);
     const [mode, , object] = entry.split(/\s/);
     const staging = entry === "" ? ["--force-remove", "--", path] : ["--add", "--cacheinfo", `${mode},${object},${path}`];
     await git(exec, repo, ["update-index", ...staging], env);
-    return await git(exec, repo, ["write-tree"], env);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+  });
 }
 
 /** Whether `source` (a commit or tree) holds the file `path`. */
@@ -150,8 +196,19 @@ export async function addAllArgs(exec: Exec, root: string, env?: Record<string, 
 }
 
 /**
+ * `git add -u` arguments that leave out files deleted only on disk, so that they stay staged as they are. An unmerged
+ * one has nothing staged: it is added, else `write-tree` fails on it.
+ */
+async function addTrackedArgs(exec: Exec, root: string, env: Record<string, string>): Promise<string[]> {
+  const deleted = nulList(await git(exec, root, ["ls-files", "--deleted", "-z"], env));
+  const unmerged = new Set(nulList(await git(exec, root, ["diff-files", "--diff-filter=U", "--name-only", "--relative", "-z"], env)));
+  const kept = deleted.filter((path) => !unmerged.has(path));
+  return ["add", "-u", "--", ".", ...kept.map((path) => `:(exclude,literal)${path}`)];
+}
+
+/**
  * Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out; under
- * `trackedOnly` only the files of its index. Staged in a scratch copy of its index: the checkout's own index stays as it is.
+ * `trackedOnly` exactly the files of its index, one deleted only on disk as staged. Staged in a scratch copy of its index: the checkout's own index stays as it is.
  */
 export async function snapshotTree(exec: Exec, root: string, { trackedOnly = false } = {}): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), "factory-index-"));
@@ -165,7 +222,7 @@ export async function snapshotTree(exec: Exec, root: string, { trackedOnly = fal
       const { atime, mtime } = await stat(index);
       await utimes(env.GIT_INDEX_FILE, atime, mtime);
     }
-    const addArgs = trackedOnly ? ["add", "-u", "--", "."] : await addAllArgs(exec, root, env);
+    const addArgs = trackedOnly ? await addTrackedArgs(exec, root, env) : await addAllArgs(exec, root, env);
     await git(exec, root, addArgs, env);
     return await git(exec, root, ["write-tree"], env);
   } finally {

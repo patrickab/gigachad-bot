@@ -19,7 +19,7 @@ import { taskInboxPath } from "../task/launch.ts";
 import { takeInboxLine, writeInboxOffset } from "../task/session-inbox.ts";
 import { listTasks, lockTask, taskLockPath, taskLogPath, taskStart, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { unlockFile } from "../base/lock.ts";
-import { saveDeadTaskWork } from "../task/merge.ts";
+import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { liveWaveRunners, waveLockPath, appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";

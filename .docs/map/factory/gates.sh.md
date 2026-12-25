@@ -14,6 +14,7 @@ Consumes:
 - The network, mise and the WebKitGTK headers, for the desktop build only
 - The caller's machine file, read through scripts/machine-settings.sh for the core count; not read when FACTORY_TEST_JOBS is set
 - A `types` script in the package.json of each package
+- The `name` and `workspace:` dependencies in each package's package.json, to find the packages that depend on a changed one
 - ty and import-linter in the .venv, configured in pyproject.toml, and ty-baseline.json, the known Python type errors
 
 Provides:
@@ -49,7 +50,7 @@ State:
 - A Cargo target directory in the shared git directory, used by every worktree
 
 Facts:
-- --changed checks the types of the packages whose own files changed, not of the packages that import them; --affected and a full run check every package
+- --changed checks the types of the packages whose own files changed and of those that depend on them through `workspace:` entries, directly or through others, but runs the tests of the changed packages only; --affected and a full run check the types of every package
 - A booked part that ends without its exit codes file makes the run 75, also when `factory slot` answers 0
 - `factory slot` runs in the background under `wait`, so that a signal to the run ends it at once instead of after the steps
 - The booking is a `suite` when the run executes more than half of the test files of the Python tests, the frontend or packages/agent-factory, else a `probe`; lint, types, openapi and a dry run book nothing
@@ -70,7 +71,8 @@ Facts:
 - agent-factory's end-to-end scenarios run here only when named by file; the full, --changed and --affected runs and `packages/agent-factory:test` leave them out
 - Named tests print the last 200 lines of each step, not the full output the header comment promises
 - A refused machine file ends every run that selected a step with 75, also one without tests such as lint, unless FACTORY_TEST_JOBS is set
-- The c4 step is 75 without the C4 packages, while the python step runs on and its two architecture tests skip
+- Without the C4 packages the c4 step, and a types step that checks src/c4, are 75, while the python step runs on and its two architecture tests skip
+- src/c4 is type-checked with the root's TypeScript 7 against the service's own packages, not with its `check` script, which calls plain tsc
 - The c4 step records no test times: factory/suite_times.py does not know the suite
 - Skipped pytest and vitest tests are read from the JUnit report, because the runners' own output does not name them
 - A dry run's output must not hold the word "skipped" for a step that would run: tests/test_gates_selection.py takes it for a reused pass

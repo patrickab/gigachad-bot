@@ -6,7 +6,7 @@ An agent thread is one conversation with a coding agent. The other thread routes
 
 Consumes:
 - Backend routes under `/api/threads`
-- Hand-kept engine shapes in `lib/domain/threads.ts`, to which loosely typed answers are cast
+- Engine shapes that `lib/domain/threads.ts` derives from harness-bridge's contract, to which loosely typed answers are cast
 
 Provides:
 - The reads and commands of a thread, and the URL of an image in its transcript

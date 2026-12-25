@@ -19,6 +19,7 @@ Invariants:
 - Reads call the client at load time, never at import, so tests that mock part of the client can still import this module
 
 Facts:
+- A mount added or removed (`vault_root` change) also reads the projects again, whose `folder` the backend resolves over the mounts
 - A write of a chat the histories already hold does not read them again, since every answer autosaves its chat; `files` holds only chats outside projects, `branchMeta` also project chats
 - Chats the histories leave out (hidden folders, `_` files inside projects) read them again on every write
 - Projects, plugins, project document lists, architectures, mount trees and worktrees keep their identity when a re-read answers the same JSON, so a tab switch that finds nothing new renders nothing; loose notes and the list of all documents re-render their readers on every read

@@ -126,22 +126,23 @@ Facts:
 - [`packages/agent-factory/src/pool/pi-slot-host.ts`](../pool/pi-slot-host.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
-- [`packages/agent-factory/src/pool/pool.ts`](../pool/pool.ts.md)
 - [`packages/agent-factory/src/release.ts`](../release.ts.md)
 - [`packages/agent-factory/src/stats/cold-resumes.ts`](../stats/cold-resumes.ts.md)
 - [`packages/agent-factory/src/stats/insights-machine.ts`](../stats/insights-machine.ts.md)
 - [`packages/agent-factory/src/stats/insights-summary.ts`](../stats/insights-summary.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
+- [`packages/agent-factory/src/task/after-merge.ts`](../task/after-merge.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](../task/commit-writer.ts.md)
 - [`packages/agent-factory/src/task/commitmsg.ts`](../task/commitmsg.ts.md)
 - [`packages/agent-factory/src/task/land-hook.ts`](../task/land-hook.ts.md)
+- [`packages/agent-factory/src/task/landing-commit.ts`](../task/landing-commit.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
-- [`packages/agent-factory/src/task/merge-batch.ts`](../task/merge-batch.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](../task/ops.ts.md)
 - [`packages/agent-factory/src/task/output-limits.ts`](../task/output-limits.ts.md)
 - [`packages/agent-factory/src/task/pipeline.ts`](../task/pipeline.ts.md)
+- [`packages/agent-factory/src/task/prepare-branch.ts`](../task/prepare-branch.ts.md)
 - [`packages/agent-factory/src/task/review-browser.ts`](../task/review-browser.ts.md)
 - [`packages/agent-factory/src/task/reviewer.ts`](../task/reviewer.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
@@ -212,16 +213,16 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](#interface-FactoryError) | class | ×98 | ×338 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×72 | ×170 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`short`](#interface-short) | function | ×40 | ×185 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
-| [`writeAtomic`](#interface-writeAtomic) | re-export | ×33 | ×41 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`errorText`](#interface-errorText) | function | ×74 | ×170 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`short`](#interface-short) | function | ×40 | ×186 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
+| [`writeAtomic`](#interface-writeAtomic) | re-export | ×32 | ×40 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×27 | ×57 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`isRecord`](#interface-isRecord) | function | ×22 | ×63 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`oneLine`](#interface-oneLine) | function | ×18 | ×37 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:105-107` |
-| [`nonEmpty`](#interface-nonEmpty) | function | ×15 | ×28 |  | `packages/agent-factory/src/base/util.ts:179-181` |
-| [`isBusy`](#interface-isBusy) | re-export | ×12 | ×13 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`nonEmpty`](#interface-nonEmpty) | function | ×15 | ×27 |  | `packages/agent-factory/src/base/util.ts:179-181` |
+| [`outputTail`](#interface-outputTail) | function | ×13 | ×23 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:69-71` |
 | [`plural`](#interface-plural) | function | ×12 | ×50 |  | `packages/agent-factory/src/base/util.ts:109-111` |
-| [`outputTail`](#interface-outputTail) | function | ×11 | ×23 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:69-71` |
+| [`isBusy`](#interface-isBusy) | re-export | ×11 | ×12 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`NO_USAGE`](#interface-NO_USAGE) | constant | ×8 | ×12 |  | `packages/agent-factory/src/base/util.ts:142` |
 | [`addUsage`](#interface-addUsage) | function | ×8 | ×10 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:145` |
 | [`readJsonl`](#interface-readJsonl) | function | ×7 | ×16 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:138-140` |
@@ -235,6 +236,7 @@ Facts:
 | [`duration`](#interface-duration) | function | ×4 | ×26 | Milliseconds as whole minutes, rounded: `41m`, `1h06m`. | `packages/agent-factory/src/base/util.ts:99-102` |
 | [`fileStamp`](#interface-fileStamp) | function | ×4 | ×8 | What changes when a file is written: size and mtime; null when it is gone. | `packages/agent-factory/src/base/util.ts:17-20` |
 | [`quantile`](#interface-quantile) | function | ×3 | ×6 | The value at `share` (0 to 1) of ascending `sorted`, interpolated linearly at position (n − 1) × share; null for none. | `packages/agent-factory/src/base/util.ts:90-96` |
+| [`ERROR_TAIL_CHARS`](#interface-ERROR_TAIL_CHARS) | constant | ×2 | ×3 | How much of a failed command's output an error message keeps. | `packages/agent-factory/src/base/util.ts:23` |
 | [`FactoryErrorDetail`](#interface-FactoryErrorDetail) | type | ×2 | ×1 | `{force: true}`: a refused `tasks.remove` that `force: true` would carry out. | `packages/agent-factory/src/base/util.ts:29` |
 | [`checked`](#interface-checked) | function | ×2 | ×2 | `value` when `validator` accepts it, else `invalid`: `&lt;name>: &lt;field> &lt;why>; ...`, the field a dotted JSON Pointer… | `packages/agent-factory/src/base/util.ts:47-51` |
 | [`errorLine`](#interface-errorLine) | function | ×2 | ×2 | The line of a failed command's output that states its error (of several the first: a cause follows its error), else its… | `packages/agent-factory/src/base/util.ts:78-82` |
@@ -242,7 +244,6 @@ Facts:
 | [`splitTitle`](#interface-splitTitle) | function | ×2 | ×4 | A title split at its conventional prefix; no prefix leaves `prefix` empty. | `packages/agent-factory/src/base/util.ts:117-120` |
 | [`toCents`](#interface-toCents) | function | ×2 | ×6 | A cost in dollars as whole cents, the unit of `FactoryCard.cost`; undefined while unknown. | `packages/agent-factory/src/base/util.ts:85-87` |
 | [`withoutPaths`](#interface-withoutPaths) | function | ×2 | ×2 | Every absolute path in free text as `&lt;path>` (one rule for the agent view and a wave's stage details). | `packages/agent-factory/src/base/util.ts:184-186` |
-| [`ERROR_TAIL_CHARS`](#interface-ERROR_TAIL_CHARS) | constant | ×1 | ×3 | How much of a failed command's output an error message keeps. | `packages/agent-factory/src/base/util.ts:23` |
 | [`FACTORY_ERROR_CODES`](#interface-FACTORY_ERROR_CODES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:25` |
 
 <a id="interface-FactoryError"></a>
@@ -257,7 +258,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×72 files · ×170 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×74 files · ×170 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -265,7 +266,7 @@ export function errorText(error: unknown): string
 
 <a id="interface-short"></a>
 
-**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×40 files · ×185 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×40 files · ×186 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -275,7 +276,7 @@ An id as the views show it: its first 8 characters.
 
 <a id="interface-writeAtomic"></a>
 
-**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×33 files · ×41 uses
+**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×32 files · ×40 uses
 
 <a id="interface-ifMissing"></a>
 
@@ -301,15 +302,21 @@ One line: each newline with the whitespace around it becomes one space (git outp
 
 <a id="interface-nonEmpty"></a>
 
-**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:179-181` · function · ×15 files · ×28 uses
+**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:179-181` · function · ×15 files · ×27 uses
 
 ```ts
 export function nonEmpty(value: unknown): string | undefined
 ```
 
-<a id="interface-isBusy"></a>
+<a id="interface-outputTail"></a>
 
-**`isBusy`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×12 files · ×13 uses
+**`outputTail`** · `packages/agent-factory/src/base/util.ts:69-71` · function · ×13 files · ×23 uses
+
+```ts
+export function outputTail(output: string, chars: number = ERROR_TAIL_CHARS): string
+```
+
+The trimmed end of a command's output, `"killed"` when it printed nothing.
 
 <a id="interface-plural"></a>
 
@@ -319,15 +326,9 @@ export function nonEmpty(value: unknown): string | undefined
 export function plural(count: number, word: string): string
 ```
 
-<a id="interface-outputTail"></a>
+<a id="interface-isBusy"></a>
 
-**`outputTail`** · `packages/agent-factory/src/base/util.ts:69-71` · function · ×11 files · ×23 uses
-
-```ts
-export function outputTail(output: string, chars: number = ERROR_TAIL_CHARS): string
-```
-
-The trimmed end of a command's output, `"killed"` when it printed nothing.
+**`isBusy`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×11 files · ×12 uses
 
 <a id="interface-NO_USAGE"></a>
 
@@ -449,6 +450,16 @@ export function quantile(sorted: readonly number[], share: number): number | nul
 
 The value at `share` (0 to 1) of ascending `sorted`, interpolated linearly at position (n − 1) × share; null for none.
 
+<a id="interface-ERROR_TAIL_CHARS"></a>
+
+**`ERROR_TAIL_CHARS`** · `packages/agent-factory/src/base/util.ts:23` · constant · ×2 files · ×3 uses
+
+```ts
+export const ERROR_TAIL_CHARS
+```
+
+How much of a failed command's output an error message keeps.
+
 <a id="interface-FactoryErrorDetail"></a>
 
 **`FactoryErrorDetail`** · `packages/agent-factory/src/base/util.ts:29` · type · ×2 files · ×1 uses
@@ -520,16 +531,6 @@ export function withoutPaths(text: string): string
 ```
 
 Every absolute path in free text as `<path>` (one rule for the agent view and a wave's stage details).
-
-<a id="interface-ERROR_TAIL_CHARS"></a>
-
-**`ERROR_TAIL_CHARS`** · `packages/agent-factory/src/base/util.ts:23` · constant · ×1 files · ×3 uses
-
-```ts
-export const ERROR_TAIL_CHARS
-```
-
-How much of a failed command's output an error message keeps.
 
 <a id="interface-FACTORY_ERROR_CODES"></a>
 

@@ -206,11 +206,19 @@ def test_the_gate_after_a_coders_turn_checks_the_types_of_a_changed_package(sele
     assert "checked: genai-host pi-extensions packages/agent-factory" in steps["types"].splitlines()
 
 
+<<<<<<< a78f869bfc1300f391ea0ab0c6d1d15a2562f6d5
 def test_a_change_of_harness_bridge_checks_the_frontend_that_compiles_against_it(selected_steps) -> None:
     steps = selected_steps("packages/harness-bridge/src/contract.ts", "--changed", "types")
 
     checked = next(line for line in steps["types"].splitlines() if line.startswith("checked: "))
     assert "frontend" in checked.split()
+=======
+def test_a_changed_package_also_has_the_types_of_its_dependents_checked(selected_steps) -> None:
+    steps = selected_steps("packages/harness-bridge/src/contract.ts", "--changed", "types", "packages")
+
+    assert type_checked_packages(steps["types"]) == ["packages/agent-factory", "packages/harness-bridge"]
+    assert "packages/agent-factory" not in steps["packages"]
+>>>>>>> 27d2c682e3d861ae23020f5e07f8787354e93dd8
 
 
 @pytest.mark.parametrize(
@@ -280,9 +288,12 @@ def test_a_package_runs_the_test_files_on_disk(repository_copy, selected_steps) 
 
 
 @pytest.mark.parametrize("mode", ["--changed", "--affected"])
-def test_a_change_to_the_diagram_service_runs_its_tests_and_the_python_tests_that_start_it(selected_steps, mode) -> None:
+def test_a_change_to_the_diagram_service_checks_its_types_and_runs_its_tests_and_the_python_tests_that_start_it(
+    selected_steps, mode
+) -> None:
     steps = selected_steps("src/c4/workspace.ts", mode)
 
+    assert "tsc --noEmit -p src/c4" in steps["types"]
     assert "node --test" in steps["c4"]
     assert "-m pytest" in steps["python"]
     assert not {"frontend", "genai-host"} & set(steps)

@@ -4,6 +4,7 @@ The phone's list of workbench documents, Markdown and LaTeX, grouped by project.
 
 Consumes:
 - The shared project and document lists of the data layer, kept current while the list is shown
+- The `folder` of each listed project, whose LaTeX sources are listed too
 - The rule deciding which documents open in the workbench, shared with the desktop
 
 Provides:
@@ -12,6 +13,7 @@ Provides:
 Facts:
 - Loose notes are left out because the backend refuses to prepare them for the workbench
 - Archived projects and projects without workbench documents show no group
+- A project whose folder lies inside another's keeps its LaTeX files to itself
 
 ## Directory
 

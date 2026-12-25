@@ -18,8 +18,12 @@ import { readPlanState } from "../plan/plan-state.ts";
 import { planView, sessionPlanViews } from "../plan/plan-views.ts";
 import { LISTED_WINDOW, type PlanIdentity, type RunsInput, type TreeFold, type TreeInput, type TreeWave } from "./view-rows.ts";
 import { readMapReport, type MapReport } from "../agents/map-use.ts";
+<<<<<<< a78f869bfc1300f391ea0ab0c6d1d15a2562f6d5
 import { readScouts, taskLook, type TaskWave } from "../task/task-views.ts";
 import type { TaskView } from "../answers.ts";
+=======
+import { readScouts, taskLook, type TaskLook, type TaskView, type TaskWave } from "../task/task-views.ts";
+>>>>>>> 27d2c682e3d861ae23020f5e07f8787354e93dd8
 import { indexedTasks, tagInGroup, tasksWithIds, type IndexedTask, type TaskRecord } from "../task/tasks.ts";
 import { errorText, oneLine } from "../base/util.ts";
 import { waveFinal, type EndedFold, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
@@ -36,7 +40,7 @@ import { listWorkspaces, workspaceView } from "../workspace/workspaces.ts";
 export async function sessionAgents(origin: string, records?: readonly TaskRecord[]): Promise<AgentRow[]> {
   const isOwnOutsideWaves = (task: IndexedTask) => isStartedOutsideWaves(task, origin);
   const ownRecords = records?.filter(isOwnOutsideWaves) ?? (await readRecords((await indexedTasks()).filter(isOwnOutsideWaves)));
-  const tasks = await Promise.all(ownRecords.map(taskAgents));
+  const tasks = await Promise.all(ownRecords.map(async (record) => taskAgents(record, await taskLook(record, await taskWave(record)))));
   const ownPlace: RunPlace = { origin, plan: null, wave: null, task: null };
   const ownScouts = (await readScouts({ kind: "session", id: origin })).map((scout) => scoutAgentRow(scout, ownPlace, null));
   return byStarted([...tasks.flat(), ...ownScouts]);
@@ -51,9 +55,8 @@ async function readRecords(tasks: readonly IndexedTask[]): Promise<TaskRecord[]>
   return [...(await tasksWithIds(tasks.map((task) => task.id))).values()];
 }
 
-/** The agents of a task outside a wave: its coder and its scouts. */
-export async function taskAgents(record: TaskRecord): Promise<AgentRow[]> {
-  const look = await taskLook(record, await taskWave(record));
+/** The agents of a task outside a wave, from its `look`: its coder and its scouts. */
+export function taskAgents(record: TaskRecord, look: TaskLook): AgentRow[] {
   const place: RunPlace = { origin: record.origin, plan: null, wave: null, task: record.id };
   return [coderRow(record.tag, look, place, null), ...look.scouts.map((scout) => scoutAgentRow(scout, place, null))];
 }
@@ -200,9 +203,12 @@ async function sessionEndedFolds(origin: string, shownIds: ReadonlySet<string>, 
   const ended: EndedFold[] = [];
   const { folds, unreadable } = await sessionWaveFolds(origin);
   const unknown: Unknown[] = [...unreadable];
-  for (const fold of folds.filter(isChosen)) {
+  const chosen = folds.filter(isChosen);
+  const isLookNeeded = chosen.some((fold) => !fold.kept);
+  const openWaves = isLookNeeded ? (await listReadableWaves({ scope: "open" })).waves : [];
+  for (const fold of chosen) {
     try {
-      ended.push({ ...fold, kept: fold.kept ?? (await keptOf(await lookWave(fold.id, (await listReadableWaves()).waves))) });
+      ended.push({ ...fold, kept: fold.kept ?? (await keptOf(await lookWave(fold.id, openWaves))) });
     } catch (error) {
       unknown.push({ kind: "wave", id: fold.id, why: `its kept record could not be computed: ${oneLine(errorText(error))}` });
     }

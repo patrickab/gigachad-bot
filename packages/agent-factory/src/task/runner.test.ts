@@ -10,7 +10,7 @@ import { sessionFile } from "../agents/agent-runs.ts";
 import { readAgentContexts } from "../agents/agent-contexts.ts";
 import { sendCommand } from "./launch.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
-import { saveDeadTaskWork } from "./merge.ts";
+import { saveDeadTaskWork } from "./prepare-branch.ts";
 import { runTaskCommand, taskLaunch } from "./runner.ts";
 import * as sessionInbox from "./session-inbox.ts";
 import { CHECK_INTERVAL_MS } from "./thread-task.ts";

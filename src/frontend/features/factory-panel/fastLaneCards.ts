@@ -37,7 +37,7 @@ export interface FastLaneSections {
 
 
 const DOT_BY_STATE: Record<string, OverviewDot> = {
-  done: "done", blocked: "blocked", cancelled: "notYet", waiting_answer: "needsYou",
+  done: "done", reviewing: "landing", merging: "landing", blocked: "blocked", cancelled: "notYet", waiting_answer: "needsYou",
 }
 
 function dotOf(task: FactoryListedTask): OverviewDot {
@@ -50,7 +50,7 @@ function stateLabelOf(task: FactoryListedTask): string {
 }
 
 const TREE_STATUS: Record<OverviewDot, TreeStatus> = {
-  done: "done", blocked: "blocked", notYet: "cancelled", needsYou: "waiting", working: "running",
+  done: "done", blocked: "blocked", notYet: "cancelled", needsYou: "waiting", working: "running", landing: "landing",
 }
 
 function treeOf(task: FactoryListedTask, agent: AgentEntry, dot: OverviewDot): PlanTree {

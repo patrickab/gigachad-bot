@@ -65,7 +65,7 @@ function NoteSourceEditor({ note: t, scale, autoFocus, onEdit, onFocusNote, onBl
 export function CanvasTextNote({ note: t, scale, offset, editing, autoFocus, onStartEditing, onEdit, onFocusNote, onBlurNote, onDragStart }: CanvasTextNoteProps) {
   const markdownStyle = useMemo(() => ({ fontSize: t.size * scale, color: inkColor(t.color) }), [t.size, scale, t.color])
   return (
-    <div className="absolute group/text" style={{ left: t.x * scale + offset.x, top: t.y * scale + offset.y, width: t.width * scale, height: t.height * scale }}>
+    <div className="pointer-events-auto absolute group/text" style={{ left: t.x * scale + offset.x, top: t.y * scale + offset.y, width: t.width * scale, height: t.height * scale }}>
       {editing ? (
         <NoteSourceEditor note={t} scale={scale} autoFocus={autoFocus} onEdit={onEdit} onFocusNote={onFocusNote} onBlurNote={onBlurNote} />
       ) : (

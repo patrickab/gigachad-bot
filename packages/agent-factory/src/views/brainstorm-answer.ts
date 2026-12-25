@@ -150,7 +150,7 @@ export async function brainstormAnswer(look: BrainstormLook): Promise<Brainstorm
   // A task's reviewer outside a wave belongs to no task by its run (contract metrics): its record names the parent.
   for (const { record, look } of standaloneLooks) {
     const lastFacts = taskLastFacts(look);
-    for (const run of await taskAgents(record)) agents.push({ run, lastFact: lastFacts.get(run.id) ?? null, parentId: record.id });
+    for (const run of taskAgents(record, look)) agents.push({ run, lastFact: lastFacts.get(run.id) ?? null, parentId: record.id });
   }
   for (const [planName, stores] of storesOf) {
     for (const store of stores) {

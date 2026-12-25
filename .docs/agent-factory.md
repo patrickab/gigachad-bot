@@ -173,7 +173,7 @@ flowchart LR
       took about 20 percent longer on 8 booked cores (figures: the header of `factory/gates.sh`)
   - A reviewer or other reading role runs a test with `factory borrow -- <command>`, as its own folder has no packages. `--dry-run` prints each step's commands without running them; `tests/test_gates_selection.py` checks the selection through it
   - `--changed`: steps, TypeScript projects, eslint files and vitest tests by the paths changed since the merge base
-    with the target. Docs alone run nothing, Python files alone no TypeScript type check. A path outside the known projects runs everything.
+    with the target, type checks also in the packages that depend on a changed one. Docs alone run nothing, Python files alone no TypeScript type check. A path outside the known projects runs everything.
   - `--affected`: the tests come from repo-map's import graph, joined by those that load code by path or by package name.
     A path the graph cannot judge (configuration, SQL, fixtures, shell scripts, `conftest.py`, a deleted file) runs its
     steps in full, and in doubt a test runs: a change in `packages/agent-factory` still runs nearly its whole suite.
@@ -415,23 +415,33 @@ stateDiagram-v2
 
 ## Merge queue
 
-One per target branch, shared by every task's session through ticket files in
-`<git common dir>/factory-merge-pool/targets/<encoded branch>`. Merges into different targets do not wait for each other.
+One queue per target branch, in the workspace package `merge-queue`. The turn, retries, batches, the guarded move of a
+branch and the state shared with older releases: [`packages/merge-queue/README.md`](../packages/merge-queue/README.md).
+The factory says what each step does to its branch.
 
-1. Commit the worktree, squash to one commit, rebase onto the target. A conflict → `conflict` round, no ticket.
-2. Join the queue, first come first served. Status `queued for merge, N ahead`.
-3. While waiting, each merge that lands rebases the waiting tasks. A conflict leaves the queue → `conflict` round.
-4. On its turn: rebase, the gates of its kind ("Checks"), fast-forward the target (under `flock`).
-   - A gate failure → `gates` round on the rebased branch. Nothing merged.
-   - The target moved anyway (a merge outside the queue): rebase and retry, 3 attempts.
-   - The merged branch moved during its gates: neither their pass nor their failure counts. It is gated again within the
-     same 3 attempts; when it moved in the last one too, the merge fails.
-   - With `merge_batch` above 1 it runs its gates on itself and the next waiting merges with the same gates, stacked in a
-     borrowed folder. Passed: each still lands itself on its turn and skips its gates while its files are the tested
-     ones. Failed: each tests alone. Only the whole stack is tested, so a merge can land that needs a later one of its batch.
-5. Leave the queue. After a merge that changed a lockfile, `hooks.after_merge` run in the main checkout.
+Where each step of a landing lives (modules under `packages/agent-factory/src`):
 
-- A ticket whose Pi process ended is dropped by the next reader: a crashed session cannot block the queue.
+| Step | Owner |
+|---|---|
+| Preparing the branch: committing, bringing the target in, saving a dead task's work | `task/prepare-branch.ts` |
+| The landing commit: squash, module map, changelog | `task/landing-commit.ts` |
+| Handing the landing to the queue (`mergeTask`, the only caller of the package's `merge`) | `task/merge.ts` |
+| Order per target, retries, batches, when checks run, the move under the merge lock | `packages/merge-queue` |
+| `hooks.after_merge` in the main checkout, and which changed files need them | `task/after-merge.ts` |
+| Landing a plan, wave or workspace (`landCentral`) | `central/land.ts` |
+| Publishing: push, telling the target's dependents, `hooks.after_land` (`publishLanding`; a lone task's from `task/ops.ts`) | `central/land.ts`, the push and hook job in `task/land-hook.ts` |
+
+What a task's merge does with the queue:
+
+1. Before queueing: commit the worktree, squash to one commit, rebase onto the target. A conflict → `conflict` round, no place taken.
+2. While it waits, a moved target is rebased in. A conflict leaves the queue → `conflict` round.
+3. On its turn: the gates of its kind ("Checks"), then the target fast-forwards. A gate failure → `gates` round on the
+   rebased branch, nothing merged.
+4. After a merge that changed a lockfile, `hooks.after_merge` run in the main checkout.
+
+- `merge_batch` above 1 lets merges with the same gates share one run. Only the whole stack is tested, so a merge can land
+  that needs a later one of its batch.
+- A process that dies frees its place: a crashed session cannot block the queue.
 - Rounds a merge opens count against `maxRounds` like any other. `conflict` and `map` rounds never do: each has its own limit in a row.
 - Two parallel tasks editing the same file cost a conflict round each. Order them (`after`) when you declare the wave.
 

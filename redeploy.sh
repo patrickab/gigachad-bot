@@ -23,7 +23,7 @@
 #   the served one or genai-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
 # - frontend: builds the UI this host serves at its own tailnet address into ui/<time>-<commit> of the state folder, then switches
 #   ui/current to it. A failed build leaves the former UI. The last five builds stay for pages still open on them.
-# - factory (packages/agent-factory): a landed run promotes the factory release from the main checkout the landing
+# - factory (packages/agent-factory, packages/merge-queue): a landed run promotes the factory release from the main checkout the landing
 #   happened in (`release.ts promote`, scenarios included; open Pi sessions keep theirs until /reload). The full
 #   deploy leaves the release: release.promote moves it.
 # - Pi engine (gigachad-bot-pi-engine.service), the engine every thread runs on: the unit runs a keeper that started
@@ -73,6 +73,8 @@ preview_gate_unit=gigachad-bot-preview-gate.service
 start_limit_seconds=300
 # Bounds one check: a start that hangs with its port open would otherwise hold the deploy forever.
 check_limit_seconds=2
+# How long an install in the main checkout may keep the UI build waiting.
+packages_limit_seconds="${GIGACHAD_PACKAGES_LIMIT_SECONDS:-300}"
 
 pi_engine_unit=gigachad-bot-pi-engine.service
 
@@ -169,6 +171,34 @@ require_main_lockfiles() {
             fail "main checkout" "$lockfile differs from $(short "$repo" "$commit"): the main checkout $main is not at the lockfile to deploy, update it (after_merge installs)"
         fi
     done
+}
+
+# Succeeds while the factory's `after_merge` installs into the main checkout, whose git folder is <git dir>. Its lock file
+# holds `<pid> <start time>` (packages/memory-store/ts/lock.ts): the start time tells a reused pid apart.
+is_after_merge_running() {
+    local pid="" started=""
+    read -r pid started 2>/dev/null <"$1/factory-after-merge.pid" || true
+    [[ -n $pid && $(sed 's/.*) //' "/proc/$pid/stat" 2>/dev/null | cut -d' ' -f20) == "$started" ]]
+}
+
+# Waits for installs in the main checkout, then keeps new ones out until `release_main_packages`: packages copied
+# meanwhile are half installed. The development launcher (`npm ci`) and another landing's `after_merge` install while a
+# deploy runs. Fails after the time limit.
+hold_main_packages() {
+    local git_dir deadline=$((SECONDS + packages_limit_seconds)) left
+    git_dir="$(git -C "$main_dir" rev-parse --absolute-git-dir)"
+    # `after_merge` takes packages.lock only once its Python step is done.
+    while is_after_merge_running "$git_dir"; do
+        ((SECONDS < deadline)) || return 1
+        sleep 0.5
+    done
+    exec {packages_lock}>"$git_dir/packages.lock"
+    left=$((deadline - SECONDS))
+    flock -s -w "$((left > 0 ? left : 0))" "$packages_lock" || { release_main_packages; return 1; }
+}
+
+release_main_packages() {
+    exec {packages_lock}>&-
 }
 
 # Replaces <dest>/<folder> with a snapshot of the main checkout's (agent-worktree's mechanism).
@@ -510,10 +540,21 @@ deploy_gigachad() {
 # Builds the UI at production's commit and switches to it; the last five stay for pages still open on them.
 build_ui() {
     local old=$1 new=$2 build ui=$state_dir/ui builds
+    if ! hold_main_packages; then
+        report failed frontend "an install in $main_dir still ran after $packages_limit_seconds s, the former UI stays"
+        return
+    fi
     if are_packages_stale src/frontend/node_modules || is_lockfile_due frontend "$old" "$new" src/frontend/package-lock.json; then
         require_main_lockfiles "$prod" "$new" "$main_dir" src/frontend/package-lock.json
+        # `npm ci` removes it first and writes it last. A cut-off `npm install` (`after_merge`) leaves the former one.
+        if [[ -d $main_dir/src/frontend/node_modules && ! -e $main_dir/src/frontend/node_modules/.package-lock.json ]]; then
+            release_main_packages
+            report failed frontend "an install in $main_dir/src/frontend was cut off, the former UI stays: run in $main_dir: flock .git/packages.lock npm ci --prefix src/frontend --ignore-scripts"
+            return
+        fi
         take_node_modules "$main_dir" "$prod" src/frontend/node_modules
     fi
+    release_main_packages
     # Its own `/api` is the page's: no address is built in.
     if ! (cd "$prod/src/frontend" && rm -rf out && NODE_ENV=production npm run build) >&2 || [[ ! -f $prod/src/frontend/out/index.html ]]; then
         report failed frontend "the UI did not build, the former one stays"

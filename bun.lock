@@ -39,6 +39,7 @@
         "harness-bridge": "workspace:*",
         "machine-settings": "workspace:*",
         "memory-store": "workspace:*",
+        "merge-queue": "workspace:*",
       },
       "devDependencies": {
         "@earendil-works/pi-coding-agent": "*",
@@ -91,6 +92,16 @@
       "devDependencies": {
         "@types/bun": "latest",
         "typescript": "^5.8.0",
+      },
+    },
+    "packages/merge-queue": {
+      "name": "merge-queue",
+      "dependencies": {
+        "memory-store": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+        "typescript": "^5.9.0",
       },
     },
   },
@@ -464,6 +475,8 @@
     "memory-store": ["memory-store@workspace:packages/memory-store"],
 
     "merge-descriptors": ["merge-descriptors@2.0.0", "", {}, "sha512-Snk314V5ayFLhp3fkUREub6WtjBfPdCPY1Ln8/8munuLuiYhsABgBVWsozAG+MWMbVEvcdcpbi9R7ww22l9Q3g=="],
+
+    "merge-queue": ["merge-queue@workspace:packages/merge-queue"],
 
     "mime-db": ["mime-db@1.54.0", "", {}, "sha512-aU5EJuIN2WDemCcAp2vFBfp/m4EAhWJnUNSSw0ixs7/kXbd6Pg64EmwJkNdFhB8aWt1sH2CTXrLxo/iAGV3oPQ=="],
 

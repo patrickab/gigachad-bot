@@ -2,17 +2,16 @@
 
 Generated copy of the agent factory's answer types: the shape of the published factory answers the frontend reads.
 
-The agent factory (runs coding agents in the background, checks and merges their work) publishes the shapes of several of its answers in one dependency-free file. This copy lets the frontend type waves (groups of tasks merged together), plans, brainstorms, insights, workspaces and map views, and check a task title, without depending on the factory package.
+The agent factory (runs coding agents in the background, checks and merges their work) publishes the shapes of its answers in one dependency-free file. This copy lets the frontend type tasks, waves (groups of tasks merged together), plans, brainstorms, insights, releases, workspaces and map views, and check a task title, without depending on the factory package.
 
 Consumes:
 - packages/agent-factory/src/answers.ts of the same checkout, copied whole below a header line naming it
 
 Provides:
-- Types of the answers of waves.list, brainstorm.get, plans.get, insights, workspaces.get, workspaces.list, workspaces.sync and map.agentView
-- The names of the parts a waves.list call can ask for
+- Types of the answers of waves.list, brainstorm.get, plans.get, insights, workspaces.get, workspaces.list, workspaces.sync, map.agentView, tasks.get, tasks.timeline, release.status and release.promote
 - The pattern a task or wave title must match
 - The current version number of each versioned answer; the frontend's parser compares an answer's version with its own table instead, KNOWN_ANSWER_VERSIONS in lib/domain/factoryAnswers.ts
-- Some closed value lists (model tiers, roles, gate kinds, runtime parts and the like) as runtime constants beside their types; task states and wave stages are types without a constant
+- Some closed value lists (task actions, model tiers, roles, gate kinds and the like) as runtime constants beside their types; task states and wave stages are types without a constant
 
 Invariants:
 - scripts/sync-factory-answers.sh overwrites the whole file: change the package's source, not this copy

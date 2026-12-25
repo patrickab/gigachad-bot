@@ -41,7 +41,7 @@ A message starts in the message box (`composer/`), which, unless an empty chat h
 | [`ContextUsage.tsx`](chat/ContextUsage.tsx.md)               | Shows in the top bar how much of the model's context window the chat's last turn used. |
 | [`EnabledToolsContext.tsx`](chat/EnabledToolsContext.tsx.md) | Keeps which tools the model may call in each tab's chat, and remembers the last choice for new chats. |
 | [`attachToComposer.ts`](chat/attachToComposer.ts.md)         | Attaches an existing file to the chat composer as a live reference to its source. |
-| [`attachments.ts`](chat/attachments.ts.md)                   | The rules for chat attachments: what the model reads of them, their URLs, refreshing referenced files, deleting uploads. |
+| [`attachments.ts`](chat/attachments.ts.md)                   | The chat's side of attachments: what the model reads of them, their URLs, the request and deleting uploads. |
 | [`chatStore.ts`](chat/chatStore.ts.md)                       | Holds one tab's chat messages and usage, and streams the model's reply into them. |
 | [`tokenPacer.ts`](chat/tokenPacer.ts.md)                     | Smooths streamed reply text, so it appears at a steady pace instead of in bursts. |
 | [`toolRenderers.tsx`](chat/toolRenderers.tsx.md)             | Draws a chat's tool call: its row and, below it, the result such as a plot, diagram, sources or files. |

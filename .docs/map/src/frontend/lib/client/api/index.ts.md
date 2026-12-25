@@ -3,12 +3,14 @@
 Collects the backend call modules, one per route family, into one import.
 
 Provides:
-- Every backend call of the listed modules, plus the error class and the connection-pool switch of the HTTP client
+- The backend calls of the listed modules, plus the error class and the connection-pool switch of the HTTP client
 
 Invariants:
-- Any export of a listed module is public, so request helpers belong in `http/request.ts`
+- Any export of a module re-exported whole is public, so request helpers belong in `http/request.ts`
+- The requests that delete, rename and move documents stay unlisted: they are public only through `state/documentChanges.ts`, which adds the announcements and list re-reads
 
 Facts:
+- `documents.ts` is listed name by name, so a new export there needs a line here
 - `references.ts` is left out on purpose: it imports from this file, so listing it would make a cycle; the layer's entry exports it separately
 - Features reach a new route-family module once it is listed here
 

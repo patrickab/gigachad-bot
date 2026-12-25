@@ -30,7 +30,7 @@ const SPACE_CONTROLS = "button, a[href], summary, select, [role='button'], [role
 interface TabEntry { tab: Tab; project: string; category: string; title: string; detail: string; at: number | null }
 
 function Spinner() {
-  return <span className="h-2.5 w-2.5 shrink-0 animate-spin rounded-full border border-ink-faint border-t-ink-muted" />
+  return <span className="h-2.5 w-2.5 shrink-0 animate-spin rounded-full border border-ink-faint border-t-working" />
 }
 
 /** A dot after the title of a Pi tab whose thread changed since it was last viewed. */

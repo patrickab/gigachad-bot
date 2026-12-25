@@ -64,7 +64,10 @@ export type GateFact = OnMachine & {
   passed: boolean;
   tests: { run: number; failed: number } | null;
   flaky: string[];
-  /** On a `merge_batch`: how many merges it tested together. */
+  /**
+   * On a `merge_batch`: how many merges it tested together. A batch with `task` null and `wave` or `plan` set ran full
+   * suites (a wave's or plan's landing), every other one task checks.
+   */
   merges?: number;
 };
 

@@ -2,8 +2,8 @@
  * A declared wave adjusted: `updateTask` (`tasks.update`) and `updateWave` (`waves.update`), a coder's handover
  * (`handOver`), a message its done task refused (`noteUndelivered`), and the wave runner's side of a task's launch (`launchSpec`).
  * - Every change is an `update` event in the wave's log, checked and appended under its log lock
- * - A pending task's text keeps every handover: one is appended to the text read under the lock, and a `tasks.update`
- *   that replaces the text carries along those appended since it was called, which its caller cannot have seen
+ * - A handover is appended to a pending task's text as read under the lock; a `tasks.update` that gives a new text
+ *   replaces the whole text, its handovers included
  * - A changed goal returns a started orchestrated wave to `orchestrating`: its orchestrator takes a turn before it reviews
  * - A changed `after` queues a wave none of whose tasks started after other waves
  * - A task's changed `after` keeps an order between open tasks sharing a file, as `addWaveTasks` does
@@ -71,8 +71,11 @@ export interface TaskUpdated {
   request?: string;
 }
 
-/** `tasks.update`: a pending task's change appended as one `update` event, a started task's body sent to its coder and stored. */
-export async function updateTask(update: TaskUpdate, env?: RunnerEnv, calledAt = new Date().toISOString()): Promise<TaskUpdated> {
+/**
+ * `tasks.update`: a pending task's change appended as one `update` event, a started task's body sent to its coder and stored.
+ * A given text replaces the whole text, with the handovers appended to it.
+ */
+export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<TaskUpdated> {
   const wanted = nonEmpty(update.id)?.trim() || undefined;
   const waveWanted = nonEmpty(update.wave)?.trim() || undefined;
   const keyWanted = nonEmpty(update.key)?.trim() || undefined;
@@ -104,23 +107,19 @@ export async function updateTask(update: TaskUpdate, env?: RunnerEnv, calledAt =
     return changeStartedBody(record, record.wave, givenBody, env);
   }
   const { wave: waveId, key } = found ?? { wave: named!.waveId, key: named!.task.key };
-  const seen = await readWave(waveId);
   // DECISION GATE: Task tier change: the supervisor via tasks.update `model`, checked against the wave's overrides
-  if (model !== undefined) await requireModels({ coder: roleModel(resolveSettings([seen.declaration.overrides]), "coder", model) });
+  if (model !== undefined) {
+    const { declaration } = await readWave(waveId);
+    await requireModels({ coder: roleModel(resolveSettings([declaration.overrides]), "coder", model) });
+  }
 
-  const seenTask = seen.fold.tasks.find((task) => task.key === key);
-  const body = withHandovers(givenBody, handoversSince(seen.events, key, calledAt));
-  const isTextGiven = givenBody.change !== undefined || givenBody.request !== undefined;
-  let isSeenOutdated = false;
   let changedRequest: string | undefined;
   const appended = await appendPendingUpdate(waveId, key, async (task, fold) => {
-    isSeenOutdated = isTextGiven && seenTask !== undefined && bodyText(task) !== bodyText(seenTask);
-    if (isSeenOutdated) return null;
     // The changed task first: a cycle through it is named from it.
     if (after !== undefined) checkTaskGraph([{ key, after }, ...fold.tasks.filter((other) => other.key !== key)]);
     const event: NewWaveEvent = { kind: "update", key };
     if (title !== undefined && title !== task.title) event.title = title;
-    const bodyChanges = changedBody(task, body);
+    const bodyChanges = changedBody(task, givenBody);
     Object.assign(event, bodyChanges);
     if (Object.keys(bodyChanges).length > 0) changedRequest = taskMarkdown({ ...task, ...bodyChanges });
     if (after !== undefined && after.join("\0") !== task.after.join("\0")) {
@@ -133,8 +132,6 @@ export async function updateTask(update: TaskUpdate, env?: RunnerEnv, calledAt =
     if (review !== undefined && review !== (task.review ?? false)) event.review = review;
     return Object.keys(event).length > 2 ? event : null;
   });
-  // The text changed between the read and the lock, perhaps by a handover: read it again.
-  if (isSeenOutdated) return updateTask(update, env, calledAt);
   // A new `after` may let it start now; a failed poke is left to the next one.
   if (appended !== null) await pokeWave(waveId, env).catch(() => undefined);
   return { wave: (await lookWave(waveId)).view, key, changed: appended !== null, told: false, ...(changedRequest === undefined ? {} : { request: changedRequest }) };
@@ -155,38 +152,6 @@ async function appendPendingUpdate(waveId: string, key: string, change: (task: F
     const event = await change(task, fold);
     return event === null ? null : [event];
   });
-}
-
-/** What precedes a handover in the text of the task it is appended to, up to the key of the task it comes from. */
-const HANDOVER_START = "\n\nHandover from task ";
-
-/** A task's free text, which handovers are appended to: a structured task's `change`, a text task's `request`. */
-const bodyText = (body: BodyFields): string | undefined => body.change ?? body.request;
-
-/** The handovers appended to the task `key` at or after `since`, each as it was appended. */
-function handoversSince(events: readonly WaveEvent[], key: string, since: string): string[] {
-  const handovers: string[] = [];
-  let text: string | undefined;
-  for (const event of events) {
-    let next: string | undefined;
-    if (event.kind === "tasks") {
-      const declared = event.tasks.find((task) => task.key === key);
-      next = declared && bodyText(declared);
-    } else if (event.kind === "update" && event.key === key) next = bodyText(event);
-    if (next === undefined) continue;
-    const isHandover = text !== undefined && next.startsWith(text + HANDOVER_START);
-    if (isHandover && event.at >= since) handovers.push(next.slice(text!.length));
-    text = next;
-  }
-  return handovers;
-}
-
-/** `given` with `handovers` after its text; a missing or empty text stays as it is. */
-function withHandovers(given: BodyFields, handovers: readonly string[]): BodyFields {
-  const text = nonEmpty(bodyText(given));
-  if (text === undefined) return given;
-  const extended = [text, ...handovers].join("");
-  return given.change === undefined ? { ...given, request: extended } : { ...given, change: extended };
 }
 
 /** The body fields `tasks.update` takes, as given: `request` for a text task, the others for a structured one. */
@@ -314,13 +279,13 @@ export async function handOver(waveId: string, fromTaskId: string, key: string, 
   const from = tasks.find((task) => task.id === fromTaskId)?.key ?? short(fromTaskId);
   const target = tasks.find((task) => task.key === key && key !== from);
   if (target === undefined) throw new FactoryError("invalid", `wave ${short(waveId)} has no other task ${key}: name one of ${tasks.map((task) => task.key).filter((other) => other !== from).join(", ")}`);
-  const appendedText = `${HANDOVER_START}${from}: ${text}`;
+  const appendedText = `\n\nHandover from task ${from}: ${text}`;
   const handover = appendedText.trimStart();
   if (!target.started) {
     try {
       await appendPendingUpdate(waveId, key, async (task) => {
-        const body = "change" in task ? { change: task.change } : { request: task.request };
-        return { kind: "update", key, ...changedBody(task, withHandovers(body, [appendedText])) };
+        const body = "change" in task ? { change: task.change + appendedText } : { request: task.request + appendedText };
+        return { kind: "update", key, ...changedBody(task, body) };
       });
       await pokeWave(waveId).catch(() => undefined);
       return `appended to the pending task ${key}`;

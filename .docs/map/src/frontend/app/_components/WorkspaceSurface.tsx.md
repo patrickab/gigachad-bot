@@ -22,12 +22,13 @@ Provides:
 
 Invariants:
 - Every item kind has a case that returns its bar and body
+- The item's kind alone picks the surface: `canvas` the document editor, `scratch` the unsaved canvas, `architecture` the architecture window
 - A renamed workbench file keeps the `sessionKey` it was opened with, because that key keeps its editor mounted
 - The surface's `left` and `right` are written outside React, only while it runs under the sidebars: a style prop on it must not set them
 - The share button is keyed by the canvas, so a link created for one canvas is not shown for the next
 
 State:
-- Which side chats are open, the bar's fit and the open agent window, in component state
+- Which side chats are open, the bar's fit, the open agent window and the architecture's connection style, in component state
 
 Facts:
 - A canvas with an absolute path is a file of a mounted folder: it gets no share button, nor do the scratch canvas and an architecture, because share links point only to stored documents and assets
@@ -37,6 +38,7 @@ Facts:
 - A LaTeX item opens as a plain document where the platform hosts no LaTeX workbench, and a notebook likewise without Jupyter
 - A notebook is a document item yet opens in the notebook workbench, without the prepare step LaTeX and Markdown items go through
 - A canvas screenshot opens the canvas chat and lands in its draft; the scratch canvas has no chat
+- Closing a canvas's editor makes the tab show the scratch canvas; saving the scratch canvas makes it show the saved canvas
 - The architecture view shares the canvas's bar but starts below it and does not run under the sidebars
 - The chat and the harness choice share one model dropdown, so switching the harness inside it keeps it open
 

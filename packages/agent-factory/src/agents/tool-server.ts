@@ -69,7 +69,7 @@ export type ControlAnswer = { ok: true; url: string; grant?: string; mcpServer?:
  */
 export type SupervisorBinding = { session: string; engineSession?: string; workspace: string; boundAt: number; seen?: Record<string, number> };
 
-/** The Pi process that delivers the session's notices while it runs: its pid and start time (`procStart`). */
+/** The process delivering the session's notices while it runs, a Pi or a landing runner: pid and start time (`procStart`). */
 export type DeliveryRecord = { session: string; pid: number; start: string };
 
 /**

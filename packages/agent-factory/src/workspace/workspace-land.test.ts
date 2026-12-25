@@ -1,17 +1,20 @@
 /**
  * The landing of a workspace through the actions a client calls, on real repositories with real gates. One case runs the
  * detached land runner, the others run it in this process (`runner-test-kit.ts`); a resumed landing starts from a record
- * written by hand.
+ * written by hand. Where the tool server's socket is, the test listens: no landing of a thread starts a real server.
  */
-import { expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { once } from "node:events";
+import { createServer, type Server } from "node:net";
 import { join } from "node:path";
 import { connectPi } from "harness-bridge/pi";
 import type { HarnessId, ModelId } from "harness-bridge";
 import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
+import { deliveryRecordsDir, readDeliveryRecord, toolServerPaths } from "../agents/tool-server.ts";
 import { lockHeld } from "../base/lock.ts";
 import { agentConfigPath, factoryHome } from "../base/settings.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
@@ -30,6 +33,17 @@ const TEST_TIMEOUT_MS = 120_000;
 
 const PASSING = '[["true"]]';
 const FAILING = '[["sh", "-c", "exit 3"]]';
+
+let toolServerListener: Server;
+
+beforeEach(async () => {
+  const { dir, socket } = toolServerPaths();
+  mkdirSync(dir, { recursive: true });
+  toolServerListener = createServer((connection) => connection.end()).listen(socket);
+  await once(toolServerListener, "listening");
+});
+
+afterEach(() => void toolServerListener.close());
 
 const open = (repo: string): Promise<WorkspaceView> => callAction("workspaces.open", { repo, title: "add b" });
 
@@ -122,6 +136,26 @@ test(
     await until(async () => (await endedLandHooksOf(thread)).length > 0);
 
     expect(await endedLandHooksOf(thread)).toMatchObject([{ commit: lastLand.commit, exitCode: 3 }]);
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
+  "a landed workspace of a thread leaves that thread a delivery record, one without a thread none",
+  async () => {
+    const thread = "asking-thread";
+    const repo = await registeredRepo();
+    const unasked = await openAgreed(repo);
+    writeFileSync(join(unasked.path!, "b.txt"), "b\n");
+    expect(await land(unasked)).toMatchObject({ state: "landed" });
+    expect(existsSync(deliveryRecordsDir())).toBe(false);
+
+    const asked = await openAgreed(repo);
+    await callAction("workspaces.changelog", { id: asked.id, thread });
+    writeFileSync(join(asked.path!, "c.txt"), "c\n");
+    expect(await land(asked)).toMatchObject({ state: "landed" });
+
+    expect(await readDeliveryRecord(thread)).toMatchObject({ session: thread, pid: process.pid });
   },
   TEST_TIMEOUT_MS,
 );

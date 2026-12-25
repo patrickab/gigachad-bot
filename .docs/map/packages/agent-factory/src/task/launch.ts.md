@@ -74,7 +74,7 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](core-test-kit.ts.md)
-- [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
+- [`packages/agent-factory/src/task/landing-commit.ts`](landing-commit.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](ops.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](runner.ts.md)
 - [`packages/agent-factory/src/task/task-steps.ts`](task-steps.ts.md)

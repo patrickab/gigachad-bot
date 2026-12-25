@@ -9,12 +9,14 @@ Consumes:
 - The commit message stored in the record; without one the thread that did the work is asked outside its conversation, else the committer agent writes it from the diff in a reading folder
 - The changelog entry the workspace's agent wrote, stored in the record by its host
 - The record's `thread`, stored by the host: it is also the origin of the after-land hook, so it must be the id the session's notifier looks with (its Pi session id)
+- The tool server's delivery records, by which a thread without a living Pi process still gets its notices
 
 Provides:
 - `lastLand` in the record: the landed commit with a `detail` when the branch keeps work that did not land, or a refusal with reason (empty, conflict, gates, moved, failed) and a hint for the caller
 - Restart of an interrupted landing or review, for callers outside a sandbox
 - The cost of writing the commit message, added to the record's `costs`
 - The after-land hook and a refused push declared under the record's `thread`, so their end is due to that session as a notice; without a thread nobody is told
+- A delivery record for the record's `thread` naming the land runner, unless a living process holds one, so the tool server delivers the notice once the recording process is gone
 
 Invariants:
 - At most one merge per landing: the intent is written before the target moves, and a resumed job whose target holds that commit only finishes the landing
@@ -27,6 +29,8 @@ State:
 - `workspace-lands/` in the factory home holds per workspace the job's lock, log, merge intent and the committer's session
 
 Facts:
+- The delivery record is written after the after-land hook is declared, so a later look of the thread's Pi counts the hook as open work and keeps a record; a look already under way can still drop it
+- A failure to write the delivery record is only logged and never fails or undoes the landing
 - Uncommitted changes to protected paths refuse the landing as `failed`, naming them, also when gates are skipped: the merge's commit would leave them out. Protected changes committed on the branch do land
 - What is edited in the worktree while it lands is committed onto the branch at the release; the branch stays and `lastLand.detail` names it
 - The first run of `gates` exists for its repairs: its failure is only logged, the merge's own gates decide
@@ -48,11 +52,13 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
+- [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/config.ts`](../base/config.ts.md)
 - [`packages/agent-factory/src/base/engine.ts`](../base/engine.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
 - [`packages/agent-factory/src/base/job.ts`](../base/job.ts.md)
+- [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md)
@@ -77,15 +83,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`landWorkspace`](#interface-landWorkspace) | function | ×2 | ×2 | The land job's work (its runner calls it): lands the `landing` workspace `id` or records why not. | `packages/agent-factory/src/workspace/workspace-land.ts:126-146` |
-| [`resumeWorkspaceJob`](#interface-resumeWorkspaceJob) | function | ×2 | ×3 | Starts the interrupted job of a `landing` or `reviewing` record again; nothing for any other, nor for a sandbox. | `packages/agent-factory/src/workspace/workspace-land.ts:113-117` |
-| [`landJob`](#interface-landJob) | constant | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-land.ts:62-70` |
-| [`startLand`](#interface-startLand) | function | ×1 | ×1 | Puts the workspace in state `landing` at once and starts its land job; `busy` while an agent's turn runs in it. | `packages/agent-factory/src/workspace/workspace-land.ts:73-99` |
-| [`recordLandIntent`](#interface-recordLandIntent) | function | ×0 | ×0 | Records the intent of the land's merge right before the target moves; the resume reads it. | `packages/agent-factory/src/workspace/workspace-land.ts:120-123` |
+| [`landWorkspace`](#interface-landWorkspace) | function | ×2 | ×2 | The land job's work (its runner calls it): lands the `landing` workspace `id` or records why not. | `packages/agent-factory/src/workspace/workspace-land.ts:133-153` |
+| [`resumeWorkspaceJob`](#interface-resumeWorkspaceJob) | function | ×2 | ×3 | Starts the interrupted job of a `landing` or `reviewing` record again; nothing for any other, nor for a sandbox. | `packages/agent-factory/src/workspace/workspace-land.ts:120-124` |
+| [`landJob`](#interface-landJob) | constant | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-land.ts:69-77` |
+| [`startLand`](#interface-startLand) | function | ×1 | ×1 | Puts the workspace in state `landing` at once and starts its land job; `busy` while an agent's turn runs in it. | `packages/agent-factory/src/workspace/workspace-land.ts:80-106` |
+| [`recordLandIntent`](#interface-recordLandIntent) | function | ×0 | ×0 | Records the intent of the land's merge right before the target moves; the resume reads it. | `packages/agent-factory/src/workspace/workspace-land.ts:127-130` |
 
 <a id="interface-landWorkspace"></a>
 
-**`landWorkspace`** · `packages/agent-factory/src/workspace/workspace-land.ts:126-146` · function · ×2 files · ×2 uses
+**`landWorkspace`** · `packages/agent-factory/src/workspace/workspace-land.ts:133-153` · function · ×2 files · ×2 uses
 
 ```ts
 export async function landWorkspace(id: string, env: RunnerEnv): Promise<void>
@@ -95,7 +101,7 @@ The land job's work (its runner calls it): lands the `landing` workspace `id` or
 
 <a id="interface-resumeWorkspaceJob"></a>
 
-**`resumeWorkspaceJob`** · `packages/agent-factory/src/workspace/workspace-land.ts:113-117` · function · ×2 files · ×3 uses
+**`resumeWorkspaceJob`** · `packages/agent-factory/src/workspace/workspace-land.ts:120-124` · function · ×2 files · ×3 uses
 
 ```ts
 export async function resumeWorkspaceJob(record: WorkspaceRecord, env: RunnerEnv): Promise<void>
@@ -105,7 +111,7 @@ Starts the interrupted job of a `landing` or `reviewing` record again; nothing f
 
 <a id="interface-landJob"></a>
 
-**`landJob`** · `packages/agent-factory/src/workspace/workspace-land.ts:62-70` · constant · ×1 files · ×1 uses
+**`landJob`** · `packages/agent-factory/src/workspace/workspace-land.ts:69-77` · constant · ×1 files · ×1 uses
 
 ```ts
 export const landJob: JobKind<WorkspaceRecord>
@@ -113,7 +119,7 @@ export const landJob: JobKind<WorkspaceRecord>
 
 <a id="interface-startLand"></a>
 
-**`startLand`** · `packages/agent-factory/src/workspace/workspace-land.ts:73-99` · function · ×1 files · ×1 uses
+**`startLand`** · `packages/agent-factory/src/workspace/workspace-land.ts:80-106` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startLand(id: string, env: RunnerEnv, { skipsGates = false } = {}): Promise<WorkspaceRecord>
@@ -123,7 +129,7 @@ Puts the workspace in state `landing` at once and starts its land job; `busy` wh
 
 <a id="interface-recordLandIntent"></a>
 
-**`recordLandIntent`** · `packages/agent-factory/src/workspace/workspace-land.ts:120-123` · function · ×0 files · ×0 uses
+**`recordLandIntent`** · `packages/agent-factory/src/workspace/workspace-land.ts:127-130` · function · ×0 files · ×0 uses
 
 ```ts
 export async function recordLandIntent(id: string, intent: MergeIntentData): Promise<void>

@@ -55,11 +55,11 @@ Besides ink and text notes, a canvas holds two kinds of placed content. Frames a
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CanvasAddMenu`](attachments/CanvasAddMenu.tsx.md#interface-CanvasAddMenu) | function | ×1 | ×1 | The toolbar's "+" popover: pages, project images/PDFs/documents, an architecture window and canvases. It shows the… | `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:61-184` |
-| [`CanvasAttachmentWindow`](attachments/CanvasAttachmentWindow.tsx.md#interface-CanvasAttachmentWindow) | function | ×1 | ×1 | A live, scrollable window over the canvas for a PDF, document, architecture diagram or nested canvas. Never baked into… | `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:55-153` |
+| [`CanvasAttachmentWindow`](attachments/CanvasAttachmentWindow.tsx.md#interface-CanvasAttachmentWindow) | function | ×1 | ×1 | A live, scrollable window over the canvas for a PDF, document, architecture diagram or nested canvas. Never baked into… | `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:54-155` |
 | [`CanvasFrameView`](attachments/CanvasFrameView.tsx.md#interface-CanvasFrameView) | function | ×1 | ×1 | A page or image frame: pointer-transparent content with a top drag band, resize corner and delete button. | `src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx:24-111` |
 | [`StrokeDrop`](attachments/canvasTransfer.ts.md#interface-StrokeDrop) | type | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:15` |
 | [`dropTargetAt`](attachments/canvasTransfer.ts.md#interface-dropTargetAt) | function | ×1 | ×1 | Innermost registered surface under the point, null when that is the one being dragged from. Walking up from the topmost… | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:45-53` |
-| [`inOwnAttachment`](attachments/canvasTransfer.ts.md#interface-inOwnAttachment) | function | ×1 | ×2 | True when an event landed in an attachment window that *this* surface owns — those (PDFs, nested canvases) handle their… | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:60-63` |
+| [`inOwnAttachment`](attachments/canvasTransfer.ts.md#interface-inOwnAttachment) | function | ×1 | ×1 | True when an event landed in an attachment window that *this* surface owns — those (PDFs, nested canvases) handle their… | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:60-63` |
 | [`registerDropTarget`](attachments/canvasTransfer.ts.md#interface-registerDropTarget) | function | ×1 | ×1 | Register `el` as a drop surface; returns the unregister function. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:19-22` |
 | [`remapAcrossCanvases`](attachments/canvasTransfer.ts.md#interface-remapAcrossCanvases) | function | ×1 | ×1 | Rewrite a stroke from one canvas's units into another's, going through client px, so it keeps both its position and its… | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:28-38` |
 | [`useCanvasAttachments`](attachments/useCanvasAttachments.ts.md#interface-useCanvasAttachments) | function | ×1 | ×1 | Frames and attachment windows once placed: measured aspects, removal, fullscreen, patches, retitles and following their… | `src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts:36-119` |
@@ -77,11 +77,11 @@ It shows the shared list of the project's documents, or of the loose notes, so t
 editor offers other canvases, so a canvas window can hold a file without handing out more.
 Documents (generated tool artifacts included) are renamed and deleted in place: a rename moves the file, canvases and chats follow its new path.
 
-**`CanvasAttachmentWindow`** · `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:55-153` · function · ×1 files · ×1 uses
+**`CanvasAttachmentWindow`** · `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:54-155` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasAttachmentWindow({
-  attachment: att, shownName, scale, settledScale, offset, pdfAspect, full, inert,
+  attachment: att, shownName, scale, offset, pdfAspect, full, inert,
   onDragStart, onToggleFullscreen, onRemove, onPatch, onRetitle, onPdfAspect, pdfPen, renderNestedCanvas,
 }: CanvasAttachmentWindowProps)
 ```
@@ -115,7 +115,7 @@ Innermost registered surface under the point, null when that is the one being dr
 Walking up from the topmost element picks a nested window over its host. The walk ends at `self`:
 going on would hand a move inside a nested canvas to its host.
 
-**`inOwnAttachment`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:60-63` · function · ×1 files · ×2 uses
+**`inOwnAttachment`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:60-63` · function · ×1 files · ×1 uses
 
 ```ts
 export function inOwnAttachment(target: EventTarget | null, el: HTMLElement): boolean

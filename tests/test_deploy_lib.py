@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 
-from tests.shell import REPOSITORY, bash_output
+from tests.shell import REPOSITORY, bash_output, environment_with, fake_command
 
 
 def _gone(pid: int) -> bool:
@@ -36,12 +36,26 @@ stop_tree 2 "$parent"
     assert str(child) in done.stderr
 
 
+def test_the_launchers_npm_install_holds_the_lock_a_deploy_waits_for(tmp_path: Path):
+    lock = tmp_path / "git/packages.lock"
+    lock.parent.mkdir()
+    binaries = tmp_path / "bin"
+    binaries.mkdir()
+    fake_command(binaries, "git", f'[[ " $* " != *" rev-parse "* ]] || echo {lock.parent}\n')
+    fake_command(binaries, "uv", f"if flock -n {lock} true; then echo free; else echo held; fi\n")
+
+    installed = bash_output(f"source {REPOSITORY / 'deploy/lib.sh'}; install_frontend_deps", environment_with(binaries))
+
+    assert installed == "held\n"
+
+
 AREA_CASES = [
     ("gigachad", ["src/frontend/app/page.tsx"], ["frontend"]),
     ("gigachad", [".docs/x.md"], []),
     ("gigachad", ["packages/memory-store/ts/index.ts", "bun.lock"], ["genai-host"]),
     ("gigachad", ["genai-host/src/server.ts"], ["genai-host"]),
     ("gigachad", ["packages/agent-factory/src/cli.ts"], ["factory"]),
+    ("gigachad", ["packages/merge-queue/src/queue.ts"], ["factory"]),
     ("gigachad", ["src/backend/server.py"], ["backend"]),
     ("gigachad", ["uv.lock"], ["backend"]),
     ("gigachad", ["deploy/addresses.json"], ["backend", "genai-host", "frontend"]),

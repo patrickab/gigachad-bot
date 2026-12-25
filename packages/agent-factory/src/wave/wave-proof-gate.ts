@@ -2,10 +2,11 @@
  * The proof gate of a wave: its tasks start only once the gate proof of its base passed (`proofGate`), and
  * `waves.retry` proves a failed or interrupted base again on the target's tip (`reproveWave`).
  * - The proofs themselves are `central/proof.ts`, which may not read wave records: `isWaveMerge` is handed to it
+ * - A plan's landing is read in plan/, which lies above wave: `isPlanLanding` comes from the caller
  * - The branch move is the queue's `cutCentralBranch` (`wave-queue.ts`)
  * - A plan wave's target is its plan's central branch: its proof links the plan store's dependencies
  */
-import { proofNeedsAttention, proofRests, proofView, proveCentral } from "../central/central.ts";
+import { proofNeedsAttention, proofRests, proofView, proveCentral, type LandedCommits } from "../central/central.ts";
 import type { RunnerEnv } from "../task/launch.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import type { NewWaveEvent, WaveFold } from "./wave-record.ts";
@@ -35,7 +36,7 @@ export async function proofGate(fold: Pick<WaveFold, "proof" | "target">): Promi
  * `waves.retry` on a wave whose gate proof failed or was interrupted: its still empty branch moves to the target's
  * tip, which is proven again (`proveCentral`). Resolves with the `proof` event for that tip; null when its proof is fine.
  */
-export async function reproveWave(fold: WaveFold, env: RunnerEnv): Promise<NewWaveEvent | null> {
+export async function reproveWave(fold: WaveFold, env: RunnerEnv, isPlanLanding: LandedCommits["isPlanLanding"]): Promise<NewWaveEvent | null> {
   if (fold.proof === undefined || !proofNeedsAttention(await proofView(fold.proof))) return null;
   let tip: string | null;
   try {
@@ -45,6 +46,6 @@ export async function reproveWave(fold: WaveFold, env: RunnerEnv): Promise<NewWa
   }
   if (tip === null) throw new FactoryError("failed", `its branch ${fold.branch} cannot move to ${fold.target}`);
   const dependencies = fold.plan === null ? null : { plan: planNameOf(fold.plan), dependencies: await storeDependencies(fold.plan) };
-  const proof = await proveCentral(fold.repo, fold.target, tip, fold.origin, env, { dependencies, isWaveMerge });
+  const proof = await proveCentral(fold.repo, fold.target, tip, fold.origin, env, { dependencies, isWaveMerge, isPlanLanding });
   return { kind: "proof", base: tip, ...(proof === null ? {} : { proof }) };
 }

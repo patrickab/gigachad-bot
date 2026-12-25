@@ -36,6 +36,7 @@
     "@earendil-works/pi-schema": "*",
     "harness-bridge": "workspace:*",
     "machine-settings": "workspace:*",
-    "memory-store": "workspace:*"
+    "memory-store": "workspace:*",
+    "merge-queue": "workspace:*"
   }
 }

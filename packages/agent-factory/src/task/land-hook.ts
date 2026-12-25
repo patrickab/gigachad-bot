@@ -1,6 +1,8 @@
 /**
- * What follows a landing once a target branch fast-forwarded: a plan's landing, a wave's or workspace's on the default
- * branch (`central/land.ts`) and a lone task's merge (`ops.ts`), never a merge into a wave's or plan's central branch.
+ * The push and the hook job that follow a landing once a target branch fast-forwarded: a plan's landing, a wave's or
+ * workspace's on the default branch and a lone task's merge, never a merge into a wave's or plan's central branch.
+ * - Consumed by `publishLanding` (`central/land.ts`), the one caller of `pushLanded` and `startLandHook` on the landing
+ *   path. Consumes `upstream.ts` to bring in what other hosts landed and `gates.ts` to check that merge
  * - `pushLanded`: the push of the landed commit to its target's upstream (unless `push: false`), at once, so its outcome is
  *   recorded. Never the branch by name: a commit made on it after the landing is unchecked
  * - `pushPlanCentral`: the same push of a plan's central branch at a merged commit to the remote of its target's upstream, so
@@ -16,6 +18,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { MERGE_ATTEMPTS } from "merge-queue";
 import { hookTimeoutMs, type FactoryConfig } from "../base/config.ts";
 import { git, isAncestor } from "../base/git.ts";
 import { jobsOf, runJob, startJob, type JobKind } from "../base/job.ts";
@@ -23,7 +26,6 @@ import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { blockingGates } from "./gates.ts";
-import { MERGE_ATTEMPTS } from "./merge.ts";
 import { bringUpstreamIn, gatesOnMerge, upstreamOf, type Upstream } from "./upstream.ts";
 import { errorText, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
 
@@ -204,8 +206,8 @@ export async function pushPlanCentral(repo: string, branch: string, target: stri
   return { line, error };
 }
 
-/** The ended hooks `origin` declared. */
-export async function endedLandHooksOf(origin: string): Promise<LandHookEnd[]> {
+/** The hooks `origin` declared, read once: a hook that ends meanwhile cannot be missed by both answers. */
+export async function landHooksOf(origin: string): Promise<{ ended: LandHookEnd[]; isRunning: boolean }> {
   const jobs = await jobsOf(landHookKind, origin);
   const ended: LandHookEnd[] = [];
   for (const { id, record, state } of jobs) {
@@ -215,7 +217,12 @@ export async function endedLandHooksOf(origin: string): Promise<LandHookEnd[]> {
     const tail = output.trimEnd().split("\n").slice(-TAIL_LINES).join("\n");
     ended.push({ ...hook, origin, id, exitCode: exitCode as number, tail, log: logPath(id) });
   }
-  return ended;
+  return { ended, isRunning: jobs.some((job) => job.state === "running") };
+}
+
+/** The ended hooks `origin` declared. */
+export async function endedLandHooksOf(origin: string): Promise<LandHookEnd[]> {
+  return (await landHooksOf(origin)).ended;
 }
 
 /** Runs the commands with the runner's stdio (the log file); the exit code of the first that fails, else 0. */

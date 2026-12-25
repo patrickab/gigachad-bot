@@ -147,12 +147,15 @@ function doneMinorsTasks(view: WaveView, events: readonly WaveEvent[]): { key: s
 
 const pointLine = (point: Point) => `- [${point.id}] ${point.file ?? ""}${point.line === null ? "" : `:${point.line}`}: ${point.text} (wave ${point.wave})`;
 
+/** The key of the minors task made for the wave `madeFor`. */
+const minorsKey = (madeFor: string) => `minors-${madeFor.slice(0, ID_LENGTH)}`;
+
 /**
  * The events adding a minors task for `points` to the wave `fold` (under its log lock), keyed by the wave it was made
  * for: `minors-<first 8 of its id>`; null when the wave has that task already. `closing`: the wave's closing one.
  */
 function minorsTask(fold: Pick<WaveFold, "tasks">, madeFor: string, title: string, points: readonly Point[], closing: boolean): { key: string; events: NewWaveEvent[] } | null {
-  const key = `minors-${madeFor.slice(0, ID_LENGTH)}`;
+  const key = minorsKey(madeFor);
   if (fold.tasks.some((task) => task.key === key)) return null;
   const request = `The plan's reviews kept these minor findings. Fix the valid ones. For each one you do not fix, call \`factory_note\` with \`kind: "left"\`, its id (in brackets) as \`point\` and why as \`text\`.\n\n${points.map(pointLine).join("\n")}`;
   // No final review follows the closing one: it gets a review of its own.
@@ -197,7 +200,10 @@ async function carryMinorPoints(store: string, view: WaveView): Promise<void> {
   const own = (await planPoints(store)).filter((point) => point.waveId === view.id && isOpenMinorWithoutWhy(point));
   if (own.length === 0 || !(await isFixingMinors(view.repo))) return;
   const isTarget = (stage: WaveStage) => CARRY_TARGET_STAGES.includes(stage);
-  const next = (await listWaves({ plan: store })).find((wave) => wave.declaration.id !== view.id && isTarget(wave.fold.stage));
+  const others = (await listWaves({ plan: store })).filter((wave) => wave.declaration.id !== view.id);
+  // Carried before: the wave that took them may have begun its review since, and the one after it must not get them too.
+  if (others.some((wave) => wave.fold.tasks.some((task) => task.key === minorsKey(view.id)))) return;
+  const next = others.find((wave) => isTarget(wave.fold.stage));
   if (next === undefined) return;
   const title = `fix: the minor findings of wave ${view.tag}`;
   const target = next.declaration.id;

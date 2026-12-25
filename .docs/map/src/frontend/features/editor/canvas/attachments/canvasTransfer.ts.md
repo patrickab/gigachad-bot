@@ -40,7 +40,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`StrokeDrop`](#interface-StrokeDrop) | type | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:15` |
 | [`dropTargetAt`](#interface-dropTargetAt) | function | ×1 | ×1 | Innermost registered surface under the point, null when that is the one being dragged from. Walking up from the topmost… | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:45-53` |
-| [`inOwnAttachment`](#interface-inOwnAttachment) | function | ×1 | ×2 | True when an event landed in an attachment window that *this* surface owns — those (PDFs, nested canvases) handle their… | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:60-63` |
+| [`inOwnAttachment`](#interface-inOwnAttachment) | function | ×1 | ×1 | True when an event landed in an attachment window that *this* surface owns — those (PDFs, nested canvases) handle their… | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:60-63` |
 | [`registerDropTarget`](#interface-registerDropTarget) | function | ×1 | ×1 | Register `el` as a drop surface; returns the unregister function. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:19-22` |
 | [`remapAcrossCanvases`](#interface-remapAcrossCanvases) | function | ×1 | ×1 | Rewrite a stroke from one canvas's units into another's, going through client px, so it keeps both its position and its… | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:28-38` |
 | [`CanvasSurface`](#interface-CanvasSurface) | interface | ×0 | ×0 | A canvas surface as the transfer sees it: where it sits on screen, and how it maps its own units onto that. `rect` only… | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:14` |
@@ -67,7 +67,7 @@ going on would hand a move inside a nested canvas to its host.
 
 <a id="interface-inOwnAttachment"></a>
 
-**`inOwnAttachment`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:60-63` · function · ×1 files · ×2 uses
+**`inOwnAttachment`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:60-63` · function · ×1 files · ×1 uses
 
 ```ts
 export function inOwnAttachment(target: EventTarget | null, el: HTMLElement): boolean

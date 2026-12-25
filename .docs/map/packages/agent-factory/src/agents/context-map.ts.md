@@ -13,7 +13,8 @@ Provides:
 - Whether a goal names any mapped directory, which the choice of the orchestrator's model tier depends on
 
 Invariants:
-- An unreadable map or unreadable instructions never fail a launch: the part names the error, and for the map points to `map_read`
+- An unreadable map or unreadable instructions never fail a launch: the part names the error
+- The text for an unreadable map names no tool: not every role can read the map with one
 - The inspection view must render through the same functions as the real launch parts, so it shows exactly what an agent gets
 - Deciding whether a goal names a directory uses the same rule as choosing the views
 - Each launch part reads the map once; index and views are projected from that one read, so they always agree

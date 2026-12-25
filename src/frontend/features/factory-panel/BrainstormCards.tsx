@@ -63,9 +63,9 @@ export type RecordEntry = { [R in EditableRecordKind]: { record: R; item: Brains
 type AnyChanges = Partial<BrainstormFields[EditableRecordKind]>
 type TextField = { field: PropertyKey; label: string; isLines: boolean }
 
-const DOT_TONE: Record<Exclude<OverviewDot, "needsYou">, StatusTone> = { done: "done", notYet: "idle", working: "active", blocked: "error" }
+const DOT_TONE: Record<OverviewDot, StatusTone> = { done: "done", notYet: "idle", working: "active", landing: "landing", blocked: "error", needsYou: "attention" }
 export const DOT_LABEL: Record<OverviewDot, string> = {
-  done: "done", notYet: "not yet", working: "working", blocked: "blocked", needsYou: "needs you",
+  done: "done", notYet: "not yet", working: "working", landing: "in review or merging", blocked: "blocked", needsYou: "needs you",
 }
 
 export const ROW_CLASS = "group/row flex min-w-0 items-center gap-1.5"
@@ -97,7 +97,7 @@ function saveText(entry: RecordEntry, field: PropertyKey, isLines: boolean, type
 export function Dot({ dot, className }: { dot: OverviewDot; className?: string }) {
   return (
     <span role="img" aria-label={DOT_LABEL[dot]} className={cn("flex shrink-0 items-center", className)}>
-      {dot === "needsYou" ? <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-warning" /> : <StatusDot tone={DOT_TONE[dot]} />}
+      <StatusDot tone={DOT_TONE[dot]} />
     </span>
   )
 }

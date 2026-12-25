@@ -73,12 +73,14 @@ Facts:
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
 - [`packages/agent-factory/src/release.ts`](../release.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
+- [`packages/agent-factory/src/task/after-merge.ts`](../task/after-merge.ts.md)
 - [`packages/agent-factory/src/task/gates.ts`](../task/gates.ts.md)
 - [`packages/agent-factory/src/task/land-hook.ts`](../task/land-hook.ts.md)
+- [`packages/agent-factory/src/task/landing-commit.ts`](../task/landing-commit.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
-- [`packages/agent-factory/src/task/merge-batch.ts`](../task/merge-batch.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](../task/ops.ts.md)
+- [`packages/agent-factory/src/task/prepare-branch.ts`](../task/prepare-branch.ts.md)
 - [`packages/agent-factory/src/task/review-browser.ts`](../task/review-browser.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
@@ -114,14 +116,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×53 | ×273 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:193` |
-| [`Exec`](#interface-Exec) | type | ×18 | ×98 |  | `packages/agent-factory/src/base/run.ts:86` |
-| [`CommandResult`](#interface-CommandResult) | interface | ×6 | ×15 |  | `packages/agent-factory/src/base/run.ts:70-84` |
+| [`runCommand`](#interface-runCommand) | constant | ×53 | ×277 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:193` |
+| [`Exec`](#interface-Exec) | type | ×20 | ×100 |  | `packages/agent-factory/src/base/run.ts:86` |
+| [`timedOut`](#interface-timedOut) | function | ×7 | ×7 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:100-103` |
+| [`CommandResult`](#interface-CommandResult) | interface | ×6 | ×12 |  | `packages/agent-factory/src/base/run.ts:70-84` |
 | [`isSandboxCall`](#interface-isSandboxCall) | function | ×4 | ×5 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:34-36` |
 | [`CommandRunner`](#interface-CommandRunner) | class | ×3 | ×4 |  | `packages/agent-factory/src/base/run.ts:195-225` |
 | [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:91-93` |
 | [`runnerEnv`](#interface-runnerEnv) | function | ×2 | ×2 | The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in. | `packages/agent-factory/src/base/run.ts:47-50` |
-| [`timedOut`](#interface-timedOut) | function | ×2 | ×3 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:100-103` |
 | [`CommandOptions`](#interface-CommandOptions) | interface | ×1 | ×3 |  | `packages/agent-factory/src/base/run.ts:57-68` |
 | [`SLOT_HELD_ENV`](#interface-SLOT_HELD_ENV) | constant | ×1 | ×2 |  | `packages/agent-factory/src/base/run.ts:28` |
 | [`TEST_JOBS_ENV`](#interface-TEST_JOBS_ENV) | constant | ×1 | ×1 | Set in a booked command (`pool/core-budget.ts`): the cores it may use, and that what it runs books none of its own. | `packages/agent-factory/src/base/run.ts:27` |
@@ -132,7 +134,7 @@ Facts:
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:193` · constant · ×53 files · ×273 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:193` · constant · ×53 files · ×277 uses
 
 ```ts
 export const runCommand: Exec
@@ -142,15 +144,25 @@ Runs one command in its own process group, nothing can cancel it. For callers th
 
 <a id="interface-Exec"></a>
 
-**`Exec`** · `packages/agent-factory/src/base/run.ts:86` · type · ×18 files · ×98 uses
+**`Exec`** · `packages/agent-factory/src/base/run.ts:86` · type · ×20 files · ×100 uses
 
 ```ts
 export type Exec
 ```
 
+<a id="interface-timedOut"></a>
+
+**`timedOut`** · `packages/agent-factory/src/base/run.ts:100-103` · function · ×7 files · ×7 uses
+
+```ts
+export function timedOut(what: string, ms: number): string
+```
+
+Records that `what` ran into its limit `ms`; answers it as text for the step's error.
+
 <a id="interface-CommandResult"></a>
 
-**`CommandResult`** · `packages/agent-factory/src/base/run.ts:70-84` · interface · ×6 files · ×15 uses
+**`CommandResult`** · `packages/agent-factory/src/base/run.ts:70-84` · interface · ×6 files · ×12 uses
 
 ```ts
 export interface CommandResult
@@ -193,16 +205,6 @@ export function runnerEnv(env: Record<string, string | undefined>): Record<strin
 ```
 
 The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in.
-
-<a id="interface-timedOut"></a>
-
-**`timedOut`** · `packages/agent-factory/src/base/run.ts:100-103` · function · ×2 files · ×3 uses
-
-```ts
-export function timedOut(what: string, ms: number): string
-```
-
-Records that `what` ran into its limit `ms`; answers it as text for the step's error.
 
 <a id="interface-CommandOptions"></a>
 

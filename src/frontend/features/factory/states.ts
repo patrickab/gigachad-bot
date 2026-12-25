@@ -35,8 +35,8 @@ export const WAITING_STATES: readonly FactoryShownState[] = ["waiting_answer", "
 
 /** Board columns in display order, every shown state belongs to exactly one. Working holds the waiting states too, in its Waiting block. */
 export const BOARD_COLUMNS: readonly BoardColumn[] = [
-  { id: "working", title: "Working", states: [...WAITING_STATES, "starting", "running", "reviewing", "unknown"], tone: "ready" },
-  { id: "merging", title: "Merging", states: ["merging"], tone: "ready" },
+  { id: "working", title: "Working", states: [...WAITING_STATES, "starting", "running", "reviewing", "unknown"], tone: "active" },
+  { id: "merging", title: "Merging", states: ["merging"], tone: "landing" },
   { id: "finished", title: "Finished", states: ["done", "cancelled"], tone: "done" },
 ]
 
@@ -50,9 +50,10 @@ export function taskStatusLine(task: Pick<FactoryTask, "state" | "interrupted" |
   return round > 0 ? `${label} · round ${round}` : label
 }
 
-/** Visual weight of a state: what is running, what waits on the user, what failed. */
+/** Visual weight of a state: what is running, what is reviewed or merged, what waits on the user, what failed. */
 export function statusTone(state: FactoryShownState): StatusTone {
-  if (state === "starting" || state === "running" || state === "reviewing" || state === "merging") return "active"
+  if (state === "starting" || state === "running") return "active"
+  if (state === "reviewing" || state === "merging") return "landing"
   if (state === "waiting_answer") return "attention"
   if (state === "blocked" || state === "interrupted") return "error"
   if (state === "done") return "done"
@@ -61,9 +62,9 @@ export function statusTone(state: FactoryShownState): StatusTone {
 
 /** Tone of a task's dot: its state's, pulsing only while a runner holds the task. */
 export function taskTone(task: Pick<FactoryTask, "state" | "interrupted" | "running">): StatusTone {
-  if (task.running) return "active"
   const tone = statusTone(shownState(task))
-  return tone === "active" ? "ready" : tone
+  if (task.running) return tone === "landing" ? tone : "active"
+  return tone === "active" || tone === "landing" ? "ready" : tone
 }
 
 /** What moves when the task's session grows: its state, its runner and its usage. */
