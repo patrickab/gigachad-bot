@@ -64,6 +64,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useTwoFingerGesture.ts`](hooks/useTwoFingerGesture.ts.md) | React hook for two-finger pinch zoom and pan, shared by the drawing canvas, diagrams, plots and the phone's PDF view |
 | [`useUndoRedoKeys.ts`](hooks/useUndoRedoKeys.ts.md)         | React hook that binds the usual undo and redo keyboard shortcuts on the window |
 | [`useViewportReframe.ts`](hooks/useViewportReframe.ts.md)   | React hook that keeps a canvas view centred on the same point when its frame resizes or its host zooms |
+| [`useWheelGestures.ts`](hooks/useWheelGestures.ts.md)       | The wheel of every surface that pans and zooms: diagrams and the drawing canvas. |
 
 ## Imports from
 
@@ -150,7 +151,6 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×3 | ×3 | Plain text documents edit the stored text itself. | `src/frontend/hooks/useRootFileDocument.ts:22` |
 | [`isRefusedOverStored`](hooks/useRootFileDocument.ts.md#interface-isRefusedOverStored) | function | ×3 | ×3 | Whether a write failed because the store holds text it cannot merge with the written one. | `src/frontend/hooks/useRootFileDocument.ts:43-45` |
 | [`useDebouncedSearch`](hooks/useDebouncedSearch.ts.md#interface-useDebouncedSearch) | function | ×3 | ×3 | Hits of `query` (used as given), asked once typing pauses `delayMs`; a blank query asks nothing. `hits` is null until… | `src/frontend/hooks/useDebouncedSearch.ts:10-24` |
-| [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×3 | ×3 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:6-13` |
 | [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:73-150` |
 | [`useEscapeWithin`](hooks/useEscapeLayer.ts.md#interface-useEscapeWithin) | function | ×3 | ×4 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:66-68` |
 | [`useLatestRequest`](hooks/useLatestRequest.ts.md#interface-useLatestRequest) | function | ×3 | ×5 | Only the latest of a series of requests may act: `run(request, onResult, onFailure?)` drops the answer of a request a… | `src/frontend/hooks/useLatestRequest.ts:11-32` |
@@ -160,10 +160,12 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`DocumentChat`](hooks/useDocumentChat.ts.md#interface-DocumentChat) | interface | ×2 | ×3 | What `DocumentChat` and the chat's owner share about one file's chat thread. | `src/frontend/hooks/useDocumentChat.ts:27-42` |
 | [`DocumentCodec`](hooks/useRootFileDocument.ts.md#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:16-19` |
 | [`lastLineBounds`](hooks/useSelectionAction.ts.md#interface-lastLineBounds) | function | ×2 | ×2 | Bounds of the last line `range` selects, where a floating action goes. | `src/frontend/hooks/useSelectionAction.ts:7-9` |
+| [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×2 | ×2 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:6-13` |
 | [`useLatexBuild`](hooks/useLatexBuild.ts.md#interface-useLatexBuild) | function | ×2 | ×2 | Build the project's `root` `.tex` on demand, and again whenever a file in its `folder` changes. | `src/frontend/hooks/useLatexBuild.ts:47-74` |
 | [`useOpenAsks`](hooks/useOpenAsks.ts.md#interface-useOpenAsks) | function | ×2 | ×2 | The open asks, oldest first; call `markAnswered` once an answer was stored. | `src/frontend/hooks/useOpenAsks.ts:61-71` |
 | [`useResourceState`](hooks/useResource.ts.md#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:39-43` |
 | [`useUndoRedoKeys`](hooks/useUndoRedoKeys.ts.md#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled` and only for presses whose target… | `src/frontend/hooks/useUndoRedoKeys.ts:9-28` |
+| [`useWheelGestures`](hooks/useWheelGestures.ts.md#interface-useWheelGestures) | function | ×2 | ×2 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks… | `src/frontend/hooks/useWheelGestures.ts:39-75` |
 | [`LatexBuildState`](hooks/useLatexBuild.ts.md#interface-LatexBuildState) | interface | ×1 | ×2 |  | `src/frontend/hooks/useLatexBuild.ts:20-27` |
 | [`loadFailureOf`](hooks/useRootFileDocument.ts.md#interface-loadFailureOf) | function | ×1 | ×1 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:48-54` |
 | [`useBusyCount`](hooks/useBusyCount.ts.md#interface-useBusyCount) | function | ×1 | ×1 | Count of in-flight `track`ed tasks: `busy` while at least one runs, whether it resolves or throws. | `src/frontend/hooks/useBusyCount.ts:6-17` |
@@ -442,14 +444,6 @@ export function useDebouncedSearch<T>(query: string, search: (query: string, sig
 Hits of `query` (used as given), asked once typing pauses `delayMs`; a blank query asks nothing.
 `hits` is null until the answer for this exact query is in, a superseded request is aborted. `search` must be stable.
 
-**`useDebouncedValue`** · `src/frontend/hooks/useDebouncedValue.ts:6-13` · function · ×3 files · ×3 uses
-
-```ts
-export function useDebouncedValue<T>(value: T, delayMs: number): T
-```
-
-`value` once it has stayed unchanged for `delayMs`.
-
 **`useDocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:73-150` · function · ×3 files · ×3 uses
 
 ```ts
@@ -541,6 +535,14 @@ export function lastLineBounds(range: Range): DOMRect
 
 Bounds of the last line `range` selects, where a floating action goes.
 
+**`useDebouncedValue`** · `src/frontend/hooks/useDebouncedValue.ts:6-13` · function · ×2 files · ×2 uses
+
+```ts
+export function useDebouncedValue<T>(value: T, delayMs: number): T
+```
+
+`value` once it has stayed unchanged for `delayMs`.
+
 **`useLatexBuild`** · `src/frontend/hooks/useLatexBuild.ts:47-74` · function · ×2 files · ×2 uses
 
 ```ts
@@ -586,6 +588,20 @@ export function useUndoRedoKeys(
 ```
 
 Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled` and only for presses whose target `isOwnTarget` accepts.
+
+**`useWheelGestures`** · `src/frontend/hooks/useWheelGestures.ts:39-75` · function · ×2 files · ×2 uses
+
+```ts
+export function useWheelGestures(boxRef: RefObject<HTMLElement | null>, { isEnabled = true, ignoreTarget, onPan, onZoom }: {
+  isEnabled?: boolean
+  /** A wheel over a target for which this returns true belongs to something nested and is left alone. */
+  ignoreTarget?: (target: Element) => boolean
+  onPan: (delta: Point) => void
+  onZoom: (factor: number, anchor: Point) => void
+})
+```
+
+Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks must be stable: a new one starts a new gesture.
 
 **`LatexBuildState`** · `src/frontend/hooks/useLatexBuild.ts:20-27` · interface · ×1 files · ×2 uses
 

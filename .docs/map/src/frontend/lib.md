@@ -127,7 +127,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](lib/utils.ts.md#interface-cn) | function | ×124 | ×359 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`cn`](lib/utils.ts.md#interface-cn) | function | ×124 | ×360 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×59 | ×82 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:23-25` |
 | [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×43 | ×68 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
 | [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×42 | ×56 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:18-20` |
@@ -136,8 +136,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | re-export | ×20 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×19 | ×46 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:24` |
 | [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×19 | ×46 |  | `src/frontend/lib/client/state/liveThread.ts:55-66` |
-| [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | interface | ×18 | ×64 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
-| [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | re-export | ×17 | ×60 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
+| [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | interface | ×19 | ×67 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
+| [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | re-export | ×18 | ×63 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`CanvasDocument`](lib/domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×16 | ×63 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
 | [`isModKey`](lib/utils.ts.md#interface-isModKey) | function | ×16 | ×16 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:35-37` |
 | [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | class | ×15 | ×23 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:20-25` |
@@ -1193,7 +1193,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`writeReference`](lib/client/api/references.ts.md#interface-writeReference) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/references.ts | `src/frontend/lib/client/index.ts:12` |
 | [`zoomCamera`](lib/domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×124 files · ×359 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×124 files · ×360 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -1258,13 +1258,13 @@ Defined in [`src/frontend/lib/client/state/liveThread.ts`](lib/client/state/live
 export interface LiveThreadState
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×18 files · ×64 uses
+**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×19 files · ×67 uses
 
 ```ts
 export interface Point
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×17 files · ×60 uses
+**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×18 files · ×63 uses
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](lib/domain/edgeBend.ts.md#interface-Point)
 

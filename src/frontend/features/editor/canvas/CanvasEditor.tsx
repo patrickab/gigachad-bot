@@ -8,7 +8,7 @@ import { emptyCanvasDoc, type CanvasDocument, type NestedCanvasAttachment } from
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { inkColor } from "@/lib/drawing"
 import { useInkSurface } from "@/features/editor/canvas/ink/useInkSurface"
-import { useCanvasCamera } from "@/features/editor/canvas/camera/useCanvasCamera"
+import { INK_MARGIN, useCanvasCamera } from "@/features/editor/canvas/camera/useCanvasCamera"
 import { useCanvasDrag } from "@/features/editor/canvas/selection/useCanvasDrag"
 import { useCanvasSelection } from "@/features/editor/canvas/selection/useCanvasSelection"
 import { useRubberBand, type Band } from "@/features/editor/canvas/selection/useRubberBand"
@@ -53,6 +53,11 @@ export interface CanvasEditorProps {
   isGuest?: boolean
 }
 
+const INK_LAYER_STYLE = {
+  left: -INK_MARGIN, top: -INK_MARGIN, width: `calc(100% + ${2 * INK_MARGIN}px)`, height: `calc(100% + ${2 * INK_MARGIN}px)`,
+  transformOrigin: `${INK_MARGIN}px ${INK_MARGIN}px`,
+}
+
 /** Whether a key press on `target` belongs to the canvas `root`: the innermost canvas around it, or the outermost one when no canvas holds it. */
 function isKeyTargetOfCanvas(target: EventTarget | null, root: HTMLElement | null, isOutermost: boolean): boolean {
   const innermostCanvas = target instanceof Element ? target.closest("[data-canvas-editor]") : null
@@ -67,7 +72,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   // gates the window/document key listeners below to the frontmost tab
   const active = useTabActive()
 
-  const { scale, offset, settledScale, scaleRef, offsetRef, screenToCanvas, pointAtCenter, isPanning, startPan, movePan, endPan } = useCanvasCamera(containerRef, { viewport: doc.viewport, hostScale, depth })
+  const { scale, offset, liveCamera, inkLayerRef, windowLayerRef, scaleRef, offsetRef, screenToCanvas, pointAtCenter, isPanning, startPan, movePan, endPan } = useCanvasCamera(containerRef, { viewport: doc.viewport, hostScale, depth })
   const { liveRef, applyChange, applyOutsideChange, commit, snapshot, snapshotUnlessOpen, snapshotOnce, endGesture, undo: undoHistory, redo: redoHistory, canUndo, canRedo } = useCanvasHistory(doc, onChange)
   const { beginDrag, startDrag } = useCanvasDrag({ liveRef, scaleRef, snapshotOnce, applyChange, endGesture })
   const selection = useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag })
@@ -142,7 +147,8 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
         onRedo={redo}
         canUndo={canUndo}
         canRedo={canRedo}
-        zoomPercent={Math.round(scale / hostScale * 100)}
+        camera={liveCamera}
+        hostScale={hostScale}
       />
 
       {/* Canvas area */}
@@ -157,93 +163,100 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
       >
         {/* The surface of a top-level canvas: fine grain and a soft light, nested canvases lie on their window */}
         {depth === 0 && <div className="canvas-surface absolute inset-0 pointer-events-none" aria-hidden />}
-        <CanvasDotGrid offset={offset} scale={scale} active={isPanning || isDrawing || scale !== settledScale} />
+        <CanvasDotGrid camera={liveCamera} active={isPanning || isDrawing} />
 
         {/* Transformed canvas layer — frames + strokes share this space so strokes
-            always render over frame content and both export identically. */}
-        <svg className="absolute inset-0 w-full h-full" style={{ touchAction: "none" }} {...svgHandlers}>
-          <g transform={`translate(${offset.x},${offset.y}) scale(${scale})`}>
-            {doc.frames.map((f) => (
-              <CanvasFrameView
-                key={f.id}
-                frame={f}
-                aspect={attachments.frameAspect(f)}
+            always render over frame content and both export identically.
+            - The box around it stays in place while the camera moves the svg, so a press lands on it everywhere
+            - The svg reaches `INK_MARGIN` beyond the view for the camera to move into, and must clip: around gesture
+              listeners the browser keeps an area per unclipped stroke, some thousand of them take seconds per frame */}
+        <div className="absolute inset-0" style={{ touchAction: "none" }} {...svgHandlers}>
+          <svg ref={inkLayerRef} className="absolute overflow-hidden" style={INK_LAYER_STYLE}>
+            <g transform={`translate(${INK_MARGIN + offset.x},${INK_MARGIN + offset.y}) scale(${scale})`}>
+              {doc.frames.map((f) => (
+                <CanvasFrameView
+                  key={f.id}
+                  frame={f}
+                  aspect={attachments.frameAspect(f)}
+                  scale={scale}
+                  onDragStart={(mode, press) => startDrag("frames", f.id, mode, press)}
+                  onRemove={() => attachments.removeFrame(f.id)}
+                  onAspect={(r) => attachments.setAspect(f.id, r)}
+                />
+              ))}
+              {/* Committed strokes (selected ones are hidden while a drag preview draws them) */}
+              <CanvasStrokeLayer strokes={doc.strokes} hidden={selection.preview && selection.selectedIds} />
+              {/* In-progress stroke: d is set imperatively by the ink surface */}
+              <path ref={livePathRef} fill={inkColor(inkStrokeColor)} className={highlighting ? "ink-highlight" : undefined} />
+
+              {selection.lasso && selection.bounds && (
+                <CanvasSelectionOutline
+                  lasso={selection.lasso}
+                  bounds={selection.bounds}
+                  strokes={doc.strokes}
+                  selectedIds={selection.selectedIds}
+                  preview={selection.preview}
+                  scale={scale}
+                  onDragStart={selection.startDrag}
+                />
+              )}
+              {band?.tool === "select" && <CanvasLassoTrace points={band.points} scale={scale} />}
+            </g>
+          </svg>
+        </div>
+
+        {/* Everything placed over the ink, moved by the camera as one layer; only what lies on it takes the pointer */}
+        <div ref={windowLayerRef} className="pointer-events-none absolute inset-0 origin-top-left">
+          {selection.bounds && (
+            <CanvasSelectionActions bounds={selection.bounds} scale={scale} offset={offset} onCopy={selection.copySelected} onDelete={selection.deleteSelected} />
+          )}
+
+          {/* Attachments: live, scrollable, positioned HTML over the SVG, never baked into export.
+              Their own scope keeps nested canvases, diagrams and PDFs out of the top bar this canvas uses. */}
+          <TopBarSlotProvider>
+            {doc.attachments.map((att) => (
+              <CanvasAttachmentWindow
+                key={att.id}
+                attachment={att}
+                shownName={att.path ? shownName(slug, att.path) : undefined}
                 scale={scale}
-                onDragStart={(mode, press) => startDrag("frames", f.id, mode, press)}
-                onRemove={() => attachments.removeFrame(f.id)}
-                onAspect={(r) => attachments.setAspect(f.id, r)}
+                offset={offset}
+                pdfAspect={attachments.aspectOf(att.id)}
+                full={attachments.fullscreenId === att.id}
+                inert={tool === "screenshot"}
+                onDragStart={(mode, press) => startDrag("attachments", att.id, mode, press)}
+                onToggleFullscreen={() => attachments.toggleFullscreen(att.id)}
+                onRemove={() => attachments.removeAttachment(att.id)}
+                onPatch={patchAttachment}
+                onRetitle={(title) => { void attachments.retitleAttachment(att.id, title) }}
+                onPdfAspect={attachments.setAspect}
+                pdfPen={pdfPen}
+                renderNestedCanvas={renderNestedCanvas}
               />
             ))}
-            {/* Committed strokes (selected ones are hidden while a drag preview draws them) */}
-            <CanvasStrokeLayer strokes={doc.strokes} hidden={selection.preview && selection.selectedIds} />
-            {/* In-progress stroke: d is set imperatively by the ink surface */}
-            <path ref={livePathRef} fill={inkColor(inkStrokeColor)} className={highlighting ? "ink-highlight" : undefined} />
+          </TopBarSlotProvider>
 
-            {selection.lasso && selection.bounds && (
-              <CanvasSelectionOutline
-                lasso={selection.lasso}
-                bounds={selection.bounds}
-                strokes={doc.strokes}
-                selectedIds={selection.selectedIds}
-                preview={selection.preview}
-                scale={scale}
-                onDragStart={selection.startDrag}
-              />
-            )}
-            {band?.tool === "select" && <CanvasLassoTrace points={band.points} scale={scale} />}
-          </g>
-        </svg>
+          {/* Screenshot selection belongs above live attachments so it remains visible while dragging over a PDF. */}
+          {band?.tool === "screenshot" && <CanvasScreenshotBox from={band.points[0]!} to={band.points[band.points.length - 1]!} scale={scale} offset={offset} />}
 
-        {selection.bounds && (
-          <CanvasSelectionActions bounds={selection.bounds} scale={scale} offset={offset} onCopy={selection.copySelected} onDelete={selection.deleteSelected} />
-        )}
-
-        {/* Attachments: live, scrollable, positioned HTML over the SVG, never baked into export.
-            Their own scope keeps nested canvases, diagrams and PDFs out of the top bar this canvas uses. */}
-        <TopBarSlotProvider>
-          {doc.attachments.map((att) => (
-            <CanvasAttachmentWindow
-              key={att.id}
-              attachment={att}
-              shownName={att.path ? shownName(slug, att.path) : undefined}
+          {/* Text notes render their Markdown until clicked, then expose the source textarea.
+              They remain rasterized as source text in canvas exports. */}
+          {doc.texts.map((t) => (
+            <CanvasTextNote
+              key={t.id}
+              note={t}
               scale={scale}
-              settledScale={settledScale}
               offset={offset}
-              pdfAspect={attachments.aspectOf(att.id)}
-              full={attachments.fullscreenId === att.id}
-              inert={tool === "screenshot"}
-              onDragStart={(mode, press) => startDrag("attachments", att.id, mode, press)}
-              onToggleFullscreen={() => attachments.toggleFullscreen(att.id)}
-              onRemove={() => attachments.removeAttachment(att.id)}
-              onPatch={patchAttachment}
-              onRetitle={(title) => { void attachments.retitleAttachment(att.id, title) }}
-              onPdfAspect={attachments.setAspect}
-              pdfPen={pdfPen}
-              renderNestedCanvas={renderNestedCanvas}
+              editing={t.id === editingTextId}
+              autoFocus={t.id === autoFocusId}
+              onStartEditing={() => startEditing(t.id)}
+              onEdit={(value) => editText(t.id, value)}
+              onFocusNote={(textarea) => focusText(t.id, textarea)}
+              onBlurNote={() => blurText(t.id)}
+              onDragStart={(mode, press) => startDrag("texts", t.id, mode, press)}
             />
           ))}
-        </TopBarSlotProvider>
-
-        {/* Screenshot selection belongs above live attachments so it remains visible while dragging over a PDF. */}
-        {band?.tool === "screenshot" && <CanvasScreenshotBox from={band.points[0]!} to={band.points[band.points.length - 1]!} scale={scale} offset={offset} />}
-
-        {/* Text notes render their Markdown until clicked, then expose the source textarea.
-            They remain rasterized as source text in canvas exports. */}
-        {doc.texts.map((t) => (
-          <CanvasTextNote
-            key={t.id}
-            note={t}
-            scale={scale}
-            offset={offset}
-            editing={t.id === editingTextId}
-            autoFocus={t.id === autoFocusId}
-            onStartEditing={() => startEditing(t.id)}
-            onEdit={(value) => editText(t.id, value)}
-            onFocusNote={(textarea) => focusText(t.id, textarea)}
-            onBlurNote={() => blurText(t.id)}
-            onDragStart={(mode, press) => startDrag("texts", t.id, mode, press)}
-          />
-        ))}
+        </div>
       </div>
     </div>
   )

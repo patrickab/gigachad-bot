@@ -1,8 +1,8 @@
 # `src/frontend/components/content/markdown`
 
-Rendering rules and in-place editing for markdown shown in the app: math, tables, checkboxes, links and blocks.
+Styles, rendering rules, copying and in-place editing for markdown shown in the app.
 
-Markdown written by models or read from documents breaks a plain renderer: prices look like formulas, unknown tags vanish, equal headings clash across texts on one page. The markdown component one level up uses these parts to clean the text before and while it is parsed, to draw its elements, and to let a reader edit the result where it stands.
+Markdown written by models or read from documents breaks a plain renderer: prices look like formulas, unknown tags vanish, equal headings clash across texts on one page. The markdown component one level up uses these parts to clean the text before and while it is parsed, to draw and style its elements, to copy a selection back as markdown (`selectionToMarkdown.ts`), and to let a reader edit the result where it stands.
 
 Editing changes the markdown source, not the rendered text, and only where the host takes edits. A click on a block or table cell opens its markdown source in a text field over it (`BlockLayer.tsx`, `TableCellEditor.tsx`). Opening an editor matches rendered elements to source text by their order, and saving builds the whole new source (`sourceBlocks.ts`, `markdownTables.ts`), which the editor hands to the host. Where the counts do not match, no edit is offered. If the table row being edited changed in the source meanwhile, or no block of the source still has exactly the edited block's original text, the editor stays open on save so nothing typed is lost.
 
@@ -11,12 +11,13 @@ Editing changes the markdown source, not the rendered text, and only where the h
 - The parsing extensions used to find blocks and tables in the source must match the renderer's, or edits land on the wrong text
 - The address step, left out for texts with a document folder or file links, runs after the renderer's sanitizer and before the formula step: both rely on what the sanitizer removed
 - The message box's live math (src/frontend/components/ui/composerEditor/liveMath.ts) imports the single-dollar rule from `math.ts`, so a change to it reaches drafts too
-- Features render markdown through the component in src/frontend/components/content; chat messages also use the outline and the heading links directly, for an answer that spans several texts
+- Features render markdown through the component in src/frontend/components/content; chat messages also use the outline and the heading links directly, for an answer that spans several texts, and quoted answer passages use the copy code
 
 ## Where to change
 
 - Change which dollar signs count as math or money: `src/frontend/components/content/markdown/math.ts`
 - Change how a code block, diagram or table element is drawn: `src/frontend/components/content/markdown/components.tsx`
+- Render a new kind of element so that it is styled and still copies as markdown: `src/frontend/components/content/markdown/markdown.css`, `src/frontend/components/content/markdown/selectionToMarkdown.ts`
 - Add a table editing action such as a new row or column operation: `src/frontend/components/content/markdown/TableCellEditor.tsx`, `src/frontend/components/content/markdown/markdownTables.ts`
 - Fix ticking a task checkbox that changes the wrong item: `src/frontend/components/content/markdown/boxGlyphs.ts`, `src/frontend/components/content/markdown/sourceBlocks.ts`
 

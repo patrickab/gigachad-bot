@@ -4,6 +4,7 @@
 import { useCallback, useMemo, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react"
 import { Camera, CircleDashed, Eraser, Highlighter, PenLine, Redo2, Undo2, type LucideIcon } from "lucide-react"
 import { HIGHLIGHT_COLORS, PRESET_COLORS, strokeWidth, type InkTool, type StrokeSize } from "@/features/editor/canvas/ink/canvasInk"
+import { useLiveCamera, type LiveCamera } from "@/features/editor/canvas/camera/liveCamera"
 import { DEFAULT_PEN_COLOR, inkColor } from "@/lib/drawing"
 import { useOutsidePress } from "@/hooks/useOutsidePress"
 import { cn } from "@/lib/utils"
@@ -147,7 +148,9 @@ interface CanvasToolbarProps {
   onRedo: () => void
   canUndo: boolean
   canRedo: boolean
-  zoomPercent: number
+  /** The live camera and the zoom of the canvas around this one, for the zoom shown. */
+  camera: LiveCamera
+  hostScale: number
 }
 
 export const toolButton = (active: boolean) => cn("rounded-full p-1.5 transition-colors", active ? "text-ink bg-hover" : "text-ink-subtle hover:text-ink hover:bg-hover")
@@ -182,10 +185,16 @@ export function UndoRedoButtons({ onUndo, onRedo, canUndo, canRedo, separator }:
   return <>{historyButton("Undo", Undo2, onUndo, canUndo)}{separator}{historyButton("Redo", Redo2, onRedo, canRedo)}</>
 }
 
+/** Its own component, so that a zoom renders this number and not the toolbar. */
+function ZoomPercent({ camera, hostScale }: { camera: LiveCamera; hostScale: number }) {
+  const percent = useLiveCamera(camera, ({ scale }) => Math.round(scale / hostScale * 100))
+  return <span className="px-1.5 text-[10px] text-ink-faint tabular-nums">{percent}%</span>
+}
+
 /** Drawing tools on the left, view and history controls on the right; in the tab's top bar when it has drawing and view slots. */
 export function CanvasToolbar({
   addMenu, ink, tool, onToggleTool, isErasing, selectedCount,
-  onUndo, onRedo, canUndo, canRedo, zoomPercent,
+  onUndo, onRedo, canUndo, canRedo, camera, hostScale,
 }: CanvasToolbarProps) {
   const inTopBar = useHasTopBarSlot("drawing", "view")
   const drawingTools = (
@@ -208,7 +217,7 @@ export function CanvasToolbar({
       {SEPARATOR}
       <UndoRedoButtons onUndo={onUndo} onRedo={onRedo} canUndo={canUndo} canRedo={canRedo} separator={SEPARATOR} />
       {SEPARATOR}
-      <span className="px-1.5 text-[10px] text-ink-faint tabular-nums">{zoomPercent}%</span>
+      <ZoomPercent camera={camera} hostScale={hostScale} />
     </div>
   )
 

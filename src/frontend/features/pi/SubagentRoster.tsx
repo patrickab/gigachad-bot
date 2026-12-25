@@ -15,7 +15,7 @@ import {
 
 const STATUS_ICON: Record<SubagentStatus, { icon: LucideIcon; label: string; className: string }> = {
   queued: { icon: Circle, label: "Queued", className: "text-ink-faint" },
-  running: { icon: LoaderCircle, label: "Running", className: "animate-spin text-ink-muted" },
+  running: { icon: LoaderCircle, label: "Running", className: "animate-spin text-working" },
   done: { icon: Check, label: "Done", className: "text-ink-subtle" },
   failed: { icon: XCircle, label: "Failed", className: "text-danger" },
   stopped: { icon: Square, label: "Stopped", className: "text-ink-faint" },

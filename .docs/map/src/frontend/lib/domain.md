@@ -112,8 +112,8 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Attachment`](domain/types.ts.md#interface-Attachment) | interface | ×24 | ×97 |  | `src/frontend/lib/domain/types.ts:19-36` |
-| [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×18 | ×64 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
-| [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×17 | ×60 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
+| [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×19 | ×67 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
+| [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×18 | ×63 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×17 | ×96 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:313-336` |
 | [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×17 | ×50 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:350` |
 | [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×16 | ×63 |  | `src/frontend/lib/domain/canvasDocument.ts:78-85` |
@@ -419,13 +419,13 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 export interface Attachment
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×18 files · ×64 uses
+**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×19 files · ×67 uses
 
 ```ts
 export interface Point
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×17 files · ×60 uses
+**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×18 files · ×63 uses
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-Point)
 

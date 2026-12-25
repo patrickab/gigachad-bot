@@ -41,18 +41,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasDocumentAttachment`](#interface-CanvasDocumentAttachment) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx:35-68` |
+| [`CanvasDocumentAttachment`](#interface-CanvasDocumentAttachment) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx:35-65` |
 
 <a id="interface-CanvasDocumentAttachment"></a>
 
-**`CanvasDocumentAttachment`** · `src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx:35-68` · function · ×1 files · ×1 uses
+**`CanvasDocumentAttachment`** · `src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx:35-65` · function · ×1 files · ×1 uses
 
 ```tsx
-export function CanvasDocumentAttachment({ path, hostScale, plotFrame, collapsed }: {
+export function CanvasDocumentAttachment({ path, hostScale, plotFrame }: {
   path: string
   hostScale: number
   /** Layout width (px) and CSS scale for a plot; null renders it at its window size (fullscreen). */
   plotFrame: { width: number; scale: number } | null
-  collapsed: boolean
 })
 ```

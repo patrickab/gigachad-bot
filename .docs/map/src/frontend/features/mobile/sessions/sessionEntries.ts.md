@@ -6,6 +6,7 @@ Consumes:
 - Agent session rows and chat listings of the data layer
 - The engine's thread search, which answers none for a query under 2 characters, and the backend's chat search
 - The title and folder match shared with the desktop session picker
+- The checkout rules of `threads/sessionCheckouts`, for an agent session's place and project
 
 Provides:
 - One row shape for both kinds of session, sorted newest first
@@ -15,6 +16,7 @@ Facts:
 - A found chat shows even when the chat list does not have it yet, a found thread only when it is among the listed rows
 - If either server search fails the content search fails, while agent sessions named by title or folder still show
 - A chat search asks for 100 hits, the backend's ceiling
+- An agent session's place is its checkout and named worktree; outside every checkout, or before the repositories are read, its abbreviated folder
 
 ## Directory
 

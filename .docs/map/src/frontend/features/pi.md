@@ -22,7 +22,6 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 - Change which status section an idea or plan falls into, or what counts as waiting for the owner: `src/frontend/features/pi/brainstormOverview.ts`, `src/frontend/features/pi/decideInbox.ts`
 - Add a section to the full page of an idea or plan (needs a heading in the model and content in the view): `src/frontend/features/pi/BrainstormDocument.tsx`, `src/frontend/features/pi/brainstormDocument.ts`
 - Add a `/` command or change how typed input is interpreted: `src/frontend/features/pi/ThreadView.tsx`, `src/frontend/features/pi/composerInput.ts`
-- Change which repository or worktree a session is listed under: `src/frontend/features/pi/usePiSidebar.tsx`
 
 ## Parent
 
@@ -96,7 +95,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`factoryView.tsx`](pi/factoryView.tsx.md)                           | Shows factory events in a chat transcript as cards or as the agent's raw text, with a switch per tab and per card |
 | [`fastLaneCards.ts`](pi/fastLaneCards.ts.md)                         | Builds the Plans tab's cards for single factory tasks started outside a plan, as building or landed |
 | [`mapAgentView.ts`](pi/mapAgentView.ts.md)                           | Loads what an agent role is given of a repository's map and arranges it as a directory tree with token counts |
-| [`notifications.ts`](pi/notifications.ts.md)                         | Raises desktop notifications when an agent thread finishes, fails or waits for the user's answer |
+| [`notifications.ts`](pi/notifications.ts.md)                         | Decides when desktop notifications tell the user that an agent thread finished, failed or waits for an answer |
 | [`openFile.tsx`](pi/openFile.tsx.md)                                 | Opens the file an agent thread's `/files` command picked in the tab's file panel, and shows it as a transcript row |
 | [`piModels.ts`](pi/piModels.ts.md)                                   | How a harness model, Pi's own model naming and the catalog's selectors name the same model. No UI: the phone uses it… |
 | [`planTree.ts`](pi/planTree.ts.md)                                   | Builds a plan card's tree of specifications, tasks and agents with their status, timing, tokens and cost |

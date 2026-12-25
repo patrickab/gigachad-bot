@@ -18,7 +18,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 - Change PDF scrolling, zooming or the swap to a rebuilt file: `src/frontend/components/content/PdfViewer.tsx`, `src/frontend/components/content/pdf`
 - Change what agent-written or plugin HTML may do or load: `src/frontend/components/content/HtmlFrame.tsx`
 - Change which chart styles a model may override: `src/frontend/components/content/plotTheme.ts`
-- Change how fast streamed text appears in the small assistants: `src/frontend/components/content/AssistantChat.tsx`
+- Change how the small assistants show a failed reply: `src/frontend/components/content/AssistantChat.tsx`
 
 ## Parent
 
@@ -28,7 +28,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`markdown/`](content/markdown.md)                      | Rendering rules and in-place editing for markdown shown in the app: math, tables, checkboxes, links and blocks. |
+| [`markdown/`](content/markdown.md)                      | Styles, rendering rules, copying and in-place editing for markdown shown in the app. |
 | [`pdf/`](content/pdf.md)                                | Building blocks of the app's PDF viewer: drawing pages, zooming, theme tinting, finding words, and a small preview. |
 | [`AssistantChat.tsx`](content/AssistantChat.tsx.md)     | Reusable small assistant chat: streams model replies and shows the message list with a composer. |
 | [`HtmlFrame.tsx`](content/HtmlFrame.tsx.md)             | Shows an untrusted HTML document in an isolated frame that cannot reach the app or the network APIs. |

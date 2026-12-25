@@ -29,8 +29,8 @@ export type OverviewSectionKey = (typeof OVERVIEW_SECTIONS)[number]
 /** title: "Needs you" | "Building" | "Ideas" | "Landed" | "Parked"; isOpenAtFirst false for landed and parked only. */
 export interface OverviewSection { key: OverviewSectionKey; title: string; isOpenAtFirst: boolean; cards: OverviewCard[] }
 
-/** done green, notYet grey, working pulsing, blocked danger; needsYou the accent, set only on cards of the needsYou section. */
-export type OverviewDot = "done" | "notYet" | "working" | "blocked" | "needsYou"
+/** done green, notYet grey, working blue, landing yellow (in review or merging), blocked danger; needsYou bright ink, set only on cards of the needsYou section. */
+export type OverviewDot = "done" | "notYet" | "working" | "landing" | "blocked" | "needsYou"
 
 /**
  * answers: the decisions whose `from` names the question directly; empty = open question.
@@ -139,13 +139,13 @@ const PASS_THROUGH_KINDS: ReadonlySet<GraphNodeKind> = new Set(["question", "dec
 /** The kinds a chain walk collects and walks through: ideas too, so a parent idea's chain is followed. */
 const CHAIN_KINDS: ReadonlySet<GraphNodeKind> = new Set(["idea", "question", "decision", "specification"])
 
-const WAVE_DOTS: Record<string, OverviewDot> = { merged: "done", blocked: "blocked", queued: "notYet", cancelled: "notYet" }
-const TASK_DOTS: Record<string, OverviewDot> = { done: "done", blocked: "blocked", pending: "notYet", cancelled: "notYet" }
+const WAVE_DOTS: Record<string, OverviewDot> = { merged: "done", reviewing: "landing", merging: "landing", blocked: "blocked", queued: "notYet", cancelled: "notYet" }
+const TASK_DOTS: Record<string, OverviewDot> = { done: "done", reviewing: "landing", merging: "landing", blocked: "blocked", pending: "notYet", cancelled: "notYet" }
 /** The kinds an agent walk passes through below a card: an agent hangs under a plan's records, a wave or a task. */
 const AGENT_PARENT_KINDS: ReadonlySet<GraphNodeKind> = new Set(["wave", "task"])
 
 /** Live dots from least to most severe: the worst one wins. */
-const DOT_SEVERITY: readonly OverviewDot[] = ["notYet", "working", "blocked"]
+const DOT_SEVERITY: readonly OverviewDot[] = ["notYet", "landing", "working", "blocked"]
 
 interface GraphIndex {
   nodeById: Map<string, BrainstormGraphNode>
@@ -339,7 +339,8 @@ function planDot(node: BrainstormGraphNode, specifications: readonly Specificati
   if (isCancelled(node)) return "notYet"
   const dots = specifications.map((line) => line.dot)
   if (dots.includes("blocked")) return "blocked"
-  return dots.includes("working") ? "working" : "notYet"
+  if (dots.includes("working")) return "working"
+  return dots.includes("landing") ? "landing" : "notYet"
 }
 
 const isParkAction = (action: WorkAction): action is ParkAction => action === "park" || action === "unpark"

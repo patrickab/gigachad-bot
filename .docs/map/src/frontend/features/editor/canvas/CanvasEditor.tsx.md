@@ -82,13 +82,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasEditor`](#interface-CanvasEditor) | function | ×2 | ×2 | Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:63-250` |
-| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×2 | ×2 | A canvas from its collaboration, with a line and Retry while edits are not stored: full screen, a file-backed window or… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:293-313` |
+| [`CanvasEditor`](#interface-CanvasEditor) | function | ×2 | ×2 | Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:68-263` |
+| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×2 | ×2 | A canvas from its collaboration, with a line and Retry while edits are not stored: full screen, a file-backed window or… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:306-326` |
 | [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:38-54` |
 
 <a id="interface-CanvasEditor"></a>
 
-**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:63-250` · function · ×2 files · ×2 uses
+**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:68-263` · function · ×2 files · ×2 uses
 
 ```tsx
 export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1, isGuest = false }: CanvasEditorProps)
@@ -98,7 +98,7 @@ Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera stat
 
 <a id="interface-CollaborativeCanvasEditor"></a>
 
-**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:293-313` · function · ×2 files · ×2 uses
+**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:306-326` · function · ×2 files · ×2 uses
 
 ```tsx
 export function CollaborativeCanvasEditor({ endpoint, className, loadFailureMessage = "Failed to load this canvas.", loadStateSize = "fill", ...props }: CollaborativeCanvasEditorProps)

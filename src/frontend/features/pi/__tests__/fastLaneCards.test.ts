@@ -40,6 +40,13 @@ describe("fastLaneSections", () => {
     expect([...building, ...landed][0].stateLabel).toBe(stateLabel)
   })
 
+  it.each([
+    ["running", "working", "running"], ["reviewing", "landing", "landing"], ["merging", "landing", "landing"], ["waiting_answer", "needsYou", "waiting"],
+  ] as const)("marks a %s task alike in the header and in its tree", (state, dot, status) => {
+    const [card] = fastLaneSections([task("t1", { state })], NOW_MS, NONE).building
+    expect([card.dot, card.tree.status, card.tree.agents[0].status]).toEqual([dot, status, status])
+  })
+
   it("takes title, cost, tier and coder handle from the task", () => {
     const { landed } = fastLaneSections([done], NOW_MS - 14 * DAY_MS, NONE)
     expect(landed[0]).toMatchObject({ title: done.title, cost: done.usage?.cost, agent: { handle: done.contextHandles.coder, tier: "big", name: "claude-opus-5-5" } })

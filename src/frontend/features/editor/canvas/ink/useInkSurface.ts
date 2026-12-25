@@ -100,7 +100,7 @@ export function useInkSurface({
     endGesture()
   }, [writeGesture, endGesture])
 
-  const onPointerDown = useCallback((e: ReactPointerEvent<SVGSVGElement>) => {
+  const onPointerDown = useCallback((e: ReactPointerEvent<HTMLElement>) => {
     if (e.pointerType === "touch") return
     if (spaceDown.current) return
     const current = gestureRef.current
@@ -128,7 +128,7 @@ export function useInkSurface({
     armStraighten(e.clientX, e.clientY)
   }, [spaceDown, tool, inkTool, screenToCanvas, startBand, clearSelection, writeGesture, redrawLive, armStraighten])
 
-  const onPointerMove = useCallback((e: ReactPointerEvent<SVGSVGElement>) => {
+  const onPointerMove = useCallback((e: ReactPointerEvent<HTMLElement>) => {
     if (e.pointerType === "touch") return
     if (isBanding()) {
       extendBand(screenToCanvas(e.clientX, e.clientY))
@@ -164,7 +164,7 @@ export function useInkSurface({
   }, [isBanding, extendBand, screenToCanvas, finishErase, liveRef, scaleRef, snapshotOnce, applyChange, redrawLive, armStraighten])
 
   // Also bound to pointercancel and lostpointercapture.
-  const onPointerUp = useCallback((e: ReactPointerEvent<SVGSVGElement>) => {
+  const onPointerUp = useCallback((e: ReactPointerEvent<HTMLElement>) => {
     cancelStraighten()
     if (e.pointerType === "touch") return
     const band = finishBand()

@@ -1,31 +1,30 @@
 # `src/frontend/features/pi/notifications.ts`
 
-Raises desktop notifications when an agent thread finishes, fails or waits for the user's answer
+Decides when desktop notifications tell the user that an agent thread finished, failed or waits for an answer
 
-The app shell starts this once. It compares successive reads of the user's thread list, notifies about threads that are not in view, and marks the thread in view as read. A click on a notification focuses the window and asks the shell to open the thread, whether or not a tab shows it.
+The app shell starts this once. It compares successive reads of the user's thread list, notifies about threads that are not in view, and marks the thread in view as read and closes its notifications. The platform layer shows them; a click asks the shell to open the thread, whether or not a tab shows it.
 
 Consumes:
 - The observed list of the user's threads with their status and title
 - The tab state: which thread is in front, a tab's own title and how to open a thread
-- The Notification API and its permission: the browser's, or in the desktop app the shim of tauri-plugin-notification
+- The platform's notify and close by tag, which own permission, replacement and click handling
 
 Provides:
-- A start function that returns the stop
+- A start function that returns the stop, which also closes the notifications of the threads in the last read
 - The pure comparison of two reads into run events, each carrying the thread's summary
 
 Invariants:
 - A thread seen for the first time raises nothing, so loading the app does not notify
-- The thread the frontmost tab shows on a visible page never notifies
-- A notification without `close` must neither keep the next one from showing nor make the stop throw
+- The thread the frontmost tab shows on a visible page never notifies, also when it came into view while the permission prompt was open
 
 State:
-- The last seen status per thread and the latest notification per thread and kind, in memory for as long as it runs
+- The last seen status per thread, in memory for as long as it runs
 
 Facts:
-- The desktop app's notifications have no `close`, so a repeat does not close the earlier one there
+- The tag is `<threadId>:<type>`, so a repeat of the same kind replaces the earlier notification where the platform can close one
+- In the desktop app notifications cannot be closed or clicked, so reading a thread dismisses nothing there
 - A notification is titled by the tab's own title, else the thread's title, else "Pi"
 - Notifications come only while a page is open: there is no Web Push
-- Permission is asked on the first event that would notify, not at start
 - The thread list has no abort flag, so an interrupted run reads "Finished"
 - A run that starts and ends between two reads is missed, because only status differences are seen
 

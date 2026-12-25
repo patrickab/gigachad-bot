@@ -29,6 +29,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/features/editor/canvas/camera/liveCamera.ts`](camera/liveCamera.ts.md)
 - [`src/frontend/features/editor/canvas/ink/canvasInk.ts`](ink/canvasInk.ts.md)
 - [`src/frontend/features/navigation/TopBarSlots.tsx`](../../navigation/TopBarSlots.tsx.md)
 - [`src/frontend/hooks/useOutsidePress.ts`](../../../hooks/useOutsidePress.ts.md)
@@ -47,19 +48,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SEPARATOR`](#interface-SEPARATOR) | constant | ×2 | ×3 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:16` |
-| [`useInkSettings`](#interface-useInkSettings) | function | ×2 | ×2 | Ink tool state: pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:103-118` |
-| [`CanvasTool`](#interface-CanvasTool) | type | ×1 | ×3 | The pointer tool: `draw` is the default; select (lasso) and screenshot are modal and exclusive. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:13` |
-| [`CanvasToolbar`](#interface-CanvasToolbar) | function | ×1 | ×1 | Drawing tools on the left, view and history controls on the right; in the tab's top bar when it has drawing and view… | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:186-224` |
-| [`InkSettings`](#interface-InkSettings) | interface | ×1 | ×1 | Pen and highlighter settings behind `InkTools`. `color` and `width` are what a new stroke gets. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:89-100` |
-| [`InkTools`](#interface-InkTools) | function | ×1 | ×1 | Pen, highlighter and eraser, stroke width and the selected tool's colour. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:121-136` |
-| [`UndoRedoButtons`](#interface-UndoRedoButtons) | function | ×1 | ×1 | Undo and Redo, with `separator` between them. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:170-183` |
-| [`ToolButton`](#interface-ToolButton) | function | ×0 | ×0 | Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also reports that as aria-pressed. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:156-167` |
-| [`toolButton`](#interface-toolButton) | constant | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:153` |
+| [`SEPARATOR`](#interface-SEPARATOR) | constant | ×2 | ×3 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:17` |
+| [`useInkSettings`](#interface-useInkSettings) | function | ×2 | ×2 | Ink tool state: pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:104-119` |
+| [`CanvasTool`](#interface-CanvasTool) | type | ×1 | ×3 | The pointer tool: `draw` is the default; select (lasso) and screenshot are modal and exclusive. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:14` |
+| [`CanvasToolbar`](#interface-CanvasToolbar) | function | ×1 | ×1 | Drawing tools on the left, view and history controls on the right; in the tab's top bar when it has drawing and view… | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:195-233` |
+| [`InkSettings`](#interface-InkSettings) | interface | ×1 | ×1 | Pen and highlighter settings behind `InkTools`. `color` and `width` are what a new stroke gets. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:90-101` |
+| [`InkTools`](#interface-InkTools) | function | ×1 | ×1 | Pen, highlighter and eraser, stroke width and the selected tool's colour. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:122-137` |
+| [`UndoRedoButtons`](#interface-UndoRedoButtons) | function | ×1 | ×1 | Undo and Redo, with `separator` between them. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:173-186` |
+| [`ToolButton`](#interface-ToolButton) | function | ×0 | ×0 | Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also reports that as aria-pressed. | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:159-170` |
+| [`toolButton`](#interface-toolButton) | constant | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:156` |
 
 <a id="interface-SEPARATOR"></a>
 
-**`SEPARATOR`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:16` · constant · ×2 files · ×3 uses
+**`SEPARATOR`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:17` · constant · ×2 files · ×3 uses
 
 ```tsx
 export const SEPARATOR
@@ -67,7 +68,7 @@ export const SEPARATOR
 
 <a id="interface-useInkSettings"></a>
 
-**`useInkSettings`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:103-118` · function · ×2 files · ×2 uses
+**`useInkSettings`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:104-119` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useInkSettings(): InkSettings
@@ -77,7 +78,7 @@ Ink tool state: pen and highlighter keep their own colour, the size applies to b
 
 <a id="interface-CanvasTool"></a>
 
-**`CanvasTool`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:13` · type · ×1 files · ×3 uses
+**`CanvasTool`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:14` · type · ×1 files · ×3 uses
 
 ```tsx
 export type CanvasTool
@@ -87,12 +88,12 @@ The pointer tool: `draw` is the default; select (lasso) and screenshot are modal
 
 <a id="interface-CanvasToolbar"></a>
 
-**`CanvasToolbar`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:186-224` · function · ×1 files · ×1 uses
+**`CanvasToolbar`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:195-233` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasToolbar({
   addMenu, ink, tool, onToggleTool, isErasing, selectedCount,
-  onUndo, onRedo, canUndo, canRedo, zoomPercent,
+  onUndo, onRedo, canUndo, canRedo, camera, hostScale,
 }: CanvasToolbarProps)
 ```
 
@@ -100,7 +101,7 @@ Drawing tools on the left, view and history controls on the right; in the tab's 
 
 <a id="interface-InkSettings"></a>
 
-**`InkSettings`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:89-100` · interface · ×1 files · ×1 uses
+**`InkSettings`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:90-101` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface InkSettings
@@ -110,7 +111,7 @@ Pen and highlighter settings behind `InkTools`. `color` and `width` are what a n
 
 <a id="interface-InkTools"></a>
 
-**`InkTools`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:121-136` · function · ×1 files · ×1 uses
+**`InkTools`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:122-137` · function · ×1 files · ×1 uses
 
 ```tsx
 export function InkTools({ ink }: { ink: InkSettings })
@@ -120,7 +121,7 @@ Pen, highlighter and eraser, stroke width and the selected tool's colour.
 
 <a id="interface-UndoRedoButtons"></a>
 
-**`UndoRedoButtons`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:170-183` · function · ×1 files · ×1 uses
+**`UndoRedoButtons`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:173-186` · function · ×1 files · ×1 uses
 
 ```tsx
 export function UndoRedoButtons({ onUndo, onRedo, canUndo, canRedo, separator }: {
@@ -136,7 +137,7 @@ Undo and Redo, with `separator` between them.
 
 <a id="interface-ToolButton"></a>
 
-**`ToolButton`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:156-167` · function · ×0 files · ×0 uses
+**`ToolButton`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:159-170` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ToolButton({ icon: Icon, label, active = false, toggle = false, ...props }: {
@@ -151,7 +152,7 @@ Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also
 
 <a id="interface-toolButton"></a>
 
-**`toolButton`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:153` · constant · ×0 files · ×0 uses
+**`toolButton`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:156` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const toolButton

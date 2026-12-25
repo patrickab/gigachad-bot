@@ -305,6 +305,35 @@ describe("specification lines", () => {
   })
 })
 
+describe("work in review or merging", () => {
+  const planOf = (...states: string[]) => {
+    const brainstorm = brainstormOf(
+      { plan: [plan("p", { factory_plans: ["x/p"] })], specification: states.map((_, index) => specification(`s${index}`, "p", "")) },
+      states.map((state, index) => graphNode("wave", `w${index}`, [`s${index}`], { state })),
+    )
+    const card = brainstormOverview(brainstorm).flatMap((section) => section.cards).find((candidate) => candidate.id === "p") as PlanCard
+    return { dot: card.dot, lines: card.specifications.map((line) => line.dot), tree: card.tree.status, branches: card.tree.branches.map((branch) => branch.status) }
+  }
+
+  it.each(["reviewing", "merging"])("shows a %s wave as landing in the list and in the tree", (state) => {
+    expect(planOf(state)).toEqual({ dot: "landing", lines: ["landing"], tree: "landing", branches: ["landing"] })
+  })
+
+  it("shows a plan as building while any of its waves still builds, and as blocked before both", () => {
+    expect(planOf("reviewing", "building")).toMatchObject({ dot: "working", tree: "running" })
+    expect(planOf("reviewing", "building", "blocked")).toMatchObject({ dot: "blocked", tree: "blocked" })
+  })
+
+  it("takes the more severe of two waves of one specification", () => {
+    const brainstorm = brainstormOf(
+      { plan: [plan("p", { factory_plans: ["x/p"] })], specification: [specification("s", "p", "")] },
+      [graphNode("wave", "a", ["s"], { state: "building" }), graphNode("wave", "b", ["s"], { state: "reviewing" })],
+    )
+    const card = brainstormOverview(brainstorm).flatMap((section) => section.cards).find((candidate) => candidate.id === "p") as PlanCard
+    expect(card.specifications[0].dot).toBe("working")
+  })
+})
+
 describe("a cancelled plan", () => {
   const withCancelled = brainstormOf(
     {

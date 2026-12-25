@@ -18,8 +18,8 @@ export const isWaveFinal = (wave: Pick<FactoryWave, "stage">): boolean => wave.s
 export function waveTone(wave: FactoryWaveRow): StatusTone {
   if (wave.attention) return wave.interrupted || wave.stage === "blocked" ? "error" : "attention"
   if (wave.stage === "merged") return "done"
-  if (wave.running) return "active"
-  return "idle"
+  if (!wave.running) return "idle"
+  return wave.stage === "reviewing" || wave.stage === "merging" ? "landing" : "active"
 }
 
 export function WaveRow({ wave }: { wave: FactoryWaveRow }) {

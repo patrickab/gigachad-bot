@@ -7,7 +7,7 @@ Agent sessions and chats come from separate sources, and this directory merges t
 ## Where to change
 
 - Change how search hits are matched to rows, merged or sorted: `src/frontend/features/mobile/sessions/sessionEntries.ts`
-- Make new chats appear while the list stays open: `src/frontend/features/mobile/sessions/SessionList.tsx`
+- Make new chats appear while the list stays open: `src/frontend/features/mobile/sessions/SessionsScreen.tsx`
 
 ## Parent
 

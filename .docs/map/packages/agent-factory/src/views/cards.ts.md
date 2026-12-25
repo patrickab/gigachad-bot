@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - Cards for all surfaces, complete: a surface computes nothing itself
-- The agent's text of a card, scrubbed, without what the agent itself just sent
+- The agent's text of a card, scrubbed, without what the agent itself just sent; the files of its log and report rows keep their uuids whole
 - Notices: the full text and card for the transcript, a brief of about three lines for the agent's context
 - The rule which pending tasks can never start, which the factory tree uses as well
 
@@ -22,7 +22,7 @@ Invariants:
 
 Facts:
 - A card's cost is in cents while every other cost is in dollars: convert at the boundary
-- Row labels are a contract: the brief, the one-line notice and the details pointer pick rows by label (`why`, `interrupted tasks`, `gates failed`, `failing`, `error`, `log`, `report`, `open points`, `plan`, `next`), so renaming a label silently drops it
+- Row labels are a contract: the brief, the one-line notice, the details pointer and the agent text's kept paths pick rows by label (`why`, `interrupted tasks`, `gates failed`, `failing`, `error`, `log`, `report`, `open points`, `plan`, `next`), so renaming a label silently drops it
 - A blocked task's notice puts its log row before the last row, relying on `next` being last
 - The first two lines of a failure excerpt are the failure's cause: the notifier groups blocked tasks by them
 - A brief with `withText` keeps a question whole and so can exceed three lines

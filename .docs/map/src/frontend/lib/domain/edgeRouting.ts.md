@@ -55,7 +55,7 @@ Facts:
 - [`src/frontend/features/editor/canvas/CanvasTextNote.tsx`](../../features/editor/canvas/CanvasTextNote.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx`](../../features/editor/canvas/attachments/CanvasAttachmentWindow.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/canvasTransfer.ts`](../../features/editor/canvas/attachments/canvasTransfer.ts.md)
-- [`src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx`](../../features/editor/canvas/camera/CanvasDotGrid.tsx.md)
+- [`src/frontend/features/editor/canvas/camera/liveCamera.ts`](../../features/editor/canvas/camera/liveCamera.ts.md)
 - [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](../../features/editor/canvas/camera/useCanvasCamera.ts.md)
 - [`src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx`](../../features/editor/canvas/selection/CanvasSelectionOverlay.tsx.md)
 - [`src/frontend/features/editor/canvas/selection/useCanvasSelection.ts`](../../features/editor/canvas/selection/useCanvasSelection.ts.md)
@@ -64,6 +64,7 @@ Facts:
 - [`src/frontend/features/pi/planGraph/PlanGraphSurface.tsx`](../../features/pi/planGraph/PlanGraphSurface.tsx.md)
 - [`src/frontend/features/pi/planGraph/planGraphLayout.ts`](../../features/pi/planGraph/planGraphLayout.ts.md)
 - [`src/frontend/hooks/useViewportReframe.ts`](../../hooks/useViewportReframe.ts.md)
+- [`src/frontend/hooks/useWheelGestures.ts`](../../hooks/useWheelGestures.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](canvasDocument.ts.md)
 - [`src/frontend/lib/domain/edgeRoutingWorker.ts`](edgeRoutingWorker.ts.md)
 - [`src/frontend/lib/domain/viewport.ts`](viewport.ts.md)
@@ -72,7 +73,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Point`](edgeBend.ts.md#interface-Point) | re-export | ×18 | ×67 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
+| [`Point`](edgeBend.ts.md#interface-Point) | re-export | ×19 | ×70 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`EdgeStyle`](#interface-EdgeStyle) | type | ×7 | ×12 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:15` |
 | [`Rect`](edgeBend.ts.md#interface-Rect) | re-export | ×6 | ×15 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`RouteCard`](#interface-RouteCard) | interface | ×5 | ×15 |  | `src/frontend/lib/domain/edgeRouting.ts:19-24` |
@@ -104,7 +105,7 @@ Facts:
 
 <a id="interface-Point"></a>
 
-**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×18 files · ×67 uses
+**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×19 files · ×70 uses
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](edgeBend.ts.md#interface-Point)
 

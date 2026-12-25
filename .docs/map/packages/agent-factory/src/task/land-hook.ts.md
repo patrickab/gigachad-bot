@@ -2,7 +2,7 @@
 
 Does what follows a landing on a target branch: pushes it upstream and runs the repository's after-landing commands.
 
-Once a plan, a lone task, a wave or a workspace has landed, the target is pushed, unless `push: false` is set or it has no upstream, and the commands of `hooks.after_land` run in a detached process, so they may outlive whoever landed; a wave or workspace triggers this only on the repository's default branch. Merges into a wave's or plan's own branch trigger none of this. The session that declared a plan's, wave's or task's landing is told of the hook's end and of a refused push in one notice; a workspace's landing names no session, so nobody is told.
+Once a plan, a lone task, a wave or a workspace has landed, the target is pushed, unless `push: false` is set or it has no upstream, and the commands of `hooks.after_land` run in a detached process, so they may outlive whoever landed; a wave or workspace triggers this only on the repository's default branch. Merges into a wave's or plan's own branch trigger none of this. The session that declared the landing (for a workspace its record's thread, when it has one) is told of the hook's end and of a refused push in one notice.
 
 Consumes:
 - The repository's factory config: `push` and the after-land commands
@@ -13,7 +13,7 @@ Provides:
 - A push outcome worded for the task record and plan result; a refused push is reported, never thrown
 - A push of a plan's central branch to the target's remote, so another repository's plan can pin its commit
 - At most one hook run per landing, also across restarts
-- The ended hooks of a session with exit code and last output lines, for its notices
+- The ended hooks of a session with exit code and last output lines, for its notices, and whether one of its hooks still runs, both from one read
 
 Invariants:
 - The hook id derives from repository, branch and commit, and its declaration is created exclusively before the job starts

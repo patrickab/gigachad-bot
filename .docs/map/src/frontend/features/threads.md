@@ -2,7 +2,7 @@
 
 Gives desktop and phone views the live state of agent threads and the actions a user can take on them.
 
-An agent thread is a conversation with a coding agent, run by one of several harnesses (agent programs). This directory holds what the desktop and phone views of a thread share, such as status dots, workspace state, waiting messages and secret requests, so that both follow the same rules, and parts that the desktop alone uses, such as usage sums and the check of what a harness can do.
+An agent thread is a conversation with a coding agent, run by one of several harnesses (agent programs). This directory holds what the desktop and phone views of a thread share, such as status dots, the checkout and folder a session belongs to, workspace state, waiting messages and secret requests, so that both follow the same rules, and parts that the desktop alone uses, such as usage sums and the check of what a harness can do.
 
 A view that reads a thread's conversation, usage or secret requests here holds the thread live while it is mounted; workspace state is polled instead, and status dots follow the session lists. Actions go to the backend as requests, and their effect comes back as live events on the thread. Forking answers with the new thread instead. Removing turns reads the thread again, because the engine announces no removed items. Messages the agent has not read yet normally wait in the engine's own queue. A message the engine refused because it must be replaced first is held in the browser instead by an agent tab and by the phone's conversation; the desktop chat beside a file shows the refusal. Once sending a held message failed again, messages sent after it are held too. Held messages go out one per ended turn, even after the user switches tabs, but are lost on a page reload. A held message whose send got no answer is repeated only after the thread's items show that it did not arrive.
 
@@ -16,6 +16,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 
 - Add a user action on a thread, such as another way to fork it or remove turns: `src/frontend/features/threads/useThread.ts`
 - Change what a session's status dot means or which one a group shows: `src/frontend/features/threads/threadSessions.ts`
+- Change which repository or worktree a session is listed under: `src/frontend/features/threads/sessionCheckouts.ts`
 - Let a feature draw its own kind of transcript item: `src/frontend/features/threads/renderers.ts`
 - Change how unread messages are listed, edited or sent at once: `src/frontend/features/threads/PendingMessages.tsx`
 - Change when messages the engine could not take are sent, repeated or taken back: `src/frontend/features/threads/useThreadFollowUps.ts`

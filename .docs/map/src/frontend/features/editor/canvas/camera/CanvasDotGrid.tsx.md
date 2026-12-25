@@ -18,7 +18,7 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/lib/domain/edgeRouting.ts`](../../../../lib/domain/edgeRouting.ts.md)
+- [`src/frontend/features/editor/canvas/camera/liveCamera.ts`](liveCamera.ts.md)
 
 ## Imported by
 
@@ -28,16 +28,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasDotGrid`](#interface-CanvasDotGrid) | function | ×1 | ×1 | Keep a quiet, world-anchored grid with eased fades between density levels. | `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx:15-40` |
+| [`CanvasDotGrid`](#interface-CanvasDotGrid) | function | ×1 | ×1 | Keep a quiet, world-anchored grid with eased fades between density levels. | `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx:15-41` |
 
 <a id="interface-CanvasDotGrid"></a>
 
-**`CanvasDotGrid`** · `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx:15-40` · function · ×1 files · ×1 uses
+**`CanvasDotGrid`** · `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx:15-41` · function · ×1 files · ×1 uses
 
 ```tsx
-export function CanvasDotGrid({ offset, scale, active }: { offset: Point; scale: number; active: boolean })
+export function CanvasDotGrid({ camera, active }: { camera: LiveCamera; active: boolean })
 ```
 
 Keep a quiet, world-anchored grid with eased fades between density levels.
 
-- Faint at rest, it comes forward while `active` (the canvas is moving or being drawn on), when a reference helps
+- Faint at rest, it comes forward while the canvas moves or is `active` (being drawn on), when a reference helps

@@ -75,7 +75,7 @@ export function CanvasSelectionActions({ bounds, scale, offset, onCopy, onDelete
 }) {
   return (
     <div
-      className="absolute z-10 flex items-center gap-1 -translate-y-full"
+      className="pointer-events-auto absolute z-10 flex items-center gap-1 -translate-y-full"
       style={{ left: bounds.x * scale + offset.x, top: bounds.y * scale + offset.y - 6 }}
     >
       <button aria-label="Copy selection"

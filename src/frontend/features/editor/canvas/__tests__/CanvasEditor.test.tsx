@@ -706,7 +706,6 @@ describe("panning", () => {
     const { container } = render(<Harness seen={[]} initialDoc={doc} />)
     const surface = container.querySelector<HTMLElement>("[tabindex=\"0\"]")!
     const note = container.querySelector<HTMLElement>("[data-testid=\"document-markdown\"]")!.parentElement!.parentElement!
-    const left = parseFloat(note.style.left)
     surface.setPointerCapture = noop
     fireEvent.pointerDown(surface, { button: 0, pointerType: "mouse", clientX: 0, clientY: 0 })
     renders.pdf = 0
@@ -714,7 +713,7 @@ describe("panning", () => {
     for (let i = 1; i <= 20; i++) fireEvent.pointerMove(surface, { pointerType: "mouse", clientX: i * 5, clientY: i * 3 })
     fireEvent.pointerUp(surface, { pointerType: "mouse" })
 
-    expect(parseFloat(note.style.left)).toBe(left + 100)
+    expect(note.closest<HTMLElement>(".origin-top-left")!.style.transform).toBe("translate(100px, 60px) scale(1)")
     expect(renders).toEqual({ pdf: 0, markdown: 0 })
   })
 })

@@ -32,12 +32,11 @@ async function loadAttachmentDocument(path: string): Promise<DocumentAttachmentS
   return figure ? { status: "plot", figure } : { status: "error", message: "Malformed plot document" }
 }
 
-export function CanvasDocumentAttachment({ path, hostScale, plotFrame, collapsed }: {
+export function CanvasDocumentAttachment({ path, hostScale, plotFrame }: {
   path: string
   hostScale: number
   /** Layout width (px) and CSS scale for a plot; null renders it at its window size (fullscreen). */
   plotFrame: { width: number; scale: number } | null
-  collapsed: boolean
 }) {
   // A new path reads as loading until it resolves.
   const state = useLoaded(path, loadAttachmentDocument).value
@@ -54,12 +53,10 @@ export function CanvasDocumentAttachment({ path, hostScale, plotFrame, collapsed
             height: `${100 / plotFrame.scale}%`,
             transform: `scale(${plotFrame.scale})`,
             transformOrigin: "top left",
-            visibility: collapsed ? "hidden" : undefined,
           }}
         >
           <PlotElement figure={state.figure} />
         </div>
-        {collapsed && <div className="absolute inset-0 flex items-center justify-center text-[10px] text-ink-faint">Plot</div>}
       </div>
     )
   }
