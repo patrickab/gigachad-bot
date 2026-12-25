@@ -25,7 +25,7 @@ import { ArchitectureEdge, EdgeGeometryContext } from "./ArchitectureEdge"
 import { ArchitectureButton, ArchitectureMenu, ArchitectureMenuItem } from "./ArchitectureMenu"
 import { ArchitectureNodeCard } from "./ArchitectureNodeCard"
 import { toFlowEdges, toFlowNodes, type GraphFlowEdge, type GraphFlowInstance, type GraphFlowNode, type NodePatch, type NodeRemoval } from "./architectureFlow"
-import { freePlace, innermostNode, patchNode, settleDrag } from "./graphEdits"
+import { freePlace, innermostNode, patchNode, savedDraftIds, settleDrag, takesNewNode } from "./graphEdits"
 import { useEdgeGeometry } from "./useEdgeGeometry"
 import { useNodeClipboard } from "./useNodeClipboard"
 
@@ -129,8 +129,19 @@ export function ArchitectureDiagramSurface({ graph, onChange, className, readOnl
   const [edges, setEdges, onEdgesChange] = useEdgesState<GraphFlowEdge>(toFlowEdges(graph.edges))
 
   // Flow state is a local copy, re-synced from the graph while keeping what React Flow owns.
+  const syncedNodesRef = useRef<DiagramGraph["nodes"]>([])
   const syncNodes = useCallback((graphNodes: DiagramGraph["nodes"]) => {
-    setNodes((current) => reconcile(current, toFlowNodes(graphNodes, readOnly ? undefined : changeNode, nodeKinds, readOnly ? undefined : claimAutoEdit, removal)))
+    // A saved draft comes back under its element id, and stays selected under it.
+    // Its drag does not carry over: React Flow ends it for the draft id, and reconcile keeps a dragged node as it is.
+    const savedAs = savedDraftIds(syncedNodesRef.current, graphNodes)
+    syncedNodesRef.current = graphNodes
+    setNodes((current) => reconcile(
+      current.map((node) => {
+        const savedId = savedAs.get(node.id)
+        return savedId ? { ...node, id: savedId, dragging: false } : node
+      }),
+      toFlowNodes(graphNodes, readOnly ? undefined : changeNode, nodeKinds, readOnly ? undefined : claimAutoEdit, removal),
+    ))
   }, [changeNode, nodeKinds, claimAutoEdit, readOnly, removal, setNodes])
   useLayoutEffect(() => syncNodes(graph.nodes), [graph.nodes, syncNodes])
   useEffect(() => {
@@ -139,6 +150,13 @@ export function ArchitectureDiagramSurface({ graph, onChange, className, readOnl
   useEffect(() => {
     if (select) selectNodes(new Set([select]))
   }, [select, selectNodes])
+  // Copies are selected in the render that draws them: after the sync above, which adds their flow nodes.
+  const [copiedIds, setCopiedIds] = useState<ReadonlySet<string> | null>(null)
+  useLayoutEffect(() => {
+    if (!copiedIds) return
+    selectNodes(copiedIds)
+    setEdges((current) => current.map((edge) => ({ ...edge, selected: false })))
+  }, [copiedIds, selectNodes, setEdges])
   // Only an activated (selected) card moves, and none when read-only. Any other card is paper: a drag
   // on it pans (React Flow pans from non-draggable nodes), a pen draws on it,
   // and a click activates it.
@@ -160,7 +178,7 @@ export function ArchitectureDiagramSurface({ graph, onChange, className, readOnl
   const addDrawnNode = useCallback((box: Rect) => {
     const { x, y } = centre(box)
     const parent = innermostNode(graphRef.current.nodes, x, y, new Set(), false)
-    if (parent !== null || topLevelDrawing) addDraft(box, parent)
+    if (takesNewNode(parent, topLevelDrawing)) addDraft(box, parent)
   }, [addDraft, topLevelDrawing])
   const rootRef = useRef<HTMLDivElement>(null)
   const addNode = () => {
@@ -170,7 +188,7 @@ export function ArchitectureDiagramSurface({ graph, onChange, className, readOnl
     addDraft({ ...freePlace(graphRef.current.nodes, size, visibleRect(flow, pane)), ...size }, null)
   }
   const { lasso, setLasso, preview, onPanePointerDown, lassoOverlay } = useSurfaceDrawing({ flow, readOnly, cards, selectNodes, setEdges, addDraft: addDrawnNode })
-  useNodeClipboard({ graphRef, nodes, emit, selectNodes, enabled: !readOnly })
+  useNodeClipboard({ graphRef, nodes, emit, selectCopies: setCopiedIds, topLevelDrawing, enabled: !readOnly })
   const onNodeDragStop: OnNodeDrag<GraphFlowNode> = useCallback((_event, _node, dragged) => {
     const settledNodes = settleDrag(graphRef.current.nodes, dragged)
     // In the same render as the release: a later sync would route every connection a second time, for the grid positions.

@@ -88,8 +88,11 @@ export function useArchitectureView(slug: string, file: string) {
   const entry = useMemo(() => workspace?.model.tree.find((candidate) => candidate.path === file) ?? null, [workspace, file])
   const view = useMemo(() => workspace?.model.views.find((candidate) => candidate.id === entry?.view) ?? null, [workspace, entry])
 
-  // Drafts belong to the view they were drawn on.
-  useResetOnChange(view?.id, () => setDrafts([]))
+  // Drafts and the preview belong to the view they were made on; two projects may have views of one id.
+  useResetOnChange(view && `${slug}/${view.id}`, () => {
+    setDrafts([])
+    setOptimistic(null)
+  })
 
   const serverGraph = useMemo(() => view ? graphFromView(view) : null, [view])
   // What the surface draws: the server's view, untitled drafts, and any edit still in flight.

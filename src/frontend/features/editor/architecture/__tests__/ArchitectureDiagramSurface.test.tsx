@@ -294,6 +294,69 @@ describe("ArchitectureDiagramSurface", () => {
     expect(copy).toEqual({ title: "API", bullets: ["serves"], kind: "system", parent: null, compound: false, position: { x: 120, y: 120 }, width: 240, height: 160 })
   })
 
+  it.each([["d"], ["c", "v"]])("copies only cards inside a frame in a saved view, with Ctrl+%s", (...keys) => {
+    const onChange = vi.fn()
+    const nodes = [node("bank", "Bank", { x: 0, y: 0 }), node("shop", "Shop", { x: 400, y: 0 }, { compound: true }), node("shop.cart", "Cart", { x: 440, y: 40 }, { parent: "shop" })]
+    render(<Surface graph={{ nodes, edges: [] }} onChange={onChange} topLevelDrawing={false} />)
+    const press = () => keys.forEach((key) => fireEvent.keyDown(window, { key, ctrlKey: true }))
+    const select = (ids: string[]) => act(() => nodeEvents.onNodesChange(nodes.map(({ id }) => ({ type: "select", id, selected: ids.includes(id) }))))
+
+    select(["bank"])
+    press()
+    expect(onChange).not.toHaveBeenCalled()
+
+    select(["bank", "shop.cart"])
+    press()
+    const added = (onChange.mock.lastCall![0] as DiagramGraph).nodes.slice(nodes.length)
+    expect(added.map(({ title, parent }) => [title, parent])).toEqual([["Cart", "shop"]])
+  })
+
+  it("selects only the copy, also once it is saved under its element id", () => {
+    const seen = vi.fn()
+    function ControlledSurface() {
+      const [graph, setGraph] = useState<DiagramGraph>({ nodes: [node("bank", "Bank")], edges: [] })
+      const save = () => setGraph({ ...graph, nodes: graph.nodes.map((node, index) => isDraft(node.id) ? { ...node, id: `copy${index}` } : node) })
+      return <>
+        <button onClick={save}>Save drafts</button>
+        <Surface graph={graph} onChange={(next) => { seen(next); setGraph(next) }} />
+      </>
+    }
+    render(<ControlledSurface />)
+    const selectedCards = () => [...screen.getByTestId("flow").querySelectorAll(".react-flow__node")].map((card) => card.classList.contains("selected"))
+
+    act(() => nodeEvents.onNodesChange([{ type: "select", id: "bank", selected: true }]))
+    fireEvent.keyDown(window, { key: "d", ctrlKey: true })
+    expect(selectedCards()).toEqual([false, true])
+
+    fireEvent.keyDown(window, { key: "d", ctrlKey: true })
+    const { nodes } = seen.mock.lastCall![0] as DiagramGraph
+    expect(nodes.map(({ position }) => position.x)).toEqual([0, 24, 48])
+
+    fireEvent.click(screen.getByRole("button", { name: "Save drafts" }))
+    expect(selectedCards()).toEqual([false, false, true])
+  })
+
+  it("edits the saved element when a draft is saved while its card is dragged", () => {
+    const seen = vi.fn()
+    function ControlledSurface() {
+      const [graph, setGraph] = useState<DiagramGraph>({ nodes: [node("~draft-1", "Api")], edges: [] })
+      return <>
+        <button onClick={() => setGraph({ ...graph, nodes: [node("api2", "Api")] })}>Save drafts</button>
+        <Surface graph={graph} onChange={(next) => { seen(next); setGraph(next) }} />
+      </>
+    }
+    render(<ControlledSurface />)
+
+    act(() => nodeEvents.onNodesChange([{ type: "position", id: "~draft-1", position: { x: 40, y: 0 }, dragging: true }]))
+    fireEvent.click(screen.getByRole("button", { name: "Save drafts" }))
+    fireEvent.click(screen.getByRole("button", { name: "Edit node title" }))
+    const title = screen.getByRole("textbox", { name: "Node title" })
+    fireEvent.change(title, { target: { value: "Gateway" } })
+    fireEvent.blur(title)
+
+    expect(seen).toHaveBeenLastCalledWith(expect.objectContaining({ nodes: [expect.objectContaining({ id: "api2", title: "Gateway" })] }))
+  })
+
   it("commits a title once, when editing ends, not on every keystroke", async () => {
     vi.useFakeTimers()
     try {

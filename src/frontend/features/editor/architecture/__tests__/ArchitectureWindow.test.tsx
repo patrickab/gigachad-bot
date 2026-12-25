@@ -76,6 +76,18 @@ const retitled = (title: string): ArchitectureWorkspace => ({
   model: { ...workspace.model, elements: workspace.model.elements.map((element) => element.id === "backend" ? { ...element, title } : element) },
 })
 
+/** `workspace` with a card of its own in each view, to tell the views apart. */
+const withCards: ArchitectureWorkspace = {
+  ...workspace,
+  model: {
+    ...workspace.model,
+    views: workspace.model.views.map((view) => ({
+      ...view,
+      nodes: [{ id: `${view.id}.card`, title: "Card", kind: "container", description: "", parent: null, compound: false, x: 0, y: 0, width: 240, height: 160 }],
+    })),
+  },
+}
+
 const api = vi.hoisted(() => ({
   readArchitecture: vi.fn(),
   applyArchitectureOperations: vi.fn(),
@@ -324,6 +336,19 @@ describe("ArchitectureWindow", () => {
     api.readArchitecture.mockResolvedValueOnce(workspace)
     remoteChange()
     await waitFor(() => expect(queryByRole("alert")).toBeNull())
+  })
+
+  it("shows another view's own cards while an edit's write is under way", async () => {
+    const { button, getByTestId } = await open(withCards)
+    const write = deferred<ArchitectureWorkspace>()
+    api.applyArchitectureOperations.mockReturnValueOnce(write.promise)
+    await act(async () => { button("name-nodes").click() })
+
+    act(() => { button("Checkout").click() })
+    await act(async () => {})
+    expect(getByTestId("architecture-surface").dataset.nodes).toBe("checkout.card")
+    // The project's write queue outlives the test, so the write has to end.
+    await act(async () => { write.resolve(withCards) })
   })
 
   it("keeps a node drawn while the write of an earlier one is under way, and creates each once", async () => {

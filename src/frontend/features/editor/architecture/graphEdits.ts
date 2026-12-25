@@ -21,6 +21,26 @@ export function patchNode(nodes: readonly DiagramNode[], id: string, patch: Node
   return nodes.map((candidate) => candidate.id === id ? { ...candidate, ...absolute } : candidate)
 }
 
+/** Whether a new node may go into `parent`: a view without its own canvas element (a saved view) takes none outside every element. */
+export function takesNewNode(parent: string | null, topLevelDrawing: boolean): boolean {
+  return parent !== null || topLevelDrawing
+}
+
+/** Which element replaced each draft that was saved between two graphs: the new node with the draft's place and size. */
+export function savedDraftIds(before: readonly DiagramNode[], after: readonly DiagramNode[]): Map<string, string> {
+  const idsBefore = new Set(before.map((node) => node.id))
+  const idsAfter = new Set(after.map((node) => node.id))
+  const added = after.filter((node) => !idsBefore.has(node.id) && !isDraft(node.id))
+  const savedAs = new Map<string, string>()
+  for (const draft of before) {
+    if (!isDraft(draft.id) || idsAfter.has(draft.id)) continue
+    const element = added.find((node) =>
+      node.position.x === draft.position.x && node.position.y === draft.position.y && node.width === draft.width && node.height === draft.height)
+    if (element) savedAs.set(draft.id, element.id)
+  }
+  return savedAs
+}
+
 /**
  * Clones `candidates` as titled drafts, so each copy becomes a new element,
  * offset diagonally so the copies read as new objects rather than sitting
