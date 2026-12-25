@@ -1,5 +1,5 @@
 // The thread socket's per-thread resume against a fake socket: cursors survive a drop, the server's `resync` reloads one
-// thread, an `error` frame resubscribes the thread from its cursor after the backoff.
+// thread, an `error` frame resubscribes the thread from its cursor after the backoff, except for a 404.
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { EngineEvent, ThreadId } from "@/lib/domain/threads"
@@ -152,5 +152,18 @@ describe("the thread socket", () => {
     expect(failed.events).toEqual(["e1", "e2"])
     expect(failed.reloads).toBe(1)
     expect(failed.connection.at(-1)).toBe("open")
+  })
+
+  it("does not retry a thread the server answered with 404", () => {
+    const missing = watch("m")
+    const socket = currentSocket()
+    socket.open()
+
+    socket.emit({ type: "error", threadId: "m", status: 404, message: "unknown thread" })
+    vi.advanceTimersByTime(LONGEST_BACKOFF_MS)
+
+    expect(missing.errors).toEqual([404])
+    expect(socket.subscribes("m")).toHaveLength(1)
+    expect(missing.connection.at(-1)).toBe("open")
   })
 })

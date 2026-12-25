@@ -3,6 +3,7 @@
 // runs them; this file shapes input and results.
 // - Commands never steer another session or browser: session, profile, connection and launch flags are refused,
 //   as are commands that reach beyond this browser (connect, dashboard, stream, ...)
+// - The CLI also takes global flags before the command; here the command comes first, or `--debug connect` would pass
 // - Action vs read-only: an unknown command counts as an action, so it is refused while the user holds control
 // - Screenshots are scaled to the pixel budget of the call's `level` (never upscaled, aspect kept, Lanczos3, JPEG 80)
 //   and reach the model as MCP image content (`ToolResult.images`); full-page shots taller than 2 viewports are
@@ -187,6 +188,8 @@ function splitCommandLine(command: string): string[] {
 function parseCommand(command: string): string[] {
   const argv = splitCommandLine(command.trim().replace(/^agent-browser\s+/, ""));
   if (argv.length === 0) throw new Error("empty command");
+  const hasFlagBeforeCommand = argv.length > 1 && argv[0].startsWith("-");
+  if (hasFlagBeforeCommand) throw new Error(`put the command first and its flags after it, got ${argv[0]} first`);
   if (REFUSED_COMMANDS.has(argv[0])) throw new Error(`\`${argv[0]}\` is not available here: this tool drives only this thread's browser`);
   const boundary = argv.indexOf("--");
   const options = boundary === -1 ? argv : argv.slice(0, boundary);

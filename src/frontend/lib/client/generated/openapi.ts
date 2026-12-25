@@ -258,6 +258,8 @@ export interface paths {
          * Write Document
          * @description Create or overwrite a document. Empty slug = non-project note,
          *     otherwise the project's documents/ directory.
+         *
+         *     - With `create` a taken name answers 409 and the existing document stays as it is
          */
         post: operations["write_document_api_documents_write_post"];
         delete?: never;
@@ -5374,10 +5376,18 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
-        /** PromptSave */
+        /**
+         * PromptSave
+         * @description A prompt's text. With `create` the prompt is new, so a taken slug is refused instead of overwritten.
+         */
         PromptSave: {
             /** Content */
             content: string;
+            /**
+             * Create
+             * @default false
+             */
+            create: boolean;
         };
         /** PromptSource */
         PromptSource: {
@@ -6470,7 +6480,8 @@ export interface components {
         };
         /**
          * WorkspaceLanding
-         * @description The outcome of the workspace's last landing; `reason` and `detail` say why one failed.
+         * @description The outcome of the workspace's last landing: `reason` and `detail` say why one failed, `detail` of a successful one
+         *     what stayed on the branch.
          */
         WorkspaceLanding: {
             /** Ok */
@@ -6625,7 +6636,10 @@ export interface components {
             /** Task */
             task: string;
         };
-        /** WriteDocumentRequest */
+        /**
+         * WriteDocumentRequest
+         * @description A text document to store. With `create` it is new, so a taken name is refused instead of overwritten.
+         */
         WriteDocumentRequest: {
             /** Slug */
             slug: string;
@@ -6636,6 +6650,11 @@ export interface components {
              * @default
              */
             content: string;
+            /**
+             * Create
+             * @default false
+             */
+            create: boolean;
         };
     };
     responses: never;
@@ -8066,7 +8085,11 @@ export interface operations {
             query?: {
                 refresh?: boolean;
             };
-            header?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -8097,7 +8120,11 @@ export interface operations {
             query: {
                 model: string;
             };
-            header?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -8239,7 +8266,11 @@ export interface operations {
             query?: {
                 refresh?: boolean;
             };
-            header?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -10024,7 +10055,11 @@ export interface operations {
     dictation_api_dictation_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };

@@ -9,6 +9,7 @@ import { callAction } from "../core.ts";
 import { git, noted, until } from "../task/core-test-kit.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "./wave-store.ts";
+import { REVIEWER_FIX_CAP } from "./wave-fixes.ts";
 import { runWave } from "./wave-runner.ts";
 import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
@@ -200,6 +201,46 @@ describe("the wave runner", () => {
     const [slot] = (await lookPiSlots()).slots;
     expect(readFileSync(join(slot.slot.dir, "stray.txt"), "utf8")).toBe("x\n");
     expect(git(repo, "log", "--format=%s", "main")).toBe("init");
+  });
+
+  test("a final review that still rejects once the fix tasks are used up blocks it with reason rejected; its target does not move", async () => {
+    process.env.FAKE_VERDICT_wave = "reject";
+    process.env.FAKE_PI_START_END = "done";
+    const repo = await waveRepo();
+    await runWave(WAVE());
+    const wave = await getWave();
+    expect([wave.stage, wave.reason]).toEqual(["blocked", "rejected"]);
+    expect(wave.reviews.map((review) => review.verdict)).toEqual(Array(REVIEWER_FIX_CAP + 1).fill("rejected"));
+    expect(wave.tasks.map((task) => task.key)).toEqual(["a", "b", "fix-1", "fix-2", "fix-3"]);
+    expect(git(repo, "log", "--format=%s", "main")).toBe("init");
+  }, 30_000);
+
+  const withoutVerdict: [string, Record<string, string>][] = [
+    ["whose reviewer never answers", { FAKE_RATE_LIMIT: "99", FACTORY_RATE_LIMIT_WAIT_MS: "1" }],
+    ["whose reviewer edited its folder", { FAKE_REVIEW_WRITE: "edit.txt" }],
+  ];
+  for (const [name, reviewerEnv] of withoutVerdict) {
+    test(`a final review ${name} blocks it with reason review_failed; its target does not move`, async () => {
+      Object.assign(process.env, reviewerEnv);
+      const repo = await waveRepo();
+      await runWave(WAVE());
+      const wave = await getWave();
+      expect([wave.stage, wave.reason, wave.reviews.map((review) => review.verdict)]).toEqual(["blocked", "review_failed", ["failed"]]);
+      expect(git(repo, "log", "--format=%s", "main")).toBe("init");
+    }, 30_000);
+  }
+
+  test("a change that vanished after a conflict blocks it with reason conflict instead of counting as merged", async () => {
+    const repo = await waveRepo();
+    const head = git(repo, "rev-parse", BRANCH);
+    const main = git(repo, "rev-parse", "main");
+    await appendWaveEvent(WAVE(), { kind: "conflict", phase: "review", key: "conflict-1", head, onto: main, files: ["b.txt"] });
+    git(repo, "branch", "--force", BRANCH, "main");
+    await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
+    await runWave(WAVE());
+    const wave = await getWave();
+    expect([wave.stage, wave.reason, wave.merge]).toEqual(["blocked", "conflict", null]);
+    expect(git(repo, "rev-parse", "main")).toBe(main);
   });
 
   test("a wave given one task merges with no review event and no fit-pass slot", async () => {

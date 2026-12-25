@@ -1,6 +1,6 @@
 // The Pi engine against every conformance suite, on the fake Pi's native mode with throwaway agent and state dirs:
 // the suites run through the public entries for the capabilities `pi-bare` declares; a suite of an undeclared one
-// skips itself. The service runs detached, so `closeIdleProcess` reaches it over a connection of its own. The file's
+// skips itself, and the subject's type lets no optional part be left out. The service runs detached, so `closeIdleProcess` reaches it over a connection of its own. The file's
 // last test stops the service and proves no process of the file is left.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 
 import type { HarnessId, ModelId, SessionId } from "harness-bridge";
-import { runConformance } from "harness-bridge/conformance";
+import { runConformance, type ConformanceScenarios, type ConformanceSubject } from "harness-bridge/conformance";
 import { connectPi } from "harness-bridge/pi";
 
 import { connectService, stopService } from "../../src/pi/client";
@@ -93,7 +93,11 @@ async function closeIdleProcess(session: SessionId): Promise<void> {
   }
 }
 
-runConformance({
+/**
+ * Every optional part is required here: a suite skips silently what its subject leaves out, so a part lost by accident
+ * must fail the type check.
+ */
+const PI_SUBJECT: Required<ConformanceSubject> & { scenarios: Required<ConformanceScenarios> } = {
   name: "pi",
   connect: connectEngine,
   harness: "pi-bare" as HarnessId,
@@ -127,7 +131,9 @@ runConformance({
   usageMeters: [],
   commands: FAKE_PI_COMMANDS,
   closeIdleProcess,
-});
+};
+
+runConformance(PI_SUBJECT);
 
 test("after the service stops, no process of the file is left", async () => {
   await stopService(stateDir);

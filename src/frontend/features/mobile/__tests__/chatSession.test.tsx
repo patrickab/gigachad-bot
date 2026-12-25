@@ -1,6 +1,6 @@
 // The phone's chat session at 390x844 against a fake backend (chat stream, chat history, models and settings routes faked at fetch):
 // a sent turn streams its reply into the view and is saved with both messages; an interrupted reply keeps what arrived and
-// is saved as such.
+// is saved as such; a failed save is shown and the exchange stays.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Message, ModelsResponse } from "@/lib/domain/types"
@@ -46,6 +46,7 @@ class FakeChatStream {
 
 const chatStreams: FakeChatStream[] = []
 const chatRequests: Record<string, unknown>[] = []
+let isSaveFailing = false
 const historySaves: { messages: Message[]; chat_id: string | null; title: string | null }[] = []
 
 function jsonResponse(body: unknown): Response {
@@ -68,6 +69,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   }
   if (path === `/api/chat-histories/${HISTORY_FILE}` && request.method === "PUT") {
     historySaves.push(await request.json())
+    if (isSaveFailing) return new Response(JSON.stringify({ detail: "disk full" }), { status: 500, headers: { "Content-Type": "application/json" } })
     return jsonResponse({ status: "ok", filename: HISTORY_FILE })
   }
   throw new Error(`Unexpected request ${request.method} ${path}`)
@@ -97,6 +99,7 @@ beforeAll(() => {
 beforeEach(() => loadUserSettings())
 
 afterEach(() => {
+  isSaveFailing = false
   chatStreams.length = 0
   chatRequests.length = 0
   historySaves.length = 0
@@ -141,5 +144,18 @@ describe("the phone's chat session", () => {
     ])
     expect(screen.getByText("Roses are red")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Stop" })).toBeNull()
+  })
+
+  it("says that a save failed and keeps the exchange on screen", async () => {
+    isSaveFailing = true
+    const stream = await openChatAndSend("And three plus three?")
+    stream.emit("token", "Six.")
+    stream.emit("done", "")
+    stream.end()
+
+    expect(await screen.findByText(/could not be saved.*disk full/)).toBeInTheDocument()
+    expect(historySaves).toHaveLength(1)
+    expect(screen.getByText("And three plus three?")).toBeInTheDocument()
+    expect(screen.getByText("Six.")).toBeInTheDocument()
   })
 })

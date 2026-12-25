@@ -13,6 +13,7 @@
 //   that none works, as the engine may not have answered
 // - The review is started by the thread's agent (its tool `review_fix_merge`), so the popover closes and the chat shows what follows; the backend
 //   hands the findings to the agent
+// - A successful merge with a `last_land.detail` left work on the branch: the details say so
 // - A double-click on the branch name renames the branch (Enter or leaving the field saves, Escape cancels) while the workspace is
 //   `open` or `conflict`: the factory refuses a taken or invalid name
 // - The icon turns red on a conflict, a failed merge or a failed full run after the merge: the state the owner must act on, not while
@@ -237,6 +238,7 @@ function WorkspaceDetails({ threadId, workspace, isReadOnly, refusal, onRename }
         </ul>}
       </div>}
       {lastLanding?.ok && lastLanding.commit && <p>Merged as <span className="font-mono text-ink">{lastLanding.commit.slice(0, SHORT_COMMIT_LENGTH)}</span></p>}
+      {lastLanding?.ok && lastLanding.detail && <p className="break-words text-ink">Not everything was merged: {lastLanding.detail}</p>}
       {lastLanding && !lastLanding.ok && <div>
         <p className="text-danger">Merge failed: {LANDING_FAILURES[lastLanding.reason ?? ""] ?? lastLanding.reason}</p>
         {lastLanding.detail && <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-elevated p-2 font-mono text-[11px] text-ink">{lastLanding.detail}</pre>}

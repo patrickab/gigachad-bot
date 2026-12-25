@@ -18,8 +18,10 @@ export interface ChatStore extends Pick<Store<ChatState>, "get" | "subscribe"> {
   /**
    * Stream one reply into `placeholder`, the empty answer the caller appended after its question. Resolves to null when
    * `placeholder` is not the last message, or when cancelled, failed or not completed.
+   *
+   * - `onUnfinished` gets the chat with what arrived of a cancelled or failed reply, unless the chat was replaced meanwhile
    */
-  send: (req: ChatRequest, placeholder: Message) => Promise<ChatStreamCompletion | null>
+  send: (req: ChatRequest, placeholder: Message, onUnfinished?: (partial: ChatStreamCompletion) => void) => Promise<ChatStreamCompletion | null>
   cancel: () => void
 }
 
@@ -45,7 +47,7 @@ export function createChatStore(): ChatStore {
   const setUsage = (usage: Usage) => store.set({ ...store.get(), usage })
   const setStreaming = (isStreaming: boolean) => store.set({ ...store.get(), isStreaming })
 
-  const send = async (req: ChatRequest, placeholder: Message): Promise<ChatStreamCompletion | null> => {
+  const send: ChatStore["send"] = async (req, placeholder, onUnfinished) => {
     // A stream writes its answer only while that answer is still the chat's last message: a reset, another chat loaded
     // or the pair removed leave the list alone. `shown` is the copy of the accumulator last put into the list.
     let shown = placeholder
@@ -81,7 +83,11 @@ export function createChatStore(): ChatStore {
       abort = null
     }
 
-    return completed && finalMessages ? { messages: finalMessages, usage } : null
+    if (!finalMessages) return null
+    const reply = { messages: finalMessages, usage }
+    if (completed) return reply
+    onUnfinished?.(reply)
+    return null
   }
 
   return {

@@ -5,8 +5,10 @@
  * - One JSON record per workspace under `<factory home>/workspaces/`, written only under its lock (`withWorkspace`,
  *   `updateWorkspace`); a step that must not meet a land or review starting (a release, a sync) holds the lock all along.
  *   A released one stays on disk, so a second release answers the same
- * - Every release but the one after a landing first commits the worktree's open work onto the branch (a snapshot
- *   commit: also mid rebase nothing is lost), then unpins the slot; the branch goes only when the target holds it all
+ * - Every release first commits the worktree's open work onto the branch (a snapshot commit: also mid rebase nothing is
+ *   lost), after a landing what was edited meanwhile, then unpins the slot; the branch goes only when the target holds it
+ *   all. A landed one's `lastLand.detail` names a branch that stays, written with `landed` (`releaseLanded`)
+ * - A slot no longer pinned to the workspace is another's: a release cut short after the unpin commits nothing from it
  * - No release while an agent's turn runs in the worktree (`requireNoTurn`): it fails as `busy`. The turn locks are read
  *   here and written by `workspace-turns.ts`
  * - A released record keeps `landed` when it landed; `listWorkspaces` leaves out both, they hold no worktree
@@ -27,7 +29,7 @@ import { lockHeld, withLock } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome, registeredRepos, repoDirName } from "../base/settings.ts";
 import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
-import { pinSlot, unpinSlot, type SlotOwner } from "../pool/pi-slots.ts";
+import { pinnedSlot, pinSlot, unpinSlot, type SlotOwner } from "../pool/pi-slots.ts";
 import { ENTRY_MAX_CHARS, entryText } from "memory-store/changelog";
 import { agreedCommitMessage, commitText } from "../task/commitmsg.ts";
 import { localBranchExists, requireTarget } from "../task/launch.ts";
@@ -299,23 +301,55 @@ async function continuedBranch(earlier: WorkspaceRecord | null, fresh: { branch:
 }
 
 /**
- * Frees the workspace's slot; its open work committed onto its branch first unless it landed. The branch stays while
- * it holds commits its target lacks. Idempotent; refused while it lands, `busy` while an agent's turn runs in it.
+ * Frees the workspace's slot; its open work committed onto its branch first. The branch stays while it holds commits its
+ * target lacks. Idempotent; refused while it lands, `busy` while an agent's turn runs in it.
  * Under the record's lock: no land and no turn starts meanwhile.
  */
 export async function releaseWorkspace(id: string): Promise<WorkspaceRecord> {
   const { id: exactId } = await findWorkspace(id);
   return withWorkspace(exactId, async (record, save) => {
     if (record.state === "landing") throw new FactoryError("refused", `workspace ${short(record.id)} is landing: release it once the land ended (tasks.wait)`);
-    if (record.path === null) return record;
-    await requireNoTurn(record.id);
-    if (record.state !== "landed") await commitOpenWork(record.repo, record.path, record.branch);
-    await unpinSlot(slotOwner(record.id));
-    const releasedTip = await git(runCommand, record.repo, ["rev-parse", `refs/heads/${record.branch}`]);
-    if (await isHeldByTarget({ ...record, tip: releasedTip })) await git(runCommand, record.repo, ["branch", "-D", record.branch]);
-    return save({ ...record, releasedTip, path: null, state: record.state === "landed" ? "landed" : "released" });
+    return freeFolder(record, save);
   });
 }
+
+/** Records the landing of `commit` and releases the workspace: whoever reads `landed` also reads what its branch still holds. */
+export async function releaseLanded(id: string, commit: string): Promise<WorkspaceRecord> {
+  return withWorkspace(id, async (record, save) => {
+    const landed: WorkspaceRecord = { ...record, state: "landed", conflict: null, lastLand: { ok: true, commit } };
+    try {
+      await save(await keepOpenWork(landed));
+    } catch (error) {
+      // The target holds the commit: the workspace landed, its folder stays its own.
+      await save(landed);
+      throw error;
+    }
+    return freeFolder(landed, save);
+  });
+}
+
+async function freeFolder(record: WorkspaceRecord, save: (changed: WorkspaceRecord) => Promise<WorkspaceRecord>): Promise<WorkspaceRecord> {
+  if (record.path === null) return record;
+  await requireNoTurn(record.id);
+  const kept = await keepOpenWork(record);
+  await unpinSlot(slotOwner(record.id));
+  const releasedTip = await branchTip(record);
+  if (await isHeldByTarget({ ...record, tip: releasedTip })) await git(runCommand, record.repo, ["branch", "-D", record.branch]);
+  return save({ ...kept, releasedTip, path: null, state: record.state === "landed" ? "landed" : "released" });
+}
+
+/** Commits the folder's open work onto the branch; a landed record answers with `lastLand.detail` when its target lacks some of the branch. */
+async function keepOpenWork(record: WorkspaceRecord): Promise<WorkspaceRecord> {
+  const { id, repo, path, branch, target, lastLand } = record;
+  const isFolderHeld = path !== null && (await pinnedSlot(slotOwner(id))) !== null;
+  if (isFolderHeld) await commitOpenWork(repo, path, branch);
+  if (record.state !== "landed" || !lastLand?.ok) return record;
+  if (await isHeldByTarget({ repo, target, tip: await branchTip(record) })) return record;
+  const detail = `the branch ${branch} stays: it holds work that did not land on ${target}, such as edits made during the landing`;
+  return { ...record, lastLand: { ...lastLand, detail } };
+}
+
+const branchTip = ({ repo, branch }: WorkspaceRecord): Promise<string> => git(runCommand, repo, ["rev-parse", `refs/heads/${branch}`]);
 
 /**
  * Renames the workspace's branch (`git branch -m`: its worktree follows). Refused while it lands or is reviewed (both

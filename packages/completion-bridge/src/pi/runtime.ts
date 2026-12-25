@@ -2,7 +2,8 @@
 // - Consumes the Pi agent dir (`PI_CODING_AGENT_DIR`, default `~/.pi/agent`): `auth.json`, `models.json`, `models-store.json`.
 // - Provides `reloadingPiRuntime`, a pi-ai `Models` collection shared with running Pi processes that reloads when
 //   `models.json` (the backend syncs Ollama's models into it) or `models-store.json` (Pi's catalog refresh adds new
-//   models) changes, so no restart is needed.
+//   models) changes, so no restart is needed. A `models.json` that became malformed is not loaded: Pi would drop every
+//   custom provider without an error, so the models loaded before stay until the file is valid again.
 // - Writes only `auth.json`, when an OAuth token is refreshed (under Pi's own file lock, so a rotated refresh token is
 //   never lost to the Pi sessions sharing it). The model catalog store is read-only here and catalogs are never
 //   refreshed over the network: Pi itself keeps `models-store.json` current.
@@ -40,6 +41,19 @@ function createPiRuntime(modelsPath: string, modelsStorePath: string): Promise<M
   });
 }
 
+/** Reload `runtime` from the changed model files, or keep its models when `models.json` is malformed. */
+async function reloadValidModels(runtime: ModelRuntime, modelsPath: string): Promise<void> {
+  const probe = await ModelRuntime.create({ modelsPath, allowModelNetwork: false, refreshOnCreate: false });
+  // The private config, since the public `getError` also reports a single unusable provider, which Pi skips by itself
+  const isMalformed = probe["config"].getError() !== undefined;
+  if (isMalformed) {
+    // Without Pi's error text: it can quote the file, which holds API keys
+    console.warn(`completion-bridge: ${modelsPath} is malformed, keeping the models loaded before`);
+    return;
+  }
+  await runtime.refresh({ allowNetwork: false });
+}
+
 /** A file's inode, size and mtime (`missing` while absent): a sync's atomic rename changes the inode. */
 async function fileStamp(path: string): Promise<string> {
   try {
@@ -70,7 +84,7 @@ export function reloadingPiRuntime(): () => Promise<Models> {
     const current = await runtime;
     if (stamp !== loadedStamp) {
       loadedStamp = stamp;
-      reload = current.refresh({ allowNetwork: false }).catch((error) => {
+      reload = reloadValidModels(current, modelsPath).catch((error) => {
         loadedStamp = undefined; // Retry on the next call.
         throw error;
       });

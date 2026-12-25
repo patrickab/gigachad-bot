@@ -1,5 +1,6 @@
 import json
 from types import SimpleNamespace
+from urllib.parse import quote, unquote
 from uuid import uuid4
 
 from psycopg.types.json import Jsonb
@@ -69,6 +70,29 @@ def test_references_move_owned_links_only():
     assert refs.content("model/settings.json", b'{"slug":"old"}') == b'{"slug":"old"}'
     assert refs.content("project/old/document/a.pdf", b"\x00binary old") == b"\x00binary old"
     assert refs.content("note/a.md", b"[x](graph/old/system.c4)") == b"[x](graph/new/system.c4)"
+
+
+UPLOAD = "chat/c1/image.png"
+
+
+@pytest.mark.parametrize(("old", "new", "value", "expected"), [
+    ("old", "new", f"/api/assets/attachment/project/old/{UPLOAD}", f"/api/assets/attachment/project/new/{UPLOAD}"),
+    ("old", "new", f"http://localhost:8001/api/assets/attachment/project/old/{UPLOAD}",
+     f"http://localhost:8001/api/assets/attachment/project/new/{UPLOAD}"),
+    ("old", "new", f"see ![a](https://host.ts.net/dev/api/assets/attachment/project/old/{UPLOAD}) of old",
+     f"see ![a](https://host.ts.net/dev/api/assets/attachment/project/new/{UPLOAD}) of old"),
+    ("übung", "prüfung", f"/api/assets/attachment/project/%C3%BCbung/{UPLOAD}",
+     f"/api/assets/attachment/project/pr%C3%BCfung/{UPLOAD}"),
+    *(("old", "new", unchanged, unchanged) for unchanged in (
+        f"/api/assets/attachment/project/older/{UPLOAD}",
+        f"https://host.ts.net/api/assets/attachment/project/old-2/{UPLOAD}",
+        f"/home/me/api/assets/attachment/project/old/{UPLOAD}",
+        f"~/api/assets/attachment/project/old/{UPLOAD}",
+    )),
+])
+def test_a_rename_moves_the_stored_url_of_an_upload(old, new, value, expected):
+    refs = ProjectReferences(old, new)
+    assert refs.value({"attachments": [{"url": value}], "content": value}) == {"attachments": [{"url": expected}], "content": expected}
 
 
 @pytest.fixture
@@ -166,6 +190,25 @@ def test_rename_cascades_consumers_and_preserves_identity(stores, postgres_pool,
         links = conn.execute("SELECT document_key, asset_path FROM share_links ORDER BY secret_hash").fetchall()
         assert links == [(None, moved.logical_path), ("project/new-name/document/board.canvas", None)]
         assert conn.execute("SELECT path FROM vault_roots WHERE user_id=%s", (user,)).fetchone()[0] == str(mount)
+
+
+@pytest.mark.parametrize("name", ["Old", "Übung"])
+def test_after_a_rename_the_stored_urls_of_a_chat_and_a_canvas_log_load_the_moved_upload(stores, postgres_pool, name):
+    docs, projects, assets, user = stores
+    slug = projects.create_project(name)["slug"]
+    upload = assets.write("upload", f"attachment/project/{slug}/{UPLOAD}", b"image", mime="image/png")
+    attachment = {"url": f"http://localhost:8001/api/assets/attachment/project/{quote(slug)}/{UPLOAD}"}
+    put(docs, f"chat/{slug}/main.json", {"messages": [{"role": "user", "content": "", "attachments": [attachment]}]})
+    put(docs, "note/board.canvas", {"attachments": []})
+    insert_mutations(postgres_pool, user, "note/board.canvas", [attachment])
+
+    projects.update_project(slug, "New")
+
+    with postgres_pool.connection() as conn:
+        logged = conn.execute("SELECT value FROM canvas_mutations").fetchone()[0]
+    for stored in (get(docs, "chat/new/main.json")["messages"][0]["attachments"][0], logged):
+        logical_path = unquote(stored["url"].removeprefix("http://localhost:8001/api/assets/"))
+        assert assets.read(logical_path).id == upload.id
 
 
 def test_same_slug_renames_in_place_and_taken_slug_conflicts(stores):

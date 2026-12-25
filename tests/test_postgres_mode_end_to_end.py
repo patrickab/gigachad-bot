@@ -4,18 +4,20 @@ Exercises the real ASGI app so route wiring, dependencies, and exception handler
 covered together rather than per module.
 """
 
+from collections.abc import Iterator
 import hashlib
 import json
 import os
+import shutil
+import subprocess
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
 import pytest
 
 from backend.identity import CAPABILITIES_HEADER, HOST_CAPABILITY
-from lib.addresses import address
 from lib.storage_namespace import pdf_annotations
-from tests.conftest import TRUNCATE_ALL
+from tests.conftest import SRC, TRUNCATE_ALL
 from tests.support.documents import documents_root_fixture, no_enqueue_fixture  # noqa: F401
 
 
@@ -55,15 +57,27 @@ def test_unidentified_request_is_rejected(client):
     assert client.get("/api/architecture/project").status_code == 401
 
 
-@pytest.fixture
-def c4_service():
-    import httpx
+@pytest.fixture(scope="module")
+def c4_service_url() -> Iterator[str]:
+    """This branch's own C4 service on a free port: only LikeC4 itself shows that it accepts the stored edits."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed, the C4 service runs on it")
+    if not (SRC / "c4/node_modules").is_dir():
+        pytest.skip("the packages of the C4 service (src/c4/node_modules) are missing")
+    environment = {**os.environ, "C4_SERVICE_HOST": "127.0.0.1", "C4_SERVICE_PORT": "0"}
+    with subprocess.Popen([node, SRC / "c4/server.ts"], env=environment, stdout=subprocess.PIPE, text=True) as service:
+        try:
+            ready_line = service.stdout.readline()
+            assert ready_line, "the C4 service ended before it listened, its error is above"
+            yield f"http://127.0.0.1:{json.loads(ready_line)['port']}"
+        finally:
+            service.kill()
 
-    url = os.environ.get("C4_SERVICE_URL", address("development", "c4").url)
-    try:
-        httpx.get(f"{url}/health", timeout=1).raise_for_status()
-    except httpx.HTTPError:
-        pytest.skip("the C4 service (src/c4/server.ts) is required for architecture tests")
+
+@pytest.fixture
+def c4_service(c4_service_url, monkeypatch) -> None:
+    monkeypatch.setenv("C4_SERVICE_URL", c4_service_url)
 
 
 def test_architecture_edits_are_gated_by_the_model_and_user_scoped(client, c4_service):

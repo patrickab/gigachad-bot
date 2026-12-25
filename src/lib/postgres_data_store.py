@@ -161,6 +161,23 @@ class PostgresDataStore:
         with self._scope.connection() as connection, connection.transaction():
             return self._write(connection, key, content, expected, meta)
 
+    def create_bytes(self, key: str, content: bytes) -> Revision:
+        key = validate_key(key)
+        with self._scope.connection() as connection, connection.transaction():
+            # The insert itself decides, so of two creations at once only one succeeds.
+            row = connection.execute(
+                """
+                INSERT INTO documents (user_id, key, content, is_dir) VALUES (%s, %s, %s, false)
+                ON CONFLICT (user_id, key) DO NOTHING
+                RETURNING version
+                """,
+                (self._scope.user_id, key, content),
+            ).fetchone()
+            if row is None:
+                raise FileExistsError(key)
+            self._scope.record(connection, kind="document", key=key, operation="write", version=row[0])
+            return self._revision(row[0])
+
     def apply(
         self, writes: list[tuple[str, bytes, Revision | None]], deletes: list[str], *, meta: Mapping[str, Meta] | None = None
     ) -> list[Revision]:

@@ -2,14 +2,16 @@
  * The engine bridge's routes (contract engine-host-api) over a fake `Engine` in place of the Pi engine, served by a
  * bare `Bun.serve` wired like `server.ts`: calls, error statuses, role threads (contract thread-config: places resolved
  * from role and global place files in temp folders, no project), the thinking level under a preview model pin, own
- * threads (contract own-threads), the events socket and images.
+ * threads (contract own-threads), the events socket and images. One test keeps the default connection and fakes
+ * `connectPi` instead: genai-host only uses a service that runs.
  */
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import type { Server } from "bun";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { EngineError, type Engine, type EngineEvent, type ErrorCode, type HarnessId, type SessionId } from "harness-bridge";
+import * as piEngine from "harness-bridge/pi";
 import type { ToolServer } from "harness-bridge/tools";
 import { createEngineBridge, EVENTS_PATH, type EngineBridge, type EngineSocketData } from "./index.ts";
 
@@ -552,6 +554,22 @@ test("the engine reconnects after it failed unavailable", async () => {
   expect((await interrupt()).status).toBe(503);
   expect((await interrupt()).status).toBe(200);
   expect(connects).toBe(2);
+});
+
+test("genai-host never starts or replaces the engine service, at its first connect and at a reconnect", async () => {
+  const connectPi = spyOn(piEngine, "connectPi").mockRejectedValue(new EngineError("unavailable", "no service runs"));
+  try {
+    const address = serve(createEngineBridge());
+    const listThreads = () => fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method: "list", args: [] }) });
+
+    expect((await listThreads()).status).toBe(503);
+    expect((await listThreads()).status).toBe(503);
+
+    const usesRunningServiceOnly = { runningServiceOnly: { waitMs: expect.any(Number) } };
+    expect(connectPi.mock.calls).toEqual([[usesRunningServiceOnly], [usesRunningServiceOnly]]);
+  } finally {
+    connectPi.mockRestore();
+  }
 });
 
 test("a resuming socket starts the events from its resume frame's cursor, not before it", async () => {

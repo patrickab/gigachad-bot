@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Starts the backend (development or --prod) with its PostgreSQL container, C4 service, Jupyter service and plugin service; any one
-# ending stops the rest, except development's PostgreSQL container, which keeps running. Used by run.sh and gigachad-bot.service.
+# ending stops the rest, except development's PostgreSQL container, which keeps running, and fails the script. Only a stop by
+# signal exits 0. Used by run.sh and gigachad-bot.service.
 # Sources deploy/lib.sh and deploy/load-env.sh.
 set -euo pipefail
 
@@ -282,12 +283,12 @@ backend_pid=$!
 # brings them all back instead of leaving a backend without its C4, Jupyter or plugin service.
 wait -n "$backend_pid" "$c4_pid" "$jupyter_pid" "$plugins_pid" || true
 if ! kill -0 "$backend_pid" 2>/dev/null; then
-    if wait "$backend_pid"; then
-        backend_pid=''
-        exit 0
-    fi
-    status=$?
+    status=0
+    wait "$backend_pid" || status=$?
     backend_pid=''
+    # uvicorn with several workers exits 0 also when their startup failed. A wanted stop never gets here, it ends in interrupt.
+    ((status != 0)) || status=1
+    printf 'error: the backend exited; failing with status %s so it is restarted\n' "$status" >&2
     exit "$status"
 fi
 if ! kill -0 "$jupyter_pid" 2>/dev/null; then

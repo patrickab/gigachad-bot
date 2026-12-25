@@ -5,7 +5,7 @@ import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
 import { lockHeld } from "../base/lock.ts";
 import { registerRepo } from "../base/settings.ts";
-import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
+import { acquireSlot, lookPiSlots, unpinSlot } from "../pool/pi-slots.ts";
 import { saveDeadTaskWork } from "../task/merge.ts";
 import { git, makeRepo, setMachine, until, useCoreFixture } from "../task/core-test-kit.ts";
 import { landJob } from "./workspace-land.ts";
@@ -202,6 +202,21 @@ test("a folder belongs to the workspace that still works in it, not to a landed 
 
   for (const { id } of [first, second]) await updateWorkspace(id, (record) => ({ ...record, state: "landed" }));
   expect(await workspaceOfRoot(path)).toMatchObject({ state: "landed", path });
+});
+
+test("releasing a landed workspace whose folder another one took since commits nothing of the other's work", async () => {
+  const repo = await registeredRepo();
+  const landed = await open(repo);
+  const working = await open(repo);
+  await unpinSlot({ kind: "workspace", id: landed.id });
+  await updateWorkspace(landed.id, (record) => ({ ...record, path: working.path, state: "landed", lastLand: { ok: true, commit: git(repo, "rev-parse", "main") } }));
+  writeFileSync(join(working.path!, "work.txt"), "work\n");
+
+  const released = await callAction("workspaces.release", { id: landed.id });
+
+  expect(released.lastLand).not.toHaveProperty("detail");
+  expect(git(repo, "branch", "--list", landed.branch)).toBe("");
+  expect(git(working.path!, "status", "--porcelain")).toBe("?? work.txt");
 });
 
 test("list leaves released workspaces out and narrows by owner", async () => {

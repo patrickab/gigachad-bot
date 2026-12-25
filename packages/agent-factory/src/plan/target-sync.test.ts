@@ -108,6 +108,20 @@ test("a task merged into the wave branch yields a WaveSync naming the affected s
   expect(syncs[0].message).not.toContain("gamma");
 }, 30_000);
 
+test("a wave under review is not synced, the plan's central branch it will merge into is", async () => {
+  const repo = await plannedWave("gates: []\n", [{ key: "alpha-task", files: ["lib.ts"] }]);
+  await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
+  const reviewedTip = git(repo, "rev-parse", PLAN_WAVE_BRANCH);
+  const libChange = await greenCommit(repo, "lib.ts", "export const lib = 2;\n");
+
+  await sync(repo);
+
+  expect(contains(repo, CENTRAL, libChange)).toBe(true);
+  expect(git(repo, "rev-parse", PLAN_WAVE_BRANCH)).toBe(reviewedTip);
+  expect(await readWaveSyncs(WAVE())).toEqual([]);
+  expect(existsSync(wavePokePath(WAVE()))).toBe(false);
+}, 30_000);
+
 test("a failing target leaves every branch as it was", async () => {
   const repo = await plannedWave('merge_gates:\n  - [sh, -c, "exit 1"]\n', [{ key: "alpha-task", files: ["lib.ts"] }]);
   const tips = () => [git(repo, "rev-parse", CENTRAL), git(repo, "rev-parse", PLAN_WAVE_BRANCH)];

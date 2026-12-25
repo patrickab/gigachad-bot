@@ -59,8 +59,14 @@ export async function renameDocument(slug: string, path: string, name: string): 
   return dataOf(apiClient.POST("/api/documents/rename", { body: { slug, path, name } })) as Promise<RenamedDocument>
 }
 
+/** Store the new document `name`, rejected with 409 when the name is taken. */
+export async function createDocument(slug: string, name: string, content: string = ""): Promise<ProjectDocument> {
+  return asDocument(await dataOf(apiClient.POST("/api/documents/write", { body: { slug, name, content, create: true } })))
+}
+
+/** Save the document `name`, over the stored one when it exists. */
 export async function writeDocument(slug: string, name: string, content: string = ""): Promise<ProjectDocument> {
-  return asDocument(await dataOf(apiClient.POST("/api/documents/write", { body: { slug, name, content } })))
+  return asDocument(await dataOf(apiClient.POST("/api/documents/write", { body: { slug, name, content, create: false } })))
 }
 
 export async function writeBinaryDocument(slug: string, filename: string, blob: Blob): Promise<ProjectDocument> {

@@ -348,6 +348,20 @@ def test_full_deploy_restarts_the_backend_and_the_preview_gate(deployment: Deplo
     assert "--user restart gigachad-bot.service" in restarts
     assert "--user restart gigachad-bot-preview-gate.service" in restarts
     assert report_lines(done)[0].startswith("deploy full")
+    assert deployment.calls("systemd-run") == []
+
+
+@pytest.mark.parametrize("path", ["genai-host/src/server.ts", "packages/harness-bridge/src/index.ts", "bun.lock"])
+def test_full_deploy_of_what_genai_host_runs_requests_its_deferred_restart(deployment: Deployment, path: str):
+    commit(deployment.landed, path, "changed\n")
+    git(deployment.landed, "push", "-q", "origin", "master")
+
+    done = deployment.run()
+
+    assert done.returncode == 0, done.stderr
+    [request] = deployment.calls("systemd-run")
+    assert "--unit=gigachad-bot-genai-host-restart" in request
+    assert has_line(report_lines(done), "deferred genai-host: restart requested")
 
 
 def test_lockfile_change_takes_the_main_checkouts_packages_without_installing(deployment: Deployment):
@@ -508,6 +522,54 @@ def test_unexpected_error_is_recorded_with_its_command_and_exit_code(deployment:
     assert "exited 7" in "\n".join(report_lines(done))
 
 
+@pytest.mark.parametrize(
+    ("unit", "seconds_to_start", "expected_failure"),
+    [
+        ("gigachad-bot.service", 120, None),
+        ("gigachad-bot-preview-gate.service", 120, None),
+        ("gigachad-bot.service", None, "failed backend: gigachad-bot.service"),
+        ("gigachad-bot-preview-gate.service", None, "failed preview gate: gigachad-bot-preview-gate.service"),
+    ],
+)
+def test_a_service_that_does_not_come_up_fails_the_run_after_the_other_areas(
+    deployment: Deployment, unit: str, seconds_to_start: int | None, expected_failure: str | None
+):
+    """The fake sleep returns at once and counts the seconds waited, *seconds_to_start* None never comes up."""
+    binaries, log = deployment.root / "bin", deployment.root / "log"
+    fake_command(binaries, "sleep", f'echo "$1" >>{log}/sleep\n')
+    is_started = "false" if seconds_to_start is None else f"(($(cat {log}/sleep | wc -l) >= {seconds_to_start}))"
+    fake_command(
+        binaries,
+        "systemctl",
+        f"""echo "$*" >>{log}/systemctl
+case " $* " in
+    *" is-active "*" {unit} "*) {is_started} ;;
+    *" is-active "*) [[ " $ACTIVE_UNITS " == *" ${{@: -1}} "* ]] ;;
+esac
+""",
+    )
+    commit(deployment.landed, "src/backend/server.py", "app = 12\n")
+    commit(deployment.landed, "genai-host/src/server.ts", "serve 12\n")
+    landed_commit = commit(deployment.landed, "packages/agent-factory/src/cli.ts", "factory 12\n")
+
+    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    lines = report_lines(done)
+    assert "--user restart gigachad-bot-preview-gate.service" in deployment.calls("systemctl")
+    assert len(deployment.calls("systemd-run")) == 1
+    assert has_line(lines, "ran pi engine")
+    assert any("release.ts promote" in call for call in deployment.calls("bun"))
+    failures = [line for line in lines if line.startswith("failed")]
+    if expected_failure is None:
+        assert failures == []
+        assert done.returncode == 0, done.stderr
+    else:
+        [failure] = failures
+        assert failure.startswith(expected_failure)
+        assert failure == done.stdout.splitlines()[-2]
+        assert done.returncode == 1
+
+
 def upstream(deployment: Deployment, name: str, branch: str = "master") -> tuple[Path, str]:
     """An upstream's main checkout on <branch>, as its after_land hook sees it, and its landed commit."""
     repository = deployment.root / name
@@ -538,12 +600,31 @@ def test_upstream_landing_on_another_branch_deploys_nothing(deployment: Deployme
     assert has_line(report_lines(done), "skipped pi-context-prune")
 
 
+def test_a_failed_upstream_landing_is_reported_once(deployment: Deployment):
+    """Its own failure and an earlier one it passes on: the hook has shown both, so no later run repeats them."""
+    fake_command(deployment.root / "bin", "pi", "exit 1\n")
+    deployment.pending_failures.parent.mkdir(parents=True)
+    deployment.pending_failures.write_text("failed genai-host: down\n")
+    repository, upstream_commit = upstream(deployment, "pi-context-prune")
+
+    failed = deployment.run("landed", "pi-context-prune", str(repository), "master", upstream_commit)
+
+    assert failed.returncode == 1, failed.stderr
+    assert has_line(report_lines(failed), "failed pi-context-prune")
+    assert has_line(report_lines(failed), "failed earlier deploy: failed genai-host: down")
+
+    landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "page 4\n")
+    landed = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+    assert landed.returncode == 0, landed.stdout
+
+
 def test_a_landing_from_an_agent_session_updates_the_users_package(deployment: Deployment):
     """Such a session's own agent folder is private to it and has no packages installed."""
     home, agent_folder = Path(deployment.environment["HOME"]), deployment.root / "agent"
     (home / ".local").mkdir()
     (home / ".local/bin").symlink_to(deployment.root / "bin")
-    fake_command(deployment.root / "bin", "pi", f'echo "$PI_CODING_AGENT_DIR $1" >>{deployment.root}/log/pi\n')
+    fake_command(deployment.root / "bin", "pi", f'echo "$PI_CODING_AGENT_DIR $*" >>{deployment.root}/log/pi\n')
     deployment.environment["PI_CODING_AGENT_DIR"] = str(agent_folder / "harness-bridge/launch/a25ef7ff/agent")
     del deployment.environment["GIGACHAD_REDEPLOY_FRESH"]
     repository, landed = upstream(deployment, "pi-context-prune")
@@ -551,7 +632,7 @@ def test_a_landing_from_an_agent_session_updates_the_users_package(deployment: D
     done = deployment.run("landed", "pi-context-prune", str(repository), "master", landed)
 
     assert done.returncode == 0, done.stdout + done.stderr
-    assert deployment.calls("pi") == [f"{agent_folder} update"]
+    assert deployment.calls("pi") == [f"{agent_folder} update git:github.com/patrickab/pi-context-prune"]
 
 
 def test_unit_installer_installs_the_current_units(tmp_path: Path):

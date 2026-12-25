@@ -31,7 +31,8 @@
 //     with it: `stopLateSteers` empties the queue or aborts that run. The queue may hold a later turn's steer by then:
 //     one Pi's answer to `clear_queue` lists is held again. Pi lists a text as it queued it, so a steer an extension
 //     rewrote or Pi expanded is not recognised
-// - The pending list lives in the service's memory: a service restart forgets held follow-ups
+// - The pending list lives in the service's memory: a service restart forgets held follow-ups. After a
+//   crash `lifecycle.ts` announces the empty list
 // - Output schema: appended to the prompt's text as the request `../structuredOutput.ts` writes, so it reaches the
 //   agent and the session file; a pending message shows the text without it
 // - `sessionUsage` builds the conversation once for all turns. The running turn is left out by its key: between two
@@ -423,7 +424,8 @@ export class TurnControl {
     return pending === undefined ? [] : [...pending.handedOver, ...pending.held].map((message) => message.pending);
   }
 
-  private announcePending(id: SessionId): void {
+  /** Announces the pending list as it is; open to crash recovery, whose service starts with an empty one. */
+  announcePending(id: SessionId): void {
     this.api.appendEvent({ type: "pending.updated", session: id, at: new Date().toISOString(), pending: this.listOf(id) });
   }
 }

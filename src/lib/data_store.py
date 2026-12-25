@@ -73,6 +73,9 @@ class DataStore(ByteStore, Protocol):
         """`ByteStore.apply`, storing ``meta[key]`` with each written key that has one."""
         ...
     def write_bytes(self, key: str, content: bytes, *, expected: Revision | None = None, meta: Meta | None = None) -> Revision: ...
+    def create_bytes(self, key: str, content: bytes) -> Revision:
+        """Store a new file at *key*. Raises FileExistsError, leaving what is there, when the key is taken."""
+        ...
     def list_meta(self, prefix: str) -> dict[str, Meta | None]:
         """Meta of every file under *prefix* in listing order, None when none was stored with its current content."""
         ...
@@ -105,6 +108,11 @@ def read_text(store: DataStore, key: str) -> tuple[str, Revision]:
 
 def write_text(store: DataStore, key: str, content: str, *, expected: Revision | None = None) -> Revision:
     return store.write_bytes(key, content.encode("utf-8"), expected=expected)
+
+
+def create_text(store: DataStore, key: str, content: str) -> Revision:
+    """Store new text at *key*, raising FileExistsError when the key is taken."""
+    return store.create_bytes(key, content.encode("utf-8"))
 
 
 def read_text_or(store: DataStore, key: str, default: str | None = None) -> str | None:

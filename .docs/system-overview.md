@@ -93,7 +93,7 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 
 - The factory panel's Decide list holds what needs you: open questions of a plan, plans to approve, decisions agents ask for. "Decided for you" lists what they chose on your behalf, with the option to overrule.
 - The factory panel beside a thread shows its waves, plan, documents and analytics.
-- Deleting a merged task reverts its commit. A conflicting revert refuses the delete.
+- Deleting a merged task reverts its commit. A revert that conflicts, also with uncommitted changes, or whose target branch is not checked out refuses the delete.
 - The checks and review rules come from the target branch, so a coder cannot change them for its own task.
 
 ## Files and documents

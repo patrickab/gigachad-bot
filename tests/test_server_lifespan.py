@@ -1,4 +1,4 @@
-"""The backend's lifespan starts its sweeps and the usage refresh and stops them on shutdown.
+"""The backend's lifespan starts its sweeps, the usage refresh and the workspace follow-ups and stops them on shutdown.
 
 Every background job is replaced: the real plan start sweep would start due plans through the host's factory.
 """
@@ -34,7 +34,7 @@ ASYNC_DEPENDENCIES = {
     upstream: ["close_clients"],
 }
 
-SWEEPS = ("factory_sessions", "preview_cleanup", "plan_starts", "usage_report")
+SWEEPS = ("factory_sessions", "preview_cleanup", "plan_starts", "usage_report", "workspace_follow_ups")
 SWEEPS_OFF_IN_A_PREVIEW = ("preview_cleanup", "plan_starts", "usage_report")
 
 

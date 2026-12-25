@@ -18,6 +18,8 @@
   transcript folds a skill only at a message's start. A name the library lacks goes out as typed, the harness may know it
 - When the engine refuses the send, conflict and `!` output count as not told and go with the next one; so does the `!`
   output of a message taken back before the agent read it
+- Send and take-back hold the thread's continuation lock while they pause a merge, so that a paused merge without the lock
+  is known to have lost its worker (`lib.workspace_follow_ups`)
 - Failures escape as the engine's and the factory's own exceptions
 """
 
@@ -87,7 +89,13 @@ async def take_back(pool: ConnectionPool, thread_id: str, message_id: str) -> en
 
     The engine ends the message's turn as interrupted, so a merge that waited for it waits for the thread's latest turn.
     A merge never waits for the message of a reading session, and goes on as it was.
+    `SessionBusy`, with the message still waiting, while another send is at work.
     """
+    async with thread_workspaces.kept_in_place(pool, thread_id):
+        return await _take_back_in_place(pool, thread_id, message_id)
+
+
+async def _take_back_in_place(pool: ConnectionPool, thread_id: str, message_id: str) -> engine.TakenBackMessage:
     turn = message = None
     # Paused before the message is taken: the merge must not read its turn's end as the agent's.
     try:

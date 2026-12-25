@@ -7,8 +7,11 @@ import ssl
 import httpx
 import pytest
 
+from backend.identity import get_request_identity
+from backend.routes import models
 import lib.provider_usage as usage
 from lib.provider_usage import UsageUnavailable, parse_usage
+from tests.support.routes import request_identity, route_client
 
 NOW = 1_000_000_000.0
 
@@ -131,6 +134,27 @@ def test_a_failed_provider_serves_its_own_last_report_aged_then_becomes_unavaila
     assert aged["windows"] == [{"id": "month", "percent": 10.0, "resets_in_minutes": 90}]
     [unavailable] = usage.provider_usage()["reports"]
     assert unavailable["unavailable"] is True
+
+
+def test_the_route_answers_a_refused_quota_as_unavailable_beside_the_readable_ones(genai_host_usage):
+    answers, _ = genai_host_usage
+    answers.append(
+        httpx.Response(
+            200,
+            json=_payload(
+                {"provider": "mistral", "error": {"message": "quota endpoint 429", "status": 429}},
+                _provider("anthropic", {"window": "5h", "usedPercent": 20, "resetsAt": _iso(600)}),
+            ),
+        )
+    )
+
+    client = route_client(models.router, overrides={get_request_identity: request_identity()})
+    response = client.get("/api/provider-usage")
+
+    assert response.status_code == 200
+    [mistral, anthropic] = response.json()["reports"]
+    assert (mistral["provider"], mistral["unavailable"], mistral["no_limits"]) == ("mistral", True, False)
+    assert anthropic["windows"] == [{"id": "5h", "percent": 20.0, "resets_in_minutes": 10}]
 
 
 def test_a_provider_genai_host_no_longer_reports_loses_its_cached_report(genai_host_usage, monkeypatch):

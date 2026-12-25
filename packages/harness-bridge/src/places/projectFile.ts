@@ -3,7 +3,8 @@
 // - Default branch: the one `origin/HEAD` names, else `main`, else `master`; its commit is the local branch, else `origin/<name>`
 // - "Nearest folder" is decided on that commit's tree, so uncommitted or other-branch files never count
 // - A linked worktree shares its main checkout's refs and so resolves alike; paths answered are the worktree's own
-// - Git runs with `LC_ALL=C` because "not a repo" is told apart from other failures by its message
+// - A default branch whose ref or commit is damaged is `unreadable`, never an absent branch
+// - Git runs with `LC_ALL=C` because "not a repo" and a broken ref are told apart from other results by their message
 import { isAbsolute, join, relative, sep } from "node:path";
 import { PlaceError } from "./types";
 
@@ -21,6 +22,8 @@ const PLACE_FILE_IN_FOLDER = ".agents/place.md";
 const FALLBACK_DEFAULT_BRANCHES = ["main", "master"];
 /** Messages of a cwd that is in no checkout: missing, outside any repo, inside a bare repo or a `.git` dir. */
 const OUTSIDE_CHECKOUT_MESSAGES = ["cannot change to", "not a git repository", "must be run in a work tree"];
+/** Git's warning for a damaged ref, which it otherwise answers like an absent one. */
+const BROKEN_REF_MESSAGE = "ignoring broken ref";
 /** Variables that would point git at another repository than the one holding `-C`'s directory. */
 const REPOSITORY_LOCATION_VARIABLES = [
   "GIT_DIR",
@@ -107,8 +110,9 @@ async function originHeadBranch(repoRoot: string): Promise<string[]> {
 }
 
 async function commitOf(repoRoot: string, ref: string): Promise<string | null> {
-  const result = await runGit(repoRoot, ["rev-parse", "-q", "--verify", `${ref}^{commit}`]);
-  const isAbsent = result.exitCode === 1;
+  // Without `^{commit}`: peeling answers a missing commit object like an absent ref.
+  const result = await runGit(repoRoot, ["rev-parse", "-q", "--verify", ref]);
+  const isAbsent = result.exitCode === 1 && !result.stderr.includes(BROKEN_REF_MESSAGE);
   if (isAbsent) return null;
   if (result.exitCode !== 0) throw unreadable(repoRoot, result);
   return result.stdout.trim();

@@ -37,6 +37,56 @@ def test_save_on_new_file_with_no_messages_is_empty(chat_store: ChatStore) -> No
     assert store.load("new.json")["messages"] == []
 
 
+def test_a_chat_file_refuses_the_content_of_another_chat(chat_store: ChatStore) -> None:
+    chat_store.save("chat.json", {"messages": [pair("mine")[0]], "chat_id": "mine"})
+
+    with pytest.raises(ValueError, match="Chat ID mismatch"):
+        chat_store.save("chat.json", {"messages": [pair("other")[0]], "chat_id": "other"})
+
+    stored = chat_store.load("chat.json")
+    assert (stored["chat_id"], questions(stored)) == ("mine", ["mine"])
+
+
+def pair(text: str) -> list[dict[str, str]]:
+    return [{"role": "user", "content": text}, {"role": "assistant", "content": f"re {text}"}]
+
+
+def questions(chat: dict) -> list[str]:
+    return [message["content"] for message in chat["messages"] if message["role"] == "user"]
+
+
+@pytest.mark.parametrize(
+    ("parent_after", "child_after", "merged", "grandchild_pair"),
+    [
+        (["a", "b"], ["a", "b", "c"], ["a", "b", "c"], 2),
+        (["a", "b"], ["a", "b2", "c"], ["a", "b", "b2", "c"], 3),
+        (["a"], ["a", "b", "c"], ["a", "b", "c"], 2),
+    ],
+    ids=["child went on", "child asked the branch point again", "parent lost the branch point"],
+)
+def test_a_merge_keeps_the_messages_of_both_sides_once(
+    chat_store: ChatStore, parent_after: list[str], child_after: list[str], merged: list[str], grandchild_pair: int
+) -> None:
+    """The parent and its child, branched at pair 1, hold the named pairs when they merge. The grandchild is branched at pair "c"."""
+    def save(filename: str, texts: list[str]) -> None:
+        chat_store.save(filename, {"messages": [message for text in texts for message in pair(text)]})
+
+    chat_store.save("root.json", {"messages": pair("a") + pair("b"), "chat_id": "root"})
+    child = chat_store.branch("root.json", 1)["child_file"]
+    save("root.json", parent_after)
+    save(child, child_after)
+    grandchild = chat_store.branch(child, 2)
+
+    chat_store.merge(child)
+
+    parent = chat_store.load("root.json")
+    assert parent["messages"] == [message for text in merged for message in pair(text)]
+    assert parent["children"] == [{"chat_id": grandchild["chat_id"], "branch_message_idx": grandchild_pair}]
+    moved = chat_store.load(grandchild["child_file"])
+    assert (moved["parent_id"], moved["branch_message_idx"]) == ("root", grandchild_pair)
+    assert chat_store.load(child) is None
+
+
 def test_histories_are_every_chat_outside_a_project_and_move_only_targets_projects(chat_store: ChatStore) -> None:
     store = chat_store
     store.save("loose.json", {"messages": [{"role": "user", "content": "a"}], "chat_id": "loose"})

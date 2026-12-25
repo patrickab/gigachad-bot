@@ -1,5 +1,5 @@
 // Pi's runtime over a scratch agent dir: a `models.json` custom provider (Ollama) is listed, served and reloaded on change,
-// and the Vibe plan's model list there limits Mistral's models.
+// a malformed one keeps the models loaded before, and the Vibe plan's model list there limits Mistral's models.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -115,6 +115,21 @@ describe("models.json custom provider", () => {
     expect(await ollamaIds()).toEqual([]);
     await writeModelsJson("qwen3:0.6b");
     expect(await ollamaIds()).toEqual(["ollama/qwen3:0.6b"]);
+  });
+
+  test.each([
+    { flaw: "cut off", content: '{"providers": {"ollama": {' },
+    { flaw: "of another shape", content: '{"providers": {"ollama": {"models": "qwen3:0.6b"}}}' },
+  ])("a models.json $flaw after a good load keeps the models until it is valid again", async ({ content }) => {
+    await writeModelsJson("qwen3:0.6b");
+    expect(await ollamaIds()).toEqual(["ollama/qwen3:0.6b"]);
+
+    await writeFile(join(agentDir, "models.json"), content);
+    expect(await ollamaIds()).toEqual(["ollama/qwen3:0.6b"]);
+    expect(await complete("ollama/qwen3:0.6b")).toMatchObject({ type: "completion" });
+
+    await writeModelsJson("llava:7b");
+    expect(await ollamaIds()).toEqual(["ollama/llava:7b"]);
   });
 });
 

@@ -27,7 +27,7 @@ function fakeTransport() {
   return { attempts, definition, latest: () => attempts[attempts.length - 1] }
 }
 
-const networkListeners = { online: new Set<() => void>(), offline: new Set<() => void>() }
+const networkListeners = { online: new Set<() => void>(), offline: new Set<() => void>(), foreground: new Set<() => void>() }
 let configuredPlatform: ClientPlatform
 
 async function load() {
@@ -44,7 +44,10 @@ beforeEach(() => {
       networkListeners.online.add(listener)
       return () => networkListeners.online.delete(listener)
     },
-    onForeground: () => () => {},
+    onForeground(listener) {
+      networkListeners.foreground.add(listener)
+      return () => networkListeners.foreground.delete(listener)
+    },
     onOffline(listener) {
       networkListeners.offline.add(listener)
       return () => networkListeners.offline.delete(listener)
@@ -56,6 +59,7 @@ afterEach(() => {
   configureClient(configuredPlatform)
   networkListeners.online.clear()
   networkListeners.offline.clear()
+  networkListeners.foreground.clear()
   vi.useRealTimers()
 })
 
@@ -124,6 +128,24 @@ describe("reconnecting stream core", () => {
     transport.latest().link.dropped()
     vi.advanceTimersByTime(BACKOFF.maxMs * 10)
     expect(transport.attempts).toHaveLength(1)
+  })
+
+  it("reconnects at once when the page comes back to the foreground, and only a dropped stream", async () => {
+    const { createReconnectingStream } = await load()
+    const transport = fakeTransport()
+    createReconnectingStream(transport.definition).subscribe({ onFrame: () => {} })
+    const returnToForeground = () => networkListeners.foreground.forEach((listener) => listener())
+    transport.latest().link.opened()
+    returnToForeground()
+    expect(transport.attempts).toHaveLength(1)
+
+    transport.latest().link.dropped()
+    returnToForeground()
+    expect(transport.attempts).toHaveLength(2)
+
+    transport.latest().link.opened()
+    vi.advanceTimersByTime(BACKOFF.maxMs)
+    expect(transport.attempts).toHaveLength(2)
   })
 
   it("moves through connecting, open, reconnecting and offline, per stream and in the aggregate", async () => {

@@ -2,6 +2,8 @@
 // - A new endpoint gets a new session; failed sends retry with backoff, only the latest pending mutation per entity is kept
 // - The stream (`@/lib/client`) dedupes replayed batches and reconnects itself; its connection state drives the sync
 //   status: a drop reads `error` (`offline` without network), the reopen publishes, and a reopen after `offline` resends
+// - A closed session keeps sending what is queued, batch after batch: without its stream the POST's answer confirms a batch,
+//   and a failing server is retried up to the attempt limit. A page that goes away takes the rest with it
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -31,7 +33,7 @@ const RETRY_MAX_ATTEMPTS = 5
 
 type Entity = { id: string }
 /** All mutable state of one loaded canvas. A new canvas endpoint gets a new session, so
- * late callbacks from the previous one are recognised and dropped. */
+ * late callbacks from the previous one are recognised and change nothing on screen. */
 type Session = {
   endpoint: CanvasEndpoint
   server: CanvasDocument | null
@@ -92,13 +94,11 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
 
   const run = useCallback((session: Session, action: () => void, delay: number) => {
     clearTimeout(session.timer)
-    session.timer = setTimeout(() => {
-      if (sessionRef.current === session) action()
-    }, delay)
+    session.timer = setTimeout(action, delay)
   }, [])
 
   const fail = useCallback((session: Session, error: unknown, action: () => void) => {
-    patch(session.endpoint, { status: failureStatus() })
+    if (sessionRef.current === session) patch(session.endpoint, { status: failureStatus() })
     const transient = !(error instanceof ApiError) || error.status === 408 || error.status === 429 || error.status >= 500
     // Retry network and 408/429/5xx errors with capped exponential backoff, give up on other API errors
     if (!transient || session.attempts >= RETRY_MAX_ATTEMPTS) return
@@ -114,7 +114,8 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
     submitCanvasMutations(session.endpoint, inFlight.mutations).then(({ revision }) => {
       if (session.inFlight !== inFlight) return
       session.attempts = 0
-      if (session.revision >= revision) {
+      const isClosed = sessionRef.current !== session
+      if (isClosed || session.revision >= revision) {
         session.inFlight = null
         sendSession(session)
         publish(session)
@@ -196,9 +197,11 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
     return () => {
       stopOnline()
       clearTimeout(session.timer)
-      send(session) // flush edits still inside the debounce window
       sessionRef.current = null
       session.closeStream?.()
+      // The server holds an acknowledged batch, only the stream just closed would have cleared it
+      if (session.inFlight?.ackRevision !== undefined) session.inFlight = null
+      send(session) // flush what is queued, or leave it to the batch still in flight
     }
   }, [endpoint, load, send])
 

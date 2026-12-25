@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runCommand } from "../base/run.ts";
+import { type Exec, runCommand } from "../base/run.ts";
 import { restoreEnv } from "./core-test-kit.ts";
 import { stackCommit } from "./launch.ts";
 import { boundarySync, type SyncFacts, syncWorktree } from "./worktree-sync.ts";
@@ -102,6 +102,38 @@ test("a HEAD that conflicts with the synced commit is left as it is: no commit h
   expect(sync).toBeNull();
   expect(gitIn(worktree, "rev-parse", "HEAD")).toBe(head);
   expect(readFileSync(join(worktree, "README.md"), "utf8")).toBe("task readme\n");
+});
+
+/** Runs commands for real but fails the first `git <subcommand>`. */
+function failingOnce(subcommand: string): Exec {
+  let hasFailed = false;
+  return async (argv, options) => {
+    if (hasFailed || argv[1] !== subcommand) return runCommand(argv, options);
+    hasFailed = true;
+    return runCommand(["git", "rev-parse", "--verify", "refs/heads/absent"], options);
+  };
+}
+
+test.each([
+  ["before HEAD moved", "update-ref"],
+  ["after HEAD moved", "reset"],
+])("a sync that fails once the files are placed, %s, leaves files and HEAD as they were", async (_name, failingSubcommand) => {
+  writeFileSync(join(worktree, "README.md"), "task readme\n");
+  writeFileSync(join(worktree, "new.txt"), "new\n");
+  const head = gitIn(worktree, "rev-parse", "HEAD");
+  writeFileSync(join(repo, "added.txt"), "added on main\n");
+  gitIn(repo, "add", "added.txt");
+  const tip = commitOnMain("other.txt", "main other\n");
+
+  await expect(syncWorktree(failingOnce(failingSubcommand), worktree, TASK, tip)).rejects.toThrow(`git ${failingSubcommand}`);
+
+  expect(gitIn(worktree, "rev-parse", "HEAD")).toBe(head);
+  expect(gitIn(worktree, "symbolic-ref", "--short", "HEAD")).toBe("task");
+  expect(readFileSync(join(worktree, "README.md"), "utf8")).toBe("task readme\n");
+  expect(readFileSync(join(worktree, "new.txt"), "utf8")).toBe("new\n");
+  expect(readFileSync(join(worktree, "other.txt"), "utf8")).toBe("other\n");
+  // Neither the synced commit's files nor a changed index are left behind.
+  expect(gitIn(worktree, "status", "--porcelain").split("\n")).toEqual(["M README.md", "?? new.txt"]);
 });
 
 test("a task on a stack commit is not synced when its predecessor lands: the landed form of what it edits is no conflict", async () => {

@@ -105,6 +105,11 @@ describe("ThreadWorkspaceControls", () => {
       label: "merged", actions: [], details: ["Merged as abc1234"],
     },
     {
+      name: "landed with work left on the branch",
+      workspace: { ...LANDED, last_land: { ok: true, commit: "abc1234def", reason: null, detail: "the branch ws/session stays: it holds work that did not land on master" } },
+      label: "merged", actions: [], details: ["Merged as abc1234", "the branch ws/session stays: it holds work that did not land on master"],
+    },
+    {
       name: "full run running", workspace: { ...LANDED, full_run: { state: "running", failing: null, fix_task: null } },
       label: "merged, full run running", actions: [], details: ["Merged as abc1234", "Full run running…"],
     },

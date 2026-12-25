@@ -1,17 +1,20 @@
 """`/api/threads` over a faked `lib.engine`: ownership on HTTP and socket, registration, error mapping, event relay."""
 
 import base64
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import Any
+from unittest.mock import AsyncMock, MagicMock
 from urllib.parse import quote
 from uuid import UUID
 
+from fastapi.routing import APIRoute
+import httpx
 import psycopg
 import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
-from backend.routes import threads
-from lib import engine, thread_sends
+from backend.routes import deps, threads
+from lib import engine, genai_host, thread_sends, thread_shell
 from lib.thread_owners import ThreadOwners
 from lib.thread_ui_parts import ThreadUiParts
 from tests.conftest import create_user
@@ -87,6 +90,7 @@ class FakeEngine:
         self.calls.append(("send", (thread_id, text, images, mode)))
 
     async def interrupt(self, thread_id: str) -> None:
+        self.calls.append(("interrupt", (thread_id,)))
         if self.interrupt_failure is not None:
             raise self.interrupt_failure
 
@@ -179,9 +183,9 @@ def fake(monkeypatch) -> FakeEngine:
     return fake
 
 
-def _client(user_id: UUID):
+def _client(user_id: UUID, overrides: dict[Callable[..., Any], Any] | None = None):
     identity = RequestIdentity(user_id, "someone@example.test", None, has_host_access=True)
-    return route_client(threads.router, overrides={get_request_identity: identity})
+    return route_client(threads.router, overrides={get_request_identity: identity, **(overrides or {})})
 
 
 @pytest.fixture
@@ -198,33 +202,90 @@ def bob(pool) -> UUID:
     return user_id
 
 
-@pytest.mark.parametrize("thread_id", ["theirs", "unknown"])
-@pytest.mark.parametrize(
-    ("method", "path", "body"),
-    [
-        ("GET", "", None),
-        ("GET", "/items", None),
-        ("POST", "/send", {"text": "hi", "mode": "prompt"}),
-        ("DELETE", "", None),
-        ("GET", "/checkpoints", None),
-        ("POST", "/fork", {"checkpointId": "cp-1"}),
-        ("POST", "/rewind", {"checkpointId": "cp-1", "restoreFiles": True}),
-        ("GET", "/usage", None),
-        ("GET", "/context-usage", None),
-        ("GET", "/pending", None),
-        ("POST", "/pending/p1/take-back", None),
-        ("POST", "/pending/p1/steer", None),
-        ("POST", "/remove-turn", {"turn": "t2"}),
-        ("GET", "/context-breakdown", None),
-        ("GET", "/tool-status", None),
-        ("GET", "/images/img-1?mime=image/png", None),
-    ],
-)
-def test_a_foreign_or_unknown_thread_answers_404_without_reaching_the_engine(fake, alice, bob, thread_id, method, path, body):
-    response = _client(alice).request(method, f"/api/threads/{thread_id}{path}", json=body)
+# Every HTTP route of one thread, with a valid body: a route without the ownership check gets as far as its effect.
+THREAD_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
+    ("GET", "", None),
+    ("GET", "/items", None),
+    ("POST", "/send", {"text": "hi", "mode": "prompt"}),
+    ("DELETE", "", None),
+    ("GET", "/checkpoints", None),
+    ("POST", "/fork", {"checkpointId": "cp-1"}),
+    ("POST", "/rewind", {"checkpointId": "cp-1", "restoreFiles": True}),
+    ("GET", "/usage", None),
+    ("GET", "/context-usage", None),
+    ("GET", "/pending", None),
+    ("POST", "/pending/p1/take-back", None),
+    ("POST", "/pending/p1/steer", None),
+    ("POST", "/remove-turn", {"turn": "t2"}),
+    ("GET", "/context-breakdown", None),
+    ("GET", "/tool-status", None),
+    ("GET", "/images/img-1?mime=image/png", None),
+    ("GET", "/history", None),
+    ("POST", "/shell", {"command": "ls", "context": False}),
+    ("POST", "/interrupt", None),
+    ("PUT", "/model", {"model": {"harness": "pi", "model": "sonnet"}}),
+    ("GET", "/configuration", None),
+    ("PUT", "/pin", {"pinned": True}),
+    ("POST", "/archive", {"archived": False}),
+    ("GET", "/commands", None),
+    ("POST", "/command", {"name": "compact"}),
+    ("POST", "/dialogs/d1", {"answer": True}),
+    ("GET", "/secrets", None),
+    ("POST", "/secrets/r1", {"value": "hunter2"}),
+    ("GET", "/ui-parts", None),
+    ("GET", "/widgets/w1/page", None),
+    ("POST", "/widgets/w1/errors", {"message": "boom"}),
+    ("POST", "/side-questions", None),
+    ("GET", "/side-questions", None),
+]
 
-    assert response.status_code == 404
+
+@pytest.mark.parametrize("thread_id", ["theirs", "unknown"])
+@pytest.mark.parametrize(("method", "path", "body"), THREAD_ROUTES)
+def test_a_foreign_or_unknown_thread_answers_404_without_reaching_the_engine(
+    fake, alice, bob, monkeypatch, thread_id, method, path, body
+):
+    genai_host_requests: list[httpx.Request] = []
+
+    def answer_genai_host(request: httpx.Request) -> httpx.Response:
+        genai_host_requests.append(request)
+        return httpx.Response(200, json={"result": None})
+
+    run_shell = AsyncMock()
+    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(answer_genai_host))
+    monkeypatch.setattr(thread_shell, "run_shell", run_shell)
+    stores = MagicMock()
+    store_dependencies = (
+        deps.get_pool,
+        deps.get_thread_configs,
+        deps.get_thread_imports,
+        deps.get_thread_secrets,
+        deps.get_thread_tool_status,
+        deps.get_thread_ui_parts,
+    )
+    client = _client(alice, dict.fromkeys(store_dependencies, stores))
+
+    response = client.request(method, f"/api/threads/{thread_id}{path}", json=body)
+
+    # The detail too: some routes answer another 404 of their own, after reading a store.
+    assert (response.status_code, response.json()) == (404, {"detail": "Thread not found"})
     assert fake.calls == []
+    assert genai_host_requests == []
+    assert run_shell.mock_calls == []
+    assert stores.mock_calls == []
+
+
+def test_every_route_of_a_thread_is_in_the_404_table():
+    def is_in_table(route: APIRoute) -> bool:
+        return any(
+            method in route.methods and route.path_regex.fullmatch(f"/unknown{path.partition('?')[0]}")
+            for method, path, _ in THREAD_ROUTES
+        )
+
+    thread_routes = [route for route in threads.http_router.routes if "{thread_id}" in route.path]
+
+    assert thread_routes
+    assert [f"{route.methods} {route.path}" for route in thread_routes if not is_in_table(route)] == []
 
 
 @pytest.mark.parametrize("thread_id", ["theirs", "unknown"])

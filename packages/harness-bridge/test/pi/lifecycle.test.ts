@@ -134,6 +134,17 @@ async function isGone(pid: number): Promise<boolean> {
   return commandLine === "";
 }
 
+/** Kills the service as a crash would and connects `engine` anew, which starts the next service. */
+async function replaceKilledService(): Promise<void> {
+  const connection = await connectService({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  const servicePid = connection.service.pid;
+  await connection.close();
+  process.kill(servicePid, "SIGKILL");
+  await waitFor(async () => isGone(servicePid), "the service ended");
+  await engine.close();
+  engine = await connectEngine();
+}
+
 async function sessionFileOf(session: SessionId): Promise<string> {
   const sessionsDirectory = join(agentDir, "sessions");
   const paths = await readdir(sessionsDirectory, { recursive: true });
@@ -245,14 +256,7 @@ test(
     const started = await events.until((event) => event.type === "turn.started" && event.turn === busyTurn);
     await events.close();
 
-    const service = await connectService({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
-    const servicePid = service.service.pid;
-    await service.close();
-    process.kill(servicePid, "SIGKILL");
-    await waitFor(async () => isGone(servicePid), "the service ended");
-    await engine.close();
-
-    engine = await connectEngine();
+    await replaceKilledService();
     const resumed = readEvents(engine, session, started.cursor);
     try {
       const ended = await resumed.until((event) => event.type === "turn.ended");
@@ -261,6 +265,34 @@ test(
       expect((await engine.getSession(session)).status).toBe("failed");
 
       expect(await sendAndAwait(session, "after the restart")).toBe(`${FAKE_PI_REPLY_PREFIX}after the restart`);
+    } finally {
+      await resumed.close();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "After a crash the notice names lost messages and no pending one is announced",
+  async () => {
+    const session = await newSession();
+    const events = readEvents(engine, session);
+    const busyTurn = await send(session, busyUntilAborted());
+    await events.until((event) => event.type === "turn.started" && event.turn === busyTurn);
+    await send(session, "queued behind the busy turn", "queue");
+    const queued = await events.until((event) => event.type === "pending.updated" && event.pending.length === 1);
+    await events.close();
+
+    await replaceKilledService();
+    const resumed = readEvents(engine, session, queued.cursor);
+    try {
+      await resumed.until((event) => event.type === "session.updated" && event.summary.status === "failed");
+      const pendingLists = resumed.seen.flatMap((event) => (event.type === "pending.updated" ? [event.pending] : []));
+      expect(pendingLists).toEqual([[]]);
+      const { items } = await engine.transcript(session);
+      const notices = items.filter((item) => item.type === "notice");
+      expect(notices).toEqual([expect.objectContaining({ level: "error", turn: busyTurn })]);
+      expect(notices[0]!.text).toContain("any message the agent had not read yet was lost");
     } finally {
       await resumed.close();
     }

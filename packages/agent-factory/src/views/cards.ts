@@ -355,7 +355,9 @@ function workspaceNext(state: WorkspaceState): string[] {
 
 function lastLandText(lastLand: WorkspaceView["lastLand"]): string | null {
   if (lastLand === null) return null;
-  return lastLand.ok ? `landed ${short(lastLand.commit)}` : `refused (${lastLand.reason}): ${lastLand.detail}`;
+  if (!lastLand.ok) return `refused (${lastLand.reason}): ${lastLand.detail}`;
+  const landed = `landed ${short(lastLand.commit)}`;
+  return lastLand.detail === undefined ? landed : `${landed}; ${lastLand.detail}`;
 }
 
 function workspaceReviewText(review: WorkspaceView["review"]): string | null {
